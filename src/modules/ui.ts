@@ -22,45 +22,6 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   doc.documentElement?.appendChild(markdownStyles);
 }
 
-export function registerRightClickMenuItem() {
-  const doc = Zotero.getMainWindow()?.document;
-  if (!doc) return;
-
-  const menuIcon = `chrome://${addon.data.config.addonRef}/content/icons/icon.svg`;
-  const itemMenuPopup = doc.querySelector("#zotero-itemmenu") as XUL.MenuPopup;
-  if (!itemMenuPopup) return;
-
-  // Create separator
-  const separator = doc.createXULElement("menuseparator");
-  separator.setAttribute("id", "zotero-itemmenu-zoteroclaw-sep");
-  itemMenuPopup.appendChild(separator);
-
-  // Create parent menu
-  const menu = doc.createXULElement("menu");
-  menu.setAttribute("id", "zotero-itemmenu-zoteroclaw");
-  menu.setAttribute("label", getString("menuitem-claw-label"));
-  menu.setAttribute("image", menuIcon);
-  itemMenuPopup.appendChild(menu);
-
-  const menupopup = doc.createXULElement("menupopup");
-  menu.appendChild(menupopup);
-
-  const menuItems = [
-    { id: "ask-claw", label: getString("menuitem-ask-claw"), action: "askClaw" },
-    { id: "summarize", label: getString("menuitem-summarize"), action: "summarize" },
-    { id: "generate-notes", label: getString("menuitem-generate-notes"), action: "generateNotes" },
-    { id: "find-related", label: getString("menuitem-find-related"), action: "findRelated" },
-  ];
-
-  for (const mi of menuItems) {
-    const menuitem = doc.createXULElement("menuitem");
-    menuitem.setAttribute("id", `zotero-itemmenu-zoteroclaw-${mi.id}`);
-    menuitem.setAttribute("label", mi.label);
-    menuitem.addEventListener("command", () => addon.hooks.onShortcuts(mi.action));
-    menupopup.appendChild(menuitem);
-  }
-}
-
 export async function registerItemPaneSection() {
   Zotero.ItemPaneManager.registerSection({
     paneID: "zoteroclaw-chat",

@@ -58,6 +58,15 @@ declare namespace _ZoteroTypes {
       "channel.slack.channelId": string;
       "mcp.enabled": boolean;
       "mcp.port": number;
+      "autoAnalyze.new": boolean;
+      "autoAnalyze.tagChange": boolean;
+      "autoAnalyze.annotation": boolean;
+      "autoAnalyze.delay": number;
+      "command.enabled": boolean;
+      "command.autoConfirm": boolean;
+      "command.showThinking": boolean;
+      "command.maxConcurrentSteps": number;
+      "command.timeout": number;
       "advanced.debugLog": boolean;
       "advanced.timeout": number;
     };

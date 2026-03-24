@@ -67,6 +67,19 @@ pref("channel.slack.channelId", "");
 pref("mcp.enabled", false);
 pref("mcp.port", 45823);
 
+// Auto-analysis settings
+pref("autoAnalyze.new", false);
+pref("autoAnalyze.tagChange", false);
+pref("autoAnalyze.annotation", false);
+pref("autoAnalyze.delay", 2000);
+
+// Command mode settings
+pref("command.enabled", true);
+pref("command.autoConfirm", false);
+pref("command.showThinking", true);
+pref("command.maxConcurrentSteps", 3);
+pref("command.timeout", 30000);
+
 // Advanced settings
 pref("advanced.debugLog", false);
 pref("advanced.timeout", 30000);
