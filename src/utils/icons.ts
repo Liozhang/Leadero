@@ -1,0 +1,203 @@
+/**
+ * Lucide Icons Utility for Zotero Claw
+ *
+ * This module provides access to Lucide icons as SVG strings.
+ * Lucide Icons: https://lucide.dev/
+ *
+ * Usage:
+ *   import { Icons } from '../../utils/icons';
+ *   const iconHTML = Icons.get('send');
+ */
+
+// SVG icon definitions (selected Lucide icons)
+const iconDefinitions: Record<string, string> = {
+  // Chat & Communication
+  message: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4z"/><path d="m3 7 4 3"/></svg>',
+  send: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13"/></svg>',
+  user: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a9 9 0 0 1 13-5.5A6.5 6.5 0 0 1 18 10.5a1 1 0 0 1-1 1 8.5 8.5 0 0 1-7.5 5 8.5 8.5 0 0 1-4.5-9.5Z"/></svg>',
+
+  // Settings & Controls
+  settings: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.24 2 2 0 0 1-1.8 1.24l-.15.08a2 2 0 0 1-1.72-.56 2 2 0 0 1-1.8-2.08v-.13a2 2 0 0 1 .68-1.86 2 2 0 0 1 1.94-.37l.15.08a2 2 0 0 1 1.72.56 2 2 0 0 1 1.8 2.08v.13a2 2 0 0 1-.68 1.86 2 2 0 0 1-1.94.37l-.15-.08a2 2 0 0 1-1.72-.56 2 2 0 0 1-1.8 2.08v.13a2 2 0 0 1-1.24.68 2 2 0 0 1-1.86.68H8.22a2 2 0 0 1-2-2v-.18a2 2 0 0 1-1-1.24 2 2 0 0 1-1.8-1.24l-.15-.08a2 2 0 0 1-1.72.56 2 2 0 0 1-1.8 2.08v.13a2 2 0 0 1-.68 1.86 2 2 0 0 1-1.94.37l-.15-.08a2 2 0 0 1-1.72-.56 2 2 0 0 1-1.8-2.08v-.13a2 2 0 0 1 .68-1.86 2 2 0 0 1 1.94-.37l.15.08a2 2 0 0 1 1.72.56 2 2 0 0 1 1.8-2.08v-.13a2 2 0 0 1 .68-1.86 2 2 0 0 1-1.94-.37l-.15-.08a2 2 0 0 1-1.72-.56 2 2 0 0 1-1.8 2.08v-.13a2 2 0 0 1-1.24-.68 2 2 0 0 1-1.86-.68z"/><circle cx="12" cy="12" r="3"/></svg>',
+  refresh: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 1 9 9 9.75 9.75 0 0 1 6.74 2.74L21 16"/><path d="M16 16h5v-5"/></svg>',
+
+  // File & Attachment
+  paperclip: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l1.06 1.06a1 1 0 0 0 1.41 0l5.66-5.66a1 1 0 0 0-1.41-1.41l-1.06-1.06a2 2 0 0 0-2.83 0l-4.24 4.24"/></svg>',
+
+  // Copy & Edit
+  copy: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2"/></svg>',
+  trash: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+
+  // Status & Feedback
+  check: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  alertCircle: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
+
+  // Navigation
+  chevronDown: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+  moreVertical: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
+
+  // Programming
+  code: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 4 12 8 18"/></svg>',
+  terminal: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 17"/><line x1="12" x2="20" y1="19" y2="19"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg>',
+
+  // Robot / AI
+  bot: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>',
+
+  // Soul / Personality
+  mask: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a5 5 0 0 0 5 5 8 8 0 0 0 5-5 8 8 0 0 0-5-5 5 5 0 0 0-5-5 8 8 0 0 0 5 5 8 8 0 0 0-5-5"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>',
+
+  // Command / Action
+  bolt: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12z"/><path d="M13 2l3 4"/></svg>',
+  play: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+  pause: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+
+  // Search
+  search: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+
+  // Close / Cancel
+  x: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>',
+};
+
+/**
+ * Icons utility class
+ */
+export class Icons {
+  /**
+   * Get an icon SVG string
+   * @param iconName - Name of the icon
+   * @param options - Optional configuration
+   * @returns SVG string
+   */
+  static get(iconName: string, options: {
+    size?: number;
+    class?: string;
+    color?: string;
+  } = {}): string {
+    const svg = iconDefinitions[iconName];
+    if (!svg) {
+      console.warn(`Icon "${iconName}" not found, using fallback`);
+      return iconDefinitions.message || '';
+    }
+
+    // Parse and modify SVG
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svg, 'image/svg+xml');
+    const svgElement = doc.documentElement;
+
+    if (!svgElement) {
+      return svg;
+    }
+
+    // Apply size
+    if (options.size) {
+      svgElement.setAttribute('width', String(options.size));
+      svgElement.setAttribute('height', String(options.size));
+    }
+
+    // Apply class
+    if (options.class) {
+      const existingClass = svgElement.getAttribute('class') || '';
+      svgElement.setAttribute('class', `${existingClass} ${options.class}`.trim());
+    }
+
+    // Apply color (stroke)
+    if (options.color) {
+      svgElement.setAttribute('stroke', options.color);
+    }
+
+    return svgElement.outerHTML as string;
+  }
+
+  /**
+   * Get icon as HTML element
+   * @param iconName - Name of the icon
+   * @returns SVG element
+   */
+  static getElement(iconName: string): SVGSVGElement | null {
+    const svgString = this.get(iconName);
+    if (!svgString) return null;
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svgString, 'image/svg+xml');
+    const element = doc.documentElement;
+    return element as unknown as SVGSVGElement || null;
+  }
+
+  /**
+   * Check if an icon exists
+   * @param iconName - Name of the icon
+   * @returns true if icon exists
+   */
+  static has(iconName: string): boolean {
+    return iconName in iconDefinitions;
+  }
+
+  /**
+   * List all available icons
+   * @returns Array of icon names
+   */
+  static list(): string[] {
+    return Object.keys(iconDefinitions);
+  }
+
+  /**
+   * Add a custom icon
+   * @param name - Icon name
+   * @param svg - SVG string
+   */
+  static add(name: string, svg: string): void {
+    iconDefinitions[name] = svg;
+  }
+}
+
+/**
+ * Icon names enum for type safety
+ */
+export enum IconName {
+  // Chat & Communication
+  Message = 'message',
+  Send = 'send',
+  User = 'user',
+
+  // Settings & Controls
+  Settings = 'settings',
+  Refresh = 'refresh',
+
+  // File & Attachment
+  Paperclip = 'paperclip',
+
+  // Copy & Edit
+  Copy = 'copy',
+  Trash = 'trash',
+
+  // Status & Feedback
+  Check = 'check',
+  AlertCircle = 'alertCircle',
+
+  // Navigation
+  ChevronDown = 'chevronDown',
+  MoreVertical = 'moreVertical',
+
+  // Programming
+  Code = 'code',
+  Terminal = 'terminal',
+
+  // Robot / AI
+  Bot = 'bot',
+
+  // Soul / Personality
+  Mask = 'mask',
+
+  // Command / Action
+  Bolt = 'bolt',
+  Play = 'play',
+  Pause = 'pause',
+
+  // Search
+  Search = 'search',
+
+  // Close / Cancel
+  X = 'x',
+}
+
+// Default export
+export default Icons;

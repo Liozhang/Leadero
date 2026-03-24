@@ -1,0 +1,115 @@
+<linkset>
+  <html:link rel="localization" href="__addonRef__-preferences.ftl" />
+</linkset>
+<groupbox
+  onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });"
+>
+  <label><html:h2 data-l10n-id="pref-ai-provider-label"></html:h2></label>
+
+  <hbox align="center">
+    <html:label
+      for="zotero-prefpane-__addonRef__-ai-provider"
+      data-l10n-id="pref-ai-provider-label"
+    ></html:label>
+    <menulist
+      id="zotero-prefpane-__addonRef__-ai-provider"
+      preference="ai.provider"
+      native="true"
+    >
+      <menupopup>
+        <menuitem label="OpenAI" value="openai" />
+        <menuitem label="Claude (Anthropic)" value="claude" />
+        <menuitem label="Zhipu (GLM)" value="zhipu" />
+        <menuitem label="Local (Ollama/LM Studio)" value="local" />
+      </menupopup>
+    </menulist>
+  </hbox>
+
+  <hbox align="center">
+    <html:label
+      for="zotero-prefpane-__addonRef__-ai-model"
+      data-l10n-id="pref-ai-model-label"
+    ></html:label>
+    <html:input
+      type="text"
+      id="zotero-prefpane-__addonRef__-ai-model"
+      preference="ai.openai.model"
+    ></html:input>
+  </hbox>
+
+  <hbox align="center">
+    <html:label
+      for="zotero-prefpane-__addonRef__-ai-apikey"
+      data-l10n-id="pref-ai-apikey-label"
+    ></html:label>
+    <html:input
+      type="password"
+      id="zotero-prefpane-__addonRef__-ai-apikey"
+      preference="ai.openai.apiKey"
+    ></html:input>
+  </hbox>
+
+  <hbox align="center">
+    <html:label
+      for="zotero-prefpane-__addonRef__-ai-temperature"
+      data-l10n-id="pref-ai-temperature-label"
+    ></html:label>
+    <html:input
+      type="number"
+      id="zotero-prefpane-__addonRef__-ai-temperature"
+      preference="ai.temperature"
+      min="0"
+      max="2"
+      step="0.1"
+    ></html:input>
+  </hbox>
+
+  <hbox align="center">
+    <html:label
+      for="zotero-prefpane-__addonRef__-ai-maxtokens"
+      data-l10n-id="pref-ai-maxtokens-label"
+    ></html:label>
+    <html:input
+      type="number"
+      id="zotero-prefpane-__addonRef__-ai-maxtokens"
+      preference="ai.maxTokens"
+      min="256"
+      max="32768"
+      step="256"
+    ></html:input>
+  </hbox>
+
+  <separator class="thin" />
+
+  <label><html:h2 data-l10n-id="pref-soul-label"></html:h2></label>
+  <html:div id="__addonRef__-soul-info">Active: default</html:div>
+
+  <separator class="thin" />
+
+  <label><html:h2 data-l10n-id="pref-advanced-label"></html:h2></label>
+  <checkbox
+    id="zotero-prefpane-__addonRef__-debug"
+    preference="advanced.debugLog"
+    data-l10n-id="pref-enable-debug"
+  />
+  <hbox align="center">
+    <html:label
+      for="zotero-prefpane-__addonRef__-timeout"
+      data-l10n-id="pref-timeout-label"
+    ></html:label>
+    <html:input
+      type="number"
+      id="zotero-prefpane-__addonRef__-timeout"
+      preference="advanced.timeout"
+      min="5000"
+      max="120000"
+      step="1000"
+    ></html:input>
+  </hbox>
+</groupbox>
+<vbox>
+  <html:label
+    data-l10n-id="pref-help"
+    data-l10n-args='{"time": "__buildTime__","name": "__addonName__","version":"__buildVersion__"}'
+  ></html:label>
+</vbox>

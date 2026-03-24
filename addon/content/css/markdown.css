@@ -1,0 +1,91 @@
+/* Zotero Claw - Markdown rendered content styles */
+
+.zoteroclaw-markdown h1 {
+  font-size: 1.4em;
+  font-weight: bold;
+  margin: 8px 0 4px;
+}
+
+.zoteroclaw-markdown h2 {
+  font-size: 1.2em;
+  font-weight: bold;
+  margin: 8px 0 4px;
+}
+
+.zoteroclaw-markdown h3 {
+  font-size: 1.1em;
+  font-weight: bold;
+  margin: 6px 0 3px;
+}
+
+.zoteroclaw-markdown p {
+  margin: 4px 0;
+  line-height: 1.5;
+}
+
+.zoteroclaw-markdown code {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 0.9em;
+}
+
+.zoteroclaw-markdown pre {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 8px;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 6px 0;
+}
+
+.zoteroclaw-markdown pre code {
+  background: none;
+  padding: 0;
+}
+
+.zoteroclaw-markdown ul,
+.zoteroclaw-markdown ol {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.zoteroclaw-markdown li {
+  margin: 2px 0;
+}
+
+.zoteroclaw-markdown blockquote {
+  border-left: 3px solid #ccc;
+  padding-left: 10px;
+  margin: 6px 0;
+  color: #555;
+}
+
+.zoteroclaw-markdown a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.zoteroclaw-markdown hr {
+  border: none;
+  border-top: 1px solid #ccc;
+  margin: 8px 0;
+}
+
+.zoteroclaw-markdown strong {
+  font-weight: bold;
+}
+
+.zoteroclaw-markdown em {
+  font-style: italic;
+}
+
+.zoteroclaw-markdown del {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.zoteroclaw-markdown img {
+  max-width: 100%;
+  height: auto;
+}

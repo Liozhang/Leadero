@@ -1,0 +1,15 @@
+pref-title = Zotero Claw 设置
+pref-help = { $name } v{ $version } 构建于 { $time }
+pref-ai-provider-label = AI 提供商
+pref-ai-model-label = 模型
+pref-ai-apikey-label = API 密钥
+pref-ai-temperature-label = 温度
+pref-ai-maxtokens-label = 最大 Token 数
+pref-soul-label = 灵魂
+pref-soul-active-label = 当前灵魂
+pref-channel-label = 通讯渠道
+pref-mcp-label = MCP 服务
+pref-advanced-label = 高级设置
+pref-enable-debug =
+    .label = 启用调试日志
+pref-timeout-label = 请求超时（毫秒）
