@@ -1,0 +1,301 @@
+/**
+ * Google Gemini Provider
+ * https://ai.google.dev/gemini-api/docs
+ *
+ * Note: Gemini API uses a different format than OpenAI
+ * - No system role support (system message should be in first user message)
+ * - Different request/response structure
+ * - Uses "contents" instead of "messages"
+ * - Uses "parts" instead of direct content
+ */
+
+import type {
+  IAIProvider,
+  AIRequest,
+  AIResponse,
+  AIModel,
+  AIMessage,
+  AIToolCall,
+} from "../../../types/ai";
+import { log, logError } from "../../../utils/logger";
+import { getPref } from "../../../utils/prefs";
+
+export class GeminiProvider implements IAIProvider {
+  readonly id = "gemini";
+  readonly name = "Google Gemini";
+  readonly supportedModels: AIModel[] = [
+    {
+      id: "gemini-1.5-pro",
+      name: "Gemini 1.5 Pro",
+      maxContextTokens: 2800000,
+      supportsToolCalling: true,
+      supportsStreaming: true,
+      supportsVision: true,
+    },
+    {
+      id: "gemini-1.5-flash",
+      name: "Gemini 1.5 Flash",
+      maxContextTokens: 2800000,
+      supportsToolCalling: true,
+      supportsStreaming: true,
+      supportsVision: true,
+    },
+    {
+      id: "gemini-1.5-flash-8b",
+      name: "Gemini 1.5 Flash 8B",
+      maxContextTokens: 2800000,
+      supportsToolCalling: true,
+      supportsStreaming: true,
+      supportsVision: true,
+    },
+    {
+      id: "gemini-2.0-flash-exp",
+      name: "Gemini 2.0 Flash (Experimental)",
+      maxContextTokens: 1000000,
+      supportsToolCalling: true,
+      supportsStreaming: true,
+      supportsVision: true,
+    },
+  ];
+
+  private apiKey = "";
+  private model = "gemini-1.5-pro";
+
+  configure(config: Record<string, string>): void {
+    this.apiKey = config.apiKey || getPref("ai.gemini.apiKey") || "";
+    this.model = config.model || getPref("ai.gemini.model") || "gemini-1.5-pro";
+
+    log(`Gemini provider configured with model: ${this.model}`);
+  }
+
+  async execute(request: AIRequest): Promise<AIResponse> {
+    if (!this.apiKey) {
+      throw new Error("Gemini API key not configured. Please configure it in preferences.");
+    }
+
+    log(`Executing Gemini request with model: ${this.model}`);
+
+    try {
+      // Convert messages to Gemini format
+      const contents = this.convertMessagesToGemini(request.messages);
+
+      // Build request body
+      const body: any = {
+        contents,
+        generationConfig: {
+          temperature: request.temperature ?? getPref("ai.temperature") ?? 0.7,
+          maxOutputTokens: request.maxTokens ?? getPref("ai.maxTokens") ?? 8192,
+        },
+      };
+
+      // Add tools if supported
+      if (request.tools?.length) {
+        body.tools = this.convertToolsToGemini(request.tools);
+      }
+
+      // Make request
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`;
+
+      const response = await Zotero.HTTP.request("POST", url, {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        responseType: "json",
+        timeout: getPref("advanced.timeout") || 120000,
+      });
+
+      const data = response.response as any;
+
+      // Check for errors
+      if (data.error) {
+        throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);
+      }
+
+      const candidate = data.candidates?.[0];
+      if (!candidate) {
+        throw new Error("Gemini API returned no candidates");
+      }
+
+      // Extract content from response
+      const content = this.extractContent(candidate);
+      const toolCalls = this.extractToolCalls(candidate);
+
+      return {
+        content,
+        toolCalls,
+        usage: data.usageMetadata ? this.convertUsage(data.usageMetadata) : undefined,
+        finishReason: this.convertFinishReason(candidate.finishReason),
+      };
+    } catch (error: any) {
+      logError("Gemini request failed:", error);
+      throw new Error(`Gemini request failed: ${error.message || String(error)}`);
+    }
+  }
+
+  getCapabilities() {
+    return {
+      toolCalling: true,
+      streaming: true,
+      vision: true,
+    };
+  }
+
+  /**
+   * Convert OpenAI-style messages to Gemini contents format
+   * Gemini doesn't have a system role - prepend to first user message
+   */
+  private convertMessagesToGemini(messages: AIMessage[]): any[] {
+    const contents: any[] = [];
+    let systemInstruction = "";
+
+    for (const msg of messages) {
+      if (msg.role === "system") {
+        // Collect system instruction to prepend later
+        systemInstruction += msg.content + "\n";
+        continue;
+      }
+
+      const role = msg.role === "assistant" ? "model" : "user";
+
+      // Handle tool response messages
+      if (msg.role === "tool" && msg.toolCallId) {
+        contents.push({
+          role: "user",
+          parts: [
+            {
+              functionResponse: {
+                name: msg.toolCallId,
+                response: JSON.parse(msg.content || "{}"),
+              },
+            },
+          ],
+        });
+        continue;
+      }
+
+      // Handle tool calls in assistant messages
+      if (msg.role === "assistant" && msg.toolCalls) {
+        const parts: any[] = [];
+
+        // Add text content if present
+        if (msg.content) {
+          parts.push({ text: msg.content });
+        }
+
+        // Add function calls
+        for (const tc of msg.toolCalls) {
+          parts.push({
+            functionCall: {
+              name: tc.function.name,
+              args: JSON.parse(tc.function.arguments || "{}"),
+            },
+          });
+        }
+
+        contents.push({ role, parts });
+        continue;
+      }
+
+      // Regular user/assistant message
+      let content = msg.content;
+
+      // Prepend system instruction to first user message
+      if (role === "user" && systemInstruction && !contents.some(c => c.role === "user")) {
+        content = systemInstruction + "\n\n" + content;
+        systemInstruction = ""; // Clear after use
+      }
+
+      contents.push({
+        role,
+        parts: [{ text: content }],
+      });
+    }
+
+    // If system instruction wasn't added to any user message, add it as first content
+    if (systemInstruction && contents.length === 0) {
+      contents.push({
+        role: "user",
+        parts: [{ text: systemInstruction.trim() }],
+      });
+    }
+
+    return contents;
+  }
+
+  /**
+   * Convert OpenAI-style tools to Gemini format
+   */
+  private convertToolsToGemini(tools: any[]): any {
+    const functionDeclarations = tools.map((tool) => ({
+      name: tool.function.name,
+      description: tool.function.description,
+      parameters: tool.function.parameters,
+    }));
+
+    return [{ functionDeclarations }];
+  }
+
+  /**
+   * Extract text content from Gemini response
+   */
+  private extractContent(candidate: any): string {
+    if (!candidate.content?.parts) {
+      return "";
+    }
+
+    const parts = candidate.content.parts;
+    const textParts = parts.filter((p: any) => p.text).map((p: any) => p.text);
+
+    return textParts.join("") || "";
+  }
+
+  /**
+   * Extract tool calls from Gemini response
+   */
+  private extractToolCalls(candidate: any): AIToolCall[] | undefined {
+    if (!candidate.content?.parts) {
+      return undefined;
+    }
+
+    const parts = candidate.content.parts;
+    const functionCalls = parts.filter((p: any) => p.functionCall);
+
+    if (functionCalls.length === 0) {
+      return undefined;
+    }
+
+    return functionCalls.map((fc: any, index: number) => ({
+      id: `call_${Date.now()}_${index}`,
+      type: "function",
+      function: {
+        name: fc.functionCall.name,
+        arguments: JSON.stringify(fc.functionCall.args || {}),
+      },
+    }));
+  }
+
+  /**
+   * Convert Gemini usage to our format
+   */
+  private convertUsage(usage: any) {
+    return {
+      promptTokens: usage.totalTokenCount - usage.candidatesTokenCount,
+      completionTokens: usage.candidatesTokenCount,
+      totalTokens: usage.totalTokenCount,
+    };
+  }
+
+  /**
+   * Convert Gemini finish reason to OpenAI format
+   */
+  private convertFinishReason(reason: string): string {
+    const reasonMap: Record<string, string> = {
+      STOP: "stop",
+      MAX_TOKENS: "length",
+      SAFETY: "content_filter",
+      RECITATION: "recitation",
+      OTHER: "stop",
+    };
+
+    return reasonMap[reason] || "stop";
+  }
+}

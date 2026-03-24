@@ -1,0 +1,64 @@
+{
+  "name": "zotero-claw",
+  "type": "module",
+  "version": "0.1.0",
+  "description": "A lightweight AI Agent for Zotero 8 with Soul system, Skills, and multi-channel support",
+  "config": {
+    "addonName": "Zotero Claw",
+    "addonID": "zoteroclaw@claw.dev",
+    "addonRef": "zoteroclaw",
+    "addonInstance": "ZoteroClaw",
+    "prefsPrefix": "extensions.zotero.zoteroclaw"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/user/zotero-claw.git"
+  },
+  "author": "Claw Team",
+  "homepage": "https://github.com/user/zotero-claw#readme",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "start": "zotero-plugin serve",
+    "build": "zotero-plugin build && tsc --noEmit",
+    "lint:check": "prettier --check . && eslint .",
+    "lint:fix": "prettier --write . && eslint . --fix",
+    "release": "zotero-plugin release",
+    "test": "zotero-plugin test",
+    "update-deps": "npm update --save"
+  },
+  "dependencies": {
+    "lucide": "^1.0.1",
+    "zotero-plugin-toolkit": "^5.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.11",
+    "@types/chai": "^5.2.2",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^24.0.13",
+    "@zotero-plugin/eslint-config": "^0.6.7",
+    "chai": "^5.2.1",
+    "eslint": "^9.31.0",
+    "mocha": "^11.7.1",
+    "prettier": "^3.6.2",
+    "tailwindcss": "^4.2.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3",
+    "zotero-plugin-scaffold": "^0.8.5",
+    "zotero-types": "^4.0.5"
+  },
+  "prettier": {
+    "printWidth": 80,
+    "tabWidth": 2,
+    "endOfLine": "lf",
+    "overrides": [
+      {
+        "files": [
+          "*.xhtml"
+        ],
+        "options": {
+          "htmlWhitespaceSensitivity": "css"
+        }
+      }
+    ]
+  }
+}
