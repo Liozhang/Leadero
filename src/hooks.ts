@@ -5,10 +5,17 @@ import { registerNotifier, registerPrefs } from "./modules/basic";
 import { registerShortcuts } from "./modules/keys";
 import {
   registerStyleSheet,
-  registerRightClickMenuItem,
   registerItemPaneSection,
   registerReaderItemPaneSection,
 } from "./modules/ui";
+import { registerMenus } from "./modules/menuManager";
+import { registerItemTreeColumns } from "./modules/itemTree";
+import { registerContextPane } from "./modules/contextPane";
+import { registerAIInfoRows } from "./modules/infoRow";
+import { registerCustomRow } from "./modules/itemTreeRow";
+import noteTemplate from "./modules/noteTemplate";
+import { registerReaderContextMenu } from "./modules/readerContextMenu";
+import AICache from "./core/cache/AICache";
 
 // Core system imports
 import AIProviderRegistry from "./core/ai/AIProviderRegistry";
@@ -31,6 +38,10 @@ import SkillManager from "./core/skill/SkillManager";
 import MemoryManager from "./core/memory/MemoryManager";
 import ChannelManager from "./core/channel/ChannelManager";
 import MCPServer from "./core/mcp/MCPServer";
+import ReaderIntegration from "./ui/ReaderIntegration";
+import RelationManager from "./core/relations/RelationManager";
+import FulltextSearch from "./core/search/FulltextSearch";
+import AutoAnalyzer from "./core/AutoAnalyzer";
 import { getPref } from "./utils/prefs";
 import { log, logError } from "./utils/logger";
 
@@ -103,6 +114,24 @@ async function onStartup() {
     } else {
       log("Step 6: MCP Server disabled in prefs, skipping");
     }
+
+    // 6.5 Initialize AI enhancements
+    log("Step 6.5: Initializing AI enhancements...");
+    RelationManager; // Initialize relation manager
+    FulltextSearch; // Initialize fulltext search
+    AutoAnalyzer.updateConfig({
+      analyzeOnNew: getPref("autoAnalyze.new") || false,
+      analyzeOnTagChange: getPref("autoAnalyze.tagChange") || false,
+      analyzeOnAnnotation: getPref("autoAnalyze.annotation") || false,
+      delay: getPref("autoAnalyze.delay") || 2000,
+    });
+    log("Step 6.5: AI enhancements initialized ✓");
+
+    // 6.6 Initialize new Zotero 8 API integrations
+    log("Step 6.6: Initializing new Zotero 8 API integrations...");
+    await noteTemplate.initialize(); // Note template system
+    await AICache.initialize(); // AI caching system
+    log("Step 6.6: New Zotero 8 API integrations initialized ✓");
   } catch (e) {
     logError("Core system initialization error:", e);
     logError("Stack:", (e as any).stack);
@@ -120,6 +149,14 @@ async function onStartup() {
   log("Step 7.4: ItemPane section registered ✓");
   await registerReaderItemPaneSection();
   log("Step 7.5: Reader section registered ✓");
+  registerItemTreeColumns();
+  log("Step 7.6: ItemTree columns registered ✓");
+  registerContextPane();
+  log("Step 7.7: ContextPane sections registered ✓");
+  registerAIInfoRows();
+  log("Step 7.8: InfoRows registered ✓");
+  registerCustomRow();
+  log("Step 7.9: Custom rows registered ✓");
 
   log("Step 8: Starting enabled channels...");
   // Start enabled channels
@@ -144,7 +181,9 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   );
 
   registerStyleSheet(win);
-  registerRightClickMenuItem();
+  registerMenus();
+  ReaderIntegration.registerAll();
+  await registerReaderContextMenu();
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
