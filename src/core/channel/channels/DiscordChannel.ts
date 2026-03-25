@@ -34,6 +34,7 @@ export class DiscordChannel extends WebSocketChannel {
   private sequence: number | null = null;
   private sessionId: string | null = null;
   private resumeUrl: string | null = null;
+  private heartbeatTimer: number | null = null;
 
   constructor() {
     super();
@@ -215,6 +216,17 @@ export class DiscordChannel extends WebSocketChannel {
     sendHeartbeat();
 
     // Set up interval
-    setInterval(sendHeartbeat, intervalMs);
+    this.heartbeatTimer = setInterval(sendHeartbeat, intervalMs) as any;
+  }
+
+  /**
+   * Destroy the Discord channel and clean up resources
+   */
+  async destroy(): Promise<void> {
+    if (this.heartbeatTimer !== null) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+    await super.destroy();
   }
 }

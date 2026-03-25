@@ -95,7 +95,7 @@ import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
 async function onStartup() {
   log("=== Zotero Claw Startup Begin ===");
 
-  await Promise.all([
+  await Promise.allSettled([
     Zotero.initializationPromise,
     Zotero.unlockPromise,
     Zotero.uiReadyPromise,
@@ -370,17 +370,17 @@ async function onShutdown(): Promise<void> {
   log("Chat Window System shut down ✓");
 
   // Stop all channels
-  await ChannelManager.stopAll();
+  try { await ChannelManager.stopAll(); } catch (e) { logError("Error stopping channels:", e); }
 
   // Stop MCP server
-  await MCPServer.stop();
+  try { await MCPServer.stop(); } catch (e) { logError("Error stopping MCP server:", e); }
 
   // Disconnect MCP Client
-  await mcpClient.disconnectAll();
+  try { await mcpClient.disconnectAll(); } catch (e) { logError("Error disconnecting MCP client:", e); }
 
   // Shutdown additional modules
-  await syncMonitor.shutdown();
-  await syncManager.shutdown?.();
+  try { await syncMonitor.shutdown(); } catch (e) { logError("Error shutting down sync monitor:", e); }
+  try { await syncManager.shutdown?.(); } catch (e) { logError("Error shutting down sync manager:", e); }
   readerStateManager.cleanup();
   progressWindowManager.closeAll();
 
@@ -414,12 +414,32 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "clearChatHistory":
       log("Clear chat history requested from preferences");
-      // TODO: Implement chat history clearing
+      try {
+        await chatHistoryStore.clearAllHistory();
+        log("Chat history cleared successfully");
+      } catch (e) {
+        logError("Failed to clear chat history:", e);
+      }
       break;
 
     case "exportChatHistory":
       log("Export chat history requested from preferences");
-      // TODO: Implement chat history export
+      try {
+        const exported = await chatHistoryStore.exportAllSessions(undefined, "json");
+        const fp = Components.classes["@mozilla.org/filepicker;1"]
+          .createInstance(Components.interfaces.nsIFilePicker);
+        fp.init(window, "Export Chat History", Components.interfaces.nsIFilePicker.modeSave);
+        fp.appendFilter("JSON", "*.json");
+        fp.defaultString = `claw-chat-export-${new Date().toISOString().slice(0, 10)}.json`;
+        const result = await new Promise(resolve => fp.open(resolve));
+        if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
+          const output = Zotero.File.pathToFile(fp.file.path);
+          Zotero.File.putContentsAsync(output, exported);
+          log("Chat history exported successfully");
+        }
+      } catch (e) {
+        logError("Failed to export chat history:", e);
+      }
       break;
 
     case "mcpToggle":

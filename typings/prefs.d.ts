@@ -147,6 +147,12 @@ declare namespace _ZoteroTypes {
       "command.history": string;
       "skills.customDir": string;
       "skills.disabled": string;
+      "chat.sidebar.groupBy": string;
+      "syncMonitor.enabled": boolean;
+      "syncMonitor.analyzeAfterSync": boolean;
+      "syncManager.enabled": boolean;
+      "syncManager.interval": number;
+      "syncManager.onSync": string;
     };
   }
 }

@@ -103,6 +103,25 @@ export class GeminiProvider implements IAIProvider {
         timeout: getPref("advanced.timeout") || 120000,
       });
 
+      // Check for HTTP errors
+      if (response.status >= 400) {
+        const errorBody = response.response as any;
+        let errorMessage = 'Unknown error';
+        if (typeof errorBody === 'string') {
+          try { errorMessage = JSON.parse(errorBody)?.error?.message || errorBody; } catch { errorMessage = errorBody; }
+        } else {
+          errorMessage = errorBody?.error?.message || errorBody?.message || JSON.stringify(errorBody);
+        }
+        if (response.status === 401) {
+          throw new Error(`${this.name} authentication failed: ${errorMessage}`);
+        } else if (response.status === 429) {
+          throw new Error(`${this.name} rate limit exceeded: ${errorMessage}`);
+        } else if (response.status >= 500) {
+          throw new Error(`${this.name} server error (${response.status}): ${errorMessage}`);
+        }
+        throw new Error(`${this.name} error (${response.status}): ${errorMessage}`);
+      }
+
       const data = response.response as any;
 
       // Check for errors
@@ -158,13 +177,20 @@ export class GeminiProvider implements IAIProvider {
 
       // Handle tool response messages
       if (msg.role === "tool" && msg.toolCallId) {
+        let toolResponseContent: any;
+        try {
+          toolResponseContent = JSON.parse(msg.content || "{}");
+        } catch (e) {
+          logError(`Failed to parse tool response content for toolCallId ${msg.toolCallId}: ${msg.content}`);
+          toolResponseContent = {};
+        }
         contents.push({
           role: "user",
           parts: [
             {
               functionResponse: {
                 name: msg.toolCallId,
-                response: JSON.parse(msg.content || "{}"),
+                response: toolResponseContent,
               },
             },
           ],
@@ -183,10 +209,17 @@ export class GeminiProvider implements IAIProvider {
 
         // Add function calls
         for (const tc of msg.toolCalls) {
+          let parsedArgs: any;
+          try {
+            parsedArgs = JSON.parse(tc.function.arguments || "{}");
+          } catch (e) {
+            logError(`Failed to parse tool arguments: ${tc.function.arguments}`);
+            parsedArgs = {};
+          }
           parts.push({
             functionCall: {
               name: tc.function.name,
-              args: JSON.parse(tc.function.arguments || "{}"),
+              args: parsedArgs,
             },
           });
         }

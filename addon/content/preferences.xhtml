@@ -33,7 +33,7 @@
         id="zotero-prefpane-__addonRef__-ai-apikey"
         placeholder="sk-..." />
 
-      <label data-l10n-id="pref-ai-basurl-label">Base URL</label>
+      <label data-l10n-id="pref-ai-baseurl-label">Base URL</label>
       <html:input type="text"
         id="zotero-prefpane-__addonRef__-ai-baseurl"
         placeholder="https://api.openai.com/v1" />
@@ -119,9 +119,11 @@
       label="自动清理过期会话" />
 
     <hbox>
-      <button label="清除聊天历史"
+      <button data-l10n-id="pref-chat-clear-history"
+        label="清除聊天历史"
         oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })" />
-      <button label="导出聊天历史"
+      <button data-l10n-id="pref-chat-export-history"
+        label="导出聊天历史"
         oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })" />
     </hbox>
 
@@ -474,9 +476,11 @@
       label="导入 CLAUDE.md 作为 Soul" />
 
     <hbox>
-      <button label="导入"
+      <button data-l10n-id="pref-cc-import"
+        label="导入"
         oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeImport', { window })" />
-      <button label="检查状态"
+      <button data-l10n-id="pref-cc-status"
+        label="检查状态"
         oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeStatus', { window })" />
     </hbox>
   </groupbox>

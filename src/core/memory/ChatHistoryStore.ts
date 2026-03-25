@@ -45,9 +45,16 @@ interface ChatMessageRow {
  */
 class ChatHistoryStore {
   private initialized = false;
+  private static readonly SCHEMA_VERSION = 1;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
+
+    const currentVersion = Zotero.Prefs.get("extensions.zotero.zoteroclaw.chatSchemaVersion", true) as number || 0;
+    if (currentVersion < ChatHistoryStore.SCHEMA_VERSION) {
+      // Run migrations if needed in the future
+      // For now just create tables
+    }
 
     try {
       await Zotero.DB.executeTransaction(async () => {
@@ -69,7 +76,7 @@ class ChatHistoryStore {
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS zotero_claw_chat_messages (
             id TEXT PRIMARY KEY,
-            session_id TEXT NOT NULL,
+            session_id TEXT NOT NULL REFERENCES zotero_claw_chat_sessions(id) ON DELETE CASCADE,
             soul_id TEXT NOT NULL,
             role TEXT NOT NULL,
             content TEXT NOT NULL,
@@ -102,6 +109,7 @@ class ChatHistoryStore {
       });
 
       this.initialized = true;
+      Zotero.Prefs.set("extensions.zotero.zoteroclaw.chatSchemaVersion", ChatHistoryStore.SCHEMA_VERSION, true);
       log("ChatHistoryStore initialized");
     } catch (e) {
       logError("Failed to initialize ChatHistoryStore:", e);
@@ -343,8 +351,12 @@ class ChatHistoryStore {
     soulId?: string,
     limit: number = 50
   ): Promise<ChatMessage[]> {
-    let sql = "SELECT * FROM zotero_claw_chat_messages WHERE content LIKE ?";
-    const params: any[] = [`%${query}%`];
+    let sql = "SELECT * FROM zotero_claw_chat_messages WHERE content LIKE ? ESCAPE '\\'";
+    const escapedQuery = query
+      .replace(/\\/g, '\\\\')
+      .replace(/%/g, '\\%')
+      .replace(/_/g, '\\_');
+    const params: any[] = [`%${escapedQuery}%`];
 
     if (soulId) {
       sql += " AND soul_id = ?";
@@ -510,25 +522,17 @@ class ChatHistoryStore {
    * and all subsequent messages in the same session
    */
   async deleteMessagesFrom(sessionId: string, messageId: string): Promise<void> {
-    // Get the target message to find its timestamp
-    const targetMessage = await this.getMessage(messageId);
-    if (!targetMessage) {
-      logError(`Message not found for deletion: ${messageId}`);
-      return;
-    }
+    const messages = await this.getMessages(sessionId, 100000);
+    const targetIndex = messages.findIndex(m => m.id === messageId);
+    if (targetIndex === -1) return;
 
-    // Verify the message belongs to the specified session
-    if (targetMessage.sessionId !== sessionId) {
-      logError(`Message ${messageId} does not belong to session ${sessionId}`);
-      return;
-    }
+    const toDelete = messages.slice(targetIndex);
+    if (toDelete.length === 0) return;
 
-    // Delete all messages with timestamp >= target message's timestamp
-    // This ensures we delete the target message and all subsequent messages
+    const placeholders = toDelete.map(() => "?").join(",");
     await Zotero.DB.queryAsync(
-      `DELETE FROM zotero_claw_chat_messages
-       WHERE session_id = ? AND timestamp >= ?`,
-      [sessionId, targetMessage.timestamp]
+      `DELETE FROM zotero_claw_chat_messages WHERE id IN (${placeholders})`,
+      toDelete.map(m => m.id)
     );
 
     // Update session timestamp and message count
@@ -687,6 +691,19 @@ class ChatHistoryStore {
   }
 
   /**
+   * Safely parse JSON string with fallback
+   */
+  private safeJsonParse<T>(str: string | null | undefined, fallback: T): T {
+    if (!str) return fallback;
+    try {
+      return JSON.parse(str) as T;
+    } catch (e) {
+      logError("Failed to parse JSON:", e);
+      return fallback;
+    }
+  }
+
+  /**
    * Export session to Markdown format
    */
   private exportToMarkdown(session: ChatSession, messages: ChatMessage[]): string {
@@ -779,7 +796,7 @@ class ChatHistoryStore {
       updatedAt: row.updated_at,
       messageCount: row.message_count,
       pinned: row.pinned === 1,
-      context: row.context ? JSON.parse(row.context) : undefined,
+      context: this.safeJsonParse(row.context, undefined),
     };
   }
 
@@ -794,7 +811,7 @@ class ChatHistoryStore {
       role: row.role as "user" | "assistant" | "system" | "error",
       content: row.content,
       timestamp: row.timestamp,
-      metadata: row.metadata ? JSON.parse(row.metadata) : undefined,
+      metadata: this.safeJsonParse(row.metadata, undefined),
     };
   }
 }

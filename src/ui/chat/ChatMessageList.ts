@@ -33,6 +33,7 @@ export class ChatMessageList {
   private messageElements: Map<string, HTMLElement> = new Map();
   private userScrolled: boolean = false;
   private scrollTimeout: number | null = null;
+  private boundHandleScroll: (() => void) | null = null;
   private onActionCallback: ((messageId: string, action: MessageAction, data?: any) => void) | null = null;
   private editState: MessageEditState | null = null;
 
@@ -58,7 +59,8 @@ export class ChatMessageList {
     this.container = container;
 
     // Add scroll listener to detect user scrolling
-    container.addEventListener("scroll", this.handleScroll.bind(this), { passive: true });
+    this.boundHandleScroll = this.handleScroll.bind(this);
+    container.addEventListener("scroll", this.boundHandleScroll, { passive: true });
 
     // Render existing messages
     this.messages.forEach((msg) => this.appendMessageElement(msg));
@@ -824,7 +826,14 @@ export class ChatMessageList {
    */
   destroy(): void {
     if (this.container) {
-      this.container.removeEventListener("scroll", this.handleScroll.bind(this));
+      if (this.boundHandleScroll) {
+        this.container.removeEventListener("scroll", this.boundHandleScroll);
+        this.boundHandleScroll = null;
+      }
+    }
+    if (this.scrollTimeout !== null) {
+      clearTimeout(this.scrollTimeout);
+      this.scrollTimeout = null;
     }
     this.clear();
     this.container = null;

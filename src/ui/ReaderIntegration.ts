@@ -22,6 +22,7 @@ type ReaderEventType =
  */
 class ReaderIntegrationManager {
   private listeners: Map<ReaderEventType, Set<Function>> = new Map();
+  private createdElements: Set<Element> = new Set();
 
   /**
    * Register all Reader event listeners
@@ -84,10 +85,17 @@ class ReaderIntegrationManager {
     let popup = doc.querySelector("#selection-popup") as HTMLElement;
     if (!popup) return;
 
+    // Clean up previously added elements
+    for (const el of this.createdElements) {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }
+    this.createdElements.clear();
+
     // Add separator
     const separator = doc.createElement("menuseparator");
     separator.className = "zoteroclaw-separator";
     popup.appendChild(separator);
+    this.createdElements.add(separator);
 
     // Add "Ask Claw" option
     const askItem = doc.createElement("menuitem");
@@ -98,6 +106,7 @@ class ReaderIntegrationManager {
       this.askAboutText(selectedText, event.itemID);
     });
     popup.appendChild(askItem);
+    this.createdElements.add(askItem);
 
     // Add "Explain" option
     const explainItem = doc.createElement("menuitem");
@@ -108,6 +117,7 @@ class ReaderIntegrationManager {
       this.explainText(selectedText, event.itemID);
     });
     popup.appendChild(explainItem);
+    this.createdElements.add(explainItem);
 
     // Add "Translate" option
     const translateItem = doc.createElement("menuitem");
@@ -118,6 +128,7 @@ class ReaderIntegrationManager {
       this.translateText(selectedText, event.itemID);
     });
     popup.appendChild(translateItem);
+    this.createdElements.add(translateItem);
 
     // Add "Summarize" option
     const summarizeItem = doc.createElement("menuitem");
@@ -128,6 +139,7 @@ class ReaderIntegrationManager {
       this.summarizeText(selectedText, event.itemID);
     });
     popup.appendChild(summarizeItem);
+    this.createdElements.add(summarizeItem);
   }
 
   /**
@@ -142,6 +154,7 @@ class ReaderIntegrationManager {
     const separator = doc.createElement("menuseparator");
     separator.className = "zoteroclaw-annotation-separator";
     popup.appendChild(separator);
+    this.createdElements.add(separator);
 
     // Add annotation-specific actions
     const actions = [
@@ -169,6 +182,7 @@ class ReaderIntegrationManager {
       menuItem.setAttribute("class", "menuitem-iconic");
       menuItem.addEventListener("command", action);
       popup.appendChild(menuItem);
+      this.createdElements.add(menuItem);
     });
   }
 
@@ -404,6 +418,12 @@ class ReaderIntegrationManager {
   unregisterAll(): void {
     const Reader = (Zotero as any).Reader;
     if (!Reader) return;
+
+    // Clean up any DOM elements we added to reader popups
+    for (const el of this.createdElements) {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }
+    this.createdElements.clear();
 
     // Note: Zotero Reader listeners are automatically cleaned up on shutdown
     this.listeners.clear();

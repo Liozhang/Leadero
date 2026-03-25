@@ -14,7 +14,7 @@ pref-tab-advanced = 高级设置
 pref-ai-provider-label = AI 提供商
 pref-ai-apikey-label = API 密钥
 pref-ai-model-label = 模型
-pref-ai-basurl-label = Base URL
+pref-ai-baseurl-label = Base URL
 pref-ai-temperature-label = 温度
 pref-ai-maxtokens-label = 最大 Token 数
 pref-enable-streaming = 启用流式响应（如果支持）
@@ -114,3 +114,7 @@ pref-import-data = 导入数据
 
 # 关于
 pref-about = 关于
+
+# 聊天历史操作
+pref-chat-clear-history = 清除聊天历史
+pref-chat-export-history = 导出聊天历史

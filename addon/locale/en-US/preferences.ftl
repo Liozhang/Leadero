@@ -14,7 +14,7 @@ pref-tab-advanced = Advanced
 pref-ai-provider-label = AI Provider
 pref-ai-apikey-label = API Key
 pref-ai-model-label = Model
-pref-ai-basurl-label = Base URL
+pref-ai-baseurl-label = Base URL
 pref-ai-temperature-label = Temperature
 pref-ai-maxtokens-label = Max Tokens
 pref-enable-streaming = Enable streaming responses (if supported)
@@ -114,3 +114,7 @@ pref-import-data = Import Data
 
 # About
 pref-about = About
+
+# Chat History Actions
+pref-chat-clear-history = Clear Chat History
+pref-chat-export-history = Export Chat History

@@ -54,22 +54,22 @@ export class ClaudeCodeAdapter {
       let imported = false;
 
       // Import API key if available
-      if (claudeConfig.apiKey && !getPref("ai.anthropic.apiKey")) {
-        setPref("ai.anthropic.apiKey", claudeConfig.apiKey);
+      if (claudeConfig.apiKey && !getPref("ai.claude.apiKey")) {
+        setPref("ai.claude.apiKey", claudeConfig.apiKey);
         log("[ClaudeCodeAdapter] Imported API key from claude-code");
         imported = true;
       }
 
       // Import model preference
-      if (claudeConfig.model && !getPref("ai.anthropic.model")) {
-        setPref("ai.anthropic.model", claudeConfig.model);
+      if (claudeConfig.model && !getPref("ai.claude.model")) {
+        setPref("ai.claude.model", claudeConfig.model);
         log("[ClaudeCodeAdapter] Imported model from claude-code:", claudeConfig.model);
         imported = true;
       }
 
       // Import API URL if custom
       if (claudeConfig.apiUrl && claudeConfig.apiUrl !== "https://api.anthropic.com") {
-        setPref("ai.anthropic.baseUrl", claudeConfig.apiUrl);
+        setPref("ai.claude.baseUrl", claudeConfig.apiUrl);
         log("[ClaudeCodeAdapter] Imported API URL from claude-code:", claudeConfig.apiUrl);
         imported = true;
       }

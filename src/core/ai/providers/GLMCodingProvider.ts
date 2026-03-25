@@ -43,9 +43,9 @@ export class GLMCodingProvider implements IAIProvider {
   private model = "glm-coding";
 
   configure(config: Record<string, string>): void {
-    this.apiKey = config.apiKey || getPref("ai.glm-coding.apiKey" as any) || "";
-    this.baseUrl = config.baseUrl || getPref("ai.glm-coding.baseUrl" as any) || "https://open.bigmodel.cn/api/paas/v4/coding";
-    this.model = config.model || getPref("ai.glm-coding.model" as any) || "glm-coding";
+    this.apiKey = config.apiKey || getPref("ai.glmcoding.apiKey" as any) || "";
+    this.baseUrl = config.baseUrl || getPref("ai.glmcoding.baseUrl" as any) || "https://open.bigmodel.cn/api/paas/v4/coding";
+    this.model = config.model || getPref("ai.glmcoding.model" as any) || "glm-coding";
 
     log(`GLM Coding provider configured with model: ${this.model}`);
   }
@@ -81,6 +81,11 @@ export class GLMCodingProvider implements IAIProvider {
         responseType: "json",
         timeout: getPref("advanced.timeout") || 120000,
       });
+
+      if (response.status >= 400) {
+        const errorData = response.response as any;
+        throw new Error(`GLM Coding API error (${response.status}): ${errorData?.error?.message || errorData?.message || 'Unknown error'}`);
+      }
 
       const data = response.response as any;
 

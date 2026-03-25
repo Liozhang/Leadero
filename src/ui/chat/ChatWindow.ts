@@ -58,6 +58,8 @@ class ChatWindow {
 
   // Event handler references for cleanup
   private boundHandlers: Map<string, Function> = new Map();
+  private windowUnloadHandler: (() => void) | null = null;
+  private windowResizeHandler: (() => void) | null = null;
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -762,6 +764,18 @@ class ChatWindow {
     }
     this.boundHandlers.clear();
 
+    // Remove window-level event listeners
+    if (this.nativeWindow) {
+      if (this.windowUnloadHandler) {
+        this.nativeWindow.removeEventListener("beforeunload", this.windowUnloadHandler);
+        this.windowUnloadHandler = null;
+      }
+      if (this.windowResizeHandler) {
+        this.nativeWindow.removeEventListener("resize", this.windowResizeHandler);
+        this.windowResizeHandler = null;
+      }
+    }
+
     // Clear references
     this.container = null;
     this.messagesContainer = null;
@@ -1171,14 +1185,16 @@ class ChatWindow {
     if (!this.nativeWindow) return;
 
     // Save state before closing
-    this.nativeWindow.addEventListener("beforeunload", () => {
+    this.windowUnloadHandler = () => {
       // Window state will be saved by ChatWindowManager
-    });
+    };
+    this.nativeWindow.addEventListener("beforeunload", this.windowUnloadHandler);
 
     // Handle window resize
-    this.nativeWindow.addEventListener("resize", () => {
+    this.windowResizeHandler = () => {
       // Update window bounds in state
-    });
+    };
+    this.nativeWindow.addEventListener("resize", this.windowResizeHandler);
   }
 
   /**
