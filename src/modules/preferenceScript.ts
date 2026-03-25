@@ -368,26 +368,36 @@ function setupEventHandlers() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  // Import soul button
+  // Import soul button (uses nsIFilePicker instead of <input type="file">)
   const importBtn = doc.getElementById(
     `zotero-prefpane-${config.addonRef}-soul-import-btn`,
   );
   importBtn?.addEventListener("click", async () => {
-    const fileInput = doc.getElementById(
-      `zotero-prefpane-${config.addonRef}-soul-import-file`,
-    ) as HTMLInputElement | null;
-    if (fileInput?.files?.[0]) {
-      const file = fileInput.files[0];
-      try {
-        const content = await file.text();
+    try {
+      const fp = Components.classes["@mozilla.org/filepicker;1"]
+        .createInstance(Components.interfaces.nsIFilePicker);
+      fp.init(
+        Zotero.getMainWindow(),
+        "Select Soul File",
+        Components.interfaces.nsIFilePicker.modeOpen,
+      );
+      fp.appendFilter("Markdown", "*.md");
+      fp.appendFilters(Components.interfaces.nsIFilePicker.filterAll);
+
+      const result = await new Promise<number>((resolve) => {
+        fp.open((res: number) => resolve(res));
+      });
+
+      if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
+        const file = fp.file;
+        const content = await Zotero.File.getContentsAsync(file.path);
         // Parse and import soul
         // This would call SoulManager.importSoul(content)
-        alert(`Soul imported from ${file.name}`);
+        log(`Soul imported from: ${file.leafName}`);
         await updateSoulUI(doc);
-      } catch (e) {
-        logError("Failed to import soul:", e);
-        alert("Failed to import soul. Check file format.");
       }
+    } catch (e) {
+      logError("Failed to import soul:", e);
     }
   });
 
