@@ -12,12 +12,16 @@
     <html:div class="form-grid">
       <label data-l10n-id="pref-ai-provider-label">AI 提供商</label>
       <menulist id="zotero-prefpane-__addonRef__-ai-provider"
-        preference="ai.provider" native="true"
-        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('aiProviderChange', { window })">
+        preference="ai.provider" native="true">
         <menupopup>
           <menuitem label="OpenAI" value="openai" />
           <menuitem label="Claude (Anthropic)" value="claude" />
           <menuitem label="Zhipu (GLM)" value="zhipu" />
+          <menuitem label="DeepSeek" value="deepseek" />
+          <menuitem label="Moonshot" value="moonshot" />
+          <menuitem label="Qwen (通义千问)" value="qwen" />
+          <menuitem label="Groq" value="groq" />
+          <menuitem label="Together AI" value="together" />
           <menuitem label="Gemini (Google)" value="gemini" />
           <menuitem label="GLM Coding" value="glmcoding" />
           <menuitem label="Local (Ollama/LM Studio)" value="local" />
@@ -27,19 +31,16 @@
       <label data-l10n-id="pref-ai-apikey-label">API 密钥</label>
       <html:input type="password"
         id="zotero-prefpane-__addonRef__-ai-apikey"
-        preference="ai.openai.apiKey"
         placeholder="sk-..." />
 
-      <label>Base URL</label>
+      <label data-l10n-id="pref-ai-basurl-label">Base URL</label>
       <html:input type="text"
         id="zotero-prefpane-__addonRef__-ai-baseurl"
-        preference="ai.openai.baseUrl"
         placeholder="https://api.openai.com/v1" />
 
       <label data-l10n-id="pref-ai-model-label">模型</label>
       <html:input type="text"
         id="zotero-prefpane-__addonRef__-ai-model"
-        preference="ai.openai.model"
         placeholder="gpt-4o" />
 
       <label data-l10n-id="pref-ai-temperature-label">温度</label>
@@ -68,7 +69,7 @@
       label="启用流式响应（如果支持）" />
   </groupbox>
 
-  <!-- ==================== Chat & Soul ==================== -->
+  <!-- ==================== Chat ==================== -->
   <groupbox aria-label="Chat">
     <label><html:h2 data-l10n-id="pref-tab-chat">聊天设置</html:h2></label>
 
@@ -105,7 +106,17 @@
         id="zotero-prefpane-__addonRef__-chat-max-sessions"
         preference="chat.history.maxSessions" min="10" max="1000" step="10" value="100"
         style="width: 80px;" />
+
+      <label data-l10n-id="pref-chat-max-messages">每会话最大消息数</label>
+      <html:input type="number"
+        preference="chat.history.maxMessages" min="10" max="200" step="10" value="50"
+        style="width: 80px;" />
     </html:div>
+
+    <checkbox id="zotero-prefpane-__addonRef__-chat-auto-cleanup"
+      preference="chat.history.autoCleanup" native="true"
+      data-l10n-id="pref-chat-auto-cleanup"
+      label="自动清理过期会话" />
 
     <hbox>
       <button label="清除聊天历史"
@@ -113,10 +124,57 @@
       <button label="导出聊天历史"
         oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })" />
     </hbox>
+
+    <separator class="thin" />
+
+    <label data-l10n-id="pref-chat-shortcuts">聊天窗口快捷键</label>
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-chat-shortcut-open">打开聊天</label>
+      <html:input type="text"
+        id="zotero-prefpane-__addonRef__-chat-shortcut-open"
+        preference="chat.shortcuts.openChat"
+        placeholder="留空使用默认" style="width: 180px;" />
+
+      <label data-l10n-id="pref-chat-shortcut-new-session">新建会话</label>
+      <html:input type="text"
+        preference="chat.shortcuts.newSession"
+        placeholder="留空使用默认" style="width: 180px;" />
+
+      <label data-l10n-id="pref-chat-shortcut-search">搜索</label>
+      <html:input type="text"
+        preference="chat.shortcuts.search"
+        placeholder="留空使用默认" style="width: 180px;" />
+
+      <label data-l10n-id="pref-chat-shortcut-clear">清空输入</label>
+      <html:input type="text"
+        preference="chat.shortcuts.clear"
+        placeholder="留空使用默认" style="width: 180px;" />
+
+      <label data-l10n-id="pref-chat-shortcut-export">导出会话</label>
+      <html:input type="text"
+        preference="chat.shortcuts.export"
+        placeholder="留空使用默认" style="width: 180px;" />
+
+      <label data-l10n-id="pref-chat-shortcut-toggle-sidebar">切换侧边栏</label>
+      <html:input type="text"
+        preference="chat.shortcuts.toggleSidebar"
+        placeholder="留空使用默认" style="width: 180px;" />
+
+      <label data-l10n-id="pref-chat-shortcut-focus-input">聚焦输入框</label>
+      <html:input type="text"
+        preference="chat.shortcuts.focusInput"
+        placeholder="留空使用默认" style="width: 180px;" />
+
+      <label data-l10n-id="pref-chat-shortcut-switch-soul">切换 Soul</label>
+      <html:input type="text"
+        preference="chat.shortcuts.switchSoul"
+        placeholder="留空使用默认" style="width: 180px;" />
+    </html:div>
   </groupbox>
 
   <separator />
 
+  <!-- ==================== Soul ==================== -->
   <groupbox aria-label="Soul">
     <label><html:h2 data-l10n-id="pref-tab-soul">Soul 人格</html:h2></label>
 
@@ -139,8 +197,7 @@
 
     <label data-l10n-id="pref-soul-import">导入自定义 Soul</label>
     <hbox>
-      <button id="zotero-prefpane-__addonRef__-soul-import-btn" label="选择 .md 文件..."
-        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('importSoul', { window })" />
+      <button id="zotero-prefpane-__addonRef__-soul-import-btn" label="选择 .md 文件..." />
     </hbox>
 
     <separator class="thin" />
@@ -151,7 +208,40 @@
     </richlistbox>
   </groupbox>
 
-  <!-- ==================== Channels & MCP ==================== -->
+  <separator />
+
+  <!-- ==================== Skills ==================== -->
+  <groupbox aria-label="Skills">
+    <label><html:h2 data-l10n-id="pref-tab-skills">技能管理</html:h2></label>
+
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-skills-custom-dir">自定义技能目录</label>
+      <hbox>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-skills-custom-dir"
+          preference="skills.customDir"
+          style="flex: 1;"
+          placeholder="留空使用默认目录" />
+        <button label="浏览..." id="zotero-prefpane-__addonRef__-skills-browse-dir" />
+      </hbox>
+    </html:div>
+
+    <richlistbox id="zotero-prefpane-__addonRef__-skills-list"
+      style="height: 220px;">
+      <!-- Dynamically populated -->
+    </richlistbox>
+
+    <hbox pack="end">
+      <button label="全部启用" id="zotero-prefpane-__addonRef__-skills-enable-all" />
+      <button label="全部禁用" id="zotero-prefpane-__addonRef__-skills-disable-all" />
+      <button label="导入技能..." id="zotero-prefpane-__addonRef__-skills-import" />
+      <button label="刷新列表" id="zotero-prefpane-__addonRef__-skills-refresh" />
+    </hbox>
+  </groupbox>
+
+  <separator />
+
+  <!-- ==================== Channels ==================== -->
   <groupbox aria-label="Channels">
     <label><html:h2 data-l10n-id="pref-tab-channels">通讯渠道</html:h2></label>
 
@@ -206,7 +296,8 @@
 
   <separator />
 
-  <groupbox aria-label="MCP">
+  <!-- ==================== MCP Server ==================== -->
+  <groupbox aria-label="MCP Server">
     <label><html:h2 data-l10n-id="pref-tab-mcp">MCP 服务器</html:h2></label>
 
     <checkbox id="zotero-prefpane-__addonRef__-mcp-enabled"
@@ -224,8 +315,7 @@
       </html:div>
 
       <hbox style="margin-top: 4px;">
-        <button label="测试连接"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('testMCP', { window })" />
+        <button id="zotero-prefpane-__addonRef__-mcp-test" label="测试连接" />
         <html:span id="zotero-prefpane-__addonRef__-mcp-status"
           style="margin-left: 8px;">状态：未知</html:span>
       </hbox>
@@ -238,6 +328,160 @@
       <!-- Dynamically populated -->
     </vbox>
   </groupbox>
+
+  <separator />
+
+  <!-- ==================== MCP Client ==================== -->
+  <groupbox aria-label="MCP Client">
+    <label><html:h2 data-l10n-id="pref-mcp-client">MCP 客户端</html:h2></label>
+
+    <checkbox id="zotero-prefpane-__addonRef__-mcp-client-enabled"
+      preference="mcp.client.enabled" native="true"
+      label="启用 MCP 客户端" />
+
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-mcp-servers">服务器配置 (JSON)</label>
+      <html:input type="text"
+        preference="mcp.client.servers"
+        placeholder='[{"name":"...","url":"..."}]' />
+
+      <label data-l10n-id="pref-mcp-relay-url">Relay URL</label>
+      <html:input type="text"
+        preference="mcp.client.relayUrl"
+        placeholder="https://..." />
+    </html:div>
+
+    <separator class="thin" />
+
+    <checkbox id="zotero-prefpane-__addonRef__-mcp-auto-update"
+      preference="mcp.installer.autoUpdate" native="true"
+      data-l10n-id="pref-mcp-auto-update"
+      label="自动更新 MCP 安装器" />
+  </groupbox>
+
+  <separator />
+
+  <!-- ==================== Auto Analysis ==================== -->
+  <groupbox aria-label="Auto Analysis">
+    <label><html:h2 data-l10n-id="pref-tab-auto-analysis">自动分析</html:h2></label>
+
+    <checkbox id="zotero-prefpane-__addonRef__-auto-new"
+      preference="autoAnalyze.new" native="true"
+      data-l10n-id="pref-auto-new"
+      label="新建条目时自动分析" />
+    <checkbox id="zotero-prefpane-__addonRef__-auto-tag"
+      preference="autoAnalyze.tagChange" native="true"
+      data-l10n-id="pref-auto-tag"
+      label="标签变更时重新分析" />
+    <checkbox id="zotero-prefpane-__addonRef__-auto-annotation"
+      preference="autoAnalyze.annotation" native="true"
+      data-l10n-id="pref-auto-annotation"
+      label="添加标注时分析" />
+
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-auto-delay">分析延迟 (ms)</label>
+      <html:input type="number"
+        preference="autoAnalyze.delay" min="500" max="10000" step="500" value="2000"
+        style="width: 100px;" />
+    </html:div>
+  </groupbox>
+
+  <separator />
+
+  <!-- ==================== Command Mode ==================== -->
+  <groupbox aria-label="Command Mode">
+    <label><html:h2 data-l10n-id="pref-tab-command">命令模式</html:h2></label>
+
+    <checkbox id="zotero-prefpane-__addonRef__-command-enabled"
+      preference="command.enabled" native="true"
+      data-l10n-id="pref-command-enabled"
+      label="启用命令模式" />
+    <checkbox id="zotero-prefpane-__addonRef__-command-auto-confirm"
+      preference="command.autoConfirm" native="true"
+      data-l10n-id="pref-command-auto-confirm"
+      label="自动确认执行" />
+    <checkbox id="zotero-prefpane-__addonRef__-command-show-thinking"
+      preference="command.showThinking" native="true"
+      data-l10n-id="pref-command-show-thinking"
+      label="显示思考过程" />
+
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-command-concurrent">最大并发步骤</label>
+      <html:input type="number"
+        preference="command.maxConcurrentSteps" min="1" max="10" step="1" value="3"
+        style="width: 80px;" />
+
+      <label data-l10n-id="pref-command-timeout">命令超时 (ms)</label>
+      <html:input type="number"
+        preference="command.timeout" min="5000" max="120000" step="1000" value="30000"
+        style="width: 100px;" />
+    </html:div>
+  </groupbox>
+
+  <separator />
+
+  <!-- ==================== Semantic & Vision ==================== -->
+  <groupbox aria-label="Semantic & Vision">
+    <label><html:h2 data-l10n-id="pref-tab-semantic">语义搜索 & 视觉</html:h2></label>
+
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-embedding-model">Embedding 模型</label>
+      <html:input type="text"
+        preference="semantic.embedding.model"
+        placeholder="text-embedding-3-small"
+        style="width: 250px;" />
+
+      <label data-l10n-id="pref-search-threshold">搜索相似度阈值</label>
+      <html:input type="number"
+        preference="semantic.search.threshold" min="0" max="1" step="0.05" value="0.75"
+        style="width: 80px;" />
+
+      <label data-l10n-id="pref-duplicate-threshold">去重相似度阈值</label>
+      <html:input type="number"
+        preference="semantic.duplicate.threshold" min="0" max="1" step="0.05" value="0.90"
+        style="width: 80px;" />
+    </html:div>
+
+    <separator class="thin" />
+
+    <checkbox id="zotero-prefpane-__addonRef__-vision-enabled"
+      preference="vision.enabled" native="true"
+      data-l10n-id="pref-vision-enabled"
+      label="启用视觉分析（图像输入）" />
+  </groupbox>
+
+  <separator />
+
+  <!-- ==================== Claude Code ==================== -->
+  <groupbox aria-label="Claude Code">
+    <label><html:h2 data-l10n-id="pref-tab-claude-code">Claude Code 集成</html:h2></label>
+
+    <checkbox id="zotero-prefpane-__addonRef__-cc-enabled"
+      preference="claudeCode.enabled" native="true"
+      data-l10n-id="pref-cc-enabled"
+      label="启用 Claude Code 集成" />
+    <checkbox id="zotero-prefpane-__addonRef__-cc-import-config"
+      preference="claudeCode.importConfig" native="true"
+      data-l10n-id="pref-cc-import-config"
+      label="导入 API 配置" />
+    <checkbox id="zotero-prefpane-__addonRef__-cc-import-skills"
+      preference="claudeCode.importSkills" native="true"
+      data-l10n-id="pref-cc-import-skills"
+      label="导入 Skills" />
+    <checkbox id="zotero-prefpane-__addonRef__-cc-import-soul"
+      preference="claudeCode.importSoul" native="true"
+      data-l10n-id="pref-cc-import-soul"
+      label="导入 CLAUDE.md 作为 Soul" />
+
+    <hbox>
+      <button label="导入"
+        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeImport', { window })" />
+      <button label="检查状态"
+        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeStatus', { window })" />
+    </hbox>
+  </groupbox>
+
+  <separator />
 
   <!-- ==================== Advanced ==================== -->
   <groupbox aria-label="Advanced">
@@ -273,6 +517,7 @@
 
   <separator />
 
+  <!-- ==================== Shortcuts ==================== -->
   <groupbox aria-label="Shortcuts">
     <label><html:h2 data-l10n-id="pref-tab-shortcuts">快捷键</html:h2></label>
 
@@ -284,15 +529,14 @@
     </richlistbox>
 
     <hbox pack="end">
-      <button label="恢复默认"
-        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('resetShortcuts', { window })" />
-      <button label="编辑选中"
-        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('editShortcut', { window })" />
+      <button id="zotero-prefpane-__addonRef__-shortcuts-reset" label="恢复默认" />
+      <button id="zotero-prefpane-__addonRef__-shortcuts-edit" label="编辑选中" />
     </hbox>
   </groupbox>
 
   <separator />
 
+  <!-- ==================== Data Management ==================== -->
   <groupbox aria-label="Data Management">
     <label><html:h2 data-l10n-id="pref-data-management">数据管理</html:h2></label>
 
@@ -311,11 +555,12 @@
 
   <separator />
 
+  <!-- ==================== About ==================== -->
   <groupbox aria-label="About">
     <label><html:h2 data-l10n-id="pref-about">关于</html:h2></label>
     <html:label
       data-l10n-id="pref-help"
-      data-l10n-args='{"time": "__buildTime__","name": "__addonName__","version":"__buildVersion__"}'
+      data-l10n-args='{\"time\": \"__buildTime__\",\"name\": \"__addonName__\",\"version\":\"__buildVersion__\"}'
     />
   </groupbox>
 </vbox>

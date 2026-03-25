@@ -21,3 +21,5 @@ chat-idle = 空闲
 chat-thinking = 思考中...
 chat-error = 错误
 error-no-selection = 请先选择一个条目
+tools-open-chat = 打开 Claw 聊天
+tools-open-prefs = Claw 设置

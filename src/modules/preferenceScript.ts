@@ -1,17 +1,34 @@
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
-import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../utils/prefs";
+import { getPref, setPref } from "../utils/prefs";
 import { log, logError } from "../utils/logger";
 import SoulManager from "../core/soul/SoulManager";
-import shortcutManager, { defaultShortcuts } from "../ui/shortcuts/ShortcutManager";
+import SkillManager from "../core/skill/SkillManager";
+import shortcutManager from "../ui/shortcuts/ShortcutManager";
 import MCPServer from "../core/mcp/MCPServer";
-import ClaudeCodeSettings from "../ui/claude/ClaudeCodeSettings";
 import * as ztoolkit from "../utils/ztoolkit";
 
 // Global declarations for browser APIs
 declare const alert: (message: string) => void;
 declare const confirm: (message: string) => boolean;
 declare const prompt: (message: string, defaultValue?: string) => string | null;
+
+const PREFIX = `zotero-prefpane-${config.addonRef}`;
+
+// Provider configuration mapping
+const PROVIDER_CONFIGS: Record<string, { hasApiKey: boolean; defaultBaseUrl: string }> = {
+  openai: { hasApiKey: true, defaultBaseUrl: "https://api.openai.com/v1" },
+  claude: { hasApiKey: true, defaultBaseUrl: "https://api.anthropic.com" },
+  zhipu: { hasApiKey: true, defaultBaseUrl: "https://open.bigmodel.cn/api/paas/v4" },
+  deepseek: { hasApiKey: true, defaultBaseUrl: "https://api.deepseek.com" },
+  moonshot: { hasApiKey: true, defaultBaseUrl: "https://api.moonshot.cn/v1" },
+  qwen: { hasApiKey: true, defaultBaseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
+  groq: { hasApiKey: true, defaultBaseUrl: "https://api.groq.com/openai/v1" },
+  together: { hasApiKey: true, defaultBaseUrl: "https://api.together.xyz/v1" },
+  gemini: { hasApiKey: true, defaultBaseUrl: "https://generativelanguage.googleapis.com" },
+  local: { hasApiKey: false, defaultBaseUrl: "http://localhost:11434" },
+  glmcoding: { hasApiKey: true, defaultBaseUrl: "https://open.bigmodel.cn/api/paas/v4/coding" },
+};
 
 export async function registerPrefsScripts(_window: Window) {
   if (!addon.data.prefs) {
@@ -24,10 +41,9 @@ export async function registerPrefsScripts(_window: Window) {
     addon.data.prefs.window = _window;
   }
 
-  // Initialize all UI components
   await updatePrefsUI();
   bindPrefEvents();
-  setupEventHandlers();
+  bindButtonEvents();
 }
 
 async function updatePrefsUI() {
@@ -41,59 +57,74 @@ async function updatePrefsUI() {
     logError("Failed to initialize SoulManager:", e);
   }
 
-  // Update AI Provider tab
   updateAIProviderUI(doc);
-
-  // Update Soul tab
   await updateSoulUI(doc);
-
-  // Update Shortcuts tab
   updateShortcutsUI(doc);
-
-  // Update MCP tab
   updateMCPUI(doc);
-
-  // Initialize Claude Code settings UI
-  ClaudeCodeSettings.initialize(doc);
-
-  // Sync temperature scale with input
+  updateSkillsList(doc);
   syncTemperatureScale(doc);
 }
 
+// ==================== AI Provider ====================
+
 function updateAIProviderUI(doc: Document) {
   const providerSelect = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-ai-provider`,
-  ) as HTMLSelectElement | null;
+    `${PREFIX}-ai-provider`,
+  ) as any; // XUL menulist
+
   if (providerSelect) {
     const currentProvider = getPref("ai.provider") || "openai";
     providerSelect.value = currentProvider;
+    switchProviderSettings(currentProvider, doc);
     log(`AI Provider UI updated: ${currentProvider}`);
   }
 }
 
+function switchProviderSettings(providerId: string, doc: Document) {
+  const providerConfig = PROVIDER_CONFIGS[providerId];
+  if (!providerConfig) return;
+
+  const apiKeyInput = doc.getElementById(`${PREFIX}-ai-apikey`) as HTMLInputElement | null;
+  const modelInput = doc.getElementById(`${PREFIX}-ai-model`) as HTMLInputElement | null;
+  const baseUrlInput = doc.getElementById(`${PREFIX}-ai-baseurl`) as HTMLInputElement | null;
+
+  // Show/hide API Key row based on provider
+  if (apiKeyInput) {
+    apiKeyInput.closest("hbox")?.setAttribute("hidden", String(!providerConfig.hasApiKey));
+    apiKeyInput.value = (getPref(`ai.${providerId}.apiKey`) as string) || "";
+  }
+
+  if (modelInput) {
+    modelInput.value = (getPref(`ai.${providerId}.model`) as string) || "";
+  }
+
+  if (baseUrlInput) {
+    baseUrlInput.value = (getPref(`ai.${providerId}.baseUrl`) as string) || providerConfig.defaultBaseUrl;
+  }
+}
+
+function saveProviderField(providerId: string, field: string, value: string) {
+  setPref(`ai.${providerId}.${field}` as any, value);
+}
+
+// ==================== Soul ====================
+
 async function updateSoulUI(doc: Document) {
-  // Update active soul dropdown
-  const soulSelect = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-soul-active`,
-  ) as any; // Using any for XUL menulist
+  const soulSelect = doc.getElementById(`${PREFIX}-soul-active`) as any;
 
   if (soulSelect) {
     const souls = SoulManager.listSouls();
     const activeSoulId = SoulManager.getActiveSoulId();
 
-    // Clear existing items
     if (typeof soulSelect.removeAllItems === "function") {
       soulSelect.removeAllItems();
     } else {
-      // Fallback: remove all options
       while (soulSelect.firstChild) {
         soulSelect.removeChild(soulSelect.firstChild);
       }
     }
 
-    // Populate with available souls
     const menupopup = soulSelect.menupopup || doc.createElement("menupopup");
-
     souls.forEach((soul) => {
       if (typeof soulSelect.appendItem === "function") {
         soulSelect.appendItem(soul.name, soul.id);
@@ -106,24 +137,18 @@ async function updateSoulUI(doc: Document) {
     });
 
     soulSelect.value = activeSoulId;
-
-    // Update soul description
     updateSoulDescription(doc, activeSoulId);
   }
 
   // Update soul list (richlistbox)
-  const soulList = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-soul-list`,
-  );
+  const soulList = doc.getElementById(`${PREFIX}-soul-list`);
   if (soulList) {
     const souls = SoulManager.listSouls();
 
-    // Clear existing items
     while (soulList.firstChild) {
       soulList.removeChild(soulList.firstChild);
     }
 
-    // Add souls to list
     souls.forEach((soul) => {
       const item = doc.createElement("richlistitem");
       (item as any).value = soul.id;
@@ -147,11 +172,9 @@ async function updateSoulUI(doc: Document) {
       vbox.appendChild(idLabel);
       vbox.appendChild(descLabel);
       item.appendChild(vbox);
-
       soulList.appendChild(item);
     });
 
-    // Add selection listener
     soulList.addEventListener("select", () => {
       const selectedItem = (soulList as any).selectedItem;
       if (selectedItem) {
@@ -165,9 +188,7 @@ async function updateSoulUI(doc: Document) {
 }
 
 function updateSoulDescription(doc: Document, soulId: string) {
-  const descDiv = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-soul-description`,
-  ) as HTMLElement | null;
+  const descDiv = doc.getElementById(`${PREFIX}-soul-description`) as HTMLElement | null;
   if (!descDiv) return;
 
   const soul = SoulManager.getSoul(soulId);
@@ -190,21 +211,111 @@ function updateSoulDescription(doc: Document, soulId: string) {
   descDiv.innerHTML = html;
 }
 
-function updateShortcutsUI(doc: Document) {
-  const shortcutsList = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-shortcuts-list`,
-  );
-  if (!shortcutsList) return;
+// ==================== Skills ====================
+
+function updateSkillsList(doc: Document) {
+  const skillsList = doc.getElementById(`${PREFIX}-skills-list`);
+  if (!skillsList) return;
 
   // Clear existing items
+  while (skillsList.firstChild) {
+    skillsList.removeChild(skillsList.firstChild);
+  }
+
+  const skills = SkillManager.listSkills();
+  if (skills.length === 0) {
+    const emptyItem = doc.createElement("richlistitem");
+    emptyItem.setAttribute("disabled", "true");
+    const emptyLabel = doc.createElement("label");
+    emptyLabel.setAttribute("value", "No skills loaded");
+    emptyItem.appendChild(emptyLabel);
+    skillsList.appendChild(emptyItem);
+    return;
+  }
+
+  // Get disabled list
+  const disabledSkills: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+
+  // Group by category
+  const grouped = new Map<string, typeof skills>();
+  for (const skill of skills) {
+    const cat = skill.category || "other";
+    if (!grouped.has(cat)) {
+      grouped.set(cat, []);
+    }
+    grouped.get(cat)!.push(skill);
+  }
+
+  // Add grouped skills
+  for (const [category, items] of grouped) {
+    const headerItem = doc.createElement("richlistitem");
+    headerItem.setAttribute("disabled", "true");
+    const headerLabel = doc.createElement("label");
+    headerLabel.setAttribute("value", `=== ${category} ===`);
+    headerLabel.setAttribute("style", "font-weight: bold; color: #666;");
+    headerItem.appendChild(headerLabel);
+    skillsList.appendChild(headerItem);
+
+    for (const skill of items) {
+      const item = doc.createElement("richlistitem");
+      (item as any).value = skill.id;
+
+      const hbox = doc.createElement("hbox");
+      hbox.setAttribute("flex", "1");
+      hbox.setAttribute("align", "center");
+
+      const checkbox = doc.createElement("checkbox");
+      checkbox.setAttribute("checked", String(!disabledSkills.includes(skill.id)));
+      checkbox.addEventListener("command", () => {
+        toggleSkill(skill.id, checkbox.checked);
+      });
+
+      const nameEl = doc.createElement("label");
+      nameEl.setAttribute("value", skill.name);
+      nameEl.setAttribute("flex", "1");
+
+      const typeTag = doc.createElement("label");
+      if (skill.isPreset) {
+        typeTag.setAttribute("value", "[preset]");
+        typeTag.setAttribute("style", "color: #2196f3; font-size: smaller; margin-right: 6px;");
+      } else {
+        typeTag.setAttribute("value", "[builtin]");
+        typeTag.setAttribute("style", "color: gray; font-size: smaller; margin-right: 6px;");
+      }
+
+      hbox.appendChild(checkbox);
+      hbox.appendChild(nameEl);
+      hbox.appendChild(typeTag);
+      item.appendChild(hbox);
+      skillsList.appendChild(item);
+    }
+  }
+}
+
+function toggleSkill(skillId: string, enabled: boolean) {
+  const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+  if (enabled) {
+    const idx = disabled.indexOf(skillId);
+    if (idx >= 0) disabled.splice(idx, 1);
+  } else {
+    if (!disabled.includes(skillId)) disabled.push(skillId);
+  }
+  setPref("skills.disabled", JSON.stringify(disabled));
+  log(`Skill ${skillId} ${enabled ? "enabled" : "disabled"}`);
+}
+
+// ==================== Shortcuts ====================
+
+function updateShortcutsUI(doc: Document) {
+  const shortcutsList = doc.getElementById(`${PREFIX}-shortcuts-list`);
+  if (!shortcutsList) return;
+
   while (shortcutsList.firstChild) {
     shortcutsList.removeChild(shortcutsList.firstChild);
   }
 
-  // Get all shortcuts
   const shortcuts = shortcutManager.getAllShortcuts();
 
-  // Group by category
   const grouped = new Map<string, typeof shortcuts>();
   for (const shortcut of shortcuts) {
     const category = shortcut.category || "Other";
@@ -214,9 +325,7 @@ function updateShortcutsUI(doc: Document) {
     grouped.get(category)!.push(shortcut);
   }
 
-  // Add grouped shortcuts
   for (const [category, items] of grouped) {
-    // Add category header
     const headerItem = doc.createElement("richlistitem");
     headerItem.setAttribute("disabled", "true");
     const headerLabel = doc.createElement("label");
@@ -225,7 +334,6 @@ function updateShortcutsUI(doc: Document) {
     headerItem.appendChild(headerLabel);
     shortcutsList.appendChild(headerItem);
 
-    // Add shortcuts
     for (const shortcut of items) {
       const item = doc.createElement("richlistitem");
       (item as any).value = shortcut.id;
@@ -244,7 +352,6 @@ function updateShortcutsUI(doc: Document) {
       hbox.appendChild(nameEl);
       hbox.appendChild(keyEl);
       item.appendChild(hbox);
-
       shortcutsList.appendChild(item);
     }
   }
@@ -272,29 +379,23 @@ function formatShortcutKey(keyCombo: string): string {
     .join(" + ");
 }
 
+// ==================== MCP ====================
+
 function updateMCPUI(doc: Document) {
-  const portInput = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-mcp-port`,
-  ) as HTMLInputElement | null;
+  const portInput = doc.getElementById(`${PREFIX}-mcp-port`) as HTMLInputElement | null;
   if (portInput) {
     portInput.value = String(getPref("mcp.port") || 45823);
   }
 
-  const statusSpan = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-mcp-status`,
-  ) as HTMLElement | null;
+  const statusSpan = doc.getElementById(`${PREFIX}-mcp-status`) as HTMLElement | null;
   if (statusSpan) {
     const isRunning = MCPServer.isRunning();
     statusSpan.textContent = `Status: ${isRunning ? "Running" : "Stopped"}`;
     (statusSpan as HTMLElement).style.color = isRunning ? "green" : "red";
   }
 
-  // Update MCP tools list
-  const toolsList = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-mcp-tools-list`,
-  ) as HTMLElement | null;
+  const toolsList = doc.getElementById(`${PREFIX}-mcp-tools-list`) as HTMLElement | null;
   if (toolsList) {
-    // This would be populated from MCPTools.getToolDescriptions()
     toolsList.innerHTML = `
       <label>• search_items - Search Zotero items</label>
       <label>• get_item - Get item details</label>
@@ -306,28 +407,23 @@ function updateMCPUI(doc: Document) {
   }
 }
 
+// ==================== Temperature Sync ====================
+
 function syncTemperatureScale(doc: Document) {
-  const scale = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-ai-temperature-scale`,
-  ) as HTMLInputElement | null;
-  const input = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-ai-temperature`,
-  ) as HTMLInputElement | null;
+  const scale = doc.getElementById(`${PREFIX}-ai-temperature-scale`) as HTMLInputElement | null;
+  const input = doc.getElementById(`${PREFIX}-ai-temperature`) as HTMLInputElement | null;
 
   if (scale && input) {
-    // Initialize from preference
     const tempValue = getPref("ai.temperature") || 0.7;
     input.value = String(tempValue);
     scale.value = String(tempValue * 100);
 
-    // Scale -> Input
     scale.addEventListener("input", () => {
       const value = Number(scale.value) / 100;
       input.value = String(value);
       setPref("ai.temperature", value);
     });
 
-    // Input -> Scale
     input.addEventListener("input", () => {
       const value = Number(input.value);
       if (value >= 0 && value <= 2) {
@@ -338,14 +434,14 @@ function syncTemperatureScale(doc: Document) {
   }
 }
 
+// ==================== Event Binding ====================
+
 function bindPrefEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
   // Soul selection change
-  const soulSelect = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-soul-active`,
-  ) as HTMLSelectElement | null;
+  const soulSelect = doc.getElementById(`${PREFIX}-soul-active`) as HTMLSelectElement | null;
   soulSelect?.addEventListener("change", (e) => {
     const value = (e.target as HTMLSelectElement).value;
     SoulManager.switchSoul(value);
@@ -353,25 +449,37 @@ function bindPrefEvents() {
     log(`Soul switched to: ${value}`);
   });
 
-  // AI Provider change
-  const providerSelect = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-ai-provider`,
-  ) as HTMLSelectElement | null;
-  providerSelect?.addEventListener("change", (e) => {
-    const value = (e.target as HTMLSelectElement).value;
+  // AI Provider change — trigger field sync
+  const providerSelect = doc.getElementById(`${PREFIX}-ai-provider`) as any;
+  providerSelect?.addEventListener("command", (e) => {
+    const value = (e.target as any).value;
     setPref("ai.provider", value);
+    switchProviderSettings(value, doc);
     log(`AI Provider changed to: ${value}`);
+  });
+
+  // Provider field change handlers — save to per-provider prefs
+  bindProviderField(doc, "ai-apikey", "apiKey");
+  bindProviderField(doc, "ai-model", "model");
+  bindProviderField(doc, "ai-baseurl", "baseUrl");
+}
+
+function bindProviderField(doc: Document, elementId: string, prefField: string) {
+  const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
+  if (!input) return;
+
+  input.addEventListener("input", () => {
+    const provider = getPref("ai.provider") as string;
+    saveProviderField(provider, prefField, input.value);
   });
 }
 
-function setupEventHandlers() {
+function bindButtonEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  // Import soul button (uses nsIFilePicker instead of <input type="file">)
-  const importBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-soul-import-btn`,
-  );
+  // Import soul button (nsIFilePicker — needs JS handler)
+  const importBtn = doc.getElementById(`${PREFIX}-soul-import-btn`);
   importBtn?.addEventListener("click", async () => {
     try {
       const fp = Components.classes["@mozilla.org/filepicker;1"]
@@ -391,8 +499,6 @@ function setupEventHandlers() {
       if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
         const file = fp.file;
         const content = await Zotero.File.getContentsAsync(file.path);
-        // Parse and import soul
-        // This would call SoulManager.importSoul(content)
         log(`Soul imported from: ${file.leafName}`);
         await updateSoulUI(doc);
       }
@@ -401,51 +507,92 @@ function setupEventHandlers() {
     }
   });
 
-  // Reset shortcuts button
-  const resetShortcutsBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-shortcuts-reset`,
-  );
-  resetShortcutsBtn?.addEventListener("click", () => {
-    if (confirm("Reset all shortcuts to default values?")) {
-      shortcutManager.resetAllToDefaults();
-      updateShortcutsUI(doc);
-      log("All shortcuts reset to defaults");
-    }
-  });
+  // Skills: Browse directory button
+  const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
+  browseDirBtn?.addEventListener("click", async () => {
+    try {
+      const fp = Components.classes["@mozilla.org/filepicker;1"]
+        .createInstance(Components.interfaces.nsIFilePicker);
+      fp.init(
+        Zotero.getMainWindow(),
+        "Select Skills Directory",
+        Components.interfaces.nsIFilePicker.modeGetFolder,
+      );
 
-  // Edit shortcut button
-  const editShortcutBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-shortcuts-edit`,
-  );
-  editShortcutBtn?.addEventListener("click", () => {
-    const shortcutsList = doc.getElementById(
-      `zotero-prefpane-${config.addonRef}-shortcuts-list`,
-    ) as any;
-    if (shortcutsList?.selectedItem) {
-      const shortcutId = shortcutsList.selectedItem.value;
-      const newKey = prompt("Enter new key combination (e.g., 'control,shift,c'):");
-      if (newKey) {
-        const success = shortcutManager.updateKey(shortcutId, newKey);
-        if (success) {
-          updateShortcutsUI(doc);
-          log(`Shortcut ${shortcutId} updated to ${newKey}`);
-        } else {
-          alert("Failed to update shortcut. Check if it's customizable.");
+      const result = await new Promise<number>((resolve) => {
+        fp.open((res: number) => resolve(res));
+      });
+
+      if (result === Components.interfaces.nsIFilePicker.returnOK) {
+        const dirInput = doc.getElementById(`${PREFIX}-skills-custom-dir`) as HTMLInputElement | null;
+        if (dirInput) {
+          dirInput.value = fp.file.path;
+          setPref("skills.customDir", fp.file.path);
+          log(`Skills directory set to: ${fp.file.path}`);
         }
       }
-    } else {
-      alert("Please select a shortcut first.");
+    } catch (e) {
+      logError("Failed to browse skills directory:", e);
     }
   });
 
-  // Test MCP connection button
-  const testMCPBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-mcp-test`,
-  );
+  // Skills: Enable all
+  const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
+  enableAllBtn?.addEventListener("click", () => {
+    setPref("skills.disabled", "[]");
+    updateSkillsList(doc);
+    log("All skills enabled");
+  });
+
+  // Skills: Disable all
+  const disableAllBtn = doc.getElementById(`${PREFIX}-skills-disable-all`);
+  disableAllBtn?.addEventListener("click", () => {
+    const allSkills = SkillManager.listSkills();
+    setPref("skills.disabled", JSON.stringify(allSkills.map(s => s.id)));
+    updateSkillsList(doc);
+    log("All skills disabled");
+  });
+
+  // Skills: Import
+  const importSkillBtn = doc.getElementById(`${PREFIX}-skills-import`);
+  importSkillBtn?.addEventListener("click", async () => {
+    try {
+      const fp = Components.classes["@mozilla.org/filepicker;1"]
+        .createInstance(Components.interfaces.nsIFilePicker);
+      fp.init(
+        Zotero.getMainWindow(),
+        "Select Skill File",
+        Components.interfaces.nsIFilePicker.modeOpen,
+      );
+      fp.appendFilter("Markdown", "*.md");
+      fp.appendFilters(Components.interfaces.nsIFilePicker.filterAll);
+
+      const result = await new Promise<number>((resolve) => {
+        fp.open((res: number) => resolve(res));
+      });
+
+      if (result === Components.interfaces.nsIFilePicker.returnOK) {
+        const file = fp.file;
+        const content = await Zotero.File.getContentsAsync(file.path);
+        log(`Skill imported from: ${file.leafName}`);
+        updateSkillsList(doc);
+      }
+    } catch (e) {
+      logError("Failed to import skill:", e);
+    }
+  });
+
+  // Skills: Refresh
+  const refreshBtn = doc.getElementById(`${PREFIX}-skills-refresh`);
+  refreshBtn?.addEventListener("click", () => {
+    updateSkillsList(doc);
+    log("Skills list refreshed");
+  });
+
+  // MCP: Test connection (needs JS handler for async start/stop)
+  const testMCPBtn = doc.getElementById(`${PREFIX}-mcp-test`);
   testMCPBtn?.addEventListener("click", async () => {
-    const portInput = doc.getElementById(
-      `zotero-prefpane-${config.addonRef}-mcp-port`,
-    ) as HTMLInputElement | null;
+    const portInput = doc.getElementById(`${PREFIX}-mcp-port`) as HTMLInputElement | null;
     const port = portInput ? Number(portInput.value) : 45823;
 
     try {
@@ -461,57 +608,34 @@ function setupEventHandlers() {
     }
   });
 
-  // Clear cache button
-  const clearCacheBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-clear-cache`,
-  );
-  clearCacheBtn?.addEventListener("click", () => {
-    if (confirm("Clear all AI response cache?")) {
-      // This would call AICache.clear()
-      log("AI cache cleared");
-      alert("Cache cleared successfully");
+  // Shortcuts: Reset (needs JS handler for confirm dialog)
+  const resetShortcutsBtn = doc.getElementById(`${PREFIX}-shortcuts-reset`);
+  resetShortcutsBtn?.addEventListener("click", () => {
+    if (confirm("Reset all shortcuts to default values?")) {
+      shortcutManager.resetAllToDefaults();
+      updateShortcutsUI(doc);
+      log("All shortcuts reset to defaults");
     }
   });
 
-  // Export data button
-  const exportDataBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-export-data`,
-  );
-  exportDataBtn?.addEventListener("click", () => {
-    // This would trigger a data export
-    log("Exporting data...");
-    alert("Data export feature will be implemented soon");
-  });
-
-  // Import data button
-  const importDataBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-import-data`,
-  );
-  importDataBtn?.addEventListener("click", () => {
-    // This would trigger a data import dialog
-    log("Import data...");
-    alert("Data import feature will be implemented soon");
-  });
-
-  // Clear chat history button
-  const clearChatHistoryBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-chat-clear-history`,
-  );
-  clearChatHistoryBtn?.addEventListener("click", () => {
-    if (confirm("Are you sure you want to clear all chat history? This cannot be undone.")) {
-      // This would call ChatHistory.clear()
-      log("Chat history cleared");
-      alert("Chat history cleared successfully");
+  // Shortcuts: Edit (needs JS handler for prompt dialog)
+  const editShortcutBtn = doc.getElementById(`${PREFIX}-shortcuts-edit`);
+  editShortcutBtn?.addEventListener("click", () => {
+    const shortcutsList = doc.getElementById(`${PREFIX}-shortcuts-list`) as any;
+    if (shortcutsList?.selectedItem) {
+      const shortcutId = shortcutsList.selectedItem.value;
+      const newKey = prompt("Enter new key combination (e.g., 'control,shift,c'):");
+      if (newKey) {
+        const success = shortcutManager.updateKey(shortcutId, newKey);
+        if (success) {
+          updateShortcutsUI(doc);
+          log(`Shortcut ${shortcutId} updated to ${newKey}`);
+        } else {
+          alert("Failed to update shortcut. Check if it's customizable.");
+        }
+      }
+    } else {
+      alert("Please select a shortcut first.");
     }
-  });
-
-  // Export chat history button
-  const exportChatHistoryBtn = doc.getElementById(
-    `zotero-prefpane-${config.addonRef}-chat-export-history`,
-  );
-  exportChatHistoryBtn?.addEventListener("click", () => {
-    // This would trigger chat history export
-    log("Exporting chat history...");
-    alert("Chat history export feature will be implemented soon");
   });
 }

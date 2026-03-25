@@ -6,6 +6,7 @@
 
 import { getString } from "../utils/locale";
 import { log } from "../utils/logger";
+import { config } from "../../package.json";
 
 /**
  * Menu item definition (internal)
@@ -102,6 +103,92 @@ export function unregisterMenus(): void {
       log("Failed to unregister menus:", e);
     }
   }
+}
+
+// ==================== Tools Menu ====================
+
+const TOOLS_MENU_ID = "zoteroclaw-tools-menu";
+
+interface ToolsMenuItemDef {
+  id: string;
+  l10n?: string;
+  action?: string;
+  type?: "separator";
+}
+
+/**
+ * Register Claw submenu in Zotero's top Tools menu
+ */
+export function registerToolsMenu(win: Window): void {
+  const doc = win.document;
+  const toolsPopup = doc.getElementById("menu_ToolsPopup");
+  if (!toolsPopup) {
+    log("menu_ToolsPopup not found");
+    return;
+  }
+
+  // Avoid duplicate registration
+  if (doc.getElementById(TOOLS_MENU_ID)) return;
+
+  // Separator before the submenu
+  const separator = doc.createXULElement("menuseparator");
+  separator.id = `${TOOLS_MENU_ID}-separator`;
+
+  // Create Claw submenu
+  const menu = doc.createXULElement("menu");
+  menu.id = TOOLS_MENU_ID;
+  menu.setAttribute("label", getString("menuitem-claw-label") || "Claw");
+
+  const menupopup = doc.createXULElement("menupopup");
+  menupopup.id = `${TOOLS_MENU_ID}-popup`;
+
+  const items: ToolsMenuItemDef[] = [
+    { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
+    { id: "ask-claw", l10n: "menuitem-ask-claw", action: "askClaw" },
+    { id: "sep-1", type: "separator" },
+    { id: "summarize", l10n: "menuitem-summarize", action: "summarize" },
+    { id: "generate-notes", l10n: "menuitem-generate-notes", action: "generateNotes" },
+    { id: "find-related", l10n: "menuitem-find-related", action: "findRelated" },
+    { id: "sep-2", type: "separator" },
+    { id: "preferences", l10n: "tools-open-prefs", action: "openPrefs" },
+  ];
+
+  for (const item of items) {
+    if (item.type === "separator") {
+      const sep = doc.createXULElement("menuseparator");
+      menupopup.appendChild(sep);
+      continue;
+    }
+    const menuitem = doc.createXULElement("menuitem");
+    menuitem.id = `zoteroclaw-tools-${item.id}`;
+    menuitem.setAttribute("label", getString(item.l10n!) || item.id);
+    menuitem.setAttribute(
+      "oncommand",
+      `Zotero.__addonInstance__.hooks.onShortcuts("${item.action}")`,
+    );
+    menupopup.appendChild(menuitem);
+  }
+
+  menu.appendChild(menupopup);
+
+  // Insert before menu_Tools_ris (Manage citations) if available
+  const insertBefore =
+    doc.getElementById("menu_Tools_ris") || toolsPopup.lastChild;
+  toolsPopup.insertBefore(separator, insertBefore);
+  toolsPopup.insertBefore(menu, insertBefore);
+
+  log("Tools menu registered");
+}
+
+/**
+ * Unregister Claw submenu from Tools menu
+ */
+export function unregisterToolsMenu(win: Window): void {
+  const doc = win.document;
+  const separator = doc.getElementById(`${TOOLS_MENU_ID}-separator`);
+  const menu = doc.getElementById(TOOLS_MENU_ID);
+  separator?.remove();
+  menu?.remove();
 }
 
 /**

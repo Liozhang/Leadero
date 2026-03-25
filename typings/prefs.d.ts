@@ -145,6 +145,8 @@ declare namespace _ZoteroTypes {
       "semantic.duplicate.threshold": number;
       "vision.enabled": boolean;
       "command.history": string;
+      "skills.customDir": string;
+      "skills.disabled": string;
     };
   }
 }

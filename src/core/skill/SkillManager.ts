@@ -6,6 +6,7 @@ import type { AITool, AIToolCall } from "../../types/ai";
 import { parseSkillMarkdown, skillFromParsed } from "./SkillParser";
 import { log, logError } from "../../utils/logger";
 import { executeSkill } from "./builtin/registry";
+import { getPref, setPref } from "../../utils/prefs";
 
 class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
@@ -15,8 +16,86 @@ class SkillManager {
     if (this.initialized) return;
 
     await this.loadPresetSkills();
+
+    // Load custom skills from user-configured directory
+    const customDir = getPref("skills.customDir") as string;
+    if (customDir) {
+      await this.loadCustomSkills(customDir);
+    }
+
     this.initialized = true;
     log(`SkillManager initialized with ${this.skills.size} skills`);
+  }
+
+  /**
+   * Load custom skills from a directory
+   */
+  private async loadCustomSkills(dirPath: string): Promise<void> {
+    try {
+      const dir = Zotero.File.pathToFile(dirPath);
+      if (!dir || !dir.isDirectory()) {
+        log(`Custom skills directory does not exist: ${dirPath}`);
+        return;
+      }
+
+      const entries = dir.directoryEntries;
+      let count = 0;
+      while (entries.hasMoreElements()) {
+        const file = entries.getNext().QueryInterface(Components.interfaces.nsIFile);
+        if (file.isFile() && file.leafName.endsWith(".md")) {
+          try {
+            const content = await Zotero.File.getContentsAsync(file.path);
+            const parsed = parseSkillMarkdown(content);
+            if (parsed.id) {
+              const skill = skillFromParsed(parsed, false);
+              // Mark as custom (not preset, not builtin)
+              skill.isPreset = false;
+              skill.category = parsed.category || "custom";
+              this.skills.set(skill.id, skill);
+              count++;
+              log(`Loaded custom skill: ${skill.id} (${skill.name})`);
+            }
+          } catch (e) {
+            logError(`Failed to load custom skill ${file.leafName}:`, e);
+          }
+        }
+      }
+      log(`Loaded ${count} custom skills from ${dirPath}`);
+    } catch (e) {
+      logError(`Failed to load custom skills from ${dirPath}:`, e);
+    }
+  }
+
+  /**
+   * Reload all skills (useful after settings changes)
+   */
+  async reload(): Promise<void> {
+    this.skills.clear();
+    this.initialized = false;
+    await this.initialize();
+    log("SkillManager reloaded");
+  }
+
+  /**
+   * Check if a skill is enabled
+   */
+  isSkillEnabled(skillId: string): boolean {
+    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    return !disabled.includes(skillId);
+  }
+
+  /**
+   * Enable or disable a skill
+   */
+  setSkillEnabled(skillId: string, enabled: boolean): void {
+    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    if (enabled) {
+      const idx = disabled.indexOf(skillId);
+      if (idx >= 0) disabled.splice(idx, 1);
+    } else {
+      if (!disabled.includes(skillId)) disabled.push(skillId);
+    }
+    setPref("skills.disabled", JSON.stringify(disabled));
   }
 
   private async loadPresetSkills(): Promise<void> {
@@ -512,30 +591,34 @@ class SkillManager {
   }
 
   /**
-   * Convert all skills to AI tool definitions for function calling.
+   * Convert enabled skills to AI tool definitions for function calling.
+   * Disabled skills are filtered out.
    */
   toAITools(): AITool[] {
-    return Array.from(this.skills.values()).map((skill) => ({
-      type: "function" as const,
-      function: {
-        name: skill.id,
-        description: skill.description,
-        parameters: {
-          type: "object" as const,
-          properties: Object.fromEntries(
-            skill.parameters.map((p) => [
-              p.name,
-              {
-                type: p.type,
-                description: p.description,
-                ...(p.enum ? { enum: p.enum } : {}),
-              },
-            ]),
-          ),
-          required: skill.parameters.filter((p) => p.required).map((p) => p.name),
+    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    return Array.from(this.skills.values())
+      .filter((s) => !disabled.includes(s.id))
+      .map((skill) => ({
+        type: "function" as const,
+        function: {
+          name: skill.id,
+          description: skill.description,
+          parameters: {
+            type: "object" as const,
+            properties: Object.fromEntries(
+              skill.parameters.map((p) => [
+                p.name,
+                {
+                  type: p.type,
+                  description: p.description,
+                  ...(p.enum ? { enum: p.enum } : {}),
+                },
+              ]),
+            ),
+            required: skill.parameters.filter((p) => p.required).map((p) => p.name),
+          },
         },
-      },
-    }));
+      }));
   }
 
   /**

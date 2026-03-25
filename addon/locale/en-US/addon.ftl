@@ -21,3 +21,5 @@ chat-idle = Idle
 chat-thinking = Thinking...
 chat-error = Error
 error-no-selection = Please select an item first
+tools-open-chat = Open Claw Chat
+tools-open-prefs = Claw Preferences
