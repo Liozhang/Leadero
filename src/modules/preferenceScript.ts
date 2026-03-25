@@ -90,7 +90,8 @@ function switchProviderSettings(providerId: string, doc: Document) {
 
   // Show/hide API Key row based on provider
   if (apiKeyInput) {
-    apiKeyInput.closest("hbox")?.setAttribute("hidden", String(!providerConfig.hasApiKey));
+    const container = apiKeyInput.parentElement;
+    container?.setAttribute("hidden", String(!providerConfig.hasApiKey));
     apiKeyInput.value = (getPref(`ai.${providerId}.apiKey`) as string) || "";
   }
 

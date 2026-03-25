@@ -199,20 +199,27 @@ function registerFallbackContextMenu(Reader: any): void {
       const popup = event.querySelector;
       if (!popup) return;
 
+      const doc = popup.ownerDocument;
+
       // Add AI actions separator
-      const separator = popup.ownerDocument.createElement("menuseparator");
-      separator.id = "zoteroclaw-actions-separator";
-      popup.appendChild(separator);
+      if (!doc.getElementById("zoteroclaw-actions-separator")) {
+        const separator = doc.createElement("menuseparator");
+        separator.id = "zoteroclaw-actions-separator";
+        popup.appendChild(separator);
+      }
 
       // Add AI action buttons
       const actions = ["ai-explain-selection", "ai-translate-selection", "ai-summarize-selection"];
 
       for (const actionId of actions) {
+        const elementId = `zoteroclaw-${actionId}`;
+        if (doc.getElementById(elementId)) continue; // Skip if already exists
+
         const action = customActions.get(actionId);
         if (!action) continue;
 
-        const menuItem = popup.ownerDocument.createElement("menuitem");
-        menuItem.setAttribute("id", `zoteroclaw-${actionId}`);
+        const menuItem = doc.createElement("menuitem");
+        menuItem.setAttribute("id", elementId);
         menuItem.setAttribute("label", action.label);
         if (action.icon) {
           menuItem.setAttribute("class", `menuitem-iconic icon-${action.icon}`);
@@ -235,15 +242,20 @@ function registerFallbackContextMenu(Reader: any): void {
       const popup = event.querySelector;
       if (!popup) return;
 
+      const doc = popup.ownerDocument;
+
       // Add AI annotation actions
       const annotationActions = ["ai-explain-annotation", "ai-connect-annotation", "ai-cite-annotation"];
 
       for (const actionId of annotationActions) {
+        const elementId = `zoteroclaw-${actionId}`;
+        if (doc.getElementById(elementId)) continue; // Skip if already exists
+
         const action = customActions.get(actionId);
         if (!action) continue;
 
-        const menuItem = popup.ownerDocument.createElement("menuitem");
-        menuItem.setAttribute("id", `zoteroclaw-${actionId}`);
+        const menuItem = doc.createElement("menuitem");
+        menuItem.setAttribute("id", elementId);
         menuItem.setAttribute("label", action.label);
         if (action.icon) {
           menuItem.setAttribute("class", `menuitem-iconic icon-${action.icon}`);

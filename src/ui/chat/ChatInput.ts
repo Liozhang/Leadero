@@ -95,6 +95,7 @@ class ChatInput {
 
   // Event handler references for cleanup
   private boundHandlers: Map<string, Function> = new Map();
+  private attachmentClickHandler: ((e: Event) => void) | null = null;
 
   constructor(config: ChatInputConfig = {}) {
     this.config = { ...this.config, ...config };
@@ -317,6 +318,12 @@ class ChatInput {
     }
     this.boundHandlers.clear();
 
+    // Remove attachment click handler
+    if (this.attachmentClickHandler && this.attachmentsContainer) {
+      this.attachmentsContainer.removeEventListener("click", this.attachmentClickHandler);
+      this.attachmentClickHandler = null;
+    }
+
     // Hide auto-complete menu
     this.hideAutoComplete();
 
@@ -428,7 +435,7 @@ class ChatInput {
     });
 
     // Attachment removal (delegation)
-    this.attachmentsContainer?.addEventListener("click", (e: Event) => {
+    this.attachmentClickHandler = (e: Event) => {
       const target = e.target as HTMLElement;
       const removeBtn = target.closest(".btn-remove");
       if (removeBtn) {
@@ -437,7 +444,8 @@ class ChatInput {
           this.removeAttachment(index);
         }
       }
-    });
+    };
+    this.attachmentsContainer?.addEventListener("click", this.attachmentClickHandler);
   }
 
   /**

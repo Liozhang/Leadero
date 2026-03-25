@@ -85,6 +85,7 @@ class AICacheManager {
   };
   private persistentCache: any = null; // Zotero.CachedTypes instance
   private initialized = false;
+  private periodicSaveTimer: number | null = null;
 
   /**
    * Initialize the cache manager
@@ -216,6 +217,7 @@ class AICacheManager {
    * Clear all cache entries
    */
   clear(): void {
+    this.stopPeriodicSave();
     this.cache.clear();
     this.stats.size = 0;
     this.stats.count = 0;
@@ -369,9 +371,19 @@ class AICacheManager {
    */
   private startPeriodicSave(): void {
     // Save every 5 minutes
-    setInterval(() => {
+    this.periodicSaveTimer = setInterval(() => {
       this.saveToStorage();
-    }, 5 * 60 * 1000);
+    }, 5 * 60 * 1000) as any;
+  }
+
+  /**
+   * Stop periodic save interval
+   */
+  stopPeriodicSave(): void {
+    if (this.periodicSaveTimer !== null) {
+      clearInterval(this.periodicSaveTimer);
+      this.periodicSaveTimer = null;
+    }
   }
 
   /**

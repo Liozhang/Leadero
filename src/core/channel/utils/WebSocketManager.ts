@@ -171,8 +171,9 @@ export class WebSocketManager {
         this.ws.close();
       } catch (e) {
         logError("[WebSocketManager] Error closing WebSocket:", e);
+      } finally {
+        this.ws = null;
       }
-      this.ws = null;
     }
 
     // Clear message queue

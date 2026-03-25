@@ -78,11 +78,18 @@ export class ClaudeProvider implements IAIProvider {
           content.push({ type: "text", text: msg.content });
         }
         for (const tc of msg.toolCalls) {
+          let parsedArgs: any;
+          try {
+            parsedArgs = JSON.parse(tc.function.arguments);
+          } catch (e) {
+            logError(`Failed to parse tool arguments: ${tc.function.arguments}`);
+            parsedArgs = {};
+          }
           content.push({
             type: "tool_use",
             id: tc.id,
             name: tc.function.name,
-            input: JSON.parse(tc.function.arguments),
+            input: parsedArgs,
           });
         }
         claudeMessages.push({ role: "assistant", content });
@@ -128,6 +135,25 @@ export class ClaudeProvider implements IAIProvider {
         timeout: getPref("advanced.timeout"),
       },
     );
+
+    // Check for HTTP errors
+    if (response.status >= 400) {
+      const errorBody = response.response as any;
+      let errorMessage = 'Unknown error';
+      if (typeof errorBody === 'string') {
+        try { errorMessage = JSON.parse(errorBody)?.error?.message || errorBody; } catch { errorMessage = errorBody; }
+      } else {
+        errorMessage = errorBody?.error?.message || errorBody?.message || JSON.stringify(errorBody);
+      }
+      if (response.status === 401) {
+        throw new Error(`${this.name} authentication failed: ${errorMessage}`);
+      } else if (response.status === 429) {
+        throw new Error(`${this.name} rate limit exceeded: ${errorMessage}`);
+      } else if (response.status >= 500) {
+        throw new Error(`${this.name} server error (${response.status}): ${errorMessage}`);
+      }
+      throw new Error(`${this.name} error (${response.status}): ${errorMessage}`);
+    }
 
     const data = response.response as any;
     const content = data.content || [];
@@ -206,11 +232,18 @@ export class ClaudeProvider implements IAIProvider {
           content.push({ type: "text", text: msg.content });
         }
         for (const tc of msg.toolCalls) {
+          let parsedArgs: any;
+          try {
+            parsedArgs = JSON.parse(tc.function.arguments);
+          } catch (e) {
+            logError(`Failed to parse tool arguments: ${tc.function.arguments}`);
+            parsedArgs = {};
+          }
           content.push({
             type: "tool_use",
             id: tc.id,
             name: tc.function.name,
-            input: JSON.parse(tc.function.arguments),
+            input: parsedArgs,
           });
         }
         claudeMessages.push({ role: "assistant", content });
@@ -417,7 +450,7 @@ export class ClaudeProvider implements IAIProvider {
     };
 
     xhr.ontimeout = () => {
-      error = new Error("Request timeout");
+      error = new Error(`${this.name} request timeout after ${timeout}ms`);
       isDone = true;
       if (resolveWait) resolveWait();
     };

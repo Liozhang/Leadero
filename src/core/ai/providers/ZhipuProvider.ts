@@ -80,6 +80,25 @@ export class ZhipuProvider implements IAIProvider {
       },
     );
 
+    // Check for HTTP errors
+    if (response.status >= 400) {
+      const errorBody = response.response as any;
+      let errorMessage = 'Unknown error';
+      if (typeof errorBody === 'string') {
+        try { errorMessage = JSON.parse(errorBody)?.error?.message || errorBody; } catch { errorMessage = errorBody; }
+      } else {
+        errorMessage = errorBody?.error?.message || errorBody?.message || JSON.stringify(errorBody);
+      }
+      if (response.status === 401) {
+        throw new Error(`${this.name} authentication failed: ${errorMessage}`);
+      } else if (response.status === 429) {
+        throw new Error(`${this.name} rate limit exceeded: ${errorMessage}`);
+      } else if (response.status >= 500) {
+        throw new Error(`${this.name} server error (${response.status}): ${errorMessage}`);
+      }
+      throw new Error(`${this.name} error (${response.status}): ${errorMessage}`);
+    }
+
     const data = response.response as any;
     const choice = data.choices?.[0];
     const message = choice?.message;

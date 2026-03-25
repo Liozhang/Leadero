@@ -4,6 +4,7 @@
  */
 
 import { log, logError } from "../utils/logger";
+import { getString } from "../utils/locale";
 import type { ChatWindowOptions, ChatSessionContext } from "../../types/chat";
 import chatWindowManager from "./chat/ChatWindowManager";
 import SoulManager from "../core/soul/SoulManager";
@@ -109,7 +110,7 @@ export function registerReaderListeners(): void {
           menuItem.className = "zoteroclaw-reader-action";
           menuItem.innerHTML = `
             <div class="icon">🤖</div>
-            <div class="label">问 Claw</div>
+            <div class="label">${getString("menuitem-ask-claw") || "问 Claw"}</div>
           `;
           menuItem.addEventListener("click", async () => {
             const readerWindow = Zotero.Reader._readers.get(Zotero.Reader._selectedReader);
@@ -121,8 +122,8 @@ export function registerReaderListeners(): void {
           popup.appendChild(menuItem);
 
           // Add quick action buttons
-          addQuickAction(popup, "explain", "解释", selectedText);
-          addQuickAction(popup, "translate", "翻译", selectedText);
+          addQuickAction(popup, "explain", getString("reader-explain") || "解释", selectedText);
+          addQuickAction(popup, "translate", getString("reader-translate") || "翻译", selectedText);
         }
       },
     );
@@ -143,7 +144,7 @@ export function registerReaderListeners(): void {
         menuItem.className = "zoteroclaw-annotation-action";
         menuItem.innerHTML = `
           <div class="icon">🤖</div>
-          <div class="label">让 Claw 解释此标注</div>
+          <div class="label">${getString("menuitem-ask-claw") || "让 Claw 解释此标注"}</div>
         `;
         menuItem.addEventListener("click", async () => {
           const item = Zotero.Items.get(annotation.parentItemID);
