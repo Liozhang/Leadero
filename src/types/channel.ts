@@ -2,7 +2,19 @@
  * Channel (communication) type definitions.
  */
 
-export type ChannelType = "chat" | "telegram" | "wecom" | "discord" | "slack";
+export type ChannelType =
+  | "chat"
+  | "telegram"
+  | "wecom"
+  | "discord"
+  | "slack"
+  | "matrix"
+  | "dingtalk"
+  | "line"
+  | "qq"
+  | "wechat"
+  | "whatsapp"
+  | "signal";
 
 export interface ChannelMessage {
   id: string;

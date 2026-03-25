@@ -1,59 +1,50 @@
-import type { IChannel, ChannelMessage, ChannelType } from "../../../types/channel";
-import { log, logError } from "../../../utils/logger";
-import { getPref } from "../../../utils/prefs";
+import { BaseChannel } from "./BaseChannel";
+import { HTTPClient } from "../utils/HTTPClient";
+import { log } from "../../../utils/logger";
 
 /**
- * WeCom/Feishu channel (send-only mode).
- * Zotero cannot receive webhooks (desktop app), so this channel only sends messages.
- * Receiving messages requires a webhook relay service.
+ * WeCom/Feishu channel (webhook send-only).
+ *
+ * Uses WeCom/Feishu webhook bot to send messages.
+ * Cannot receive messages (Zotero desktop app limitation).
  */
-export class WeComChannel implements IChannel {
-  readonly id: ChannelType = "wecom";
+export class WeComChannel extends BaseChannel {
+  readonly id = "wecom";
   readonly name = "WeCom/Feishu";
-  private initialized = false;
+
+  private httpClient: HTTPClient;
+
+  constructor() {
+    super();
+    // WeCom has generous rate limits (webhook bot)
+    this.httpClient = new HTTPClient(20); // 20 requests per second
+  }
 
   async initialize(): Promise<void> {
-    const webhookUrl = getPref("channel.wecom.webhookUrl");
-    if (!webhookUrl) {
-      logError("WeCom webhook URL not configured");
+    if (!this.hasCredentials()) {
+      log("WeCom webhook URL not configured");
       return;
     }
-    this.initialized = true;
+
+    this.setInitialized(true);
     log("WeComChannel initialized (send-only mode)");
   }
 
   async sendMessage(message: string, _chatId: string): Promise<void> {
-    const webhookUrl = getPref("channel.wecom.webhookUrl");
+    const webhookUrl = this.getConfig<string>("webhookUrl");
     if (!webhookUrl) return;
 
-    try {
-      await Zotero.HTTP.request("POST", webhookUrl, {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          msgtype: "text",
-          text: { content: message },
-        }),
-        responseType: "json",
-        timeout: 10000,
-      });
-    } catch (e) {
-      logError("WeCom sendMessage failed:", e);
-    }
-  }
-
-  onMessage(_callback: (message: ChannelMessage) => Promise<void>): void {
-    // WeCom receiving requires external relay - not supported in send-only mode
-    log("WeCom channel is in send-only mode. Receiving requires a webhook relay service.");
+    await this.httpClient.post(webhookUrl, {
+      msgtype: "text",
+      text: { content: message },
+    });
   }
 
   async destroy(): Promise<void> {
-    this.initialized = false;
+    await this.baseDestroy();
   }
 
-  isEnabled(): boolean {
-    return (
-      (getPref("channel.wecom.enabled") as boolean) &&
-      !!getPref("channel.wecom.webhookUrl")
-    );
+  protected hasCredentials(): boolean {
+    return !!this.getConfig<string>("webhookUrl");
   }
 }

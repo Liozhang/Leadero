@@ -2,11 +2,51 @@
  * AI Provider type definitions.
  */
 
+/**
+ * Stream chunk types
+ */
+export enum StreamChunkType {
+  CONTENT = "content",
+  TOOL_CALL = "tool_call",
+  METADATA = "metadata",
+  ERROR = "error",
+  DONE = "done",
+}
+
+/**
+ * AI stream chunk for streaming responses
+ */
+export interface AIStreamChunk {
+  /** Type of chunk */
+  type: StreamChunkType;
+
+  /** Partial content delta */
+  content?: string;
+
+  /** Tool call delta */
+  toolCall?: {
+    id?: string;
+    index?: number;
+    name?: string;
+    arguments?: string;
+  };
+
+  /** Metadata like token usage */
+  metadata?: {
+    usage?: AIUsage;
+    finishReason?: string;
+  };
+
+  /** Error message if type is ERROR */
+  error?: string;
+}
+
 export interface AIRequest {
   messages: AIMessage[];
   tools?: AITool[];
   temperature?: number;
   maxTokens?: number;
+  maxSteps?: number; // Maximum number of tool calling steps (for AI SDK)
   stream?: boolean;
 }
 
@@ -30,11 +70,8 @@ export interface AITool {
   function: {
     name: string;
     description: string;
-    parameters: {
-      type: "object";
-      properties: Record<string, AIParameter>;
-      required?: string[];
-    };
+    parameters?: string;  // JSON string of parameters
+    inputSchema?: Record<string, unknown>;  // Zod schema or JSON schema
   };
 }
 
@@ -73,8 +110,9 @@ export interface IAIProvider {
   readonly name: string;
   readonly supportedModels: AIModel[];
 
-  configure(config: Record<string, string>): void;
+  configure(config: Record<string, string>): void | Promise<void>;
   execute(request: AIRequest): Promise<AIResponse>;
+  streamExecute?(request: AIRequest): AsyncIterable<AIStreamChunk>;
   getCapabilities(): {
     toolCalling: boolean;
     streaming: boolean;

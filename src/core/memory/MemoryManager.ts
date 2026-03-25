@@ -21,7 +21,7 @@ class MemoryManager {
     content: string,
   ): Promise<MemoryEntry> {
     const entry: MemoryEntry = {
-      id: `fact_${soulId}_${key}_${Date.now()}`,
+      id: `fact_${soulId}_${key}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       soulId,
       tier: "facts",
       key,
@@ -67,7 +67,7 @@ class MemoryManager {
     await MemoryStore.create(entry);
 
     // Check if we need to consolidate
-    const historyCount = (await MemoryStore.getRecentHistory(soulId, 1)).length;
+    const historyCount = (await MemoryStore.getRecentHistory(soulId, 1000)).length;
     if (historyCount > this.maxHistoryPerSoul) {
       await MemoryStore.consolidateHistory(soulId, this.maxHistoryPerSoul);
     }

@@ -1,126 +1,89 @@
-import type { IChannel, ChannelMessage, ChannelType } from "../../../types/channel";
-import { log, logError } from "../../../utils/logger";
+import type { ChannelMessage, ChannelType } from "../../../types/channel";
+import { HTTPPollingChannel } from "./HTTPPollingChannel";
+import { HTTPClient } from "../utils/HTTPClient";
 import { getPref } from "../../../utils/prefs";
 
 /**
  * Telegram Bot channel using long polling (getUpdates).
  * Long polling is outbound, so no need to expose an HTTP server.
  */
-export class TelegramChannel implements IChannel {
+export class TelegramChannel extends HTTPPollingChannel {
   readonly id: ChannelType = "telegram";
   readonly name = "Telegram";
-  private lastUpdateId = 0;
-  private pollTimer: number | null = null;
-  private messageCallback: ((msg: ChannelMessage) => Promise<void>) | null = null;
-  private initialized = false;
 
-  async initialize(): Promise<void> {
-    const botToken = getPref("channel.telegram.botToken");
-    if (!botToken) {
-      logError("Telegram bot token not configured");
-      return;
-    }
+  private httpClient = new HTTPClient(30); // Telegram allows 30 requests/sec
 
-    this.initialized = true;
+  // ========== HTTPPollingChannel Implementation ==========
 
-    // Start long polling
-    this.startPolling();
-    log("TelegramChannel initialized, polling started");
+  /**
+   * Poll interval: 3 seconds
+   */
+  protected getPollInterval(): number {
+    return 3000;
   }
 
-  private async startPolling(): Promise<void> {
-    if (!this.initialized) return;
-
-    try {
-      await this.pollUpdates();
-    } catch (e) {
-      logError("Telegram poll error:", e);
-    }
-
-    // Poll every 3 seconds
-    this.pollTimer = (setInterval as any)(
-      () => this.pollUpdates(),
-      3000,
-    ) as unknown as number;
-  }
-
-  private async pollUpdates(): Promise<void> {
+  /**
+   * Fetch updates via Telegram getUpdates API
+   */
+  protected async pollOnce(): Promise<void> {
     const botToken = getPref("channel.telegram.botToken");
     if (!botToken) return;
 
+    const lastUpdateId = this.getSyncId();
+    const offset = lastUpdateId ? parseInt(lastUpdateId) + 1 : 0;
+
     const url = `https://api.telegram.org/bot${botToken}/getUpdates`;
-    const params = `offset=${this.lastUpdateId + 1}&timeout=10&allowed_updates=["message"]`;
+    const params = `offset=${offset}&timeout=10&allowed_updates=["message"]`;
 
-    try {
-      const response = await Zotero.HTTP.request("GET", `${url}?${params}`, {
-        responseType: "json",
-        timeout: 15000,
-      });
+    const data = await this.httpClient.get<any>(`${url}?${params}`, {
+      timeout: 15000,
+    });
 
-      const data = response.response as any;
+    if (!data.ok || !data.result) {
+      return;
+    }
 
-      if (data.ok && data.result) {
-        for (const update of data.result) {
-          this.lastUpdateId = Math.max(this.lastUpdateId, update.update_id);
+    for (const update of data.result) {
+      const updateId = String(update.update_id);
+      this.updateSyncId(updateId);
 
-          if (update.message?.text && this.messageCallback) {
-            const msg: ChannelMessage = {
-              id: String(update.update_id),
-              channelId: String(update.message.chat.id),
-              userId: String(update.message.from?.id || ""),
-              userName: update.message.from?.username || update.message.from?.first_name || "Unknown",
-              content: update.message.text,
-              timestamp: update.message.date * 1000,
-            };
+      if (update.message?.text) {
+        const msg: ChannelMessage = {
+          id: updateId,
+          channelId: String(update.message.chat.id),
+          userId: String(update.message.from?.id || ""),
+          userName: update.message.from?.username || update.message.from?.first_name || "Unknown",
+          content: update.message.text,
+          timestamp: update.message.date * 1000,
+        };
 
-            await this.messageCallback(msg);
-          }
-        }
+        await this.emitMessage(msg);
       }
-    } catch (e) {
-      logError("Telegram getUpdates failed:", e);
     }
   }
 
-  async sendMessage(message: string, chatId: string): Promise<void> {
+  /**
+   * Send message via Telegram sendMessage API
+   */
+  protected async sendHTTPMessage(message: string, chatId: string): Promise<void> {
     const botToken = getPref("channel.telegram.botToken");
     if (!botToken) return;
 
     const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
 
-    try {
-      await Zotero.HTTP.request("POST", url, {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: message,
-          parse_mode: "Markdown",
-        }),
-        responseType: "json",
-        timeout: 10000,
-      });
-    } catch (e) {
-      logError("Telegram sendMessage failed:", e);
-    }
+    await this.httpClient.post(url, {
+      chat_id: chatId,
+      text: message,
+      parse_mode: "Markdown",
+    }, {
+      timeout: 10000,
+    });
   }
 
-  onMessage(callback: (message: ChannelMessage) => Promise<void>): void {
-    this.messageCallback = callback;
-  }
-
-  async destroy(): Promise<void> {
-    this.initialized = false;
-    if (this.pollTimer !== null) {
-      clearInterval(this.pollTimer);
-      this.pollTimer = null;
-    }
-    this.messageCallback = null;
-  }
-
-  isEnabled(): boolean {
-    return (
-      (getPref("channel.telegram.enabled") as boolean) &&
-      !!getPref("channel.telegram.botToken")
-    );
+  /**
+   * Check if Telegram bot token is configured
+   */
+  protected hasCredentials(): boolean {
+    return !!getPref("channel.telegram.botToken");
   }
 }

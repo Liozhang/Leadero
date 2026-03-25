@@ -1,0 +1,9 @@
+# Mocha configuration for ESM modules
+spec: tests/unit/*.test.ts
+require: tests/setup.ts
+reporter: spec
+timeout: 10000
+extension:
+  - ts
+node-option:
+  - import=tsx/esm

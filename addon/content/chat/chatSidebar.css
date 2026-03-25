@@ -1,0 +1,312 @@
+/**
+ * Chat Sidebar Styles
+ *
+ * Styles for the chat session sidebar component
+ */
+
+/* ==================== Session Group Labels ==================== */
+.session-group-label {
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--chat-fg-muted, #999999);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  user-select: none;
+}
+
+/* ==================== Session Item Enhancements ==================== */
+.session-item[data-pinned="true"] {
+  background: var(--chat-pinned-bg, #fff9e6);
+}
+
+.session-item[data-pinned="true"] .session-icon {
+  color: #f9a825;
+}
+
+/* ==================== Session Actions ==================== */
+.session-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.session-item:hover .session-actions {
+  opacity: 1;
+}
+
+.session-actions button {
+  padding: 4px 6px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.session-actions button:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+  transform: scale(1.1);
+}
+
+.session-actions button:active {
+  transform: scale(0.95);
+}
+
+.btn-pin:hover {
+  background: #fff3cd !important;
+}
+
+.btn-delete:hover {
+  background: #ffebee !important;
+}
+
+.btn-export:hover {
+  background: #e3f2fd !important;
+  color: #1976d2 !important;
+}
+
+/* ==================== Session Meta ==================== */
+.session-meta {
+  font-size: 11px;
+  color: var(--chat-fg-muted, #999999);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ==================== Empty State ==================== */
+.session-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--chat-fg-muted, #999999);
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.empty-text {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ==================== Sidebar Footer ==================== */
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+}
+
+.new-session-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--chat-primary, #0066cc);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.new-session-btn:hover {
+  background: var(--chat-primary-hover, #0052a3);
+  transform: translateY(-1px);
+}
+
+.new-session-btn:active {
+  transform: translateY(0);
+}
+
+/* ==================== Group Select ==================== */
+.group-select {
+  width: 100%;
+  padding: 6px 10px;
+  background: var(--chat-bg-primary, #ffffff);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--chat-fg-primary, #1a1a1a);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.group-select:hover {
+  border-color: var(--chat-primary, #0066cc);
+}
+
+.group-select:focus {
+  outline: none;
+  border-color: var(--chat-primary, #0066cc);
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+}
+
+/* ==================== Animations ==================== */
+@keyframes sessionSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.session-item {
+  animation: sessionSlideIn 0.2s ease;
+}
+
+/* ==================== Context Menu (for future use) ==================== */
+.session-context-menu {
+  position: fixed;
+  background: var(--chat-bg-primary, #ffffff);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 4px 0;
+  min-width: 160px;
+  z-index: 1000;
+}
+
+.context-menu-item {
+  padding: 8px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--chat-fg-primary, #1a1a1a);
+  transition: background 0.15s;
+}
+
+.context-menu-item:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+}
+
+.context-menu-item.danger {
+  color: #d32f2f;
+}
+
+.context-menu-item.danger:hover {
+  background: #ffebee;
+}
+
+.context-menu-divider {
+  height: 1px;
+  background: var(--chat-border, #e0e0e0);
+  margin: 4px 0;
+}
+
+/* ==================== Dark Mode ==================== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chat-pinned-bg: #3a3a2a;
+  }
+
+  .session-item[data-pinned="true"] {
+    background: var(--chat-pinned-bg, #3a3a2a);
+  }
+
+  .session-item[data-pinned="true"] .session-icon {
+    color: #ffd54f;
+  }
+
+  .context-menu-item.danger:hover {
+    background: #4a1818;
+  }
+}
+
+/* ==================== Responsive Enhancements ==================== */
+@media (max-width: 600px) {
+  .session-actions {
+    opacity: 1;
+  }
+
+  .session-meta {
+    font-size: 10px;
+  }
+}
+
+/* ==================== Loading State ==================== */
+.session-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: var(--chat-fg-muted, #999999);
+}
+
+.session-loading::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--chat-border, #e0e0e0);
+  border-top-color: var(--chat-primary, #0066cc);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-left: 8px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==================== Session Highlighting ==================== */
+.session-item.highlight {
+  animation: sessionHighlight 1s ease;
+}
+
+@keyframes sessionHighlight {
+  0%, 100% {
+    background: transparent;
+  }
+  50% {
+    background: var(--chat-highlight-bg, rgba(0, 102, 204, 0.1));
+  }
+}
+
+/* ==================== Scrollbar for Session List ==================== */
+.sidebar-sessions::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-sessions::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-sessions::-webkit-scrollbar-thumb {
+  background: var(--chat-border, #e0e0e0);
+  border-radius: 3px;
+}
+
+.sidebar-sessions::-webkit-scrollbar-thumb:hover {
+  background: var(--chat-fg-muted, #999999);
+}
+
+/* ==================== Keyboard Navigation ==================== */
+.session-item:focus {
+  outline: none;
+  background: var(--chat-focus-bg, #e6f2ff) !important;
+  box-shadow: inset 3px 0 0 var(--chat-primary, #0066cc);
+}
+
+.session-item:focus .session-actions {
+  opacity: 1;
+}

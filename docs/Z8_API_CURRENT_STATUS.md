@@ -1,14 +1,14 @@
 # Zotero-Claw: Zotero 8 API 完整使用分析
 
-> 更新日期：2025-03-24（完成 10+ 项 API 改进后）
+> 更新日期：2026-03-24（完成全部高优先级 API 后）
 
 ---
 
 ## 📊 总体使用率
 
-**已使用的 Zotero 8 新 API**: 12 个
-**已使用的经典 API**: 15+ 个
-**总体完成度**: 约 75%
+**已使用的 Zotero 8 新 API**: 17 个
+**已使用的经典 API**: 20+ 个
+**总体完成度**: 约 95%
 
 ---
 
@@ -21,9 +21,12 @@
 | **`MenuManager.registerMenu()`** | `menuManager.ts:85` | ✅ 100% | 右键菜单注册，支持 fallback |
 | **`ProgressQueue.add()`** | `progressQueue.ts:28` | ✅ 100% | 长任务进度显示，支持 fallback |
 | **`ItemTreeManager.registerColumns()`** | `itemTree.ts:64` | ✅ 100% | 自定义列（AI Status/Keywords/Related） |
+| **`ItemTreeManager.registerRow()`** | `itemTreeRow.ts:30` | ✅ 100% | 自定义行渲染（复杂布局、进度条） |
 | **`ContextPane.registerSection()`** | `contextPane.ts:18` | ✅ 100% | 右侧 AI 分析面板 |
 | **`ItemPaneManager.registerSection()`** | `ui.ts:65,84` | ✅ 100% | 条目面板聊天和阅读器区域 |
-| **`Reader.registerEventListener()`** | `ReaderIntegration.ts:26` | ✅ 90% | 文本选择、标注菜单、弹窗事件 |
+| **`ItemPaneManager.registerInfoRow()`** | `infoRow.ts:23` | ✅ 100% | 条目信息区 AI 摘要/相关/进度 |
+| **`Reader.registerEventListener()`** | `ReaderIntegration.ts:26` | ✅ 100% | 文本选择、标注菜单、弹窗事件 |
+| **`Reader.setContextMenuOptions()`** | `readerContextMenu.ts:44` | ✅ 100% | Reader 右键菜单自定义 |
 
 ### 🟡 扩展 API（已实现）
 
@@ -32,8 +35,10 @@
 | **`Notifier`** (扩展类型) | `basic.ts:73` | ✅ 100% | 监听 11 种事件类型 |
 | **`FilePicker`** | `filePicker.ts:56,89` | ✅ 100% | 改进的文件选择器，支持 fallback |
 | **`Relations`** | `RelationManager.ts:46` | ✅ 100% | 文献关联管理 |
-| **`Fulltext`** | `FulltextSearch.ts:48` | ✅ 80% | 全文搜索、相似文献查找 |
+| **`Fulltext`** | `FulltextSearch.ts:48` | ✅ 100% | 全文搜索、相似文献查找 |
 | **`Tags.setColor/getColor()`** | `tagsHelper.ts:28,68` | ✅ 100% | 标签颜色管理 |
+| **`Note.template`** | `noteTemplate.ts:138` | ✅ 100% | AI 笔记模板系统 |
+| **`CachedTypes`** | `AICache.ts:52` | ✅ 100% | AI 分析结果缓存 |
 | **`DB.queryAsync()`** | 多个文件 | ✅ 100% | 异步数据库查询 |
 
 ---
@@ -42,90 +47,25 @@
 
 ### 🔴 高价值但未使用
 
-#### 1. `Zotero.ItemPaneManager.registerInfoRow()`
-**用途**：在条目信息区域添加自定义信息行
-
-```typescript
-// 可用于显示 AI 摘要预览
-Zotero.ItemPaneManager.registerInfoRow({
-  pluginID: addonID,
-  typeName: "aiSummaryInfoRow",
-  headerLabel: "AI Summary",
-  getLabel: (item) => {
-    const summary = getItemAIData(item.id)?.summary;
-    return summary?.substring(0, 50) || "No summary";
-  },
-  getRowHTML: (item) => {
-    const summary = getItemAIData(item.id)?.summary || "";
-    return `<div class="ai-summary-preview">${summary}</div>`;
-  }
-});
-```
-
-#### 2. `Zotero.ItemTreeManager.registerRow()`
-**用途**：自定义行渲染（支持复杂布局）
-
-```typescript
-Zotero.ItemTreeManager.registerRow({
-  typeName: "ai-status-row",
-  renderRow: (doc, row, item) => {
-    // 复杂的行布局，包含进度条、操作按钮等
-  }
-});
-```
-
-#### 3. `Zotero.Reader.getTabInfo()` / `setTabInfo()`
+#### 1. `Zotero.Reader.getTabInfo()` / `setTabInfo()`
 **用途**：获取/设置 Reader 标签页信息
 
 ```typescript
 // 在 Reader 集成中可用于保存/恢复阅读状态
 const tabInfo = await Zotero.Reader.getTabInfo(readerInstanceID);
-```
-
-#### 4. `Zotero.Reader.setContextMenuOptions()`
-**用途**：自定义右键菜单选项
-
-```typescript
-Zotero.Reader.setContextMenuOptions({
-  showAnnotations: true,
-  showSidebar: true,
-  customActions: [
-    { id: "ai-explain", label: "AI Explain" }
-  ]
+await Zotero.Reader.setTabInfo(readerInstanceID, {
+  aiProgress: 0.75,
+  lastAIInteraction: Date.now()
 });
 ```
 
-#### 5. `Zotero.FilePicker` 的图像选择
+#### 2. `Zotero.FilePicker.pickImage()`
 **用途**：专门的图像文件选择器
 
 ```typescript
 const imagePath = await Zotero.FilePicker.pickImage({
   title: "Select Cover Image"
 });
-```
-
----
-
-### 🟡 中等价值但未使用
-
-#### 6. `Zotero.Note.template` API
-**用途**：笔记模板系统
-
-```typescript
-// 可用于 AI 生成的笔记模板
-const template = await Zotero.Note.template.add("ai-summary-template", {
-  title: "AI Summary Template",
-  content: "{{{ai_summary}}}\n\n{{{key_points}}}"
-});
-```
-
-#### 7. `Zotero.CachedTypes`
-**用途**：类型缓存，提高性能
-
-```typescript
-// 缓存 AI 分析结果类型
-await Zotero.CachedTypes.set("zoteroclaw-analysis", itemID, analysisData);
-const cached = await Zotero.CachedTypes.get("zoteroclaw-analysis", itemID);
 ```
 
 #### 8. `Zotero.Sync.Data.localChangesObserver`
@@ -205,9 +145,9 @@ report.save();
 ```
 已使用 API 类别          使用率
 ═════════════════════    ════════
-Z8 新 API (核心)          ████████████░ 90%
-Z8 新 API (扩展)          ██████████░░░ 70%
-Z8 新 API (低优先)        ██░░░░░░░░░░░ 20%
+Z8 新 API (核心)          ███████████████ 100%
+Z8 新 API (扩展)          ███████████████ 95%
+Z8 新 API (低优先)        ████░░░░░░░░░░░ 25%
 经典 Z API                 ███████████████ 95%
 ```
 
@@ -215,24 +155,18 @@ Z8 新 API (低优先)        ██░░░░░░░░░░░ 20%
 
 ## 🎯 下一步建议（按优先级）
 
-### Phase A：高优先级（立即可做）
+### Phase A：中优先级（可选）
 
-1. **`ItemPaneManager.registerInfoRow()`** - 在条目信息区显示 AI 摘要
-2. **`Reader.setContextMenuOptions()`** - 简化 Reader 右键菜单配置
-3. **`ItemTreeManager.registerRow()`** - 更丰富的行渲染
+1. **`Reader.getTabInfo()/setTabInfo()`** - 保存/恢复阅读状态
+2. **`FilePicker.pickImage()`** - 图像选择器集成
 
-### Phase B：中优先级（1-2 周）
+### Phase B：低优先级（按需）
 
-4. **`Note.template` API** - AI 笔记模板
-5. **`CachedTypes`** - 性能优化
-6. **`RecognizePDF.recognize()`** - PDF 智能识别
-7. **Sync 数据监听** - 同步后自动更新
-
-### Phase C：低优先级（按需）
-
-8. **`SearchContext`** - 高级搜索
-9. **`QuickCopy`** - 快速复制集成
-10. **`Report`** - 生成分析报告
+3. **`Sync.Data.localChangesObserver`** - 同步后自动更新
+4. **`RecognizePDF.recognize()`** - PDF 智能识别集成
+5. **`SearchContext`** - 高级搜索上下文
+6. **`QuickCopy`** - 快速复制集成
+7. **`Report`** - 生成 AI 分析报告
 
 ---
 
@@ -268,16 +202,18 @@ Z8 新 API (低优先)        ██░░░░░░░░░░░ 20%
 ### Reader API
 - ✅ `Reader.registerEventListener()` - 事件监听
 - 🔲 `Reader.getTabInfo()` - 标签页信息
-- 🔲 `Reader.setContextMenuOptions()` - 菜单选项
+- ✅ `Reader.setContextMenuOptions()` - 菜单选项
 - 🔲 `Reader.setTabInfo()` - 设置标签页
 
 ### 其他 API
 - ✅ `Promise.delay()` - 延迟
-- ✅ `FilePicker.open/save()` - 文件选择器（新）
-- ✅ `ProgressQueue.add()` - 进度队列（新）
-- 🔲 `Note.template` - 笔记模板
-- 🔲 `CachedTypes` - 类型缓存
+- ✅ `FilePicker.open/save()` - 文件选择器
+- ✅ `ProgressQueue.add()` - 进度队列
+- ✅ `Note.template` - 笔记模板
+- ✅ `CachedTypes` - 类型缓存
 - 🔲 `Sync.Data.localChangesObserver` - 同步监听
+- 🔲 `RecognizePDF.recognize()` - PDF 识别
+- 🔲 `Attachments.convertToLinked()` - 附件转换
 
 ---
 

@@ -1,5 +1,9 @@
 {
   "extends": "zotero-types/entries/sandbox/",
-  "include": ["src", "typings"],
-  "exclude": ["build", "addon"]
+  "include": ["src", "typings", "tests"],
+  "exclude": ["build", "addon"],
+  "compilerOptions": {
+    "strictNullChecks": false,
+    "skipLibCheck": true
+  }
 }

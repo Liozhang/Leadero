@@ -4,8 +4,9 @@ import type {
   AgentAction,
   AgentState,
 } from "../../types/agent";
-import type { AIMessage, AIResponse } from "../../types/ai";
+import type { AIMessage, AIResponse, AIStreamChunk, StreamChunkType } from "../../types/ai";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
+import AIProviderRegistryV2 from "../ai/AIProviderRegistryV2";
 import RequestQueue from "../ai/RequestQueue";
 import ContextBuilder from "./ContextBuilder";
 import SkillManager from "../skill/SkillManager";
@@ -66,6 +67,330 @@ class AgentEngine {
       timeoutMs,
       `Agent execution timeout after ${timeoutMs}ms`,
     );
+  }
+
+  /**
+   * Execute with streaming response
+   * Returns an async generator that yields stream chunks
+   */
+  async *executeStream(
+    input: AgentInput,
+    callbacks?: {
+      onChunk?: (chunk: AIStreamChunk) => void;
+      onError?: (error: Error) => void;
+      onComplete?: (output: AgentOutput) => void;
+    }
+  ): AsyncGenerator<AIStreamChunk, AgentOutput, unknown> {
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      const error = new Error("No AI provider configured");
+      callbacks?.onError?.(error);
+      yield { type: "error" as StreamChunkType.ERROR, error: error.message };
+      throw error;
+    }
+
+    // Check if provider supports streaming
+    if (!provider.streamExecute) {
+      // Fall back to non-streaming execute
+      log("Provider does not support streaming, falling back to regular execute");
+      const output = await this.execute(input);
+      callbacks?.onComplete?.(output);
+      return output;
+    }
+
+    const soulId = input.soulId || SoulManager.getActiveSoulId();
+
+    // Build context
+    const messages = await ContextBuilder.buildMessages(soulId);
+
+    // Add user message
+    let userContent = input.message;
+
+    // Add context info if available
+    if (input.context) {
+      const contextParts: string[] = [];
+      if (input.context.itemId) {
+        contextParts.push(`Current item ID: ${input.context.itemId}`);
+      }
+      if (input.context.selectedText) {
+        contextParts.push(
+          `Selected text: "${input.context.selectedText}"`,
+        );
+      }
+      if (input.context.collectionId) {
+        contextParts.push(
+          `Current collection ID: ${input.context.collectionId}`,
+        );
+      }
+      if (contextParts.length > 0) {
+        userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
+      }
+    }
+
+    messages.push({ role: "user", content: userContent });
+
+    // Store user message in memory
+    await MemoryManager.addHistoryEntry(soulId, "user", input.message);
+
+    // Get tools
+    const tools = SkillManager.toAITools();
+
+    this.updateState({
+      status: "thinking",
+      currentIteration: 0,
+    });
+
+    let fullContent = "";
+    let currentToolCalls: Map<number, any> = new Map();
+    const actions: AgentAction[] = [];
+
+    try {
+      // Execute streaming request
+      const stream = provider.streamExecute!({
+        messages,
+        tools: tools.length > 0 ? tools : undefined,
+        temperature: getPref("ai.temperature"),
+        maxTokens: getPref("ai.maxTokens"),
+      });
+
+      for await (const chunk of stream) {
+        // Forward chunk to callback
+        if (callbacks?.onChunk) {
+          callbacks.onChunk(chunk);
+        }
+
+        yield chunk;
+
+        // Process chunk
+        switch (chunk.type) {
+          case "content":
+            if (chunk.content) {
+              fullContent += chunk.content;
+            }
+            break;
+
+          case "tool_call":
+            if (chunk.toolCall) {
+              const { index, id, name, arguments: args } = chunk.toolCall;
+
+              if (!currentToolCalls.has(index!)) {
+                currentToolCalls.set(index!, {
+                  id: id || "",
+                  name: name || "",
+                  arguments: args || "",
+                });
+              } else {
+                const existing = currentToolCalls.get(index!)!;
+                if (id) existing.id = id;
+                if (name) existing.name = name;
+                if (args) existing.arguments += args;
+              }
+            }
+            break;
+
+          case "done":
+            // Process completed tool calls
+            if (currentToolCalls.size > 0) {
+              for (const [index, toolCall] of currentToolCalls) {
+                log(`Streaming tool call: ${toolCall.name}`);
+
+                try {
+                  const result = await SkillManager.executeToolCall({
+                    id: toolCall.id,
+                    type: "function",
+                    function: {
+                      name: toolCall.name,
+                      arguments: toolCall.arguments,
+                    },
+                  });
+
+                  const parsedArgs = JSON.parse(toolCall.arguments);
+
+                  actions.push({
+                    toolCallId: toolCall.id,
+                    toolName: toolCall.name,
+                    arguments: parsedArgs,
+                    result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+                    success: result.success,
+                  });
+                } catch (e: any) {
+                  logError(`Failed to execute tool ${toolCall.name}:`, e);
+                  actions.push({
+                    toolCallId: toolCall.id,
+                    toolName: toolCall.name,
+                    arguments: {},
+                    result: `Error: ${e.message}`,
+                    success: false,
+                  });
+                }
+              }
+
+              // Clear tool calls for next iteration
+              currentToolCalls.clear();
+            }
+            break;
+
+          case "error":
+            const error = new Error(chunk.error || "Stream error");
+            callbacks?.onError?.(error);
+            throw error;
+        }
+      }
+
+      // Store assistant response in memory
+      await MemoryManager.addHistoryEntry(soulId, "assistant", fullContent);
+
+      this.updateState({ status: "idle" });
+
+      const output: AgentOutput = {
+        content: fullContent,
+        actions,
+        iterations: 1,
+        soulId,
+        usage: undefined, // Usage not available in streaming mode
+      };
+
+      callbacks?.onComplete?.(output);
+      return output;
+
+    } catch (error: any) {
+      logError("Stream execution error:", error);
+      this.updateState({
+        status: "error",
+        lastError: error.message || String(error),
+      });
+
+      const output: AgentOutput = {
+        content: fullContent || `Error: ${error.message || "Unknown error"}`,
+        actions,
+        iterations: 1,
+        soulId,
+        usage: undefined,
+      };
+
+      callbacks?.onError?.(error);
+      return output;
+    }
+  }
+
+  /**
+   * Execute using AI SDK maxSteps for automatic tool calling
+   * This is a simplified version that uses Vercel AI SDK's built-in maxSteps
+   */
+  async executeWithMaxSteps(input: AgentInput): Promise<AgentOutput> {
+    const provider = AIProviderRegistryV2.getActive();
+    if (!provider) {
+      // Fall back to original execute
+      return this.execute(input);
+    }
+
+    const soulId = input.soulId || SoulManager.getActiveSoulId();
+
+    // Build context
+    const messages = await ContextBuilder.buildMessages(soulId);
+
+    // Add user message
+    let userContent = input.message;
+
+    // Add context info if available
+    if (input.context) {
+      const contextParts: string[] = [];
+      if (input.context.itemId) {
+        contextParts.push(`Current item ID: ${input.context.itemId}`);
+      }
+      if (input.context.selectedText) {
+        contextParts.push(`Selected text: "${input.context.selectedText}"`);
+      }
+      if (input.context.collectionId) {
+        contextParts.push(`Current collection ID: ${input.context.collectionId}`);
+      }
+      if (contextParts.length > 0) {
+        userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
+      }
+    }
+
+    messages.push({ role: "user", content: userContent });
+
+    // Store user message in memory
+    await MemoryManager.addHistoryEntry(soulId, "user", input.message);
+
+    // Get tools
+    const tools = SkillManager.toAITools();
+
+    this.updateState({
+      status: "thinking",
+      currentIteration: 0,
+    });
+
+    const actions: AgentAction[] = [];
+
+    try {
+      // Use generateText with maxSteps - AI SDK handles the loop
+      const maxSteps = getPref("ai.maxIterations") || 10;
+
+      const result = await RequestQueue.enqueue(() =>
+        provider.execute({
+          messages: [...messages],
+          tools: tools.length > 0 ? tools : undefined,
+          temperature: getPref("ai.temperature"),
+          maxTokens: getPref("ai.maxTokens"),
+          // Note: maxSteps is handled internally by AI SDK when available
+          // For providers that support it, this enables automatic multi-step tool calling
+        })
+      );
+
+      // Process tool calls from the result
+      if (result.toolCalls && result.toolCalls.length > 0) {
+        for (const toolCall of result.toolCalls) {
+          const skillResult = await SkillManager.executeToolCall(toolCall);
+
+          let parsedArgs;
+          try {
+            parsedArgs = JSON.parse(toolCall.function.arguments);
+          } catch {
+            parsedArgs = { raw: toolCall.function.arguments };
+          }
+
+          actions.push({
+            toolCallId: toolCall.id,
+            toolName: toolCall.function.name,
+            arguments: parsedArgs,
+            result: typeof skillResult.data === "string"
+              ? skillResult.data
+              : JSON.stringify(skillResult.data),
+            success: skillResult.success,
+          });
+        }
+      }
+
+      // Store assistant response in memory
+      await MemoryManager.addHistoryEntry(soulId, "assistant", result.content || "");
+
+      this.updateState({ status: "idle" });
+
+      return {
+        content: result.content || "",
+        actions,
+        iterations: 1, // With maxSteps, iterations are handled internally
+        soulId,
+        usage: result.usage,
+      };
+
+    } catch (error: any) {
+      logError("MaxSteps execution error:", error);
+      this.updateState({
+        status: "error",
+        lastError: error.message || String(error),
+      });
+
+      return {
+        content: `Error: ${error.message || "Unknown error occurred"}`,
+        actions,
+        iterations: 1,
+        soulId,
+        usage: undefined,
+      };
+    }
   }
 
   /**

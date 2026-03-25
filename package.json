@@ -19,14 +19,25 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "start": "zotero-plugin serve",
+    "dev": "zotero-plugin serve",
     "build": "zotero-plugin build && tsc --noEmit",
     "lint:check": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
-    "test": "zotero-plugin test",
-    "update-deps": "npm update --save"
+    "test": "mocha",
+    "test:unit": "mocha tests/unit/*.test.ts",
+    "test:watch": "mocha tests/unit/*.test.ts --watch",
+    "test:plugin": "powershell -ExecutionPolicy Bypass -File test-plugin.ps1",
+    "update-deps": "npm update --save",
+    "reload": "echo 'Reload plugin in Zotero: Tools → Developer → Disable Extension → Enable Extension'",
+    "logs": "echo 'View Zotero logs: Help → Debug Output Logging → View Output. Filter for [ZoteroClaw]'"
   },
   "dependencies": {
+    "ai": "^3.4.32",
+    "@ai-sdk/openai": "^1.0.2",
+    "@ai-sdk/anthropic": "^1.0.4",
+    "@ai-sdk/google": "^1.0.4",
+    "zod": "^3.22.4",
     "lucide": "^1.0.1",
     "zotero-plugin-toolkit": "^5.0.1"
   },
@@ -42,6 +53,7 @@
     "prettier": "^3.6.2",
     "tailwindcss": "^4.2.2",
     "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
     "typescript": "^5.8.3",
     "zotero-plugin-scaffold": "^0.8.5",
     "zotero-types": "^4.0.5"
@@ -60,5 +72,9 @@
         }
       }
     ]
+  },
+  "ts-node": {
+    "esm": true,
+    "experimentalSpecifierResolution": "node"
   }
 }

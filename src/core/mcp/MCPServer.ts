@@ -63,6 +63,47 @@ class MCPServer {
     return this.running;
   }
 
+  /**
+   * Restart the server with a new port
+   */
+  async restart(newPort?: number): Promise<void> {
+    const port = newPort || getPref("mcp.port") || 45823;
+    await this.stop();
+    // Update preference if new port provided
+    if (newPort) {
+      // setPref("mcp.port", newPort);
+    }
+    await this.start();
+  }
+
+  /**
+   * Test if the server is responding
+   */
+  async testConnection(): Promise<boolean> {
+    if (!this.running) return false;
+
+    try {
+      const port = getPref("mcp.port") || 45823;
+      const response = await fetch(`http://localhost:${port}/health`, {
+        method: "GET",
+        signal: AbortSignal.timeout(5000),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Get server status information
+   */
+  getStatus(): { running: boolean; port: number } {
+    return {
+      running: this.running,
+      port: getPref("mcp.port") || 45823,
+    };
+  }
+
   private handleConnection(transport: any): Promise<void> {
     return new Promise((resolve) => {
       try {

@@ -13,3 +13,26 @@ pref-advanced-label = Advanced
 pref-enable-debug =
     .label = Enable debug logging
 pref-timeout-label = Request timeout (ms)
+
+# Tab labels
+pref-tab-ai = AI Provider
+pref-tab-soul = Soul
+pref-tab-chat = Chat
+pref-tab-channels = Channels
+pref-tab-shortcuts = Shortcuts
+pref-tab-mcp = MCP
+pref-tab-advanced = Advanced
+
+# AI Provider section
+pref-api-config = API Configuration
+pref-ai-params = Parameters
+
+# Soul section
+pref-soul-import = Import Custom Soul
+
+# Chat section
+pref-chat-window = Chat Window
+pref-chat-history = Chat History
+
+# MCP section
+pref-mcp-tools = MCP Tools

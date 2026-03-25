@@ -1,115 +1,562 @@
 <linkset>
   <html:link rel="localization" href="__addonRef__-preferences.ftl" />
 </linkset>
-<groupbox
+
+<vbox
+  id="zoteroclaw-prefs-container"
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });"
 >
-  <label><html:h2 data-l10n-id="pref-ai-provider-label"></html:h2></label>
+  <tabbox id="zoteroclaw-prefs-tabbox" flex="1">
+    <tabs id="zoteroclaw-prefs-tabs">
+      <tab id="tab-ai" label="AI Provider" data-l10n-id="pref-tab-ai" />
+      <tab id="tab-soul" label="Soul" data-l10n-id="pref-tab-soul" />
+      <tab id="tab-chat" label="Chat" data-l10n-id="pref-tab-chat" />
+      <tab id="tab-channels" label="Channels" data-l10n-id="pref-tab-channels" />
+      <tab id="tab-shortcuts" label="Shortcuts" data-l10n-id="pref-tab-shortcuts" />
+      <tab id="tab-mcp" label="MCP" data-l10n-id="pref-tab-mcp" />
+      <tab id="tab-advanced" label="Advanced" data-l10n-id="pref-tab-advanced" />
+    </tabs>
 
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-ai-provider"
-      data-l10n-id="pref-ai-provider-label"
-    ></html:label>
-    <menulist
-      id="zotero-prefpane-__addonRef__-ai-provider"
-      preference="ai.provider"
-      native="true"
-    >
-      <menupopup>
-        <menuitem label="OpenAI" value="openai" />
-        <menuitem label="Claude (Anthropic)" value="claude" />
-        <menuitem label="Zhipu (GLM)" value="zhipu" />
-        <menuitem label="Local (Ollama/LM Studio)" value="local" />
-      </menupopup>
-    </menulist>
-  </hbox>
+    <tabpanels>
+      <!-- AI Provider Tab -->
+      <tabpanel id="tabpanel-ai">
+        <groupbox>
+          <caption><label data-l10n-id="pref-ai-provider-label">AI Provider</label></caption>
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-ai-provider"
+              style="width: 120px;"
+            >Provider:</html:label>
+            <menulist
+              id="zotero-prefpane-__addonRef__-ai-provider"
+              preference="ai.provider"
+              native="true"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('aiProviderChange', { window })"
+            >
+              <menupopup>
+                <menuitem label="OpenAI" value="openai" />
+                <menuitem label="Claude (Anthropic)" value="claude" />
+                <menuitem label="Zhipu (GLM)" value="zhipu" />
+                <menuitem label="Gemini (Google)" value="gemini" />
+                <menuitem label="GLM Coding" value="glmcoding" />
+                <menuitem label="Local (Ollama/LM Studio)" value="local" />
+              </menupopup>
+            </menulist>
+          </hbox>
+        </groupbox>
 
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-ai-model"
-      data-l10n-id="pref-ai-model-label"
-    ></html:label>
-    <html:input
-      type="text"
-      id="zotero-prefpane-__addonRef__-ai-model"
-      preference="ai.openai.model"
-    ></html:input>
-  </hbox>
+        <groupbox>
+          <caption><label data-l10n-id="pref-api-config">API Configuration</label></caption>
 
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-ai-apikey"
-      data-l10n-id="pref-ai-apikey-label"
-    ></html:label>
-    <html:input
-      type="password"
-      id="zotero-prefpane-__addonRef__-ai-apikey"
-      preference="ai.openai.apiKey"
-    ></html:input>
-  </hbox>
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-ai-apikey"
+              style="width: 120px;"
+              data-l10n-id="pref-ai-apikey-label"
+            >API Key:</html:label>
+            <html:input
+              type="password"
+              id="zotero-prefpane-__addonRef__-ai-apikey"
+              preference="ai.openai.apiKey"
+              style="flex: 1;"
+              placeholder="Enter API Key"
+            />
+          </hbox>
 
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-ai-temperature"
-      data-l10n-id="pref-ai-temperature-label"
-    ></html:label>
-    <html:input
-      type="number"
-      id="zotero-prefpane-__addonRef__-ai-temperature"
-      preference="ai.temperature"
-      min="0"
-      max="2"
-      step="0.1"
-    ></html:input>
-  </hbox>
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-ai-baseurl"
+              style="width: 120px;"
+            >Base URL:</html:label>
+            <html:input
+              type="text"
+              id="zotero-prefpane-__addonRef__-ai-baseurl"
+              preference="ai.openai.baseUrl"
+              style="flex: 1;"
+              placeholder="https://api.openai.com/v1"
+            />
+          </hbox>
 
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-ai-maxtokens"
-      data-l10n-id="pref-ai-maxtokens-label"
-    ></html:label>
-    <html:input
-      type="number"
-      id="zotero-prefpane-__addonRef__-ai-maxtokens"
-      preference="ai.maxTokens"
-      min="256"
-      max="32768"
-      step="256"
-    ></html:input>
-  </hbox>
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-ai-model"
+              style="width: 120px;"
+              data-l10n-id="pref-ai-model-label"
+            >Model:</html:label>
+            <html:input
+              type="text"
+              id="zotero-prefpane-__addonRef__-ai-model"
+              preference="ai.openai.model"
+              style="flex: 1;"
+              placeholder="gpt-4o"
+            />
+          </hbox>
+        </groupbox>
 
-  <separator class="thin" />
+        <groupbox>
+          <caption><label data-l10n-id="pref-ai-params">Parameters</label></caption>
 
-  <label><html:h2 data-l10n-id="pref-soul-label"></html:h2></label>
-  <html:div id="__addonRef__-soul-info">Active: default</html:div>
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-ai-temperature"
+              style="width: 120px;"
+              data-l10n-id="pref-ai-temperature-label"
+            >Temperature:</html:label>
+            <scale
+              id="zotero-prefpane-__addonRef__-ai-temperature-scale"
+              min="0"
+              max="200"
+              value="70"
+              style="flex: 1;"
+            />
+            <html:input
+              type="number"
+              id="zotero-prefpane-__addonRef__-ai-temperature"
+              preference="ai.temperature"
+              min="0"
+              max="2"
+              step="0.1"
+              value="0.7"
+              style="width: 60px;"
+            />
+          </hbox>
 
-  <separator class="thin" />
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-ai-maxtokens"
+              style="width: 120px;"
+              data-l10n-id="pref-ai-maxtokens-label"
+            >Max Tokens:</html:label>
+            <html:input
+              type="number"
+              id="zotero-prefpane-__addonRef__-ai-maxtokens"
+              preference="ai.maxTokens"
+              min="256"
+              max="32768"
+              step="256"
+              value="4096"
+              style="width: 100px;"
+            />
+          </hbox>
+        </groupbox>
 
-  <label><html:h2 data-l10n-id="pref-advanced-label"></html:h2></label>
-  <checkbox
-    id="zotero-prefpane-__addonRef__-debug"
-    preference="advanced.debugLog"
-    data-l10n-id="pref-enable-debug"
-  />
-  <hbox align="center">
-    <html:label
-      for="zotero-prefpane-__addonRef__-timeout"
-      data-l10n-id="pref-timeout-label"
-    ></html:label>
-    <html:input
-      type="number"
-      id="zotero-prefpane-__addonRef__-timeout"
-      preference="advanced.timeout"
-      min="5000"
-      max="120000"
-      step="1000"
-    ></html:input>
-  </hbox>
-</groupbox>
-<vbox>
-  <html:label
-    data-l10n-id="pref-help"
-    data-l10n-args='{"time": "__buildTime__","name": "__addonName__","version":"__buildVersion__"}'
-  ></html:label>
+        <groupbox>
+          <caption><label>Streaming</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-ai-streaming"
+            preference="ai.streaming"
+            label="Enable streaming responses (if supported)"
+          />
+        </groupbox>
+      </tabpanel>
+
+      <!-- Soul Tab -->
+      <tabpanel id="tabpanel-soul">
+        <groupbox>
+          <caption><label data-l10n-id="pref-soul-label">Soul Configuration</label></caption>
+
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-soul-active"
+              style="width: 150px;"
+              data-l10n-id="pref-soul-active-label"
+            >Active Soul:</html:label>
+            <menulist
+              id="zotero-prefpane-__addonRef__-soul-active"
+              preference="soul.active"
+              native="true"
+              datasources="rdf:null"
+              ref="NC:_____False"
+            >
+              <menupopup id="soul-list-popup">
+                <!-- Dynamically populated -->
+              </menupopup>
+            </menulist>
+          </hbox>
+
+          <vbox>
+            <html:div
+              id="zotero-prefpane-__addonRef__-soul-description"
+              style="padding: 10px; border: 1px solid #ccc; border-radius: 4px; min-height: 80px; background: #f9f9f9;"
+            >
+              Select a soul to see its description
+            </html:div>
+          </vbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label data-l10n-id="pref-soul-import">Import Custom Soul</label></caption>
+          <description>Select a .md file to import a soul configuration:</description>
+          <hbox>
+            <html:input
+              type="file"
+              id="zotero-prefpane-__addonRef__-soul-import-file"
+              accept=".md"
+              style="flex: 1;"
+            />
+            <button
+              id="zotero-prefpane-__addonRef__-soul-import-btn"
+              label="Import"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('importSoul', { window })"
+            />
+          </hbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label>Available Souls</label></caption>
+          <richlistbox
+            id="zotero-prefpane-__addonRef__-soul-list"
+            flex="1"
+            style="height: 200px;"
+          >
+            <!-- Dynamically populated -->
+          </richlistbox>
+        </groupbox>
+      </tabpanel>
+
+      <!-- Chat Settings Tab -->
+      <tabpanel id="tabpanel-chat">
+        <groupbox>
+          <caption><label data-l10n-id="pref-chat-window">Chat Window</label></caption>
+
+          <checkbox
+            id="zotero-prefpane-__addonRef__-chat-remember-position"
+            preference="chat.window.rememberPosition"
+            label="Remember chat window position and size"
+          />
+
+          <checkbox
+            id="zotero-prefpane-__addonRef__-chat-show-sidebar"
+            preference="chat.window.showSidebar"
+            label="Show sidebar by default in chat window"
+          />
+
+          <checkbox
+            id="zotero-prefpane-__addonRef__-chat-auto-focus"
+            preference="chat.window.autoFocus"
+            label="Auto-focus input when opening chat"
+          />
+        </groupbox>
+
+        <groupbox>
+          <caption><label data-l10n-id="pref-chat-history">Chat History</label></caption>
+
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-chat-max-sessions"
+              style="width: 180px;"
+            >Maximum sessions to keep:</html:label>
+            <html:input
+              type="number"
+              id="zotero-prefpane-__addonRef__-chat-max-sessions"
+              preference="chat.history.maxSessions"
+              min="10"
+              max="1000"
+              step="10"
+              value="100"
+              style="width: 80px;"
+            />
+          </hbox>
+
+          <hbox>
+            <button
+              id="zotero-prefpane-__addonRef__-chat-clear-history"
+              label="Clear All Chat History"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"
+            />
+            <button
+              id="zotero-prefpane-__addonRef__-chat-export-history"
+              label="Export Chat History"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"
+            />
+          </hbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label>Message Display</label></caption>
+
+          <checkbox
+            id="zotero-prefpane-__addonRef__-chat-markdown"
+            preference="chat.display.markdown"
+            label="Enable Markdown rendering"
+          />
+
+          <checkbox
+            id="zotero-prefpane-__addonRef__-chat-code-highlight"
+            preference="chat.display.codeHighlight"
+            label="Enable syntax highlighting for code"
+          />
+        </groupbox>
+      </tabpanel>
+
+      <!-- Channels Tab -->
+      <tabpanel id="tabpanel-channels">
+        <groupbox>
+          <caption><label>Telegram</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-channel-telegram-enabled"
+            preference="channel.telegram.enabled"
+            label="Enable Telegram integration"
+          />
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-channel-telegram-token"
+              style="width: 100px;"
+            >Bot Token:</html:label>
+            <html:input
+              type="password"
+              id="zotero-prefpane-__addonRef__-channel-telegram-token"
+              preference="channel.telegram.botToken"
+              style="flex: 1;"
+              placeholder="Enter Telegram bot token"
+            />
+          </hbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label>Discord</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-channel-discord-enabled"
+            preference="channel.discord.enabled"
+            label="Enable Discord integration"
+          />
+        </groupbox>
+
+        <groupbox>
+          <caption><label>WeCom (企业微信)</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-channel-wecom-enabled"
+            preference="channel.wecom.enabled"
+            label="Enable WeCom integration"
+          />
+        </groupbox>
+
+        <groupbox>
+          <caption><label>Slack</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-channel-slack-enabled"
+            preference="channel.slack.enabled"
+            label="Enable Slack integration"
+          />
+        </groupbox>
+
+        <groupbox>
+          <caption><label>Matrix</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-channel-matrix-enabled"
+            preference="channel.matrix.enabled"
+            label="Enable Matrix integration"
+          />
+        </groupbox>
+
+        <groupbox>
+          <caption><label>DingTalk (钉钉)</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-channel-dingtalk-enabled"
+            preference="channel.dingtalk.enabled"
+            label="Enable DingTalk integration"
+          />
+        </groupbox>
+
+        <groupbox>
+          <caption><label>LINE</label></caption>
+          <checkbox
+            id="zotero-prefpane-__addonRef__-channel-line-enabled"
+            preference="channel.line.enabled"
+            label="Enable LINE integration"
+          />
+        </groupbox>
+      </tabpanel>
+
+      <!-- Shortcuts Tab -->
+      <tabpanel id="tabpanel-shortcuts">
+        <groupbox>
+          <caption><label>Keyboard Shortcuts</label></caption>
+          <description>Customize keyboard shortcuts for Zotero Claw actions</description>
+
+          <richlistbox
+            id="zotero-prefpane-__addonRef__-shortcuts-list"
+            flex="1"
+            style="height: 300px;"
+          >
+            <!-- Dynamically populated -->
+          </richlistbox>
+        </groupbox>
+
+        <hbox pack="end">
+          <button
+            id="zotero-prefpane-__addonRef__-shortcuts-reset"
+            label="Reset to Defaults"
+            oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('resetShortcuts', { window })"
+          />
+          <button
+            id="zotero-prefpane-__addonRef__-shortcuts-edit"
+            label="Edit Selected"
+            oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('editShortcut', { window })"
+          />
+        </hbox>
+
+        <groupbox>
+          <caption><label>Quick Reference</label></caption>
+          <description id="zotero-prefpane-__addonRef__-shortcuts-help">
+            Press Ctrl+Shift+/ to see all available shortcuts
+          </description>
+        </groupbox>
+      </tabpanel>
+
+      <!-- MCP Tab -->
+      <tabpanel id="tabpanel-mcp">
+        <groupbox>
+          <caption><label data-l10n-id="pref-mcp-label">MCP Server</label></caption>
+
+          <checkbox
+            id="zotero-prefpane-__addonRef__-mcp-enabled"
+            preference="mcp.enabled"
+            label="Enable MCP Server"
+            oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('mcpToggle', { window })"
+          />
+
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-mcp-port"
+              style="width: 100px;"
+            >Port:</html:label>
+            <html:input
+              type="number"
+              id="zotero-prefpane-__addonRef__-mcp-port"
+              preference="mcp.port"
+              min="1024"
+              max="65535"
+              value="45823"
+              style="width: 100px;"
+            />
+          </hbox>
+
+          <hbox>
+            <button
+              id="zotero-prefpane-__addonRef__-mcp-test"
+              label="Test Connection"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('testMCP', { window })"
+            />
+            <html:span
+              id="zotero-prefpane-__addonRef__-mcp-status"
+              style="margin-left: 10px;"
+            >Status: Unknown</html:span>
+          </hbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label>MCP Tools</label></caption>
+          <description>Available tools via MCP protocol:</description>
+          <vbox id="zotero-prefpane-__addonRef__-mcp-tools-list" style="padding: 10px;">
+            <!-- Dynamically populated -->
+          </vbox>
+        </groupbox>
+      </tabpanel>
+
+      <!-- Advanced Tab -->
+      <tabpanel id="tabpanel-advanced">
+        <groupbox>
+          <caption><label data-l10n-id="pref-advanced-label">Advanced Settings</label></caption>
+
+          <checkbox
+            id="zotero-prefpane-__addonRef__-debug"
+            preference="advanced.debugLog"
+            data-l10n-id="pref-enable-debug"
+            label="Enable debug logging"
+          />
+
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-timeout"
+              style="width: 150px;"
+              data-l10n-id="pref-timeout-label"
+            >Request timeout (ms):</html:label>
+            <html:input
+              type="number"
+              id="zotero-prefpane-__addonRef__-timeout"
+              preference="advanced.timeout"
+              min="5000"
+              max="120000"
+              step="1000"
+              value="30000"
+              style="width: 100px;"
+            />
+          </hbox>
+
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-max-retries"
+              style="width: 150px;"
+            >Max retries:</html:label>
+            <html:input
+              type="number"
+              id="zotero-prefpane-__addonRef__-max-retries"
+              preference="advanced.maxRetries"
+              min="0"
+              max="10"
+              step="1"
+              value="3"
+              style="width: 80px;"
+            />
+          </hbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label>Data Management</label></caption>
+
+          <hbox>
+            <button
+              id="zotero-prefpane-__addonRef__-clear-cache"
+              label="Clear AI Cache"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"
+            />
+            <button
+              id="zotero-prefpane-__addonRef__-export-data"
+              label="Export All Data"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportData', { window })"
+            />
+          </hbox>
+
+          <hbox>
+            <button
+              id="zotero-prefpane-__addonRef__-import-data"
+              label="Import Data"
+              oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('importData', { window })"
+            />
+          </hbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label>Request Queue</label></caption>
+          <hbox align="center">
+            <html:label
+              for="zotero-prefpane-__addonRef__-queue-concurrency"
+              style="width: 150px;"
+            >Concurrent requests:</html:label>
+            <html:input
+              type="number"
+              id="zotero-prefpane-__addonRef__-queue-concurrency"
+              preference="advanced.queueConcurrency"
+              min="1"
+              max="10"
+              step="1"
+              value="3"
+              style="width: 80px;"
+            />
+          </hbox>
+        </groupbox>
+
+        <groupbox>
+          <caption><label>About</label></caption>
+          <vbox>
+            <html:label
+              data-l10n-id="pref-help"
+              data-l10n-args='{"time": "__buildTime__","name": "__addonName__","version":"__buildVersion__"}'
+            ></html:label>
+          </vbox>
+        </groupbox>
+      </tabpanel>
+    </tabpanels>
+  </tabbox>
 </vbox>

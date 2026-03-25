@@ -13,3 +13,26 @@ pref-advanced-label = 高级设置
 pref-enable-debug =
     .label = 启用调试日志
 pref-timeout-label = 请求超时（毫秒）
+
+# 标签页标签
+pref-tab-ai = AI 提供商
+pref-tab-soul = Soul 人格
+pref-tab-chat = 聊天设置
+pref-tab-channels = 通讯渠道
+pref-tab-shortcuts = 快捷键
+pref-tab-mcp = MCP 服务器
+pref-tab-advanced = 高级
+
+# AI 提供商部分
+pref-api-config = API 配置
+pref-ai-params = 参数设置
+
+# Soul 部分
+pref-soul-import = 导入自定义 Soul
+
+# 聊天部分
+pref-chat-window = 聊天窗口
+pref-chat-history = 历史记录
+
+# MCP 部分
+pref-mcp-tools = MCP 工具
