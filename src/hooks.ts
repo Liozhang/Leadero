@@ -9,7 +9,7 @@ import {
   registerItemPaneSection,
   registerReaderItemPaneSection,
 } from "./modules/ui";
-import { registerMenus } from "./modules/menuManager";
+import { registerMenus, registerToolsMenu, unregisterToolsMenu } from "./modules/menuManager";
 import { registerContextMenu, registerReaderListeners } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerContextPane } from "./modules/contextPane";
@@ -333,6 +333,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   // Register UI components
   registerStyleSheet(win);
   registerMenus();
+  registerToolsMenu(win);
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
@@ -355,6 +356,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
+  unregisterToolsMenu(win);
   addon.data.ztoolkit?.unregisterAll();
   addon.data.dialog?.window?.close();
 }
@@ -410,11 +412,6 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       log("AI Provider changed in preferences");
       break;
 
-    case "importSoul":
-      log("Soul import requested from preferences");
-      // Soul import is handled in preferenceScript.ts
-      break;
-
     case "clearChatHistory":
       log("Clear chat history requested from preferences");
       // TODO: Implement chat history clearing
@@ -423,16 +420,6 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "exportChatHistory":
       log("Export chat history requested from preferences");
       // TODO: Implement chat history export
-      break;
-
-    case "resetShortcuts":
-      log("Reset shortcuts requested from preferences");
-      // Shortcuts reset is handled in preferenceScript.ts
-      break;
-
-    case "editShortcut":
-      log("Edit shortcut requested from preferences");
-      // Shortcut editing is handled in preferenceScript.ts
       break;
 
     case "mcpToggle":
@@ -448,11 +435,6 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         await MCPServer.stop();
         log("MCP Server stopped from preferences");
       }
-      break;
-
-    case "testMCP":
-      log("Test MCP connection requested from preferences");
-      // MCP testing is handled in preferenceScript.ts
       break;
 
     case "clearCache":
@@ -617,6 +599,11 @@ async function onShortcuts(type: string) {
           context: { itemId },
         });
         log("Related items search:", result.content?.substring(0, 100));
+        break;
+      }
+
+      case "openPrefs": {
+        Zotero.openPreferences(config.addonID);
         break;
       }
 

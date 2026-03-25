@@ -189,3 +189,7 @@ pref("vision.enabled", false);
 
 // Command history settings
 pref("command.history", "[]");
+
+// Skills settings
+pref("skills.customDir", "");          // 自定义技能目录路径
+pref("skills.disabled", "[]");         // 已禁用的技能 ID 列表 (JSON array)

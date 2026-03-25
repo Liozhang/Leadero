@@ -14,6 +14,7 @@ pref-tab-advanced = 高级设置
 pref-ai-provider-label = AI 提供商
 pref-ai-apikey-label = API 密钥
 pref-ai-model-label = 模型
+pref-ai-basurl-label = Base URL
 pref-ai-temperature-label = 温度
 pref-ai-maxtokens-label = 最大 Token 数
 pref-enable-streaming = 启用流式响应（如果支持）
@@ -26,14 +27,74 @@ pref-chat-display = 消息显示
 pref-chat-markdown = 启用 Markdown 渲染
 pref-chat-code-highlight = 启用代码语法高亮
 pref-chat-history = 最大保留会话数
+pref-chat-max-messages = 每会话最大消息数
+pref-chat-auto-cleanup = 自动清理过期会话
+
+# 聊天窗口快捷键
+pref-chat-shortcuts = 聊天窗口快捷键
+pref-chat-shortcut-open = 打开聊天
+pref-chat-shortcut-new-session = 新建会话
+pref-chat-shortcut-search = 搜索
+pref-chat-shortcut-clear = 清空输入
+pref-chat-shortcut-export = 导出会话
+pref-chat-shortcut-toggle-sidebar = 切换侧边栏
+pref-chat-shortcut-focus-input = 聚焦输入框
+pref-chat-shortcut-switch-soul = 切换 Soul
 
 # Soul
 pref-soul-active-label = 当前灵魂
 pref-soul-import = 导入自定义 Soul
 
+# Skills
+pref-tab-skills = 技能管理
+pref-skills-custom-dir = 自定义技能目录
+pref-skills-browse = 浏览...
+pref-skills-enable-all = 全部启用
+pref-skills-disable-all = 全部禁用
+pref-skills-import = 导入技能...
+pref-skills-refresh = 刷新列表
+pref-skills-builtin = 内置
+pref-skills-preset = 预设
+pref-skills-custom-tag = 自定义
+
 # MCP
 pref-mcp-label = MCP 服务器
 pref-mcp-tools = MCP 工具
+pref-mcp-client = MCP 客户端
+pref-mcp-servers = 服务器配置
+pref-mcp-relay-url = Relay URL
+pref-mcp-auto-update = 自动更新 MCP 安装器
+
+# 自动分析
+pref-tab-auto-analysis = 自动分析
+pref-auto-new = 新建条目时自动分析
+pref-auto-tag = 标签变更时重新分析
+pref-auto-annotation = 添加标注时分析
+pref-auto-delay = 分析延迟 (ms)
+
+# 命令模式
+pref-tab-command = 命令模式
+pref-command-enabled = 启用命令模式
+pref-command-auto-confirm = 自动确认执行
+pref-command-show-thinking = 显示思考过程
+pref-command-concurrent = 最大并发步骤
+pref-command-timeout = 命令超时 (ms)
+
+# 语义搜索 & 视觉
+pref-tab-semantic = 语义搜索 & 视觉
+pref-embedding-model = Embedding 模型
+pref-search-threshold = 搜索相似度阈值
+pref-duplicate-threshold = 去重相似度阈值
+pref-vision-enabled = 启用视觉分析（图像输入）
+
+# Claude Code
+pref-tab-claude-code = Claude Code 集成
+pref-cc-enabled = 启用 Claude Code 集成
+pref-cc-import-config = 导入 API 配置
+pref-cc-import-skills = 导入 Skills
+pref-cc-import-soul = 导入 CLAUDE.md 作为 Soul
+pref-cc-import = 导入
+pref-cc-status = 检查状态
 
 # 高级
 pref-advanced-label = 高级设置

@@ -14,6 +14,7 @@ pref-tab-advanced = Advanced
 pref-ai-provider-label = AI Provider
 pref-ai-apikey-label = API Key
 pref-ai-model-label = Model
+pref-ai-basurl-label = Base URL
 pref-ai-temperature-label = Temperature
 pref-ai-maxtokens-label = Max Tokens
 pref-enable-streaming = Enable streaming responses (if supported)
@@ -26,14 +27,74 @@ pref-chat-display = Message Display
 pref-chat-markdown = Enable Markdown rendering
 pref-chat-code-highlight = Enable syntax highlighting for code
 pref-chat-history = Maximum sessions to keep
+pref-chat-max-messages = Maximum messages per session
+pref-chat-auto-cleanup = Auto cleanup expired sessions
+
+# Chat Window Shortcuts
+pref-chat-shortcuts = Chat Window Shortcuts
+pref-chat-shortcut-open = Open Chat
+pref-chat-shortcut-new-session = New Session
+pref-chat-shortcut-search = Search
+pref-chat-shortcut-clear = Clear Input
+pref-chat-shortcut-export = Export Session
+pref-chat-shortcut-toggle-sidebar = Toggle Sidebar
+pref-chat-shortcut-focus-input = Focus Input
+pref-chat-shortcut-switch-soul = Switch Soul
 
 # Soul
 pref-soul-active-label = Active Soul
 pref-soul-import = Import Custom Soul
 
+# Skills
+pref-tab-skills = Skills
+pref-skills-custom-dir = Custom Skills Directory
+pref-skills-browse = Browse...
+pref-skills-enable-all = Enable All
+pref-skills-disable-all = Disable All
+pref-skills-import = Import Skills...
+pref-skills-refresh = Refresh List
+pref-skills-builtin = Builtin
+pref-skills-preset = Preset
+pref-skills-custom-tag = Custom
+
 # MCP
 pref-mcp-label = MCP Server
 pref-mcp-tools = MCP Tools
+pref-mcp-client = MCP Client
+pref-mcp-servers = Server Configuration
+pref-mcp-relay-url = Relay URL
+pref-mcp-auto-update = Auto update MCP installer
+
+# Auto Analysis
+pref-tab-auto-analysis = Auto Analysis
+pref-auto-new = Auto analyze on new item
+pref-auto-tag = Re-analyze on tag change
+pref-auto-annotation = Analyze on annotation
+pref-auto-delay = Analysis delay (ms)
+
+# Command Mode
+pref-tab-command = Command Mode
+pref-command-enabled = Enable command mode
+pref-command-auto-confirm = Auto confirm execution
+pref-command-show-thinking = Show thinking process
+pref-command-concurrent = Max concurrent steps
+pref-command-timeout = Command timeout (ms)
+
+# Semantic & Vision
+pref-tab-semantic = Semantic & Vision
+pref-embedding-model = Embedding Model
+pref-search-threshold = Search similarity threshold
+pref-duplicate-threshold = Duplicate detection threshold
+pref-vision-enabled = Enable vision analysis (image input)
+
+# Claude Code
+pref-tab-claude-code = Claude Code Integration
+pref-cc-enabled = Enable Claude Code integration
+pref-cc-import-config = Import API configuration
+pref-cc-import-skills = Import Skills
+pref-cc-import-soul = Import CLAUDE.md as Soul
+pref-cc-import = Import
+pref-cc-status = Check Status
 
 # Advanced
 pref-advanced-label = Advanced Settings
