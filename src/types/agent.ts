@@ -10,6 +10,7 @@ export interface AgentInput {
     selectedText?: string;
     collectionId?: number;
     channelId?: string;
+    sessionId?: string;
   };
 }
 

@@ -1,0 +1,401 @@
+/**
+ * Export Dialog Styles
+ *
+ * Modal dialog styles for chat export functionality
+ */
+
+/* ==================== Overlay ==================== */
+.export-dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.export-dialog-overlay.show {
+  opacity: 1;
+}
+
+.export-dialog-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+/* ==================== Dialog Container ==================== */
+.export-dialog-container {
+  position: relative;
+  z-index: 1;
+  max-width: 500px;
+  width: 90%;
+  max-height: 90vh;
+  overflow: hidden;
+}
+
+.export-dialog {
+  background: var(--chat-bg-primary, #ffffff);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  overflow: hidden;
+  transform: scale(0.95) translateY(10px);
+  transition: transform 0.2s ease;
+}
+
+.export-dialog-overlay.show .export-dialog {
+  transform: scale(1) translateY(0);
+}
+
+/* ==================== Header ==================== */
+.export-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--chat-border, #e0e0e0);
+  background: var(--chat-bg-secondary, #f9f9f9);
+}
+
+.export-dialog-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--chat-fg-primary, #1a1a1a);
+  margin: 0;
+}
+
+.export-dialog-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--chat-fg-secondary, #666666);
+  transition: all 0.15s;
+}
+
+.export-dialog-close:hover {
+  background: var(--chat-hover-bg, #e5e5e5);
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+/* ==================== Body ==================== */
+.export-dialog-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.export-dialog-section {
+  margin-bottom: 20px;
+}
+
+.export-dialog-section:last-child {
+  margin-bottom: 0;
+}
+
+.export-dialog-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--chat-fg-secondary, #666666);
+  margin-bottom: 8px;
+}
+
+.export-dialog-select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--chat-bg-primary, #ffffff);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--chat-fg-primary, #1a1a1a);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+}
+
+.export-dialog-select:hover {
+  border-color: var(--chat-fg-muted, #999999);
+}
+
+.export-dialog-select:focus {
+  border-color: var(--chat-primary, #0066cc);
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+}
+
+.export-dialog-select:disabled {
+  background: var(--chat-bg-disabled, #f5f5f5);
+  color: var(--chat-fg-muted, #999999);
+  cursor: not-allowed;
+}
+
+.export-dialog-hint {
+  font-size: 12px;
+  color: var(--chat-fg-muted, #999999);
+  margin-top: 6px;
+  margin-bottom: 0;
+}
+
+.export-dialog-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--chat-fg-primary, #1a1a1a);
+  cursor: pointer;
+  margin-bottom: 10px;
+  user-select: none;
+}
+
+.export-dialog-checkbox:last-child {
+  margin-bottom: 0;
+}
+
+.export-dialog-checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--chat-primary, #0066cc);
+}
+
+.export-dialog-checkbox input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ==================== Progress ==================== */
+.export-dialog-progress {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+}
+
+.progress-bar-container {
+  width: 100%;
+  height: 8px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--chat-primary, #0066cc), var(--chat-primary-hover, #0052a3));
+  border-radius: 4px;
+  transition: width 0.3s ease;
+  width: 0%;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: var(--chat-fg-secondary, #666666);
+  text-align: center;
+}
+
+/* ==================== Error Message ==================== */
+.export-dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: #fee;
+  border: 1px solid #fcc;
+  border-radius: 6px;
+  color: #c33;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.export-dialog-error svg {
+  flex-shrink: 0;
+  color: #c33;
+}
+
+/* ==================== Footer ==================== */
+.export-dialog-footer {
+  display: flex;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+  background: var(--chat-bg-secondary, #f9f9f9);
+}
+
+.export-dialog-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.export-dialog-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.export-dialog-btn-secondary {
+  background: var(--chat-bg-primary, #ffffff);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+.export-dialog-btn-secondary:hover:not(:disabled) {
+  background: var(--chat-hover-bg, #f5f5f5);
+}
+
+.export-dialog-btn-primary {
+  background: var(--chat-primary, #0066cc);
+  color: white;
+}
+
+.export-dialog-btn-primary:hover:not(:disabled) {
+  background: var(--chat-primary-hover, #0052a3);
+}
+
+/* ==================== Animations ==================== */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ==================== Responsive ==================== */
+@media (max-width: 600px) {
+  .export-dialog-container {
+    width: 95%;
+    max-height: 95vh;
+  }
+
+  .export-dialog-header,
+  .export-dialog-body,
+  .export-dialog-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .export-dialog-header {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .export-dialog-body {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .export-dialog-footer {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+
+/* ==================== Dark Mode ==================== */
+@media (prefers-color-scheme: dark) {
+  .export-dialog {
+    background: var(--chat-bg-primary, #1e1e1e);
+  }
+
+  .export-dialog-header {
+    background: var(--chat-bg-secondary, #2d2d2d);
+    border-bottom-color: var(--chat-border, #404040);
+  }
+
+  .export-dialog-title {
+    color: var(--chat-fg-primary, #e0e0e0);
+  }
+
+  .export-dialog-close {
+    color: var(--chat-fg-secondary, #a0a0a0);
+  }
+
+  .export-dialog-close:hover {
+    background: var(--chat-hover-bg, #3a3a3a);
+    color: var(--chat-fg-primary, #e0e0e0);
+  }
+
+  .export-dialog-label {
+    color: var(--chat-fg-secondary, #a0a0a0);
+  }
+
+  .export-dialog-select {
+    background: var(--chat-bg-secondary, #2d2d2d);
+    border-color: var(--chat-border, #404040);
+    color: var(--chat-fg-primary, #e0e0e0);
+  }
+
+  .export-dialog-select:hover {
+    border-color: var(--chat-fg-muted, #707070);
+  }
+
+  .export-dialog-checkbox {
+    color: var(--chat-fg-primary, #e0e0e0);
+  }
+
+  .export-dialog-progress {
+    border-top-color: var(--chat-border, #404040);
+  }
+
+  .progress-bar-container {
+    background: var(--chat-bg-secondary, #2d2d2d);
+  }
+
+  .progress-text {
+    color: var(--chat-fg-secondary, #a0a0a0);
+  }
+
+  .export-dialog-footer {
+    background: var(--chat-bg-secondary, #2d2d2d);
+    border-top-color: var(--chat-border, #404040);
+  }
+
+  .export-dialog-btn-secondary {
+    background: var(--chat-bg-secondary, #2d2d2d);
+    border-color: var(--chat-border, #404040);
+    color: var(--chat-fg-primary, #e0e0e0);
+  }
+
+  .export-dialog-btn-secondary:hover:not(:disabled) {
+    background: var(--chat-hover-bg, #3a3a3a);
+  }
+
+  .export-dialog-error {
+    background: rgba(244, 67, 54, 0.1);
+    border-color: rgba(244, 67, 54, 0.3);
+    color: #ef5350;
+  }
+
+  .export-dialog-error svg {
+    color: #ef5350;
+  }
+}

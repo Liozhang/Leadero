@@ -686,26 +686,41 @@ describe("AI Provider System", () => {
     it("should clear queue and reject pending tasks", async () => {
       const errors: string[] = [];
 
-      const tasks = [
-        queue.enqueue(async () => {
-          await new Promise(resolve => setTimeout(resolve, 50));
-          return "1";
-        }),
-        queue.enqueue(async () => {
-          await new Promise(resolve => setTimeout(resolve, 50));
-          return "2";
-        }).catch((e) => errors.push(e.message)),
-        queue.enqueue(async () => {
-          await new Promise(resolve => setTimeout(resolve, 50));
-          return "3";
-        }).catch((e) => errors.push(e.message)),
-      ];
+      // Create tasks that take longer to process (to fill the concurrent slots)
+      const slowTask1 = queue.enqueue(async () => {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return "slow1";
+      }).catch((e) => errors.push(e.message));
 
-      // Clear before processing completes
+      const slowTask2 = queue.enqueue(async () => {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return "slow2";
+      }).catch((e) => errors.push(e.message));
+
+      const slowTask3 = queue.enqueue(async () => {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return "slow3";
+      }).catch((e) => errors.push(e.message));
+
+      // Wait a bit to ensure the first 3 tasks start processing (maxConcurrent = 3)
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      // Add more tasks that should be queued and then rejected
+      const task4 = queue.enqueue(async () => {
+        return "4";
+      }).catch((e) => errors.push(e.message));
+
+      const task5 = queue.enqueue(async () => {
+        return "5";
+      }).catch((e) => errors.push(e.message));
+
+      // Clear queue - should reject pending tasks not yet processing
       queue.clear();
 
-      await Promise.all(tasks);
+      await Promise.all([slowTask1, slowTask2, slowTask3, task4, task5]);
 
+      // The queued tasks (4, 5) should be rejected
+      expect(errors.length).to.be.greaterThan(0);
       expect(errors).to.include("Queue cleared");
     });
   });
@@ -984,7 +999,7 @@ describe("AI Provider System", () => {
       };
 
       const provider = new OpenAIProvider();
-      provider.configure({ apiKey: "test" });
+      provider.configure({ apiKey: "sk-test-key-12345" }); // Valid format to pass validation
 
       const request: AIRequest = {
         messages: [{ role: "user", content: "test" }],

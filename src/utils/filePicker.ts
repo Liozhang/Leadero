@@ -36,6 +36,10 @@ export const FileFilters = {
   JSON: { name: "JSON", extensions: ["json"] },
   CSV: { name: "CSV", extensions: ["csv"] },
   Word: { name: "Word", extensions: ["doc", "docx"] },
+  Images: { name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"] },
+  PNG: { name: "PNG", extensions: ["png"] },
+  JPEG: { name: "JPEG", extensions: ["jpg", "jpeg"] },
+  GIF: { name: "GIF", extensions: ["gif"] },
   AllFiles: { name: "All Files", extensions: ["*"] },
 };
 
@@ -285,4 +289,177 @@ function saveFallback(options: FilePickerOptions): string | null {
   }
 
   return null;
+}
+
+/**
+ * Open image picker for selecting an image file
+ */
+export async function pickImage(
+  options: {
+    title?: string;
+    multiple?: boolean;
+    maxSize?: number; // Max file size in bytes
+  } = {}
+): Promise<string | string[] | null> {
+  const FilePicker = (Zotero as any).FilePicker;
+
+  const pickerOptions: FilePickerOptions = {
+    title: options.title || "Select Image",
+    filters: [FileFilters.Images, FileFilters.PNG, FileFilters.JPEG, FileFilters.GIF, FileFilters.AllFiles],
+    multiple: options.multiple || false,
+  };
+
+  // Try Zotero 8's pickImage if available
+  if (FilePicker && FilePicker.pickImage) {
+    try {
+      log("Using Zotero 8 FilePicker.pickImage");
+      const result = await FilePicker.pickImage({
+        title: options.title || "Select Image",
+      });
+      return result;
+    } catch (e) {
+      log("FilePicker.pickImage failed, falling back to open:", e);
+    }
+  }
+
+  // Fallback to regular file picker with image filters
+  const result = await openFile(pickerOptions);
+
+  // Validate file size if maxSize is specified
+  if (result && options.maxSize) {
+    const paths = Array.isArray(result) ? result : [result];
+    const validPaths: string[] = [];
+
+    for (const path of paths) {
+      try {
+        const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
+          .createInstance((globalThis as any).Ci.nsIFile);
+        file.initWithPath(path);
+
+        if (file.fileSize <= options.maxSize) {
+          validPaths.push(path);
+        } else {
+          log(`Image file too large: ${path} (${file.fileSize} > ${options.maxSize})`);
+        }
+      } catch (e) {
+        log(`Failed to check file size for ${path}:`, e);
+      }
+    }
+
+    if (validPaths.length === 0) {
+      return null;
+    }
+
+    return options.multiple ? validPaths : validPaths[0];
+  }
+
+  return result;
+}
+
+/**
+ * Pick an image and return its data URI
+ */
+export async function pickImageAsDataURI(
+  options: {
+    title?: string;
+    maxSize?: number;
+    maxWidth?: number;
+    maxHeight?: number;
+  } = {}
+): Promise<string | null> {
+  const filePath = await pickImage(options);
+
+  if (!filePath) {
+    return null;
+  }
+
+  if (Array.isArray(filePath)) {
+    log("pickImageAsDataURI expects single image, using first result");
+    if (filePath.length === 0) return null;
+  }
+
+  const path = Array.isArray(filePath) ? filePath[0] : filePath;
+
+  try {
+    // Read file as base64
+    const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
+      .createInstance((globalThis as any).Ci.nsIFile);
+    file.initWithPath(path);
+
+    const FileInputStream = (globalThis as any).Cc["@mozilla.org/network/file-input-stream;1"]
+      .createInstance((globalThis as any).Ci.nsIFileInputStream);
+    FileInputStream.init(file, 0x01, 0o444, null);
+
+    const BinaryInputStream = (globalThis as any).Cc["@mozilla.org/binaryinputstream;1"]
+      .createInstance((globalThis as any).Ci.nsIBinaryInputStream);
+    BinaryInputStream.setInputStream(FileInputStream);
+
+    const bytes = BinaryInputStream.readBytes(BinaryInputStream.available());
+    BinaryInputStream.close();
+    FileInputStream.close();
+
+    // Convert to base64
+    const base64 = btoa(Array.from(bytes, (byte: number) => String.fromCharCode(byte)).join(""));
+
+    // Detect MIME type from extension
+    const ext = path.split(".").pop()?.toLowerCase() || "png";
+    const mimeTypes: Record<string, string> = {
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      bmp: "image/bmp",
+      svg: "image/svg+xml",
+    };
+    const mimeType = mimeTypes[ext] || "image/png";
+
+    return `data:${mimeType};base64,${base64}`;
+  } catch (e) {
+    log("Failed to read image as data URI:", e);
+    return null;
+  }
+}
+
+/**
+ * Get image file info
+ */
+export async function getImageInfo(filePath: string): Promise<{
+  width?: number;
+  height?: number;
+  size?: number;
+  mimeType?: string;
+} | null> {
+  try {
+    const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
+      .createInstance((globalThis as any).Ci.nsIFile);
+    file.initWithPath(filePath);
+
+    const ext = filePath.split(".").pop()?.toLowerCase() || "png";
+    const mimeTypes: Record<string, string> = {
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      bmp: "image/bmp",
+      svg: "image/svg+xml",
+    };
+
+    return {
+      size: file.fileSize,
+      mimeType: mimeTypes[ext] || "image/png",
+    };
+  } catch (e) {
+    log("Failed to get image info:", e);
+    return null;
+  }
+}
+
+/**
+ * Validate if file is an image
+ */
+export function isImageFile(filePath: string): boolean {
+  const ext = filePath.split(".").pop()?.toLowerCase() || "";
+  return ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"].includes(ext);
 }

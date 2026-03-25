@@ -1,0 +1,299 @@
+/**
+ * ChatInput Component Styles
+ *
+ * Advanced input component with attachments, auto-complete, and keyboard shortcuts
+ */
+
+/* ==================== Container ==================== */
+.chat-input-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--chat-bg-primary, #ffffff);
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+}
+
+.chat-input-container.drag-over {
+  background: var(--chat-hover-bg, #e8f4ff);
+  outline: 2px dashed var(--chat-primary, #0066cc);
+  outline-offset: -4px;
+}
+
+/* ==================== Attachments Preview ==================== */
+.attachments-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 0;
+}
+
+.attachment-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 6px;
+  font-size: 12px;
+  animation: attachmentFadeIn 0.2s ease;
+}
+
+@keyframes attachmentFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.attachment-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.attachment-name {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-size {
+  color: var(--chat-fg-muted, #999999);
+  font-size: 11px;
+}
+
+.btn-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--chat-fg-muted, #999999);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-remove:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+/* ==================== Textarea ==================== */
+.chat-textarea {
+  width: 100%;
+  min-height: 36px;
+  max-height: 200px;
+  padding: 10px 12px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 8px;
+  resize: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--chat-fg-primary, #1a1a1a);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  overflow-y: hidden;
+}
+
+.chat-textarea:hover {
+  background: var(--chat-bg-primary, #ffffff);
+  border-color: var(--chat-hover-border, #d0d0d0);
+}
+
+.chat-textarea:focus {
+  background: var(--chat-bg-primary, #ffffff);
+  border-color: var(--chat-primary, #0066cc);
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+}
+
+.chat-textarea::placeholder {
+  color: var(--chat-fg-muted, #999999);
+}
+
+.chat-textarea:disabled {
+  background: var(--chat-bg-disabled, #f0f0f0);
+  color: var(--chat-fg-disabled, #999999);
+  cursor: not-allowed;
+}
+
+/* ==================== Toolbar ==================== */
+.input-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 6px;
+  color: var(--chat-fg-secondary, #666666);
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.input-toolbar button:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+  color: var(--chat-fg-primary, #1a1a1a);
+  border-color: var(--chat-hover-border, #d0d0d0);
+}
+
+.input-toolbar button:active {
+  transform: scale(0.98);
+}
+
+.input-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Special buttons */
+.btn-attach,
+.btn-zotero,
+.btn-clear {
+  padding: 8px;
+}
+
+.btn-send {
+  background: var(--chat-primary, #0066cc);
+  color: white;
+  border-color: var(--chat-primary, #0066cc);
+  font-weight: 500;
+}
+
+.btn-send:hover {
+  background: var(--chat-primary-hover, #0052a3);
+  border-color: var(--chat-primary-hover, #0052a3);
+  color: white;
+}
+
+.btn-send:disabled {
+  background: var(--chat-bg-disabled, #cccccc);
+  border-color: var(--chat-bg-disabled, #cccccc);
+  color: white;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.char-count {
+  font-size: 11px;
+  color: var(--chat-fg-muted, #999999);
+  padding: 0 8px;
+  user-select: none;
+}
+
+.char-count.warning {
+  color: #ff9800;
+  font-weight: 500;
+}
+
+/* ==================== Auto-complete Menu ==================== */
+.autocomplete-menu {
+  position: fixed;
+  z-index: 1000;
+  background: var(--chat-bg-primary, #ffffff);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-height: 200px;
+  overflow-y: auto;
+  animation: autocompleteFadeIn 0.15s ease;
+}
+
+@keyframes autocompleteFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.autocomplete-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.selected {
+  background: var(--chat-hover-bg, #e8e8e8);
+}
+
+.autocomplete-icon {
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.autocomplete-label {
+  font-size: 13px;
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+/* ==================== Scrollbar ==================== */
+.autocomplete-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.autocomplete-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.autocomplete-menu::-webkit-scrollbar-thumb {
+  background: var(--chat-border, #e0e0e0);
+  border-radius: 3px;
+}
+
+.autocomplete-menu::-webkit-scrollbar-thumb:hover {
+  background: var(--chat-fg-muted, #999999);
+}
+
+/* ==================== Dark Mode ==================== */
+@media (prefers-color-scheme: dark) {
+  .chat-input-container {
+    --chat-bg-primary: #1e1e1e;
+    --chat-bg-secondary: #2d2d2d;
+    --chat-fg-primary: #e0e0e0;
+    --chat-fg-secondary: #a0a0a0;
+    --chat-fg-muted: #707070;
+    --chat-border: #404040;
+    --chat-hover-bg: #3a3a3a;
+    --chat-hover-border: #505050;
+    --chat-primary: #4da6ff;
+    --chat-primary-hover: #3399ff;
+    --chat-bg-disabled: #2a2a2a;
+    --chat-fg-disabled: #505050;
+  }
+
+  .chat-input-container.drag-over {
+    background: #1a3a52;
+    outline-color: #4da6ff;
+  }
+}

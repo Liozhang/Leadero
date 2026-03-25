@@ -461,6 +461,114 @@ export async function getEmbedding(
 }
 
 /**
+ * Store embedding for any key (not just item IDs)
+ */
+export async function storeEmbedding(
+  key: string | number,
+  embedding: number[],
+  model: string = 'text-embedding-3-small',
+  ttl?: number
+): Promise<void> {
+  const id = typeof key === 'number' ? `embedding:${key}` : `embedding:${key}`;
+  const cacheKey = CacheKeys.embedding(
+    typeof key === 'number' ? key : parseInt(key) || 0,
+    model
+  );
+
+  const result: AIEmbeddingResult = {
+    embedding,
+    model,
+    dimension: embedding.length,
+  };
+
+  await cache.set(cacheKey, result, ttl);
+}
+
+/**
+ * Get embedding for any key (not just item IDs)
+ */
+export async function getEmbeddingByKey(
+  key: string | number,
+  model: string = 'text-embedding-3-small'
+): Promise<AIEmbeddingResult | null> {
+  const cacheKey = CacheKeys.embedding(
+    typeof key === 'number' ? key : parseInt(key) || 0,
+    model
+  );
+  return await cache.get<AIEmbeddingResult>(cacheKey);
+}
+
+/**
+ * Find nearby embeddings by similarity
+ * Searches all cached embeddings and returns those above threshold
+ *
+ * @param embedding - Query embedding vector
+ * @param threshold - Minimum similarity threshold (0-1)
+ * @param limit - Maximum results to return
+ * @param model - Model name to filter by
+ * @returns Array of keys with similarity scores
+ */
+export async function findNearby(
+  embedding: number[],
+  threshold: number,
+  limit = 10,
+  model: string = 'text-embedding-3-small'
+): Promise<Array<{ key: string; similarity: number }>> {
+  const results: Array<{ key: string; similarity: number }> = [];
+
+  // Iterate through all cache entries
+  for (const [cacheKey, entry] of cache.cache) {
+    // Only check embedding entries for the specified model
+    if (!cacheKey.startsWith(`ai:embedding:`) || !cacheKey.endsWith(`:${model}`)) {
+      continue;
+    }
+
+    const result = entry.value as AIEmbeddingResult;
+    if (result.embedding && result.embedding.length === embedding.length) {
+      const similarity = cosineSimilarity(embedding, result.embedding);
+      if (similarity >= threshold) {
+        // Extract the key from cache key (remove prefix)
+        const key = cacheKey.replace(`ai:embedding:`, '').replace(`:${model}`, '');
+        results.push({ key, similarity });
+      }
+    }
+  }
+
+  // Sort by similarity descending and limit
+  return results
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, limit);
+}
+
+/**
+ * Calculate cosine similarity between two embeddings
+ */
+export function cosineSimilarity(a: number[], b: number[]): number {
+  if (a.length !== b.length) {
+    return 0;
+  }
+
+  let dotProduct = 0;
+  let magnitudeA = 0;
+  let magnitudeB = 0;
+
+  for (let i = 0; i < a.length; i++) {
+    dotProduct += a[i] * b[i];
+    magnitudeA += a[i] * a[i];
+    magnitudeB += b[i] * b[i];
+  }
+
+  magnitudeA = Math.sqrt(magnitudeA);
+  magnitudeB = Math.sqrt(magnitudeB);
+
+  if (magnitudeA === 0 || magnitudeB === 0) {
+    return 0;
+  }
+
+  return dotProduct / (magnitudeA * magnitudeB);
+}
+
+/**
  * Search results cache helper
  */
 export async function cacheSearchResults(

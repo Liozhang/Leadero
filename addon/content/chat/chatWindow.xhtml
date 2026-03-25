@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+  Zotero Claw - Independent Chat Window
+  A standalone chat window with full functionality
+-->
+<!DOCTYPE window>
+<window
+  id="zoteroclaw-chat-window"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml"
+  title="Zotero Claw"
+  width="800"
+  height="600"
+  persist="screenX screenY width height sizemode"
+  lightweightthemes="true"
+  windowtype="zoteroclaw:chat">
+
+  <!-- Stylesheets -->
+  <linkset>
+    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/chatWindow.css" />
+    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/exportDialog.css" />
+    <html:link rel="stylesheet" href="chrome://zotero/skin/global.css" />
+  </linkset>
+
+  <!-- Scripts will be loaded by the chat window manager -->
+  <script type="module"><![CDATA[
+    // This script is a placeholder - the actual chat window
+    // is initialized by ChatWindowManager which loads
+    // the ChatWindow class and initializes it
+  ]]></script>
+
+  <!-- Main chat container -->
+  <vbox id="zoteroclaw-chat-container" flex="1">
+    <!-- Window will be dynamically built by ChatWindow class -->
+  </vbox>
+
+</window>

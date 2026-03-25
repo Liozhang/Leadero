@@ -208,14 +208,16 @@ class MemoryStore {
 
     if (allHistory.length <= keepCount) return;
 
-    // Delete entries beyond keepCount
+    // allHistory is sorted DESC (newest first at index 0)
+    // We want to keep the N most recent entries, which are the first keepCount entries
+    // So we remove entries from index keepCount onwards (the oldest ones)
     const toRemove = allHistory.slice(keepCount);
     for (const entry of toRemove) {
       await this.delete(entry.id);
     }
 
     log(
-      `Consolidated history for soul ${soulId}: removed ${toRemove.length} old entries`,
+      `Consolidated history for soul ${soulId}: kept ${keepCount} most recent, removed ${toRemove.length} oldest entries`,
     );
   }
 

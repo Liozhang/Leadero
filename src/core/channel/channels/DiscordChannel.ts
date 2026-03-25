@@ -1,90 +1,69 @@
-import type { IChannel, ChannelMessage, ChannelType } from "../../../types/channel";
-import { log, logError } from "../../../utils/logger";
-import { getPref } from "../../../utils/prefs";
+/**
+ * DiscordChannel - Discord bot integration using WebSocket Gateway
+ *
+ * Provides Discord bot functionality through WebSocket Gateway and HTTP API.
+ * Extends WebSocketChannel for WebSocket management and HTTPClient for API calls.
+ *
+ * @module core/channel/channels/DiscordChannel
+ */
+
+import type { ChannelMessage, ChannelType } from "../../../types/channel";
+import { WebSocketChannel } from "./WebSocketChannel";
+import { HTTPClient } from "../utils/HTTPClient";
+import { log } from "../../../utils/logger";
 
 /**
- * Discord channel using WebSocket Gateway.
- * Firefox 140 ESR (Zotero 8) should support WebSocket API.
+ * Discord gateway payload structure
  */
-export class DiscordChannel implements IChannel {
+interface DiscordPayload {
+  op: number;
+  d?: any;
+  t?: string;
+  s?: number;
+}
+
+/**
+ * Discord channel implementation using WebSocket Gateway
+ */
+export class DiscordChannel extends WebSocketChannel {
   readonly id: ChannelType = "discord";
   readonly name = "Discord";
-  private ws: WebSocket | null = null;
-  private messageCallback: ((msg: ChannelMessage) => Promise<void>) | null = null;
-  private heartbeatTimer: number | null = null;
-  private reconnectTimer: number | null = null;
+
+  // ========== Discord-specific State ==========
+  private httpClient: HTTPClient;
   private sequence: number | null = null;
   private sessionId: string | null = null;
-  private initialized = false;
   private resumeUrl: string | null = null;
 
-  async initialize(): Promise<void> {
-    const botToken = getPref("channel.discord.botToken");
+  constructor() {
+    super();
+    this.httpClient = new HTTPClient(50); // Discord allows 50 requests/second
+  }
+
+  // ========== WebSocketChannel Abstract Methods ==========
+
+  /**
+   * Get Discord WebSocket configuration
+   */
+  protected async getWebSocketConfig(): Promise<{ url: string }> {
+    const botToken = this.getConfig<string>("botToken");
     if (!botToken) {
-      logError("Discord bot token not configured");
-      return;
+      throw new Error("Discord bot token not configured");
     }
 
-    this.initialized = true;
-    await this.connectGateway(botToken);
-    log("DiscordChannel initialized");
+    // Get gateway URL from Discord API
+    const data = await this.httpClient.get<any>("https://discord.com/api/v10/gateway");
+    const gatewayUrl = data.url || "wss://gateway.discord.gg";
+
+    return {
+      url: `${gatewayUrl}?v=10&encoding=json`,
+    };
   }
 
-  private async connectGateway(botToken: string): Promise<void> {
-    try {
-      // Get gateway URL
-      const response = await Zotero.HTTP.request(
-        "GET",
-        "https://discord.com/api/v10/gateway",
-        {
-          responseType: "json",
-          timeout: 10000,
-        },
-      );
-
-      const data = response.response as any;
-      const gatewayUrl = data.url || "wss://gateway.discord.gg";
-      const wsUrl = `${gatewayUrl}?v=10&encoding=json`;
-
-      this.ws = new WebSocket(wsUrl);
-
-      this.ws.onopen = () => {
-        log("Discord WebSocket connected");
-      };
-
-      this.ws.onmessage = async (event: any) => {
-        try {
-          const payload = JSON.parse((event as MessageEvent).data);
-          await this.handlePayload(payload, botToken);
-        } catch (e) {
-          logError("Discord WebSocket message parse error:", e);
-        }
-      };
-
-      this.ws.onerror = (e) => {
-        logError("Discord WebSocket error:", e);
-      };
-
-      this.ws.onclose = () => {
-        log("Discord WebSocket closed");
-        // Auto-reconnect after 5s
-        if (this.initialized) {
-          this.reconnectTimer = setTimeout(() => {
-            if (this.initialized) {
-              this.connectGateway(botToken);
-            }
-          }, 5000) as unknown as number;
-        }
-      };
-    } catch (e) {
-      logError("Discord gateway connection failed:", e);
-    }
-  }
-
-  private async handlePayload(
-    payload: any,
-    botToken: string,
-  ): Promise<void> {
+  /**
+   * Handle Discord gateway messages
+   */
+  protected async handleWebSocketMessage(payload: DiscordPayload): Promise<void> {
     const { op, d, t, s } = payload;
 
     if (s) this.sequence = s;
@@ -92,27 +71,11 @@ export class DiscordChannel implements IChannel {
     switch (op) {
       case 10: // Hello
         this.startHeartbeat(d.heartbeat_interval);
-        if (this.resumeUrl && this.sessionId && this.sequence) {
-          // Resume
-          this.send({ op: 6, d: { token: botToken, session_id: this.sessionId, seq: this.sequence } });
-        } else {
-          // Identify
-          this.send({
-            op: 2,
-            d: {
-              token: botToken,
-              intents: 1 << 9, // MESSAGE_CONTENT intent (requires bot verification)
-              properties: {
-                os: "Zotero",
-                browser: "ZoteroClaw",
-                device: "ZoteroClaw",
-              },
-            },
-          });
-        }
+        await this.identify();
         break;
 
       case 11: // Heartbeat ACK
+        // Acknowledged, no action needed
         break;
 
       case 0: // Dispatch
@@ -121,98 +84,137 @@ export class DiscordChannel implements IChannel {
     }
   }
 
-  private handleDispatch(event: string, data: any): void {
+  /**
+   * Check if required credentials are configured
+   */
+  protected hasCredentials(): boolean {
+    return !!this.getConfig<string>("botToken");
+  }
+
+  // ========== BaseChannel Abstract Methods ==========
+
+  /**
+   * Send a message through Discord HTTP API
+   */
+  async sendMessage(message: string, channelId: string): Promise<void> {
+    const botToken = this.getConfig<string>("botToken");
+    if (!botToken) {
+      throw new Error("Discord bot token not configured");
+    }
+
+    await this.httpClient.post(
+      `https://discord.com/api/v10/channels/${channelId}/messages`,
+      { content: message },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bot ${botToken}`,
+        },
+      },
+    );
+  }
+
+  // ========== Optional Hooks ==========
+
+  /**
+   * Called when WebSocket connects
+   */
+  protected onWebSocketConnect(): void {
+    log(`[Discord] WebSocket connected`);
+  }
+
+  /**
+   * Called when WebSocket disconnects
+   */
+  protected onWebSocketDisconnect(): void {
+    log(`[Discord] WebSocket disconnected`);
+  }
+
+  // ========== Private Methods ==========
+
+  /**
+   * Identify with Discord gateway or resume existing session
+   */
+  private async identify(): Promise<void> {
+    const botToken = this.getConfig<string>("botToken");
+
+    if (this.resumeUrl && this.sessionId && this.sequence) {
+      // Resume existing session
+      this.sendWebSocketMessage({
+        op: 6,
+        d: {
+          token: botToken,
+          session_id: this.sessionId,
+          seq: this.sequence,
+        },
+      });
+    } else {
+      // New connection - identify
+      this.sendWebSocketMessage({
+        op: 2,
+        d: {
+          token: botToken,
+          intents: 1 << 9, // MESSAGE_CONTENT intent
+          properties: {
+            os: "Zotero",
+            browser: "ZoteroClaw",
+            device: "ZoteroClaw",
+          },
+        },
+      });
+    }
+  }
+
+  /**
+   * Handle Discord dispatch events
+   */
+  private handleDispatch(event: string | undefined, data: any): void {
+    if (!event) return;
+
     switch (event) {
       case "READY":
         this.sessionId = data.session_id;
         this.resumeUrl = data.resume_gateway_url;
-        log(`Discord bot ready: ${data.user.username}`);
+        log(`[Discord] Bot ready: ${data.user.username}`);
         break;
 
       case "MESSAGE_CREATE":
         // Ignore bot's own messages
         if (data.author?.bot) return;
 
-        if (this.messageCallback) {
-          const msg: ChannelMessage = {
-            id: data.id,
-            channelId: data.channel_id,
-            userId: data.author?.id || "",
-            userName: data.author?.username || "Unknown",
-            content: data.content,
-            timestamp: Date.parse(data.timestamp),
-          };
-          // Fire and forget - don't block the WebSocket
-          this.messageCallback(msg).catch((e) =>
-            logError("Discord message handler error:", e),
-          );
-        }
+        const msg: ChannelMessage = {
+          id: data.id,
+          channelId: data.channel_id,
+          userId: data.author?.id || "",
+          userName: data.author?.username || "Unknown",
+          content: data.content,
+          timestamp: Date.parse(data.timestamp),
+        };
+
+        this.emitMessage(msg);
         break;
     }
   }
 
+  /**
+   * Start Discord gateway heartbeat
+   */
   private startHeartbeat(intervalMs: number): void {
-    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
-    this.heartbeatTimer = (setInterval as any)(
-      () => this.send({ op: 1, d: this.sequence }),
-      intervalMs,
-    ) as unknown as number;
-  }
+    // Use WebSocketManager's heartbeat mechanism
+    this.updateHeartbeatInterval(intervalMs);
 
-  private send(data: any): void {
-    if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(data));
-    }
-  }
+    // Start sending heartbeat payloads
+    const sendHeartbeat = () => {
+      this.sendWebSocketMessage({
+        op: 1,
+        d: this.sequence,
+      });
+    };
 
-  async sendMessage(message: string, channelId: string): Promise<void> {
-    const botToken = getPref("channel.discord.botToken");
-    if (!botToken) return;
+    // Send first heartbeat immediately
+    sendHeartbeat();
 
-    try {
-      await Zotero.HTTP.request(
-        "POST",
-        `https://discord.com/api/v10/channels/${channelId}/messages`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bot ${botToken}`,
-          },
-          body: JSON.stringify({ content: message }),
-          responseType: "json",
-          timeout: 10000,
-        },
-      );
-    } catch (e) {
-      logError("Discord sendMessage failed:", e);
-    }
-  }
-
-  onMessage(callback: (message: ChannelMessage) => Promise<void>): void {
-    this.messageCallback = callback;
-  }
-
-  async destroy(): Promise<void> {
-    this.initialized = false;
-    if (this.heartbeatTimer) {
-      clearInterval(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-    if (this.ws) {
-      this.ws.close();
-      this.ws = null;
-    }
-    this.messageCallback = null;
-  }
-
-  isEnabled(): boolean {
-    return (
-      (getPref("channel.discord.enabled") as boolean) &&
-      !!getPref("channel.discord.botToken")
-    );
+    // Set up interval
+    setInterval(sendHeartbeat, intervalMs);
   }
 }

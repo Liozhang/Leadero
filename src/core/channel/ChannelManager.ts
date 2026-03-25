@@ -18,18 +18,24 @@ class ChannelManager {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    // Import and register channels
+    // Import and register all channels
     const { ChatChannel } = await import("./channels/ChatChannel");
-    const { TelegramChannel } = await import("./channels/TelegramChannel");
-    const { WeComChannel } = await import("./channels/WeComChannel");
-    const { DiscordChannel } = await import("./channels/DiscordChannel");
     const { SlackChannel } = await import("./channels/SlackChannel");
+    const { DiscordChannel } = await import("./channels/DiscordChannel");
+    const { TelegramChannel } = await import("./channels/TelegramChannel");
+    const { MatrixChannel } = await import("./channels/MatrixChannel");
+    const { WeComChannel } = await import("./channels/WeComChannel");
+    const { DingTalkChannel } = await import("./channels/DingTalkChannel");
+    const { LINEChannel } = await import("./channels/LINEChannel");
 
     this.registerChannel(new ChatChannel());
-    this.registerChannel(new TelegramChannel());
-    this.registerChannel(new WeComChannel());
-    this.registerChannel(new DiscordChannel());
     this.registerChannel(new SlackChannel());
+    this.registerChannel(new DiscordChannel());
+    this.registerChannel(new TelegramChannel());
+    this.registerChannel(new MatrixChannel());
+    this.registerChannel(new WeComChannel());
+    this.registerChannel(new DingTalkChannel());
+    this.registerChannel(new LINEChannel());
 
     this.initialized = true;
     log("ChannelManager initialized");

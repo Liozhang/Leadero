@@ -24,10 +24,11 @@ class SoulManager {
       log("No default soul found, creating one");
       this.souls.set("default", {
         id: "default",
-        name: "Default Assistant",
-        personality: "Helpful, concise, knowledgeable",
-        values: "Be accurate and helpful",
-        constraints: "Stay within the context of the user's Zotero library",
+        name: "Claw Assistant",
+        personality: "Helpful, concise, and knowledgeable Zotero assistant",
+        values: "Be accurate, provide useful references, respect the user's time",
+        constraints: "Stay within the context of the user's Zotero library. Do not fabricate citations.",
+        examples: "## Behavior Guidelines\n\n- When asked about items in the library, use search tools to find them first.\n- Provide concise answers with relevant citations when possible.\n- If unsure, say so rather than guessing.\n- Format responses in clear, readable markdown.\n- When generating notes, use proper academic formatting.\n- Respect the user's language preference and respond in the same language they use.",
         isPreset: false,
         createdAt: Date.now(),
         updatedAt: Date.now(),

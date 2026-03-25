@@ -11,6 +11,8 @@ import { parseSoulMarkdown } from "../../src/core/soul/SoulParser";
 
 describe("Soul and Memory System - Issue Fixes", () => {
   beforeEach(async () => {
+    // Clear memory before each test
+    await MemoryManager.clearAllMemory();
     await SoulManager.initialize();
     await MemoryManager.initialize();
   });
@@ -99,17 +101,26 @@ describe("Soul and Memory System - Issue Fixes", () => {
     it("should preserve recent entries during consolidation", async function() {
       this.timeout(10000);
 
-      // Add 30 history entries
+      // Clear any existing history first
+      await MemoryManager.clearSoulMemory('default');
+
+      // Add 30 history entries with small delays to ensure distinct timestamps
       for (let i = 0; i < 30; i++) {
         await MemoryManager.addHistoryEntry('default', 'user', `Message ${i}`);
+        await new Promise(resolve => setTimeout(resolve, 5)); // Small delay to ensure ordering
       }
 
       const history = await MemoryManager.getRecentHistory('default', 100);
 
+      // Debug: print all messages
+      console.log(`History length: ${history.length}`);
+      console.log(`History contents: ${history.map((h, i) => `${i}: ${h.content}`).join(', ')}`);
+
       // Should have at most 20 entries (maxHistoryPerSoul)
       expect(history.length).to.be.at.most(20);
 
-      // Most recent entries should be preserved
+      // Most recent entries should be preserved (history is sorted DESC by timestamp)
+      // So the first entry should be the last message we added (Message 29)
       const mostRecentMessage = history[0].content;
       expect(mostRecentMessage).to.include('29'); // Last message
 

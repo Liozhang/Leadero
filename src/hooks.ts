@@ -1,3 +1,4 @@
+import { config } from "../package.json";
 import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { createZToolkit } from "./utils/ztoolkit";
@@ -9,6 +10,7 @@ import {
   registerReaderItemPaneSection,
 } from "./modules/ui";
 import { registerMenus } from "./modules/menuManager";
+import { registerContextMenu, registerReaderListeners } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerContextPane } from "./modules/contextPane";
 import { registerAIInfoRows } from "./modules/infoRow";
@@ -16,6 +18,49 @@ import { registerCustomRow } from "./modules/itemTreeRow";
 import noteTemplate from "./modules/noteTemplate";
 import { registerReaderContextMenu } from "./modules/readerContextMenu";
 import AICache from "./core/cache/AICache";
+import syncMonitor from "./core/sync/SyncMonitor";
+import pdfRecognizer from "./core/pdf/PDFRecognizer";
+import readerStateManager from "./core/reader/ReaderState";
+import attachmentConverter from "./core/attachments/AttachmentConverter";
+
+// MCP modules
+import MCPServer from "./core/mcp/MCPServer";
+import mcpClient from "./core/mcp/MCPClient";
+import mcpInstaller from "./core/mcp/MCPInstaller";
+
+// Chat window system
+import chatHistoryStore from "./core/memory/ChatHistoryStore";
+import chatWindowManager from "./ui/chat/ChatWindowManager";
+import shortcutManager, { registerDefaultShortcuts } from "./ui/shortcuts/ShortcutManager";
+
+// Enhanced UI components
+import CommandInput from "./ui/command/CommandInput";
+import SemanticSearchPanel from "./ui/semantic/SemanticSearchPanel";
+
+// Additional API managers
+import quickCopyManager from "./core/export/QuickCopyManager";
+import metadataExtractor from "./core/metadata/MetadataExtractor";
+import annotationsManager from "./core/annotations/AnnotationsManager";
+import collectionsManager from "./core/collections/CollectionsManager";
+import notesAdvancedManager from "./core/notes/NotesAdvanced";
+import feedsManager from "./core/feeds/FeedsManager";
+import groupsManager from "./core/groups/GroupsManager";
+import reportsManager from "./core/reports/ReportsManager";
+import stylesManager from "./core/styles/StylesManager";
+import httpStreamingManager from "./http/HTTPStreaming";
+import tagsAdvancedManager from "./utils/tagsAdvanced";
+import localeManager from "./utils/localeAdvanced";
+import pluginsManager from "./core/plugins/PluginsManager";
+import progressWindowManager from "./core/progress/ProgressWindowManager";
+import advancedSearch from "./core/search/AdvancedSearch";
+
+// Newly implemented Zotero 8 API managers
+import fileManager from "./core/files/FileManager";
+import recognizeManager from "./core/recognize/RecognizeManager";
+import fulltextManager from "./core/fulltext/FulltextManager";
+import translateManager from "./core/translate/TranslateManager";
+import citeManager from "./core/cite/CiteManager";
+import syncManager from "./core/sync/SyncManager";
 
 // Core system imports
 import AIProviderRegistry from "./core/ai/AIProviderRegistry";
@@ -37,13 +82,15 @@ import SoulManager from "./core/soul/SoulManager";
 import SkillManager from "./core/skill/SkillManager";
 import MemoryManager from "./core/memory/MemoryManager";
 import ChannelManager from "./core/channel/ChannelManager";
-import MCPServer from "./core/mcp/MCPServer";
 import ReaderIntegration from "./ui/ReaderIntegration";
 import RelationManager from "./core/relations/RelationManager";
 import FulltextSearch from "./core/search/FulltextSearch";
 import AutoAnalyzer from "./core/AutoAnalyzer";
 import { getPref } from "./utils/prefs";
 import { log, logError } from "./utils/logger";
+
+// Claude Code integration
+import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
 
 async function onStartup() {
   log("=== Zotero Claw Startup Begin ===");
@@ -64,6 +111,11 @@ async function onStartup() {
     // 1. Memory (creates DB tables)
     await MemoryManager.initialize();
     log("Step 1: MemoryManager initialized ✓");
+
+    // 1.1 Chat History Store (creates chat-specific DB tables)
+    log("Step 1.1: Initializing ChatHistoryStore...");
+    await chatHistoryStore.initialize();
+    log("Step 1.1: ChatHistoryStore initialized ✓");
 
     log("Step 2: Registering AI Providers...");
     // 2. AI Providers
@@ -115,6 +167,29 @@ async function onStartup() {
       log("Step 6: MCP Server disabled in prefs, skipping");
     }
 
+    // 6.1 MCP Client (if enabled)
+    if (getPref("mcp.client.enabled")) {
+      log("Step 6.1: Initializing MCP Client...");
+      try {
+        await mcpClient.initialize();
+        const status = mcpClient.getStatus();
+        log(`Step 6.1: MCP Client initialized ✓ (${status.length} servers connected)`);
+      } catch (e) {
+        logError("Failed to initialize MCP Client:", e);
+      }
+    } else {
+      log("Step 6.1: MCP Client disabled in prefs, skipping");
+    }
+
+    // 6.2 MCP Installer (load server registry)
+    log("Step 6.2: Loading MCP server registry...");
+    try {
+      const availableServers = await mcpInstaller.getAvailableServers();
+      log(`Step 6.2: MCP server registry loaded ✓ (${availableServers.length} servers available)`);
+    } catch (e) {
+      logError("Failed to load MCP server registry:", e);
+    }
+
     // 6.5 Initialize AI enhancements
     log("Step 6.5: Initializing AI enhancements...");
     RelationManager; // Initialize relation manager
@@ -132,6 +207,81 @@ async function onStartup() {
     await noteTemplate.initialize(); // Note template system
     await AICache.initialize(); // AI caching system
     log("Step 6.6: New Zotero 8 API integrations initialized ✓");
+
+    // 6.7 Initialize additional Zotero 8 APIs
+    log("Step 6.7: Initializing additional Zotero 8 APIs...");
+    await syncMonitor.initialize(); // Sync data monitor
+    pdfRecognizer; // Initialize PDF recognizer
+    readerStateManager; // Initialize reader state manager
+    attachmentConverter; // Initialize attachment converter
+    log("Step 6.7: Additional Zotero 8 APIs initialized ✓");
+
+    // 6.8 Initialize newly implemented API managers
+    log("Step 6.8: Initializing newly implemented API managers...");
+    try {
+      // File operations
+      fileManager;
+
+      // PDF recognition and metadata extraction
+      recognizeManager;
+
+      // Full-text indexing and search
+      if (fulltextManager.initialize) {
+        await fulltextManager.initialize();
+      }
+
+      // Translator framework and URL recognition
+      if (translateManager.initialize) {
+        await translateManager.initialize();
+      }
+
+      // Citation and bibliography generation
+      // CiteManager doesn't have initialize method, just reference it
+      citeManager;
+
+      // Synchronization management
+      if (syncManager.initialize) {
+        await syncManager.initialize();
+      }
+
+      log("Step 6.8: Newly implemented API managers initialized ✓");
+    } catch (e) {
+      logError("Failed to initialize some API managers:", e);
+    }
+
+    // 6.9 Initialize Claude Code integration (if enabled)
+    if (getPref("claudeCode.enabled")) {
+      log("Step 6.9: Initializing Claude Code integration...");
+      try {
+        const isAvailable = await ClaudeCodeAdapter.isAvailable();
+        if (isAvailable) {
+          // Import config if requested
+          if (getPref("claudeCode.importConfig")) {
+            await ClaudeCodeAdapter.importConfig();
+            log("Step 6.9.1: Claude Code config imported ✓");
+          }
+
+          // Import skills if requested
+          if (getPref("claudeCode.importSkills")) {
+            const skillsCount = await ClaudeCodeAdapter.importSkills();
+            log(`Step 6.9.2: Claude Code skills imported ✓ (${skillsCount} skills)`);
+          }
+
+          // Import soul if requested
+          if (getPref("claudeCode.importSoul")) {
+            await ClaudeCodeAdapter.importSoul();
+            log("Step 6.9.3: Claude Code soul imported ✓");
+          }
+
+          log("Step 6.9: Claude Code integration initialized ✓");
+        } else {
+          log("Step 6.9: Claude Code not found, skipping integration");
+        }
+      } catch (e) {
+        logError("Failed to initialize Claude Code integration:", e);
+      }
+    }
+
   } catch (e) {
     logError("Core system initialization error:", e);
     logError("Stack:", (e as any).stack);
@@ -180,10 +330,28 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
     `${addon.data.config.addonRef}-mainWindow.ftl`,
   );
 
+  // Register UI components
   registerStyleSheet(win);
   registerMenus();
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
+
+  // Register Claw context menus and reader listeners
+  registerContextMenu();
+  registerReaderListeners();
+
+  // Initialize Chat Window System
+  log("Initializing Chat Window System...");
+  await chatWindowManager.initialize();
+  shortcutManager.initialize();
+  registerDefaultShortcuts();
+  log("Chat Window System initialized ✓");
+
+  // Initialize Enhanced UI components
+  log("Initializing Enhanced UI components...");
+  CommandInput.initialize(win);
+  SemanticSearchPanel.initialize(win);
+  log("Enhanced UI components initialized ✓");
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
@@ -192,11 +360,27 @@ async function onMainWindowUnload(win: Window): Promise<void> {
 }
 
 async function onShutdown(): Promise<void> {
+  // Save chat window states and close all windows
+  log("Shutting down Chat Window System...");
+  chatWindowManager.saveWindowState();
+  chatWindowManager.closeAll();
+  shortcutManager.destroy();
+  log("Chat Window System shut down ✓");
+
   // Stop all channels
   await ChannelManager.stopAll();
 
   // Stop MCP server
   await MCPServer.stop();
+
+  // Disconnect MCP Client
+  await mcpClient.disconnectAll();
+
+  // Shutdown additional modules
+  await syncMonitor.shutdown();
+  await syncManager.shutdown?.();
+  readerStateManager.cleanup();
+  progressWindowManager.closeAll();
 
   addon.data.ztoolkit?.unregisterAll();
   addon.data.dialog?.window?.close();
@@ -215,17 +399,133 @@ async function onNotify(
 }
 
 async function onPrefsEvent(type: string, data: { [key: string]: any }) {
+  const { window: prefWindow } = data;
+
   switch (type) {
     case "load":
-      registerPrefsScripts(data.window);
+      await registerPrefsScripts(prefWindow);
       break;
+
+    case "aiProviderChange":
+      log("AI Provider changed in preferences");
+      break;
+
+    case "importSoul":
+      log("Soul import requested from preferences");
+      // Soul import is handled in preferenceScript.ts
+      break;
+
+    case "clearChatHistory":
+      log("Clear chat history requested from preferences");
+      // TODO: Implement chat history clearing
+      break;
+
+    case "exportChatHistory":
+      log("Export chat history requested from preferences");
+      // TODO: Implement chat history export
+      break;
+
+    case "resetShortcuts":
+      log("Reset shortcuts requested from preferences");
+      // Shortcuts reset is handled in preferenceScript.ts
+      break;
+
+    case "editShortcut":
+      log("Edit shortcut requested from preferences");
+      // Shortcut editing is handled in preferenceScript.ts
+      break;
+
+    case "mcpToggle":
+      const mcpEnabled = Zotero.Prefs.get(`${config.prefsPrefix}.mcp.enabled`, true) as boolean;
+      if (mcpEnabled) {
+        try {
+          await MCPServer.start();
+          log("MCP Server started from preferences");
+        } catch (e) {
+          logError("Failed to start MCP Server from preferences:", e);
+        }
+      } else {
+        await MCPServer.stop();
+        log("MCP Server stopped from preferences");
+      }
+      break;
+
+    case "testMCP":
+      log("Test MCP connection requested from preferences");
+      // MCP testing is handled in preferenceScript.ts
+      break;
+
+    case "clearCache":
+      log("Clear cache requested from preferences");
+      try {
+        await AICache.clear();
+        log("AI Cache cleared from preferences");
+      } catch (e) {
+        logError("Failed to clear cache:", e);
+      }
+      break;
+
+    case "exportData":
+      log("Export data requested from preferences");
+      // TODO: Implement data export
+      break;
+
+    case "importData":
+      log("Import data requested from preferences");
+      // TODO: Implement data import
+      break;
+
+    case "claudeCodeImport":
+      log("Claude Code import requested from preferences");
+      try {
+        const status = await ClaudeCodeAdapter.runFullImport();
+        log("Claude Code import status:", status);
+
+        // Show result to user
+        const resultMessage = `
+Claude Code 导入结果:
+- 安装状态: ${status.claudeCodeInstalled ? "已安装" : "未找到"}
+- 配置导入: ${status.configImported ? "成功" : "失败"}
+- Soul 导入: ${status.soulImported ? "成功" : "失败"}
+- Skills 导入: ${status.skillsImported} 个
+- 自定义指令: ${status.customInstructions ? "已找到" : "未找到"}
+${status.errors.length > 0 ? `错误:\n${status.errors.join("\n")}` : ""}
+        `.trim();
+
+        // Show in preferences dialog
+        prefWindow?.showClaudeCodeImportResult?.(resultMessage);
+      } catch (e) {
+        logError("Failed to import from Claude Code:", e);
+      }
+      break;
+
+    case "claudeCodeStatus":
+      log("Claude Code status check requested");
+      try {
+        const status = await ClaudeCodeAdapter.getStatus();
+        log("Claude Code status:", status);
+
+        // Show status in preferences dialog
+        prefWindow?.showClaudeCodeStatus?.(status);
+      } catch (e) {
+        logError("Failed to get Claude Code status:", e);
+      }
+      break;
+
     default:
+      log(`Unknown preference event: ${type}`);
       return;
   }
 }
 
 async function onShortcuts(type: string) {
   log("Claw action triggered:", type);
+
+  // Special case: openChat doesn't require item selection
+  if (type === "openChat") {
+    await chatWindowManager.openChat();
+    return;
+  }
 
   // Get selected items
   const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
@@ -250,10 +550,19 @@ async function onShortcuts(type: string) {
 
   try {
     switch (type) {
+      case "openChat": {
+        // Open chat window (doesn't require item selection)
+        log("Opening chat window...");
+        const window = await chatWindowManager.openChat();
+        break;
+      }
+
       case "askClaw": {
-        // Open chat panel with context about the selected item
+        // Open chat window with context about the selected item
         log(`Ask Claw about item: ${title} (${itemId})`);
-        // TODO: Focus chat panel and pre-fill context
+        await chatWindowManager.openChat({
+          context: { itemId },
+        });
         break;
       }
 

@@ -8,188 +8,13 @@ import { getString } from "../utils/locale";
 import { log } from "../utils/logger";
 
 /**
- * Menu item definition
+ * Menu item definition (internal)
  */
 interface MenuItem {
   id: string;
   label: string;
   action: string;
   icon?: string;
-  shortcut?: string;
-}
-
-/**
- * Menu definition
- */
-interface MenuDefinition {
-  id: string;
-  label: string;
-  icon: string;
-  items: MenuItem[];
-}
-
-/**
- * Claw menu definitions
- */
-const CLAW_MENUS: MenuDefinition[] = [
-  {
-    id: "zoteroclaw-item-menu",
-    label: getString("menuitem-claw-label") || "Claw",
-    icon: "chrome://zotero/skin/16/universal/chat.svg",
-    items: [
-      {
-        id: "ask-claw",
-        label: getString("menuitem-ask-claw") || "Ask Claw",
-        action: "askClaw",
-        icon: "chrome://zotero/skin/16/universal/chat.svg",
-      },
-      {
-        id: "summarize",
-        label: getString("menuitem-summarize") || "Summarize",
-        action: "summarize",
-        icon: "chrome://zotero/skin/16/universal/document.svg",
-      },
-      {
-        id: "generate-notes",
-        label: getString("menuitem-generate-notes") || "Generate Notes",
-        action: "generateNotes",
-        icon: "chrome://zotero/skin/16/universal/note.svg",
-      },
-      {
-        id: "find-related",
-        label: getString("menuitem-find-related") || "Find Related",
-        action: "findRelated",
-        icon: "chrome://zotero/skin/16/universal/search.svg",
-      },
-    ],
-  },
-];
-
-/**
- * Reader context menu definition
- */
-const READER_MENU_ITEMS: MenuItem[] = [
-  {
-    id: "ask-about-selection",
-    label: "Ask Claw about selection",
-    action: "askAboutSelection",
-    icon: "chrome://zotero/skin/16/universal/chat.svg",
-  },
-  {
-    id: "explain-selection",
-    label: "Explain with AI",
-    action: "explainSelection",
-    icon: "chrome://zotero/skin/16/universal/wrench.svg",
-  },
-  {
-    id: "translate-selection",
-    label: "Translate",
-    action: "translateSelection",
-    icon: "chrome://zotero/skin/16/universal/language.svg",
-  },
-];
-
-/**
- * Register all Claw menus using Zotero 8 MenuManager API
- */
-export function registerMenus(): void {
-  try {
-    // Register item tree context menu
-    registerItemContextMenu();
-
-    // Register Reader context menu
-    registerReaderContextMenu();
-
-    log("Menus registered using MenuManager API");
-  } catch (e) {
-    log("MenuManager registration failed, falling back to legacy method:", e);
-    // Fallback to legacy method if MenuManager not available
-    registerLegacyMenus();
-  }
-}
-
-/**
- * Register item tree context menu
- */
-function registerItemContextMenu(): void {
-  const MenuManager = (Zotero as any).MenuManager;
-  if (!MenuManager) {
-    throw new Error("MenuManager not available");
-  }
-
-  CLAW_MENUS.forEach((menuDef) => {
-    // Check if menu already exists
-    const existingId = `zotero-itemmenu-${menuDef.id}`;
-
-    // Build menu structure
-    const menuItems = menuDef.items.map((item) => ({
-      id: `${existingId}-${item.id}`,
-      label: item.label,
-      icon: item.icon || menuDef.icon,
-      commandListener: (_event: Event) => {
-        handleMenuAction(item.action);
-      },
-    }));
-
-    // Register using MenuManager
-    MenuManager.registerMenu({
-      id: existingId,
-      popup: {
-        id: `${existingId}-popup`,
-        onCommand: (event: Event) => {
-          const target = event.target as HTMLElement;
-          const action = target.dataset.action;
-          if (action) {
-            handleMenuAction(action);
-          }
-        },
-      },
-      children: [
-        {
-          type: "separator",
-          id: `${existingId}-sep`,
-        },
-        {
-          type: "menu",
-          id: existingId,
-          label: menuDef.label,
-          image: menuDef.icon,
-          children: menuItems as any[],
-        },
-      ],
-    });
-  });
-}
-
-/**
- * Register Reader context menu
- */
-function registerReaderContextMenu(): void {
-  const Reader = (Zotero as any).Reader;
-  if (!Reader) return;
-
-  // Register annotation context menu
-  Reader.registerEventListener("createAnnotationContextMenu", (event: any) => {
-    const { doc, popup } = event;
-
-    // Add separator
-    const separator = doc.createElement("menuseparator");
-    separator.className = "zoteroclaw-separator";
-    popup.appendChild(separator);
-
-    // Add menu items
-    READER_MENU_ITEMS.forEach((item) => {
-      const menuItem = doc.createElement("menuitem");
-      menuItem.setAttribute("label", item.label);
-      menuItem.setAttribute("class", "menuitem-iconic zoteroclaw-reader-item");
-      if (item.icon) {
-        menuItem.setAttribute("image", item.icon);
-      }
-      menuItem.dataset.action = item.action;
-      menuItem.addEventListener("command", () => handleMenuAction(item.action));
-      popup.appendChild(menuItem);
-    });
-  });
 }
 
 /**
@@ -198,48 +23,67 @@ function registerReaderContextMenu(): void {
 function handleMenuAction(action: string): void {
   log("Menu action triggered:", action);
 
-  // Delegate to hooks
   if (addon && addon.hooks && addon.hooks.onShortcuts) {
     addon.hooks.onShortcuts(action);
   }
 }
 
 /**
- * Legacy menu registration (fallback)
- * Uses old XUL creation method
+ * Register all Claw menus using Zotero 8 MenuManager API
  */
-function registerLegacyMenus(): void {
-  const doc = Zotero.getMainWindow()?.document;
-  if (!doc) return;
+export function registerMenus(): void {
+  try {
+    const MenuManager = (Zotero as any).MenuManager;
+    if (!MenuManager) {
+      throw new Error("MenuManager not available");
+    }
 
-  const menuIcon = `chrome://${addon.data.config.addonRef}/content/icons/icon.svg`;
-  const itemMenuPopup = doc.querySelector("#zotero-itemmenu") as XUL.MenuPopup;
-  if (!itemMenuPopup) return;
+    const clawLabel = getString("menuitem-claw-label") || "Claw";
 
-  // Create separator
-  const separator = doc.createXULElement("menuseparator");
-  separator.setAttribute("id", "zotero-itemmenu-zoteroclaw-sep");
-  itemMenuPopup.appendChild(separator);
+    // Register item tree context menu
+    MenuManager.registerMenu({
+      menuID: "item-context-menu",
+      pluginID: addon.data.config.addonID,
+      target: "main/library/item",
+      menus: [
+        {
+          menuType: "submenu",
+          l10nID: "menuitem-claw-label",
+          icon: "chrome://zotero/skin/16/universal/chat.svg",
+          menus: [
+            {
+              menuType: "menuitem",
+              l10nID: "menuitem-ask-claw",
+              icon: "chrome://zotero/skin/16/universal/chat.svg",
+              onCommand: () => handleMenuAction("askClaw"),
+            },
+            {
+              menuType: "menuitem",
+              l10nID: "menuitem-summarize",
+              icon: "chrome://zotero/skin/16/universal/document.svg",
+              onCommand: () => handleMenuAction("summarize"),
+            },
+            {
+              menuType: "menuitem",
+              l10nID: "menuitem-generate-notes",
+              icon: "chrome://zotero/skin/16/universal/note.svg",
+              onCommand: () => handleMenuAction("generateNotes"),
+            },
+            {
+              menuType: "menuitem",
+              l10nID: "menuitem-find-related",
+              icon: "chrome://zotero/skin/16/universal/search.svg",
+              onCommand: () => handleMenuAction("findRelated"),
+            },
+          ],
+        },
+      ],
+    });
 
-  // Create parent menu
-  const menu = doc.createXULElement("menu");
-  menu.setAttribute("id", "zotero-itemmenu-zoteroclaw");
-  menu.setAttribute("label", getString("menuitem-claw-label"));
-  menu.setAttribute("image", menuIcon);
-  itemMenuPopup.appendChild(menu);
-
-  const menupopup = doc.createXULElement("menupopup");
-  menu.appendChild(menupopup);
-
-  // Add menu items
-  CLAW_MENUS[0].items.forEach((item) => {
-    const menuitem = doc.createXULElement("menuitem");
-    menuitem.setAttribute("id", `zotero-itemmenu-zoteroclaw-${item.id}`);
-    menuitem.setAttribute("label", item.label);
-    menuitem.setAttribute("data-action", item.action);
-    menuitem.addEventListener("command", () => handleMenuAction(item.action));
-    menupopup.appendChild(menuitem);
-  });
+    log("Menus registered using MenuManager API");
+  } catch (e) {
+    log("MenuManager registration failed:", e);
+  }
 }
 
 /**
@@ -248,19 +92,16 @@ function registerLegacyMenus(): void {
 export function unregisterMenus(): void {
   const MenuManager = (Zotero as any).MenuManager;
   if (MenuManager) {
-    CLAW_MENUS.forEach((menuDef) => {
-      const menuId = `zotero-itemmenu-${menuDef.id}`;
-      try {
-        MenuManager.unregisterMenu(menuId);
-        log(`Unregistered menu: ${menuId}`);
-      } catch (e) {
-        log(`Failed to unregister menu ${menuId}:`, e);
-      }
-    });
+    try {
+      MenuManager.unregisterMenu(
+        addon.data.config.addonID,
+        "item-context-menu",
+      );
+      log("Unregistered menus");
+    } catch (e) {
+      log("Failed to unregister menus:", e);
+    }
   }
-
-  // Also clean up Reader listeners if needed
-  // (Reader listeners are automatically cleaned up on shutdown)
 }
 
 /**

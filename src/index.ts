@@ -6,19 +6,12 @@ const basicTool = new BasicTool();
 
 // @ts-expect-error - Plugin instance is not typed
 if (!basicTool.getGlobal("Zotero")[config.addonInstance]) {
-  // Log early in the loading process (using direct Zotero.debug since logger might not be available)
-  (basicTool.getGlobal("Zotero")).debug("[ZoteroClaw] index.ts: Creating new Addon instance...");
-
   _globalThis.addon = new Addon();
   defineGlobal("ztoolkit", () => {
     return _globalThis.addon.data.ztoolkit;
   });
   // @ts-expect-error - Plugin instance is not typed
   Zotero[config.addonInstance] = addon;
-
-  (basicTool.getGlobal("Zotero")).debug("[ZoteroClaw] index.ts: Addon registered to Zotero." + config.addonInstance + " ✓");
-} else {
-  (basicTool.getGlobal("Zotero")).debug("[ZoteroClaw] index.ts: Plugin instance already exists, skipping registration");
 }
 
 function defineGlobal(name: Parameters<BasicTool["getGlobal"]>[0]): void;

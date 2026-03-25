@@ -1,5 +1,5 @@
 // AI Provider settings
-pref("ai.provider", "openai");
+pref("ai.provider", "glmcoding");
 pref("ai.openai.apiKey", "");
 pref("ai.openai.model", "gpt-4o");
 pref("ai.openai.baseUrl", "https://api.openai.com/v1");
@@ -37,14 +37,15 @@ pref("ai.local.baseUrl", "http://localhost:11434");
 pref("ai.local.model", "llama3");
 
 // GLM Coding Plan
-pref("ai glm-coding.apiKey", "");
-pref("ai.glm-coding.model", "glm-coding");
-pref("ai.glm-coding.baseUrl", "https://open.bigmodel.cn/api/paas/v4/coding");
+pref("ai.glmcoding.apiKey", "");
+pref("ai.glmcoding.model", "glm-coding");
+pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/paas/v4/coding");
 
 // Common settings
 pref("ai.temperature", 0.7);
 pref("ai.maxTokens", 4096);
 pref("ai.maxIterations", 10);
+pref("ai.streaming", true);
 
 // Soul settings
 pref("soul.active", "default");
@@ -54,18 +55,73 @@ pref("channel.chat.enabled", true);
 pref("channel.telegram.enabled", false);
 pref("channel.telegram.botToken", "");
 pref("channel.telegram.chatId", "");
+pref("channel.telegram.soulId", "default");
 pref("channel.wecom.enabled", false);
 pref("channel.wecom.webhookUrl", "");
+pref("channel.wecom.soulId", "default");
 pref("channel.discord.enabled", false);
 pref("channel.discord.botToken", "");
-pref("channel.discord.channelId", "");
+pref("channel.discord.clientId", "");
+pref("channel.discord.soulId", "default");
 pref("channel.slack.enabled", false);
 pref("channel.slack.botToken", "");
-pref("channel.slack.channelId", "");
+pref("channel.slack.appToken", "");
+pref("channel.slack.soulId", "default");
+
+// New IM channels
+pref("channel.matrix.enabled", false);
+pref("channel.matrix.homeserver", "https://matrix.org");
+pref("channel.matrix.accessToken", "");
+pref("channel.matrix.soulId", "default");
+pref("channel.dingtalk.enabled", false);
+pref("channel.dingtalk.webhookUrl", "");
+pref("channel.dingtalk.secret", "");
+pref("channel.dingtalk.relayUrl", "");
+pref("channel.dingtalk.soulId", "default");
+pref("channel.line.enabled", false);
+pref("channel.line.accessToken", "");
+pref("channel.line.relayUrl", "");
+pref("channel.line.soulId", "default");
+
+// Planned channels (require relay server)
+pref("channel.qq.enabled", false);
+pref("channel.qq.relayUrl", "");
+pref("channel.qq.soulId", "default");
+pref("channel.wechat.enabled", false);
+pref("channel.wechat.relayUrl", "");
+pref("channel.wechat.soulId", "default");
+pref("channel.whatsapp.enabled", false);
+pref("channel.whatsapp.relayUrl", "");
+pref("channel.whatsapp.soulId", "default");
+pref("channel.signal.enabled", false);
+pref("channel.signal.relayUrl", "");
+pref("channel.signal.soulId", "default");
+
+// Relay server configuration
+pref("channel.relay.token", "");
+pref("channel.relay.pollInterval", 5000);
+pref("channel.relay.timeout", 10000);
+
+// Common channel settings
+pref("channel.commandPrefix", "/");
+pref("channel.mentionPrefix", "@Claw");
+pref("channel.messageFormat", "markdown");
+pref("channel.rateLimit", 30);
+pref("channel.rateWindow", 60000);
 
 // MCP settings
 pref("mcp.enabled", false);
 pref("mcp.port", 45823);
+
+// MCP Client settings
+pref("mcp.client.enabled", false);
+pref("mcp.client.servers", "");
+pref("mcp.client.relayUrl", "");
+pref("mcp.client.relayToken", "");
+
+// MCP Installer settings
+pref("mcp.installer.autoUpdate", true);
+pref("mcp.installer.cacheExpiry", 3600000);
 
 // Auto-analysis settings
 pref("autoAnalyze.new", false);
@@ -83,3 +139,53 @@ pref("command.timeout", 30000);
 // Advanced settings
 pref("advanced.debugLog", false);
 pref("advanced.timeout", 30000);
+
+// Chat window settings
+pref("chat.window.rememberPosition", true);
+pref("chat.window.defaultX", 100);
+pref("chat.window.defaultY", 100);
+pref("chat.window.defaultWidth", 800);
+pref("chat.window.defaultHeight", 600);
+pref("chat.window.showSidebar", true);
+pref("chat.window.autoFocus", true);
+
+// Chat history settings
+pref("chat.history.maxSessions", 100);
+pref("chat.history.maxMessages", 50);
+pref("chat.history.autoCleanup", true);
+
+// Keyboard shortcuts (empty = use default)
+pref("chat.shortcuts.openChat", "");
+pref("chat.shortcuts.newSession", "");
+pref("chat.shortcuts.search", "");
+pref("chat.shortcuts.clear", "");
+pref("chat.shortcuts.export", "");
+pref("chat.shortcuts.toggleSidebar", "");
+pref("chat.shortcuts.focusInput", "");
+pref("chat.shortcuts.switchSoul", "");
+
+// Chat display settings
+pref("chat.display.markdown", true);
+pref("chat.display.codeHighlight", true);
+
+// Advanced retry settings
+pref("advanced.maxRetries", 3);
+pref("advanced.queueConcurrency", 3);
+
+// Claude Code integration settings
+pref("claudeCode.enabled", false);
+pref("claudeCode.importConfig", true);
+pref("claudeCode.importSkills", true);
+pref("claudeCode.importSoul", false);
+pref("claudeCode.configPath", "");  // Custom path to Claude Code settings.json
+
+// Semantic search settings
+pref("semantic.embedding.model", "text-embedding-3-small");
+pref("semantic.search.threshold", 0.75);
+pref("semantic.duplicate.threshold", 0.90);
+
+// Vision settings
+pref("vision.enabled", false);
+
+// Command history settings
+pref("command.history", "[]");
