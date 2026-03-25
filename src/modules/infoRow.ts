@@ -21,178 +21,32 @@ export function registerAIInfoRows(): void {
   try {
     // Register AI Summary info row
     ItemPaneManager.registerInfoRow({
+      rowID: "ai-summary-info",
       pluginID: addon.data.config.addonID,
-      typeName: "ai-summary-info",
-      headerLabel: "AI Summary",
-      getLabel: (item: Zotero.Item) => {
+      label: { l10nID: "ai-summary-label" },
+      position: "end",
+      multiline: true,
+      onGetData: ({ item }: any) => {
         const aiData = getItemAIData(item.id);
         if (aiData?.summary) {
-          return aiData.summary.substring(0, 50) + (aiData.summary.length > 50 ? "..." : "");
+          return aiData.summary.substring(0, 200) + (aiData.summary.length > 200 ? "..." : "");
         }
-        return "No AI Summary";
+        return "";
       },
-      getRowHTML: (item: Zotero.Item) => {
+    });
+
+    // Register AI Keywords info row
+    ItemPaneManager.registerInfoRow({
+      rowID: "ai-keywords-info",
+      pluginID: addon.data.config.addonID,
+      label: { l10nID: "ai-keywords-label" },
+      position: "end",
+      onGetData: ({ item }: any) => {
         const aiData = getItemAIData(item.id);
-        const hasData = aiData?.status === "analyzed";
-
-        if (!hasData) {
-          return `
-            <div class="zoteroclaw-infosummary">
-              <div class="no-data-placeholder">
-                <span class="placeholder-text">No AI analysis</span>
-                <button class="analyze-btn" data-action="analyze">
-                  ${getIcon("bolt")} Analyze
-                </button>
-              </div>
-            </div>
-          `;
+        if (aiData?.keywords && aiData.keywords.length > 0) {
+          return aiData.keywords.slice(0, 5).join(", ");
         }
-
-        return `
-          <div class="zoteroclaw-infosummary has-data">
-            <div class="summary-section">
-              <div class="summary-header">
-                <span class="summary-label">AI Summary</span>
-                <div class="summary-actions">
-                  <button class="action-btn" data-action="copy" title="Copy Summary">
-                    ${getIcon("copy")}
-                  </button>
-                  <button class="action-btn" data-action="refresh" title="Re-analyze">
-                    ${getIcon("refresh")}
-                  </button>
-                </div>
-              </div>
-              <p class="summary-text">${escapeHtml(aiData?.summary || "No summary available")}</p>
-            </div>
-
-            ${aiData?.keywords && aiData.keywords.length > 0 ? `
-              <div class="keywords-section">
-                <span class="keywords-label">Keywords:</span>
-                <div class="keywords-list">
-                  ${aiData.keywords.slice(0, 5).map((kw: string) => `
-                    <span class="keyword-chip">${escapeHtml(kw)}</span>
-                  `).join("")}
-                  ${aiData.keywords.length > 5 ? `<span class="more-count">+${aiData.keywords.length - 5}</span>` : ""}
-                </div>
-              </div>
-            ` : ""}
-
-            <div class="meta-info">
-              <span class="meta-item">
-                ${getIcon("clock")} ${formatDate(aiData?.lastAnalyzed)}
-              </span>
-              ${(aiData as any)?.confidence ? `
-                <span class="meta-item">
-                  ${getIcon("chart")} ${Math.round((aiData as any).confidence * 100)}% confidence
-                </span>
-              ` : ""}
-            </div>
-          </div>
-        `;
-      },
-    });
-
-    // Register Related Items info row
-    ItemPaneManager.registerInfoRow({
-      pluginID: addon.data.config.addonID,
-      typeName: "ai-related-info",
-      headerLabel: "AI Related",
-      getLabel: (item: Zotero.Item) => {
-        const relatedCount = (item as any).getRelatedItems?.()?.length || 0;
-        if (relatedCount > 0) {
-          return `${relatedCount} Related`;
-        }
-        return "No Related Items";
-      },
-      getRowHTML: async (item: Zotero.Item) => {
-        const relatedItems = (item as any).getRelatedItems?.() || [];
-
-        if (relatedItems.length === 0) {
-          return `
-            <div class="zoteroclaw-inforelated">
-              <div class="no-data-placeholder">
-                <span class="placeholder-text">No related items</span>
-                <button class="find-btn" data-action="find-related">
-                  ${getIcon("search")} Find Related
-                </button>
-              </div>
-            </div>
-          `;
-        }
-
-        // Show top 3 related items
-        const topRelated = relatedItems.slice(0, 3);
-
-        return `
-          <div class="zoteroclaw-inforelated has-data">
-            <div class="related-header">
-              <span class="related-label">AI Suggested Related:</span>
-              <button class="show-all-btn" data-action="show-all">
-                Show All (${relatedItems.length})
-              </button>
-            </div>
-            <ul class="related-list">
-              ${topRelated.map((related: Zotero.Item) => {
-                const title = related.getField("title") || "Untitled";
-                const creators = related.getCreators?.()?.slice(0, 2).map((c: any) => {
-                  return c.lastName || c.firstName || "";
-                }).filter(Boolean).join(", ") || "Unknown";
-
-                return `
-                  <li class="related-item" data-item-id="${related.id}">
-                    <div class="item-title">${escapeHtml(title.substring(0, 60))}${title.length > 60 ? "..." : ""}</div>
-                    <div class="item-creators">${escapeHtml(creators)}</div>
-                  </li>
-                `;
-              }).join("")}
-            </ul>
-          </div>
-        `;
-      },
-    });
-
-    // Register Reading Stats info row
-    ItemPaneManager.registerInfoRow({
-      pluginID: addon.data.config.addonID,
-      typeName: "reading-stats-info",
-      headerLabel: "Reading Progress",
-      getLabel: (item: Zotero.Item) => {
-        const attachment = getMainPDFAttachment(item);
-        if (attachment) {
-          const pageCount = (attachment as any).attachmentCharset || 0;
-          return `Reading (${pageCount} pages)`;
-        }
-        return "No PDF";
-      },
-      getRowHTML: async (item: Zotero.Item) => {
-        const attachment = getMainPDFAttachment(item);
-        if (!attachment) {
-          return `<div class="zoteroclaw-reading">No PDF attachment</div>`;
-        }
-
-        // Get annotation count
-        const annotations = await getAnnotationCount(item.id);
-        const notes = item.getNotes();
-
-        return `
-          <div class="zoteroclaw-reading has-data">
-            <div class="reading-stats">
-              <div class="stat-item">
-                <span class="stat-icon">${getIcon("message")}</span>
-                <span class="stat-value">${annotations} annotations</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-icon">${getIcon("file-text")}</span>
-                <span class="stat-value">${notes.length} notes</span>
-              </div>
-              <div class="stat-item">
-                <button class="reading-progress-btn" data-action="show-progress">
-                  ${getIcon("bar-chart")} Show Progress
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
+        return "";
       },
     });
 
