@@ -34,10 +34,11 @@ export function registerItemTreeColumns(): void {
 
   try {
     // Register AI Status column
-    ItemTreeManager.registerColumns({
+    ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-ai-status",
       label: "AI Status",
       pluginID: addon.data.config.addonID,
+      enabledTreeIDs: ["main"],
       dataProvider: (item: Zotero.Item, data: Record<string, any>) => {
         const aiData = itemAIData.get(item.id);
         if (!aiData) return "";
@@ -89,10 +90,11 @@ export function registerItemTreeColumns(): void {
     });
 
     // Register AI Keywords column
-    ItemTreeManager.registerColumns({
+    ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-keywords",
       label: "AI Keywords",
       pluginID: addon.data.config.addonID,
+      enabledTreeIDs: ["main"],
       dataProvider: (item: Zotero.Item) => {
         const aiData = itemAIData.get(item.id);
         if (!aiData || !aiData.keywords || aiData.keywords.length === 0) {
@@ -132,10 +134,11 @@ export function registerItemTreeColumns(): void {
     });
 
     // Register Related Count column
-    ItemTreeManager.registerColumns({
+    ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-related-count",
       label: "Related",
       pluginID: addon.data.config.addonID,
+      enabledTreeIDs: ["main"],
       dataProvider: (item: Zotero.Item) => {
         const relatedCount = (item as any).getRelatedItems?.()?.length || 0;
         return relatedCount > 0 ? String(relatedCount) : "";
