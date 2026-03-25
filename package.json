@@ -18,19 +18,16 @@
   "homepage": "https://github.com/user/zotero-claw#readme",
   "license": "AGPL-3.0-or-later",
   "scripts": {
-    "start": "zotero-plugin serve",
     "dev": "zotero-plugin serve",
+    "dev:zotero": "start \"\" \"D:/zotero8/zotero.exe\" -jsconsole",
+    "dev:kill": "taskkill /F /IM zotero.exe",
     "build": "zotero-plugin build && tsc --noEmit",
-    "lint:check": "prettier --check . && eslint .",
+    "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
     "test": "mocha",
     "test:unit": "mocha tests/unit/*.test.ts",
-    "test:watch": "mocha tests/unit/*.test.ts --watch",
-    "test:plugin": "powershell -ExecutionPolicy Bypass -File test-plugin.ps1",
-    "update-deps": "npm update --save",
-    "reload": "echo 'Reload plugin in Zotero: Tools → Developer → Disable Extension → Enable Extension'",
-    "logs": "echo 'View Zotero logs: Help → Debug Output Logging → View Output. Filter for [ZoteroClaw]'"
+    "test:plugin": "powershell -ExecutionPolicy Bypass -File test-plugin.ps1"
   },
   "dependencies": {
     "ai": "^3.4.32",
