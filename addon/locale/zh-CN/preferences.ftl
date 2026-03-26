@@ -17,18 +17,25 @@ pref-ai-model-label = 模型
 pref-ai-baseurl-label = Base URL
 pref-ai-temperature-label = 温度
 pref-ai-maxtokens-label = 最大 Token 数
-pref-enable-streaming = 启用流式响应（如果支持）
+pref-enable-streaming =
+  .label = 启用流式响应（如果支持）
 
 # 聊天
-pref-chat-remember-position = 记住聊天窗口位置和大小
-pref-chat-show-sidebar = 默认显示侧边栏
-pref-chat-auto-focus = 打开聊天时自动聚焦输入框
+pref-chat-remember-position =
+  .label = 记住聊天窗口位置和大小
+pref-chat-show-sidebar =
+  .label = 默认显示侧边栏
+pref-chat-auto-focus =
+  .label = 打开聊天时自动聚焦输入框
 pref-chat-display = 消息显示
-pref-chat-markdown = 启用 Markdown 渲染
-pref-chat-code-highlight = 启用代码语法高亮
+pref-chat-markdown =
+  .label = 启用 Markdown 渲染
+pref-chat-code-highlight =
+  .label = 启用代码语法高亮
 pref-chat-history = 最大保留会话数
 pref-chat-max-messages = 每会话最大消息数
-pref-chat-auto-cleanup = 自动清理过期会话
+pref-chat-auto-cleanup =
+  .label = 自动清理过期会话
 
 # 聊天窗口快捷键
 pref-chat-shortcuts = 聊天窗口快捷键
@@ -63,20 +70,27 @@ pref-mcp-tools = MCP 工具
 pref-mcp-client = MCP 客户端
 pref-mcp-servers = 服务器配置
 pref-mcp-relay-url = Relay URL
-pref-mcp-auto-update = 自动更新 MCP 安装器
+pref-mcp-auto-update =
+  .label = 自动更新 MCP 安装器
 
 # 自动分析
 pref-tab-auto-analysis = 自动分析
-pref-auto-new = 新建条目时自动分析
-pref-auto-tag = 标签变更时重新分析
-pref-auto-annotation = 添加标注时分析
+pref-auto-new =
+  .label = 新建条目时自动分析
+pref-auto-tag =
+  .label = 标签变更时重新分析
+pref-auto-annotation =
+  .label = 添加标注时分析
 pref-auto-delay = 分析延迟 (ms)
 
 # 命令模式
 pref-tab-command = 命令模式
-pref-command-enabled = 启用命令模式
-pref-command-auto-confirm = 自动确认执行
-pref-command-show-thinking = 显示思考过程
+pref-command-enabled =
+  .label = 启用命令模式
+pref-command-auto-confirm =
+  .label = 自动确认执行
+pref-command-show-thinking =
+  .label = 显示思考过程
 pref-command-concurrent = 最大并发步骤
 pref-command-timeout = 命令超时 (ms)
 
@@ -85,20 +99,26 @@ pref-tab-semantic = 语义搜索 & 视觉
 pref-embedding-model = Embedding 模型
 pref-search-threshold = 搜索相似度阈值
 pref-duplicate-threshold = 去重相似度阈值
-pref-vision-enabled = 启用视觉分析（图像输入）
+pref-vision-enabled =
+  .label = 启用视觉分析（图像输入）
 
 # Claude Code
 pref-tab-claude-code = Claude Code 集成
-pref-cc-enabled = 启用 Claude Code 集成
-pref-cc-import-config = 导入 API 配置
-pref-cc-import-skills = 导入 Skills
-pref-cc-import-soul = 导入 CLAUDE.md 作为 Soul
+pref-cc-enabled =
+  .label = 启用 Claude Code 集成
+pref-cc-import-config =
+  .label = 导入 API 配置
+pref-cc-import-skills =
+  .label = 导入 Skills
+pref-cc-import-soul =
+  .label = 导入 CLAUDE.md 作为 Soul
 pref-cc-import = 导入
 pref-cc-status = 检查状态
 
 # 高级
 pref-advanced-label = 高级设置
-pref-enable-debug = 启用调试日志
+pref-enable-debug =
+  .label = 启用调试日志
 pref-timeout-label = 请求超时（毫秒）
 pref-max-retries = 最大重试次数
 pref-queue-concurrency = 并发请求数
@@ -118,3 +138,11 @@ pref-about = 关于
 # 聊天历史操作
 pref-chat-clear-history = 清除聊天历史
 pref-chat-export-history = 导出聊天历史
+
+# Soul 描述
+soul-personality = 性格
+soul-values = 价值观
+soul-constraints = 约束
+
+# 渠道
+channel-no-config = 暂无额外配置

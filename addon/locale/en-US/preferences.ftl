@@ -17,18 +17,25 @@ pref-ai-model-label = Model
 pref-ai-baseurl-label = Base URL
 pref-ai-temperature-label = Temperature
 pref-ai-maxtokens-label = Max Tokens
-pref-enable-streaming = Enable streaming responses (if supported)
+pref-enable-streaming =
+  .label = Enable streaming responses (if supported)
 
 # Chat
-pref-chat-remember-position = Remember chat window position and size
-pref-chat-show-sidebar = Show sidebar by default
-pref-chat-auto-focus = Auto-focus input when opening chat
+pref-chat-remember-position =
+  .label = Remember chat window position and size
+pref-chat-show-sidebar =
+  .label = Show sidebar by default
+pref-chat-auto-focus =
+  .label = Auto-focus input when opening chat
 pref-chat-display = Message Display
-pref-chat-markdown = Enable Markdown rendering
-pref-chat-code-highlight = Enable syntax highlighting for code
+pref-chat-markdown =
+  .label = Enable Markdown rendering
+pref-chat-code-highlight =
+  .label = Enable syntax highlighting for code
 pref-chat-history = Maximum sessions to keep
 pref-chat-max-messages = Maximum messages per session
-pref-chat-auto-cleanup = Auto cleanup expired sessions
+pref-chat-auto-cleanup =
+  .label = Auto cleanup expired sessions
 
 # Chat Window Shortcuts
 pref-chat-shortcuts = Chat Window Shortcuts
@@ -63,20 +70,27 @@ pref-mcp-tools = MCP Tools
 pref-mcp-client = MCP Client
 pref-mcp-servers = Server Configuration
 pref-mcp-relay-url = Relay URL
-pref-mcp-auto-update = Auto update MCP installer
+pref-mcp-auto-update =
+  .label = Auto update MCP installer
 
 # Auto Analysis
 pref-tab-auto-analysis = Auto Analysis
-pref-auto-new = Auto analyze on new item
-pref-auto-tag = Re-analyze on tag change
-pref-auto-annotation = Analyze on annotation
+pref-auto-new =
+  .label = Auto analyze on new item
+pref-auto-tag =
+  .label = Re-analyze on tag change
+pref-auto-annotation =
+  .label = Analyze on annotation
 pref-auto-delay = Analysis delay (ms)
 
 # Command Mode
 pref-tab-command = Command Mode
-pref-command-enabled = Enable command mode
-pref-command-auto-confirm = Auto confirm execution
-pref-command-show-thinking = Show thinking process
+pref-command-enabled =
+  .label = Enable command mode
+pref-command-auto-confirm =
+  .label = Auto confirm execution
+pref-command-show-thinking =
+  .label = Show thinking process
 pref-command-concurrent = Max concurrent steps
 pref-command-timeout = Command timeout (ms)
 
@@ -85,20 +99,26 @@ pref-tab-semantic = Semantic & Vision
 pref-embedding-model = Embedding Model
 pref-search-threshold = Search similarity threshold
 pref-duplicate-threshold = Duplicate detection threshold
-pref-vision-enabled = Enable vision analysis (image input)
+pref-vision-enabled =
+  .label = Enable vision analysis (image input)
 
 # Claude Code
 pref-tab-claude-code = Claude Code Integration
-pref-cc-enabled = Enable Claude Code integration
-pref-cc-import-config = Import API configuration
-pref-cc-import-skills = Import Skills
-pref-cc-import-soul = Import CLAUDE.md as Soul
+pref-cc-enabled =
+  .label = Enable Claude Code integration
+pref-cc-import-config =
+  .label = Import API configuration
+pref-cc-import-skills =
+  .label = Import Skills
+pref-cc-import-soul =
+  .label = Import CLAUDE.md as Soul
 pref-cc-import = Import
 pref-cc-status = Check Status
 
 # Advanced
 pref-advanced-label = Advanced Settings
-pref-enable-debug = Enable debug logging
+pref-enable-debug =
+  .label = Enable debug logging
 pref-timeout-label = Request timeout (ms)
 pref-max-retries = Max retries
 pref-queue-concurrency = Concurrent requests
@@ -118,3 +138,11 @@ pref-about = About
 # Chat History Actions
 pref-chat-clear-history = Clear Chat History
 pref-chat-export-history = Export Chat History
+
+# Soul description
+soul-personality = Personality
+soul-values = Values
+soul-constraints = Constraints
+
+# Channels
+channel-no-config = No additional configuration

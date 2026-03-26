@@ -15,6 +15,14 @@ declare const prompt: (message: string, defaultValue?: string) => string | null;
 
 const PREFIX = `zotero-prefpane-${config.addonRef}`;
 
+function safeJsonParse<T>(json: string, fallback: T): T {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return fallback;
+  }
+}
+
 // Provider configuration mapping
 const PROVIDER_CONFIGS: Record<string, { hasApiKey: boolean; defaultBaseUrl: string }> = {
   openai: { hasApiKey: true, defaultBaseUrl: "https://api.openai.com/v1" },
@@ -200,13 +208,13 @@ function updateSoulDescription(doc: Document, soulId: string) {
 
   let html = `<strong>${soul.name}</strong>`;
   if (soul.personality) {
-    html += `<br/><strong>Personality:</strong> ${soul.personality}`;
+    html += `<br/><strong>${getString("soul-personality")}:</strong> ${soul.personality}`;
   }
   if (soul.values) {
-    html += `<br/><strong>Values:</strong> ${soul.values}`;
+    html += `<br/><strong>${getString("soul-values")}:</strong> ${soul.values}`;
   }
   if (soul.constraints) {
-    html += `<br/><strong>Constraints:</strong> ${soul.constraints}`;
+    html += `<br/><strong>${getString("soul-constraints")}:</strong> ${soul.constraints}`;
   }
 
   descDiv.innerHTML = html;
@@ -235,7 +243,7 @@ function updateSkillsList(doc: Document) {
   }
 
   // Get disabled list
-  const disabledSkills: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+  const disabledSkills: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
 
   // Group by category
   const grouped = new Map<string, typeof skills>();
@@ -294,7 +302,7 @@ function updateSkillsList(doc: Document) {
 }
 
 function toggleSkill(skillId: string, enabled: boolean) {
-  const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+  const disabled: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
   if (enabled) {
     const idx = disabled.indexOf(skillId);
     if (idx >= 0) disabled.splice(idx, 1);
@@ -397,14 +405,20 @@ function updateMCPUI(doc: Document) {
 
   const toolsList = doc.getElementById(`${PREFIX}-mcp-tools-list`) as HTMLElement | null;
   if (toolsList) {
-    toolsList.innerHTML = `
-      <label>• search_items - Search Zotero items</label>
-      <label>• get_item - Get item details</label>
-      <label>• get_notes - Get item notes</label>
-      <label>• get_annotations - Get PDF annotations</label>
-      <label>• list_collections - List all collections</label>
-      <label>• ask_claw - Send query to Claw agent</label>
-    `;
+    toolsList.textContent = "";
+    const tools = [
+      "search_items - Search Zotero items",
+      "get_item - Get item details",
+      "get_notes - Get item notes",
+      "get_annotations - Get PDF annotations",
+      "list_collections - List all collections",
+      "ask_claw - Send query to Claw agent",
+    ];
+    for (const tool of tools) {
+      const label = doc.createElement("label");
+      label.setAttribute("value", `• ${tool}`);
+      toolsList.appendChild(label);
+    }
   }
 }
 
@@ -417,10 +431,10 @@ function syncTemperatureScale(doc: Document) {
   if (scale && input) {
     const tempValue = getPref("ai.temperature") || 0.7;
     input.value = String(tempValue);
-    scale.value = String(tempValue * 100);
+    scale.value = String(tempValue);
 
     scale.addEventListener("input", () => {
-      const value = Number(scale.value) / 100;
+      const value = Number(scale.value);
       input.value = String(value);
       setPref("ai.temperature", value);
     });
@@ -428,7 +442,7 @@ function syncTemperatureScale(doc: Document) {
     input.addEventListener("input", () => {
       const value = Number(input.value);
       if (value >= 0 && value <= 2) {
-        scale.value = String(value * 100);
+        scale.value = String(value);
         setPref("ai.temperature", value);
       }
     });

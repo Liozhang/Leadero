@@ -570,23 +570,32 @@ async function onShortcuts(type: string) {
 
       case "summarize": {
         log(`Summarizing item: ${title} (${itemId})`);
-        // Execute summarize via AgentEngine
         const result = await AgentEngine.execute({
           message: `Please summarize this item: "${title}". Include the key points, methodology, and conclusions.`,
           context: { itemId },
         });
-        // Show result in a new note or dialog
-        log("Summary completed:", result.content?.substring(0, 100));
+        // Show result in a dialog
+        const summaryContent = result.content || getString("error-no-result") || "No result";
+        (zoteroPane as any).prompt?.({
+          title: getString("menuitem-summarize") || "Summarize",
+          text: summaryContent,
+        });
         break;
       }
 
       case "generateNotes": {
         log(`Generating notes for: ${title} (${itemId})`);
-        // Get existing notes first
-        const notes = await Zotero.Items.get(itemId)?.getNotes();
-        const existingContent = notes?.length > 0
-          ? `\n\nExisting notes:\n${notes.map((n: any) => n.note).join("\n\n")}`
-          : "";
+        // Get existing notes first (getNotes returns note item IDs)
+        const noteIds = await Zotero.Items.get(itemId)?.getNotes();
+        let existingContent = "";
+        if (noteIds && noteIds.length > 0) {
+          const noteTexts = noteIds
+            .map((id: number) => Zotero.Items.get(id)?.note)
+            .filter(Boolean);
+          if (noteTexts.length > 0) {
+            existingContent = `\n\nExisting notes:\n${noteTexts.join("\n\n")}`;
+          }
+        }
 
         const result = await AgentEngine.execute({
           message: `Generate comprehensive reading notes for this item: "${title}"${existingContent}`,
@@ -604,21 +613,32 @@ async function onShortcuts(type: string) {
 
       case "findRelated": {
         log(`Finding related items for: ${title} (${itemId})`);
-        // Use search to find related items by creators, tags, or title keywords
-        const creators = item.getCreators()?.map((c: any) => c.firstName + " " + c.lastName).filter(Boolean);
-        const tags = item.getTags()?.map((t: any) => t.tag);
-        const type = item.getField("type");
+        // Use Zotero search API to find related items by shared tags
+        const tags = item.getTags()?.map((t: any) => t.tag) || [];
+        const relatedItems: string[] = [];
 
-        let searchQuery = `type:${type}`;
-        if (tags && tags.length > 0) {
-          searchQuery += ` tag:"${tags[0]}"`;
+        if (tags.length > 0) {
+          // Search for items sharing at least one tag
+          const s = new (Zotero as any).Search();
+          s.addCondition("tag", "is", tags[0]);
+          s.addCondition("id", "isNot", itemId);
+          const results = await s.search();
+          if (results && results.length > 0) {
+            for (const r of results) {
+              if (r.id !== itemId) {
+                relatedItems.push(`• ${r.getField("title")} (${r.key})`);
+              }
+            }
+          }
         }
 
-        const result = await AgentEngine.execute({
-          message: `Find items related to "${title}" in the library. Search for: ${searchQuery}`,
-          context: { itemId },
+        const resultText = relatedItems.length > 0
+          ? relatedItems.slice(0, 10).join("\n")
+          : (getString("error-no-selection") || "No related items found");
+        (zoteroPane as any).prompt?.({
+          title: getString("menuitem-find-related") || "Find Related",
+          text: resultText,
         });
-        log("Related items search:", result.content?.substring(0, 100));
         break;
       }
 

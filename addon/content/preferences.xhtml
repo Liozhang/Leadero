@@ -1,5 +1,6 @@
 <linkset>
   <html:link rel="localization" href="__addonRef__-preferences.ftl" />
+  <html:link rel="stylesheet" href="chrome://zoteroclaw/content/css/preferences.css" />
 </linkset>
 
 <vbox id="zoteroclaw-prefs-container"
@@ -45,12 +46,12 @@
 
       <label data-l10n-id="pref-ai-temperature-label">温度</label>
       <hbox align="center">
-        <html:input type="range" min="0" max="200" value="70"
+        <html:input type="range" min="0" max="2" step="0.1" value="0.7"
           id="zotero-prefpane-__addonRef__-ai-temperature-scale"
           style="flex: 1;" />
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-ai-temperature"
-          preference="ai.temperature" min="0" max="2" step="0.1" value="0.7"
+          min="0" max="2" step="0.1" value="0.7"
           style="width: 60px;" />
       </hbox>
 
@@ -191,7 +192,7 @@
     </html:div>
 
     <html:div id="zotero-prefpane-__addonRef__-soul-description"
-      style="padding: 8px; border: 1px solid #c0c0c0; border-radius: 4px; min-height: 60px; background: #f0f0f0; margin-top: 4px;">
+      class="soul-description">
       选择一个灵魂以查看其描述
     </html:div>
 
@@ -261,37 +262,37 @@
         <checkbox id="zotero-prefpane-__addonRef__-channel-discord-enabled"
           preference="channel.discord.enabled" native="true"
           label="Discord" />
-        <html:span />
+        <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
       </hbox>
       <hbox align="center">
         <checkbox id="zotero-prefpane-__addonRef__-channel-slack-enabled"
           preference="channel.slack.enabled" native="true"
           label="Slack" />
-        <html:span />
+        <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
       </hbox>
       <hbox align="center">
         <checkbox id="zotero-prefpane-__addonRef__-channel-wecom-enabled"
           preference="channel.wecom.enabled" native="true"
           label="企业微信" />
-        <html:span />
+        <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
       </hbox>
       <hbox align="center">
         <checkbox id="zotero-prefpane-__addonRef__-channel-dingtalk-enabled"
           preference="channel.dingtalk.enabled" native="true"
           label="钉钉" />
-        <html:span />
+        <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
       </hbox>
       <hbox align="center">
         <checkbox id="zotero-prefpane-__addonRef__-channel-matrix-enabled"
           preference="channel.matrix.enabled" native="true"
           label="Matrix" />
-        <html:span />
+        <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
       </hbox>
       <hbox align="center">
         <checkbox id="zotero-prefpane-__addonRef__-channel-line-enabled"
           preference="channel.line.enabled" native="true"
           label="LINE" />
-        <html:span />
+        <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
       </hbox>
     </vbox>
   </groupbox>
@@ -423,8 +424,8 @@
   <separator />
 
   <!-- ==================== Semantic & Vision ==================== -->
-  <groupbox aria-label="Semantic & Vision">
-    <label><html:h2 data-l10n-id="pref-tab-semantic">语义搜索 & 视觉</html:h2></label>
+  <groupbox aria-label="Semantic &amp; Vision">
+    <label><html:h2 data-l10n-id="pref-tab-semantic">语义搜索 &amp; 视觉</html:h2></label>
 
     <html:div class="form-grid">
       <label data-l10n-id="pref-embedding-model">Embedding 模型</label>
@@ -564,7 +565,7 @@
     <label><html:h2 data-l10n-id="pref-about">关于</html:h2></label>
     <html:label
       data-l10n-id="pref-help"
-      data-l10n-args='{\"time\": \"__buildTime__\",\"name\": \"__addonName__\",\"version\":\"__buildVersion__\"}'
+      data-l10n-args='{"time": "__buildTime__", "name": "__addonName__", "version": "__buildVersion__"}'
     />
   </groupbox>
 </vbox>
