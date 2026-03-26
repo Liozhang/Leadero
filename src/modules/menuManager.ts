@@ -164,7 +164,7 @@ export function registerToolsMenu(win: Window): void {
     menuitem.setAttribute("label", getString(item.l10n!) || item.id);
     menuitem.setAttribute(
       "oncommand",
-      `Zotero.__addonInstance__.hooks.onShortcuts("${item.action}")`,
+      `Zotero.${config.addonInstance}.hooks.onShortcuts("${item.action}")`,
     );
     menupopup.appendChild(menuitem);
   }

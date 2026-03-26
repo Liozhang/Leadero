@@ -3,6 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 export type FluentMessageId =
+  | 'channel-no-config'
   | 'chat-error'
   | 'chat-idle'
   | 'chat-placeholder'
@@ -110,6 +111,9 @@ export type FluentMessageId =
   | 'reader-explain'
   | 'reader-hint'
   | 'reader-translate'
+  | 'soul-constraints'
+  | 'soul-personality'
+  | 'soul-values'
   | 'startup-begin'
   | 'startup-finish'
   | 'tools-open-chat'
