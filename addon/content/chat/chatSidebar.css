@@ -282,24 +282,6 @@
   }
 }
 
-/* ==================== Scrollbar for Session List ==================== */
-.sidebar-sessions::-webkit-scrollbar {
-  width: 6px;
-}
-
-.sidebar-sessions::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar-sessions::-webkit-scrollbar-thumb {
-  background: var(--chat-border, #e0e0e0);
-  border-radius: 3px;
-}
-
-.sidebar-sessions::-webkit-scrollbar-thumb:hover {
-  background: var(--chat-fg-muted, #999999);
-}
-
 /* ==================== Keyboard Navigation ==================== */
 .session-item:focus {
   outline: none;

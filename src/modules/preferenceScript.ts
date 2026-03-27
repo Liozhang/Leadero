@@ -4,14 +4,13 @@ import { getPref, setPref } from "../utils/prefs";
 import { log, logError } from "../utils/logger";
 import SoulManager from "../core/soul/SoulManager";
 import SkillManager from "../core/skill/SkillManager";
+import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
 import MCPServer from "../core/mcp/MCPServer";
 import * as ztoolkit from "../utils/ztoolkit";
 
 // Global declarations for browser APIs
 declare const alert: (message: string) => void;
-declare const confirm: (message: string) => boolean;
-declare const prompt: (message: string, defaultValue?: string) => string | null;
 
 const PREFIX = `zotero-prefpane-${config.addonRef}`;
 
@@ -416,7 +415,7 @@ function updateMCPUI(doc: Document) {
     ];
     for (const tool of tools) {
       const label = doc.createElement("label");
-      label.setAttribute("value", `• ${tool}`);
+      label.textContent = `• ${tool}`;
       toolsList.appendChild(label);
     }
   }
@@ -514,8 +513,16 @@ function bindButtonEvents() {
       if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
         const file = fp.file;
         const content = await Zotero.File.getContentsAsync(file.path);
-        log(`Soul imported from: ${file.leafName}`);
-        await updateSoulUI(doc);
+        try {
+          const parsed = parseSoulMarkdown(content);
+          const soul = soulFromParsed(parsed, false);
+          await SoulManager.addCustomSoul(soul);
+          await updateSoulUI(doc);
+          log(`Soul imported from: ${file.leafName}`);
+        } catch (e) {
+          logError("Failed to parse soul file:", e);
+          alert(`导入失败：无法解析 Soul 文件格式\n${(e as Error).message}`);
+        }
       }
     } catch (e) {
       logError("Failed to import soul:", e);
@@ -589,8 +596,28 @@ function bindButtonEvents() {
       if (result === Components.interfaces.nsIFilePicker.returnOK) {
         const file = fp.file;
         const content = await Zotero.File.getContentsAsync(file.path);
-        log(`Skill imported from: ${file.leafName}`);
-        updateSkillsList(doc);
+
+        const customDir = getPref("skills.customDir") as string;
+        if (!customDir) {
+          alert("请先在上方设置自定义技能目录路径");
+          return;
+        }
+
+        try {
+          const destDir = Zotero.File.pathToFile(customDir);
+          if (!destDir || !destDir.isDirectory()) {
+            destDir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
+          }
+          const destFile = destDir.clone();
+          destFile.append(file.leafName);
+          await Zotero.File.putContentsAsync(destFile, content);
+          await SkillManager.reload();
+          updateSkillsList(doc);
+          log(`Skill imported from: ${file.leafName} → ${customDir}`);
+        } catch (e) {
+          logError("Failed to import skill:", e);
+          alert(`导入失败：无法复制到技能目录\n${(e as Error).message}`);
+        }
       }
     } catch (e) {
       logError("Failed to import skill:", e);
@@ -599,7 +626,8 @@ function bindButtonEvents() {
 
   // Skills: Refresh
   const refreshBtn = doc.getElementById(`${PREFIX}-skills-refresh`);
-  refreshBtn?.addEventListener("click", () => {
+  refreshBtn?.addEventListener("click", async () => {
+    await SkillManager.reload();
     updateSkillsList(doc);
     log("Skills list refreshed");
   });
@@ -626,7 +654,12 @@ function bindButtonEvents() {
   // Shortcuts: Reset (needs JS handler for confirm dialog)
   const resetShortcutsBtn = doc.getElementById(`${PREFIX}-shortcuts-reset`);
   resetShortcutsBtn?.addEventListener("click", () => {
-    if (confirm("Reset all shortcuts to default values?")) {
+    const confirmed = Services.prompt.confirm(
+      null,
+      "Zotero Claw",
+      "Reset all shortcuts to default values?",
+    );
+    if (confirmed) {
       shortcutManager.resetAllToDefaults();
       updateShortcutsUI(doc);
       log("All shortcuts reset to defaults");
@@ -639,12 +672,18 @@ function bindButtonEvents() {
     const shortcutsList = doc.getElementById(`${PREFIX}-shortcuts-list`) as any;
     if (shortcutsList?.selectedItem) {
       const shortcutId = shortcutsList.selectedItem.value;
-      const newKey = prompt("Enter new key combination (e.g., 'control,shift,c'):");
-      if (newKey) {
-        const success = shortcutManager.updateKey(shortcutId, newKey);
+      const input = { value: "" };
+      const ok = Services.prompt.prompt(
+        null,
+        "Zotero Claw",
+        "Enter new key combination (e.g., 'control,shift,c'):",
+        input,
+      );
+      if (ok && input.value) {
+        const success = shortcutManager.updateKey(shortcutId, input.value);
         if (success) {
           updateShortcutsUI(doc);
-          log(`Shortcut ${shortcutId} updated to ${newKey}`);
+          log(`Shortcut ${shortcutId} updated to ${input.value}`);
         } else {
           alert("Failed to update shortcut. Check if it's customizable.");
         }

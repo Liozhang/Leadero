@@ -18,7 +18,10 @@
   <!-- Stylesheets -->
   <linkset>
     <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/chatWindow.css" />
+    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/chatInput.css" />
+    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/chatSidebar.css" />
     <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/exportDialog.css" />
+    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/css/markdown.css" />
     <html:link rel="stylesheet" href="chrome://zotero/skin/global.css" />
   </linkset>
 
@@ -29,9 +32,9 @@
     // the ChatWindow class and initializes it
   ]]></script>
 
-  <!-- Main chat container -->
-  <vbox id="zoteroclaw-chat-container" flex="1">
-    <!-- Window will be dynamically built by ChatWindow class -->
-  </vbox>
+  <!-- Main chat container - html:div ensures innerHTML creates HTML namespace elements -->
+  <html:div id="zoteroclaw-chat-container" style="width:100%;height:100%;overflow:hidden;">
+    <!-- ChatWindow.initialize() injects HTML here, preserving <linkset> above -->
+  </html:div>
 
 </window>

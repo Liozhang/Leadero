@@ -308,21 +308,18 @@
       label="启用 MCP 服务器"
       oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('mcpToggle', { window })" />
 
-    <vbox style="margin-left: 24px;">
-      <html:div class="form-grid">
-        <label>端口</label>
+    <html:div class="form-grid">
+      <label>端口</label>
+      <hbox align="center">
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-mcp-port"
           preference="mcp.port" min="1024" max="65535" value="45823"
           style="width: 100px;" />
-      </html:div>
-
-      <hbox style="margin-top: 4px;">
         <button id="zotero-prefpane-__addonRef__-mcp-test" label="测试连接" />
         <html:span id="zotero-prefpane-__addonRef__-mcp-status"
           style="margin-left: 8px;">状态：未知</html:span>
       </hbox>
-    </vbox>
+    </html:div>
 
     <separator class="thin" />
 

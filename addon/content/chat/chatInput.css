@@ -4,16 +4,7 @@
  * Advanced input component with attachments, auto-complete, and keyboard shortcuts
  */
 
-/* ==================== Container ==================== */
-.chat-input-container {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px;
-  background: var(--chat-bg-primary, #ffffff);
-  border-top: 1px solid var(--chat-border, #e0e0e0);
-}
-
+/* ==================== Drag-over State ==================== */
 .chat-input-container.drag-over {
   background: var(--chat-hover-bg, #e8f4ff);
   outline: 2px dashed var(--chat-primary, #0066cc);
@@ -277,21 +268,6 @@
 
 /* ==================== Dark Mode ==================== */
 @media (prefers-color-scheme: dark) {
-  .chat-input-container {
-    --chat-bg-primary: #1e1e1e;
-    --chat-bg-secondary: #2d2d2d;
-    --chat-fg-primary: #e0e0e0;
-    --chat-fg-secondary: #a0a0a0;
-    --chat-fg-muted: #707070;
-    --chat-border: #404040;
-    --chat-hover-bg: #3a3a3a;
-    --chat-hover-border: #505050;
-    --chat-primary: #4da6ff;
-    --chat-primary-hover: #3399ff;
-    --chat-bg-disabled: #2a2a2a;
-    --chat-fg-disabled: #505050;
-  }
-
   .chat-input-container.drag-over {
     background: #1a3a52;
     outline-color: #4da6ff;

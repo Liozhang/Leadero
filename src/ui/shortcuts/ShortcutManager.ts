@@ -258,15 +258,9 @@ class ShortcutManager {
     }
 
     // Show in prompt
-    const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-    if (zoteroPane) {
-      (zoteroPane as any).prompt?.({
-        title: "Claw Keyboard Shortcuts",
-        text: helpText,
-      });
-    } else {
-      log(helpText);
-    }
+    const ps = Components.classes["@mozilla.org/prompt-service;1"]
+      .getService(Components.interfaces.nsIPromptService);
+    ps.alert(null, "Claw Keyboard Shortcuts", helpText);
   }
 
   /**

@@ -74,10 +74,14 @@ class ChatWindow {
     this.nativeWindow = window;
     const document = window.document;
 
-    // Build and inject UI
-    const rootElement = document.body || document.documentElement;
-    if (rootElement) {
-      rootElement.innerHTML = this.buildHTML();
+    // Build and inject UI into the designated container (not documentElement,
+    // which would destroy <linkset> and unload CSS stylesheets)
+    const container = document.getElementById("zoteroclaw-chat-container");
+    if (container) {
+      container.innerHTML = this.buildHTML();
+    } else {
+      logError("Chat window container #zoteroclaw-chat-container not found");
+      return;
     }
     this.container = document.querySelector("#zoteroclaw-chat-window");
 
@@ -134,8 +138,19 @@ class ChatWindow {
     // Clear and rebuild message display
     if (this.messagesContainer) {
       this.messagesContainer.innerHTML = "";
-      for (const message of this.messages) {
-        this.renderMessage(message);
+      if (this.messages.length > 0) {
+        for (const message of this.messages) {
+          this.renderMessage(message);
+        }
+      } else {
+        // Re-add empty state
+        this.messagesContainer.innerHTML = `
+          <div class="chat-empty-state">
+            <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+            <div class="empty-state-title">Zotero Claw</div>
+            <div class="empty-state-text">Ask me anything about your library</div>
+          </div>
+        `;
       }
     }
 
@@ -343,16 +358,19 @@ class ChatWindow {
     messageDiv.dataset.messageId = this.currentStreamingMessageId || "";
 
     messageDiv.innerHTML = `
-      <div class="message-header">
-        <span class="message-role">${this.getRoleName("assistant")}</span>
-        <span class="message-time">Streaming...</span>
-        <span class="streaming-indicator">●</span>
-      </div>
-      <div class="message-content streaming-content"></div>
-      <div class="message-actions">
-        <button class="action-btn" data-action="stopStream" title="Stop">
-          ${Icons.get(IconName.Square, { size: 12 })}
-        </button>
+      <div class="message-avatar">${this.getRoleAvatar("assistant")}</div>
+      <div class="message-body">
+        <div class="message-header">
+          <span class="message-role">${this.getRoleName("assistant")}</span>
+          <span class="message-time">Streaming...</span>
+          <span class="streaming-indicator">●</span>
+        </div>
+        <div class="message-content streaming-content"></div>
+        <div class="message-actions">
+          <button class="action-btn" data-action="stopStream" title="Stop">
+            ${Icons.get(IconName.Square, { size: 12 })}
+          </button>
+        </div>
       </div>
     `;
 
@@ -440,12 +458,15 @@ class ChatWindow {
         : this.escapeHtml(message.content);
 
       messageEl.innerHTML = `
-        <div class="message-header">
-          <span class="message-role">${this.getRoleName(message.role)}</span>
-          <span class="message-time">${this.formatTime(message.timestamp)}</span>
+        <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
+        <div class="message-body">
+          <div class="message-header">
+            <span class="message-role">${this.getRoleName(message.role)}</span>
+            <span class="message-time">${this.formatTime(message.timestamp)}</span>
+          </div>
+          <div class="message-content">${contentHtml}</div>
+          ${this.renderMessageActions(message)}
         </div>
-        <div class="message-content">${contentHtml}</div>
-        ${this.renderMessageActions(message)}
       `;
 
       // Replace streaming element
@@ -461,8 +482,19 @@ class ChatWindow {
    */
   addMessage(message: ChatMessage): void {
     this.messages.push(message);
+    this.hideEmptyState();
     this.renderMessage(message);
     this.scrollToBottom();
+  }
+
+  /**
+   * Hide the empty state placeholder
+   */
+  private hideEmptyState(): void {
+    const emptyState = this.messagesContainer?.querySelector(".chat-empty-state");
+    if (emptyState) {
+      emptyState.remove();
+    }
   }
 
   /**
@@ -560,7 +592,13 @@ class ChatWindow {
     await chatHistoryStore.clearSessionMessages(this.sessionId);
     this.messages = [];
     if (this.messagesContainer) {
-      this.messagesContainer.innerHTML = "";
+      this.messagesContainer.innerHTML = `
+        <div class="chat-empty-state">
+          <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+          <div class="empty-state-title">Zotero Claw</div>
+          <div class="empty-state-text">Ask me anything about your library</div>
+        </div>
+      `;
     }
     this.addSystemMessage("Chat cleared");
   }
@@ -799,31 +837,6 @@ class ChatWindow {
   private buildHTML(): string {
     return `
       <div id="zoteroclaw-chat-window">
-        <!-- Window Title Bar -->
-        <div class="chat-titlebar">
-          <div class="titlebar-left">
-            <span class="icon-robot">${Icons.get(IconName.Bot, { size: 16 })}</span>
-            <span class="titlebar-title">Zotero Claw</span>
-          </div>
-          <div class="titlebar-center">
-            <select class="soul-quick-select"></select>
-          </div>
-          <div class="titlebar-right">
-            <button class="titlebar-btn" data-action="export" title="Export chat">
-              ${Icons.get(IconName.Download, { size: 14 })}
-            </button>
-            <button class="titlebar-btn" data-action="minimize" title="Minimize">
-              ${Icons.get(IconName.Minus, { size: 14 })}
-            </button>
-            <button class="titlebar-btn" data-action="maximize" title="Maximize">
-              ${Icons.get(IconName.Square, { size: 14 })}
-            </button>
-            <button class="titlebar-btn" data-action="close" title="Close">
-              ${Icons.get(IconName.X, { size: 14 })}
-            </button>
-          </div>
-        </div>
-
         <!-- Main Content Area -->
         <div class="chat-main">
           <!-- Sidebar -->
@@ -833,10 +846,14 @@ class ChatWindow {
                 <span class="search-icon">${Icons.get(IconName.Search, { size: 14 })}</span>
                 <input type="text" placeholder="Search sessions..." />
               </div>
+              <select class="soul-quick-select"></select>
             </div>
             <div class="sidebar-actions">
               <button class="new-session-btn" data-action="newSession">
                 ${Icons.get(IconName.Plus, { size: 14 })} New Chat
+              </button>
+              <button class="sidebar-btn" data-action="export" title="Export chat">
+                ${Icons.get(IconName.Download, { size: 14 })}
               </button>
             </div>
             <div class="sidebar-sessions"></div>
@@ -844,8 +861,18 @@ class ChatWindow {
 
           <!-- Chat Area -->
           <div class="chat-area">
+            <button class="sidebar-toggle-btn" data-action="toggleSidebar" title="Toggle sidebar">
+              ${Icons.get(IconName.PanelLeft, { size: 16 })}
+            </button>
+
             <!-- Messages -->
-            <div class="chat-messages"></div>
+            <div class="chat-messages">
+              <div class="chat-empty-state">
+                <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+                <div class="empty-state-title">Zotero Claw</div>
+                <div class="empty-state-text">Ask me anything about your library</div>
+              </div>
+            </div>
 
             <!-- Status -->
             <div class="chat-status">
@@ -879,7 +906,7 @@ class ChatWindow {
     this.statusElement = document.querySelector(".chat-status");
     this.soulSelect = document.querySelector(".soul-quick-select");
     this.sidebar = document.querySelector(".chat-sidebar");
-    this.sidebarToggle = document.querySelector(".titlebar-btn[data-action='toggleSidebar']");
+    this.sidebarToggle = document.querySelector(".sidebar-toggle-btn");
     this.searchInput = document.querySelector(".sidebar-search input");
   }
 
@@ -941,6 +968,19 @@ class ChatWindow {
         btn.addEventListener("click", handler as EventListener);
       }
     });
+
+    // Sidebar toggle button
+    this.sidebarToggle?.addEventListener("click", () => {
+      this.toggleSidebar();
+    });
+
+    // Sidebar: Export button
+    const exportBtn = this.container.querySelector(".sidebar-btn[data-action='export']");
+    if (exportBtn) {
+      const handler = () => this.showExportDialog();
+      this.boundHandlers.set(".sidebar-btn[data-action='export']", handler);
+      exportBtn.addEventListener("click", handler as EventListener);
+    }
 
     // Sidebar: New session button
     const newSessionBtn = this.container.querySelector(".new-session-btn");
@@ -1090,12 +1130,15 @@ class ChatWindow {
       : this.escapeHtml(message.content);
 
     messageEl.innerHTML = `
-      <div class="message-header">
-        <span class="message-role">${this.getRoleName(message.role)}</span>
-        <span class="message-time">${this.formatTime(message.timestamp)}</span>
+      <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
+      <div class="message-body">
+        <div class="message-header">
+          <span class="message-role">${this.getRoleName(message.role)}</span>
+          <span class="message-time">${this.formatTime(message.timestamp)}</span>
+        </div>
+        <div class="message-content">${contentHtml}</div>
+        ${this.renderMessageActions(message)}
       </div>
-      <div class="message-content">${contentHtml}</div>
-      ${this.renderMessageActions(message)}
     `;
 
     this.messagesContainer.appendChild(messageEl);
@@ -1162,15 +1205,8 @@ class ChatWindow {
    * Update window title
    */
   private updateTitle(title: string): void {
-    const titleEl = this.container?.querySelector(".titlebar-title");
-    if (titleEl) {
-      titleEl.textContent = title;
-    }
-
     if (this.nativeWindow) {
-      // Update native window title if available
       try {
-        // For XUL windows
         (this.nativeWindow as any).document.documentElement.setAttribute("title", title);
       } catch (e) {
         // Ignore
@@ -1203,6 +1239,22 @@ class ChatWindow {
   private scrollToBottom(): void {
     if (this.messagesContainer) {
       this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+    }
+  }
+
+  /**
+   * Get avatar icon for message role
+   */
+  private getRoleAvatar(role: string): string {
+    switch (role) {
+      case "user":
+        return Icons.get(IconName.User, { size: 16 });
+      case "assistant":
+        return Icons.get(IconName.Bot, { size: 16 });
+      case "error":
+        return Icons.get(IconName.AlertCircle, { size: 16 });
+      default:
+        return Icons.get(IconName.Message, { size: 16 });
     }
   }
 
