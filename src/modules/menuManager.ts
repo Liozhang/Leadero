@@ -94,10 +94,7 @@ export function unregisterMenus(): void {
   const MenuManager = (Zotero as any).MenuManager;
   if (MenuManager) {
     try {
-      MenuManager.unregisterMenu(
-        addon.data.config.addonID,
-        "item-context-menu",
-      );
+      MenuManager.unregisterMenu("item-context-menu");
       log("Unregistered menus");
     } catch (e) {
       log("Failed to unregister menus:", e);

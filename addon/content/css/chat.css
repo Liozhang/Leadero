@@ -1,382 +1,280 @@
-/* Zotero Claw - Chat Panel Styles (Tailwind + Shadcn UI) */
+/* Zotero Claw - Embedded Chat Panel Styles (Vanilla CSS) */
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-/* Shadcn UI Design Tokens */
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
-  }
-
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
-  }
+/* ==================== Design Tokens ==================== */
+:root {
+  --chat-bg-primary: #ffffff;
+  --chat-bg-secondary: #f5f5f5;
+  --chat-fg-primary: #1a1a1a;
+  --chat-fg-secondary: #666666;
+  --chat-fg-muted: #999999;
+  --chat-border: #e0e0e0;
+  --chat-primary: #0066cc;
+  --chat-primary-hover: #0052a3;
+  --chat-hover-bg: #e8e8e8;
+  --chat-radius: 0.5rem;
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  }
-}
-
-/* Custom Components */
-@layer components {
-  /* Chat Container */
-  .zoteroclaw-chat-container {
-    @apply flex flex-col h-full p-2 gap-2 bg-background;
-  }
-
-  /* Header */
-  .chat-header {
-    @apply flex items-center justify-between px-2 py-1 border-b border-border;
-  }
-
-  .chat-title {
-    @apply flex items-center gap-2 font-semibold text-sm;
-  }
-
-  .chat-actions {
-    @apply flex items-center gap-1;
-  }
-
-  .icon-btn {
-    @apply p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors;
-  }
-
-  /* Mode Toggle */
-  .mode-toggle {
-    @apply flex bg-muted rounded-lg p-0.5;
-  }
-
-  .mode-btn {
-    @apply px-3 py-1 text-xs font-medium rounded-md transition-all duration-200;
-  }
-
-  .mode-btn.active {
-    @apply bg-background text-foreground shadow-sm;
-  }
-
-  .mode-btn:not(.active) {
-    @apply text-muted-foreground hover:text-foreground;
-  }
-
-  /* Soul Switcher */
-  .zoteroclaw-soul-switcher {
-    @apply flex items-center gap-2 px-2 py-1.5 bg-muted/50 rounded-lg;
-  }
-
-  .zoteroclaw-soul-switcher select {
-    @apply flex-1 bg-transparent border-0 text-sm focus:ring-0 cursor-pointer;
-  }
-
-  /* Messages Container */
-  .zoteroclaw-chat-messages {
-    @apply flex-1 overflow-y-auto px-2 py-1 space-y-3;
-    min-height: 200px;
-  }
-
-  /* Message Bubble */
-  .zoteroclaw-chat-message {
-    @apply group flex gap-2 p-3 rounded-lg bg-card border border-border transition-all duration-200;
-  }
-
-  .zoteroclaw-chat-message:hover {
-    @apply shadow-sm;
-  }
-
-  /* Message Header */
-  .message-header {
-    @apply flex items-center gap-2 text-xs text-muted-foreground mb-1.5;
-  }
-
-  .message-avatar {
-    @apply w-5 h-5 rounded-md flex items-center justify-center text-xs font-medium;
-  }
-
-  .message-avatar.user {
-    @apply bg-primary text-primary-foreground;
-  }
-
-  .message-avatar.assistant {
-    @apply bg-secondary text-secondary-foreground;
-  }
-
-  .message-avatar.system {
-    @apply bg-muted text-muted-foreground;
-  }
-
-  .message-avatar.error {
-    @apply bg-destructive text-destructive-foreground;
-  }
-
-  /* Message Content */
-  .message-content {
-    @apply text-sm leading-relaxed;
-  }
-
-  .zoteroclaw-chat-message.user .message-content {
-    @apply text-foreground;
-  }
-
-  .zoteroclaw-chat-message.assistant .message-content {
-    @apply text-foreground;
-  }
-
-  .zoteroclaw-chat-message.system .message-content {
-    @apply text-center text-muted-foreground italic text-xs;
-  }
-
-  .zoteroclaw-chat-message.error .message-content {
-    @apply text-destructive;
-  }
-
-  /* Message Actions */
-  .message-actions {
-    @apply flex gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200;
-  }
-
-  .action-btn {
-    @apply px-2 py-0.5 text-xs rounded border border-border hover:bg-accent hover:text-accent-foreground transition-colors;
-  }
-
-  /* Input Area */
-  .zoteroclaw-chat-input {
-    @apply flex gap-2 p-2 bg-muted/30 rounded-lg border border-border;
-  }
-
-  .zoteroclaw-chat-input input {
-    @apply flex-1 px-3 py-2 bg-background border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-ring;
-  }
-
-  .zoteroclaw-chat-input button {
-    @apply px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-
-  .attachment-btn {
-    @apply p-2 text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors;
-  }
-
-  /* Status Indicator */
-  .zoteroclaw-chat-status {
-    @apply text-xs text-muted-foreground px-2 py-1;
-  }
-
-  .zoteroclaw-chat-status.status-idle {
-    @apply text-muted-foreground;
-  }
-
-  .zoteroclaw-chat-status.status-thinking {
-    @apply text-primary flex items-center gap-1.5;
-  }
-
-  .zoteroclaw-chat-status.status-thinking::before {
-    @apply content-[''] w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin;
-  }
-
-  .zoteroclaw-chat-status.status-error {
-    @apply text-destructive font-medium;
-  }
-
-  /* Markdown Styles */
-  .zoteroclaw-markdown {
-    @apply prose prose-sm max-w-none;
-  }
-
-  .zoteroclaw-markdown p {
-    @apply my-2;
-  }
-
-  .zoteroclaw-markdown h1,
-  .zoteroclaw-markdown h2,
-  .zoteroclaw-markdown h3 {
-    @apply font-bold mt-3 mb-2;
-  }
-
-  .zoteroclaw-markdown h1 {
-    @apply text-lg;
-  }
-
-  .zoteroclaw-markdown h2 {
-    @apply text-base;
-  }
-
-  .zoteroclaw-markdown h3 {
-    @apply text-sm;
-  }
-
-  .zoteroclaw-markdown ul,
-  .zoteroclaw-markdown ol {
-    @apply my-2 pl-4;
-  }
-
-  .zoteroclaw-markdown li {
-    @apply my-1;
-  }
-
-  .zoteroclaw-markdown code {
-    @apply px-1.5 py-0.5 bg-muted rounded text-xs font-mono;
-  }
-
-  .zoteroclaw-markdown pre {
-    @apply p-3 bg-muted rounded-md overflow-x-auto my-2;
-  }
-
-  .zoteroclaw-markdown pre code {
-    @apply bg-transparent p-0;
-  }
-
-  .zoteroclaw-markdown a {
-    @apply text-primary hover:underline;
-  }
-
-  .zoteroclaw-markdown blockquote {
-    @apply border-l-4 border-muted-foreground pl-3 italic my-2;
-  }
-
-  /* Command Mode Styles */
-  .command-plan {
-    @apply p-3 bg-card border border-border rounded-lg;
-  }
-
-  .plan-header {
-    @apply flex items-center justify-between mb-2;
-  }
-
-  .plan-title {
-    @apply font-semibold text-sm;
-  }
-
-  .plan-meta {
-    @apply text-xs text-muted-foreground;
-  }
-
-  .plan-steps {
-    @apply space-y-2 my-3;
-  }
-
-  .plan-step {
-    @apply flex gap-2 p-2 bg-muted/50 rounded-md;
-  }
-
-  .plan-step-number {
-    @apply w-5 h-5 flex items-center justify-center bg-primary text-primary-foreground text-xs font-bold rounded-full flex-shrink-0;
-  }
-
-  .plan-step-content {
-    @apply flex-1;
-  }
-
-  .plan-step-desc {
-    @apply text-sm font-medium;
-  }
-
-  .plan-step-meta {
-    @apply text-xs text-muted-foreground mt-0.5;
-  }
-
-  .plan-actions {
-    @apply flex gap-2 justify-end mt-3;
-  }
-
-  .plan-actions button {
-    @apply px-3 py-1.5 text-sm rounded-md transition-colors;
-  }
-
-  .btn-confirm {
-    @apply bg-primary text-primary-foreground hover:opacity-90;
-  }
-
-  .btn-modify {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
-  }
-
-  .btn-cancel {
-    @apply border border-border hover:bg-accent;
-  }
-
-  /* Progress Bar */
-  .progress-bar {
-    @apply w-full h-2 bg-muted rounded-full overflow-hidden;
-  }
-
-  .progress-fill {
-    @apply h-full bg-primary transition-all duration-300 ease-out;
-  }
-
-  /* Spinner */
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  .spinner {
-    @apply animate-spin;
-  }
-
-  /* Scrollbar */
-  .zoteroclaw-chat-messages::-webkit-scrollbar {
-    @apply w-1.5;
-  }
-
-  .zoteroclaw-chat-messages::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-
-  .zoteroclaw-chat-messages::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/30 rounded-full;
-  }
-
-  .zoteroclaw-chat-messages::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/50;
-  }
-}
-
-/* Dark Mode Compatibility */
 @media (prefers-color-scheme: dark) {
-  .zoteroclaw-chat-container {
-    color-scheme: dark;
+  :root {
+    --chat-bg-primary: #1e1e1e;
+    --chat-bg-secondary: #2d2d2d;
+    --chat-fg-primary: #e0e0e0;
+    --chat-fg-secondary: #a0a0a0;
+    --chat-fg-muted: #707070;
+    --chat-border: #404040;
+    --chat-primary: #4da6ff;
+    --chat-primary-hover: #3399ff;
+    --chat-hover-bg: #3a3a3a;
   }
+}
+
+/* ==================== Container ==================== */
+.zoteroclaw-chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px;
+  gap: 8px;
+  background: var(--chat-bg-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--chat-fg-primary);
+  box-sizing: border-box;
+}
+
+/* ==================== Soul Switcher ==================== */
+.zoteroclaw-soul-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--chat-bg-secondary);
+  border-radius: 8px;
+}
+
+.zoteroclaw-soul-switcher select {
+  flex: 1;
+  background: transparent;
+  border: 1px solid var(--chat-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 13px;
+  color: var(--chat-fg-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.zoteroclaw-soul-switcher select:focus {
+  border-color: var(--chat-primary);
+  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
+}
+
+/* ==================== Messages Container ==================== */
+.zoteroclaw-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 200px;
+}
+
+.zoteroclaw-chat-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.zoteroclaw-chat-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.zoteroclaw-chat-messages::-webkit-scrollbar-thumb {
+  background: var(--chat-border);
+  border-radius: 3px;
+}
+
+/* ==================== Message ==================== */
+.zoteroclaw-chat-message {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--chat-bg-primary);
+  border: 1px solid var(--chat-border);
+  animation: zc-message-fade-in 0.2s ease;
+  transition: box-shadow 0.15s;
+}
+
+.zoteroclaw-chat-message:hover {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Message header (role label) */
+.zc-message-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.zc-message-role {
+  font-weight: 600;
+  color: var(--chat-fg-secondary);
+}
+
+/* Message content */
+.zc-message-content {
+  color: var(--chat-fg-primary);
+  line-height: 1.5;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* User messages - subtle background */
+.zoteroclaw-chat-message.user {
+  background: var(--chat-bg-secondary);
+  border-color: transparent;
+}
+
+/* Assistant messages */
+.zoteroclaw-chat-message.assistant {
+  border-color: transparent;
+}
+
+/* System messages */
+.zoteroclaw-chat-message.system {
+  align-items: center;
+  border-color: transparent;
+}
+
+.zoteroclaw-chat-message.system .zc-message-content {
+  text-align: center;
+  font-style: italic;
+  font-size: 12px;
+  color: var(--chat-fg-muted);
+  background: var(--chat-bg-secondary);
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+
+.zoteroclaw-chat-message.error .zc-message-content {
+  color: #d32f2f;
+  background: #ffebee;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .zoteroclaw-chat-message.error .zc-message-content {
+    color: #ef9a9a;
+    background: #3a1a1a;
+  }
+}
+
+@keyframes zc-message-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==================== Status ==================== */
+.zoteroclaw-chat-status {
+  font-size: 12px;
+  color: var(--chat-fg-muted);
+  padding: 2px 8px;
+  min-height: 18px;
+}
+
+.zoteroclaw-chat-status.status-idle {
+  color: var(--chat-fg-muted);
+}
+
+.zoteroclaw-chat-status.status-thinking {
+  color: var(--chat-primary);
+}
+
+.zoteroclaw-chat-status.status-thinking::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--chat-primary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: zc-spin 0.8s linear infinite;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.zoteroclaw-chat-status.status-error {
+  color: #d32f2f;
+  font-weight: 500;
+}
+
+@keyframes zc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==================== Input ==================== */
+.zoteroclaw-chat-input {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--chat-bg-secondary);
+  border-radius: 8px;
+  border: 1px solid var(--chat-border);
+}
+
+.zoteroclaw-chat-input input {
+  flex: 1;
+  padding: 8px 12px;
+  background: var(--chat-bg-primary);
+  border: 1px solid var(--chat-border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--chat-fg-primary);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.zoteroclaw-chat-input input:focus {
+  border-color: var(--chat-primary);
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+}
+
+.zoteroclaw-chat-input input:disabled {
+  background: var(--chat-bg-secondary);
+  color: var(--chat-fg-muted);
+  cursor: not-allowed;
+}
+
+.zoteroclaw-chat-input button {
+  padding: 8px 16px;
+  background: var(--chat-primary);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+
+.zoteroclaw-chat-input button:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.zoteroclaw-chat-input button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

@@ -170,7 +170,23 @@ class ChatPanel {
     div.className = `zoteroclaw-chat-message ${role}`;
 
     if (role === "assistant") {
-      div.innerHTML = `<div class="zoteroclaw-markdown">${markdownToHtml(content)}</div>`;
+      div.innerHTML = `
+        <div class="zc-message-header">
+          <span class="zc-message-role">Claw</span>
+        </div>
+        <div class="zc-message-content zoteroclaw-markdown">${markdownToHtml(content)}</div>
+      `;
+    } else if (role === "user") {
+      div.innerHTML = `
+        <div class="zc-message-header">
+          <span class="zc-message-role">You</span>
+        </div>
+        <div class="zc-message-content">${this.escapeHtml(content)}</div>
+      `;
+    } else if (role === "error") {
+      div.innerHTML = `
+        <div class="zc-message-content">${this.escapeHtml(content)}</div>
+      `;
     } else {
       div.textContent = content;
     }
@@ -211,6 +227,13 @@ class ChatPanel {
     if (messagesContainer) {
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
+  }
+
+  private escapeHtml(text: string): string {
+    const div = this.bodyElement?.ownerDocument?.createElement("div");
+    if (!div) return text;
+    div.textContent = text;
+    return div.innerHTML as string;
   }
 
   destroy(): void {

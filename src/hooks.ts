@@ -10,7 +10,7 @@ import {
   registerReaderItemPaneSection,
 } from "./modules/ui";
 import { registerMenus, registerToolsMenu, unregisterToolsMenu } from "./modules/menuManager";
-import { registerContextMenu, registerReaderListeners } from "./ui/MenuRegistration";
+import { registerReaderListeners } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerContextPane } from "./modules/contextPane";
 import { registerAIInfoRows } from "./modules/infoRow";
@@ -86,7 +86,7 @@ import ReaderIntegration from "./ui/ReaderIntegration";
 import RelationManager from "./core/relations/RelationManager";
 import FulltextSearch from "./core/search/FulltextSearch";
 import AutoAnalyzer from "./core/AutoAnalyzer";
-import { getPref } from "./utils/prefs";
+import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
 import { log, logError } from "./utils/logger";
 
 // Claude Code integration
@@ -337,8 +337,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
-  // Register Claw context menus and reader listeners
-  registerContextMenu();
+  // Register reader listeners (context menus handled by menuManager.ts)
   registerReaderListeners();
 
   // Initialize Chat Window System
@@ -398,6 +397,72 @@ async function onNotify(
   extraData: { [key: string]: any },
 ) {
   log("notify", event, type, ids, extraData);
+}
+
+// ==================== Data Export/Import Helpers ====================
+
+const SENSITIVE_KEY_PATTERNS = ["apiKey", "token", "configPath", "secret", "password"];
+
+/** Pref keys safe to export (exclude API keys, tokens, baseUrls, etc.) */
+const EXPORTABLE_PREF_KEYS: string[] = [
+  "ai.provider", "ai.temperature", "ai.maxTokens", "ai.maxIterations", "ai.streaming",
+  "soul.active",
+  "channel.chat.enabled", "channel.commandPrefix", "channel.mentionPrefix",
+  "channel.messageFormat", "channel.rateLimit", "channel.rateWindow",
+  "mcp.enabled", "mcp.port", "mcp.client.enabled",
+  "mcp.installer.autoUpdate", "mcp.installer.cacheExpiry",
+  "autoAnalyze.new", "autoAnalyze.tagChange", "autoAnalyze.annotation", "autoAnalyze.delay",
+  "command.enabled", "command.autoConfirm", "command.showThinking",
+  "command.maxConcurrentSteps", "command.timeout",
+  "advanced.debugLog", "advanced.timeout", "advanced.maxRetries", "advanced.queueConcurrency",
+  "chat.window.rememberPosition", "chat.window.defaultX", "chat.window.defaultY",
+  "chat.window.defaultWidth", "chat.window.defaultHeight",
+  "chat.window.showSidebar", "chat.window.autoFocus",
+  "chat.history.maxSessions", "chat.history.maxMessages", "chat.history.autoCleanup",
+  "chat.sidebar.groupBy",
+  "chat.display.markdown", "chat.display.codeHighlight",
+  "claudeCode.enabled", "claudeCode.importConfig", "claudeCode.importSkills", "claudeCode.importSoul",
+  "semantic.embedding.model", "semantic.search.threshold", "semantic.duplicate.threshold",
+  "vision.enabled",
+  "skills.disabled",
+  "syncMonitor.enabled", "syncMonitor.analyzeAfterSync",
+  "syncManager.enabled", "syncManager.interval", "syncManager.onSync",
+];
+
+function collectExportablePrefs(): Record<string, any> {
+  const result: Record<string, any> = {};
+  for (const key of EXPORTABLE_PREF_KEYS) {
+    try {
+      const value = getPrefDynamic(key);
+      if (value !== undefined && value !== null) {
+        result[key] = value;
+      }
+    } catch (e) {
+      // Skip prefs that don't exist
+    }
+  }
+  return result;
+}
+
+async function collectCustomSkills(): Promise<
+  Array<{ filename: string; content: string }>
+> {
+  const customDir = getPref("skills.customDir") as string;
+  if (!customDir) return [];
+  const dir = Zotero.File.pathToFile(customDir);
+  if (!dir || !dir.isDirectory()) return [];
+  const files: Array<{ filename: string; content: string }> = [];
+  const entries = dir.directoryEntries;
+  while (entries.hasMoreElements()) {
+    const entry = entries
+      .getNext()
+      .QueryInterface(Components.interfaces.nsIFile);
+    if (entry.isFile() && entry.leafName.endsWith(".md")) {
+      const content = await Zotero.File.getContentsAsync(entry.path);
+      files.push({ filename: entry.leafName, content: content as string });
+    }
+  }
+  return files;
 }
 
 async function onPrefsEvent(type: string, data: { [key: string]: any }) {
@@ -469,12 +534,226 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "exportData":
       log("Export data requested from preferences");
-      // TODO: Implement data export
+      try {
+        const exportBundle = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          chatHistory: JSON.parse(
+            await chatHistoryStore.exportAllSessions(undefined as any, "json"),
+          ),
+          customSouls: SoulManager.listCustomSouls().map((s) => ({
+            ...s,
+            isPreset: false,
+          })),
+          aiCache: Object.fromEntries(
+            Array.from(AICache.cache.entries())
+              .filter(([key]) => !key.includes("embedding"))
+              .map(([key, entry]) => [
+                key,
+                { value: entry.value, timestamp: entry.timestamp },
+              ]),
+          ),
+          preferences: collectExportablePrefs(),
+          customSkills: await collectCustomSkills(),
+        };
+
+        const fp = Components.classes[
+          "@mozilla.org/filepicker;1"
+        ].createInstance(Components.interfaces.nsIFilePicker);
+        fp.init(
+          window,
+          "Export Claw Data",
+          Components.interfaces.nsIFilePicker.modeSave,
+        );
+        fp.appendFilter("JSON", "*.json");
+        fp.defaultString = `claw-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+        const result = await new Promise(
+          (resolve) => fp.open(resolve),
+        );
+        if (
+          result === Components.interfaces.nsIFilePicker.returnOK ||
+          result === Components.interfaces.nsIFilePicker.returnReplace
+        ) {
+          const output = Zotero.File.pathToFile(fp.file.path);
+          Zotero.File.putContentsAsync(
+            output,
+            JSON.stringify(exportBundle, null, 2),
+          );
+          log("Data exported successfully");
+        }
+      } catch (e) {
+        logError("Failed to export data:", e);
+      }
       break;
 
     case "importData":
       log("Import data requested from preferences");
-      // TODO: Implement data import
+      try {
+        // Step 1: File picker
+        const fp = Components.classes[
+          "@mozilla.org/filepicker;1"
+        ].createInstance(Components.interfaces.nsIFilePicker);
+        fp.init(
+          window,
+          "Import Claw Data",
+          Components.interfaces.nsIFilePicker.modeOpen,
+        );
+        fp.appendFilter("JSON", "*.json");
+        const fpResult = await new Promise(
+          (resolve) => fp.open(resolve),
+        );
+        if (fpResult !== Components.interfaces.nsIFilePicker.returnOK) break;
+
+        // Step 2: Read and parse
+        const fileContent = await Zotero.File.getContentsAsync(fp.file.path);
+        const importData = JSON.parse(fileContent as string);
+
+        if (!importData.version || importData.version !== 1) {
+          alert("不支持的数据格式版本");
+          break;
+        }
+
+        // Step 3: Show summary and confirm
+        const summary = [
+          `Claw 数据导入`,
+          `导出时间: ${importData.exportedAt || "未知"}`,
+          `聊天会话: ${importData.chatHistory?.sessions?.length ?? 0} 个`,
+          `自定义 Soul: ${importData.customSouls?.length ?? 0} 个`,
+          `AI 缓存条目: ${Object.keys(importData.aiCache ?? {}).length} 个`,
+          `偏好设置: ${Object.keys(importData.preferences ?? {}).length} 项`,
+          `自定义技能: ${importData.customSkills?.length ?? 0} 个`,
+          ``,
+          `导入将添加到现有数据中（不会覆盖已有聊天记录）。`,
+          `确定要导入吗？`,
+        ].join("\n");
+
+        const confirmed = Services.prompt.confirm(
+          null,
+          "导入 Claw 数据",
+          summary,
+        );
+        if (!confirmed) break;
+
+        let importErrors = 0;
+
+        // Step 4a: Import chat history
+        if (importData.chatHistory?.sessions) {
+          for (const session of importData.chatHistory.sessions) {
+            try {
+              const newSession = await chatHistoryStore.createSession(
+                session.soulId || "default",
+                session.title,
+                session.context,
+              );
+              if (session.messages) {
+                for (const msg of session.messages) {
+                  await chatHistoryStore.addMessage(
+                    newSession.id,
+                    session.soulId || "default",
+                    msg.role,
+                    msg.content,
+                    msg.metadata,
+                  );
+                }
+              }
+            } catch (e) {
+              logError("Failed to import session:", e);
+              importErrors++;
+            }
+          }
+          log(`Imported ${importData.chatHistory.sessions.length} chat sessions`);
+        }
+
+        // Step 4b: Import custom souls
+        if (importData.customSouls) {
+          for (const soul of importData.customSouls) {
+            try {
+              await SoulManager.addCustomSoul({
+                ...soul,
+                isPreset: false,
+              });
+            } catch (e) {
+              logError("Failed to import soul:", e);
+              importErrors++;
+            }
+          }
+          log(`Imported ${importData.customSouls.length} custom souls`);
+        }
+
+        // Step 4c: Import AI cache
+        if (importData.aiCache) {
+          let cacheCount = 0;
+          for (const [key, entry] of Object.entries(importData.aiCache)) {
+            try {
+              AICache.set(key, (entry as any).value);
+              cacheCount++;
+            } catch (e) {
+              logError("Failed to import cache entry:", e);
+            }
+          }
+          log(`Imported ${cacheCount} cache entries`);
+        }
+
+        // Step 4d: Import preferences
+        if (importData.preferences) {
+          for (const [key, value] of Object.entries(importData.preferences)) {
+            try {
+              setPrefDynamic(key, value as string | number | boolean);
+            } catch (e) {
+              logError(`Failed to import pref ${key}:`, e);
+              importErrors++;
+            }
+          }
+          log(
+            `Imported ${Object.keys(importData.preferences).length} preferences`,
+          );
+        }
+
+        // Step 4e: Import custom skills
+        if (importData.customSkills?.length) {
+          const customDir = getPref("skills.customDir") as string;
+          if (!customDir) {
+            log("Skipped skill import: custom skills directory not set");
+          } else {
+            const dir = Zotero.File.pathToFile(customDir);
+            if (!dir || !dir.isDirectory()) {
+              dir?.create(
+                Components.interfaces.nsIFile.DIRECTORY_TYPE,
+                0o755,
+              );
+            }
+            if (dir?.isDirectory()) {
+              for (const skill of importData.customSkills) {
+                try {
+                  const file = dir.clone();
+                  file.append(skill.filename);
+                  await Zotero.File.putContentsAsync(file, skill.content);
+                } catch (e) {
+                  logError(
+                    `Failed to import skill ${skill.filename}:`,
+                    e,
+                  );
+                  importErrors++;
+                }
+              }
+              await SkillManager.reload();
+              log(
+                `Imported ${importData.customSkills.length} custom skills`,
+              );
+            }
+          }
+        }
+
+        // Step 5: Show result
+        if (importErrors > 0) {
+          alert(`数据导入完成，但有 ${importErrors} 个错误（详见控制台日志）`);
+        } else {
+          alert("数据导入成功");
+        }
+      } catch (e) {
+        logError("Failed to import data:", e);
+        alert(`导入失败: ${e instanceof Error ? e.message : String(e)}`);
+      }
       break;
 
     case "claudeCodeImport":
@@ -484,18 +763,15 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         log("Claude Code import status:", status);
 
         // Show result to user
-        const resultMessage = `
-Claude Code 导入结果:
+        const resultMessage = `Claude Code 导入结果:
 - 安装状态: ${status.claudeCodeInstalled ? "已安装" : "未找到"}
 - 配置导入: ${status.configImported ? "成功" : "失败"}
 - Soul 导入: ${status.soulImported ? "成功" : "失败"}
 - Skills 导入: ${status.skillsImported} 个
 - 自定义指令: ${status.customInstructions ? "已找到" : "未找到"}
-${status.errors.length > 0 ? `错误:\n${status.errors.join("\n")}` : ""}
-        `.trim();
+${status.errors.length > 0 ? `\n错误:\n${status.errors.join("\n")}` : ""}`.trim();
 
-        // Show in preferences dialog
-        prefWindow?.showClaudeCodeImportResult?.(resultMessage);
+        alert(resultMessage);
       } catch (e) {
         logError("Failed to import from Claude Code:", e);
       }
@@ -507,8 +783,8 @@ ${status.errors.length > 0 ? `错误:\n${status.errors.join("\n")}` : ""}
         const status = await ClaudeCodeAdapter.getStatus();
         log("Claude Code status:", status);
 
-        // Show status in preferences dialog
-        prefWindow?.showClaudeCodeStatus?.(status);
+        const statusStr = JSON.stringify(status, null, 2);
+        alert(`Claude Code 状态:\n${statusStr}`);
       } catch (e) {
         logError("Failed to get Claude Code status:", e);
       }
@@ -538,11 +814,13 @@ async function onShortcuts(type: string) {
 
   const selectedItems = zoteroPane.getSelectedItems();
   if (!selectedItems || selectedItems.length === 0) {
-    // Show alert to user
-    (zoteroPane as any).prompt?.({
-      title: getString("menuitem-claw-label") || "Claw",
-      text: getString("error-no-selection") || "Please select an item first",
-    });
+    const ps = Components.classes["@mozilla.org/prompt-service;1"]
+      .getService(Components.interfaces.nsIPromptService);
+    ps.alert(
+      null,
+      getString("menuitem-claw-label") || "Claw",
+      getString("error-no-selection") || "Please select an item first",
+    );
     return;
   }
 
@@ -576,10 +854,13 @@ async function onShortcuts(type: string) {
         });
         // Show result in a dialog
         const summaryContent = result.content || getString("error-no-result") || "No result";
-        (zoteroPane as any).prompt?.({
-          title: getString("menuitem-summarize") || "Summarize",
-          text: summaryContent,
-        });
+        const ps = Components.classes["@mozilla.org/prompt-service;1"]
+          .getService(Components.interfaces.nsIPromptService);
+        ps.alert(
+          null,
+          getString("menuitem-summarize") || "Summarize",
+          summaryContent,
+        );
         break;
       }
 
@@ -635,10 +916,13 @@ async function onShortcuts(type: string) {
         const resultText = relatedItems.length > 0
           ? relatedItems.slice(0, 10).join("\n")
           : (getString("error-no-selection") || "No related items found");
-        (zoteroPane as any).prompt?.({
-          title: getString("menuitem-find-related") || "Find Related",
-          text: resultText,
-        });
+        const ps = Components.classes["@mozilla.org/prompt-service;1"]
+          .getService(Components.interfaces.nsIPromptService);
+        ps.alert(
+          null,
+          getString("menuitem-find-related") || "Find Related",
+          resultText,
+        );
         break;
       }
 
@@ -652,10 +936,13 @@ async function onShortcuts(type: string) {
     }
   } catch (e: any) {
     logError(`Error executing action ${type}:`, e);
-    (zoteroPane as any).prompt?.({
-      title: getString("menuitem-claw-label") || "Claw",
-      text: `Error: ${e.message || "Failed to execute action"}`,
-    });
+    const ps = Components.classes["@mozilla.org/prompt-service;1"]
+      .getService(Components.interfaces.nsIPromptService);
+    ps.alert(
+      null,
+      getString("menuitem-claw-label") || "Claw",
+      `Error: ${e.message || "Failed to execute action"}`,
+    );
   }
 }
 
