@@ -18,6 +18,7 @@ import { registerCustomRow } from "./modules/itemTreeRow";
 import noteTemplate from "./modules/noteTemplate";
 import { registerReaderContextMenu } from "./modules/readerContextMenu";
 import AICache from "./core/cache/AICache";
+import EmbeddingStore from "./core/search/EmbeddingStore";
 import syncMonitor from "./core/sync/SyncMonitor";
 import pdfRecognizer from "./core/pdf/PDFRecognizer";
 import readerStateManager from "./core/reader/ReaderState";
@@ -88,6 +89,7 @@ import FulltextSearch from "./core/search/FulltextSearch";
 import AutoAnalyzer from "./core/AutoAnalyzer";
 import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
 import { log, logError } from "./utils/logger";
+import { createProgressQueue, updateProgress, completeQueue } from "./utils/progressQueue";
 
 // Claude Code integration
 import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
@@ -206,6 +208,7 @@ async function onStartup() {
     log("Step 6.6: Initializing new Zotero 8 API integrations...");
     await noteTemplate.initialize(); // Note template system
     await AICache.initialize(); // AI caching system
+    await EmbeddingStore.initialize(); // Embedding storage
     log("Step 6.6: New Zotero 8 API integrations initialized ✓");
 
     // 6.7 Initialize additional Zotero 8 APIs
@@ -529,6 +532,45 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         log("AI Cache cleared from preferences");
       } catch (e) {
         logError("Failed to clear cache:", e);
+      }
+      break;
+
+    case "clearEmbeddingCache":
+      log("Clear embedding cache requested from preferences");
+      try {
+        await EmbeddingStore.clearAll();
+        log("Embedding cache cleared from preferences");
+      } catch (e) {
+        logError("Failed to clear embedding cache:", e);
+      }
+      break;
+
+    case "rebuildEmbeddingIndex":
+      log("Rebuild embedding index requested from preferences");
+      try {
+        const EmbeddingsManager = (await import("./core/ai/EmbeddingsManager")).default;
+        const SemanticSearch = (await import("./core/search/SemanticSearch")).default;
+
+        const stats = await EmbeddingStore.getStats();
+        const queueId = createProgressQueue(
+          "Rebuilding Embedding Index",
+          0,
+          "chrome://zotero/skin/16/universal/process.svg"
+        );
+
+        const { processed, errors } = await EmbeddingStore.rebuildIndex(
+          EmbeddingsManager.getModelInfo().name,
+          (text: string) => EmbeddingsManager.embedText(text),
+          (item: any) => SemanticSearch.createItemSearchText(item),
+          (current: number, total: number) => {
+            updateProgress(queueId, 0, `Processing ${current}/${total} items...`);
+          },
+        );
+
+        completeQueue(queueId, `Done: ${processed} items, ${errors} errors`);
+        log(`Embedding index rebuilt: ${processed} processed, ${errors} errors`);
+      } catch (e) {
+        logError("Failed to rebuild embedding index:", e);
       }
       break;
 

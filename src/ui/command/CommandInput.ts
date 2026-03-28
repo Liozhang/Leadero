@@ -8,9 +8,10 @@
  */
 
 import IntentAnalyzer from '../../core/command/IntentAnalyzer';
+import CommandModeEngine from '../../core/command/CommandModeEngine';
 import AgentEngine from '../../core/agent/AgentEngine';
 import { log, logError } from '../../utils/logger';
-import { getPref } from '../../utils/prefs';
+import { getPref, setPref } from '../../utils/prefs';
 
 /**
  * Command history entry
@@ -423,16 +424,30 @@ export class CommandInput {
       const selectedItems = zoteroPane?.getSelectedItems() || [];
       const selectedItemIDs = selectedItems.map((item: any) => item.id);
 
-      // Execute via AgentEngine
-      const result = await AgentEngine.execute({
-        message: userInput,
-        context: {
-          itemId: selectedItemIDs[0],
-        },
-      });
+      // Execute via CommandModeEngine (analyze → plan → execute)
+      let result: { content?: string; success?: boolean; error?: string };
+      try {
+        result = await CommandModeEngine.processCommand(userInput, {
+          selectedItems: selectedItemIDs,
+        });
+      } catch (commandError: any) {
+        // Fallback to AgentEngine if Command Mode fails
+        log('[CommandInput] CommandModeEngine failed, falling back to AgentEngine:', commandError);
+        const agentResult = await AgentEngine.execute({
+          message: userInput,
+          context: {
+            itemId: selectedItemIDs[0],
+          },
+        });
+        result = {
+          content: agentResult.content,
+          success: !agentResult.error,
+          error: agentResult.error,
+        };
+      }
 
       // Add to history
-      this.addToHistory(userInput, result.content ? 'success' : 'completed');
+      this.addToHistory(userInput, result.success ? 'success' : 'failed');
 
       // Clear input
       input.value = '';

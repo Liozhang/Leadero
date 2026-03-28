@@ -10,6 +10,7 @@
 import { embed } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import AICache from '../cache/AICache';
+import EmbeddingStore from '../search/EmbeddingStore';
 import { log, logError } from '../../utils/logger';
 import { getPref } from '../../utils/prefs';
 
@@ -234,19 +235,16 @@ export class EmbeddingsManager {
     topK = 5
   ): Promise<SimilarItem[]> {
     const queryEmbedding = await this.embedText(query);
+
+    // Batch fetch all embeddings in a single SQL query
+    const allEmbeddings = await EmbeddingStore.getEmbeddingsForItems(itemIDs, this.modelName);
+
+    // Calculate similarity in JS
     const results: SimilarItem[] = [];
-
-    for (const itemID of itemIDs) {
-      // Get item embedding from cache
-      const cacheKey = `ai:embedding:${itemID}:${this.modelName}`;
-      const cached = await this.cache.get(cacheKey) as { data?: { embedding?: number[] } } | null;
-
-      if (cached?.data?.embedding) {
-        const similarity = this.cosineSimilarity(queryEmbedding, cached.data.embedding);
-
-        if (similarity >= threshold) {
-          results.push({ itemID, similarity });
-        }
+    for (const entry of allEmbeddings) {
+      const similarity = this.cosineSimilarity(queryEmbedding, entry.embedding);
+      if (similarity >= threshold) {
+        results.push({ itemID: entry.itemId, similarity });
       }
     }
 
@@ -257,33 +255,24 @@ export class EmbeddingsManager {
   }
 
   /**
-   * Store embedding for an item in cache
+   * Store embedding for an item in EmbeddingStore
    *
    * @param itemID - Zotero item ID
    * @param embedding - Embedding vector to store
+   * @param searchText - Optional search text for reference
    */
-  async storeItemEmbedding(itemID: number, embedding: number[]): Promise<void> {
-    const cacheKey = `ai:embedding:${itemID}:${this.modelName}`;
-
-    await this.cache.set(cacheKey, {
-      embedding,
-      model: this.modelName,
-      dimension: embedding.length,
-      timestamp: Date.now(),
-    });
+  async storeItemEmbedding(itemID: number, embedding: number[], searchText?: string): Promise<void> {
+    await EmbeddingStore.storeEmbedding(itemID, embedding, this.modelName, searchText);
   }
 
   /**
-   * Get embedding for an item from cache
+   * Get embedding for an item from EmbeddingStore
    *
    * @param itemID - Zotero item ID
    * @returns Embedding vector or null if not cached
    */
   async getItemEmbedding(itemID: number): Promise<number[] | null> {
-    const cacheKey = `ai:embedding:${itemID}:${this.modelName}`;
-    const cached = await this.cache.get(cacheKey) as { data?: { embedding?: number[] } } | null;
-
-    return cached?.data?.embedding || null;
+    return EmbeddingStore.getEmbedding(itemID, this.modelName);
   }
 
   /**
@@ -305,9 +294,8 @@ export class EmbeddingsManager {
    * Clear all embedding cache entries
    */
   async clearCache(): Promise<void> {
-    // This would require cache to support key-based deletion
-    // For now, just log
-    log('[EmbeddingsManager] Cache clear requested (not implemented)');
+    await EmbeddingStore.clearAll(this.modelName);
+    log('[EmbeddingsManager] Embedding cache cleared');
   }
 
   /**
