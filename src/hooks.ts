@@ -358,6 +358,8 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
+  CommandInput.destroy();
+  SemanticSearchPanel.destroy();
   unregisterToolsMenu(win);
   addon.data.ztoolkit?.unregisterAll();
   addon.data.dialog?.window?.close();
@@ -844,6 +846,21 @@ async function onShortcuts(type: string) {
   // Special case: openChat doesn't require item selection
   if (type === "openChat") {
     await chatWindowManager.openChat();
+    return;
+  }
+
+  // Command Mode doesn't require item selection
+  if (type === "commandMode") {
+    const win = (Zotero as any).getActiveZoteroPane?.()?.window || window;
+    const panel = win.document?.getElementById('zoteroclaw-command-panel');
+    if (panel) {
+      const isHidden = panel.getAttribute('hidden') === 'true';
+      panel.setAttribute('hidden', String(!isHidden));
+      if (isHidden) {
+        const input = win.document.getElementById('zoteroclaw-command-input') as HTMLInputElement;
+        if (input) input.focus();
+      }
+    }
     return;
   }
 

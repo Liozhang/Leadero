@@ -141,6 +141,7 @@ export function registerToolsMenu(win: Window): void {
 
   const items: ToolsMenuItemDef[] = [
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
+    { id: "command-mode", l10n: "tools-command-mode", action: "commandMode" },
     { id: "ask-claw", l10n: "menuitem-ask-claw", action: "askClaw" },
     { id: "sep-1", type: "separator" },
     { id: "summarize", l10n: "menuitem-summarize", action: "summarize" },

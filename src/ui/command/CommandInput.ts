@@ -32,6 +32,27 @@ export class CommandInput {
   private history: CommandHistory[] = [];
   private maxHistory = 50;
 
+  // Bound event handler references for cleanup
+  private boundHandlers: {
+    toggleClick: (() => void) | null;
+    sendClick: (() => void) | null;
+    quickActionClicks: Array<{ el: any; fn: () => void }>;
+    clearHistoryClick: (() => void) | null;
+    inputKeypress: ((e: KeyboardEvent) => void) | null;
+    inputChange: (() => void) | null;
+    historyDblclick: (() => void) | null;
+    debounceTimer: ReturnType<typeof setTimeout> | null;
+  } = {
+    toggleClick: null,
+    sendClick: null,
+    quickActionClicks: [],
+    clearHistoryClick: null,
+    inputKeypress: null,
+    inputChange: null,
+    historyDblclick: null,
+    debounceTimer: null,
+  };
+
   /**
    * Initialize the command input panel
    */
@@ -40,6 +61,73 @@ export class CommandInput {
     this.setupUI();
     this.bindEvents();
     this.loadHistory();
+  }
+
+  /**
+   * Clean up all event listeners and references
+   */
+  destroy(): void {
+    // Clear debounce timer
+    if (this.boundHandlers.debounceTimer) {
+      clearTimeout(this.boundHandlers.debounceTimer);
+      this.boundHandlers.debounceTimer = null;
+    }
+
+    // Remove toggle button listener
+    const toggleBtn = this.panel?.getElementById('zoteroclaw-command-panel')
+      ?.querySelector('button');
+    if (toggleBtn && this.boundHandlers.toggleClick) {
+      toggleBtn.removeEventListener('click', this.boundHandlers.toggleClick);
+    }
+
+    // Remove send button listener
+    const sendBtn = this.panel?.getElementById('zoteroclaw-command-send');
+    if (sendBtn && this.boundHandlers.sendClick) {
+      sendBtn.removeEventListener('click', this.boundHandlers.sendClick);
+    }
+
+    // Remove quick action button listeners
+    for (const { el, fn } of this.boundHandlers.quickActionClicks) {
+      el?.removeEventListener?.('click', fn);
+    }
+
+    // Remove clear history button listener
+    if (this.boundHandlers.clearHistoryClick) {
+      const clearBtn = this.panel?.querySelector('#zoteroclaw-history-section button');
+      clearBtn?.removeEventListener?.('click', this.boundHandlers.clearHistoryClick);
+    }
+
+    // Remove input listeners
+    const input = this.panel?.getElementById('zoteroclaw-command-input');
+    if (input) {
+      if (this.boundHandlers.inputKeypress) {
+        input.removeEventListener('keypress', this.boundHandlers.inputKeypress);
+      }
+      if (this.boundHandlers.inputChange) {
+        input.removeEventListener('input', this.boundHandlers.inputChange);
+      }
+    }
+
+    // Remove history list listener
+    const historyList = this.panel?.getElementById('zoteroclaw-command-history');
+    if (historyList && this.boundHandlers.historyDblclick) {
+      historyList.removeEventListener('dblclick', this.boundHandlers.historyDblclick);
+    }
+
+    // Clear all references
+    this.boundHandlers = {
+      toggleClick: null,
+      sendClick: null,
+      quickActionClicks: [],
+      clearHistoryClick: null,
+      inputKeypress: null,
+      inputChange: null,
+      historyDblclick: null,
+      debounceTimer: null,
+    };
+    this.panel = null;
+
+    log('[CommandInput] Destroyed');
   }
 
   /**
@@ -67,6 +155,10 @@ export class CommandInput {
     // Intent display
     const intentSection = this.createIntentSection();
     panel.appendChild(intentSection);
+
+    // Result display
+    const resultSection = this.createResultSection();
+    panel.appendChild(resultSection);
 
     // History section
     const historySection = this.createHistorySection();
@@ -103,8 +195,10 @@ export class CommandInput {
 
     // Toggle button
     const toggleBtn = this.panel.createElement('button');
+    toggleBtn.id = 'zoteroclaw-command-toggle';
     toggleBtn.setAttribute('label', 'Hide');
-    toggleBtn.addEventListener('click', () => this.toggle());
+    this.boundHandlers.toggleClick = () => this.toggle();
+    toggleBtn.addEventListener('click', this.boundHandlers.toggleClick);
     hbox.appendChild(toggleBtn);
 
     return hbox;
@@ -131,7 +225,8 @@ export class CommandInput {
     sendBtn.id = 'zoteroclaw-command-send';
     sendBtn.setAttribute('label', 'Send');
     sendBtn.setAttribute('style', 'min-width: 80px;');
-    sendBtn.addEventListener('click', () => this.executeCommand());
+    this.boundHandlers.sendClick = () => this.executeCommand();
+    sendBtn.addEventListener('click', this.boundHandlers.sendClick);
 
     inputHbox.appendChild(input);
     inputHbox.appendChild(sendBtn);
@@ -157,13 +252,15 @@ export class CommandInput {
       const btn = this.panel.createElement('button');
       btn.setAttribute('label', action.label);
       btn.setAttribute('style', 'font-size: smaller; padding: 2px 8px;');
-      btn.addEventListener('click', () => {
+      const fn = () => {
         const input = this.panel.getElementById('zoteroclaw-command-input') as HTMLInputElement;
         if (input) {
           input.value = action.command;
           input.focus();
         }
-      });
+      };
+      btn.addEventListener('click', fn);
+      this.boundHandlers.quickActionClicks.push({ el: btn, fn });
       quickActions.appendChild(btn);
     });
 
@@ -198,6 +295,31 @@ export class CommandInput {
   }
 
   /**
+   * Create result display section (inline, replaces alert)
+   */
+  private createResultSection(): any {
+    const groupbox = this.panel.createElement('groupbox');
+    groupbox.id = 'zoteroclaw-result-section';
+    groupbox.setAttribute('style', 'margin-top: 10px;');
+
+    const caption = this.panel.createElement('caption');
+    caption.setAttribute('label', 'Result');
+    groupbox.appendChild(caption);
+
+    const vbox = this.panel.createElement('vbox');
+    vbox.id = 'zoteroclaw-result-content';
+
+    // Initial placeholder
+    const placeholderLabel = this.panel.createElement('label');
+    placeholderLabel.setAttribute('value', 'Results will appear here after executing a command');
+    placeholderLabel.setAttribute('style', 'color: gray; text-align: center; padding: 10px;');
+    vbox.appendChild(placeholderLabel);
+
+    groupbox.appendChild(vbox);
+    return groupbox;
+  }
+
+  /**
    * Create history section
    */
   private createHistorySection(): any {
@@ -209,9 +331,11 @@ export class CommandInput {
     caption.setAttribute('label', 'Command History');
 
     const clearBtn = this.panel.createElement('button');
+    clearBtn.id = 'zoteroclaw-history-clear';
     clearBtn.setAttribute('label', 'Clear');
     clearBtn.setAttribute('style', 'font-size: smaller;');
-    clearBtn.addEventListener('click', () => this.clearHistory());
+    this.boundHandlers.clearHistoryClick = () => this.clearHistory();
+    clearBtn.addEventListener('click', this.boundHandlers.clearHistoryClick);
 
     const hbox = this.panel.createElement('hbox');
     hbox.setAttribute('flex', '1');
@@ -247,26 +371,29 @@ export class CommandInput {
     // Enter key in input (Ctrl+Enter to send)
     const input = this.panel.getElementById('zoteroclaw-command-input');
     if (input) {
-      input.addEventListener('keypress', (e: KeyboardEvent) => {
+      this.boundHandlers.inputKeypress = (e: KeyboardEvent) => {
         if (e.key === 'Enter' && e.ctrlKey) {
           this.executeCommand();
         }
-      });
+      };
+      input.addEventListener('keypress', this.boundHandlers.inputKeypress);
 
       // Analyze intent on input change (debounced)
-      let timeout: number | null = null;
-      input.addEventListener('input', () => {
-        if (timeout) clearTimeout(timeout);
-        timeout = window.setTimeout(() => {
+      this.boundHandlers.inputChange = () => {
+        if (this.boundHandlers.debounceTimer) {
+          clearTimeout(this.boundHandlers.debounceTimer);
+        }
+        this.boundHandlers.debounceTimer = setTimeout(() => {
           this.analyzeIntent();
         }, 500);
-      });
+      };
+      input.addEventListener('input', this.boundHandlers.inputChange);
     }
 
     // Double-click on history to re-execute
     const historyList = this.panel.getElementById('zoteroclaw-command-history');
     if (historyList) {
-      historyList.addEventListener('dblclick', () => {
+      this.boundHandlers.historyDblclick = () => {
         const selectedItem = (historyList as any).selectedItem;
         if (selectedItem) {
           const command = selectedItem.getAttribute('data-command');
@@ -278,7 +405,8 @@ export class CommandInput {
             }
           }
         }
-      });
+      };
+      historyList.addEventListener('dblclick', this.boundHandlers.historyDblclick);
     }
   }
 
@@ -452,7 +580,7 @@ export class CommandInput {
       // Clear input
       input.value = '';
 
-      // Show result (could be displayed in a dialog or new panel)
+      // Show result inline
       this.showResult(result);
 
       log('[CommandInput] Command executed successfully');
@@ -460,7 +588,7 @@ export class CommandInput {
       logError('[CommandInput] Command execution failed:', error);
       this.addToHistory(userInput, 'failed');
 
-      // Show error
+      // Show error inline
       this.showError(error.message || 'Command execution failed');
     } finally {
       sendBtn.setAttribute('label', 'Send');
@@ -522,7 +650,6 @@ export class CommandInput {
 
       // Command text
       const cmdLabel = this.panel.createElement('label');
-      cmdLabel.setAttribute('value', entry.input);
       cmdLabel.setAttribute('value', entry.input.substring(0, 100) + (entry.input.length > 100 ? '...' : ''));
       cmdLabel.setAttribute('style', 'font-weight: bold;');
       vbox.appendChild(cmdLabel);
@@ -598,21 +725,48 @@ export class CommandInput {
   }
 
   /**
-   * Show execution result
+   * Show execution result inline in panel
    */
   private showResult(result: any): void {
-    // Could be displayed in a dialog, notification, or result panel
-    const content = result.content || 'Command completed';
+    const resultContent = this.panel.getElementById('zoteroclaw-result-content');
+    if (!resultContent) return;
 
-    // Show in alert for now (could be improved)
-    (window as any).alert?.(`Result:\n\n${content.substring(0, 500)}${content.length > 500 ? '...' : ''}`);
+    // Clear existing
+    while (resultContent.firstChild) {
+      resultContent.removeChild(resultContent.firstChild);
+    }
+
+    const content = result.content || 'Command completed';
+    const isSuccess = result.success !== false;
+
+    const hbox = this.panel.createElement('hbox');
+    hbox.setAttribute('style', `padding: 8px; border-left: 3px solid ${isSuccess ? '#4caf50' : '#f44336'}; background: ${isSuccess ? '#f1f8f1' : '#fef1f1'}; margin-bottom: 4px;`);
+
+    const icon = this.panel.createElement('label');
+    icon.setAttribute('value', isSuccess ? '✓' : '✗');
+    icon.setAttribute('style', `color: ${isSuccess ? '#4caf50' : '#f44336'}; font-weight: bold; margin-right: 8px;`);
+
+    const text = this.panel.createElement('label');
+    text.setAttribute('value', content.substring(0, 500) + (content.length > 500 ? '...' : ''));
+    text.setAttribute('style', 'flex: 1; white-space: pre-wrap;');
+
+    hbox.appendChild(icon);
+    hbox.appendChild(text);
+    resultContent.appendChild(hbox);
+
+    if (result.error) {
+      const errorLabel = this.panel.createElement('label');
+      errorLabel.setAttribute('value', `Error: ${result.error}`);
+      errorLabel.setAttribute('style', 'color: #d32f2f; font-size: smaller; margin-top: 4px;');
+      resultContent.appendChild(errorLabel);
+    }
   }
 
   /**
-   * Show error message
+   * Show error message inline in panel
    */
   private showError(message: string): void {
-    (window as any).alert?.(`Error: ${message}`);
+    this.showResult({ content: message, success: false, error: message });
   }
 
   /**

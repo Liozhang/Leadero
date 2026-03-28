@@ -22,6 +22,7 @@ chat-thinking = Thinking...
 chat-error = Error
 error-no-selection = Please select an item first
 tools-open-chat = Open Claw Chat
+tools-command-mode = Command Mode
 tools-open-prefs = Claw Preferences
 reader-explain = Explain selection
 reader-translate = Translate selection

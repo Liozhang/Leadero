@@ -116,5 +116,6 @@ export type FluentMessageId =
   | 'soul-values'
   | 'startup-begin'
   | 'startup-finish'
+  | 'tools-command-mode'
   | 'tools-open-chat'
   | 'tools-open-prefs';

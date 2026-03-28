@@ -39,6 +39,27 @@ export class SemanticSearchPanel {
     activeTab: 'search',
   };
 
+  // Bound event handler references for cleanup
+  private boundHandlers: {
+    tabClicks: Array<{ el: any; fn: () => void }>;
+    searchInput: ((e: Event) => void) | null;
+    searchBtnClick: (() => void) | null;
+    clearBtnClick: (() => void) | null;
+    thresholdChange: ((e: Event) => void) | null;
+    inputKeypress: ((e: KeyboardEvent) => void) | null;
+    resultsDblclick: (() => void) | null;
+    scanBtnClick: (() => void) | null;
+  } = {
+    tabClicks: [],
+    searchInput: null,
+    searchBtnClick: null,
+    clearBtnClick: null,
+    thresholdChange: null,
+    inputKeypress: null,
+    resultsDblclick: null,
+    scanBtnClick: null,
+  };
+
   /**
    * Initialize the panel
    */
@@ -46,6 +67,72 @@ export class SemanticSearchPanel {
     this.panel = window.document;
     this.setupUI();
     this.bindEvents();
+  }
+
+  /**
+   * Clean up all event listeners and references
+   */
+  destroy(): void {
+    // Remove tab button listeners
+    for (const { el, fn } of this.boundHandlers.tabClicks) {
+      el?.removeEventListener?.('click', fn);
+    }
+
+    // Remove search input listener
+    const input = this.panel?.getElementById('zoteroclaw-semantic-search-input');
+    if (input && this.boundHandlers.searchInput) {
+      input.removeEventListener('input', this.boundHandlers.searchInput);
+    }
+
+    // Remove search button listener
+    const searchBtn = this.panel?.querySelector('#zoteroclaw-search-section button[label="Search"]');
+    if (searchBtn && this.boundHandlers.searchBtnClick) {
+      searchBtn.removeEventListener('click', this.boundHandlers.searchBtnClick);
+    }
+
+    // Remove clear button listener
+    const clearBtn = this.panel?.querySelector('#zoteroclaw-search-section button[label="Clear"]');
+    if (clearBtn && this.boundHandlers.clearBtnClick) {
+      clearBtn.removeEventListener('click', this.boundHandlers.clearBtnClick);
+    }
+
+    // Remove threshold slider listener
+    const slider = this.panel?.getElementById('zoteroclaw-similarity-threshold');
+    if (slider && this.boundHandlers.thresholdChange) {
+      slider.removeEventListener('input', this.boundHandlers.thresholdChange);
+    }
+
+    // Remove input keypress listener
+    if (input && this.boundHandlers.inputKeypress) {
+      input.removeEventListener('keypress', this.boundHandlers.inputKeypress);
+    }
+
+    // Remove results list dblclick listener
+    const list = this.panel?.getElementById('zoteroclaw-results-list');
+    if (list && this.boundHandlers.resultsDblclick) {
+      list.removeEventListener('dblclick', this.boundHandlers.resultsDblclick);
+    }
+
+    // Remove scan button listener
+    const scanBtn = this.panel?.querySelector('#zoteroclaw-results-list button');
+    if (scanBtn && this.boundHandlers.scanBtnClick) {
+      scanBtn.removeEventListener('click', this.boundHandlers.scanBtnClick);
+    }
+
+    // Clear all references
+    this.boundHandlers = {
+      tabClicks: [],
+      searchInput: null,
+      searchBtnClick: null,
+      clearBtnClick: null,
+      thresholdChange: null,
+      inputKeypress: null,
+      resultsDblclick: null,
+      scanBtnClick: null,
+    };
+    this.panel = null;
+
+    log('[SemanticSearchPanel] Destroyed');
   }
 
   /**
@@ -76,7 +163,9 @@ export class SemanticSearchPanel {
       const button = this.panel.createElement('button');
       button.setAttribute('label', tab.label);
       button.setAttribute('data-tab', tab.id);
-      button.addEventListener('click', () => this.switchTab(tab.id));
+      const fn = () => this.switchTab(tab.id as 'search' | 'similar' | 'duplicates');
+      button.addEventListener('click', fn);
+      this.boundHandlers.tabClicks.push({ el: button, fn });
       tabbox.appendChild(button);
     });
 
@@ -114,17 +203,20 @@ export class SemanticSearchPanel {
     input.id = 'zoteroclaw-semantic-search-input';
     input.setAttribute('flex', '1');
     input.setAttribute('placeholder', 'Enter search query...');
-    input.addEventListener('input', (e: Event) => {
+    this.boundHandlers.searchInput = (e: Event) => {
       this.state.searchQuery = (e.target as HTMLInputElement).value;
-    });
+    };
+    input.addEventListener('input', this.boundHandlers.searchInput);
 
     const searchButton = this.panel.createElement('button');
     searchButton.setAttribute('label', 'Search');
-    searchButton.addEventListener('click', () => this.performSearch());
+    this.boundHandlers.searchBtnClick = () => this.performSearch();
+    searchButton.addEventListener('click', this.boundHandlers.searchBtnClick);
 
     const clearButton = this.panel.createElement('button');
     clearButton.setAttribute('label', 'Clear');
-    clearButton.addEventListener('click', () => this.clearResults());
+    this.boundHandlers.clearBtnClick = () => this.clearResults();
+    clearButton.addEventListener('click', this.boundHandlers.clearBtnClick);
 
     hbox.appendChild(input);
     hbox.appendChild(searchButton);
@@ -151,10 +243,12 @@ export class SemanticSearchPanel {
     thresholdValue.id = 'zoteroclaw-threshold-value';
     thresholdValue.setAttribute('value', '0.75');
 
-    thresholdSlider.addEventListener('input', (e: Event) => {
+    this.boundHandlers.thresholdChange = (e: Event) => {
       const value = Number((e.target as HTMLInputElement).value) / 100;
-      thresholdValue.setAttribute('value', value.toFixed(2));
-    });
+      const tv = this.panel.getElementById('zoteroclaw-threshold-value');
+      if (tv) tv.setAttribute('value', value.toFixed(2));
+    };
+    thresholdSlider.addEventListener('input', this.boundHandlers.thresholdChange);
 
     // Limit input
     const limitLabel = this.panel.createElement('label');
@@ -218,17 +312,18 @@ export class SemanticSearchPanel {
     // Enter key in search input
     const input = this.panel.getElementById('zoteroclaw-semantic-search-input');
     if (input) {
-      input.addEventListener('keypress', (e: KeyboardEvent) => {
+      this.boundHandlers.inputKeypress = (e: KeyboardEvent) => {
         if (e.key === 'Enter') {
           this.performSearch();
         }
-      });
+      };
+      input.addEventListener('keypress', this.boundHandlers.inputKeypress);
     }
 
     // Double-click on result to open item
     const list = this.panel.getElementById('zoteroclaw-results-list');
     if (list) {
-      list.addEventListener('dblclick', () => {
+      this.boundHandlers.resultsDblclick = () => {
         const selectedItem = (list as any).selectedItem;
         if (selectedItem) {
           const itemID = selectedItem.getAttribute('data-item-id');
@@ -236,7 +331,8 @@ export class SemanticSearchPanel {
             this.openItem(parseInt(itemID));
           }
         }
-      });
+      };
+      list.addEventListener('dblclick', this.boundHandlers.resultsDblclick);
     }
   }
 
@@ -366,7 +462,8 @@ export class SemanticSearchPanel {
     const scanItem = this.panel.createElement('richlistitem');
     const scanButton = this.panel.createElement('button');
     scanButton.setAttribute('label', 'Scan Library for Duplicates');
-    scanButton.addEventListener('click', () => this.scanForDuplicates());
+    this.boundHandlers.scanBtnClick = () => this.scanForDuplicates();
+    scanButton.addEventListener('click', this.boundHandlers.scanBtnClick);
     scanItem.appendChild(scanButton);
     list.appendChild(scanItem);
 
