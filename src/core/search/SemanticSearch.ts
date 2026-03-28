@@ -363,7 +363,7 @@ export class SemanticSearch {
   /**
    * Create search text from item metadata
    */
-  private createItemSearchText(item: Zotero.Item): string {
+  createItemSearchText(item: Zotero.Item): string {
     const parts: string[] = [];
 
     // Title (most important)

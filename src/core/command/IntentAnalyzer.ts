@@ -111,10 +111,15 @@ export class IntentAnalyzer {
    * Initialize the analyzer with AI provider
    */
   private initialize(): void {
-    this.provider = AIProviderRegistry.getActive();
+    // Provider is obtained lazily in analyzeIntent() to avoid
+    // accessing Zotero APIs at module load time
+  }
+
+  private ensureProvider(): boolean {
     if (!this.provider) {
-      log('[IntentAnalyzer] No active AI provider configured');
+      this.provider = AIProviderRegistry.getActive();
     }
+    return !!this.provider;
   }
 
   /**
@@ -132,7 +137,7 @@ export class IntentAnalyzer {
       recentQueries?: string[];
     }
   ): Promise<IntentAnalysis> {
-    if (!this.provider) {
+    if (!this.ensureProvider()) {
       // Fallback to simple keyword matching
       return this.fallbackAnalysis(userInput);
     }

@@ -53,8 +53,9 @@ export interface PartialExecutionPlan {
  * Zod schema for execution plan generation
  */
 const ExecutionStepSchema = z.object({
+  id: z.string().describe("Unique step identifier"),
   description: z.string().describe("What this step does"),
-  skill: z.string().describe("Skill ID to use (e.g., 'search', 'export')"),
+  skill: z.string().describe("Skill ID to use (e.g., 'search-items', 'export-notes')"),
   arguments: z.record(z.any()).describe("Arguments for the skill"),
   estimatedTime: z.number().describe("Estimated time in seconds"),
   dependencies: z.array(z.string()).optional().describe("Step IDs this depends on"),
@@ -94,10 +95,19 @@ export class ExecutionPlanner {
    * Initialize with AI provider
    */
   private initialize(): void {
+    // Provider is obtained lazily in generatePlan() to avoid
+    // accessing Zotero APIs at module load time
+  }
+
+  /**
+   * Get the active AI provider (lazy initialization)
+   */
+  private getProvider(): any {
     this.provider = AIProviderRegistry.getActive();
     if (!this.provider) {
-      log('[ExecutionPlanner] No active AI provider configured');
+      throw new Error('AI provider not configured. Please set an AI provider in Claw settings.');
     }
+    return this.provider;
   }
 
   /**
@@ -119,9 +129,7 @@ export class ExecutionPlanner {
     options: PlannerOptions = {},
     onUpdate?: (partial: PartialExecutionPlan) => void
   ): Promise<ExecutionPlan> {
-    if (!this.provider || !this.provider.streamObject) {
-      throw new Error('AI provider not configured or does not support streaming');
-    }
+    const provider = this.getProvider();
 
     const {
       maxSteps = 10,
@@ -139,6 +147,7 @@ export class ExecutionPlanner {
       // Use streamObject (note: this is a placeholder implementation)
       // In actual usage, we'd use the Vercel AI SDK's streamObject
       const result = await this.generatePlanInternal(
+        provider,
         userRequest,
         contextPrompt,
         planId,
@@ -159,6 +168,7 @@ export class ExecutionPlanner {
    * (placeholder for streamObject when available)
    */
   private async generatePlanInternal(
+    provider: any,
     userRequest: string,
     contextPrompt: string,
     planId: string,
@@ -186,7 +196,7 @@ export class ExecutionPlanner {
     }
 
     // Generate actual plan using generateObject
-    const result = await this.provider.generateObject(
+    const result = await provider.generateObject(
       {
         messages: [
           {
@@ -202,10 +212,18 @@ export class ExecutionPlanner {
       ExecutionPlanSchema
     );
 
-    // Override with our plan ID
+    // Override with our plan ID and normalize step format for ExecutionCoordinator
     const plan: ExecutionPlan = {
       ...result.object,
       planId,
+      steps: result.object.steps.map((step: any, i: number) => ({
+        id: step.id || String(i),
+        description: step.description,
+        skill: step.skill,
+        arguments: step.arguments,
+        estimatedTime: step.estimatedTime,
+        dependencies: step.dependencies || [],
+      })),
     };
 
     // Final update

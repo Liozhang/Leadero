@@ -13,6 +13,7 @@ import {
   formatDuration,
 } from "../../utils/progressQueue";
 import { log, logError } from "../../utils/logger";
+import SkillManager from '../skill/SkillManager';
 
 /**
  * Execution step definition
@@ -135,20 +136,43 @@ export class ExecutionCoordinator {
       const executed = new Set<string>();
 
       // Execute steps
+      let lastExecutedSize = -1;
       while (executed.size < plan.steps.length) {
         // Find ready steps
         const readySteps = this.getReadySteps(plan.steps, executed, DAG);
 
         if (readySteps.length === 0 && executed.size < plan.steps.length) {
-          throw new Error("Circular dependency detected");
+          // No progress made — either circular dep or all remaining steps failed
+          if (executed.size === lastExecutedSize) {
+            throw new Error("Circular dependency detected or all remaining steps failed");
+          }
+          break;
         }
 
-        // Execute steps with concurrency limit
-        const executionPromises = readySteps
-          .slice(0, this.config.maxConcurrentSteps)
-          .map((step) => this.executeStep(step, progress, callbacks));
+        lastExecutedSize = executed.size;
 
-        await Promise.all(executionPromises);
+        // Execute steps with concurrency limit, tracking results individually
+        const stepPromises = readySteps
+          .slice(0, this.config.maxConcurrentSteps)
+          .map(async (step) => {
+            try {
+              await this.executeStep(step, progress, callbacks);
+              executed.add(step.id);
+            } catch (error: any) {
+              // Record error but mark as executed so dependent steps can be skipped
+              executed.add(step.id);
+              // Check if caller wants to continue on error
+              if (callbacks?.onError) {
+                const shouldContinue = callbacks.onError(error, step.id);
+                if (!shouldContinue) {
+                  throw error; // re-throw to abort plan
+                }
+              }
+              // Continue on error — step already recorded in progress.errors by executeStep
+            }
+          });
+
+        await Promise.all(stepPromises);
 
         // Update progress
         progress.elapsed = Date.now() - progress.startTime;
@@ -231,22 +255,31 @@ export class ExecutionCoordinator {
         stepId: step.id,
         error: error.message,
       });
-      throw error;
+      throw error; // Let caller (executePlan loop) decide whether to continue
     }
   }
 
   /**
-   * Execute a skill (placeholder)
+   * Execute a skill via SkillManager
    */
   private async executeSkill(step: ExecutionStep): Promise<any> {
-    // Simulate work
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    const result = await SkillManager.executeToolCall({
+      id: step.id,
+      type: 'function',
+      function: {
+        name: step.skill,
+        arguments: JSON.stringify(step.params),
+      },
+    });
 
-    // Return mock result
+    if (!result.success) {
+      throw new Error(result.error || `Skill ${step.skill} failed`);
+    }
+
     return {
       stepId: step.id,
       success: true,
-      data: `Result from ${step.skill}`,
+      data: result.data,
     };
   }
 
