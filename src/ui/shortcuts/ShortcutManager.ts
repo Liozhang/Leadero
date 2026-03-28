@@ -428,6 +428,21 @@ export const defaultShortcuts: ShortcutConfig[] = [
     customizable: true,
     category: "Chat",
   },
+  {
+    id: "command.openMode",
+    name: "Toggle Command Mode",
+    description: "Open/close the command input panel",
+    defaultKey: "control,shift,m",
+    action: async () => {
+      const addon = (window as any).Zotero.ZoteroClaw;
+      if (addon?.hooks?.onShortcuts) {
+        await addon.hooks.onShortcuts("commandMode");
+      }
+    },
+    context: "global",
+    customizable: true,
+    category: "Command",
+  },
 
   // Chat-specific shortcuts
   {
