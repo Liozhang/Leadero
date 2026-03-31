@@ -27,3 +27,37 @@
   color: gray;
   font-size: smaller;
 }
+
+/* Test connection status */
+.connection-status {
+  font-size: 18px;
+  font-weight: bold;
+  min-width: 20px;
+  text-align: center;
+}
+
+.connection-status.success {
+  color: #28a745;
+}
+
+.connection-status.error {
+  color: #dc3545;
+}
+
+.connection-status.testing {
+  color: #ffc107;
+}
+
+.connection-message {
+  font-size: 12px;
+  color: #666;
+  margin-left: 5px;
+}
+
+.connection-message.success {
+  color: #28a745;
+}
+
+.connection-message.error {
+  color: #dc3545;
+}

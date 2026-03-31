@@ -44,6 +44,18 @@
         id="zotero-prefpane-__addonRef__-ai-model"
         placeholder="gpt-4o" />
 
+      <!-- 测试按钮和状态 -->
+      <html:div class="test-connection-container" style="grid-column: 1 / -1; margin-top: 10px;">
+        <hbox align="center" style="gap: 10px;">
+          <button id="zoteroclaw-test-connection-btn"
+            data-l10n-id="pref-test-connection"
+            label="测试连接"
+            oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('testConnection', { window })" />
+          <html:span id="zoteroclaw-connection-status" class="connection-status"></html:span>
+          <html:span id="zoteroclaw-connection-message" class="connection-message"></html:span>
+        </hbox>
+      </html:div>
+
       <label data-l10n-id="pref-ai-temperature-label">温度</label>
       <hbox align="center">
         <html:input type="range" min="0" max="2" step="0.1" value="0.7"
