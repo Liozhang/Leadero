@@ -6,8 +6,8 @@ import SoulManager from "../core/soul/SoulManager";
 import SkillManager from "../core/skill/SkillManager";
 import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
-import MCPServer from "../core/mcp/MCPServer";
-import * as ztoolkit from "../utils/ztoolkit";
+// MCP temporarily disabled
+// import MCPServer from "../core/mcp/MCPServer";
 
 // Global declarations for browser APIs
 declare const alert: (message: string) => void;
@@ -67,7 +67,8 @@ async function updatePrefsUI() {
   updateAIProviderUI(doc);
   await updateSoulUI(doc);
   updateShortcutsUI(doc);
-  updateMCPUI(doc);
+  // MCP temporarily disabled
+  // updateMCPUI(doc);
   updateSkillsList(doc);
   syncTemperatureScale(doc);
 }
@@ -388,38 +389,39 @@ function formatShortcutKey(keyCombo: string): string {
 }
 
 // ==================== MCP ====================
+// MCP temporarily disabled
 
-function updateMCPUI(doc: Document) {
-  const portInput = doc.getElementById(`${PREFIX}-mcp-port`) as HTMLInputElement | null;
-  if (portInput) {
-    portInput.value = String(getPref("mcp.port") || 45823);
-  }
+// function updateMCPUI(doc: Document) {
+//   const portInput = doc.getElementById(`${PREFIX}-mcp-port`) as HTMLInputElement | null;
+//   if (portInput) {
+//     portInput.value = String(getPref("mcp.port") || 45823);
+//   }
 
-  const statusSpan = doc.getElementById(`${PREFIX}-mcp-status`) as HTMLElement | null;
-  if (statusSpan) {
-    const isRunning = MCPServer.isRunning();
-    statusSpan.textContent = `Status: ${isRunning ? "Running" : "Stopped"}`;
-    (statusSpan as HTMLElement).style.color = isRunning ? "green" : "red";
-  }
+//   const statusSpan = doc.getElementById(`${PREFIX}-mcp-status`) as HTMLElement | null;
+//   if (statusSpan) {
+//     const isRunning = MCPServer.isRunning();
+//     statusSpan.textContent = `Status: ${isRunning ? "Running" : "Stopped"}`;
+//     (statusSpan as HTMLElement).style.color = isRunning ? "green" : "red";
+//   }
 
-  const toolsList = doc.getElementById(`${PREFIX}-mcp-tools-list`) as HTMLElement | null;
-  if (toolsList) {
-    toolsList.textContent = "";
-    const tools = [
-      "search_items - Search Zotero items",
-      "get_item - Get item details",
-      "get_notes - Get item notes",
-      "get_annotations - Get PDF annotations",
-      "list_collections - List all collections",
-      "ask_claw - Send query to Claw agent",
-    ];
-    for (const tool of tools) {
-      const label = doc.createElement("label");
-      label.textContent = `• ${tool}`;
-      toolsList.appendChild(label);
-    }
-  }
-}
+//   const toolsList = doc.getElementById(`${PREFIX}-mcp-tools-list`) as HTMLElement | null;
+//   if (toolsList) {
+//     toolsList.textContent = "";
+//     const tools = [
+//       "search_items - Search Zotero items",
+//       "get_item - Get item details",
+//       "get_notes - Get item notes",
+//       "get_annotations - Get PDF annotations",
+//       "list_collections - List all collections",
+//       "ask_claw - Send query to Claw agent",
+//     ];
+//     for (const tool of tools) {
+//       const label = doc.createElement("label");
+//       label.textContent = `• ${tool}`;
+//       toolsList.appendChild(label);
+//     }
+//   }
+// }
 
 // ==================== Temperature Sync ====================
 
@@ -632,24 +634,24 @@ function bindButtonEvents() {
     log("Skills list refreshed");
   });
 
-  // MCP: Test connection (needs JS handler for async start/stop)
-  const testMCPBtn = doc.getElementById(`${PREFIX}-mcp-test`);
-  testMCPBtn?.addEventListener("click", async () => {
-    const portInput = doc.getElementById(`${PREFIX}-mcp-port`) as HTMLInputElement | null;
-    const port = portInput ? Number(portInput.value) : 45823;
+  // MCP: Test connection - temporarily disabled
+  // const testMCPBtn = doc.getElementById(`${PREFIX}-mcp-test`);
+  // testMCPBtn?.addEventListener("click", async () => {
+  //   const portInput = doc.getElementById(`${PREFIX}-mcp-port`) as HTMLInputElement | null;
+  //   const port = portInput ? Number(portInput.value) : 45823;
 
-    try {
-      if (MCPServer.isRunning()) {
-        await MCPServer.stop();
-      }
-      await MCPServer.start();
-      updateMCPUI(doc);
-      alert("MCP Server started successfully!");
-    } catch (e) {
-      logError("MCP Server test failed:", e);
-      alert(`Failed to start MCP Server: ${(e as Error).message}`);
-    }
-  });
+  //   try {
+  //     if (MCPServer.isRunning()) {
+  //       await MCPServer.stop();
+  //     }
+  //     await MCPServer.start();
+  //     updateMCPUI(doc);
+  //     alert("MCP Server started successfully!");
+  //   } catch (e) {
+  //     logError("MCP Server test failed:", e);
+  //     alert(`Failed to start MCP Server: ${(e as Error).message}`);
+  //   }
+  // });
 
   // Shortcuts: Reset (needs JS handler for confirm dialog)
   const resetShortcutsBtn = doc.getElementById(`${PREFIX}-shortcuts-reset`);
@@ -692,4 +694,147 @@ function bindButtonEvents() {
       alert("Please select a shortcut first.");
     }
   });
+
+  // Test connection button
+  const testConnectionBtn = doc.getElementById(`zoteroclaw-test-connection-btn`);
+  testConnectionBtn?.addEventListener("command", async () => {
+    await testConnection(doc);
+  });
+}
+
+/**
+ * Test AI Provider Connection
+ * Sends a minimal request to verify API key and endpoint are working
+ */
+async function testConnection(doc: Document) {
+  const statusEl = doc.getElementById(`zoteroclaw-connection-status`) as HTMLElement;
+  const messageEl = doc.getElementById(`zoteroclaw-connection-message`) as HTMLElement;
+
+  if (!statusEl || !messageEl) {
+    logError("Test connection elements not found");
+    return;
+  }
+
+  // Get current provider configuration
+  const providerId = getPref("ai.provider") as string;
+  const apiKey = getPref(`ai.${providerId}.apiKey` as any) as string;
+  const baseUrl = getPref(`ai.${providerId}.baseUrl` as any) as string;
+  const model = getPref(`ai.${providerId}.model` as any) as string;
+
+  if (!apiKey) {
+    showConnectionResult(doc, false, "请先配置 API 密钥");
+    return;
+  }
+
+  if (!model) {
+    showConnectionResult(doc, false, "请先配置模型");
+    return;
+  }
+
+  // Show testing state
+  statusEl.textContent = "⏳";
+  statusEl.className = "connection-status testing";
+  messageEl.textContent = "测试中...";
+  messageEl.className = "connection-message";
+
+  log(`Testing connection to ${providerId} (${baseUrl}, model: ${model})`);
+
+  try {
+    // Determine endpoint and request format based on provider
+    let url: string;
+    let headers: Record<string, string> = { "Content-Type": "application/json" };
+    let body: any;
+
+    // Special handling for different providers
+    if (providerId === "anthropic" || providerId === "claude") {
+      // Anthropic uses /v1/messages endpoint
+      url = `${baseUrl}/v1/messages`;
+      headers["x-api-key"] = apiKey;
+      body = {
+        model: model,
+        max_tokens: 10,
+        messages: [{ role: "user", content: "Hi" }],
+      };
+    } else if (providerId === "google" || providerId === "gemini") {
+      // Google uses generateContent endpoint
+      url = `${baseUrl}/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      headers = {};
+      body = {
+        contents: [{ parts: [{ text: "Hi" }] }],
+      };
+    } else {
+      // OpenAI-compatible providers (including Zhipu, DeepSeek, GLM Coding, etc.)
+      url = `${baseUrl}/chat/completions`;
+      headers["Authorization"] = `Bearer ${apiKey}`;
+      body = {
+        model: model,
+        messages: [{ role: "user", content: "Hi" }],
+        max_tokens: 10,
+      };
+    }
+
+    // Send test request
+    const response = await Zotero.HTTP.request(
+      "POST",
+      url,
+      {
+        headers,
+        body: JSON.stringify(body),
+        responseType: "json",
+        timeout: 30000,
+      }
+    );
+
+    // Check response
+    if (response.status >= 400) {
+      const errorData = response.response as any;
+      let errorMsg = `HTTP ${response.status}`;
+      if (errorData?.error?.message) {
+        errorMsg = errorData.error.message;
+      } else if (typeof errorData === "string") {
+        try {
+          const parsed = JSON.parse(errorData);
+          errorMsg = parsed.error?.message || errorData;
+        } catch {
+          errorMsg = errorData;
+        }
+      }
+      throw new Error(errorMsg);
+    }
+
+    // Success!
+    showConnectionResult(doc, true, "连接成功！模型可用");
+    log(`Connection test successful for ${providerId}`);
+
+  } catch (error: any) {
+    const errorMsg = error?.message || String(error);
+    showConnectionResult(doc, false, `连接失败: ${errorMsg}`);
+    logError(`Connection test failed for ${providerId}:`, errorMsg);
+  }
+}
+
+/**
+ * Show connection test result
+ */
+function showConnectionResult(doc: Document, success: boolean, message: string) {
+  const statusEl = doc.getElementById(`zoteroclaw-connection-status`) as HTMLElement;
+  const messageEl = doc.getElementById(`zoteroclaw-connection-message`) as HTMLElement;
+
+  if (!statusEl) return;
+
+  if (success) {
+    statusEl.textContent = "✓";
+    statusEl.className = "connection-status success";
+    if (messageEl) {
+      messageEl.textContent = message;
+      messageEl.className = "connection-message success";
+    }
+  } else {
+    statusEl.textContent = "✗";
+    statusEl.className = "connection-status error";
+    if (messageEl) {
+      messageEl.textContent = message;
+      messageEl.className = "connection-message error";
+    }
+  }
 }

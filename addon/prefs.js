@@ -36,10 +36,10 @@ pref("ai.gemini.baseUrl", "https://generativelanguage.googleapis.com");
 pref("ai.local.baseUrl", "http://localhost:11434");
 pref("ai.local.model", "llama3");
 
-// GLM Coding Plan
+// GLM Coding Plan - uses coding-specific base URL
 pref("ai.glmcoding.apiKey", "");
 pref("ai.glmcoding.model", "glm-coding");
-pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/paas/v4/coding");
+pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/coding/paas/v4");
 
 // Common settings
 pref("ai.temperature", 0.7);
@@ -109,19 +109,19 @@ pref("channel.messageFormat", "markdown");
 pref("channel.rateLimit", 30);
 pref("channel.rateWindow", 60000);
 
-// MCP settings
-pref("mcp.enabled", false);
-pref("mcp.port", 45823);
+// MCP settings - temporarily disabled
+// pref("mcp.enabled", false);
+// pref("mcp.port", 45823);
 
-// MCP Client settings
-pref("mcp.client.enabled", false);
-pref("mcp.client.servers", "");
-pref("mcp.client.relayUrl", "");
-pref("mcp.client.relayToken", "");
+// // MCP Client settings
+// pref("mcp.client.enabled", false);
+// pref("mcp.client.servers", "");
+// pref("mcp.client.relayUrl", "");
+// pref("mcp.client.relayToken", "");
 
-// MCP Installer settings
-pref("mcp.installer.autoUpdate", true);
-pref("mcp.installer.cacheExpiry", 3600000);
+// // MCP Installer settings
+// pref("mcp.installer.autoUpdate", true);
+// pref("mcp.installer.cacheExpiry", 3600000);
 
 // Auto-analysis settings
 pref("autoAnalyze.new", false);
@@ -173,7 +173,7 @@ pref("advanced.maxRetries", 3);
 pref("advanced.queueConcurrency", 3);
 
 // Claude Code integration settings
-pref("claudeCode.enabled", false);
+pref("claudeCode.enabled", true);
 pref("claudeCode.importConfig", true);
 pref("claudeCode.importSkills", true);
 pref("claudeCode.importSoul", false);
@@ -201,3 +201,17 @@ pref("syncMonitor.analyzeAfterSync", true);
 pref("syncManager.enabled", false);
 pref("syncManager.interval", 3600);
 pref("syncManager.onSync", "auto");
+
+// Cron settings
+pref("cron.enabled", false);
+pref("cron.pollInterval", 60000);
+
+// Agent routing settings
+pref("routing.enabled", true);
+pref("routing.defaultAgent", "default");
+
+// SkillHub settings
+pref("skillhub.enabled", true);
+pref("skillhub.registryUrl", "https://raw.githubusercontent.com/openclaw/skills/main/index.json");
+pref("skillhub.cacheExpiry", 3600000);
+pref("skillhub.autoUpdate", false);

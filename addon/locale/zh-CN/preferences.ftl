@@ -19,6 +19,10 @@ pref-ai-temperature-label = 温度
 pref-ai-maxtokens-label = 最大 Token 数
 pref-enable-streaming =
   .label = 启用流式响应（如果支持）
+pref-test-connection = 测试连接
+pref-test-connection-testing = 测试中...
+pref-test-connection-success = ✓ 连接成功
+pref-test-connection-error = ✗ 连接失败
 
 # 聊天
 pref-chat-remember-position =

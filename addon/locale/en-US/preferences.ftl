@@ -19,6 +19,10 @@ pref-ai-temperature-label = Temperature
 pref-ai-maxtokens-label = Max Tokens
 pref-enable-streaming =
   .label = Enable streaming responses (if supported)
+pref-test-connection = Test Connection
+pref-test-connection-testing = Testing...
+pref-test-connection-success = ✓ Connected
+pref-test-connection-error = ✗ Connection Failed
 
 # Chat
 pref-chat-remember-position =
