@@ -28,6 +28,7 @@ import type { AgentOutput } from "../../types/agent";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
+import { ProgressBar } from "./ProgressBar";
 
 /**
  * Chat window state
@@ -62,6 +63,9 @@ class ChatWindow {
   private temperatureSlider: HTMLInputElement | null = null;
   private maxTokensSlider: HTMLInputElement | null = null;
 
+  // Store iframe document reference for creating DOM elements in correct context
+  private iframeDoc: Document | null = null;
+
   // Data
   private messages: ChatMessage[] = [];
   private sessions: ChatSession[] = [];
@@ -75,6 +79,9 @@ class ChatWindow {
   private windowUnloadHandler: (() => void) | null = null;
   private windowResizeHandler: (() => void) | null = null;
 
+  // Progress bar for tool execution
+  private progressBar: ProgressBar | null = null;
+
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
     this.sessionId = sessionId;
@@ -85,84 +92,113 @@ class ChatWindow {
    * Initialize the chat window
    */
   async initialize(window: Window): Promise<void> {
-    Zotero.debug("[Claw ChatWindow] initialize called");
-    this.nativeWindow = window;
+    try {
+      this.nativeWindow = window;
 
-    // Access the iframe document (where the actual UI lives)
-    const iframe = window.document.getElementById("zoteroclaw-chat-iframe") as HTMLIFrameElement;
-    if (!iframe) {
-      Zotero.debug("[Claw ChatWindow] ERROR: iframe not found!");
-      return;
-    }
-
-    // Wait for iframe to load if not ready
-    if (!iframe.contentDocument || iframe.contentDocument.readyState !== "complete") {
-      Zotero.debug("[Claw ChatWindow] Waiting for iframe to load...");
-      await new Promise<void>((resolve) => {
-        iframe.addEventListener("load", () => resolve(), { once: true });
-      });
-    }
-
-    const document = iframe.contentDocument;
-    if (!document) {
-      Zotero.debug("[Claw ChatWindow] ERROR: iframe.contentDocument is null!");
-      return;
-    }
-
-    Zotero.debug("[Claw ChatWindow] iframe document loaded, finding container...");
-
-    // Build and inject UI into the designated container
-    const container = document.getElementById("zoteroclaw-chat-container") as HTMLElement | null;
-    if (!container) {
-      Zotero.debug("[Claw ChatWindow] ERROR: container #zoteroclaw-chat-container not found");
-      return;
-    }
-
-    const htmlString = `<div id="wrapper">${this.buildHTML()}</div>`;
-    // Use DOMParser + importNode to preserve namespace info
-    // This prevents "Flattening unsafe node" warnings in chrome windows
-    const parser = new DOMParser();
-    const parsedDoc = parser.parseFromString(htmlString, "text/html");
-    const wrapper = parsedDoc.getElementById("wrapper");
-
-    // Clear container and append imported content
-    container.innerHTML = "";
-    if (wrapper) {
-      // Clone and append all children from wrapper
-      const children = Array.from(wrapper.children);
-      for (const child of children) {
-        const imported = document.importNode(child, true);
-        container.appendChild(imported);
+      // Access the iframe document (where the actual UI lives)
+      const iframe = window.document.getElementById("zoteroclaw-chat-iframe") as HTMLIFrameElement;
+      if (!iframe) {
+        throw new Error("iframe not found in window");
       }
+
+      // Wait for iframe to load if not ready
+      if (!iframe.contentDocument || iframe.contentDocument.readyState !== "complete") {
+        await new Promise<void>((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error("iframe load timeout")), 10000);
+          iframe.addEventListener("load", () => {
+            clearTimeout(timeout);
+            resolve();
+          }, { once: true });
+        });
+      }
+
+      const doc = iframe.contentDocument;
+      if (!doc) {
+        throw new Error("iframe.contentDocument is null");
+      }
+
+      // Store iframe document reference for creating DOM elements in correct context
+      this.iframeDoc = doc;
+
+      // Build and inject UI into the designated container
+      const container = doc.getElementById("zoteroclaw-chat-container") as HTMLElement | null;
+      if (!container) {
+        throw new Error("container #zoteroclaw-chat-container not found");
+      }
+
+      const htmlString = `<div id="wrapper">${this.buildHTML()}</div>`;
+      // Use DOMParser + importNode to preserve namespace info
+      const parser = new DOMParser();
+      const parsedDoc = parser.parseFromString(htmlString, "text/html");
+      const wrapper = parsedDoc.getElementById("wrapper");
+
+      // Clear container and append imported content
+      container.innerHTML = "";
+      if (wrapper) {
+        const children = Array.from(wrapper.children);
+        for (const child of children) {
+          const imported = doc.importNode(child, true);
+          container.appendChild(imported);
+        }
+      }
+
+      this.container = (container.querySelector("#zoteroclaw-chat-window") || container.firstElementChild) as HTMLElement;
+
+      // Cache DOM references - use container for queries since elements are inside it
+      this.cacheDOMReferences(container);
+
+      // Bind events
+      this.bindEvents();
+
+      // Initialize progress bar
+      const progressContainer = this.boundHandlers.get("progress-container") as HTMLElement;
+      if (progressContainer) {
+        this.progressBar = new ProgressBar(progressContainer);
+      }
+
+      // Load sessions for sidebar
+      await this.loadSessions();
+
+      // Load current session
+      await this.loadSession(this.sessionId);
+
+      // Update soul selector
+      this.updateSoulSelector();
+
+      // Update provider/model selector
+      this.updateProviderSelector();
+
+      // Set initial state
+      this.updateState("idle");
+
+      // Setup window event listeners
+      this.setupWindowListeners();
+
+      log(`ChatWindow ${this.id} initialized`);
+    } catch (error: any) {
+      logError(`ChatWindow initialize failed: ${error.message}`, error);
+
+      // Show error in the iframe
+      try {
+        const iframe = window.document.getElementById("zoteroclaw-chat-iframe") as HTMLIFrameElement;
+        if (iframe?.contentDocument) {
+          const container = iframe.contentDocument.getElementById("zoteroclaw-chat-container");
+          if (container) {
+            container.innerHTML = `
+              <div style="padding: 20px; color: #c00;">
+                <h3>Chat Window Error</h3>
+                <p>${error.message}</p>
+                <p>Check Browser Console (Ctrl+Shift+J) for details.</p>
+              </div>
+            `;
+          }
+        }
+      } catch (e) {
+        // Last resort
+        window.alert(`Claw Chat Error: ${error.message}`);
+      }
+      throw error;
     }
-
-    this.container = (container.querySelector("#zoteroclaw-chat-window") || container.firstElementChild) as HTMLElement;
-
-    // Cache DOM references (search within container, not entire XUL document)
-    this.cacheDOMReferences((this.container || container) as HTMLElement);
-
-    // Bind events
-    this.bindEvents();
-
-    // Load sessions for sidebar
-    await this.loadSessions();
-
-    // Load current session
-    await this.loadSession(this.sessionId);
-
-    // Update soul selector
-    this.updateSoulSelector();
-
-    // Update provider/model selector
-    this.updateProviderSelector();
-
-    // Set initial state
-    this.updateState("idle");
-
-    // Setup window event listeners
-    this.setupWindowListeners();
-
-    Zotero.debug(`[Claw ChatWindow] ${this.id} initialized`);
   }
 
   /**
@@ -1173,6 +1209,12 @@ class ChatWindow {
       }
     }
 
+    // Destroy progress bar
+    if (this.progressBar) {
+      this.progressBar.destroy();
+      this.progressBar = null;
+    }
+
     // Clear references
     this.container = null;
     this.messagesContainer = null;
@@ -1185,6 +1227,7 @@ class ChatWindow {
     this.searchInput = null;
     this.providerSelect = null;
     this.modelSelect = null;
+    this.iframeDoc = null;
     this.nativeWindow = null;
 
     log(`ChatWindow ${this.id} destroyed`);
@@ -1270,6 +1313,9 @@ class ChatWindow {
               </div>
             </div>
 
+            <!-- Progress Bar (for tool execution progress) -->
+            <div class="progress-container-wrapper"></div>
+
             <!-- Status -->
             <div class="chat-status status-idle">
               <span class="status-dot"></span>
@@ -1278,8 +1324,12 @@ class ChatWindow {
 
             <!-- Provider/Model Bar -->
             <div class="chat-provider-bar">
-              <select class="provider-select" title="AI Provider"></select>
-              <select class="model-select" title="Model"></select>
+              <select id="claw-provider-select" class="provider-select" name="provider" title="AI Provider">
+                <option value="" disabled selected>Select Provider...</option>
+              </select>
+              <select id="claw-model-select" class="model-select" name="model" title="Model">
+                <option value="" disabled selected>Select Model...</option>
+              </select>
               <button class="params-toggle-btn" data-action="toggleParams" title="Adjust parameters">
                 <span>⚙</span>
               </button>
@@ -1317,7 +1367,8 @@ class ChatWindow {
   /**
    * Cache DOM element references
    */
-  cacheDOMReferences(root: Document | HTMLElement): void {
+  cacheDOMReferences(root: Element | Document): void {
+    // Use root.querySelector for reliable element finding
     this.messagesContainer = root.querySelector(".chat-messages");
     this.inputElement = root.querySelector(".chat-input-container textarea");
     this.sendButton = root.querySelector(".chat-input-container .send-btn");
@@ -1326,8 +1377,25 @@ class ChatWindow {
     this.sidebar = root.querySelector(".chat-sidebar");
     this.sidebarToggle = root.querySelector(".sidebar-toggle-btn");
     this.searchInput = root.querySelector(".sidebar-search input");
-    this.providerSelect = root.querySelector(".provider-select");
-    this.modelSelect = root.querySelector(".model-select");
+    // Progress container
+    this.boundHandlers.set("progress-container", root.querySelector(".progress-container-wrapper"));
+
+    // Get provider and model selects
+    // Try ID selector first
+    let providerElem = root.querySelector("#claw-provider-select");
+    let modelElem = root.querySelector("#claw-model-select");
+
+    // If not found in root, try in document (for iframe context)
+    if (!providerElem && 'document' in root) {
+      providerElem = (root as Document).getElementById("claw-provider-select");
+    }
+    if (!modelElem && 'document' in root) {
+      modelElem = (root as Document).getElementById("claw-model-select");
+    }
+
+    this.providerSelect = providerElem as any;
+    this.modelSelect = modelElem as any;
+
     this.paramsPanel = root.querySelector(".chat-params-panel");
     this.temperatureSlider = root.querySelector(".temperature-slider");
     this.maxTokensSlider = root.querySelector(".max-tokens-slider");
@@ -1578,17 +1646,23 @@ class ChatWindow {
     // Handle edit action (from ChatMessageList callback)
     // The edit action is handled differently - it's triggered when user clicks save in edit mode
 
-    // Provider select change
-    this.providerSelect?.addEventListener("change", (e: Event) => {
-      const providerId = (e.target as HTMLSelectElement).value;
-      this.handleProviderChange(providerId);
-    });
+    // Provider select change - query directly from DOM
+    const providerSelect = this.container?.querySelector("#claw-provider-select") as HTMLSelectElement;
+    if (providerSelect) {
+      providerSelect.addEventListener("change", (e: Event) => {
+        const providerId = (e.target as HTMLSelectElement).value;
+        this.handleProviderChange(providerId);
+      });
+    }
 
-    // Model select change
-    this.modelSelect?.addEventListener("change", (e: Event) => {
-      const modelId = (e.target as HTMLSelectElement).value;
-      this.handleModelChange(modelId);
-    });
+    // Model select change - query directly from DOM
+    const modelSelect = this.container?.querySelector("#claw-model-select") as HTMLSelectElement;
+    if (modelSelect) {
+      modelSelect.addEventListener("change", (e: Event) => {
+        const modelId = (e.target as HTMLSelectElement).value;
+        this.handleModelChange(modelId);
+      });
+    }
 
     // Params toggle button
     this.container?.querySelector("[data-action='toggleParams']")?.addEventListener("click", () => {
@@ -1844,20 +1918,30 @@ class ChatWindow {
    * Update provider selector with available providers
    */
   updateProviderSelector(): void {
-    if (!this.providerSelect) {
-      Zotero.debug("[Claw] providerSelect element not found!");
-      return;
-    }
+    // Always query the element directly from DOM to ensure we have the real element
+    const providerSelect = this.container?.querySelector("#claw-provider-select") as HTMLSelectElement;
+    if (!providerSelect) return;
 
     const providers = AIProviderRegistry.listProviders();
-    Zotero.debug("[Claw] Available providers: " + providers.map(p => p.id).join(", "));
-
     const activeId = AIProviderRegistry.getActiveId() || getPref("ai.provider") as string;
-    Zotero.debug("[Claw] Active provider: " + activeId);
 
-    this.providerSelect.innerHTML = providers
-      .map(p => `<option value="${p.id}" ${p.id === activeId ? "selected" : ""}>${this.escapeHtml(p.name)}</option>`)
-      .join("");
+    // Clear existing options
+    while (providerSelect.options.length > 0) {
+      providerSelect.remove(0);
+    }
+
+    // Add new options using DOM API
+    // Use stored iframe document to ensure correct context
+    const doc = this.iframeDoc || providerSelect.ownerDocument || document;
+    for (const provider of providers) {
+      const option = doc.createElement("option") as HTMLOptionElement;
+      option.value = provider.id;
+      option.textContent = provider.name;
+      if (provider.id === activeId) {
+        option.selected = true;
+      }
+      providerSelect.add(option);
+    }
 
     this.updateModelSelector(activeId);
   }
@@ -1866,16 +1950,32 @@ class ChatWindow {
    * Update model selector for given provider
    */
   updateModelSelector(providerId?: string): void {
-    if (!this.modelSelect) return;
+    // Always query the element directly from DOM to ensure we have the real element
+    const modelSelect = this.container?.querySelector("#claw-model-select") as HTMLSelectElement;
+    if (!modelSelect) return;
 
     const models = AIProviderRegistry.listModels(providerId);
     const activeProviderId = providerId || AIProviderRegistry.getActiveId();
     const modelPref = `ai.${activeProviderId}.model`;
     const activeModel = getPrefDynamic(modelPref) as string;
 
-    this.modelSelect.innerHTML = models
-      .map(m => `<option value="${m.id}" ${m.id === activeModel ? "selected" : ""}>${this.escapeHtml(m.name)}</option>`)
-      .join("");
+    // Clear existing options
+    while (modelSelect.options.length > 0) {
+      modelSelect.remove(0);
+    }
+
+    // Add options using DOM API
+    // Use stored iframe document to ensure correct context
+    const doc = this.iframeDoc || modelSelect.ownerDocument || document;
+    for (const model of models) {
+      const option = doc.createElement("option") as HTMLOptionElement;
+      option.value = model.id;
+      option.textContent = model.name;
+      if (model.id === activeModel) {
+        option.selected = true;
+      }
+      modelSelect.add(option);
+    }
   }
 
   /**
@@ -1944,15 +2044,24 @@ class ChatWindow {
     if (!this.soulSelect) return;
 
     const souls = SoulManager.listSouls();
-    this.soulSelect.innerHTML = souls
-      .map(
-        (s) => `
-        <option value="${s.id}" ${s.id === this.soulId ? "selected" : ""}>
-          ${this.escapeHtml(s.name)}
-        </option>
-      `
-      )
-      .join("");
+
+    // Clear existing options
+    while (this.soulSelect.options.length > 0) {
+      this.soulSelect.remove(0);
+    }
+
+    // Add new options using DOM API
+    // Use stored iframe document to ensure correct context
+    const doc = this.iframeDoc || this.soulSelect.ownerDocument || document;
+    for (const soul of souls) {
+      const option = doc.createElement("option") as HTMLOptionElement;
+      option.value = soul.id;
+      option.textContent = soul.name;
+      if (soul.id === this.soulId) {
+        option.selected = true;
+      }
+      this.soulSelect.add(option);
+    }
   }
 
   /**

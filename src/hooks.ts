@@ -1,9 +1,9 @@
 import { config } from "../package.json";
 import { getString, initLocale } from "./utils/locale";
-import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerNotifier, registerPrefs } from "./modules/basic";
 import { registerShortcuts } from "./modules/keys";
+import appStateManager from "./core/state/AppStateManager";
 import {
   registerStyleSheet,
   unregisterStyleSheet,
@@ -106,6 +106,12 @@ async function onStartup() {
 
   // Initialize core systems
   try {
+    log("Step 0.5: Initializing AppState...");
+    // AppState is initialized automatically on import
+    // Just log the initial state for debugging
+    const initialState = appStateManager.app.getState();
+    log(`Step 0.5: AppState initialized ✓ (provider: ${initialState.ai.currentProvider}, soul: ${initialState.ai.currentSoul})`);
+
     log("Step 1: Initializing MemoryManager...");
     // 1. Memory (creates DB tables)
     await MemoryManager.initialize();
@@ -138,10 +144,17 @@ async function onStartup() {
     AIProviderRegistry.setActive(activeProvider);
     log("Step 2: AI Providers registered ✓ (active: " + activeProvider + ")");
 
+    // Sync AppState with actual provider
+    appStateManager.setAIProvider(activeProvider);
+
     log("Step 3: Initializing SoulManager...");
     // 3. Soul system
     await SoulManager.initialize();
     log("Step 3: SoulManager initialized ✓");
+
+    // Sync AppState with actual soul
+    const activeSoulId = SoulManager.getActiveSoulId();
+    appStateManager.setCurrentSoul(activeSoulId);
 
     log("Step 4: Initializing SkillManager...");
     // 4. Skill system
@@ -905,6 +918,7 @@ ${status.errors.length > 0 ? `\n错误:\n${status.errors.join("\n")}` : ""}`.tri
 }
 
 async function onShortcuts(type: string) {
+  console.log("[Claw Hooks] onShortcuts called with type:", type);
   log("Claw action triggered:", type);
 
   // Special case: openChat — check Reader selection first

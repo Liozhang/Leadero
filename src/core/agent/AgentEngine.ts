@@ -14,6 +14,8 @@ import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
 import { getPref } from "../../utils/prefs";
 import { log, logError } from "../../utils/logger";
+import progressTracker from "../progress/ProgressTracker";
+import appStateManager from "../state/AppStateManager";
 
 class AgentEngine {
   private state: AgentState = {
@@ -22,6 +24,7 @@ class AgentEngine {
   };
 
   private onStateChange?: (state: AgentState) => void;
+  private cancelToken: { aborted: boolean } | null = null;
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -81,6 +84,10 @@ class AgentEngine {
       onComplete?: (output: AgentOutput) => void;
     }
   ): AsyncGenerator<AIStreamChunk, AgentOutput, unknown> {
+    // Set up cancellation token for this stream
+    const token = { aborted: false };
+    this.cancelToken = token;
+
     const provider = AIProviderRegistry.getActive();
     if (!provider) {
       const error = new Error("No AI provider configured");
@@ -154,6 +161,11 @@ class AgentEngine {
       });
 
       for await (const chunk of stream) {
+        // Check if stream was cancelled
+        if (token.aborted) {
+          break;
+        }
+
         // Forward chunk to callback
         if (callbacks?.onChunk) {
           callbacks.onChunk(chunk);
@@ -194,6 +206,13 @@ class AgentEngine {
               for (const [index, toolCall] of currentToolCalls) {
                 log(`Streaming tool call: ${toolCall.name}`);
 
+                // Start progress tracking
+                const progressId = progressTracker.start({
+                  type: "tool",
+                  name: toolCall.name,
+                  message: `正在执行 ${toolCall.name}...`,
+                });
+
                 try {
                   const result = await SkillManager.executeToolCall({
                     id: toolCall.id,
@@ -206,6 +225,9 @@ class AgentEngine {
 
                   const parsedArgs = JSON.parse(toolCall.arguments);
 
+                  // Complete progress
+                  progressTracker.complete(progressId, result.success ? "完成" : undefined);
+
                   actions.push({
                     toolCallId: toolCall.id,
                     toolName: toolCall.name,
@@ -215,6 +237,10 @@ class AgentEngine {
                   });
                 } catch (e: any) {
                   logError(`Failed to execute tool ${toolCall.name}:`, e);
+
+                  // Fail progress
+                  progressTracker.fail(progressId, String(e));
+
                   actions.push({
                     toolCallId: toolCall.id,
                     toolName: toolCall.name,
@@ -270,7 +296,21 @@ class AgentEngine {
 
       callbacks?.onError?.(error);
       return output;
+    } finally {
+      this.cancelToken = null;
     }
+  }
+
+  /**
+   * Cancel the current streaming request
+   */
+  cancelStream(): void {
+    if (this.cancelToken) {
+      this.cancelToken.aborted = true;
+    }
+    // Also abort at the provider level
+    const provider = AIProviderRegistry.getActive();
+    provider?.abort?.();
   }
 
   /**
@@ -342,24 +382,47 @@ class AgentEngine {
       // Process tool calls from the result
       if (result.toolCalls && result.toolCalls.length > 0) {
         for (const toolCall of result.toolCalls) {
-          const skillResult = await SkillManager.executeToolCall(toolCall);
-
-          let parsedArgs;
-          try {
-            parsedArgs = JSON.parse(toolCall.function.arguments);
-          } catch {
-            parsedArgs = { raw: toolCall.function.arguments };
-          }
-
-          actions.push({
-            toolCallId: toolCall.id,
-            toolName: toolCall.function.name,
-            arguments: parsedArgs,
-            result: typeof skillResult.data === "string"
-              ? skillResult.data
-              : JSON.stringify(skillResult.data),
-            success: skillResult.success,
+          // Start progress tracking
+          const progressId = progressTracker.start({
+            type: "tool",
+            name: toolCall.function.name,
+            message: `正在执行 ${toolCall.function.name}...`,
           });
+
+          try {
+            const skillResult = await SkillManager.executeToolCall(toolCall);
+
+            // Complete progress
+            progressTracker.complete(progressId);
+
+            let parsedArgs;
+            try {
+              parsedArgs = JSON.parse(toolCall.function.arguments);
+            } catch {
+              parsedArgs = { raw: toolCall.function.arguments };
+            }
+
+            actions.push({
+              toolCallId: toolCall.id,
+              toolName: toolCall.function.name,
+              arguments: parsedArgs,
+              result: typeof skillResult.data === "string"
+                ? skillResult.data
+                : JSON.stringify(skillResult.data),
+              success: skillResult.success,
+            });
+          } catch (e: any) {
+            // Fail progress
+            progressTracker.fail(progressId, String(e));
+
+            actions.push({
+              toolCallId: toolCall.id,
+              toolName: toolCall.function.name,
+              arguments: {},
+              result: `Error: ${e.message || String(e)}`,
+              success: false,
+            });
+          }
         }
       }
 
@@ -513,35 +576,67 @@ class AgentEngine {
         for (const toolCall of response.toolCalls) {
           log(`Executing tool: ${toolCall.function.name}`);
 
-          const result = await SkillManager.executeToolCall(toolCall);
-
-          let parsedArgs;
-          try {
-            parsedArgs = JSON.parse(toolCall.function.arguments);
-          } catch (e) {
-            logError("Failed to parse tool arguments:", e);
-            parsedArgs = { raw: toolCall.function.arguments };
-          }
-
-          actions.push({
-            toolCallId: toolCall.id,
-            toolName: toolCall.function.name,
-            arguments: parsedArgs,
-            result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
-            success: result.success,
-          });
-
-          // Add tool result to conversation
-          messages.push({
-            role: "tool",
-            content: result.success
-              ? typeof result.data === "string"
-                ? result.data
-                : JSON.stringify(result.data)
-              : `Error: ${result.error}`,
-            toolCallId: toolCall.id,
+          // Start progress tracking
+          const progressId = progressTracker.start({
+            type: "tool",
             name: toolCall.function.name,
+            message: `正在执行 ${toolCall.function.name}...`,
           });
+
+          try {
+            const result = await SkillManager.executeToolCall(toolCall);
+
+            // Complete progress
+            progressTracker.complete(progressId);
+
+            let parsedArgs;
+            try {
+              parsedArgs = JSON.parse(toolCall.function.arguments);
+            } catch (e) {
+              logError("Failed to parse tool arguments:", e);
+              parsedArgs = { raw: toolCall.function.arguments };
+            }
+
+            actions.push({
+              toolCallId: toolCall.id,
+              toolName: toolCall.function.name,
+              arguments: parsedArgs,
+              result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+              success: result.success,
+            });
+
+            // Add tool result to conversation
+            messages.push({
+              role: "tool",
+              content: result.success
+                ? typeof result.data === "string"
+                  ? result.data
+                  : JSON.stringify(result.data)
+                : `Error: ${result.error}`,
+              toolCallId: toolCall.id,
+              name: toolCall.function.name,
+            });
+          } catch (e: any) {
+            // Fail progress
+            progressTracker.fail(progressId, String(e));
+
+            logError(`Tool execution failed: ${toolCall.function.name}`, e);
+            actions.push({
+              toolCallId: toolCall.id,
+              toolName: toolCall.function.name,
+              arguments: {},
+              result: `Error: ${e.message || String(e)}`,
+              success: false,
+            });
+
+            // Add error to conversation
+            messages.push({
+              role: "tool",
+              content: `Error: ${e.message || String(e)}`,
+              toolCallId: toolCall.id,
+              name: toolCall.function.name,
+            });
+          }
         }
 
         // Continue the loop to let the LLM process tool results
