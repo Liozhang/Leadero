@@ -7,6 +7,7 @@ import { parseSkillMarkdown, skillFromParsed } from "./SkillParser";
 import { log, logError } from "../../utils/logger";
 import { executeSkill } from "./builtin/registry";
 import { getPref, setPref } from "../../utils/prefs";
+import progressTracker from "../progress/ProgressTracker";
 
 class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
@@ -105,6 +106,12 @@ class SkillManager {
       "generate-notes.md",
       "manage-citations.md",
       "analyze-paper.md",
+      "explain-text.md",
+      "summarize-section.md",
+      "cross-paper-qa.md",
+      "compare-papers.md",
+      "cluster-annotations.md",
+      "synthesize-notes.md",
     ];
 
     for (const filename of presetFiles) {
@@ -476,6 +483,368 @@ class SkillManager {
         updatedAt: Date.now(),
       },
 
+      {
+        id: "remove-from-collection",
+        name: "Remove from Collection",
+        description: "Remove an item from a collection. The item itself is NOT deleted from the library. IMPORTANT: You MUST confirm with the user before executing this action — tell them which item and collection, then ask 'Proceed?'",
+        category: "collections",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Item ID to remove from the collection",
+            required: true,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID to remove the item from",
+            required: true,
+          },
+        ],
+        handler: "removeFromCollection",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "move-to-collection",
+        name: "Move to Collection",
+        description: "Move items to a target collection. Optionally remove them from a source collection. Items are NOT deleted.",
+        category: "collections",
+        parameters: [
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Array of item IDs to move",
+            required: true,
+          },
+          {
+            name: "fromCollectionId",
+            type: "number",
+            description: "Source collection ID to remove items from (optional)",
+            required: false,
+          },
+          {
+            name: "toCollectionId",
+            type: "number",
+            description: "Target collection ID to add items to",
+            required: true,
+          },
+        ],
+        handler: "moveToCollection",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "delete-collection",
+        name: "Delete Collection",
+        description: "Delete a collection from the library. Items inside the collection are preserved — only the collection container is removed. IMPORTANT: You MUST confirm with the user before deleting — tell them the collection name and how many items it contains, then ask 'Are you sure?'",
+        category: "collections",
+        parameters: [
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID to delete",
+            required: true,
+          },
+        ],
+        handler: "deleteCollection",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === External Academic Search ===
+      {
+        id: "search-external-articles",
+        name: "Search External Articles",
+        description:
+          "Search external academic databases (Semantic Scholar, CrossRef) for research articles by keyword. Returns titles, authors, abstracts, DOIs, and citation counts. Use this to discover new papers not yet in the library.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords or phrase",
+            required: true,
+          },
+          {
+            name: "source",
+            type: "string",
+            description: "Which academic database to search",
+            required: false,
+            enum: ["semantic-scholar", "crossref"],
+            default: "semantic-scholar",
+          },
+          {
+            name: "year",
+            type: "string",
+            description: "Year filter, e.g. '2023' or '2022-2024' (Semantic Scholar only)",
+            required: false,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Maximum number of results to return (1-20)",
+            required: false,
+            default: 10,
+          },
+        ],
+        handler: "searchExternalArticles",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "import-article-by-doi",
+        name: "Import Article by DOI",
+        description:
+          "Import a research article into the Zotero library using its DOI. Creates a new library item with full metadata (title, authors, abstract, etc.). Optionally add to a collection. IMPORTANT: You MUST confirm with the user before importing — tell them the article title and DOI, then ask 'Import this article?'",
+        category: "write",
+        parameters: [
+          {
+            name: "doi",
+            type: "string",
+            description: "DOI of the article (e.g. '10.1000/xyz123' or full URL)",
+            required: true,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Optional collection ID to add the imported item to",
+            required: false,
+          },
+        ],
+        handler: "importArticleByDOI",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === Research & Discovery ===
+      {
+        id: "get-citation-chain",
+        name: "Get Citation Chain",
+        description:
+          "Trace the citation chain of a paper: find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library.",
+        category: "search",
+        parameters: [
+          {
+            name: "doi",
+            type: "string",
+            description: "DOI of the paper to trace citations for",
+            required: false,
+          },
+          {
+            name: "paperTitle",
+            type: "string",
+            description: "Title of the paper (used if DOI not provided)",
+            required: false,
+          },
+          {
+            name: "direction",
+            type: "string",
+            description: "Which direction to trace citations",
+            required: false,
+            enum: ["references", "citations", "both"],
+            default: "both",
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Maximum results per direction (1-50)",
+            required: false,
+            default: 20,
+          },
+        ],
+        handler: "getCitationChain",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "sort-by-relevance",
+        name: "Sort Items by Relevance",
+        description:
+          "Sort items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores.",
+        category: "search",
+        parameters: [
+          {
+            name: "question",
+            type: "string",
+            description: "The research question to rank items against",
+            required: true,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID to sort items from",
+            required: false,
+          },
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Specific item IDs to sort (alternative to collectionId)",
+            required: false,
+          },
+          {
+            name: "topK",
+            type: "number",
+            description: "Max items to return",
+            required: false,
+            default: 20,
+          },
+        ],
+        handler: "sortByRelevance",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-annotations",
+        name: "Search Annotations Across Papers",
+        description:
+          "Search through annotations/highlights across papers using semantic similarity. Find relevant passages even across different papers.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "What to search for in annotations",
+            required: true,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Limit search to a specific collection",
+            required: false,
+          },
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Specific item IDs to search within",
+            required: false,
+          },
+          {
+            name: "topK",
+            type: "number",
+            description: "Max results to return",
+            required: false,
+            default: 15,
+          },
+        ],
+        handler: "searchAnnotations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "draft-review",
+        name: "Draft Literature Review",
+        description:
+          "Generate a literature review draft from papers in a collection. Provides structured data (papers, themes, timeline) for the AI to write a coherent review.",
+        category: "synthesis",
+        parameters: [
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID containing the papers to review",
+            required: true,
+          },
+          {
+            name: "topic",
+            type: "string",
+            description: "Topic or focus area for the review",
+            required: false,
+          },
+          {
+            name: "structure",
+            type: "string",
+            description: "Organizational structure for the review",
+            required: false,
+            enum: ["chronological", "thematic", "methodological"],
+            default: "chronological",
+          },
+          {
+            name: "maxPapers",
+            type: "number",
+            description: "Max papers to include in the review",
+            required: false,
+            default: 50,
+          },
+        ],
+        handler: "draftReview",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "find-research-gaps",
+        name: "Find Research Gaps",
+        description:
+          "Analyze papers in a collection to identify under-explored research areas, methodological gaps, and opportunities for new research.",
+        category: "synthesis",
+        parameters: [
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID to analyze",
+            required: true,
+          },
+          {
+            name: "researchArea",
+            type: "string",
+            description: "Research area or domain context",
+            required: false,
+          },
+          {
+            name: "maxPapers",
+            type: "number",
+            description: "Max papers to analyze",
+            required: false,
+            default: 50,
+          },
+        ],
+        handler: "findResearchGaps",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "generate-hypotheses",
+        name: "Generate Research Hypotheses",
+        description:
+          "Generate testable research hypotheses based on existing literature in a collection. Identifies gaps and suggests experiments.",
+        category: "synthesis",
+        parameters: [
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID with reference papers",
+            required: true,
+          },
+          {
+            name: "researchArea",
+            type: "string",
+            description: "Research area or domain context",
+            required: false,
+          },
+          {
+            name: "maxPapers",
+            type: "number",
+            description: "Max papers to consider",
+            required: false,
+            default: 30,
+          },
+        ],
+        handler: "generateHypotheses",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
       // === Field Modification ===
       {
         id: "update-item-field",
@@ -569,6 +938,112 @@ class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+
+      // === Reader Copilot ===
+      {
+        id: "explain-text",
+        name: "Explain Text in Context",
+        description:
+          "Explain selected text in the context of its parent paper. Returns paper metadata and nearby annotations.",
+        category: "reader",
+        parameters: [
+          { name: "text", type: "string", description: "The text to explain", required: true },
+          { name: "itemId", type: "number", description: "Zotero item ID of the paper", required: true },
+          { name: "pageLabel", type: "string", description: "Page label where text appears", required: false },
+        ],
+        handler: "explainText",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "summarize-section",
+        name: "Summarize Paper Section",
+        description:
+          "Summarize a specific section of a paper by extracting text from a page range.",
+        category: "reader",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          { name: "startPage", type: "number", description: "Start page number", required: true },
+          { name: "endPage", type: "number", description: "End page number (optional)", required: false },
+        ],
+        handler: "summarizeSection",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === Cross-Paper Synthesis ===
+      {
+        id: "cross-paper-qa",
+        name: "Cross-Paper Q&A",
+        description:
+          "Answer a question using multiple papers from a collection via semantic search.",
+        category: "synthesis",
+        parameters: [
+          { name: "question", type: "string", description: "The question to answer", required: true },
+          { name: "collectionId", type: "number", description: "Collection ID to search within", required: true },
+          { name: "topK", type: "number", description: "Max passages to retrieve", required: false, default: 10 },
+        ],
+        handler: "crossPaperQA",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "compare-papers",
+        name: "Compare Papers",
+        description:
+          "Compare two papers on a specific aspect (methods, conclusions, findings, overall).",
+        category: "synthesis",
+        parameters: [
+          { name: "itemId1", type: "number", description: "First paper item ID", required: true },
+          { name: "itemId2", type: "number", description: "Second paper item ID", required: true },
+          {
+            name: "aspect",
+            type: "string",
+            description: "What to compare",
+            required: false,
+            enum: ["methods", "conclusions", "findings", "methodology", "overall"],
+          },
+        ],
+        handler: "comparePapers",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "cluster-annotations",
+        name: "Cluster Annotations by Topic",
+        description:
+          "Group annotations from multiple papers into topic clusters using semantic similarity.",
+        category: "synthesis",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs to get annotations from", required: true },
+          { name: "similarityThreshold", type: "number", description: "Min similarity for same cluster (0-1)", required: false, default: 0.7 },
+          { name: "maxClusters", type: "number", description: "Max number of clusters", required: false, default: 8 },
+        ],
+        handler: "clusterAnnotations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "synthesize-notes",
+        name: "Synthesize Notes from Annotations",
+        description:
+          "Generate a structured note from clustered annotations in a collection.",
+        category: "synthesis",
+        parameters: [
+          { name: "collectionId", type: "number", description: "Collection ID", required: true },
+          { name: "noteTitle", type: "string", description: "Title for the generated note", required: false },
+          { name: "includeComparison", type: "boolean", description: "Include comparison tables", required: false, default: false },
+        ],
+        handler: "synthesizeNotes",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
     ];
 
     for (const skill of builtinSkills) {
@@ -623,6 +1098,12 @@ class SkillManager {
 
   /**
    * Execute a skill by tool call.
+   *
+   * Note: Progress tracking is handled at the AgentEngine level.
+   * The progress for "executing skill X" is created by AgentEngine before
+   * calling this method. If more granular progress is needed within a skill
+   * (e.g., for multi-step operations), the skill handler can use ProgressTracker
+   * directly to create sub-progress entries.
    */
   async executeToolCall(
     toolCall: AIToolCall,

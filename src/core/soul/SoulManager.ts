@@ -2,16 +2,24 @@ import type { SoulConfig } from "../../types/soul";
 import { parseSoulMarkdown, soulFromParsed } from "./SoulParser";
 import { log, logError } from "../../utils/logger";
 import { getPref, setPref } from "../../utils/prefs";
+import appStateManager from "../state/AppStateManager";
 
 class SoulManager {
   private souls: Map<string, SoulConfig> = new Map();
-  private activeSoulId: string = "default";
+  private activeSoulId: string = "default";  // Keep local state for compatibility
   private initialized = false;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
+    // Load from Zotero.Prefs first
     this.activeSoulId = getPref("soul.active") || "default";
+
+    // Sync with AppState
+    const storedSoulId = appStateManager.getCurrentSoul();
+    if (storedSoulId && storedSoulId !== "default") {
+      this.activeSoulId = storedSoulId;
+    }
 
     // Load preset souls from addon/content/souls/
     await this.loadPresetSouls();
@@ -90,7 +98,20 @@ class SoulManager {
   }
 
   getActiveSoulId(): string {
+    // During migration: local state is source of truth
+    // TODO: Eventually read directly from AppState
     return this.activeSoulId;
+  }
+
+  /**
+   * Sync active soul from AppState (for future migration)
+   * Call this when AppState is the source of truth
+   */
+  syncFromAppState(): void {
+    const appStateSoulId = appStateManager.getCurrentSoul();
+    if (appStateSoulId && appStateSoulId !== this.activeSoulId) {
+      this.activeSoulId = appStateSoulId;
+    }
   }
 
   switchSoul(id: string): boolean {
@@ -98,8 +119,16 @@ class SoulManager {
       logError(`Soul not found: ${id}`);
       return false;
     }
+
+    // Update local state
     this.activeSoulId = id;
+
+    // Update Zotero.Prefs (legacy)
     setPref("soul.active", id);
+
+    // Update AppState (new unified state)
+    appStateManager.setCurrentSoul(id);
+
     log(`Switched to soul: ${id}`);
     return true;
   }
