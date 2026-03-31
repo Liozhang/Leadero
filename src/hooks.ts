@@ -1,16 +1,19 @@
 import { config } from "../package.json";
 import { getString, initLocale } from "./utils/locale";
+import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
-import { createZToolkit } from "./utils/ztoolkit";
 import { registerNotifier, registerPrefs } from "./modules/basic";
 import { registerShortcuts } from "./modules/keys";
 import {
   registerStyleSheet,
+  unregisterStyleSheet,
   registerItemPaneSection,
   registerReaderItemPaneSection,
+  registerToolbarButton,
+  unregisterToolbarButton,
 } from "./modules/ui";
-import { registerMenus, registerToolsMenu, unregisterToolsMenu } from "./modules/menuManager";
-import { registerReaderListeners } from "./ui/MenuRegistration";
+import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu } from "./modules/menuManager";
+import { registerReaderListeners, registerCollectionMenu } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerContextPane } from "./modules/contextPane";
 import { registerAIInfoRows } from "./modules/infoRow";
@@ -24,10 +27,10 @@ import pdfRecognizer from "./core/pdf/PDFRecognizer";
 import readerStateManager from "./core/reader/ReaderState";
 import attachmentConverter from "./core/attachments/AttachmentConverter";
 
-// MCP modules
-import MCPServer from "./core/mcp/MCPServer";
-import mcpClient from "./core/mcp/MCPClient";
-import mcpInstaller from "./core/mcp/MCPInstaller";
+// MCP modules - temporarily disabled
+// import MCPServer from "./core/mcp/MCPServer";
+// import mcpClient from "./core/mcp/MCPClient";
+// import mcpInstaller from "./core/mcp/MCPInstaller";
 
 // Chat window system
 import chatHistoryStore from "./core/memory/ChatHistoryStore";
@@ -38,22 +41,11 @@ import shortcutManager, { registerDefaultShortcuts } from "./ui/shortcuts/Shortc
 import CommandInput from "./ui/command/CommandInput";
 import SemanticSearchPanel from "./ui/semantic/SemanticSearchPanel";
 
-// Additional API managers
-import quickCopyManager from "./core/export/QuickCopyManager";
+// Additional API managers (kept - used by other modules)
 import metadataExtractor from "./core/metadata/MetadataExtractor";
-import annotationsManager from "./core/annotations/AnnotationsManager";
-import collectionsManager from "./core/collections/CollectionsManager";
-import notesAdvancedManager from "./core/notes/NotesAdvanced";
-import feedsManager from "./core/feeds/FeedsManager";
-import groupsManager from "./core/groups/GroupsManager";
-import reportsManager from "./core/reports/ReportsManager";
-import stylesManager from "./core/styles/StylesManager";
 import httpStreamingManager from "./http/HTTPStreaming";
-import tagsAdvancedManager from "./utils/tagsAdvanced";
-import localeManager from "./utils/localeAdvanced";
-import pluginsManager from "./core/plugins/PluginsManager";
-import progressWindowManager from "./core/progress/ProgressWindowManager";
 import advancedSearch from "./core/search/AdvancedSearch";
+import progressWindowManager from "./core/progress/ProgressWindowManager";
 
 // Newly implemented Zotero 8 API managers
 import fileManager from "./core/files/FileManager";
@@ -62,6 +54,11 @@ import fulltextManager from "./core/fulltext/FulltextManager";
 import translateManager from "./core/translate/TranslateManager";
 import citeManager from "./core/cite/CiteManager";
 import syncManager from "./core/sync/SyncManager";
+
+// Cron, Agent Router, SkillHub
+import cronScheduler from "./core/cron/CronScheduler";
+import agentRouter from "./core/routing/AgentRouter";
+import skillHub from "./core/skillhub/SkillHub";
 
 // Core system imports
 import AIProviderRegistry from "./core/ai/AIProviderRegistry";
@@ -156,41 +153,42 @@ async function onStartup() {
     await ChannelManager.initialize();
     log("Step 5: ChannelManager initialized ✓");
 
-    // 6. MCP Server (if enabled)
-    if (getPref("mcp.enabled")) {
-      log("Step 6: Starting MCP Server...");
-      try {
-        await MCPServer.start();
-        log("Step 6: MCP Server started ✓");
-      } catch (e) {
-        logError("Failed to start MCP Server:", e);
-      }
-    } else {
-      log("Step 6: MCP Server disabled in prefs, skipping");
-    }
+    // 6. MCP modules - temporarily disabled
+    // // 6. MCP Server (if enabled)
+    // if (getPref("mcp.enabled")) {
+    //   log("Step 6: Starting MCP Server...");
+    //   try {
+    //     await MCPServer.start();
+    //     log("Step 6: MCP Server started ✓");
+    //   } catch (e) {
+    //     logError("Failed to start MCP Server:", e);
+    //   }
+    // } else {
+    //   log("Step 6: MCP Server disabled in prefs, skipping");
+    // }
 
-    // 6.1 MCP Client (if enabled)
-    if (getPref("mcp.client.enabled")) {
-      log("Step 6.1: Initializing MCP Client...");
-      try {
-        await mcpClient.initialize();
-        const status = mcpClient.getStatus();
-        log(`Step 6.1: MCP Client initialized ✓ (${status.length} servers connected)`);
-      } catch (e) {
-        logError("Failed to initialize MCP Client:", e);
-      }
-    } else {
-      log("Step 6.1: MCP Client disabled in prefs, skipping");
-    }
+    // // 6.1 MCP Client (if enabled)
+    // if (getPref("mcp.client.enabled")) {
+    //   log("Step 6.1: Initializing MCP Client...");
+    //   try {
+    //     await mcpClient.initialize();
+    //     const status = mcpClient.getStatus();
+    //     log(`Step 6.1: MCP Client initialized ✓ (${status.length} servers connected)`);
+    //   } catch (e) {
+    //     logError("Failed to initialize MCP Client:", e);
+    //   }
+    // } else {
+    //   log("Step 6.1: MCP Client disabled in prefs, skipping");
+    // }
 
-    // 6.2 MCP Installer (load server registry)
-    log("Step 6.2: Loading MCP server registry...");
-    try {
-      const availableServers = await mcpInstaller.getAvailableServers();
-      log(`Step 6.2: MCP server registry loaded ✓ (${availableServers.length} servers available)`);
-    } catch (e) {
-      logError("Failed to load MCP server registry:", e);
-    }
+    // // 6.2 MCP Installer (load server registry)
+    // log("Step 6.2: Loading MCP server registry...");
+    // try {
+    //   const availableServers = await mcpInstaller.getAvailableServers();
+    //   log(`Step 6.2: MCP server registry loaded ✓ (${availableServers.length} servers available)`);
+    // } catch (e) {
+    //   logError("Failed to load MCP server registry:", e);
+    // }
 
     // 6.5 Initialize AI enhancements
     log("Step 6.5: Initializing AI enhancements...");
@@ -252,7 +250,37 @@ async function onStartup() {
       logError("Failed to initialize some API managers:", e);
     }
 
-    // 6.9 Initialize Claude Code integration (if enabled)
+    // 6.10 Initialize Agent Router (after SoulManager)
+    log("Step 6.10: Initializing Agent Router...");
+    try {
+      await agentRouter.initialize();
+      log("Step 6.10: Agent Router initialized ✓");
+    } catch (e) {
+      logError("Failed to initialize Agent Router:", e);
+    }
+
+    // 6.11 Initialize Cron Scheduler (after Agent Router)
+    if (getPref("cron.enabled")) {
+      log("Step 6.11: Initializing Cron Scheduler...");
+      try {
+        await cronScheduler.initialize();
+        cronScheduler.start();
+        log("Step 6.11: Cron Scheduler started ✓");
+      } catch (e) {
+        logError("Failed to initialize Cron Scheduler:", e);
+      }
+    }
+
+    // 6.12 Initialize SkillHub
+    log("Step 6.12: Initializing SkillHub...");
+    try {
+      await skillHub.initialize();
+      log("Step 6.12: SkillHub initialized ✓");
+    } catch (e) {
+      logError("Failed to initialize SkillHub:", e);
+    }
+
+    // 6.13 Initialize Claude Code integration (if enabled)
     if (getPref("claudeCode.enabled")) {
       log("Step 6.9: Initializing Claude Code integration...");
       try {
@@ -262,6 +290,13 @@ async function onStartup() {
           if (getPref("claudeCode.importConfig")) {
             await ClaudeCodeAdapter.importConfig();
             log("Step 6.9.1: Claude Code config imported ✓");
+
+            // Re-configure active provider after importing keys
+            const activeId = AIProviderRegistry.getActiveId();
+            if (activeId) {
+              AIProviderRegistry.setActive(activeId);
+              log("Step 6.9.1b: Re-configured active provider after Claude Code import ✓");
+            }
           }
 
           // Import skills if requested
@@ -296,6 +331,8 @@ async function onStartup() {
   log("Step 7.1: Preferences registered ✓");
   registerNotifier();
   log("Step 7.2: Notifier registered ✓");
+  registerMenus();
+  log("Step 7.2.1: Menus registered ✓");
   registerShortcuts();
   log("Step 7.3: Shortcuts registered ✓");
   await registerItemPaneSection();
@@ -322,26 +359,25 @@ async function onStartup() {
   );
   log("Step 9: Main windows loaded ✓");
 
-  addon.data.initialized = true;
+  _globalThis.addon.data.initialized = true;
   log("=== Zotero Claw initialized successfully ===");
 }
 
 async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
-  addon.data.ztoolkit = createZToolkit();
-
   win.MozXULElement.insertFTLIfNeeded(
-    `${addon.data.config.addonRef}-mainWindow.ftl`,
+    `${_globalThis.addon.data.config.addonRef}-mainWindow.ftl`,
   );
 
   // Register UI components
   registerStyleSheet(win);
-  registerMenus();
+  registerToolbarButton(win);
   registerToolsMenu(win);
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
   // Register reader listeners (context menus handled by menuManager.ts)
   registerReaderListeners();
+  registerCollectionMenu();
 
   // Initialize Chat Window System
   log("Initializing Chat Window System...");
@@ -360,9 +396,11 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 async function onMainWindowUnload(win: Window): Promise<void> {
   CommandInput.destroy();
   SemanticSearchPanel.destroy();
+  unregisterToolbarButton(win);
+  unregisterStyleSheet(win);
   unregisterToolsMenu(win);
-  addon.data.ztoolkit?.unregisterAll();
-  addon.data.dialog?.window?.close();
+  ReaderIntegration.unregisterAll();
+  _globalThis.addon.data.dialog?.window?.close();
 }
 
 async function onShutdown(): Promise<void> {
@@ -373,14 +411,21 @@ async function onShutdown(): Promise<void> {
   shortcutManager.destroy();
   log("Chat Window System shut down ✓");
 
+  // Stop cron scheduler
+  try { cronScheduler.destroy(); } catch (e) { logError("Error destroying cron scheduler:", e); }
+
+  // Destroy skill hub
+  try { skillHub.destroy(); } catch (e) { logError("Error destroying skill hub:", e); }
+
   // Stop all channels
   try { await ChannelManager.stopAll(); } catch (e) { logError("Error stopping channels:", e); }
 
-  // Stop MCP server
-  try { await MCPServer.stop(); } catch (e) { logError("Error stopping MCP server:", e); }
+  // Stop MCP modules - temporarily disabled
+  // // Stop MCP server
+  // try { await MCPServer.stop(); } catch (e) { logError("Error stopping MCP server:", e); }
 
-  // Disconnect MCP Client
-  try { await mcpClient.disconnectAll(); } catch (e) { logError("Error disconnecting MCP client:", e); }
+  // // Disconnect MCP Client
+  // try { await mcpClient.disconnectAll(); } catch (e) { logError("Error disconnecting MCP client:", e); }
 
   // Shutdown additional modules
   try { await syncMonitor.shutdown(); } catch (e) { logError("Error shutting down sync monitor:", e); }
@@ -388,11 +433,29 @@ async function onShutdown(): Promise<void> {
   readerStateManager.cleanup();
   progressWindowManager.closeAll();
 
-  addon.data.ztoolkit?.unregisterAll();
-  addon.data.dialog?.window?.close();
-  addon.data.alive = false;
+  // Stop AI cache periodic save
+  try { AICache.stopPeriodicSave?.(); } catch (e) { logError("Error stopping AI cache:", e); }
+
+  // Cancel pending auto-analyses
+  try { AutoAnalyzer.cancelAll(); } catch (e) { logError("Error cancelling auto analyzer:", e); }
+
+  // Unregister global menus
+  try { unregisterMenus(); } catch (e) { logError("Error unregistering menus:", e); }
+
+  // Unregister reader integration
+  try { ReaderIntegration.unregisterAll(); } catch (e) { logError("Error unregistering reader integration:", e); }
+
+  // Remove stylesheets from all windows
+  try {
+    for (const win of Zotero.getMainWindows()) {
+      unregisterStyleSheet(win);
+    }
+  } catch (e) { logError("Error removing stylesheets:", e); }
+
+  _globalThis.addon.data.dialog?.window?.close();
+  _globalThis.addon.data.alive = false;
   // @ts-expect-error - Plugin instance is not typed
-  delete Zotero[addon.data.config.addonInstance];
+  delete Zotero[_globalThis.addon.data.config.addonInstance];
 }
 
 async function onNotify(
@@ -414,8 +477,9 @@ const EXPORTABLE_PREF_KEYS: string[] = [
   "soul.active",
   "channel.chat.enabled", "channel.commandPrefix", "channel.mentionPrefix",
   "channel.messageFormat", "channel.rateLimit", "channel.rateWindow",
-  "mcp.enabled", "mcp.port", "mcp.client.enabled",
-  "mcp.installer.autoUpdate", "mcp.installer.cacheExpiry",
+  // MCP temporarily disabled
+  // "mcp.enabled", "mcp.port", "mcp.client.enabled",
+  // "mcp.installer.autoUpdate", "mcp.installer.cacheExpiry",
   "autoAnalyze.new", "autoAnalyze.tagChange", "autoAnalyze.annotation", "autoAnalyze.delay",
   "command.enabled", "command.autoConfirm", "command.showThinking",
   "command.maxConcurrentSteps", "command.timeout",
@@ -504,7 +568,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         const result = await new Promise(resolve => fp.open(resolve));
         if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
           const output = Zotero.File.pathToFile(fp.file.path);
-          Zotero.File.putContentsAsync(output, exported);
+          await Zotero.File.putContentsAsync(output, exported);
           log("Chat history exported successfully");
         }
       } catch (e) {
@@ -512,19 +576,19 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       }
       break;
 
-    case "mcpToggle":
-      const mcpEnabled = Zotero.Prefs.get(`${config.prefsPrefix}.mcp.enabled`, true) as boolean;
-      if (mcpEnabled) {
-        try {
-          await MCPServer.start();
-          log("MCP Server started from preferences");
-        } catch (e) {
-          logError("Failed to start MCP Server from preferences:", e);
-        }
-      } else {
-        await MCPServer.stop();
-        log("MCP Server stopped from preferences");
-      }
+    case "mcpToggle": // MCP temporarily disabled
+    //   const mcpEnabled = Zotero.Prefs.get(`${config.prefsPrefix}.mcp.enabled`, true) as boolean;
+    //   if (mcpEnabled) {
+    //     try {
+    //       await MCPServer.start();
+    //       log("MCP Server started from preferences");
+    //     } catch (e) {
+    //       logError("Failed to start MCP Server from preferences:", e);
+    //     }
+    //   } else {
+    //     await MCPServer.stop();
+    //     log("MCP Server stopped from preferences");
+    //   }
       break;
 
     case "clearCache":
@@ -619,7 +683,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           result === Components.interfaces.nsIFilePicker.returnReplace
         ) {
           const output = Zotero.File.pathToFile(fp.file.path);
-          Zotero.File.putContentsAsync(
+          await Zotero.File.putContentsAsync(
             output,
             JSON.stringify(exportBundle, null, 2),
           );
@@ -843,8 +907,24 @@ ${status.errors.length > 0 ? `\n错误:\n${status.errors.join("\n")}` : ""}`.tri
 async function onShortcuts(type: string) {
   log("Claw action triggered:", type);
 
-  // Special case: openChat doesn't require item selection
+  // Special case: openChat — check Reader selection first
   if (type === "openChat") {
+    // Try to get Reader text selection as context
+    try {
+      const reader = (Zotero as any).Reader?._getSelectedReader?.();
+      if (reader) {
+        const selectedText = reader.getSelectedText?.();
+        if (selectedText && selectedText.trim().length > 0) {
+          const itemID = reader.itemID;
+          await chatWindowManager.openChat({
+            context: { itemId: itemID, selectedText },
+          });
+          return;
+        }
+      }
+    } catch {
+      // Reader not available, fall through
+    }
     await chatWindowManager.openChat();
     return;
   }
@@ -889,18 +969,21 @@ async function onShortcuts(type: string) {
 
   try {
     switch (type) {
-      case "openChat": {
-        // Open chat window (doesn't require item selection)
-        log("Opening chat window...");
-        const window = await chatWindowManager.openChat();
-        break;
-      }
-
       case "askClaw": {
         // Open chat window with context about the selected item
+        // Also check for Reader text selection
         log(`Ask Claw about item: ${title} (${itemId})`);
+        let readerText: string | undefined;
+        try {
+          const reader = (Zotero as any).Reader?._getSelectedReader?.();
+          if (reader) {
+            readerText = reader.getSelectedText?.();
+          }
+        } catch {
+          // No reader available
+        }
         await chatWindowManager.openChat({
-          context: { itemId },
+          context: { itemId, ...(readerText ? { selectedText: readerText } : {}) },
         });
         break;
       }

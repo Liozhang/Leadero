@@ -1,31 +1,49 @@
 import { getLocaleID, getString } from "../utils/locale";
 import ChatPanel from "../ui/ChatPanel";
+import chatWindowManager from "../ui/chat/ChatWindowManager";
+import { log } from "../utils/logger";
+
+/** Track created stylesheet elements per window for cleanup */
+const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
+
+/** Track created toolbar button elements per window for cleanup */
+const windowToolbarButtons = new WeakMap<Window, Element[]>();
 
 export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const doc = win.document;
-  const styles = ztoolkit.UI.createElement(doc, "link", {
-    properties: {
-      type: "text/css",
-      rel: "stylesheet",
-      href: `chrome://${addon.data.config.addonRef}/content/css/chat.css`,
-    },
-  });
-  doc.documentElement?.appendChild(styles);
+  const sheets: HTMLLinkElement[] = [];
 
-  const markdownStyles = ztoolkit.UI.createElement(doc, "link", {
-    properties: {
-      type: "text/css",
-      rel: "stylesheet",
-      href: `chrome://${addon.data.config.addonRef}/content/css/markdown.css`,
-    },
-  });
+  const styles = doc.createElement("link");
+  styles.type = "text/css";
+  styles.rel = "stylesheet";
+  styles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/chat.css`;
+  doc.documentElement?.appendChild(styles);
+  sheets.push(styles);
+
+  const markdownStyles = doc.createElement("link");
+  markdownStyles.type = "text/css";
+  markdownStyles.rel = "stylesheet";
+  markdownStyles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/markdown.css`;
   doc.documentElement?.appendChild(markdownStyles);
+  sheets.push(markdownStyles);
+
+  windowStyleSheets.set(win, sheets);
+}
+
+export function unregisterStyleSheet(win: Window): void {
+  const sheets = windowStyleSheets.get(win);
+  if (sheets) {
+    for (const sheet of sheets) {
+      sheet.remove();
+    }
+    windowStyleSheets.delete(win);
+  }
 }
 
 export async function registerItemPaneSection() {
   Zotero.ItemPaneManager.registerSection({
     paneID: "zoteroclaw-chat",
-    pluginID: addon.data.config.addonID,
+    pluginID: _globalThis.addon.data.config.addonID,
     header: {
       l10nID: getLocaleID("item-section-chat-head-text"),
       icon: "chrome://zotero/skin/16/universal/chat.svg",
@@ -44,7 +62,7 @@ export async function registerItemPaneSection() {
 export async function registerReaderItemPaneSection() {
   Zotero.ItemPaneManager.registerSection({
     paneID: "zoteroclaw-reader",
-    pluginID: addon.data.config.addonID,
+    pluginID: _globalThis.addon.data.config.addonID,
     header: {
       l10nID: getLocaleID("item-section-reader-head-text"),
       icon: "chrome://zotero/skin/16/universal/annotate.svg",
@@ -63,4 +81,42 @@ export async function registerReaderItemPaneSection() {
       </div>`;
     },
   });
+}
+
+export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
+  const doc = win.document;
+
+  const tabsToolbar = doc.getElementById("zotero-tabs-toolbar");
+  if (!tabsToolbar) {
+    log("zotero-tabs-toolbar not found, skipping toolbar button");
+    return;
+  }
+
+  const btn = doc.createXULElement("toolbarbutton");
+  btn.setAttribute("id", "zoteroclaw-toolbar-button");
+  btn.setAttribute("class", "zotero-tb-button");
+  btn.setAttribute("tooltiptext", "Open Claw Chat");
+  // Use embedded addon icon instead of Zotero chrome URL
+  btn.setAttribute(
+    "style",
+    "list-style-image: url('chrome://zoteroclaw/content/icons/icon.svg')",
+  );
+
+  btn.addEventListener("command", () => {
+    chatWindowManager.openChat();
+  });
+
+  tabsToolbar.appendChild(btn);
+  windowToolbarButtons.set(win, [btn]);
+  log("Claw toolbar button registered");
+}
+
+export function unregisterToolbarButton(win: Window) {
+  const elements = windowToolbarButtons.get(win);
+  if (elements) {
+    for (const el of elements) {
+      el.remove();
+    }
+    windowToolbarButtons.delete(win);
+  }
 }

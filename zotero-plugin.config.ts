@@ -32,9 +32,44 @@ export default defineConfig({
         define: {
           __env__: `"${process.env.NODE_ENV}"`,
         },
+        banner: {
+          js: `
+// Polyfill console for Zotero SpiderMonkey environment
+if (typeof console === 'undefined') {
+  this.console = {
+    log: function() {},
+    error: function() {},
+    warn: function() {},
+    info: function() {},
+    debug: function() {},
+    group: function() {},
+    groupCollapsed: function() {},
+    groupEnd: function() {},
+    trace: function() {},
+    table: function() {},
+    time: function() {},
+    timeLog: function() {},
+    timeEnd: function() {},
+    clear: function() {},
+    count: function() {},
+    assert: function() {},
+    dir: function() {},
+    dirxml: function() {}
+  };
+}
+// Global console reference
+var console = this.console;
+`,
+        },
+        // Drop code that tries to use Zotero's internal React (which causes errors)
+        drop: console.log(process.env.NODE_ENV) === "development" ? [] : ["console"],
+        // Post-build: replace problematic console calls from zotero-plugin-toolkit
+        write: true,
         bundle: true,
         target: "firefox115",
         outfile: `.scaffold/build/addon/content/scripts/${pkg.config.addonRef}.js`,
+        // Ignore React-related peer dependencies that we don't use
+        external: [],
       },
     ],
   },

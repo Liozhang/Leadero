@@ -12,8 +12,7 @@ declare const window: Window & typeof globalThis;
 declare const Components: any;
 
 import { log, logError } from "../../utils/logger";
-import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
-import * as ztoolkit from "../../utils/ztoolkit";
+import chatWindowManager from "../chat/ChatWindowManager";import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 
 /**
  * Shortcut context type
@@ -69,11 +68,22 @@ interface RegisteredShortcut extends ShortcutConfig {
 }
 
 /**
+ * Key combo parser result
+ */
+interface ParsedKeyCombo {
+  ctrl: boolean;
+  alt: boolean;
+  shift: boolean;
+  meta: boolean;
+  key: string;
+}
+
+/**
  * Shortcut manager class
  */
 class ShortcutManager {
   private shortcuts: Map<string, RegisteredShortcut> = new Map();
-  private globalHandler: ((ev: KeyboardEvent, keyOptions: any) => void) | null = null;
+  private keyHandler: ((ev: KeyboardEvent) => void) | null = null;
   private initialized = false;
 
   /**
@@ -267,9 +277,12 @@ class ShortcutManager {
    * Destroy the shortcut manager
    */
   destroy(): void {
-    if (this.globalHandler) {
-      // Note: ztoolkit doesn't provide unregister, so we just clear our reference
-      this.globalHandler = null;
+    if (this.keyHandler) {
+      // Remove event listeners from all windows
+      for (const win of Zotero.getMainWindows()) {
+        win.removeEventListener('keydown', this.keyHandler, true);
+      }
+      this.keyHandler = null;
     }
     this.shortcuts.clear();
     this.initialized = false;
@@ -302,38 +315,95 @@ class ShortcutManager {
    * Register global keyboard handler
    */
   private registerGlobalHandler(): void {
-    // Use the ztoolkit's Keyboard.register method
-    // If Keyboard is not available in ztoolkit, we'll add an event listener directly
-    try {
-      this.globalHandler = (ztoolkit as any).Keyboard?.register?.((ev: any, keyOptions: any) => {
-        if (!keyOptions?.keyboard) return;
+    // Create a key event handler
+    this.keyHandler = (ev: KeyboardEvent) => {
+      // Only handle keydown events
+      if (ev.type !== 'keydown') return;
 
-        // Check each registered shortcut
-        for (const shortcut of this.shortcuts.values()) {
-          if (!shortcut.enabled) continue;
+      // Build current key combo
+      const currentKey = {
+        ctrl: ev.ctrlKey,
+        alt: ev.altKey,
+        shift: ev.shiftKey,
+        meta: ev.metaKey,
+        key: ev.key.toLowerCase()
+      };
 
-          // Check context match
-          if (shortcut.context && shortcut.context !== "global") {
-            if (!this.isContextActive(shortcut.context)) {
-              continue;
-            }
-          }
+      // Check each registered shortcut
+      for (const shortcut of this.shortcuts.values()) {
+        if (!shortcut.enabled) continue;
 
-          // Check key match
-          if (keyOptions.keyboard.equals(shortcut.currentKey)) {
-            ev.preventDefault();
-            const result = shortcut.action();
-            if (result && typeof result.catch === 'function') {
-              result.catch((e: any) => logError(`Shortcut error: ${shortcut.id}`, e));
-            }
-            return;
+        // Check context match
+        if (shortcut.context && shortcut.context !== "global") {
+          if (!this.isContextActive(shortcut.context)) {
+            continue;
           }
         }
-      });
-    } catch (e) {
-      logError("Failed to register keyboard handler via ztoolkit:", e);
-      this.globalHandler = null;
+
+        // Parse and check key match
+        const targetKey = this.parseKeyCombo(shortcut.currentKey);
+        if (this.keysMatch(currentKey, targetKey)) {
+          ev.preventDefault();
+          const result = shortcut.action();
+          if (result && typeof result.catch === 'function') {
+            result.catch((e: any) => logError(`Shortcut error: ${shortcut.id}`, e));
+          }
+          return;
+        }
+      }
+    };
+
+    // Add to all windows
+    for (const win of Zotero.getMainWindows()) {
+      win.addEventListener('keydown', this.keyHandler, true);
     }
+  }
+
+  /**
+   * Parse key combo string (e.g., "control,shift,c")
+   */
+  private parseKeyCombo(combo: string): ParsedKeyCombo {
+    const parts = combo.toLowerCase().split(',').map(s => s.trim());
+    const result: ParsedKeyCombo = {
+      ctrl: false,
+      alt: false,
+      shift: false,
+      meta: false,
+      key: ''
+    };
+
+    for (const part of parts) {
+      switch (part) {
+        case 'control':
+        case 'ctrl':
+          result.ctrl = true;
+          break;
+        case 'alt':
+          result.alt = true;
+          break;
+        case 'shift':
+          result.shift = true;
+          break;
+        case 'meta':
+          result.meta = true;
+          break;
+        default:
+          result.key = part;
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Check if two key combos match
+   */
+  private keysMatch(a: ParsedKeyCombo, b: ParsedKeyCombo): boolean {
+    return a.ctrl === b.ctrl &&
+           a.alt === b.alt &&
+           a.shift === b.shift &&
+           a.meta === b.meta &&
+           a.key === b.key;
   }
 
   /**
@@ -406,8 +476,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Open or focus the Claw chat window",
     defaultKey: "control,shift,c",
     action: async () => {
-      // Will be implemented by ChatWindowManager
-      log("Opening chat window...");
+      await chatWindowManager.openChat();
     },
     context: "global",
     customizable: true,
@@ -451,8 +520,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Create a new chat session",
     defaultKey: "control,n",
     action: async () => {
-      log("Creating new chat session...");
-      // Will be implemented by ChatWindowManager
+      await chatWindowManager.openChat({ newSession: true } as any);
     },
     context: "chat",
     customizable: true,
@@ -464,8 +532,15 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Search through chat history",
     defaultKey: "control,k",
     action: async () => {
-      log("Opening chat search...");
-      // Will be implemented by ChatWindowManager
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        const searchInput = (chat as any).searchInput as HTMLInputElement | null;
+        if (searchInput) {
+          searchInput.focus();
+        }
+      } else {
+        await chatWindowManager.openChat();
+      }
     },
     context: "chat",
     customizable: true,
@@ -477,8 +552,10 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Clear messages in current session",
     defaultKey: "control,l",
     action: async () => {
-      log("Clearing chat...");
-      // Will be implemented by ChatWindowManager
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        await chat.clearMessages();
+      }
     },
     context: "chat",
     customizable: true,
@@ -490,8 +567,15 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Export current chat session",
     defaultKey: "control,e",
     action: async () => {
-      log("Exporting chat...");
-      // Will be implemented by ChatWindowManager
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        const content = await chat.exportSession("markdown");
+        const clipboard = (window as any).navigator?.clipboard;
+        if (clipboard) {
+          await clipboard.writeText(content);
+          log("Chat exported to clipboard");
+        }
+      }
     },
     context: "chat",
     customizable: true,
@@ -503,8 +587,10 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Show/hide chat sidebar",
     defaultKey: "control,b",
     action: async () => {
-      log("Toggling sidebar...");
-      // Will be implemented by ChatWindowManager
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        chat.toggleSidebar();
+      }
     },
     context: "chat",
     customizable: true,
@@ -516,8 +602,13 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Focus the chat input field",
     defaultKey: "control,i",
     action: async () => {
-      log("Focusing input...");
-      // Will be implemented by ChatWindowManager
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        const input = (chat as any).inputElement as HTMLTextAreaElement | null;
+        if (input) {
+          input.focus();
+        }
+      }
     },
     context: "chat",
     customizable: true,
@@ -531,8 +622,13 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Open soul switcher",
     defaultKey: "control,s",
     action: async () => {
-      log("Opening soul switcher...");
-      // Will be implemented by ChatWindowManager
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        const soulSelect = (chat as any).soulSelect as HTMLSelectElement | null;
+        if (soulSelect) {
+          soulSelect.focus();
+        }
+      }
     },
     context: "chat",
     customizable: true,

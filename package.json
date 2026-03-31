@@ -21,7 +21,9 @@
     "dev": "zotero-plugin serve",
     "dev:zotero": "start \"\" \"D:/zotero8/zotero.exe\" -jsconsole",
     "dev:kill": "taskkill /F /IM zotero.exe",
-    "build": "zotero-plugin build && tsc --noEmit",
+    "build": "zotero-plugin build && node scripts/fix-console.js && tsc --noEmit",
+    "rebuild": "npm run build && npm run restart",
+    "restart": "node scripts/deploy.js",
     "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
@@ -30,13 +32,13 @@
     "test:plugin": "powershell -ExecutionPolicy Bypass -File test-plugin.ps1"
   },
   "dependencies": {
-    "ai": "^3.4.32",
-    "@ai-sdk/openai": "^1.0.2",
     "@ai-sdk/anthropic": "^1.0.4",
     "@ai-sdk/google": "^1.0.4",
-    "zod": "^3.22.4",
+    "@ai-sdk/openai": "^1.0.2",
+    "ai": "^3.4.32",
     "lucide": "^1.0.1",
-    "zotero-plugin-toolkit": "^5.0.1"
+    "zod": "^3.22.4",
+    "zotero-plugin-toolkit": "^5.1.2"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",
