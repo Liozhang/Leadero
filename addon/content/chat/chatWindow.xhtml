@@ -1,7 +1,11 @@
 <?xml version="1.0"?>
+<?xml-stylesheet href="chrome://zoteroclaw/content/chat/chatWindow.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zoteroclaw/content/chat/chatInput.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zoteroclaw/content/chat/chatSidebar.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zoteroclaw/content/chat/exportDialog.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zoteroclaw/content/css/markdown.css" type="text/css"?>
 <!--
   Zotero Claw - Independent Chat Window
-  A standalone chat window with full functionality
 -->
 <!DOCTYPE window>
 <window
@@ -15,26 +19,12 @@
   lightweightthemes="true"
   windowtype="zoteroclaw:chat">
 
-  <!-- Stylesheets -->
-  <linkset>
-    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/chatWindow.css" />
-    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/chatInput.css" />
-    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/chatSidebar.css" />
-    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/chat/exportDialog.css" />
-    <html:link rel="stylesheet" href="chrome://zoteroclaw/content/css/markdown.css" />
-    <html:link rel="stylesheet" href="chrome://zotero/skin/global.css" />
-  </linkset>
-
-  <!-- Scripts will be loaded by the chat window manager -->
-  <script type="module"><![CDATA[
-    // This script is a placeholder - the actual chat window
-    // is initialized by ChatWindowManager which loads
-    // the ChatWindow class and initializes it
-  ]]></script>
-
-  <!-- Main chat container - html:div ensures innerHTML creates HTML namespace elements -->
-  <html:div id="zoteroclaw-chat-container" style="width:100%;height:100%;overflow:hidden;">
-    <!-- ChatWindow.initialize() injects HTML here, preserving <linkset> above -->
-  </html:div>
+  <!-- XUL vbox fills window, html:div inside provides HTML layout context -->
+  <vbox flex="1" style="overflow:hidden;">
+    <html:div id="zoteroclaw-chat-container"
+      style="width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;">
+      <!-- ChatWindow.initialize() injects HTML here -->
+    </html:div>
+  </vbox>
 
 </window>

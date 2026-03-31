@@ -78,6 +78,7 @@ import { GLMCodingProvider } from "./core/ai/providers/GLMCodingProvider";
 import AgentEngine from "./core/agent/AgentEngine";
 import SoulManager from "./core/soul/SoulManager";
 import SkillManager from "./core/skill/SkillManager";
+import TaskManager from "./core/task/TaskManager";
 import MemoryManager from "./core/memory/MemoryManager";
 import ChannelManager from "./core/channel/ChannelManager";
 import ReaderIntegration from "./ui/ReaderIntegration";
@@ -155,6 +156,11 @@ async function onStartup() {
     // Sync AppState with actual soul
     const activeSoulId = SoulManager.getActiveSoulId();
     appStateManager.setCurrentSoul(activeSoulId);
+
+    log("Step 3.5: Initializing TaskManager...");
+    // 3.5. Task system
+    await TaskManager.init();
+    log("Step 3.5: TaskManager initialized ✓");
 
     log("Step 4: Initializing SkillManager...");
     // 4. Skill system

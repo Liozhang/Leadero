@@ -5,7 +5,7 @@
  */
 
 import { log } from "../utils/logger";
-import AgentEngine from "../core/agent/AgentEngine";
+import chatWindowManager from "./chat/ChatWindowManager";
 
 /**
  * Reader event types
@@ -220,160 +220,99 @@ class ReaderIntegrationManager {
   }
 
   /**
-   * Ask about selected text
+   * Ask about selected text — open chat with context
    */
   private async askAboutText(text: string, itemID: number): Promise<void> {
     log(`Ask about text from item ${itemID}`);
 
-    try {
-      const result = await AgentEngine.execute({
-        message: `I have a question about this text from a paper: "${text.substring(0, 200)}${text.length > 200 ? "..." : ""}"`,
-        context: { itemId: itemID },
-      });
-
-      // Display result in chat panel or dialog
-      this.displayResult(result.content || "No response");
-    } catch (e) {
-      log("Failed to ask about text:", e);
-    }
+    chatWindowManager.openChat({
+      context: { itemId: itemID, selectedText: text },
+      initialPrompt: `I have a question about this text from a paper: "${text.substring(0, 200)}${text.length > 200 ? "..." : ""}"`,
+    });
   }
 
   /**
-   * Explain selected text
+   * Explain selected text — open chat with context
    */
   private async explainText(text: string, itemID: number): Promise<void> {
     log(`Explain text from item ${itemID}`);
 
-    try {
-      const result = await AgentEngine.execute({
-        message: `Please explain this text in simple terms: "${text}"`,
-        context: { itemId: itemID, selectedText: text },
-      });
-
-      this.displayResult(result.content || "No explanation");
-    } catch (e) {
-      log("Failed to explain text:", e);
-    }
+    chatWindowManager.openChat({
+      context: { itemId: itemID, selectedText: text },
+      initialPrompt: `Please explain this text in the context of this paper: "${text}"`,
+    });
   }
 
   /**
-   * Translate selected text
+   * Translate selected text — open chat with context
    */
   private async translateText(text: string, itemID: number): Promise<void> {
     log(`Translate text from item ${itemID}`);
 
-    try {
-      const result = await AgentEngine.execute({
-        message: `Translate this text to Chinese: "${text}"`,
-        context: { itemId: itemID, selectedText: text },
-      });
-
-      this.displayResult(result.content || "No translation");
-    } catch (e) {
-      log("Failed to translate text:", e);
-    }
+    chatWindowManager.openChat({
+      context: { itemId: itemID, selectedText: text },
+      initialPrompt: `Translate this text to Chinese: "${text}"`,
+    });
   }
 
   /**
-   * Summarize selected text
+   * Summarize selected text — open chat with context
    */
   private async summarizeText(text: string, itemID: number): Promise<void> {
     log(`Summarize text from item ${itemID}`);
 
-    try {
-      const result = await AgentEngine.execute({
-        message: `Summarize this text concisely: "${text}"`,
-        context: { itemId: itemID, selectedText: text },
-      });
-
-      this.displayResult(result.content || "No summary");
-    } catch (e) {
-      log("Failed to summarize text:", e);
-    }
+    chatWindowManager.openChat({
+      context: { itemId: itemID, selectedText: text },
+      initialPrompt: `Summarize this text concisely: "${text}"`,
+    });
   }
 
   /**
-   * Explain annotation
+   * Explain annotation — open chat with context
    */
   private async explainAnnotation(annotation: any): Promise<void> {
     log(`Explain annotation ${annotation.id}`);
 
     const text = annotation.text || annotation.comment || "";
-    if (!text) {
-      this.displayResult("No text in annotation");
-      return;
-    }
+    if (!text) return;
 
-    try {
-      const result = await AgentEngine.execute({
-        message: `Explain this annotation: "${text}"`,
-        context: { itemId: annotation.id },
-      });
-
-      this.displayResult(result.content || "No explanation");
-    } catch (e) {
-      log("Failed to explain annotation:", e);
-    }
+    const itemId = annotation.parentItemID;
+    chatWindowManager.openChat({
+      context: itemId ? { itemId, selectedText: text } : undefined,
+      initialPrompt: `Explain this annotation: "${text}"`,
+    });
   }
 
   /**
-   * Summarize annotation
+   * Summarize annotation — open chat with context
    */
   private async summarizeAnnotation(annotation: any): Promise<void> {
     log(`Summarize annotation ${annotation.id}`);
 
     const text = annotation.text || annotation.comment || "";
-    if (!text) {
-      this.displayResult("No text in annotation");
-      return;
-    }
+    if (!text) return;
 
-    try {
-      const result = await AgentEngine.execute({
-        message: `Summarize this annotation: "${text}"`,
-        context: { itemId: annotation.id },
-      });
-
-      this.displayResult(result.content || "No summary");
-    } catch (e) {
-      log("Failed to summarize annotation:", e);
-    }
+    const itemId = annotation.parentItemID;
+    chatWindowManager.openChat({
+      context: itemId ? { itemId, selectedText: text } : undefined,
+      initialPrompt: `Summarize this annotation: "${text}"`,
+    });
   }
 
   /**
-   * Find related papers for annotation
+   * Find related papers for annotation — open chat with context
    */
   private async findRelatedForAnnotation(annotation: any): Promise<void> {
     log(`Find related for annotation ${annotation.id}`);
 
     const text = annotation.text || "";
-    if (!text) {
-      this.displayResult("No text in annotation");
-      return;
-    }
+    if (!text) return;
 
-    try {
-      const result = await AgentEngine.execute({
-        message: `Find related papers for this annotation text: "${text.substring(0, 100)}..."`,
-        context: { itemId: annotation.id },
-      });
-
-      this.displayResult(result.content || "No related papers found");
-    } catch (e) {
-      log("Failed to find related papers:", e);
-    }
-  }
-
-  /**
-   * Display result to user
-   */
-  private displayResult(content: string): void {
-    // Open chat panel and add message
-    // For now, use alert as fallback
-    const win = Zotero.getMainWindow();
-    if (win) {
-      win.alert(content.substring(0, 500));
-    }
+    const itemId = annotation.parentItemID;
+    chatWindowManager.openChat({
+      context: itemId ? { itemId } : undefined,
+      initialPrompt: `Find related papers for this annotation text: "${text.substring(0, 100)}..."`,
+    });
   }
 
   /**

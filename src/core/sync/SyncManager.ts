@@ -118,7 +118,7 @@ export interface ManualSyncOptions {
 class SyncManager {
   private initialized = false;
   private syncInProgress = false;
-  private currentSyncController: AbortController | null = null;
+  private currentSyncController: { aborted: boolean } | null = null;
   private syncCallback: SyncCallback | null = null;
   private syncErrors: Map<number, SyncError[]> = new Map();
   private lastSyncTimes: Map<number, Date> = new Map();
@@ -279,7 +279,7 @@ class SyncManager {
     log("Cancelling sync");
 
     if (this.currentSyncController) {
-      this.currentSyncController.abort();
+      this.currentSyncController.aborted = true;
       this.currentSyncController = null;
     }
 
@@ -299,7 +299,7 @@ class SyncManager {
   private async performSync(options: ManualSyncOptions): Promise<SyncResult> {
     this.syncInProgress = true;
     this.syncStartTime = Date.now();
-    this.currentSyncController = new AbortController();
+    this.currentSyncController = { aborted: false };
 
     const result: SyncResult = {
       success: false,

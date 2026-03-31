@@ -163,53 +163,87 @@ function renderNotAnalyzedContent(item: Zotero.Item): string {
 /**
  * Render related items
  */
-function renderRelatedItems(body: HTMLElement, item: Zotero.Item): string {
+async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise<void> {
   // Get related items from Zotero relations
   const relatedItems = (item as any).getRelatedItems?.() || [];
 
   if (relatedItems.length === 0) {
-    return `
+    body.innerHTML = `
       <div class="zoteroclaw-no-related">
         <p class="zoteroclaw-empty-text">No related items found</p>
         <button class="zoteroclaw-find-related-btn">Find Related with AI</button>
       </div>
     `;
+  } else {
+    body.innerHTML = `
+      <div class="zoteroclaw-related-list">
+        <h4>${relatedItems.length} Related Items</h4>
+        <ul class="zoteroclaw-related-items">
+          ${relatedItems.slice(0, 5).map((related: Zotero.Item) => {
+            const title = related.getField("title") || "Untitled";
+            const creators = related.getCreators?.()?.slice(0, 2).map((c: any) => {
+              return c.lastName || c.firstName || "";
+            }).join(", ") || "Unknown";
+
+            return `
+              <li class="zoteroclaw-related-item" data-item-id="${related.id}">
+                <div class="zoteroclaw-related-title">${escapeHtml(title)}</div>
+                <div class="zoteroclaw-related-creators">${escapeHtml(creators)}</div>
+              </li>
+            `;
+          }).join("")}
+        </ul>
+        ${relatedItems.length > 5 ? `
+          <button class="zoteroclaw-show-all-btn">Show all ${relatedItems.length}</button>
+        ` : ""}
+      </div>
+    `;
   }
 
-  return `
-    <div class="zoteroclaw-related-list">
-      <h4>${relatedItems.length} Related Items</h4>
-      <ul class="zoteroclaw-related-items">
-        ${relatedItems.slice(0, 5).map((related: Zotero.Item) => {
-          const title = related.getField("title") || "Untitled";
-          const creators = related.getCreators?.()?.slice(0, 2).map((c: any) => {
-            return c.lastName || c.firstName || "";
-          }).join(", ") || "Unknown";
-
-          return `
-            <li class="zoteroclaw-related-item" data-item-id="${related.id}">
-              <div class="zoteroclaw-related-title">${escapeHtml(title)}</div>
-              <div class="zoteroclaw-related-creators">${escapeHtml(creators)}</div>
-            </li>
-          `;
-        }).join("")}
-      </ul>
-      ${relatedItems.length > 5 ? `
-        <button class="zoteroclaw-show-all-btn">Show all ${relatedItems.length}</button>
-      ` : ""}
-    </div>
-  `;
+  // Add event listener for "Find Related with AI" button
+  const findRelatedBtn = body.querySelector(".zoteroclaw-find-related-btn");
+  if (findRelatedBtn) {
+    findRelatedBtn.addEventListener("click", async () => {
+      findRelatedBtn.textContent = "Searching...";
+      try {
+        const AgentEngine = (await import("../core/agent/AgentEngine")).default;
+        const title = item.getField("title") || "";
+        await AgentEngine.execute({
+          message: `Find related papers for: "${title}"`,
+          context: { itemId: item.id } as any,
+        });
+        updateContextPane(item.id);
+      } catch (e) {
+        log("Failed to find related items:", e);
+        findRelatedBtn.textContent = "Find Related with AI";
+      }
+    });
+  }
 }
 
 /**
  * Start AI analysis for an item
  */
-function startAnalysis(item: Zotero.Item): void {
+async function startAnalysis(item: Zotero.Item): Promise<void> {
   log(`Starting AI analysis for item ${item.id}`);
 
-  // Trigger analysis via AgentEngine
-  // This would call the AI to analyze the item
-  // For now, just log
+  try {
+    const AgentEngine = (await import("../core/agent/AgentEngine")).default;
+    const title = item.getField("title") || "Untitled";
+    const response = await AgentEngine.execute({
+      message: `Analyze this paper and provide: 1) Key findings, 2) Methodology, 3) Contributions, 4) Limitations.\n\nTitle: ${title}`,
+      context: { itemId: item.id } as any,
+    });
+
+    if (response?.content) {
+      // Store AI result and refresh the pane
+      const AICache = (await import("../core/cache/AICache")).default;
+      AICache.set(`analysis-${item.id}`, response.content);
+      updateContextPane(item.id);
+    }
+  } catch (e) {
+    log("Failed to start AI analysis:", e);
+  }
 }
 
 /**

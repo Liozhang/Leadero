@@ -36,12 +36,35 @@ export default defineConfig({
           js: `
 // Polyfill console for Zotero SpiderMonkey environment
 if (typeof console === 'undefined') {
+  const logToZotero = (prefix, args) => {
+    const msg = Array.from(args).map(a => {
+      if (typeof a === 'string') return a;
+      if (typeof a === 'number' || typeof a === 'boolean') return String(a);
+      if (typeof a === 'object' && a !== null) {
+        try {
+          return JSON.stringify(a, function(key, value) {
+            if (typeof value === 'object' && value !== null) {
+              if (value.nodeType) return '[DOM Node]';
+              if (typeof value[Symbol.iterator] === 'function') return '[Iterable]';
+            }
+            return value;
+          });
+        } catch (e) {
+          return '[Object]';
+        }
+      }
+      return String(a);
+    }).join(' ');
+    if (typeof Zotero !== 'undefined' && Zotero.debug) {
+      Zotero.debug(prefix + ' ' + msg);
+    }
+  };
   this.console = {
-    log: function() {},
-    error: function() {},
-    warn: function() {},
-    info: function() {},
-    debug: function() {},
+    log: function(...args) { logToZotero('[console.log]', args); },
+    error: function(...args) { logToZotero('[console.error]', args); },
+    warn: function(...args) { logToZotero('[console.warn]', args); },
+    info: function(...args) { logToZotero('[console.info]', args); },
+    debug: function(...args) { logToZotero('[console.debug]', args); },
     group: function() {},
     groupCollapsed: function() {},
     groupEnd: function() {},
@@ -62,7 +85,8 @@ var console = this.console;
 `,
         },
         // Drop code that tries to use Zotero's internal React (which causes errors)
-        drop: console.log(process.env.NODE_ENV) === "development" ? [] : ["console"],
+        drop: [], // Temporarily disable console dropping for debugging
+        // drop: console.log(process.env.NODE_ENV) === "development" ? [] : ["console"],
         // Post-build: replace problematic console calls from zotero-plugin-toolkit
         write: true,
         bundle: true,

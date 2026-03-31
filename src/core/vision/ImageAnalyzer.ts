@@ -4,11 +4,10 @@
  * Provides vision capabilities for analyzing images, PDF annotations,
  * and extracting text from images using AI models.
  *
- * @module core/vision/ImageAnalyzer
+ * Uses the active AI provider if it supports vision (OpenAI, Gemini, Claude).
  */
 
-import { z } from 'zod';
-import AIProviderRegistry from '../ai/AIProviderRegistryV2';
+import AIProviderRegistry from '../ai/AIProviderRegistry';
 import { log, logError } from '../../utils/logger';
 import { getPref } from '../../utils/prefs';
 
@@ -36,18 +35,6 @@ export interface AnnotationImageResult {
 }
 
 /**
- * Zod schema for image analysis
- */
-const ImageAnalysisSchema = z.object({
-  description: z.string().describe("Detailed description of the image content"),
-  confidence: z.number().min(0).max(1).describe("Confidence score 0-1"),
-  detectedObjects: z.array(z.string()).optional().describe("Objects detected in image"),
-  detectedText: z.string().optional().describe("Text visible in the image"),
-  tags: z.array(z.string()).optional().describe("Relevant tags for the image"),
-  dominantColors: z.array(z.string()).optional().describe("Dominant colors in hex"),
-});
-
-/**
  * Image analysis options
  */
 export interface ImageAnalysisOptions {
@@ -59,10 +46,9 @@ export interface ImageAnalysisOptions {
 
 /**
  * Image Analyzer
- * Provides AI-powered image understanding and OCR
+ * Provides AI-powered image understanding and OCR via vision-capable providers
  */
 export class ImageAnalyzer {
-  private provider: any = null;
   private enabled = false;
 
   constructor() {
@@ -73,7 +59,6 @@ export class ImageAnalyzer {
    * Check if vision capabilities are available
    */
   private checkAvailability(): void {
-    // Check if vision is enabled in preferences
     this.enabled = getPref('vision.enabled') as boolean || false;
 
     if (!this.enabled) {
@@ -81,67 +66,60 @@ export class ImageAnalyzer {
       return;
     }
 
-    this.provider = AIProviderRegistry.getActive();
-    if (!this.provider) {
-      log('[ImageAnalyzer] No active AI provider for vision');
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      log('[ImageAnalyzer] No active AI provider');
+      this.enabled = false;
+      return;
+    }
+
+    const caps = provider.getCapabilities?.();
+    if (!caps?.vision) {
+      log('[ImageAnalyzer] Active provider does not support vision');
       this.enabled = false;
     }
   }
 
   /**
    * Analyze an image from a data URL
-   *
-   * @param imageData - Base64 encoded image data URL
-   * @param options - Analysis options
-   * @returns Image analysis result
    */
   async analyzeImage(
     imageData: string,
-    options: ImageAnalysisOptions = {}
+    options: ImageAnalysisOptions = {},
   ): Promise<ImageAnalysisResult> {
     if (!this.enabled) {
-      throw new Error('Vision features are disabled or not available');
+      throw new Error('Vision features are disabled or no vision-capable provider is active');
     }
 
-    if (!this.provider || !this.provider.generateObject) {
-      throw new Error('AI provider does not support vision');
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      throw new Error('No active AI provider');
     }
+
+    const {
+      includeOCR = false,
+      detectObjects = true,
+      extractText = true,
+      maxDetail = 'medium',
+    } = options;
+
+    // Build analysis prompt
+    const prompt = this.buildAnalysisPrompt({ includeOCR, detectObjects, extractText, maxDetail });
 
     try {
-      const {
-        includeOCR = false,
-        detectObjects = true,
-        extractText = true,
-        maxDetail = 'medium',
-      } = options;
-
-      // Build analysis prompt
-      const prompt = this.buildAnalysisPrompt({
-        includeOCR,
-        detectObjects,
-        extractText,
-        maxDetail,
+      const response = await provider.execute({
+        messages: [
+          {
+            role: 'user',
+            content: prompt,
+            images: [{ type: 'image_url', dataUrl: imageData }],
+          },
+        ],
+        temperature: 0.3,
       });
 
-      // For now, we simulate vision with text description
-      // In production, you'd use a vision-capable model like GPT-4V
-      const result = await this.provider.generateObject(
-        {
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a vision analysis AI. Analyze image descriptions provided by the user.',
-            },
-            {
-              role: 'user',
-              content: `${prompt}\n\nNote: This is a placeholder for actual vision input. The image would be analyzed using a vision-capable model like GPT-4V or Claude 3.5 Vision.`,
-            },
-          ],
-        },
-        ImageAnalysisSchema
-      );
-
-      return result.object;
+      // Parse structured response
+      return this.parseAnalysisResponse(response.content);
     } catch (error: any) {
       logError('[ImageAnalyzer] Analysis failed:', error);
       throw error;
@@ -149,26 +127,32 @@ export class ImageAnalyzer {
   }
 
   /**
-   * Extract text from image using OCR
-   *
-   * @param imageData - Base64 encoded image data URL
-   * @returns Extracted text
+   * Extract text from image using vision model OCR
    */
   async extractText(imageData: string): Promise<string> {
     if (!this.enabled) {
-      throw new Error('Vision features are disabled or not available');
+      throw new Error('Vision features are disabled');
+    }
+
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      throw new Error('No active AI provider');
     }
 
     try {
-      // In production, use Tesseract.js or similar for client-side OCR
-      // Or use a vision model's OCR capabilities
+      const response = await provider.execute({
+        messages: [
+          {
+            role: 'user',
+            content: 'Extract all text visible in this image. Output only the extracted text, preserving the original layout and formatting as closely as possible. If no text is visible, respond with "No text detected."',
+            images: [{ type: 'image_url', dataUrl: imageData }],
+          },
+        ],
+        temperature: 0.1,
+      });
 
-      log('[ImageAnalyzer] OCR extraction requested');
-
-      // Placeholder implementation
-      return 'OCR text extraction would be performed here. ' +
-        'Consider using Tesseract.js for client-side OCR or ' +
-        'a vision model with OCR capabilities.';
+      const text = response.content.trim();
+      return text === 'No text detected.' ? '' : text;
     } catch (error: any) {
       logError('[ImageAnalyzer] OCR failed:', error);
       throw error;
@@ -177,47 +161,37 @@ export class ImageAnalyzer {
 
   /**
    * Analyze PDF annotation images
-   *
-   * @param itemID - Zotero item ID
-   * @returns Array of annotation image analyses
    */
   async analyzePDFAnnotations(itemID: number): Promise<AnnotationImageResult[]> {
+    if (!this.enabled) {
+      throw new Error('Vision features are disabled');
+    }
+
     const item = Zotero.Items.get(itemID);
     if (!item) {
       throw new Error('Item not found');
     }
 
     try {
-      // Get PDF attachments
       const attachments = item.getAttachments();
       const pdfAttachments = attachments.filter((attID: number) => {
         const att = Zotero.Items.get(attID);
         return att && att.isAttachment() && att.attachmentContentType === 'application/pdf';
       });
 
-      if (pdfAttachments.length === 0) {
-        return [];
-      }
+      if (pdfAttachments.length === 0) return [];
 
       const results: AnnotationImageResult[] = [];
 
-      // Get annotations from each PDF
       for (const attID of pdfAttachments) {
-        const attachment = Zotero.Items.get(attID);
-        if (!attachment) continue;
-
-        // Try to get annotations using Zotero's API
-        const annotations = await this.getAnnotationsFromPDF(attachment.id);
-
+        const annotations = await this.getAnnotationsFromPDF(attID);
         for (const annotation of annotations) {
-          // Check if annotation has an image
           if (annotation.image) {
             try {
               const analysis = await this.analyzeImage(annotation.image, {
                 includeOCR: true,
                 extractText: true,
               });
-
               results.push({
                 annotationID: annotation.id,
                 pageNumber: annotation.page,
@@ -239,9 +213,6 @@ export class ImageAnalyzer {
 
   /**
    * Detect charts and graphs in image
-   *
-   * @param imageData - Base64 encoded image data URL
-   * @returns Analysis of chart/graph content
    */
   async detectChart(imageData: string): Promise<{
     type: 'bar' | 'line' | 'pie' | 'scatter' | 'unknown';
@@ -253,35 +224,37 @@ export class ImageAnalyzer {
       throw new Error('Vision features are disabled');
     }
 
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      throw new Error('No active AI provider');
+    }
+
     try {
-      // Use generateObject with chart detection schema
-      const ChartDetectionSchema = z.object({
-        type: z.enum(['bar', 'line', 'pie', 'scatter', 'unknown']).describe("Chart type"),
-        title: z.string().optional().describe("Chart title"),
-        dataPoints: z.array(z.object({
-          label: z.string(),
-          value: z.number(),
-        })).optional().describe("Data points from the chart"),
-        description: z.string().describe("Description of what the chart shows"),
+      const response = await provider.execute({
+        messages: [
+          {
+            role: 'user',
+            content: 'Analyze the chart or graph in this image. Respond in this exact JSON format:\n{"type":"bar|line|pie|scatter|unknown","title":"chart title if visible","dataPoints":[{"label":"label","value":0}],"description":"what the chart shows"}\nIf no chart is detected, set type to "unknown" and describe what you see instead.',
+            images: [{ type: 'image_url', dataUrl: imageData }],
+          },
+        ],
+        temperature: 0.2,
       });
 
-      const result = await this.provider.generateObject(
-        {
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a chart analysis AI. Identify chart types and extract data.',
-            },
-            {
-              role: 'user',
-              content: 'Analyze the chart in this image (placeholder for vision input).',
-            },
-          ],
-        },
-        ChartDetectionSchema
-      );
+      try {
+        // Try to extract JSON from the response
+        const jsonMatch = response.content.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          return JSON.parse(jsonMatch[0]);
+        }
+      } catch (e) {
+        logError('[ImageAnalyzer] Failed to parse chart detection response:', e);
+      }
 
-      return result.object;
+      return {
+        type: 'unknown',
+        description: response.content,
+      };
     } catch (error: any) {
       logError('[ImageAnalyzer] Chart detection failed:', error);
       throw error;
@@ -290,14 +263,10 @@ export class ImageAnalyzer {
 
   /**
    * Compare two images for similarity
-   *
-   * @param image1 - First image data URL
-   * @param image2 - Second image data URL
-   * @returns Similarity analysis
    */
   async compareImages(
     image1: string,
-    image2: string
+    image2: string,
   ): Promise<{
     similar: boolean;
     similarity: number;
@@ -307,30 +276,61 @@ export class ImageAnalyzer {
       throw new Error('Vision features are disabled');
     }
 
-    try {
-      const ImageComparisonSchema = z.object({
-        similar: z.boolean().describe("Whether images are similar"),
-        similarity: z.number().min(0).max(1).describe("Similarity score 0-1"),
-        differences: z.array(z.string()).describe("Key differences between images"),
-      });
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      throw new Error('No active AI provider');
+    }
 
-      const result = await this.provider.generateObject(
-        {
+    try {
+      // Analyze each image separately, then compare descriptions
+      const [desc1, desc2] = await Promise.all([
+        provider.execute({
           messages: [
             {
-              role: 'system',
-              content: 'You are an image comparison AI. Compare two images and determine their similarity.',
-            },
-            {
               role: 'user',
-              content: 'Compare these two images for similarity (placeholder for vision input).',
+              content: 'Describe this image in detail. Focus on: main subject, colors, layout, objects, text visible.',
+              images: [{ type: 'image_url', dataUrl: image1 }],
             },
           ],
-        },
-        ImageComparisonSchema
-      );
+          temperature: 0.3,
+        }),
+        provider.execute({
+          messages: [
+            {
+              role: 'user',
+              content: 'Describe this image in detail. Focus on: main subject, colors, layout, objects, text visible.',
+              images: [{ type: 'image_url', dataUrl: image2 }],
+            },
+          ],
+          temperature: 0.3,
+        }),
+      ]);
 
-      return result.object;
+      // Ask AI to compare the two descriptions
+      const compareResponse = await provider.execute({
+        messages: [
+          {
+            role: 'user',
+            content: `Compare these two image descriptions and respond in this exact JSON format:\n{"similar":true/false,"similarity":0.0-1.0,"differences":["difference1","difference2"]}\n\nImage 1: ${desc1.content}\n\nImage 2: ${desc2.content}`,
+          },
+        ],
+        temperature: 0.2,
+      });
+
+      try {
+        const jsonMatch = compareResponse.content.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          return JSON.parse(jsonMatch[0]);
+        }
+      } catch (e) {
+        logError('[ImageAnalyzer] Failed to parse comparison response:', e);
+      }
+
+      return {
+        similar: false,
+        similarity: 0,
+        differences: [compareResponse.content],
+      };
     } catch (error: any) {
       logError('[ImageAnalyzer] Image comparison failed:', error);
       throw error;
@@ -346,12 +346,10 @@ export class ImageAnalyzer {
     image?: string;
   }>> {
     try {
-      // Use Zotero's PDF annotation API if available
       const pdfAnnotations = await (Zotero as any).Annotations?.getAnnotationsByLibraryID?.(
-        Zotero.Libraries.userLibraryID
+        Zotero.Libraries.userLibraryID,
       ) || [];
 
-      // Filter for this attachment
       return pdfAnnotations
         .filter((ann: any) => ann.attachmentID === attachmentID)
         .map((ann: any) => ({
@@ -360,7 +358,7 @@ export class ImageAnalyzer {
           image: ann.image || undefined,
         }));
     } catch (e) {
-      logError('Failed to get PDF annotations:', e);
+      logError('[ImageAnalyzer] Failed to get PDF annotations:', e);
       return [];
     }
   }
@@ -375,7 +373,10 @@ export class ImageAnalyzer {
     maxDetail: string;
   }): string {
     const parts: string[] = [
-      'Analyze the provided image and provide:',
+      'Analyze this image and provide a structured response in the following JSON format:',
+      '{"description":"detailed description","confidence":0.0-1.0,"detectedObjects":["obj1","obj2"],"detectedText":"any visible text","tags":["tag1","tag2"],"dominantColors":["#hex1","#hex2"]}',
+      '',
+      'Focus on:',
     ];
 
     if (options.detectObjects) {
@@ -391,12 +392,42 @@ export class ImageAnalyzer {
 
     if (options.maxDetail === 'high') {
       parts.push('- Detailed breakdown of visual elements');
-      parts.push('- Dominant colors');
+      parts.push('- Dominant colors in hex format');
     }
 
     parts.push(`\nDetail level: ${options.maxDetail}`);
+    parts.push('\nRespond with valid JSON only.');
 
     return parts.join('\n');
+  }
+
+  /**
+   * Parse the AI response into a structured ImageAnalysisResult
+   */
+  private parseAnalysisResponse(content: string): ImageAnalysisResult {
+    try {
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        return {
+          description: parsed.description || '',
+          confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 0.5,
+          detectedObjects: parsed.detectedObjects,
+          detectedText: parsed.detectedText,
+          tags: parsed.tags,
+          dominantColors: parsed.dominantColors,
+          ocrText: parsed.detectedText,
+        };
+      }
+    } catch (e) {
+      logError('[ImageAnalyzer] Failed to parse analysis response as JSON:', e);
+    }
+
+    // Fallback: use raw content as description
+    return {
+      description: content,
+      confidence: 0.5,
+    };
   }
 
   /**

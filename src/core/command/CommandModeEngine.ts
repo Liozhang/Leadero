@@ -26,6 +26,7 @@ export class CommandModeEngine {
   private analyzer = IntentAnalyzer;
   private planner = executionPlanner;
   private coordinator = executionCoordinator;
+  private activePlanId: string | null = null;
 
   /**
    * Process a natural language command through the full pipeline
@@ -54,6 +55,7 @@ export class CommandModeEngine {
 
       // 4. Execute the plan
       log(`[CommandModeEngine] Executing plan with ${adaptedPlan.steps.length} steps`);
+      this.activePlanId = adaptedPlan.id;
       const progress = await this.coordinator.executePlan(adaptedPlan, {
         onProgress: (p) =>
           log(`[CommandModeEngine] Progress: ${p.currentStep}/${p.totalSteps}`),
@@ -64,8 +66,10 @@ export class CommandModeEngine {
       });
 
       // 5. Format result
+      this.activePlanId = null;
       return this.formatResult(progress, plan);
     } catch (error: any) {
+      this.activePlanId = null;
       logError('[CommandModeEngine] Command processing failed:', error);
       return {
         success: false,
@@ -79,9 +83,13 @@ export class CommandModeEngine {
    * Cancel the currently running plan
    */
   cancelExecution(): void {
-    // ExecutionCoordinator.cancelPlan needs a planId - for now this is a no-op
-    // as we'd need to track the active planId
-    log('[CommandModeEngine] Cancel requested (no active plan to cancel)');
+    if (this.activePlanId) {
+      this.coordinator.cancelPlan(this.activePlanId);
+      log(`[CommandModeEngine] Cancelled plan: ${this.activePlanId}`);
+      this.activePlanId = null;
+    } else {
+      log('[CommandModeEngine] No active plan to cancel');
+    }
   }
 
   /**

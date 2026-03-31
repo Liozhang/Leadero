@@ -14,6 +14,7 @@ import { getPref } from "../../../utils/prefs";
 export class ClaudeProvider implements IAIProvider {
   readonly id = "claude";
   readonly name = "Claude (Anthropic)";
+  private currentXhr: XMLHttpRequest | null = null;
   readonly supportedModels: AIModel[] = [
     {
       id: "claude-sonnet-4-20250514",
@@ -93,6 +94,19 @@ export class ClaudeProvider implements IAIProvider {
           });
         }
         claudeMessages.push({ role: "assistant", content });
+      } else if (msg.images && msg.images.length > 0 && msg.role === "user") {
+        // Handle multimodal content (text + images) for Claude
+        const content: any[] = [{ type: "text", text: msg.content }];
+        for (const img of msg.images) {
+          const match = img.dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
+          if (match) {
+            content.push({
+              type: "image",
+              source: { type: "base64", media_type: match[1], data: match[2] },
+            });
+          }
+        }
+        claudeMessages.push({ role: msg.role, content });
       } else {
         claudeMessages.push({ role: msg.role, content: msg.content });
       }
@@ -247,6 +261,19 @@ export class ClaudeProvider implements IAIProvider {
           });
         }
         claudeMessages.push({ role: "assistant", content });
+      } else if (msg.images && msg.images.length > 0 && msg.role === "user") {
+        // Handle multimodal content (text + images) for Claude
+        const content: any[] = [{ type: "text", text: msg.content }];
+        for (const img of msg.images) {
+          const match = img.dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
+          if (match) {
+            content.push({
+              type: "image",
+              source: { type: "base64", media_type: match[1], data: match[2] },
+            });
+          }
+        }
+        claudeMessages.push({ role: msg.role, content });
       } else {
         claudeMessages.push({ role: msg.role, content: msg.content });
       }
@@ -330,6 +357,7 @@ export class ClaudeProvider implements IAIProvider {
     };
 
     const xhr = new XMLHttpRequest();
+    this.currentXhr = xhr;
     xhr.open(method, url, true);
 
     // Set headers
@@ -483,6 +511,15 @@ export class ClaudeProvider implements IAIProvider {
       }
     } catch (e: any) {
       yield { type: StreamChunkType.ERROR, error: e.message || "Streaming error" };
+    } finally {
+      this.currentXhr = null;
+    }
+  }
+
+  abort(): void {
+    if (this.currentXhr) {
+      this.currentXhr.abort();
+      this.currentXhr = null;
     }
   }
 }

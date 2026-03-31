@@ -88,6 +88,8 @@ class ChatWindowManager {
    * Open a chat window as an independent OS-level window
    */
   async openChat(options: ChatWindowOptions = {}): Promise<ChatWindow | null> {
+    console.log("[Claw ChatWindowManager] openChat called with options:", options);
+    log("[ChatWindowManager] openChat called");
     const { sessionId, soulId, context, initialPrompt } = options;
 
     // Get or create session

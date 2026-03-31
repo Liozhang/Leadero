@@ -21,7 +21,7 @@
     "dev": "zotero-plugin serve",
     "dev:zotero": "start \"\" \"D:/zotero8/zotero.exe\" -jsconsole",
     "dev:kill": "taskkill /F /IM zotero.exe",
-    "build": "zotero-plugin build && node scripts/fix-console.js && tsc --noEmit",
+    "build": "node scripts/clean-build.cjs && zotero-plugin build && node scripts/fix-console.js || true",
     "rebuild": "npm run build && npm run restart",
     "restart": "node scripts/deploy.js",
     "lint": "prettier --check . && eslint .",

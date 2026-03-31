@@ -29,6 +29,7 @@ import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 import { ProgressBar } from "./ProgressBar";
+import { VirtualList, type VirtualItem } from "./VirtualList";
 
 /**
  * Chat window state
@@ -81,6 +82,9 @@ class ChatWindow {
 
   // Progress bar for tool execution
   private progressBar: ProgressBar | null = null;
+
+  // Virtual list for messages
+  private virtualList: VirtualList<ChatMessage> | null = null;
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -156,6 +160,29 @@ class ChatWindow {
         this.progressBar = new ProgressBar(progressContainer);
       }
 
+      // Initialize virtual list for messages
+      if (this.messagesContainer) {
+        this.virtualList = new VirtualList<ChatMessage>({
+          container: this.messagesContainer,
+          itemHeight: (item) => {
+            // Estimate height based on role and content length
+            const baseHeight = 60; // avatar + header
+            const contentLines = Math.ceil(item.content.length / 80);
+            return baseHeight + Math.max(20, contentLines * 20);
+          },
+          overscan: 3,
+          dynamicHeight: true,
+          renderItem: (item, index) => this.renderMessageItem(item, index),
+          onItemHeightChange: (id, height) => {
+            // Height changed, update internal tracking
+            const message = this.messages.find(m => m.id === id);
+            if (message) {
+              // Could store measured heights for future reference
+            }
+          },
+        });
+      }
+
       // Load sessions for sidebar
       await this.loadSessions();
 
@@ -227,40 +254,45 @@ class ChatWindow {
     // Load messages
     this.messages = await chatHistoryStore.getMessages(sessionId);
 
-    // Clear and rebuild message display
-    if (this.messagesContainer) {
-      this.messagesContainer.innerHTML = "";
+    // Update virtual list with messages
+    if (this.virtualList) {
       if (this.messages.length > 0) {
-        for (const message of this.messages) {
-          this.renderMessage(message);
-        }
+        const virtualItems: VirtualItem<ChatMessage>[] = this.messages.map(msg => ({
+          id: msg.id,
+          data: msg,
+        }));
+        this.virtualList.setItems(virtualItems);
+        this.virtualList.scrollToBottom();
       } else {
-        // Re-add empty state with quick skill cards
-        this.messagesContainer.innerHTML = `
-          <div class="chat-empty-state">
-            <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
-            <div class="empty-state-title">Zotero Claw</div>
-            <div class="empty-state-text">Ask me anything about your library</div>
-            <div class="quick-skills">
-              <button class="quick-skill-card" data-prompt="Summarize the selected items in my library">
-                ${Icons.get(IconName.Search, { size: 16 })}
-                <span>Summarize</span>
-              </button>
-              <button class="quick-skill-card" data-prompt="Find related papers on a specific topic">
-                ${Icons.get(IconName.Search, { size: 16 })}
-                <span>Find Related</span>
-              </button>
-              <button class="quick-skill-card" data-prompt="Generate reading notes for current paper">
-                ${Icons.get(IconName.Note, { size: 16 })}
-                <span>Notes</span>
-              </button>
-              <button class="quick-skill-card" data-prompt="Explain the selected text">
-                ${Icons.get(IconName.Code, { size: 16 })}
-                <span>Explain</span>
-              </button>
+        // Show empty state
+        this.virtualList.setItems([]);
+        if (this.messagesContainer) {
+          this.messagesContainer.innerHTML = `
+            <div class="chat-empty-state">
+              <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+              <div class="empty-state-title">Zotero Claw</div>
+              <div class="empty-state-text">Ask me anything about your library</div>
+              <div class="quick-skills">
+                <button class="quick-skill-card" data-prompt="Summarize the selected items in my library">
+                  ${Icons.get(IconName.Search, { size: 16 })}
+                  <span>Summarize</span>
+                </button>
+                <button class="quick-skill-card" data-prompt="Find related papers on a specific topic">
+                  ${Icons.get(IconName.Search, { size: 16 })}
+                  <span>Find Related</span>
+                </button>
+                <button class="quick-skill-card" data-prompt="Generate reading notes for current paper">
+                  ${Icons.get(IconName.Note, { size: 16 })}
+                  <span>Notes</span>
+                </button>
+                <button class="quick-skill-card" data-prompt="Explain the selected text">
+                  ${Icons.get(IconName.Code, { size: 16 })}
+                  <span>Explain</span>
+                </button>
+              </div>
             </div>
-          </div>
-        `;
+          `;
+        }
       }
     }
 
@@ -432,7 +464,17 @@ class ChatWindow {
     if (this.messagesContainer) {
       const streamingElement = this.createStreamingMessageElement();
       if (streamingElement) {
-        this.messagesContainer.appendChild(streamingElement);
+        // Append directly to viewport (VirtualList uses messagesContainer as wrapper)
+        if (this.virtualList) {
+          const viewport = this.messagesContainer.querySelector(".virtual-list-viewport");
+          if (viewport) {
+            viewport.appendChild(streamingElement);
+          } else {
+            this.messagesContainer.appendChild(streamingElement);
+          }
+        } else {
+          this.messagesContainer.appendChild(streamingElement);
+        }
         this.scrollToBottom();
       }
     }
@@ -663,49 +705,32 @@ class ChatWindow {
   private finalizeStreamingMessage(message: ChatMessage | null): void {
     if (!this.currentStreamingMessageId) return;
 
+    // Remove streaming element
     const element = this.messagesContainer?.querySelector(
       `[data-message-id="${this.currentStreamingMessageId}"]`
     ) as HTMLElement;
 
-    if (!element) return;
-
-    if (message === null) {
-      // Stop button: remove the streaming element without saving to history
+    if (element) {
       element.remove();
-      return;
     }
 
-    if (this.messagesContainer) {
-      // Create final message element
-      const doc = this.nativeWindow?.document;
-      if (!doc) return;
-
-      const messageEl = doc.createElement("div");
-      messageEl.className = `chat-message message-${message.role}`;
-      messageEl.dataset.messageId = message.id;
-
-      const contentHtml = message.role === "assistant"
-        ? markdownToHtml(message.content)
-        : this.escapeHtml(message.content);
-
-      messageEl.innerHTML = `
-        <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
-        <div class="message-body">
-          <div class="message-header">
-            <span class="message-role">${this.getRoleName(message.role)}</span>
-            <span class="message-time">${this.formatTime(message.timestamp)}</span>
-          </div>
-          <div class="message-content">${contentHtml}</div>
-          ${this.renderMessageActions(message)}
-        </div>
-      `;
-
-      // Replace streaming element
-      element.replaceWith(messageEl);
+    if (message === null) {
+      // Stop button: don't add to history
+      return;
     }
 
     // Add to messages array
     this.messages.push(message);
+
+    // Add to virtual list
+    if (this.virtualList) {
+      const virtualItem: VirtualItem<ChatMessage> = {
+        id: message.id,
+        data: message,
+      };
+      this.virtualList.appendItems([virtualItem]);
+      this.virtualList.scrollToBottom();
+    }
 
     // Trigger auto-title after 2 real messages (streaming assistant doesn't go through addMessage)
     const chatMsgCount = this.messages.filter(m => m.role === "user" || m.role === "assistant").length;
@@ -720,8 +745,20 @@ class ChatWindow {
   addMessage(message: ChatMessage): void {
     this.messages.push(message);
     this.hideEmptyState();
-    this.renderMessage(message);
-    this.scrollToBottom();
+
+    // Add to virtual list
+    if (this.virtualList) {
+      const virtualItem: VirtualItem<ChatMessage> = {
+        id: message.id,
+        data: message,
+      };
+      this.virtualList.appendItems([virtualItem]);
+      this.virtualList.scrollToBottom();
+    } else {
+      // Fallback to legacy rendering
+      this.renderMessage(message);
+      this.scrollToBottom();
+    }
 
     // Auto-generate title after 2 real messages (non-system)
     const chatMsgCount = this.messages.filter(m => m.role === "user" || m.role === "assistant").length;
@@ -854,6 +891,11 @@ class ChatWindow {
   async clearMessages(): Promise<void> {
     await chatHistoryStore.clearSessionMessages(this.sessionId);
     this.messages = [];
+
+    if (this.virtualList) {
+      this.virtualList.setItems([]);
+    }
+
     if (this.messagesContainer) {
       this.messagesContainer.innerHTML = `
         <div class="chat-empty-state">
@@ -863,6 +905,7 @@ class ChatWindow {
         </div>
       `;
     }
+
     this.addSystemMessage("Chat cleared");
   }
 
@@ -922,12 +965,13 @@ class ChatWindow {
       // Reload messages from database to get the updated state
       this.messages = await chatHistoryStore.getMessages(this.sessionId);
 
-      // Clear and rebuild message display
-      if (this.messagesContainer) {
-        this.messagesContainer.innerHTML = "";
-        for (const message of this.messages) {
-          this.renderMessage(message);
-        }
+      // Update virtual list
+      if (this.virtualList) {
+        const virtualItems: VirtualItem<ChatMessage>[] = this.messages.map(msg => ({
+          id: msg.id,
+          data: msg,
+        }));
+        this.virtualList.setItems(virtualItems);
       }
 
       // Scroll to bottom
@@ -1215,6 +1259,12 @@ class ChatWindow {
       this.progressBar = null;
     }
 
+    // Destroy virtual list
+    if (this.virtualList) {
+      this.virtualList.destroy();
+      this.virtualList = null;
+    }
+
     // Clear references
     this.container = null;
     this.messagesContainer = null;
@@ -1239,7 +1289,7 @@ class ChatWindow {
    * Inject CSS stylesheets into the XUL window document
    * Required because <?xml-stylesheet?> doesn't reliably style HTML-ns elements in XUL
    */
-  private injectStylesheets(document: Document): void {
+  private injectStylesheets(doc: Document): void {
     const XHTML_NS = "http://www.w3.org/1999/xhtml";
     const cssFiles = [
       "chrome://zoteroclaw/content/css/chat.css",
@@ -1250,13 +1300,13 @@ class ChatWindow {
       "chrome://zoteroclaw/content/css/markdown.css",
     ];
 
-    // Append to document.head (HTML windows) or documentElement (XUL windows).
+    // Append to doc.head (HTML windows) or documentElement (XUL windows).
     // Never append inside a content container - that position is unreliable in XUL.
-    const target = document.head || document.documentElement;
+    const target = doc.head || doc.documentElement;
 
     for (const href of cssFiles) {
       try {
-        const link = document.createElementNS(XHTML_NS, "link");
+        const link = doc.createElementNS(XHTML_NS, "link");
         link.setAttribute("rel", "stylesheet");
         link.setAttribute("href", href);
         link.setAttribute("type", "text/css");
@@ -2065,7 +2115,40 @@ class ChatWindow {
   }
 
   /**
-   * Render a single message
+   * Render a single message item (for VirtualList)
+   */
+  private renderMessageItem(message: ChatMessage, index: number): HTMLElement {
+    const doc = this.nativeWindow?.document || document;
+    const messageEl = doc.createElement("div");
+    messageEl.className = `chat-message message-${message.role}`;
+    messageEl.dataset.messageId = message.id;
+
+    const contentHtml = message.role === "assistant"
+      ? markdownToHtml(message.content)
+      : this.escapeHtml(message.content);
+
+    messageEl.innerHTML = `
+      <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
+      <div class="message-body">
+        <div class="message-header">
+          <span class="message-role">${this.getRoleName(message.role)}</span>
+          <span class="message-time">${this.formatTime(message.timestamp)}</span>
+        </div>
+        <div class="message-content">${contentHtml}</div>
+        ${this.renderMessageActions(message)}
+        ${message.metadata?.tokens ? `
+          <div class="message-footer">
+            <span class="token-usage">${message.metadata.tokens.prompt || 0} in / ${message.metadata.tokens.completion || 0} out</span>
+          </div>
+        ` : ""}
+      </div>
+    `;
+
+    return messageEl;
+  }
+
+  /**
+   * Render a single message (legacy - for non-virtual list operations)
    */
   private renderMessage(message: ChatMessage): void {
     if (!this.messagesContainer) return;
@@ -2201,7 +2284,9 @@ class ChatWindow {
    * Scroll messages to bottom
    */
   private scrollToBottom(): void {
-    if (this.messagesContainer) {
+    if (this.virtualList) {
+      this.virtualList.scrollToBottom();
+    } else if (this.messagesContainer) {
       this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
     }
   }

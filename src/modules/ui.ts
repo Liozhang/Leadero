@@ -1,7 +1,7 @@
 import { getLocaleID, getString } from "../utils/locale";
 import ChatPanel from "../ui/ChatPanel";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
-import { log } from "../utils/logger";
+import { log, logError } from "../utils/logger";
 
 /** Track created stylesheet elements per window for cleanup */
 const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
@@ -95,7 +95,7 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
   const btn = doc.createXULElement("toolbarbutton");
   btn.setAttribute("id", "zoteroclaw-toolbar-button");
   btn.setAttribute("class", "zotero-tb-button");
-  btn.setAttribute("tooltiptext", "Open Claw Chat");
+  btn.setAttribute("tooltiptext", getString("tools-open-chat") || "Open Claw Chat");
   // Use embedded addon icon instead of Zotero chrome URL
   btn.setAttribute(
     "style",

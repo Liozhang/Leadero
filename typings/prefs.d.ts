@@ -94,14 +94,6 @@ declare namespace _ZoteroTypes {
       "channel.messageFormat": string;
       "channel.rateLimit": number;
       "channel.rateWindow": number;
-      "mcp.enabled": boolean;
-      "mcp.port": number;
-      "mcp.client.enabled": boolean;
-      "mcp.client.servers": string;
-      "mcp.client.relayUrl": string;
-      "mcp.client.relayToken": string;
-      "mcp.installer.autoUpdate": boolean;
-      "mcp.installer.cacheExpiry": number;
       "autoAnalyze.new": boolean;
       "autoAnalyze.tagChange": boolean;
       "autoAnalyze.annotation": boolean;
@@ -153,6 +145,14 @@ declare namespace _ZoteroTypes {
       "syncManager.enabled": boolean;
       "syncManager.interval": number;
       "syncManager.onSync": string;
+      "cron.enabled": boolean;
+      "cron.pollInterval": number;
+      "routing.enabled": boolean;
+      "routing.defaultAgent": string;
+      "skillhub.enabled": boolean;
+      "skillhub.registryUrl": string;
+      "skillhub.cacheExpiry": number;
+      "skillhub.autoUpdate": boolean;
     };
   }
 }

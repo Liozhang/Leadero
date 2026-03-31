@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__zread__search_doc",
+      "mcp__zread__get_repo_structure"
+    ]
+  }
+}

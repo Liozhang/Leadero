@@ -231,7 +231,15 @@ class ChatPanel {
 
   private escapeHtml(text: string): string {
     const div = this.bodyElement?.ownerDocument?.createElement("div");
-    if (!div) return text;
+    if (!div) {
+      // Fallback: manual escaping to prevent XSS
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
     div.textContent = text;
     return div.innerHTML as string;
   }

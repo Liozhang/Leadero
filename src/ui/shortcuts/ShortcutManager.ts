@@ -416,7 +416,7 @@ class ShortcutManager {
 
       case "chat":
         // Check if chat window/panel is focused
-        const activeWindow = (window as any).document.activeElement;
+        const activeWindow = (globalThis.window as any)?.document.activeElement;
         return (
           activeWindow?.closest?.("#zoteroclaw-chat") !== null ||
           activeWindow?.closest?.(".zoteroclaw-chat") !== null

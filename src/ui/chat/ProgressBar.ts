@@ -15,6 +15,7 @@ import type { ProgressData, ProgressEvent } from "../../core/progress/ProgressTr
  */
 export class ProgressBar {
   private container: HTMLElement;
+  private doc: Document;
   private progressBar: HTMLElement;
   private progressLabel: HTMLElement;
   private progressMessage: HTMLElement;
@@ -31,6 +32,11 @@ export class ProgressBar {
    */
   constructor(container: HTMLElement) {
     this.container = container;
+    // Get the correct document context from the container
+    this.doc = container.ownerDocument || (typeof document !== "undefined" ? document : null as any);
+    if (!this.doc) {
+      throw new Error("ProgressBar: Cannot access document context");
+    }
     this.render();
     this.subscribe();
   }
@@ -60,10 +66,12 @@ export class ProgressBar {
     this.progressMessage = progressContainer.querySelector(".progress-message") as HTMLElement;
     this.progressClose = progressContainer.querySelector(".progress-close") as HTMLElement;
 
-    // Bind close button
-    this.progressClose.addEventListener("click", () => {
-      this.hide();
-    });
+    // Bind close button - with null check for safety
+    if (this.progressClose) {
+      this.progressClose.addEventListener("click", () => {
+        this.hide();
+      });
+    }
 
     // Inject styles if not already present
     this.injectStyles();
@@ -199,11 +207,11 @@ export class ProgressBar {
     const styleId = "zoteroclaw-progressbar-styles";
 
     // Check if styles already exist
-    if (document.getElementById(styleId)) {
+    if (this.doc.getElementById(styleId)) {
       return;
     }
 
-    const style = document.createElement("style");
+    const style = this.doc.createElement("style");
     style.id = styleId;
     style.textContent = `
       .progress-container {
@@ -291,7 +299,7 @@ export class ProgressBar {
       }
     `;
 
-    document.head.appendChild(style);
+    this.doc.head.appendChild(style);
   }
 
   /**

@@ -15,6 +15,7 @@ import { getPref } from "../../../utils/prefs";
 export class OpenAIProvider implements IAIProvider {
   readonly id = "openai";
   readonly name = "OpenAI";
+  private currentXhr: XMLHttpRequest | null = null;
   readonly supportedModels: AIModel[] = [
     {
       id: "gpt-4o",
@@ -191,17 +192,29 @@ export class OpenAIProvider implements IAIProvider {
 
   private convertMessages(messages: AIMessage[]): any[] {
     return messages.map((msg) => {
+      // Handle multimodal content (text + images)
+      if (msg.images && msg.images.length > 0 && (msg.role === "user" || msg.role === "system")) {
+        const content: any[] = [{ type: "text", text: msg.content }];
+        for (const img of msg.images) {
+          content.push({ type: "image_url", image_url: { url: img.dataUrl } });
+        }
+        const converted: any = { role: msg.role, content };
+        if (msg.toolCalls) {
+          converted.tool_calls = msg.toolCalls.map((tc) => ({
+            id: tc.id, type: "function", function: tc.function,
+          }));
+        }
+        if (msg.toolCallId) converted.tool_call_id = msg.toolCallId;
+        return converted;
+      }
+
       const converted: any = { role: msg.role, content: msg.content };
       if (msg.toolCalls) {
         converted.tool_calls = msg.toolCalls.map((tc) => ({
-          id: tc.id,
-          type: "function",
-          function: tc.function,
+          id: tc.id, type: "function", function: tc.function,
         }));
       }
-      if (msg.toolCallId) {
-        converted.tool_call_id = msg.toolCallId;
-      }
+      if (msg.toolCallId) converted.tool_call_id = msg.toolCallId;
       return converted;
     });
   }
@@ -233,6 +246,7 @@ export class OpenAIProvider implements IAIProvider {
     };
 
     const xhr = new XMLHttpRequest();
+    this.currentXhr = xhr;
     xhr.open(method, url, true);
 
     // Set headers
@@ -350,6 +364,15 @@ export class OpenAIProvider implements IAIProvider {
       }
     } catch (e: any) {
       yield { type: StreamChunkType.ERROR, error: e.message || "Streaming error" };
+    } finally {
+      this.currentXhr = null;
+    }
+  }
+
+  abort(): void {
+    if (this.currentXhr) {
+      this.currentXhr.abort();
+      this.currentXhr = null;
     }
   }
 }

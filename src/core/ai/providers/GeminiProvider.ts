@@ -16,13 +16,16 @@ import type {
   AIModel,
   AIMessage,
   AIToolCall,
+  AIStreamChunk,
 } from "../../../types/ai";
+import { StreamChunkType } from "../../../types/ai";
 import { log, logError } from "../../../utils/logger";
 import { getPref } from "../../../utils/prefs";
 
 export class GeminiProvider implements IAIProvider {
   readonly id = "gemini";
   readonly name = "Google Gemini";
+  private currentXhr: XMLHttpRequest | null = null;
   readonly supportedModels: AIModel[] = [
     {
       id: "gemini-1.5-pro",
@@ -150,6 +153,50 @@ export class GeminiProvider implements IAIProvider {
     }
   }
 
+  /**
+   * Execute request with streaming response
+   */
+  async *streamExecute(request: AIRequest): AsyncIterable<AIStreamChunk> {
+    if (!this.apiKey) {
+      yield { type: StreamChunkType.ERROR, error: "Gemini API key not configured" };
+      return;
+    }
+
+    try {
+      const contents = this.convertMessagesToGemini(request.messages);
+      const body: any = {
+        contents,
+        generationConfig: {
+          temperature: request.temperature ?? getPref("ai.temperature") ?? 0.7,
+          maxOutputTokens: request.maxTokens ?? getPref("ai.maxTokens") ?? 8192,
+        },
+      };
+
+      if (request.tools?.length) {
+        body.tools = this.convertToolsToGemini(request.tools);
+      }
+
+      // Gemini streaming endpoint: streamGenerateContent with alt=sse
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:streamGenerateContent?key=${this.apiKey}&alt=sse`;
+
+      const stream = this.makeStreamingRequest("POST", url, {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        timeout: getPref("advanced.timeout") || 120000,
+      });
+
+      for await (const chunk of stream) {
+        yield chunk;
+        if (chunk.type === StreamChunkType.DONE) {
+          break;
+        }
+      }
+    } catch (error: any) {
+      logError("Gemini streaming error:", error);
+      yield { type: StreamChunkType.ERROR, error: error.message || "Streaming failed" };
+    }
+  }
+
   getCapabilities() {
     return {
       toolCalling: true,
@@ -237,10 +284,25 @@ export class GeminiProvider implements IAIProvider {
         systemInstruction = ""; // Clear after use
       }
 
-      contents.push({
-        role,
-        parts: [{ text: content }],
-      });
+      // Handle multimodal content (text + images)
+      if (msg.images && msg.images.length > 0 && msg.role === "user") {
+        const parts: any[] = [{ text: content }];
+        for (const img of msg.images) {
+          // Parse data URL: data:image/png;base64,xxxx
+          const match = img.dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
+          if (match) {
+            parts.push({
+              inline_data: { mime_type: match[1], data: match[2] },
+            });
+          }
+        }
+        contents.push({ role, parts });
+      } else {
+        contents.push({
+          role,
+          parts: [{ text: content }],
+        });
+      }
     }
 
     // If system instruction wasn't added to any user message, add it as first content
@@ -330,5 +392,183 @@ export class GeminiProvider implements IAIProvider {
     };
 
     return reasonMap[reason] || "stop";
+  }
+
+  /**
+   * Make streaming HTTP request for Gemini API using XMLHttpRequest
+   * Gemini SSE format: data: {"candidates":[{"content":{"parts":[{"text":"..."}]}}]}
+   */
+  private async *makeStreamingRequest(
+    method: string,
+    url: string,
+    options: {
+      headers?: Record<string, string>;
+      body?: string;
+      timeout?: number;
+    }
+  ): AsyncIterable<AIStreamChunk> {
+    const timeout = options.timeout || 60000;
+    const chunkQueue: AIStreamChunk[] = [];
+    let resolveWait: (() => void) | null = null;
+    let isDone = false;
+    let error: Error | null = null;
+
+    const waitForChunk = (): Promise<void> => {
+      return new Promise((resolve) => {
+        resolveWait = resolve;
+      });
+    };
+
+    const xhr = new XMLHttpRequest();
+    this.currentXhr = xhr;
+    xhr.open(method, url, true);
+
+    if (options.headers) {
+      for (const [key, value] of Object.entries(options.headers)) {
+        xhr.setRequestHeader(key, value);
+      }
+    }
+    xhr.timeout = timeout;
+
+    let buffer = "";
+
+    xhr.onprogress = () => {
+      const responseText = xhr.responseText;
+      const newData = responseText.slice(buffer.length);
+      buffer = responseText;
+
+      // Parse SSE format
+      const lines = newData.split("\n");
+      let inData = false;
+      let currentJson = "";
+
+      for (const line of lines) {
+        if (line.startsWith("data: ")) {
+          const data = line.slice(6).trim();
+          if (data === "[DONE]") {
+            chunkQueue.push({ type: StreamChunkType.DONE });
+            inData = false;
+            if (resolveWait) resolveWait();
+            continue;
+          }
+          currentJson = data;
+          inData = true;
+        } else if (line.trim() === "" && inData && currentJson) {
+          try {
+            const parsed = JSON.parse(currentJson);
+
+            // Check for API errors
+            if (parsed.error) {
+              chunkQueue.push({
+                type: StreamChunkType.ERROR,
+                error: parsed.error.message || JSON.stringify(parsed.error),
+              });
+              if (resolveWait) resolveWait();
+              currentJson = "";
+              inData = false;
+              continue;
+            }
+
+            const candidate = parsed.candidates?.[0];
+            if (!candidate) {
+              if (resolveWait) resolveWait();
+              currentJson = "";
+              inData = false;
+              continue;
+            }
+
+            const finishReason = candidate.finishReason;
+            if (finishReason === "STOP" || finishReason === "MAX_TOKENS") {
+              chunkQueue.push({ type: StreamChunkType.DONE });
+            }
+
+            // Extract text from parts
+            const parts = candidate.content?.parts || [];
+            for (const part of parts) {
+              if (part.text) {
+                chunkQueue.push({ type: StreamChunkType.CONTENT, content: part.text });
+              }
+              if (part.functionCall) {
+                chunkQueue.push({
+                  type: StreamChunkType.TOOL_CALL,
+                  toolCall: {
+                    id: `call_${Date.now()}`,
+                    name: part.functionCall.name,
+                    arguments: JSON.stringify(part.functionCall.args || {}),
+                  },
+                });
+              }
+            }
+
+            // Include usage metadata if present
+            if (parsed.usageMetadata) {
+              chunkQueue.push({
+                type: StreamChunkType.METADATA,
+                metadata: {
+                  usage: this.convertUsage(parsed.usageMetadata),
+                  finishReason: this.convertFinishReason(finishReason),
+                },
+              });
+            }
+          } catch (e) {
+            // Ignore parse errors for incomplete chunks
+          }
+          if (resolveWait) resolveWait();
+          currentJson = "";
+          inData = false;
+        }
+      }
+    };
+
+    xhr.onloadend = () => {
+      isDone = true;
+      if (resolveWait) resolveWait();
+    };
+
+    xhr.onerror = () => {
+      error = new Error("Network error");
+      isDone = true;
+      if (resolveWait) resolveWait();
+    };
+
+    xhr.ontimeout = () => {
+      error = new Error(`${this.name} request timeout after ${timeout}ms`);
+      isDone = true;
+      if (resolveWait) resolveWait();
+    };
+
+    xhr.send(options.body || null);
+
+    try {
+      while (!isDone || chunkQueue.length > 0) {
+        if (chunkQueue.length === 0) {
+          if (isDone) break;
+          await waitForChunk();
+          continue;
+        }
+
+        const chunk = chunkQueue.shift()!;
+        yield chunk;
+
+        if (chunk.type === StreamChunkType.DONE || chunk.type === StreamChunkType.ERROR) {
+          break;
+        }
+      }
+
+      if (error) {
+        yield { type: StreamChunkType.ERROR, error: error.message };
+      }
+    } catch (e: any) {
+      yield { type: StreamChunkType.ERROR, error: e.message || "Streaming error" };
+    } finally {
+      this.currentXhr = null;
+    }
+  }
+
+  abort(): void {
+    if (this.currentXhr) {
+      this.currentXhr.abort();
+      this.currentXhr = null;
+    }
   }
 }
