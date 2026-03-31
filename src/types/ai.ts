@@ -63,6 +63,8 @@ export interface AIMessage {
   toolCalls?: AIToolCall[];
   toolCallId?: string;
   name?: string;
+  /** Images for multimodal/vision requests (only supported by vision-capable providers) */
+  images?: Array<{ type: "image_url"; dataUrl: string }>;
 }
 
 export interface AITool {
@@ -113,6 +115,8 @@ export interface IAIProvider {
   configure(config: Record<string, string>): void | Promise<void>;
   execute(request: AIRequest): Promise<AIResponse>;
   streamExecute?(request: AIRequest): AsyncIterable<AIStreamChunk>;
+  /** Abort the current streaming request, if any */
+  abort?(): void;
   getCapabilities(): {
     toolCalling: boolean;
     streaming: boolean;

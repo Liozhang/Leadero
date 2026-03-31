@@ -142,6 +142,7 @@ export class CommandInput {
     // Create main panel container
     const panel = this.panel.createElement('vbox');
     panel.id = 'zoteroclaw-command-panel';
+    panel.setAttribute('hidden', 'true');
     panel.setAttribute('style', 'padding: 10px; max-width: 600px;');
 
     // Header

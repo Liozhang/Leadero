@@ -5,6 +5,7 @@
  */
 
 import { log } from "../utils/logger";
+import chatWindowManager from "../ui/chat/ChatWindowManager";
 
 /**
  * Custom action definition for Reader context menu
@@ -196,7 +197,7 @@ function registerFallbackContextMenu(Reader: any): void {
   try {
     // Text selection popup
     Reader.registerEventListener("renderTextSelectionPopup", (event: any) => {
-      const popup = event.querySelector;
+      const popup = event.popup || event.doc?.querySelector("#selection-popup");
       if (!popup) return;
 
       const doc = popup.ownerDocument;
@@ -239,7 +240,7 @@ function registerFallbackContextMenu(Reader: any): void {
 
     // Annotation context menu
     Reader.registerEventListener("createAnnotationContextMenu", (event: any) => {
-      const popup = event.querySelector;
+      const popup = event.popup;
       if (!popup) return;
 
       const doc = popup.ownerDocument;
@@ -325,8 +326,8 @@ async function handleExplainSelection(context: ReaderActionContext): Promise<voi
       context: { itemId: context.itemID } as any,
     });
 
-    // Show result in chat panel or notification
-    showAIResponse(response.content || "Explanation generated");
+    // Show result in chat window
+    showAIResponse(response.content || "Explanation generated", context.itemID);
   } catch (e) {
     log("Failed to explain selection:", e);
   }
@@ -353,7 +354,7 @@ async function handleTranslateSelection(context: ReaderActionContext): Promise<v
       context: { itemId: context.itemID } as any,
     });
 
-    showAIResponse(response.content || "Translation generated");
+    showAIResponse(response.content || "Translation generated", context.itemID);
   } catch (e) {
     log("Failed to translate selection:", e);
   }
@@ -377,7 +378,7 @@ async function handleSummarizeSelection(context: ReaderActionContext): Promise<v
       context: { itemId: context.itemID } as any,
     });
 
-    showAIResponse(response.content || "Summary generated");
+    showAIResponse(response.content || "Summary generated", context.itemID);
   } catch (e) {
     log("Failed to summarize selection:", e);
   }
@@ -476,7 +477,7 @@ async function handleExplainAnnotation(context: ReaderActionContext): Promise<vo
       context: { itemId: context.itemID } as any,
     });
 
-    showAIResponse(response.content || "Explanation generated");
+    showAIResponse(response.content || "Explanation generated", context.itemID);
   } catch (e) {
     log("Failed to explain annotation:", e);
   }
@@ -547,24 +548,26 @@ async function handleGenerateCitation(context: ReaderActionContext): Promise<voi
 // ============================================================================
 
 /**
- * Show AI response in chat panel
+ * Show AI response in chat window
  */
-function showAIResponse(content: string): void {
-  // Emit event to chat panel
-  const win = Zotero.getMainWindow();
-  if (win && (win as any).zoteroclawShowAIResponse) {
-    (win as any).zoteroclawShowAIResponse(content);
-  }
+function showAIResponse(content: string, itemId?: number): void {
+  chatWindowManager.openChat({
+    context: itemId ? { itemId } : undefined,
+    initialPrompt: content.substring(0, 2000),
+  });
 }
 
 /**
- * Open chat panel with context
+ * Open chat window with context
  */
 function openChatPanelWithContext(itemID: number | undefined, text: string): void {
-  const win = Zotero.getMainWindow();
-  if (win && (win as any).zoteroclawOpenChatWithContext) {
-    (win as any).zoteroclawOpenChatWithContext(itemID, text);
-  }
+  chatWindowManager.openChat({
+    context: {
+      itemId: itemID,
+      selectedText: text,
+    },
+    initialPrompt: `关于这段文字："${text.slice(0, 200)}${text.length > 200 ? "..." : ""}"，请帮我分析：`,
+  });
 }
 
 /**

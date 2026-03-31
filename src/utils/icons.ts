@@ -27,6 +27,8 @@ const iconDefinitions: Record<string, string> = {
   // Copy & Edit
   copy: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2"/></svg>',
   trash: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+  pencil: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
+  note: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>',
 
   // Status & Feedback
   check: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
@@ -87,37 +89,48 @@ export class Icons {
   } = {}): string {
     const svg = iconDefinitions[iconName];
     if (!svg) {
-      console.warn(`Icon "${iconName}" not found, using fallback`);
+      // Icon not found, use fallback (message icon)
       return iconDefinitions.message || '';
     }
 
-    // Parse and modify SVG
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svg, 'image/svg+xml');
-    const svgElement = doc.documentElement;
+    // Use simple string replacement instead of DOMParser
+    // DOMParser + outerHTML can produce namespace-serialized SVG
+    // that innerHTML doesn't render correctly in chrome HTML windows
+    let result = svg;
 
-    if (!svgElement) {
-      return svg;
-    }
-
-    // Apply size
+    // Apply size - replace width/height attributes via regex
     if (options.size) {
-      svgElement.setAttribute('width', String(options.size));
-      svgElement.setAttribute('height', String(options.size));
+      result = result.replace(
+        /(<svg[^>]*?)\bwidth="[^"]*"/,
+        `$1width="${options.size}"`
+      );
+      result = result.replace(
+        /(<svg[^>]*?)\bheight="[^"]*"/,
+        `$1height="${options.size}"`
+      );
     }
 
     // Apply class
     if (options.class) {
-      const existingClass = svgElement.getAttribute('class') || '';
-      svgElement.setAttribute('class', `${existingClass} ${options.class}`.trim());
+      if (result.includes('class="')) {
+        result = result.replace(
+          /(<svg[^>]*?)class="([^"]*)"/,
+          `$1class="$2 ${options.class}"`
+        );
+      } else {
+        result = result.replace('<svg ', `<svg class="${options.class}" `);
+      }
     }
 
     // Apply color (stroke)
     if (options.color) {
-      svgElement.setAttribute('stroke', options.color);
+      result = result.replace(
+        /(<svg[^>]*?)stroke="[^"]*"/,
+        `$1stroke="${options.color}"`
+      );
     }
 
-    return svgElement.outerHTML as string;
+    return result;
   }
 
   /**
@@ -182,6 +195,8 @@ export enum IconName {
   // Copy & Edit
   Copy = 'copy',
   Trash = 'trash',
+  Pencil = 'pencil',
+  Note = 'note',
 
   // Status & Feedback
   Check = 'check',

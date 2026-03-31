@@ -653,6 +653,67 @@ class ChatHistoryStore {
   // ==================== Cleanup ====================
 
   /**
+   * Import sessions from JSON string
+   * Expects format matching exportAllSessions() JSON output
+   */
+  async importSessions(jsonString: string): Promise<number> {
+    const data = JSON.parse(jsonString);
+    if (!data || !Array.isArray(data.sessions)) {
+      throw new Error("Invalid import format: expected { sessions: [...] }");
+    }
+
+    let count = 0;
+    await Zotero.DB.executeTransaction(async () => {
+      for (const session of data.sessions) {
+        // Insert session (skip if already exists)
+        const existing = await Zotero.DB.valueQueryAsync(
+          "SELECT id FROM zotero_claw_chat_sessions WHERE id = ?",
+          [session.id]
+        );
+        if (existing) continue;
+
+        await Zotero.DB.queryAsync(
+          `INSERT OR IGNORE INTO zotero_claw_chat_sessions (id, soul_id, title, created_at, updated_at, message_count, pinned, context)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            session.id,
+            session.soulId || session.soul_id || "default",
+            session.title || "Imported Chat",
+            session.createdAt || session.created_at || Date.now(),
+            session.updatedAt || session.updated_at || Date.now(),
+            session.messageCount || session.message_count || 0,
+            session.pinned ? 1 : 0,
+            session.context ? JSON.stringify(session.context) : null,
+          ]
+        );
+
+        // Insert messages if present
+        const messages = session.messages || [];
+        for (const msg of messages) {
+          await Zotero.DB.queryAsync(
+            `INSERT OR IGNORE INTO zotero_claw_chat_messages (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              msg.id,
+              session.id,
+              msg.soulId || msg.soul_id || "default",
+              msg.role,
+              msg.content,
+              msg.metadata ? JSON.stringify(msg.metadata) : null,
+              msg.timestamp,
+              msg.createdAt || msg.created_at || msg.timestamp,
+            ]
+          );
+        }
+
+        count++;
+      }
+    });
+
+    return count;
+  }
+
+  /**
    * Delete all sessions and messages for a soul
    */
   async clearSoulHistory(soulId: string): Promise<void> {

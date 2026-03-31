@@ -38,20 +38,27 @@
   overflow: hidden;
 }
 
-/* ==================== Sidebar ==================== */
+/* ==================== Sidebar (Floating Overlay) ==================== */
 .chat-sidebar {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 260px;
-  background: var(--chat-sidebar-bg, #f9f9f9);
+  height: 100%;
+  background: var(--chat-bg-primary, #ffffff);
   border-right: 1px solid var(--chat-border, #e0e0e0);
-  display: flex;
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12);
+  z-index: 50;
+  display: none;
   flex-direction: column;
-  transition: width 0.2s ease, opacity 0.2s ease;
+}
+
+.chat-sidebar.visible {
+  display: flex;
 }
 
 .sidebar-hidden .chat-sidebar {
-  width: 0;
-  opacity: 0;
-  overflow: hidden;
+  display: none;
 }
 
 .sidebar-header {
@@ -78,6 +85,12 @@
 .soul-quick-select:focus {
   border-color: var(--chat-primary, #0066cc);
   box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
+}
+
+.soul-quick-select option {
+  background: var(--chat-bg-primary, #ffffff);
+  color: var(--chat-fg-primary, #1a1a1a);
+  padding: 4px 8px;
 }
 
 .sidebar-search {
@@ -139,11 +152,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px;
+  padding: 8px 10px;
   border-radius: 6px;
   cursor: pointer;
   transition: background 0.15s;
   margin-bottom: 2px;
+  position: relative;
 }
 
 .session-item:hover {
@@ -173,6 +187,18 @@
   color: var(--chat-fg-primary, #1a1a1a);
 }
 
+.session-title-input {
+  font-size: 13px;
+  font-weight: 500;
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--chat-primary, #0066cc);
+  border-radius: 3px;
+  outline: none;
+  background: var(--chat-bg-primary, #ffffff);
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
 .session-time {
   font-size: 11px;
   color: var(--chat-fg-muted, #999999);
@@ -186,6 +212,46 @@
   padding: 2px 6px;
   border-radius: 10px;
   flex-shrink: 0;
+}
+
+/* Session item hover actions */
+.session-actions {
+  display: none;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.session-item:hover .session-actions {
+  display: flex;
+}
+
+.session-item:hover .session-count {
+  display: none;
+}
+
+.session-action-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--chat-fg-muted, #999999);
+  transition: background 0.15s, color 0.15s;
+}
+
+.session-action-btn:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+.session-action-btn.delete-btn:hover {
+  background: #ffebee;
+  color: #d32f2f;
 }
 
 /* ==================== Chat Area ==================== */
@@ -518,6 +584,142 @@
   color: var(--chat-fg-secondary, #666666);
 }
 
+/* ==================== Provider/Model Bar ==================== */
+.chat-provider-bar {
+  display: flex;
+  gap: 6px;
+  padding: 6px 16px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+}
+
+.chat-provider-bar select {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 4px;
+  font-size: 12px;
+  background: var(--chat-bg-primary, #ffffff);
+  color: var(--chat-fg-primary, #1a1a1a);
+  cursor: pointer;
+  outline: none;
+  max-width: 160px;
+}
+
+.chat-provider-bar select:focus {
+  border-color: var(--chat-primary, #0066cc);
+}
+
+.chat-provider-bar select option {
+  background: var(--chat-bg-primary, #ffffff);
+  color: var(--chat-fg-primary, #1a1a1a);
+  padding: 4px 8px;
+}
+
+.chat-provider-bar select option:hover,
+.chat-provider-bar select option:focus {
+  background: var(--chat-bg-secondary, #f5f5f5);
+}
+
+.params-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--chat-fg-muted, #999999);
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.params-toggle-btn:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+/* ==================== Parameter Panel ==================== */
+.chat-params-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+}
+
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.param-label {
+  font-size: 12px;
+  color: var(--chat-fg-secondary, #666666);
+  min-width: 80px;
+}
+
+.param-slider {
+  flex: 1;
+  height: 4px;
+  cursor: pointer;
+}
+
+.param-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--chat-primary, #0066cc);
+  min-width: 40px;
+  text-align: right;
+}
+
+/* ==================== Attachment Preview ==================== */
+.attachment-preview-area {
+  display: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.item-preview-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--chat-active-bg, #e6f2ff);
+  border: 1px solid var(--chat-primary, #0066cc);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+.item-preview-title {
+  max-width: 300px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-preview-remove {
+  padding: 0 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--chat-fg-muted, #999999);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.item-preview-remove:hover {
+  color: #d32f2f;
+}
+
 /* ==================== Input Area ==================== */
 .chat-input-container {
   display: flex;
@@ -529,9 +731,15 @@
 }
 
 .attachment-btn {
-  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
   background: transparent;
-  border: none;
+  border: 1px solid var(--chat-border, #e0e0e0);
   border-radius: 6px;
   cursor: pointer;
   color: var(--chat-fg-secondary, #666666);
@@ -565,6 +773,11 @@
 }
 
 .send-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
   padding: 8px;
   background: var(--chat-primary, #0066cc);
   color: white;
@@ -716,18 +929,9 @@
 }
 
 /* ==================== Responsive ==================== */
-@media (max-width: 600px) {
+@media (max-width: 420px) {
   .chat-sidebar {
-    position: absolute;
-    left: 0;
-    top: 36px;
-    height: calc(100% - 36px);
-    z-index: 100;
-    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
-  }
-
-  .sidebar-hidden .chat-sidebar {
-    transform: translateX(-100%);
+    width: 100%;
   }
 }
 
@@ -912,4 +1116,177 @@
 
 .advanced-search-toggle:hover {
   background: var(--chat-hover-bg, #e8e8e8);
+}
+
+/* ==================== Message Footer (Token Usage) ==================== */
+.message-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--chat-fg-muted, #999999);
+}
+
+.token-usage {
+  opacity: 0.7;
+}
+
+/* ==================== Source Mode ==================== */
+.message-content.source-mode {
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--chat-fg-secondary, #666666);
+}
+
+/* ==================== Quick Skill Cards ==================== */
+.quick-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  justify-content: center;
+  max-width: 400px;
+}
+
+.quick-skill-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--chat-fg-secondary, #666666);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.quick-skill-card:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+  border-color: var(--chat-primary, #0066cc);
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+/* ==================== Session Clear Button ==================== */
+.session-action-btn.clear-btn {
+  color: #e65100;
+}
+
+.session-action-btn.clear-btn:hover {
+  background: #fff3e0;
+  color: #bf360c;
+}
+
+/* ==================== Button SVG Fallback ==================== */
+/* Hide text fallback when SVG renders correctly */
+button svg + .btn-fallback {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+/* Show text fallback when no SVG sibling */
+button > .btn-fallback:first-child {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  font-size: 14px;
+}
+
+/* Ensure buttons are always visible */
+.sidebar-toggle-btn,
+.params-toggle-btn,
+.attachment-btn,
+.send-btn {
+  position: relative;
+}
+
+/* New Session button styling */
+.new-session-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background: var(--chat-primary, #0066cc);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.new-session-btn:hover {
+  background: var(--chat-primary-hover, #0052a3);
+}
+
+/* ==================== Provider and Model Select Dropdowns ==================== */
+#claw-provider-select,
+#claw-model-select {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 4px;
+  font-size: 12px;
+  background: #ffffff;
+  color: #1a1a1a;
+  cursor: pointer;
+  outline: none;
+  max-width: 160px;
+  min-width: 120px;
+}
+
+#claw-provider-select:focus,
+#claw-model-select:focus {
+  border-color: var(--chat-primary, #0066cc);
+  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
+}
+
+/* Dropdown options styling */
+#claw-provider-select option,
+#claw-model-select option {
+  background: #ffffff;
+  color: #1a1a1a;
+  padding: 4px 8px;
+}
+
+/* Class-based fallback */
+.chat-provider-bar .provider-select,
+.chat-provider-bar .model-select {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 4px;
+  font-size: 12px;
+  background: #ffffff;
+  color: #1a1a1a;
+  cursor: pointer;
+  outline: none;
+  max-width: 160px;
+  min-width: 120px;
+}
+
+.chat-provider-bar .provider-select:focus,
+.chat-provider-bar .model-select:focus {
+  border-color: var(--chat-primary, #0066cc);
+  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
+}
+
+.chat-provider-bar .provider-select option,
+.chat-provider-bar .model-select option {
+  background: #ffffff;
+  color: #1a1a1a;
+  padding: 4px 8px;
 }
