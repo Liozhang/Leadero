@@ -9,6 +9,12 @@
  * - Window controls (minimize, maximize, close)
  */
 
+// Declare Mozilla/XPCOM globals for TypeScript
+declare const Components: {
+  classes: any;
+  interfaces: any;
+};
+
 import AgentEngine from "../../core/agent/AgentEngine";
 import SoulManager from "../../core/soul/SoulManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
@@ -18,7 +24,9 @@ import { log, logError } from "../../utils/logger";
 import Icons, { IconName } from "../../utils/icons";
 import type { ChatMessage, ChatSession, SendOptions, ChatWindowState as WindowState } from "../../types/chat";
 import type { AIStreamChunk, StreamChunkType } from "../../types/ai";
+import type { AgentOutput } from "../../types/agent";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
+import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 
 /**
@@ -48,13 +56,19 @@ class ChatWindow {
   private sidebar: HTMLElement | null = null;
   private sidebarToggle: HTMLButtonElement | null = null;
   private searchInput: HTMLInputElement | null = null;
+  private providerSelect: HTMLSelectElement | null = null;
+  private modelSelect: HTMLSelectElement | null = null;
+  private paramsPanel: HTMLElement | null = null;
+  private temperatureSlider: HTMLInputElement | null = null;
+  private maxTokensSlider: HTMLInputElement | null = null;
 
   // Data
   private messages: ChatMessage[] = [];
   private sessions: ChatSession[] = [];
-  private sidebarVisible = true;
+  private sidebarVisible = false;
   private currentStreamingMessageId: string | null = null;
   private streamingContent: string = "";
+  private attachedItem: { id: number; title: string; creators: string; year: string; abstract: string; itemType: string } | null = null;
 
   // Event handler references for cleanup
   private boundHandlers: Map<string, Function> = new Map();
@@ -71,22 +85,61 @@ class ChatWindow {
    * Initialize the chat window
    */
   async initialize(window: Window): Promise<void> {
+    Zotero.debug("[Claw ChatWindow] initialize called");
     this.nativeWindow = window;
-    const document = window.document;
 
-    // Build and inject UI into the designated container (not documentElement,
-    // which would destroy <linkset> and unload CSS stylesheets)
-    const container = document.getElementById("zoteroclaw-chat-container");
-    if (container) {
-      container.innerHTML = this.buildHTML();
-    } else {
-      logError("Chat window container #zoteroclaw-chat-container not found");
+    // Access the iframe document (where the actual UI lives)
+    const iframe = window.document.getElementById("zoteroclaw-chat-iframe") as HTMLIFrameElement;
+    if (!iframe) {
+      Zotero.debug("[Claw ChatWindow] ERROR: iframe not found!");
       return;
     }
-    this.container = document.querySelector("#zoteroclaw-chat-window");
 
-    // Cache DOM references
-    this.cacheDOMReferences(document);
+    // Wait for iframe to load if not ready
+    if (!iframe.contentDocument || iframe.contentDocument.readyState !== "complete") {
+      Zotero.debug("[Claw ChatWindow] Waiting for iframe to load...");
+      await new Promise<void>((resolve) => {
+        iframe.addEventListener("load", () => resolve(), { once: true });
+      });
+    }
+
+    const document = iframe.contentDocument;
+    if (!document) {
+      Zotero.debug("[Claw ChatWindow] ERROR: iframe.contentDocument is null!");
+      return;
+    }
+
+    Zotero.debug("[Claw ChatWindow] iframe document loaded, finding container...");
+
+    // Build and inject UI into the designated container
+    const container = document.getElementById("zoteroclaw-chat-container") as HTMLElement | null;
+    if (!container) {
+      Zotero.debug("[Claw ChatWindow] ERROR: container #zoteroclaw-chat-container not found");
+      return;
+    }
+
+    const htmlString = `<div id="wrapper">${this.buildHTML()}</div>`;
+    // Use DOMParser + importNode to preserve namespace info
+    // This prevents "Flattening unsafe node" warnings in chrome windows
+    const parser = new DOMParser();
+    const parsedDoc = parser.parseFromString(htmlString, "text/html");
+    const wrapper = parsedDoc.getElementById("wrapper");
+
+    // Clear container and append imported content
+    container.innerHTML = "";
+    if (wrapper) {
+      // Clone and append all children from wrapper
+      const children = Array.from(wrapper.children);
+      for (const child of children) {
+        const imported = document.importNode(child, true);
+        container.appendChild(imported);
+      }
+    }
+
+    this.container = (container.querySelector("#zoteroclaw-chat-window") || container.firstElementChild) as HTMLElement;
+
+    // Cache DOM references (search within container, not entire XUL document)
+    this.cacheDOMReferences((this.container || container) as HTMLElement);
 
     // Bind events
     this.bindEvents();
@@ -100,13 +153,16 @@ class ChatWindow {
     // Update soul selector
     this.updateSoulSelector();
 
+    // Update provider/model selector
+    this.updateProviderSelector();
+
     // Set initial state
     this.updateState("idle");
 
     // Setup window event listeners
     this.setupWindowListeners();
 
-    log(`ChatWindow ${this.id} initialized`);
+    Zotero.debug(`[Claw ChatWindow] ${this.id} initialized`);
   }
 
   /**
@@ -143,12 +199,30 @@ class ChatWindow {
           this.renderMessage(message);
         }
       } else {
-        // Re-add empty state
+        // Re-add empty state with quick skill cards
         this.messagesContainer.innerHTML = `
           <div class="chat-empty-state">
             <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
             <div class="empty-state-title">Zotero Claw</div>
             <div class="empty-state-text">Ask me anything about your library</div>
+            <div class="quick-skills">
+              <button class="quick-skill-card" data-prompt="Summarize the selected items in my library">
+                ${Icons.get(IconName.Search, { size: 16 })}
+                <span>Summarize</span>
+              </button>
+              <button class="quick-skill-card" data-prompt="Find related papers on a specific topic">
+                ${Icons.get(IconName.Search, { size: 16 })}
+                <span>Find Related</span>
+              </button>
+              <button class="quick-skill-card" data-prompt="Generate reading notes for current paper">
+                ${Icons.get(IconName.Note, { size: 16 })}
+                <span>Notes</span>
+              </button>
+              <button class="quick-skill-card" data-prompt="Explain the selected text">
+                ${Icons.get(IconName.Code, { size: 16 })}
+                <span>Explain</span>
+              </button>
+            </div>
           </div>
         `;
       }
@@ -170,37 +244,141 @@ class ChatWindow {
    * Send a message
    */
   async sendMessage(content: string, options: SendOptions = {}): Promise<void> {
-    if (!content.trim()) return;
-    if (this.state === "thinking" || this.state === "streaming") {
+    Zotero.debug("[Claw] sendMessage called with content: " + content);
+
+    if (!content.trim()) {
+      Zotero.debug("[Claw] Message content is empty, returning");
+      return;
+    }
+
+    if (this.internalState === "thinking" || this.internalState === "streaming") {
+      Zotero.debug("[Claw] Already " + this.internalState + ", showing system message");
       this.addSystemMessage("Please wait for the current response to complete.");
       return;
     }
 
-    // Clear input
-    if (this.inputElement) {
-      this.inputElement.value = "";
+    try {
+      // Inject attached item context into message
+      let finalContent = content;
+      if (this.attachedItem) {
+        const item = this.attachedItem;
+        finalContent = `[Referenced Item: "${item.title}" (${item.year}) by ${item.creators}]\nType: ${item.itemType}\n${item.abstract ? `Abstract: ${item.abstract}\n` : ""}\n${content}`;
+        this.clearAttachedItem();
+      }
+
+      // Clear input
+      if (this.inputElement) {
+        this.inputElement.value = "";
+      }
+
+      // Add user message — save finalContent (includes attached item context for AI and history)
+      const userMessage = await chatHistoryStore.addMessage(
+        this.sessionId,
+        this.soulId,
+        "user",
+        finalContent,
+        options.attachments
+      );
+
+      this.addMessage(userMessage);
+
+      // Check if provider is configured
+      const provider = AIProviderRegistry.getActive();
+
+      if (!provider) {
+        this.addSystemMessage("No AI provider configured. Please configure an AI provider in Zotero Claw preferences.");
+        logError("[ChatWindow.sendMessage] No AI provider configured");
+        return;
+      }
+
+      const supportsStreaming = provider?.streamExecute !== undefined;
+      const useStreaming = options.stream !== false && supportsStreaming;
+
+      if (useStreaming) {
+        await this.sendMessageStream(finalContent, options);
+      } else {
+        await this.sendMessageNonStream(finalContent, options);
+      }
+    } catch (e: any) {
+      logError("[ChatWindow.sendMessage] error:", e);
+      this.addSystemMessage(`Error: ${e.message || "Failed to send message"}`);
     }
+  }
 
-    // Add user message
-    const userMessage = await chatHistoryStore.addMessage(
-      this.sessionId,
-      this.soulId,
-      "user",
-      content,
-      options.attachments
-    );
+  /**
+   * Attach the currently selected Zotero item to the next message
+   */
+  private attachSelectedItem(): void {
+    try {
+      const pane = (Zotero as any).getActiveZoteroPane?.();
+      if (!pane) {
+        this.addSystemMessage("Zotero pane not available");
+        return;
+      }
 
-    this.addMessage(userMessage);
+      const items = pane.getSelectedItems?.();
+      if (!items || items.length === 0) {
+        this.addSystemMessage("No item selected. Select an item in Zotero first.");
+        return;
+      }
 
-    // Check if provider supports streaming
-    const provider = AIProviderRegistry.getActive();
-    const supportsStreaming = provider?.streamExecute !== undefined;
-    const useStreaming = options.stream !== false && supportsStreaming;
+      const item = items[0];
+      if (!item || item.isNote() || item.isAttachment()) {
+        this.addSystemMessage("Please select a library item (not a note or attachment).");
+        return;
+      }
 
-    if (useStreaming) {
-      await this.sendMessageStream(content, options);
-    } else {
-      await this.sendMessageNonStream(content, options);
+      const creators = item.getCreators?.()
+        ?.map((c: any) => c.ref?.lastName || c.ref?.name || "")
+        ?.filter(Boolean)
+        ?.slice(0, 3)
+        ?.join(", ") || "Unknown";
+
+      this.attachedItem = {
+        id: item.id,
+        title: item.getField("title") || "Untitled",
+        creators,
+        year: item.getField("year") || item.getField("date")?.slice(0, 4) || "",
+        abstract: item.getField("abstractNote") || "",
+        itemType: item.itemType || "unknown",
+      };
+
+      this.renderAttachmentPreview();
+    } catch (e: any) {
+      logError("Failed to attach item:", e);
+      this.addSystemMessage(`Failed to attach: ${e.message || "Unknown error"}`);
+    }
+  }
+
+  /**
+   * Render the attachment preview in the input area
+   */
+  private renderAttachmentPreview(): void {
+    const previewArea = this.container?.querySelector(".attachment-preview-area") as HTMLElement;
+    if (!previewArea || !this.attachedItem) return;
+
+    previewArea.style.display = "flex";
+    previewArea.innerHTML = `
+      <div class="item-preview-tag">
+        <span class="item-preview-title">${this.escapeHtml(this.attachedItem.title)}</span>
+        <button class="item-preview-remove" title="Remove">✕</button>
+      </div>
+    `;
+
+    previewArea.querySelector(".item-preview-remove")?.addEventListener("click", () => {
+      this.clearAttachedItem();
+    });
+  }
+
+  /**
+   * Clear the attached item
+   */
+  private clearAttachedItem(): void {
+    this.attachedItem = null;
+    const previewArea = this.container?.querySelector(".attachment-preview-area") as HTMLElement;
+    if (previewArea) {
+      previewArea.style.display = "none";
+      previewArea.innerHTML = "";
     }
   }
 
@@ -225,7 +403,9 @@ class ChatWindow {
 
     try {
       // Execute via AgentEngine with streaming
-      const result = await AgentEngine.executeStream(
+      let streamResult: AgentOutput | undefined;
+
+      const gen = AgentEngine.executeStream(
         {
           message: content,
           soulId: this.soulId,
@@ -245,22 +425,28 @@ class ChatWindow {
             logError("Streaming error:", error);
             this.showStreamingError(error.message);
           },
-          onComplete: (output: any) => {
+          onComplete: (output: AgentOutput) => {
+            streamResult = output;
             log("Stream complete");
           },
         }
       );
+
+      // Consume the async generator — chunks handled via onChunk callback
+      for await (const _ of gen) {}
+
+      const result = streamResult;
 
       // Add assistant message to history
       const assistantMessage = await chatHistoryStore.addMessage(
         this.sessionId,
         this.soulId,
         "assistant",
-        result.content || "",
+        result?.content || this.streamingContent || "",
         {
-          model: result.usage ? "unknown" : undefined,
-          tokens: result.usage,
-          toolCalls: result.actions.map((a) => ({
+          model: result?.usage ? "unknown" : undefined,
+          tokens: result?.usage,
+          toolCalls: (result?.actions ?? []).map((a) => ({
             id: a.toolCallId,
             name: a.toolName,
             arguments: a.arguments,
@@ -319,7 +505,7 @@ class ChatWindow {
         {
           model: result.usage ? "unknown" : undefined,
           tokens: result.usage,
-          toolCalls: result.actions.map((a) => ({
+          toolCalls: (result.actions ?? []).map((a) => ({
             id: a.toolCallId,
             name: a.toolName,
             arguments: a.arguments,
@@ -362,7 +548,7 @@ class ChatWindow {
       <div class="message-body">
         <div class="message-header">
           <span class="message-role">${this.getRoleName("assistant")}</span>
-          <span class="message-time">Streaming...</span>
+          <span class="message-time">${this.formatTime(Date.now())}</span>
           <span class="streaming-indicator">●</span>
         </div>
         <div class="message-content streaming-content"></div>
@@ -378,8 +564,9 @@ class ChatWindow {
     const stopBtn = messageDiv.querySelector("[data-action='stopStream']");
     if (stopBtn) {
       stopBtn.addEventListener("click", () => {
-        // TODO: Implement stream cancellation
-        this.addSystemMessage("Stream cancellation not yet implemented");
+        AgentEngine.cancelStream();
+        this.finalizeStreamingMessage(null);
+        this.updateState("idle");
       });
     }
 
@@ -437,14 +624,22 @@ class ChatWindow {
   /**
    * Replace streaming element with final message
    */
-  private finalizeStreamingMessage(message: ChatMessage): void {
+  private finalizeStreamingMessage(message: ChatMessage | null): void {
     if (!this.currentStreamingMessageId) return;
 
     const element = this.messagesContainer?.querySelector(
       `[data-message-id="${this.currentStreamingMessageId}"]`
     ) as HTMLElement;
 
-    if (element && this.messagesContainer) {
+    if (!element) return;
+
+    if (message === null) {
+      // Stop button: remove the streaming element without saving to history
+      element.remove();
+      return;
+    }
+
+    if (this.messagesContainer) {
       // Create final message element
       const doc = this.nativeWindow?.document;
       if (!doc) return;
@@ -475,6 +670,12 @@ class ChatWindow {
 
     // Add to messages array
     this.messages.push(message);
+
+    // Trigger auto-title after 2 real messages (streaming assistant doesn't go through addMessage)
+    const chatMsgCount = this.messages.filter(m => m.role === "user" || m.role === "assistant").length;
+    if (chatMsgCount === 2) {
+      this.autoGenerateTitle();
+    }
   }
 
   /**
@@ -485,6 +686,12 @@ class ChatWindow {
     this.hideEmptyState();
     this.renderMessage(message);
     this.scrollToBottom();
+
+    // Auto-generate title after 2 real messages (non-system)
+    const chatMsgCount = this.messages.filter(m => m.role === "user" || m.role === "assistant").length;
+    if (chatMsgCount === 2) {
+      this.autoGenerateTitle();
+    }
   }
 
   /**
@@ -503,15 +710,32 @@ class ChatWindow {
   copyMessage(messageId: string): void {
     const message = this.messages.find((m) => m.id === messageId);
     if (message) {
-      // Use Zotero's clipboard if available
-      if ((window as any).Zotero?.Clipboard) {
-        (window as any).Zotero.Clipboard.copy(message.content);
-      } else {
-        // Fallback to navigator.clipboard
-        navigator.clipboard.writeText(message.content).catch(logError);
+      try {
+        // Try Zotero's clipboard helper
+        const Zotero = (this.nativeWindow as any)?.Zotero || (globalThis as any).Zotero;
+        if (Zotero?.Clipboard) {
+          Zotero.Clipboard.copy(message.content);
+        } else if (this.nativeWindow?.navigator?.clipboard) {
+          this.nativeWindow.navigator.clipboard.writeText(message.content).catch(logError);
+        } else {
+          // Fallback: use hidden textarea
+          const doc = this.nativeWindow?.document;
+          if (doc) {
+            const ta = doc.createElement("textarea");
+            ta.value = message.content;
+            ta.style.cssText = "position:fixed;left:-9999px";
+            doc.body.appendChild(ta);
+            ta.select();
+            doc.execCommand("copy");
+            ta.remove();
+          }
+        }
+        this.addSystemMessage("Copied to clipboard");
+        log("Copied message to clipboard");
+      } catch (e: any) {
+        logError("Failed to copy message:", e);
+        this.addSystemMessage("Failed to copy");
       }
-      this.addSystemMessage("Copied to clipboard");
-      log("Copied message to clipboard");
     }
   }
 
@@ -549,12 +773,15 @@ class ChatWindow {
             const contentHtml = this.escapeHtml(message.content);
 
             newMessageEl.innerHTML = `
-              <div class="message-header">
-                <span class="message-role">${this.getRoleName(message.role)}</span>
-                <span class="message-time">${this.formatTime(message.timestamp)}</span>
+              <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
+              <div class="message-body">
+                <div class="message-header">
+                  <span class="message-role">${this.getRoleName(message.role)}</span>
+                  <span class="message-time">${this.formatTime(message.timestamp)}</span>
+                </div>
+                <div class="message-content">${contentHtml}</div>
+                ${this.renderMessageActions(message)}
               </div>
-              <div class="message-content">${contentHtml}</div>
-              ${this.renderMessageActions(message)}
             `;
 
             messageEl.replaceWith(newMessageEl);
@@ -692,6 +919,145 @@ class ChatWindow {
   }
 
   /**
+   * Start inline editing a user message
+   */
+  private startEditMessage(messageId: string): void {
+    const message = this.messages.find(m => m.id === messageId);
+    if (!message || message.role !== "user") return;
+
+    const messageEl = this.messagesContainer?.querySelector(
+      `[data-message-id="${messageId}"]`
+    ) as HTMLElement;
+    if (!messageEl) return;
+
+    const contentEl = messageEl.querySelector(".message-content") as HTMLElement;
+    if (!contentEl) return;
+
+    const doc = this.nativeWindow?.document;
+    if (!doc) return;
+
+    // Create edit textarea
+    const textarea = doc.createElement("textarea");
+    textarea.className = "message-edit-textarea";
+    textarea.value = message.content;
+
+    // Auto-resize
+    textarea.style.height = "auto";
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + "px";
+    textarea.addEventListener("input", () => {
+      textarea.style.height = "auto";
+      textarea.style.height = Math.min(textarea.scrollHeight, 120) + "px";
+    });
+
+    // Save/cancel handlers
+    const save = async () => {
+      const newContent = textarea.value.trim();
+      if (!newContent) return;
+      await this.editMessage(messageId, newContent);
+    };
+
+    const cancel = () => {
+      // Restore original content
+      contentEl.classList.remove("hidden");
+      const editContainer = messageEl.querySelector(".message-edit-container");
+      editContainer?.remove();
+    };
+
+    textarea.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        save();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        cancel();
+      }
+    });
+
+    // Create edit container with save/cancel buttons
+    const editContainer = doc.createElement("div");
+    editContainer.className = "message-edit-container";
+    editContainer.appendChild(textarea);
+
+    const btnRow = doc.createElement("div");
+    btnRow.style.cssText = "display:flex;gap:4px;margin-top:4px;";
+
+    const saveBtn = doc.createElement("button");
+    saveBtn.className = "action-btn btn-save";
+    saveBtn.textContent = "Save (Ctrl+Enter)";
+    saveBtn.addEventListener("click", save);
+
+    const cancelBtn = doc.createElement("button");
+    cancelBtn.className = "action-btn btn-cancel";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.addEventListener("click", cancel);
+
+    btnRow.appendChild(saveBtn);
+    btnRow.appendChild(cancelBtn);
+    editContainer.appendChild(btnRow);
+
+    // Hide original content, show editor
+    contentEl.classList.add("hidden");
+    contentEl.insertAdjacentElement("afterend", editContainer);
+    textarea.focus();
+    textarea.select();
+  }
+
+  /**
+   * Save a message as a Zotero note
+   */
+  private async saveMessageAsNote(messageId: string): Promise<void> {
+    const message = this.messages.find(m => m.id === messageId);
+    if (!message || message.role !== "assistant") return;
+
+    try {
+      const noteContent = markdownToHtml(message.content);
+
+      const note = new (Zotero as any).Item("note");
+      note.setNote(noteContent);
+
+      // Attach to parent item if session has context
+      const session = this.sessions.find(s => s.id === this.sessionId);
+      if (session?.context?.itemId) {
+        const parent = await (Zotero as any).Items.getAsync(session.context.itemId);
+        if (parent) {
+          note.parentID = parent.id;
+        }
+      }
+
+      await note.saveTx();
+      this.addSystemMessage(`Saved as Zotero note (ID: ${note.id})`);
+    } catch (e: any) {
+      logError("Failed to save as note:", e);
+      this.addSystemMessage(`Failed to save: ${e.message || "Unknown error"}`);
+    }
+  }
+
+  /**
+   * Toggle between rendered and source (raw markdown) view
+   */
+  private toggleMessageSource(messageId: string): void {
+    const messageEl = this.messagesContainer?.querySelector(
+      `[data-message-id="${messageId}"]`
+    ) as HTMLElement;
+    if (!messageEl) return;
+
+    const contentEl = messageEl.querySelector(".message-content") as HTMLElement;
+    if (!contentEl) return;
+
+    const message = this.messages.find(m => m.id === messageId);
+    if (!message) return;
+
+    if (contentEl.classList.contains("source-mode")) {
+      contentEl.classList.remove("source-mode");
+      contentEl.innerHTML = markdownToHtml(message.content);
+    } else {
+      contentEl.classList.add("source-mode");
+      contentEl.innerHTML = "";
+      contentEl.textContent = message.content;
+    }
+  }
+
+  /**
    * Export current session
    */
   async exportSession(format: "json" | "markdown" | "txt" | "html"): Promise<string> {
@@ -742,15 +1108,8 @@ class ChatWindow {
   toggleSidebar(): void {
     this.sidebarVisible = !this.sidebarVisible;
 
-    if (this.container) {
-      this.container.classList.toggle("sidebar-hidden", !this.sidebarVisible);
-    }
-
-    // Update toggle button icon
-    if (this.sidebarToggle) {
-      this.sidebarToggle.innerHTML = this.sidebarVisible
-        ? Icons.get(IconName.PanelLeft, { size: 16 })
-        : Icons.get(IconName.PanelRight, { size: 16 });
+    if (this.sidebar) {
+      this.sidebar.classList.toggle("visible", this.sidebarVisible);
     }
 
     log(`Sidebar ${this.sidebarVisible ? "shown" : "hidden"}`);
@@ -824,6 +1183,8 @@ class ChatWindow {
     this.sidebar = null;
     this.sidebarToggle = null;
     this.searchInput = null;
+    this.providerSelect = null;
+    this.modelSelect = null;
     this.nativeWindow = null;
 
     log(`ChatWindow ${this.id} destroyed`);
@@ -832,14 +1193,46 @@ class ChatWindow {
   // ==================== Private Methods ====================
 
   /**
+   * Inject CSS stylesheets into the XUL window document
+   * Required because <?xml-stylesheet?> doesn't reliably style HTML-ns elements in XUL
+   */
+  private injectStylesheets(document: Document): void {
+    const XHTML_NS = "http://www.w3.org/1999/xhtml";
+    const cssFiles = [
+      "chrome://zoteroclaw/content/css/chat.css",
+      "chrome://zoteroclaw/content/chat/chatWindow.css",
+      "chrome://zoteroclaw/content/chat/chatInput.css",
+      "chrome://zoteroclaw/content/chat/chatSidebar.css",
+      "chrome://zoteroclaw/content/chat/exportDialog.css",
+      "chrome://zoteroclaw/content/css/markdown.css",
+    ];
+
+    // Append to document.head (HTML windows) or documentElement (XUL windows).
+    // Never append inside a content container - that position is unreliable in XUL.
+    const target = document.head || document.documentElement;
+
+    for (const href of cssFiles) {
+      try {
+        const link = document.createElementNS(XHTML_NS, "link");
+        link.setAttribute("rel", "stylesheet");
+        link.setAttribute("href", href);
+        link.setAttribute("type", "text/css");
+        target.appendChild(link);
+      } catch (e) {
+        logError(`Failed to inject stylesheet ${href}:`, e);
+      }
+    }
+  }
+
+  /**
    * Build the HTML for the chat window
    */
-  private buildHTML(): string {
+  buildHTML(): string {
     return `
       <div id="zoteroclaw-chat-window">
         <!-- Main Content Area -->
         <div class="chat-main">
-          <!-- Sidebar -->
+          <!-- Sidebar (floating overlay) -->
           <div class="chat-sidebar">
             <div class="sidebar-header">
               <div class="sidebar-search">
@@ -855,6 +1248,9 @@ class ChatWindow {
               <button class="sidebar-btn" data-action="export" title="Export chat">
                 ${Icons.get(IconName.Download, { size: 14 })}
               </button>
+              <button class="sidebar-btn" data-action="import" title="Import history">
+                ${Icons.get(IconName.Download, { size: 14 })}
+              </button>
             </div>
             <div class="sidebar-sessions"></div>
           </div>
@@ -862,7 +1258,7 @@ class ChatWindow {
           <!-- Chat Area -->
           <div class="chat-area">
             <button class="sidebar-toggle-btn" data-action="toggleSidebar" title="Toggle sidebar">
-              ${Icons.get(IconName.PanelLeft, { size: 16 })}
+              <span>☰</span>
             </button>
 
             <!-- Messages -->
@@ -875,20 +1271,42 @@ class ChatWindow {
             </div>
 
             <!-- Status -->
-            <div class="chat-status">
+            <div class="chat-status status-idle">
               <span class="status-dot"></span>
               <span class="status-text">Ready</span>
             </div>
 
+            <!-- Provider/Model Bar -->
+            <div class="chat-provider-bar">
+              <select class="provider-select" title="AI Provider"></select>
+              <select class="model-select" title="Model"></select>
+              <button class="params-toggle-btn" data-action="toggleParams" title="Adjust parameters">
+                <span>⚙</span>
+              </button>
+            </div>
+
+            <!-- Parameter Panel (collapsible) -->
+            <div class="chat-params-panel" style="display:none;">
+              <div class="param-row">
+                <label class="param-label">Temperature</label>
+                <input type="range" class="param-slider temperature-slider" min="0" max="2" step="0.1" />
+                <span class="param-value temperature-value">0.7</span>
+              </div>
+              <div class="param-row">
+                <label class="param-label">Max Tokens</label>
+                <input type="range" class="param-slider max-tokens-slider" min="256" max="8192" step="256" />
+                <span class="param-value max-tokens-value">4096</span>
+              </div>
+            </div>
+
             <!-- Input -->
             <div class="chat-input-container">
-              <button class="attachment-btn" data-action="attach" title="Attach file">
-                ${Icons.get(IconName.Paperclip, { size: 16 })}
+              <div class="attachment-preview-area" style="display:none;"></div>
+              <button class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
+                <span>📎</span>
               </button>
               <textarea placeholder="Type a message..." rows="1"></textarea>
-              <button class="send-btn" data-action="send">
-                ${Icons.get(IconName.Send, { size: 16 })}
-              </button>
+              <button class="send-btn" data-action="send">Send</button>
             </div>
           </div>
         </div>
@@ -899,31 +1317,56 @@ class ChatWindow {
   /**
    * Cache DOM element references
    */
-  private cacheDOMReferences(document: Document): void {
-    this.messagesContainer = document.querySelector(".chat-messages");
-    this.inputElement = document.querySelector(".chat-input-container textarea");
-    this.sendButton = document.querySelector(".chat-input-container .send-btn");
-    this.statusElement = document.querySelector(".chat-status");
-    this.soulSelect = document.querySelector(".soul-quick-select");
-    this.sidebar = document.querySelector(".chat-sidebar");
-    this.sidebarToggle = document.querySelector(".sidebar-toggle-btn");
-    this.searchInput = document.querySelector(".sidebar-search input");
+  cacheDOMReferences(root: Document | HTMLElement): void {
+    this.messagesContainer = root.querySelector(".chat-messages");
+    this.inputElement = root.querySelector(".chat-input-container textarea");
+    this.sendButton = root.querySelector(".chat-input-container .send-btn");
+    this.statusElement = root.querySelector(".chat-status");
+    this.soulSelect = root.querySelector(".soul-quick-select");
+    this.sidebar = root.querySelector(".chat-sidebar");
+    this.sidebarToggle = root.querySelector(".sidebar-toggle-btn");
+    this.searchInput = root.querySelector(".sidebar-search input");
+    this.providerSelect = root.querySelector(".provider-select");
+    this.modelSelect = root.querySelector(".model-select");
+    this.paramsPanel = root.querySelector(".chat-params-panel");
+    this.temperatureSlider = root.querySelector(".temperature-slider");
+    this.maxTokensSlider = root.querySelector(".max-tokens-slider");
   }
 
   /**
    * Bind event listeners
    */
-  private bindEvents(): void {
-    if (!this.container) return;
+  bindEvents(): void {
+    Zotero.debug("[Claw] bindEvents called");
+    if (!this.container) {
+      Zotero.debug("[Claw] container is null, cannot bind events");
+      return;
+    }
 
     // Send button
     const handleSend = () => {
+      Zotero.debug("[Claw] send button clicked");
       if (this.inputElement) {
         this.sendMessage(this.inputElement.value);
+      } else {
+        Zotero.debug("[Claw] inputElement is null!");
       }
     };
     this.boundHandlers.set(".send-btn", handleSend);
-    this.sendButton?.addEventListener("click", handleSend as EventListener);
+    if (!this.sendButton) {
+      Zotero.debug("[Claw] sendButton element not found!");
+    } else {
+      this.sendButton.addEventListener("click", handleSend as EventListener);
+      Zotero.debug("[Claw] send button event listener attached");
+    }
+
+    // Attachment button - attach Zotero item
+    const attachBtn = this.container.querySelector(".attachment-btn");
+    const handleAttach = () => {
+      this.attachSelectedItem();
+    };
+    this.boundHandlers.set(".attachment-btn", handleAttach);
+    attachBtn?.addEventListener("click", handleAttach as EventListener);
 
     // Input: Enter to send, Shift+Enter for newline
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -934,6 +1377,17 @@ class ChatWindow {
     };
     this.boundHandlers.set("textarea", handleKeyDown);
     this.inputElement?.addEventListener("keydown", handleKeyDown);
+
+    // Textarea auto-resize
+    const handleTextareaInput = () => {
+      if (this.inputElement) {
+        this.inputElement.style.height = "auto";
+        this.inputElement.style.height =
+          Math.min(this.inputElement.scrollHeight, 120) + "px";
+      }
+    };
+    this.boundHandlers.set("textarea-resize", handleTextareaInput);
+    this.inputElement?.addEventListener("input", handleTextareaInput);
 
     // Soul select change
     const handleSoulChange = (e: Event) => {
@@ -974,12 +1428,34 @@ class ChatWindow {
       this.toggleSidebar();
     });
 
+    // Close sidebar when clicking in chat area
+    const chatArea = this.container.querySelector(".chat-area");
+    chatArea?.addEventListener("click", (e: Event) => {
+      if (this.sidebarVisible) {
+        const target = e.target as HTMLElement;
+        if (!target.closest(".sidebar-toggle-btn")) {
+          this.sidebarVisible = false;
+          if (this.sidebar) {
+            this.sidebar.classList.remove("visible");
+          }
+        }
+      }
+    });
+
     // Sidebar: Export button
     const exportBtn = this.container.querySelector(".sidebar-btn[data-action='export']");
     if (exportBtn) {
       const handler = () => this.showExportDialog();
       this.boundHandlers.set(".sidebar-btn[data-action='export']", handler);
       exportBtn.addEventListener("click", handler as EventListener);
+    }
+
+    // Sidebar: Import button
+    const importBtn = this.container.querySelector(".sidebar-btn[data-action='import']");
+    if (importBtn) {
+      const handler = () => this.importHistory();
+      this.boundHandlers.set(".sidebar-btn[data-action='import']", handler);
+      importBtn.addEventListener("click", handler as EventListener);
     }
 
     // Sidebar: New session button
@@ -990,16 +1466,59 @@ class ChatWindow {
       newSessionBtn.addEventListener("click", handler as EventListener);
     }
 
-    // Sidebar: Session click (delegation)
+    // Sidebar: Session actions (delegation) - click, delete, pin, title edit
     const sessionsContainer = this.container.querySelector(".sidebar-sessions");
     sessionsContainer?.addEventListener("click", (e: Event) => {
       const target = e.target as HTMLElement;
+
+      // Delete button
+      const deleteBtn = target.closest(".session-action-btn.delete-btn") as HTMLElement;
+      if (deleteBtn) {
+        e.stopPropagation();
+        const sessionItem = deleteBtn.closest(".session-item") as HTMLElement;
+        const sid = sessionItem?.dataset.sessionId;
+        if (sid) this.deleteSession(sid);
+        return;
+      }
+
+      // Pin button
+      const pinBtn = target.closest(".session-action-btn.pin-btn") as HTMLElement;
+      if (pinBtn) {
+        e.stopPropagation();
+        const sessionItem = pinBtn.closest(".session-item") as HTMLElement;
+        const sid = sessionItem?.dataset.sessionId;
+        if (sid) this.toggleSessionPin(sid);
+        return;
+      }
+
+      // Clear button (clear messages, keep session)
+      const clearBtn = target.closest(".session-action-btn.clear-btn") as HTMLElement;
+      if (clearBtn) {
+        e.stopPropagation();
+        this.clearMessages();
+        return;
+      }
+
+      // Session click (load session)
       const sessionItem = target.closest(".session-item") as HTMLElement;
       if (sessionItem) {
         const sessionId = sessionItem.dataset.sessionId;
         if (sessionId) {
           this.loadSession(sessionId);
+          // Close sidebar after selecting
+          this.sidebarVisible = false;
+          if (this.sidebar) this.sidebar.classList.remove("visible");
         }
+      }
+    });
+
+    // Sidebar: Session title double-click to edit
+    sessionsContainer?.addEventListener("dblclick", (e: Event) => {
+      const target = e.target as HTMLElement;
+      if (target.classList.contains("session-title")) {
+        const sessionItem = target.closest(".session-item") as HTMLElement;
+        const sid = sessionItem?.dataset.sessionId;
+        if (sid) this.startEditSessionTitle(sid, target as HTMLElement);
       }
     });
 
@@ -1007,6 +1526,19 @@ class ChatWindow {
     this.searchInput?.addEventListener("input", (e: Event) => {
       const query = (e.target as HTMLInputElement).value;
       this.filterSessions(query);
+    });
+
+    // Quick skill cards in empty state
+    this.messagesContainer?.addEventListener("click", (e: Event) => {
+      const quickSkillCard = (e.target as HTMLElement).closest(".quick-skill-card") as HTMLElement;
+      if (quickSkillCard) {
+        const prompt = quickSkillCard.dataset.prompt;
+        if (prompt && this.inputElement) {
+          this.inputElement.value = prompt;
+          this.sendMessage(prompt);
+        }
+        return;
+      }
     });
 
     // Message actions (delegation)
@@ -1026,8 +1558,17 @@ class ChatWindow {
             case "copy":
               this.copyMessage(messageId);
               break;
+            case "edit":
+              this.startEditMessage(messageId);
+              break;
             case "regenerate":
               this.regenerateMessage(messageId);
+              break;
+            case "saveAsNote":
+              this.saveMessageAsNote(messageId);
+              break;
+            case "toggleSource":
+              this.toggleMessageSource(messageId);
               break;
           }
         }
@@ -1036,12 +1577,45 @@ class ChatWindow {
 
     // Handle edit action (from ChatMessageList callback)
     // The edit action is handled differently - it's triggered when user clicks save in edit mode
+
+    // Provider select change
+    this.providerSelect?.addEventListener("change", (e: Event) => {
+      const providerId = (e.target as HTMLSelectElement).value;
+      this.handleProviderChange(providerId);
+    });
+
+    // Model select change
+    this.modelSelect?.addEventListener("change", (e: Event) => {
+      const modelId = (e.target as HTMLSelectElement).value;
+      this.handleModelChange(modelId);
+    });
+
+    // Params toggle button
+    this.container?.querySelector("[data-action='toggleParams']")?.addEventListener("click", () => {
+      this.toggleParamsPanel();
+    });
+
+    // Temperature slider
+    this.temperatureSlider?.addEventListener("input", (e: Event) => {
+      const value = (e.target as HTMLInputElement).value;
+      const display = this.container?.querySelector(".temperature-value");
+      if (display) display.textContent = value;
+      setPrefDynamic("ai.temperature", parseFloat(value));
+    });
+
+    // Max tokens slider
+    this.maxTokensSlider?.addEventListener("input", (e: Event) => {
+      const value = (e.target as HTMLInputElement).value;
+      const display = this.container?.querySelector(".max-tokens-value");
+      if (display) display.textContent = value;
+      setPrefDynamic("ai.maxTokens", parseInt(value, 10));
+    });
   }
 
   /**
    * Load sessions for sidebar
    */
-  private async loadSessions(): Promise<void> {
+  async loadSessions(): Promise<void> {
     this.sessions = await chatHistoryStore.listSessions();
     this.renderSidebarSessions();
   }
@@ -1070,6 +1644,19 @@ class ChatWindow {
           <div class="session-time">${this.formatTime(session.updatedAt)}</div>
         </div>
         <div class="session-count">${session.messageCount}</div>
+        <div class="session-actions">
+          <button class="session-action-btn pin-btn" title="${session.pinned ? "Unpin" : "Pin"}">
+            ${Icons.get(IconName.Pin, { size: 11 })}
+          </button>
+          ${session.id === this.sessionId ? `
+            <button class="session-action-btn clear-btn" title="Clear chat">
+              ${Icons.get(IconName.Trash, { size: 11 })}
+            </button>
+          ` : ""}
+          <button class="session-action-btn delete-btn" title="Delete">
+            ${Icons.get(IconName.Trash, { size: 11 })}
+          </button>
+        </div>
       </div>
     `
       )
@@ -1081,6 +1668,262 @@ class ChatWindow {
    */
   private filterSessions(query: string): void {
     this.renderSidebarSessions(query);
+  }
+
+  /**
+   * Delete a session
+   */
+  private async deleteSession(sessionId: string): Promise<void> {
+    try {
+      await chatHistoryStore.deleteSession(sessionId);
+      await this.loadSessions();
+      // If deleted current session, create new one
+      if (sessionId === this.sessionId) {
+        await this.createNewSession();
+      }
+      log(`Deleted session: ${sessionId}`);
+    } catch (e: any) {
+      logError("Error deleting session:", e);
+      this.addSystemMessage(`Error deleting session: ${e.message || "Unknown error"}`);
+    }
+  }
+
+  /**
+   * Toggle session pin
+   */
+  private async toggleSessionPin(sessionId: string): Promise<void> {
+    try {
+      await chatHistoryStore.toggleSessionPin(sessionId);
+      await this.loadSessions();
+    } catch (e: any) {
+      logError("Error toggling pin:", e);
+    }
+  }
+
+  /**
+   * Start editing session title inline
+   */
+  private startEditSessionTitle(sessionId: string, titleEl: HTMLElement): void {
+    const session = this.sessions.find(s => s.id === sessionId);
+    if (!session) return;
+
+    const doc = this.nativeWindow?.document;
+    if (!doc) return;
+
+    const input = doc.createElement("input");
+    input.type = "text";
+    input.className = "session-title-input";
+    input.value = session.title;
+
+    const save = async () => {
+      const newTitle = input.value.trim();
+      if (newTitle && newTitle !== session.title) {
+        await chatHistoryStore.updateSessionTitle(sessionId, newTitle);
+        session.title = newTitle;
+      }
+      // Restore title element
+      const span = doc.createElement("div");
+      span.className = "session-title";
+      span.textContent = newTitle || session.title;
+      input.replaceWith(span);
+      // Update current session title if applicable
+      if (sessionId === this.sessionId) {
+        this.updateTitle(newTitle || session.title);
+      }
+    };
+
+    input.addEventListener("blur", save);
+    input.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        input.blur();
+      } else if (e.key === "Escape") {
+        // Cancel - restore original
+        const span = doc.createElement("div");
+        span.className = "session-title";
+        span.textContent = session.title;
+        input.replaceWith(span);
+      }
+    });
+
+    titleEl.replaceWith(input);
+    input.focus();
+    input.select();
+  }
+
+  /**
+   * Import history from JSON file
+   */
+  private async importHistory(): Promise<void> {
+    try {
+      // Use Zotero file picker if available
+      const fp = (Components as any)?.classes?.["@mozilla.org/filepicker;1"]
+        ?.createInstance((Components as any).interfaces.nsIFilePicker);
+      if (!fp) {
+        this.addSystemMessage("File picker not available");
+        return;
+      }
+
+      fp.init(
+        this.nativeWindow,
+        "Import Chat History",
+        (Components as any).interfaces.nsIFilePicker.modeOpen
+      );
+      fp.appendFilter("JSON Files", "*.json");
+      fp.appendFilters((Components as any).interfaces.nsIFilePicker.filterAll);
+
+      const result = fp.show();
+      if (result !== (Components as any).interfaces.nsIFilePicker.returnOK) return;
+
+      // Read file
+      const file = fp.file;
+      const inputStream = (Components as any).classes["@mozilla.org/network/file-input-stream;1"]
+        .createInstance((Components as any).interfaces.nsIFileInputStream);
+      inputStream.init(file, 0x01, 0o400, 0);
+      const scriptableInputStream = (Components as any).classes["@mozilla.org/scriptableinputstream;1"]
+        .createInstance((Components as any).interfaces.nsIScriptableInputStream);
+      scriptableInputStream.init(inputStream);
+      const content = scriptableInputStream.read(scriptableInputStream.available());
+      scriptableInputStream.close();
+      inputStream.close();
+
+      // Import via ChatHistoryStore
+      const count = await chatHistoryStore.importSessions(content);
+      await this.loadSessions();
+      this.addSystemMessage(`Imported ${count} session(s)`);
+    } catch (e: any) {
+      logError("Error importing history:", e);
+      this.addSystemMessage(`Import error: ${e.message || "Unknown error"}`);
+    }
+  }
+
+  /**
+   * Auto-generate session title using AI after 2 messages
+   */
+  private async autoGenerateTitle(): Promise<void> {
+    // Only non-system messages
+    const chatMessages = this.messages.filter(m => m.role === "user" || m.role === "assistant");
+    if (chatMessages.length < 2) return;
+
+    // Check if current title is still default ("Chat ...")
+    const currentSession = this.sessions.find(s => s.id === this.sessionId);
+    if (!currentSession || !currentSession.title.startsWith("Chat ")) return;
+
+    try {
+      const provider = AIProviderRegistry.getActive();
+      if (!provider) return;
+
+      const preview = chatMessages.slice(0, 2).map(m =>
+        `${m.role}: ${m.content.slice(0, 200)}`
+      ).join("\n");
+
+      const result = await provider.execute({
+        messages: [{
+          role: "user",
+          content: `Based on the following conversation, generate a short title (5-15 characters, no punctuation, no quotes):\n\n${preview}\n\nTitle:`,
+        }],
+        tools: [],
+      });
+
+      let title = (result.content || "").trim().replace(/^["']|["']$/g, "");
+      if (title && title.length <= 50) {
+        await chatHistoryStore.updateSessionTitle(this.sessionId, title);
+        currentSession.title = title;
+        this.updateTitle(title);
+        this.renderSidebarSessions();
+      }
+    } catch (e: any) {
+      // Silently fail - title generation is non-critical
+      logError("Auto-title generation failed:", e);
+    }
+  }
+
+  // ==================== Provider/Model Selector ====================
+
+  /**
+   * Update provider selector with available providers
+   */
+  updateProviderSelector(): void {
+    if (!this.providerSelect) {
+      Zotero.debug("[Claw] providerSelect element not found!");
+      return;
+    }
+
+    const providers = AIProviderRegistry.listProviders();
+    Zotero.debug("[Claw] Available providers: " + providers.map(p => p.id).join(", "));
+
+    const activeId = AIProviderRegistry.getActiveId() || getPref("ai.provider") as string;
+    Zotero.debug("[Claw] Active provider: " + activeId);
+
+    this.providerSelect.innerHTML = providers
+      .map(p => `<option value="${p.id}" ${p.id === activeId ? "selected" : ""}>${this.escapeHtml(p.name)}</option>`)
+      .join("");
+
+    this.updateModelSelector(activeId);
+  }
+
+  /**
+   * Update model selector for given provider
+   */
+  updateModelSelector(providerId?: string): void {
+    if (!this.modelSelect) return;
+
+    const models = AIProviderRegistry.listModels(providerId);
+    const activeProviderId = providerId || AIProviderRegistry.getActiveId();
+    const modelPref = `ai.${activeProviderId}.model`;
+    const activeModel = getPrefDynamic(modelPref) as string;
+
+    this.modelSelect.innerHTML = models
+      .map(m => `<option value="${m.id}" ${m.id === activeModel ? "selected" : ""}>${this.escapeHtml(m.name)}</option>`)
+      .join("");
+  }
+
+  /**
+   * Handle provider change
+   */
+  private handleProviderChange(providerId: string): void {
+    AIProviderRegistry.setActive(providerId);
+    setPrefDynamic("ai.provider", providerId);
+    this.updateModelSelector(providerId);
+    log(`Switched to provider: ${providerId}`);
+  }
+
+  /**
+   * Handle model change
+   */
+  private handleModelChange(modelId: string): void {
+    const providerId = AIProviderRegistry.getActiveId();
+    if (providerId) {
+      setPrefDynamic(`ai.${providerId}.model`, modelId);
+      log(`Switched to model: ${modelId} (provider: ${providerId})`);
+    }
+  }
+
+  /**
+   * Toggle the parameter adjustment panel
+   */
+  private toggleParamsPanel(): void {
+    if (!this.paramsPanel) return;
+
+    const isVisible = this.paramsPanel.style.display !== "none";
+    this.paramsPanel.style.display = isVisible ? "none" : "flex";
+
+    // Initialize slider values from prefs on first show
+    if (!isVisible) {
+      const temp = (getPref("ai.temperature") as number) || 0.7;
+      const maxTokens = (getPref("ai.maxTokens") as number) || 4096;
+
+      if (this.temperatureSlider) {
+        this.temperatureSlider.value = String(temp);
+        const display = this.container?.querySelector(".temperature-value");
+        if (display) display.textContent = String(temp);
+      }
+      if (this.maxTokensSlider) {
+        this.maxTokensSlider.value = String(maxTokens);
+        const display = this.container?.querySelector(".max-tokens-value");
+        if (display) display.textContent = String(maxTokens);
+      }
+    }
   }
 
   /**
@@ -1097,7 +1940,7 @@ class ChatWindow {
   /**
    * Update soul selector
    */
-  private updateSoulSelector(): void {
+  updateSoulSelector(): void {
     if (!this.soulSelect) return;
 
     const souls = SoulManager.listSouls();
@@ -1138,6 +1981,11 @@ class ChatWindow {
         </div>
         <div class="message-content">${contentHtml}</div>
         ${this.renderMessageActions(message)}
+        ${message.metadata?.tokens ? `
+          <div class="message-footer">
+            <span class="token-usage">${message.metadata.tokens.prompt || 0} in / ${message.metadata.tokens.completion || 0} out</span>
+          </div>
+        ` : ""}
       </div>
     `;
 
@@ -1152,12 +2000,23 @@ class ChatWindow {
 
     return `
       <div class="message-actions">
-        <button class="action-btn" data-action="copy" title="Copy">
+        <button class="action-btn" data-action="copy" title="Copy Markdown">
           ${Icons.get(IconName.Copy, { size: 12 })}
         </button>
+        ${message.role === "user" ? `
+          <button class="action-btn" data-action="edit" title="Edit">
+            ${Icons.get(IconName.Pencil, { size: 12 })}
+          </button>
+        ` : ""}
         ${message.role === "assistant" ? `
           <button class="action-btn" data-action="regenerate" title="Regenerate">
             ${Icons.get(IconName.Refresh, { size: 12 })}
+          </button>
+          <button class="action-btn" data-action="saveAsNote" title="Save as Note">
+            ${Icons.get(IconName.Note, { size: 12 })}
+          </button>
+          <button class="action-btn" data-action="toggleSource" title="View Source">
+            ${Icons.get(IconName.Code, { size: 12 })}
           </button>
         ` : ""}
       </div>
@@ -1167,7 +2026,7 @@ class ChatWindow {
   /**
    * Update window state
    */
-  private updateState(state: ChatWindowInternalState): void {
+  updateState(state: ChatWindowInternalState): void {
     this.internalState = state;
 
     if (!this.statusElement) return;
@@ -1180,22 +2039,18 @@ class ChatWindow {
     switch (state) {
       case "idle":
         this.statusElement.classList.add("status-idle");
-        if (statusDot) (statusDot as HTMLElement).className = "status-dot status-idle";
         if (statusText) statusText.textContent = "Ready";
         break;
       case "thinking":
         this.statusElement.classList.add("status-thinking");
-        if (statusDot) (statusDot as HTMLElement).className = "status-dot status-thinking";
         if (statusText) statusText.textContent = "Thinking...";
         break;
       case "error":
         this.statusElement.classList.add("status-error");
-        if (statusDot) (statusDot as HTMLElement).className = "status-dot status-error";
         if (statusText) statusText.textContent = "Error";
         break;
       case "streaming":
         this.statusElement.classList.add("status-streaming");
-        if (statusDot) (statusDot as HTMLElement).className = "status-dot status-streaming";
         if (statusText) statusText.textContent = "Streaming...";
         break;
     }

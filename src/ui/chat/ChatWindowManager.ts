@@ -1,9 +1,9 @@
 /**
  * Chat Window Manager - Manages independent chat windows
  *
- * Provides a dual-layer architecture:
- * 1. Independent windows using nsIWindowMediator.openWindow()
- * 2. Tab fallback using Zotero's native tab system when windows aren't available
+ * Opens chat as independent OS-level windows using nsIWindowMediator.
+ * Each window is a real XUL window (chatWindow.xhtml) with native
+ * drag, resize, minimize, maximize support.
  */
 
 // Declare Components for TypeScript
@@ -13,8 +13,8 @@ declare const Components: {
 };
 
 import { log, logError } from "../../utils/logger";
-import { getPref, setPref, setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
-import type { ChatSession, ChatWindowState, ChatWindowOptions } from "../../types/chat";
+import { getPref, setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
+import type { ChatWindowState, ChatWindowOptions } from "../../types/chat";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import ChatWindow from "./ChatWindow";
 
@@ -70,7 +70,6 @@ class ChatWindowManager {
   private windows: Map<string, ManagedChatWindow> = new Map();
   private activeWindowId: string | null = null;
   private initialized = false;
-  private fallbackMode = false;
 
   /**
    * Initialize the window manager
@@ -81,20 +80,12 @@ class ChatWindowManager {
     // Initialize chat history store
     await chatHistoryStore.initialize();
 
-    // Try to detect if independent windows are available
-    this.fallbackMode = !(await this.canOpenIndependentWindow());
-
-    if (this.fallbackMode) {
-      log("ChatWindowManager: Using tab fallback mode");
-    } else {
-      log("ChatWindowManager: Independent window mode available");
-    }
-
     this.initialized = true;
+    log("ChatWindowManager initialized (independent window mode)");
   }
 
   /**
-   * Open a chat window
+   * Open a chat window as an independent OS-level window
    */
   async openChat(options: ChatWindowOptions = {}): Promise<ChatWindow | null> {
     const { sessionId, soulId, context, initialPrompt } = options;
@@ -125,11 +116,7 @@ class ChatWindowManager {
     this.windows.set(windowId, managedWindow);
 
     try {
-      if (this.fallbackMode) {
-        await this.openTabFallback(managedWindow);
-      } else {
-        await this.openIndependentWindow(managedWindow);
-      }
+      await this.openIndependentWindow(managedWindow);
 
       this.activeWindowId = windowId;
       log(`Chat window opened: ${windowId} (session: ${finalSessionId})`);
@@ -142,8 +129,6 @@ class ChatWindowManager {
       return managedWindow.chatWindow;
     } catch (e) {
       logError("Failed to open chat window:", e);
-
-      // Clean up on failure
       this.windows.delete(windowId);
       throw e;
     }
@@ -202,12 +187,11 @@ class ChatWindowManager {
     const managedWindow = this.windows.get(windowId);
     if (!managedWindow) return;
 
-    // Set active window ID even if there's no native window (fallback mode)
     this.activeWindowId = windowId;
 
     if (managedWindow.nativeWindow) {
       try {
-        managedWindow.nativeWindow.focus();
+        (managedWindow.nativeWindow as any).focus();
       } catch (e) {
         logError("Failed to focus window:", e);
       }
@@ -298,103 +282,71 @@ class ChatWindowManager {
   // ==================== Private Methods ====================
 
   /**
-   * Check if independent windows can be opened
-   */
-  private async canOpenIndependentWindow(): Promise<boolean> {
-    try {
-      // Check if nsIWindowMediator is available
-      const windowMediator = Components.classes?.["@mozilla.org/appshell/window-mediator;1"];
-      return !!windowMediator;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /**
-   * Open an independent window using nsIWindowMediator
+   * Open chat as an independent XUL window
    */
   private async openIndependentWindow(managedWindow: ManagedChatWindow): Promise<void> {
-    try {
-      const windowMediator = (Components.classes as any)[
-        "@mozilla.org/appshell/window-mediator;1"
-      ].getService(Components.interfaces.nsIWindowMediator);
+    const wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+      .getService(Components.interfaces.nsIWindowMediator);
 
-      const browserWindow = windowMediator.getMostRecentWindow("navigator:browser");
-      if (!browserWindow) {
-        throw new Error("No browser window found");
-      }
-
-      // Window features
-      const features = [
-        "chrome",
-        "dialog=no",
-        "all",
-        "resizable",
-        "centerscreen",
-        `width=${managedWindow.state.bounds.width}`,
-        `height=${managedWindow.state.bounds.height}`,
-      ].join(",");
-
-      const url = "chrome://zoteroclaw/content/chat/chatWindow.xhtml";
-
-      // Open the window
-      const newWindow = browserWindow.openDialog(
-        url,
-        `zoteroclaw-chat-${managedWindow.id}`,
-        features,
-        {
-          windowManager: this,
-          windowId: managedWindow.id,
-          sessionId: managedWindow.sessionId,
-          soulId: managedWindow.soulId,
-        }
-      );
-
-      if (!newWindow) {
-        throw new Error("openDialog returned null");
-      }
-
-      managedWindow.nativeWindow = newWindow;
-
-      // Wait for window to load
-      await new Promise((resolve) => {
-        if (newWindow.document.readyState === "complete") {
-          resolve(void 0);
-        } else {
-          newWindow.addEventListener("load", () => resolve(void 0), { once: true });
-        }
-      });
-
-      // Create and initialize ChatWindow component
-      const chatWindow = new ChatWindow(managedWindow.id, managedWindow.sessionId, managedWindow.soulId);
-      chatWindow.state = managedWindow.state;
-      await chatWindow.initialize(newWindow);
-      managedWindow.chatWindow = chatWindow;
-
-    } catch (e) {
-      logError("Failed to open independent window, falling back to tabs:", e);
-      this.fallbackMode = true;
-      await this.openTabFallback(managedWindow);
+    // Get the main Zotero window as parent
+    const mainWindow = wm.getMostRecentWindow("navigator:browser");
+    if (!mainWindow) {
+      throw new Error("No Zotero window found");
     }
-  }
 
-  /**
-   * Open a tab as fallback when windows aren't available
-   */
-  private async openTabFallback(managedWindow: ManagedChatWindow): Promise<void> {
-    // In fallback mode, we'll use the existing ItemPane section
-    // This is a simplified version - the full implementation would integrate
-    // with the existing chat panel system
+    // Open independent window as pure HTML (not XUL)
+    // Use window.open instead of openDialog to avoid XUL document flattening
+    log("[ChatWindowManager] Opening chat window with window.open...");
+    const chatWin = mainWindow.open(
+      "chrome://zoteroclaw/content/chat/chatWindow.html",
+      "zoteroclaw-chat-window",
+      "chrome=yes,centerscreen,resizable,width=800,height=600"
+    );
 
-    log(`Opening chat in tab fallback mode for session: ${managedWindow.sessionId}`);
+    if (!chatWin) {
+      throw new Error("Failed to open chat window");
+    }
 
-    // Create ChatWindow component without native window
+    log("[ChatWindowManager] Chat window opened, waiting for load...");
+    managedWindow.nativeWindow = chatWin;
+
+    // Wait for the window to finish loading
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        log("[ChatWindowManager] Window load timeout, proceeding anyway");
+        resolve();
+      }, 5000); // 5 second timeout
+
+      if (chatWin.document.readyState === "complete") {
+        log("[ChatWindowManager] Window already loaded");
+        clearTimeout(timeout);
+        resolve();
+      } else {
+        log("[ChatWindowManager] Waiting for window load event...");
+        chatWin.addEventListener("load", () => {
+          log("[ChatWindowManager] Window load event fired");
+          clearTimeout(timeout);
+          resolve();
+        }, { once: true });
+      }
+    });
+
+    log("[ChatWindowManager] Window loaded, initializing ChatWindow...");
+
+    // Create ChatWindow and initialize using the existing XUL window
     const chatWindow = new ChatWindow(managedWindow.id, managedWindow.sessionId, managedWindow.soulId);
     chatWindow.state = managedWindow.state;
     managedWindow.chatWindow = chatWindow;
 
-    // The chat window will be embedded in the ItemPane section
-    // This is handled by the existing chat panel registration
+    // ChatWindow.initialize() handles: find container, inject HTML, cache DOM, bind events, load sessions
+    await chatWindow.initialize(chatWin);
+
+    // Listen for window close to clean up
+    chatWin.addEventListener("beforeunload", () => {
+      this.closeChat(managedWindow.id);
+    });
+
+    log(`Independent chat window opened (session: ${managedWindow.sessionId})`);
   }
 
   /**
@@ -412,18 +364,6 @@ class ChatWindowManager {
     if (managedWindow) {
       managedWindow.state.bounds = bounds;
     }
-  }
-
-  /**
-   * Get default window bounds
-   */
-  private getDefaultBounds(): { x: number; y: number; width: number; height: number } {
-    return {
-      x: getPref("chat.window.defaultX") as number || 100,
-      y: getPref("chat.window.defaultY") as number || 100,
-      width: getPref("chat.window.defaultWidth") as number || 800,
-      height: getPref("chat.window.defaultHeight") as number || 600,
-    };
   }
 }
 
