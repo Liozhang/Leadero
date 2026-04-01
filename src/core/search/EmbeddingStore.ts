@@ -7,8 +7,6 @@
  * @module core/search/EmbeddingStore
  */
 
-import { log, logError } from '../../utils/logger';
-
 export interface EmbeddingEntry {
   itemId: number;
   itemType: string;
@@ -60,33 +58,22 @@ class EmbeddingStore {
       });
 
       this.initialized = true;
-      log('[EmbeddingStore] Initialized');
     } catch (e) {
-      logError('[EmbeddingStore] Failed to initialize:', e);
       throw e;
     }
   }
 
-  /**
-   * Convert Float32Array to BLOB (Uint8Array) for SQLite storage
-   */
   private float32ToBlob(vector: number[]): Uint8Array {
     const float32 = new Float32Array(vector);
     return new Uint8Array(float32.buffer);
   }
 
-  /**
-   * Convert BLOB back to number array
-   */
   private blobToFloat32(blob: any): number[] {
     const uint8 = blob instanceof Uint8Array ? blob : new Uint8Array(blob);
     const float32 = new Float32Array(uint8.buffer);
     return Array.from(float32);
   }
 
-  /**
-   * Store an embedding for an item
-   */
   async storeEmbedding(
     itemId: number,
     embedding: number[],
@@ -109,13 +96,9 @@ class EmbeddingStore {
         [itemId, itemType, blob, model, embedding.length, searchText || null, now, now],
       );
     } catch (e) {
-      logError(`[EmbeddingStore] Failed to store embedding for item ${itemId}:`, e);
     }
   }
 
-  /**
-   * Get embedding for a specific item
-   */
   async getEmbedding(itemId: number, model: string): Promise<number[] | null> {
     try {
       const rows = await Zotero.DB.queryAsync(
@@ -128,14 +111,10 @@ class EmbeddingStore {
       }
       return null;
     } catch (e) {
-      logError(`[EmbeddingStore] Failed to get embedding for item ${itemId}:`, e);
       return null;
     }
   }
 
-  /**
-   * Get embeddings for multiple items in a single query
-   */
   async getEmbeddingsForItems(
     itemIds: number[],
     model: string,
@@ -156,14 +135,10 @@ class EmbeddingStore {
         searchText: row.search_text || undefined,
       }));
     } catch (e) {
-      logError('[EmbeddingStore] Failed to get batch embeddings:', e);
       return [];
     }
   }
 
-  /**
-   * Get all embeddings for a model
-   */
   async getAllEmbeddings(
     model: string,
   ): Promise<Array<{ itemId: number; embedding: number[]; searchText?: string }>> {
@@ -179,14 +154,10 @@ class EmbeddingStore {
         searchText: row.search_text || undefined,
       }));
     } catch (e) {
-      logError('[EmbeddingStore] Failed to get all embeddings:', e);
       return [];
     }
   }
 
-  /**
-   * Delete embedding for a specific item
-   */
   async deleteEmbedding(itemId: number, model: string): Promise<void> {
     try {
       await Zotero.DB.queryAsync(
@@ -194,13 +165,9 @@ class EmbeddingStore {
         [itemId, model],
       );
     } catch (e) {
-      logError(`[EmbeddingStore] Failed to delete embedding for item ${itemId}:`, e);
     }
   }
 
-  /**
-   * Clear all embeddings, optionally filtered by model
-   */
   async clearAll(model?: string): Promise<void> {
     try {
       if (model) {
@@ -211,15 +178,10 @@ class EmbeddingStore {
       } else {
         await Zotero.DB.queryAsync(`DELETE FROM zotero_claw_embeddings`);
       }
-      log(`[EmbeddingStore] Cleared embeddings${model ? ` for model ${model}` : ''}`);
     } catch (e) {
-      logError('[EmbeddingStore] Failed to clear embeddings:', e);
     }
   }
 
-  /**
-   * Get storage statistics
-   */
   async getStats(): Promise<EmbeddingStats> {
     try {
       const rows = await Zotero.DB.queryAsync(
@@ -236,14 +198,10 @@ class EmbeddingStore {
 
       return { total, byModel };
     } catch (e) {
-      logError('[EmbeddingStore] Failed to get stats:', e);
       return { total: 0, byModel: {} };
     }
   }
 
-  /**
-   * Get count of items without embeddings for a given model
-   */
   async getUnembeddedItemCount(model: string): Promise<number> {
     try {
       const rows = await Zotero.DB.queryAsync(
@@ -256,7 +214,6 @@ class EmbeddingStore {
       );
       return rows?.[0]?.count || 0;
     } catch (e) {
-      logError('[EmbeddingStore] Failed to get unembedded count:', e);
       return 0;
     }
   }
@@ -299,7 +256,6 @@ class EmbeddingStore {
             errors++;
             // Log but continue - don't let one failure stop the whole rebuild
             if (errors <= 3) {
-              logError(`[EmbeddingStore] Failed to embed item ${item.id}:`, e);
             }
           }
         }
@@ -314,9 +270,7 @@ class EmbeddingStore {
         onProgress(processed, total);
       }
 
-      log(`[EmbeddingStore] Rebuild complete: ${processed} processed, ${errors} errors`);
     } catch (e) {
-      logError('[EmbeddingStore] Rebuild failed:', e);
     }
 
     return { processed, errors };

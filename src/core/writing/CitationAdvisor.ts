@@ -4,8 +4,6 @@
  * Analyzes text content and suggests relevant citations from the Zotero library.
  */
 
-import { log, logError } from "../../utils/logger";
-
 export interface CitationSuggestion {
   itemId: number;
   title: string;
@@ -17,9 +15,6 @@ export interface CitationSuggestion {
 }
 
 class CitationAdvisor {
-  /**
-   * Suggest citations for a given text passage
-   */
   async suggestCitations(
     text: string,
     maxSuggestions: number = 5,
@@ -38,7 +33,6 @@ class CitationAdvisor {
         });
         candidates = results.map((r) => ({ itemId: r.itemID, similarity: r.similarity }));
       } catch {
-        // Fallback to keyword search
         candidates = await this.keywordSearch(text);
       }
 
@@ -103,14 +97,10 @@ class CitationAdvisor {
         });
       }
     } catch (e) {
-      logError("CitationAdvisor.suggestCitations error:", e);
       return [];
     }
   }
 
-  /**
-   * Check if existing citations are sufficient for the given text
-   */
   async checkCitations(
     text: string,
     existingCitationIds: number[],
@@ -137,7 +127,6 @@ class CitationAdvisor {
       const cleaned = result.content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       return JSON.parse(cleaned);
     } catch (e) {
-      logError("CitationAdvisor.checkCitations error:", e);
       return { sufficient: true, missing: [], overCited: [] };
     }
   }

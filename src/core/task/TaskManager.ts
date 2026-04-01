@@ -7,7 +7,6 @@
  * @module core/task/TaskManager
  */
 
-import { log, logError } from "../../utils/logger";
 import TaskStore from "./TaskStore";
 import progressTracker from "../progress/ProgressTracker";
 import SoulManager from "../soul/SoulManager";
@@ -22,51 +21,35 @@ import type {
 } from "../../types/task";
 
 // ============================================================================
-// TaskManager Class
 // ============================================================================
 
 class TaskManager {
   private initialized = false;
 
-  /**
-   * Initialize the task manager
-   */
   async init(): Promise<void> {
     if (this.initialized) return;
 
     try {
       await TaskStore.init();
       this.initialized = true;
-      log("TaskManager initialized");
     } catch (e: any) {
-      logError("TaskManager initialization failed:", e);
       throw e;
     }
   }
 
-  /**
-   * Ensure the manager is initialized
-   */
   private async ensureInitialized(): Promise<void> {
     if (!this.initialized) {
       await this.init();
     }
   }
 
-  /**
-   * Get the default soul ID
-   */
   private getDefaultSoulId(): string {
     return SoulManager.getActiveSoulId();
   }
 
   // ========================================================================
-  // Task CRUD Operations
   // ========================================================================
 
-  /**
-   * Create a new task
-   */
   async create(options: TaskCreateOptions): Promise<TaskData> {
     await this.ensureInitialized();
 
@@ -77,25 +60,17 @@ class TaskManager {
       soulId,
     });
 
-    log(`Task created: ${task.id} - ${task.title}`);
     return task;
   }
 
-  /**
-   * Get a task by ID
-   */
   async get(id: string): Promise<TaskData | null> {
     await this.ensureInitialized();
     return TaskStore.getById(id);
   }
 
-  /**
-   * Update a task
-   */
   async update(id: string, options: TaskUpdateOptions): Promise<TaskData | null> {
     await this.ensureInitialized();
 
-    // Validate status transitions
     if (options.status) {
       const existing = await TaskStore.getById(id);
       if (existing) {
@@ -105,27 +80,19 @@ class TaskManager {
 
     const task = await TaskStore.update(id, options);
     if (task) {
-      log(`Task updated: ${task.id}`);
     }
     return task;
   }
 
-  /**
-   * Delete a task
-   */
   async delete(id: string): Promise<boolean> {
     await this.ensureInitialized();
 
     const success = await TaskStore.delete(id);
     if (success) {
-      log(`Task deleted: ${id}`);
     }
     return success;
   }
 
-  /**
-   * List tasks with filtering
-   */
   async list(filter?: TaskFilter): Promise<TaskData[]> {
     await this.ensureInitialized();
 
@@ -133,9 +100,6 @@ class TaskManager {
     return TaskStore.list({ ...filter, soulId });
   }
 
-  /**
-   * Count tasks
-   */
   async count(filter?: TaskFilter): Promise<number> {
     await this.ensureInitialized();
 
@@ -143,9 +107,6 @@ class TaskManager {
     return TaskStore.count({ ...filter, soulId });
   }
 
-  /**
-   * Get task statistics
-   */
   async getStats(soulId?: string): Promise<TaskStats> {
     await this.ensureInitialized();
 
@@ -153,19 +114,12 @@ class TaskManager {
   }
 
   // ========================================================================
-  // Task Status Operations
   // ========================================================================
 
-  /**
-   * Start a task (mark as in_progress)
-   */
   async start(id: string): Promise<TaskData | null> {
     return this.update(id, { status: "in_progress" });
   }
 
-  /**
-   * Complete a task
-   */
   async complete(id: string, actualMinutes?: number): Promise<TaskData | null> {
     return this.update(id, {
       status: "completed",
@@ -173,9 +127,6 @@ class TaskManager {
     });
   }
 
-  /**
-   * Fail a task
-   */
   async fail(id: string, error?: string): Promise<TaskData | null> {
     const task = await this.get(id);
     if (!task) return null;
@@ -189,20 +140,13 @@ class TaskManager {
     });
   }
 
-  /**
-   * Cancel a task
-   */
   async cancel(id: string): Promise<TaskData | null> {
     return this.update(id, { status: "cancelled" });
   }
 
   // ========================================================================
-  // Batch Operations
   // ========================================================================
 
-  /**
-   * Create multiple tasks
-   */
   async createBatch(options: TaskCreateOptions[]): Promise<TaskBatchResult> {
     const result: TaskBatchResult = {
       success: 0,
@@ -226,9 +170,6 @@ class TaskManager {
     return result;
   }
 
-  /**
-   * Update multiple tasks
-   */
   async updateBatch(ids: string[], options: TaskUpdateOptions): Promise<TaskBatchResult> {
     const result: TaskBatchResult = {
       success: 0,
@@ -252,9 +193,6 @@ class TaskManager {
     return result;
   }
 
-  /**
-   * Delete multiple tasks
-   */
   async deleteBatch(ids: string[]): Promise<TaskBatchResult> {
     const result: TaskBatchResult = {
       success: 0,
@@ -279,7 +217,6 @@ class TaskManager {
   }
 
   // ========================================================================
-  // Task Progress Integration
   // ========================================================================
 
   /**
@@ -319,9 +256,6 @@ class TaskManager {
   // Task Search & Filter
   // ========================================================================
 
-  /**
-   * Search tasks by query
-   */
   async search(query: string, soulId?: string): Promise<TaskData[]> {
     return this.list({
       searchQuery: query,
@@ -330,9 +264,6 @@ class TaskManager {
     });
   }
 
-  /**
-   * Get tasks due today
-   */
   async getDueToday(soulId?: string): Promise<TaskData[]> {
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
@@ -347,9 +278,6 @@ class TaskManager {
     });
   }
 
-  /**
-   * Get overdue tasks
-   */
   async getOverdue(soulId?: string): Promise<TaskData[]> {
     return this.list({
       soulId,
@@ -358,9 +286,6 @@ class TaskManager {
     });
   }
 
-  /**
-   * Get high priority tasks
-   */
   async getHighPriority(soulId?: string): Promise<TaskData[]> {
     return this.list({
       soulId,
@@ -372,12 +297,8 @@ class TaskManager {
   }
 
   // ========================================================================
-  // Task Tags
   // ========================================================================
 
-  /**
-   * Add tags to a task
-   */
   async addTags(taskId: string, tags: string[]): Promise<TaskData | null> {
     const task = await this.get(taskId);
     if (!task) return null;
@@ -386,9 +307,6 @@ class TaskManager {
     return this.update(taskId, { tags: newTags });
   }
 
-  /**
-   * Remove tags from a task
-   */
   async removeTags(taskId: string, tags: string[]): Promise<TaskData | null> {
     const task = await this.get(taskId);
     if (!task) return null;
@@ -397,9 +315,6 @@ class TaskManager {
     return this.update(taskId, { tags: newTags });
   }
 
-  /**
-   * Get all unique tags
-   */
   async getAllTags(soulId?: string): Promise<string[]> {
     const tasks = await this.list({ soulId, includeCompleted: true });
     const tagSet = new Set<string>();
@@ -412,12 +327,8 @@ class TaskManager {
   }
 
   // ========================================================================
-  // Utility Methods
   // ========================================================================
 
-  /**
-   * Validate status transition
-   */
   private validateStatusTransition(from: TaskStatus, to: TaskStatus): void {
     const validTransitions: Record<TaskStatus, TaskStatus[]> = {
       pending: ["in_progress", "cancelled"],
@@ -433,18 +344,13 @@ class TaskManager {
     }
   }
 
-  /**
-   * Clear all tasks for a soul
-   */
   async clear(soulId?: string): Promise<void> {
     await this.ensureInitialized();
     await TaskStore.clear(soulId || this.getDefaultSoulId());
-    log(`Tasks cleared for soul: ${soulId || this.getDefaultSoulId()}`);
   }
 }
 
 // ============================================================================
-// Export Singleton Instance
 // ============================================================================
 
 export default new TaskManager();

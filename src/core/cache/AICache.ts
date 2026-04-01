@@ -4,11 +4,6 @@
  * Performance optimization through intelligent caching of AI analysis results
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * Cache entry metadata
- */
 interface CacheEntry<T = any> {
   key: string;
   value: T;
@@ -19,9 +14,6 @@ interface CacheEntry<T = any> {
   lastAccess: number;
 }
 
-/**
- * Cache statistics
- */
 interface CacheStats {
   hits: number;
   misses: number;
@@ -30,9 +22,6 @@ interface CacheStats {
   count: number;
 }
 
-/**
- * Cache configuration
- */
 interface CacheConfig {
   maxSize: number; // Maximum cache size in bytes
   maxEntries: number; // Maximum number of entries
@@ -40,9 +29,6 @@ interface CacheConfig {
   compressionEnabled: boolean; // Enable compression for large values
 }
 
-/**
- * AI analysis result types
- */
 export type AIAnalysisResult = {
   summary: string;
   keywords: string[];
@@ -65,7 +51,6 @@ export type AISearchResult = {
 };
 
 // ============================================================================
-// AI Cache Manager
 // ============================================================================
 
 class AICacheManager {
@@ -87,9 +72,6 @@ class AICacheManager {
   private initialized = false;
   private periodicSaveTimer: number | null = null;
 
-  /**
-   * Initialize the cache manager
-   */
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
@@ -98,25 +80,18 @@ class AICacheManager {
       const CachedTypes = (Zotero as any).CachedTypes;
       if (CachedTypes) {
         this.persistentCache = CachedTypes;
-        log("Using Zotero.CachedTypes for persistent caching");
       }
 
       // Load cache from storage if available
       await this.loadFromStorage();
 
-      // Set up periodic save
       this.startPeriodicSave();
 
       this.initialized = true;
-      log(`AICacheManager initialized with ${this.cache.size} entries`);
     } catch (e) {
-      log("Failed to initialize AICacheManager:", e);
     }
   }
 
-  /**
-   * Get a value from cache
-   */
   async get<T>(key: string): Promise<T | null> {
     const entry = this.cache.get(key);
 
@@ -125,7 +100,6 @@ class AICacheManager {
       return null;
     }
 
-    // Check TTL
     if (entry.ttl && Date.now() - entry.timestamp > entry.ttl) {
       this.cache.delete(key);
       this.stats.misses++;
@@ -133,7 +107,6 @@ class AICacheManager {
       return null;
     }
 
-    // Update access stats
     entry.accessCount++;
     entry.lastAccess = Date.now();
 
@@ -141,9 +114,6 @@ class AICacheManager {
     return entry.value as T;
   }
 
-  /**
-   * Set a value in cache
-   */
   async set<T>(key: string, value: T, ttl?: number): Promise<void> {
     const size = this.estimateSize(value);
 
@@ -174,14 +144,10 @@ class AICacheManager {
     }
   }
 
-  /**
-   * Check if a key exists in cache
-   */
   has(key: string): boolean {
     const entry = this.cache.get(key);
     if (!entry) return false;
 
-    // Check TTL
     if (entry.ttl && Date.now() - entry.timestamp > entry.ttl) {
       this.cache.delete(key);
       return false;
@@ -190,9 +156,6 @@ class AICacheManager {
     return true;
   }
 
-  /**
-   * Delete a key from cache
-   */
   delete(key: string): boolean {
     const entry = this.cache.get(key);
     if (entry) {
@@ -206,16 +169,12 @@ class AICacheManager {
       try {
         this.persistentCache.delete("zoteroclaw-ai-cache", key);
       } catch (e) {
-        // Silently fail
       }
     }
 
     return deleted;
   }
 
-  /**
-   * Clear all cache entries
-   */
   clear(): void {
     this.stopPeriodicSave();
     this.cache.clear();
@@ -226,16 +185,11 @@ class AICacheManager {
       try {
         this.persistentCache.clear("zoteroclaw-ai-cache");
       } catch (e) {
-        // Silently fail
       }
     }
 
-    log("AI cache cleared");
   }
 
-  /**
-   * Get or compute a value (with cache)
-   */
   async getOrCompute<T>(
     key: string,
     compute: () => Promise<T>,
@@ -251,24 +205,15 @@ class AICacheManager {
     return value;
   }
 
-  /**
-   * Get cache statistics
-   */
   getStats(): CacheStats {
     return { ...this.stats };
   }
 
-  /**
-   * Get hit rate (0-1)
-   */
   getHitRate(): number {
     const total = this.stats.hits + this.stats.misses;
     return total > 0 ? this.stats.hits / total : 0;
   }
 
-  /**
-   * Estimate size of a value in bytes
-   */
   private estimateSize(value: any): number {
     if (typeof value === "string") {
       return value.length * 2; // UTF-16
@@ -291,24 +236,16 @@ class AICacheManager {
     return 0;
   }
 
-  /**
-   * Ensure cache has capacity for new entry
-   */
   private async ensureCapacity(requiredSize: number): Promise<void> {
-    // Check size limit
     while (this.stats.size + requiredSize > this.config.maxSize && this.cache.size > 0) {
       await this.evictOne();
     }
 
-    // Check entry count limit
     while (this.cache.size >= this.config.maxEntries) {
       await this.evictOne();
     }
   }
 
-  /**
-   * Evict one entry using LRU policy
-   */
   private async evictOne(): Promise<void> {
     let oldestKey: string | null = null;
     let oldestTime = Infinity;
@@ -326,9 +263,6 @@ class AICacheManager {
     }
   }
 
-  /**
-   * Load cache from persistent storage
-   */
   private async loadFromStorage(): Promise<void> {
     try {
       const cachedJSON = Zotero.Prefs.get("extensions.zoteroclaw.aiCache") as string;
@@ -338,7 +272,6 @@ class AICacheManager {
 
         for (const [key, entry] of Object.entries(cached)) {
           const e = entry as CacheEntry;
-          // Skip expired entries
           if (!e.ttl || now - e.timestamp < e.ttl) {
             this.cache.set(key, e);
             this.stats.size += e.size;
@@ -346,39 +279,26 @@ class AICacheManager {
         }
 
         this.stats.count = this.cache.size;
-        log(`Loaded ${this.cache.size} cache entries from storage`);
       }
     } catch (e) {
-      log("Failed to load cache from storage:", e);
     }
   }
 
-  /**
-   * Save cache to persistent storage
-   */
   private async saveToStorage(): Promise<void> {
     try {
       const cacheObj = Object.fromEntries(this.cache.entries());
       const cacheJSON = JSON.stringify(cacheObj);
       Zotero.Prefs.set("extensions.zoteroclaw.aiCache", cacheJSON);
     } catch (e) {
-      log("Failed to save cache to storage:", e);
     }
   }
 
-  /**
-   * Start periodic save interval
-   */
   private startPeriodicSave(): void {
-    // Save every 5 minutes
     this.periodicSaveTimer = setInterval(() => {
       this.saveToStorage();
     }, 5 * 60 * 1000) as any;
   }
 
-  /**
-   * Stop periodic save interval
-   */
   stopPeriodicSave(): void {
     if (this.periodicSaveTimer !== null) {
       clearInterval(this.periodicSaveTimer);
@@ -386,9 +306,6 @@ class AICacheManager {
     }
   }
 
-  /**
-   * Clean expired entries
-   */
   cleanExpired(): number {
     const now = Date.now();
     let cleaned = 0;
@@ -401,7 +318,6 @@ class AICacheManager {
     }
 
     if (cleaned > 0) {
-      log(`Cleaned ${cleaned} expired cache entries`);
     }
 
     return cleaned;
@@ -409,12 +325,8 @@ class AICacheManager {
 }
 
 // ============================================================================
-// Specialized Cache Helpers
 // ============================================================================
 
-/**
- * Cache key generators
- */
 export const CacheKeys = {
   analysis: (itemID: number) => `ai:analysis:${itemID}`,
   embedding: (itemID: number, model: string) => `ai:embedding:${itemID}:${model}`,
@@ -425,9 +337,6 @@ export const CacheKeys = {
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
 };
 
-/**
- * AI Analysis cache helper
- */
 export async function cacheAIAnalysis(
   itemID: number,
   result: AIAnalysisResult,
@@ -448,9 +357,6 @@ export async function getOrComputeAIAnalysis(
   return await cache.getOrCompute(CacheKeys.analysis(itemID), compute, ttl);
 }
 
-/**
- * Embedding cache helper
- */
 export async function cacheEmbedding(
   itemID: number,
   model: string,
@@ -472,9 +378,6 @@ export async function getEmbedding(
   return await cache.get<AIEmbeddingResult>(CacheKeys.embedding(itemID, model));
 }
 
-/**
- * Store embedding for any key (not just item IDs)
- */
 export async function storeEmbedding(
   key: string | number,
   embedding: number[],
@@ -496,9 +399,6 @@ export async function storeEmbedding(
   await cache.set(cacheKey, result, ttl);
 }
 
-/**
- * Get embedding for any key (not just item IDs)
- */
 export async function getEmbeddingByKey(
   key: string | number,
   model: string = 'text-embedding-3-small'
@@ -552,9 +452,6 @@ export async function findNearby(
     .slice(0, limit);
 }
 
-/**
- * Calculate cosine similarity between two embeddings
- */
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length) {
     return 0;
@@ -580,9 +477,6 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return dotProduct / (magnitudeA * magnitudeB);
 }
 
-/**
- * Search results cache helper
- */
 export async function cacheSearchResults(
   query: string,
   results: AISearchResult[],
@@ -595,9 +489,6 @@ export async function getSearchResults(query: string): Promise<AISearchResult[] 
   return await cache.get<AISearchResult[]>(CacheKeys.search(query));
 }
 
-/**
- * Fulltext content cache helper
- */
 export async function cacheFulltext(
   itemID: number,
   content: string,
@@ -610,9 +501,6 @@ export async function getFulltext(itemID: number): Promise<string | null> {
   return await cache.get<string>(CacheKeys.fulltext(itemID));
 }
 
-/**
- * Invalidate all cache entries for an item
- */
 export async function invalidateItem(itemID: number): Promise<void> {
   cache.delete(CacheKeys.analysis(itemID));
   cache.delete(CacheKeys.summary(itemID));
@@ -628,9 +516,6 @@ export async function invalidateItem(itemID: number): Promise<void> {
   }
 }
 
-/**
- * Get cache statistics and diagnostics
- */
 export function getCacheDiagnostics(): {
   stats: CacheStats;
   hitRate: number;
@@ -648,9 +533,6 @@ export function getCacheDiagnostics(): {
   };
 }
 
-/**
- * Format bytes to human readable
- */
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
   const k = 1024;
@@ -660,11 +542,9 @@ function formatBytes(bytes: number): string {
 }
 
 // ============================================================================
-// Singleton Instance
 // ============================================================================
 
 const cache = new AICacheManager();
 
-// Export
 export default cache;
 export { AICacheManager, CacheConfig, CacheEntry };

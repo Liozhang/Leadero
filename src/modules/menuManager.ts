@@ -5,12 +5,9 @@
  */
 
 import { getString } from "../utils/locale";
-import { log } from "../utils/logger";
+
 import { config } from "../../package.json";
 
-/**
- * Menu item definition (internal)
- */
 interface MenuItem {
   id: string;
   label: string;
@@ -18,20 +15,13 @@ interface MenuItem {
   icon?: string;
 }
 
-/**
- * Handle menu action
- */
 function handleMenuAction(action: string): void {
-  log("Menu action triggered:", action);
 
   if (addon && addon.hooks && addon.hooks.onShortcuts) {
     addon.hooks.onShortcuts(action);
   }
 }
 
-/**
- * Register all Claw menus using Zotero 8 MenuManager API
- */
 export function registerMenus(): void {
   try {
     const MenuManager = (Zotero as any).MenuManager;
@@ -81,23 +71,16 @@ export function registerMenus(): void {
       ],
     });
 
-    log("Menus registered using MenuManager API");
   } catch (e) {
-    log("MenuManager registration failed:", e);
   }
 }
 
-/**
- * Unregister all menus
- */
 export function unregisterMenus(): void {
   const MenuManager = (Zotero as any).MenuManager;
   if (MenuManager) {
     try {
       MenuManager.unregisterMenu("item-context-menu");
-      log("Unregistered menus");
     } catch (e) {
-      log("Failed to unregister menus:", e);
     }
   }
 }
@@ -113,25 +96,18 @@ interface ToolsMenuItemDef {
   type?: "separator";
 }
 
-/**
- * Register Claw submenu in Zotero's top Tools menu
- */
 export function registerToolsMenu(win: Window): void {
   const doc = win.document;
   const toolsPopup = doc.getElementById("menu_ToolsPopup");
   if (!toolsPopup) {
-    log("menu_ToolsPopup not found");
     return;
   }
 
-  // Avoid duplicate registration
   if (doc.getElementById(TOOLS_MENU_ID)) return;
 
-  // Separator before the submenu
   const separator = doc.createXULElement("menuseparator");
   separator.id = `${TOOLS_MENU_ID}-separator`;
 
-  // Create Claw submenu
   const menu = doc.createXULElement("menu");
   menu.id = TOOLS_MENU_ID;
   menu.setAttribute("label", getString("menuitem-claw-label") || "Claw");
@@ -175,12 +151,8 @@ export function registerToolsMenu(win: Window): void {
   toolsPopup.insertBefore(separator, insertBefore);
   toolsPopup.insertBefore(menu, insertBefore);
 
-  log("Tools menu registered");
 }
 
-/**
- * Unregister Claw submenu from Tools menu
- */
 export function unregisterToolsMenu(win: Window): void {
   const doc = win.document;
   const separator = doc.getElementById(`${TOOLS_MENU_ID}-separator`);
@@ -189,9 +161,6 @@ export function unregisterToolsMenu(win: Window): void {
   menu?.remove();
 }
 
-/**
- * Get selected item IDs from current context
- */
 export function getSelectedItemIds(): number[] {
   const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
   if (!zoteroPane) return [];
@@ -202,9 +171,6 @@ export function getSelectedItemIds(): number[] {
   return selectedItems.map((item: Zotero.Item) => item.id);
 }
 
-/**
- * Get currently selected text in Reader
- */
 export function getReaderSelection(): { text: string; itemID: number } | null {
   const reader = (Zotero as any).Reader._getSelectedReader();
   if (!reader) return null;

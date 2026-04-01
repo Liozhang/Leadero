@@ -7,7 +7,7 @@
  * @module core/metadata/AIMetadataExtractor
  */
 
-import AIProviderRegistryV2 from '../ai/AIProviderRegistryV2';
+import AIProviderRegistry from '../ai/AIProviderRegistry';
 import { z } from 'zod';
 import {
   ZoteroMetadataSchema,
@@ -19,12 +19,9 @@ import {
   type Reference,
   type BatchReferences,
 } from './ZoteroMetadataSchema';
-import { log, logError } from '../../utils/logger';
+
 import { getPref } from '../../utils/prefs';
 
-/**
- * AI metadata extraction result
- */
 export interface AIMetadataExtractionResult {
   success: boolean;
   metadata?: Partial<ZoteroMetadata>;
@@ -37,9 +34,6 @@ export interface AIMetadataExtractionResult {
   };
 }
 
-/**
- * Reference extraction result
- */
 export interface ReferenceExtractionResult {
   success: boolean;
   references?: Reference[];
@@ -59,13 +53,9 @@ export class AIMetadataExtractor {
     this.checkAvailability();
   }
 
-  /**
-   * Check if AI is available
-   */
   private checkAvailability(): void {
-    const provider = AIProviderRegistryV2.getActive();
+    const provider = AIProviderRegistry.getActive();
     if (!provider) {
-      log('[AIMetadataExtractor] No active AI provider, AI extraction disabled');
       this.enabled = false;
     }
   }
@@ -95,7 +85,7 @@ export class AIMetadataExtractor {
       };
     }
 
-    const provider = AIProviderRegistryV2.getActive();
+    const provider = AIProviderRegistry.getActive();
     if (!provider) {
       return {
         success: false,
@@ -131,7 +121,6 @@ export class AIMetadataExtractor {
         usage: result.usage,
       };
     } catch (error: any) {
-      logError('[AIMetadataExtractor] Extraction failed:', error);
       return {
         success: false,
         error: error.message || 'Unknown error',
@@ -153,7 +142,7 @@ export class AIMetadataExtractor {
       };
     }
 
-    const provider = AIProviderRegistryV2.getActive();
+    const provider = AIProviderRegistry.getActive();
     if (!provider) {
       return {
         success: false,
@@ -187,7 +176,6 @@ export class AIMetadataExtractor {
         confidence: result.object.confidence,
       };
     } catch (error: any) {
-      logError('[AIMetadataExtractor] Reference extraction failed:', error);
       return {
         success: false,
         error: error.message || 'Unknown error',
@@ -210,7 +198,6 @@ export class AIMetadataExtractor {
       };
     }
 
-    // Get PDF attachment
     const attachments = item.getAttachments();
     const pdfAttachment = attachments.find((attID: number) => {
       const att = Zotero.Items.get(attID);
@@ -251,13 +238,12 @@ export class AIMetadataExtractor {
       return [];
     }
 
-    const provider = AIProviderRegistryV2.getActive();
+    const provider = AIProviderRegistry.getActive();
     if (!provider) {
       return [];
     }
 
     try {
-      // Build item context
       const title = item.getDisplayName();
       const abstract = item.getField('abstractNote') || '';
       const publicationTitle = item.getField('publicationTitle') || '';
@@ -289,7 +275,6 @@ export class AIMetadataExtractor {
 
       return (result.object as any).suggestedTags || [];
     } catch (error: any) {
-      logError('[AIMetadataExtractor] Tag suggestion failed:', error);
       return [];
     }
   }
@@ -310,7 +295,7 @@ export class AIMetadataExtractor {
       return [];
     }
 
-    const provider = AIProviderRegistryV2.getActive();
+    const provider = AIProviderRegistry.getActive();
     if (!provider) {
       return [];
     }
@@ -356,7 +341,6 @@ export class AIMetadataExtractor {
           });
         }
       } catch (error) {
-        // Skip this candidate on error
         continue;
       }
     }
@@ -384,9 +368,6 @@ export class AIMetadataExtractor {
     return results;
   }
 
-  /**
-   * Get system prompt for metadata extraction
-   */
   private getSystemPrompt(): string {
     return `You are an expert academic librarian specializing in metadata extraction.
 Your task is to extract structured Zotero metadata from unstructured text.
@@ -410,9 +391,6 @@ Your task is to extract structured Zotero metadata from unstructured text.
 - webPage: Online resources`;
   }
 
-  /**
-   * Get prompt for reference extraction
-   */
   private getReferenceExtractionPrompt(): string {
     return `You are an expert academic bibliographer.
 Your task is to extract individual references from bibliography text.
@@ -425,20 +403,13 @@ Your task is to extract individual references from bibliography text.
 - Provide a confidence score for the overall extraction (0-1)`;
   }
 
-  /**
-   * Check if AI extraction is enabled
-   */
   isEnabled(): boolean {
-    return this.enabled && AIProviderRegistryV2.getActive() !== undefined;
+    return this.enabled && AIProviderRegistry.getActive() !== undefined;
   }
 
-  /**
-   * Enable or disable AI extraction
-   */
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
   }
 }
 
-// Export singleton instance
 export default new AIMetadataExtractor();

@@ -22,9 +22,6 @@ export function setPrefDynamic(key: string, value: string | number | boolean) {
   return Zotero.Prefs.set(`${PREFS_PREFIX}.${key}`, value, true);
 }
 
-/**
- * Get a preference without type checking
- */
 export function getPrefDynamic(key: string) {
   return Zotero.Prefs.get(`${PREFS_PREFIX}.${key}`, true);
 }

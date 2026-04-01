@@ -1,16 +1,9 @@
-/**
- * Agent Store - SQLite persistence for agent configs and route bindings
- */
 
 import type { AgentConfig, RouteBinding } from "./types";
-import { log, logError } from "../../utils/logger";
 
 const AGENTS_TABLE = "zotero_claw_agents";
 const ROUTES_TABLE = "zotero_claw_routes";
 
-/**
- * Initialize database tables
- */
 export async function initialize(): Promise<void> {
   await (Zotero.DB as any).queryAsync(
     `CREATE TABLE IF NOT EXISTS ${AGENTS_TABLE} (
@@ -28,7 +21,6 @@ export async function initialize(): Promise<void> {
       updated_at INTEGER NOT NULL
     )`,
   );
-  log("AgentStore initialized");
 }
 
 // ==================== Agent CRUD ====================

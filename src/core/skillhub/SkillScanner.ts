@@ -38,12 +38,10 @@ const REQUIRED_FIELDS = ["id", "name", "description"];
 export function scanContent(content: string, filename: string): SkillScanResult {
   const warnings: string[] = [];
 
-  // Check filename
   if (!filename.endsWith(".md")) {
     return { safe: false, warnings: ["Skill file must be a .md file"] };
   }
 
-  // Check size
   if (content.length > MAX_SKILL_SIZE) {
     return {
       safe: false,
@@ -65,20 +63,17 @@ export function scanContent(content: string, filename: string): SkillScanResult 
     }
   }
 
-  // Validate frontmatter
   const frontmatter = parseFrontmatter(content);
   if (!frontmatter) {
     return { safe: false, warnings: ["Missing or invalid YAML frontmatter (--- delimiters)"] };
   }
 
-  // Check required fields
   for (const field of REQUIRED_FIELDS) {
     if (!frontmatter[field]) {
       warnings.push(`Missing recommended field: ${field}`);
     }
   }
 
-  // Validate field types
   if (frontmatter.id && typeof frontmatter.id !== "string") {
     return { safe: false, warnings: ["Field 'id' must be a string"] };
   }
@@ -100,9 +95,6 @@ export function scanContent(content: string, filename: string): SkillScanResult 
   };
 }
 
-/**
- * Parse YAML frontmatter from markdown content
- */
 function parseFrontmatter(content: string): Record<string, any> | null {
   const match = content.match(/^---\s*\n([\s\S]*?)\n---/);
   if (!match) return null;
@@ -117,13 +109,11 @@ function parseFrontmatter(content: string): Record<string, any> | null {
     const key = line.slice(0, colonIndex).trim();
     let value: any = line.slice(colonIndex + 1).trim();
 
-    // Simple type coercion
     if (value === "true") value = true;
     else if (value === "false") value = false;
     else if (value === "null" || value === "") value = null;
     else if (/^\d+$/.test(value)) value = parseInt(value, 10);
     else if (/^\d+\.\d+$/.test(value)) value = parseFloat(value);
-    // Strip quotes
     else if (/^["'].*["']$/.test(value)) value = value.slice(1, -1);
 
     if (key) result[key] = value;

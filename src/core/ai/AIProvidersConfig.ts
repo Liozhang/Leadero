@@ -7,11 +7,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import type { LanguageModelV1 } from 'ai';
-import { log } from '../../utils/logger';
 
-/**
- * Zotero Fetch 适配器 - 将 Zotero.HTTP.request 转换为 fetch API
- */
 class ZoteroFetch {
   async fetch(url: string, options: RequestInit = {}): Promise<Response> {
     const method = options.method || 'GET';
@@ -63,9 +59,6 @@ const fetchFn = zoteroFetch.fetch.bind(zoteroFetch) as (
   init?: RequestInit
 ) => Promise<Response>;
 
-/**
- * 提供商配置类型
- */
 interface ProviderConfig {
   name: string;
   create: (apiKey: string, baseURL?: string) => any;
@@ -74,16 +67,10 @@ interface ProviderConfig {
   models: string[];
 }
 
-/**
- * 所有 AI 提供商的配置
- * 使用 Vercel AI SDK，传入 Zotero 兼容的 fetch 函数
- */
 export const AI_PROVIDERS: Record<string, ProviderConfig> = {
-  // OpenAI
   openai: {
     name: 'OpenAI',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating OpenAI provider');
       return createOpenAI({
         apiKey,
         baseURL,
@@ -95,11 +82,9 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
     models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo'],
   },
 
-  // Anthropic Claude
   anthropic: {
     name: 'Anthropic',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Anthropic provider');
       return createAnthropic({
         apiKey,
         baseURL,
@@ -111,11 +96,9 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
     models: ['claude-sonnet-4-20250514', 'claude-3-5-sonnet-20241022'],
   },
 
-  // Google Gemini
   google: {
     name: 'Google',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Google provider');
       return createGoogleGenerativeAI({
         apiKey,
         baseURL,
@@ -132,7 +115,6 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
   glmcoding: {
     name: 'GLM Coding',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating GLM Coding provider');
       return createOpenAI({
         apiKey,
         baseURL: baseURL || 'https://open.bigmodel.cn/api/coding/paas/v4',
@@ -149,7 +131,6 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
   zhipu: {
     name: 'Zhipu (GLM)',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Zhipu provider');
       return createOpenAI({
         apiKey,
         baseURL: baseURL || 'https://open.bigmodel.cn/api/paas/v4',
@@ -161,11 +142,9 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
     models: ['glm-4', 'glm-4-plus', 'glm-4-flash'],
   },
 
-  // DeepSeek
   deepseek: {
     name: 'DeepSeek',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating DeepSeek provider');
       return createOpenAI({
         apiKey,
         baseURL: baseURL || 'https://api.deepseek.com',
@@ -177,11 +156,9 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
     models: ['deepseek-chat', 'deepseek-coder'],
   },
 
-  // Moonshot
   moonshot: {
     name: 'Moonshot',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Moonshot provider');
       return createOpenAI({
         apiKey,
         baseURL: baseURL || 'https://api.moonshot.cn/v1',
@@ -197,7 +174,6 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
   qwen: {
     name: 'Qwen',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Qwen provider');
       return createOpenAI({
         apiKey,
         baseURL: baseURL || 'https://dashscope.aliyuncs.com/compatible-mode/v1',
@@ -209,11 +185,9 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
     models: ['qwen-turbo', 'qwen-plus', 'qwen-max'],
   },
 
-  // Groq
   groq: {
     name: 'Groq',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Groq provider');
       return createOpenAI({
         apiKey,
         baseURL: baseURL || 'https://api.groq.com/openai/v1',
@@ -225,11 +199,9 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
     models: ['llama-3.3-70b-versatile', 'llama-3.1-70b-versatile'],
   },
 
-  // Together AI
   together: {
     name: 'Together',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Together provider');
       return createOpenAI({
         apiKey,
         baseURL: baseURL || 'https://api.together.xyz/v1',
@@ -245,7 +217,6 @@ export const AI_PROVIDERS: Record<string, ProviderConfig> = {
   local: {
     name: 'Local (Ollama)',
     create: (apiKey: string, baseURL?: string) => {
-      log('[AI SDK] Creating Local provider');
       return createOpenAI({
         apiKey: 'ollama',
         baseURL: baseURL || 'http://localhost:11434',
@@ -286,9 +257,6 @@ export function createLanguageModel(
   return (providerInstance as any)(model);
 }
 
-/**
- * 获取所有支持的提供商列表
- */
 export function listProviders(): Array<{
   id: ProviderId;
   name: string;
@@ -305,9 +273,6 @@ export function listProviders(): Array<{
   }));
 }
 
-/**
- * 获取指定提供商的模型列表
- */
 export function listModels(providerId: ProviderId): string[] {
   return AI_PROVIDERS[providerId]?.models || [];
 }

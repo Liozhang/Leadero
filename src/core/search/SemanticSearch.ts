@@ -8,12 +8,9 @@
  */
 
 import EmbeddingsManager, { type SimilarItem } from '../ai/EmbeddingsManager';
-import { log, logError } from '../../utils/logger';
+
 import { getEmbedding, storeEmbedding, findNearby } from '../cache/AICache';
 
-/**
- * Search result with item and similarity score
- */
 export interface SemanticSearchResult {
   itemID: number;
   similarity: number;
@@ -21,18 +18,12 @@ export interface SemanticSearchResult {
   type?: string;
 }
 
-/**
- * Note similarity result
- */
 export interface SimilarNoteResult {
   noteID: number;
   similarity: number;
   preview?: string;
 }
 
-/**
- * Duplicate detection result
- */
 export interface DuplicateResult {
   itemID: number;
   duplicateIDs: number[];
@@ -66,7 +57,6 @@ export class SemanticSearch {
     } = options;
 
     try {
-      // Get all items to search
       let items: Zotero.Item[];
       if (collectionID) {
         const collection = await Zotero.Collections.getAsync(collectionID);
@@ -99,7 +89,6 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
-      logError('[SemanticSearch] searchByQuery error:', error);
       return [];
     }
   }
@@ -123,7 +112,6 @@ export class SemanticSearch {
     } = options;
 
     try {
-      // Get the reference item
       const refItem = await Zotero.Items.getAsync(itemID);
       if (!refItem) {
         return [];
@@ -136,12 +124,10 @@ export class SemanticSearch {
       const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
       let candidateIDs = allItems.map(item => item.id);
 
-      // Exclude self if requested
       if (excludeSelf) {
         candidateIDs = candidateIDs.filter(id => id !== itemID);
       }
 
-      // Find similar items
       const similarItems = await this.embeddings.findSimilarItems(
         searchText,
         candidateIDs,
@@ -149,7 +135,6 @@ export class SemanticSearch {
         limit
       );
 
-      // Enrich results
       const results: SemanticSearchResult[] = [];
       for (const item of similarItems) {
         const zoteroItem = await Zotero.Items.getAsync(item.itemID);
@@ -163,7 +148,6 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
-      logError('[SemanticSearch] findSimilarItems error:', error);
       return [];
     }
   }
@@ -185,7 +169,6 @@ export class SemanticSearch {
     } = options;
 
     try {
-      // Get the reference note
       const refNote = await Zotero.Items.getAsync(noteID);
       if (!refNote || !refNote.isNote()) {
         return [];
@@ -197,29 +180,24 @@ export class SemanticSearch {
       // Generate embedding for reference note
       const queryEmbedding = await this.embeddings.embedText(plainText);
 
-      // Get all notes
       const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
       const notes = allItems.filter(item => item.isNote() && item.id !== noteID);
 
-      // Find similar notes
       const results: SimilarNoteResult[] = [];
       for (const note of notes) {
         const noteContent = note.getNote();
         const plainText = this.stripHTML(noteContent);
 
-        // Check cache first
         const cached = await getEmbedding(note.id, 'text-embedding-3-small');
         let noteEmbedding: number[] | null = null;
 
         if (cached) {
           noteEmbedding = cached.embedding;
         } else {
-          // Generate and cache
           noteEmbedding = await this.embeddings.embedText(plainText);
           await storeEmbedding(note.id, noteEmbedding, 'text-embedding-3-small');
         }
 
-        // Calculate similarity
         const similarity = this.embeddings.cosineSimilarity(queryEmbedding, noteEmbedding);
 
         if (similarity >= threshold) {
@@ -229,7 +207,6 @@ export class SemanticSearch {
             preview: plainText.substring(0, 100) + '...',
           });
 
-          // Sort and limit
           results.sort((a, b) => b.similarity - a.similarity);
           if (results.length > limit) {
             results.splice(limit);
@@ -239,7 +216,6 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
-      logError('[SemanticSearch] findSimilarNotes error:', error);
       return [];
     }
   }
@@ -253,13 +229,11 @@ export class SemanticSearch {
    */
   async findDuplicates(itemID: number, threshold = 0.90): Promise<DuplicateResult | null> {
     try {
-      // Get the reference item
       const refItem = await Zotero.Items.getAsync(itemID);
       if (!refItem) {
         return null;
       }
 
-      // Find similar items
       const similarItems = await this.findSimilarItems(itemID, {
         threshold,
         limit: 10,
@@ -282,15 +256,12 @@ export class SemanticSearch {
         const itemDOI = item.getField('DOI') || '';
         const itemISBN = item.getField('ISBN') || '';
 
-        // Check for exact title match
         if (refTitle.toLowerCase() === itemTitle.toLowerCase()) {
           reasons.push('Identical title');
         }
-        // Check for DOI match
         if (refDOI && refDOI === itemDOI) {
           reasons.push('Same DOI');
         }
-        // Check for ISBN match
         if (refISBN && refISBN === itemISBN) {
           reasons.push('Same ISBN');
         }
@@ -309,7 +280,6 @@ export class SemanticSearch {
         reason,
       };
     } catch (error: any) {
-      logError('[SemanticSearch] findDuplicates error:', error);
       return null;
     }
   }
@@ -328,7 +298,6 @@ export class SemanticSearch {
     const results: DuplicateResult[] = [];
 
     try {
-      // Get all items
       const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
       const processedIDs = new Set<number>();
 
@@ -338,7 +307,6 @@ export class SemanticSearch {
           continue;
         }
 
-        // Check for duplicates
         const duplicateResult = await this.findDuplicates(item.id, threshold);
         if (duplicateResult && duplicateResult.duplicateIDs.length > 0) {
           results.push(duplicateResult);
@@ -347,7 +315,6 @@ export class SemanticSearch {
           duplicateResult.duplicateIDs.forEach(id => processedIDs.add(id));
         }
 
-        // Progress callback
         if (onProgress) {
           onProgress(i + 1, allItems.length);
         }
@@ -355,14 +322,10 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
-      logError('[SemanticSearch] scanLibraryForDuplicates error:', error);
       return results;
     }
   }
 
-  /**
-   * Create search text from item metadata
-   */
   createItemSearchText(item: Zotero.Item): string {
     const parts: string[] = [];
 
@@ -370,22 +333,18 @@ export class SemanticSearch {
     const title = item.getDisplayName();
     if (title) parts.push(title);
 
-    // Abstract
     const abstract = item.getField('abstractNote');
     if (abstract) parts.push(abstract);
 
-    // Creators
     const creators = item.getCreators();
     if (creators.length > 0) {
       const names = creators.map(c => `${c.firstName || ''} ${c.lastName || ''}`).join(', ');
       parts.push(names);
     }
 
-    // Publication title
     const pubTitle = item.getField('publicationTitle');
     if (pubTitle) parts.push(pubTitle);
 
-    // Tags
     const tags = item.getTags();
     if (tags.length > 0) {
       const tagNames = tags.map(t => t.tag).join(', ');
@@ -395,13 +354,9 @@ export class SemanticSearch {
     return parts.join(' ');
   }
 
-  /**
-   * Strip HTML tags from text
-   */
   private stripHTML(html: string): string {
     return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   }
 }
 
-// Export singleton instance
 export default new SemanticSearch();

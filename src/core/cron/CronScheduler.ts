@@ -9,16 +9,12 @@ import type { CronJob, CronJobCreate, CronJobPatch, CronRunResult } from "./type
 import * as CronStore from "./CronStore";
 import { getNextRun } from "./CronParser";
 import { getPref } from "../../utils/prefs";
-import { log, logError } from "../../utils/logger";
 
 class CronScheduler {
   private timer: number | null = null;
   private running = false;
   private initialized = false;
 
-  /**
-   * Initialize the cron system
-   */
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
@@ -33,17 +29,12 @@ class CronScheduler {
       }
     }
 
-    log(`CronScheduler initialized (${jobs.length} jobs)`);
     this.initialized = true;
   }
 
-  /**
-   * Start the polling loop
-   */
   start(): void {
     if (this.timer !== null) return;
     if (!getPref("cron.enabled")) {
-      log("Cron disabled in preferences");
       return;
     }
 
@@ -52,32 +43,20 @@ class CronScheduler {
       this.tick().catch((e) => logError("Cron tick error:", e));
     }, interval) as unknown as number;
 
-    log(`CronScheduler started (polling every ${interval}ms)`);
   }
 
-  /**
-   * Stop polling
-   */
   stop(): void {
     if (this.timer !== null) {
       clearInterval(this.timer as unknown as number);
       this.timer = null;
     }
-    log("CronScheduler stopped");
   }
 
-  /**
-   * Full cleanup
-   */
   destroy(): void {
     this.stop();
     this.initialized = false;
-    log("CronScheduler destroyed");
   }
 
-  /**
-   * Add a new cron job
-   */
   async addJob(input: CronJobCreate): Promise<CronJob> {
     const now = Date.now();
     const job: CronJob = {
@@ -92,17 +71,12 @@ class CronScheduler {
     };
 
     await CronStore.save(job);
-    log(`Cron job added: ${job.id} (${job.name})`);
     return job;
   }
 
-  /**
-   * Update an existing job
-   */
   async updateJob(id: string, patch: CronJobPatch): Promise<CronJob | null> {
     const existing = await CronStore.get(id);
     if (!existing) {
-      logError(`Cron job not found: ${id}`);
       return null;
     }
 
@@ -120,35 +94,21 @@ class CronScheduler {
     }
 
     await CronStore.save(updated);
-    log(`Cron job updated: ${id}`);
     return updated;
   }
 
-  /**
-   * Remove a job
-   */
   async removeJob(id: string): Promise<void> {
     await CronStore.remove(id);
-    log(`Cron job removed: ${id}`);
   }
 
-  /**
-   * List all jobs
-   */
   async listJobs(): Promise<CronJob[]> {
     return CronStore.list();
   }
 
-  /**
-   * Get a single job
-   */
   async getJob(id: string): Promise<CronJob | null> {
     return CronStore.get(id);
   }
 
-  /**
-   * Manually trigger a job
-   */
   async runJob(id: string): Promise<CronRunResult> {
     const job = await CronStore.get(id);
     if (!job) {
@@ -157,9 +117,6 @@ class CronScheduler {
     return this.executeJob(job);
   }
 
-  /**
-   * Core tick - check and execute due jobs
-   */
   private async tick(): Promise<void> {
     if (this.running) return; // Prevent overlapping ticks
     this.running = true;
@@ -173,7 +130,6 @@ class CronScheduler {
           try {
             await this.executeJob(job);
           } catch (e) {
-            logError(`Cron job execution failed: ${job.id}`, e);
           }
         }
       }
@@ -182,16 +138,11 @@ class CronScheduler {
     }
   }
 
-  /**
-   * Execute a single job
-   */
   private async executeJob(job: CronJob): Promise<CronRunResult> {
     const startTime = Date.now();
-    log(`Executing cron job: ${job.id} (${job.name})`);
 
     // Skip if payload is a system event (just log it)
     if (job.payload.kind === "systemEvent") {
-      log(`System event: ${job.payload.text}`);
       await this.finalizeJob(job, startTime, {
         lastStatus: "ok",
         lastError: undefined,
@@ -200,7 +151,6 @@ class CronScheduler {
       return { success: true, content: job.payload.text, durationMs: Date.now() - startTime };
     }
 
-    // Execute via AgentEngine
     try {
       const AgentEngine = (await import("../agent/AgentEngine")).default;
       const soulId = job.soulId || job.payload.soulId;
@@ -218,7 +168,6 @@ class CronScheduler {
         consecutiveErrors: 0,
       });
 
-      log(`Cron job completed: ${job.id} (${durationMs}ms)`);
       return {
         success: true,
         content: result.content,
@@ -235,14 +184,10 @@ class CronScheduler {
         consecutiveErrors,
       });
 
-      logError(`Cron job error: ${job.id}`, e);
       return { success: false, error: errorMsg, durationMs };
     }
   }
 
-  /**
-   * Update job state after execution
-   */
   private async finalizeJob(
     job: CronJob,
     startTime: number,
@@ -260,15 +205,12 @@ class CronScheduler {
     // Handle one-shot jobs
     if (job.deleteAfterRun) {
       await CronStore.remove(job.id);
-      log(`One-shot cron job deleted: ${job.id}`);
       return;
     }
 
-    // Calculate next run
     const nextRunAt = getNextRun(job.schedule, now);
     await CronStore.updateState(job.id, { ...stateUpdate, nextRunAt });
   }
 }
 
-// Singleton
 export default new CronScheduler();

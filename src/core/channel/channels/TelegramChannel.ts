@@ -15,16 +15,10 @@ export class TelegramChannel extends HTTPPollingChannel {
 
   // ========== HTTPPollingChannel Implementation ==========
 
-  /**
-   * Poll interval: 3 seconds
-   */
   protected getPollInterval(): number {
     return 3000;
   }
 
-  /**
-   * Fetch updates via Telegram getUpdates API
-   */
   protected async pollOnce(): Promise<void> {
     const botToken = getPref("channel.telegram.botToken");
     if (!botToken) return;
@@ -62,9 +56,6 @@ export class TelegramChannel extends HTTPPollingChannel {
     }
   }
 
-  /**
-   * Send message via Telegram sendMessage API
-   */
   protected async sendHTTPMessage(message: string, chatId: string): Promise<void> {
     const botToken = getPref("channel.telegram.botToken");
     if (!botToken) return;
@@ -80,9 +71,6 @@ export class TelegramChannel extends HTTPPollingChannel {
     });
   }
 
-  /**
-   * Check if Telegram bot token is configured
-   */
   protected hasCredentials(): boolean {
     return !!getPref("channel.telegram.botToken");
   }

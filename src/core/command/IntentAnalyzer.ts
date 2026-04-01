@@ -8,13 +8,10 @@
  */
 
 import { z } from 'zod';
-import { log, logError } from '../../utils/logger';
-import AIProviderRegistry from '../ai/AIProviderRegistryV2';
+
+import AIProviderRegistry from '../ai/AIProviderRegistry';
 import { getPref } from '../../utils/prefs';
 
-/**
- * Intent types supported by the command system
- */
 export type IntentType =
   | 'search'           // Search for items
   | 'organize'         // Organize items (collections, tags)
@@ -29,9 +26,6 @@ export type IntentType =
   | 'download'         // Download attachments
   | 'unknown';         // Unknown intent
 
-/**
- * Intent analysis result
- */
 export interface IntentAnalysis {
   intentType: IntentType;
   confidence: number;
@@ -41,9 +35,6 @@ export interface IntentAnalysis {
   rawQuery: string;
 }
 
-/**
- * Extracted entities from user input
- */
 export interface IntentEntities {
   targetItems?: number[];
   targetCollections?: number[];
@@ -59,9 +50,6 @@ export interface IntentEntities {
   priority?: 'high' | 'medium' | 'low';
 }
 
-/**
- * Zod schema for intent analysis
- */
 const IntentAnalysisSchema = z.object({
   intentType: z.enum([
     'search',
@@ -107,9 +95,6 @@ export class IntentAnalyzer {
     this.initialize();
   }
 
-  /**
-   * Initialize the analyzer with AI provider
-   */
   private initialize(): void {
     // Provider is obtained lazily in analyzeIntent() to avoid
     // accessing Zotero APIs at module load time
@@ -167,15 +152,10 @@ export class IntentAnalyzer {
         rawQuery: userInput,
       };
     } catch (error: any) {
-      logError('[IntentAnalyzer] Analysis failed:', error);
-      // Fallback to simple analysis
       return this.fallbackAnalysis(userInput);
     }
   }
 
-  /**
-   * Batch analyze multiple inputs
-   */
   async analyzeBatch(inputs: string[]): Promise<IntentAnalysis[]> {
     const results: IntentAnalysis[] = [];
 
@@ -187,9 +167,6 @@ export class IntentAnalyzer {
     return results;
   }
 
-  /**
-   * Get system prompt for intent analysis
-   */
   private getSystemPrompt(): string {
     return `You are an intent analyzer for Zotero, a reference management tool. Your job is to understand user commands and extract structured information.
 
@@ -226,9 +203,6 @@ Recommend relevant Zotero Claw skills such as:
 Provide a clear reasoning for your analysis.`;
   }
 
-  /**
-   * Build context information for the prompt
-   */
   private buildContextPrompt(context?: {
     selectedItems?: number[];
     activeCollection?: number;
@@ -261,11 +235,9 @@ Provide a clear reasoning for your analysis.`;
     const suggestedSkills: string[] = [];
     const entities: Partial<IntentEntities> = {};
 
-    // Simple keyword matching
     if (input.includes('search') || input.includes('find') || input.includes('look for')) {
       intentType = 'search';
       suggestedSkills.push('/search');
-      // Extract query after keywords
       const match = input.match(/(?:search|find|look for)\s+(.+)/);
       if (match) entities.query = match[1];
     } else if (input.includes('duplicate') || input.includes('same')) {
@@ -303,16 +275,10 @@ Provide a clear reasoning for your analysis.`;
     });
   }
 
-  /**
-   * Check if a retry is needed based on confidence
-   */
   shouldRetry(analysis: IntentAnalysis): boolean {
     return analysis.confidence < 0.7 && analysis.intentType !== 'unknown';
   }
 
-  /**
-   * Format intent analysis as human-readable text
-   */
   formatAnalysis(analysis: IntentAnalysis): string {
     const parts: string[] = [];
 
@@ -337,5 +303,4 @@ Provide a clear reasoning for your analysis.`;
   }
 }
 
-// Export singleton instance
 export default new IntentAnalyzer();

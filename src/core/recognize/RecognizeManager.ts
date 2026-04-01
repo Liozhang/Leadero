@@ -5,12 +5,8 @@
  * Provides automatic recognition, PDF finding, and metadata matching functionalities.
  */
 
-import { log, logError } from "../../utils/logger";
 import MetadataExtractor, { MetadataExtractionResult } from "../metadata/MetadataExtractor";
 
-/**
- * Recognition result with additional metadata
- */
 export interface EnhancedRecognitionResult extends MetadataExtractionResult {
   itemID?: number;
   recognized: boolean;
@@ -18,9 +14,6 @@ export interface EnhancedRecognitionResult extends MetadataExtractionResult {
   source?: 'pdf' | 'doi' | 'title' | 'arxiv' | 'url';
 }
 
-/**
- * PDF matching result
- */
 export interface PDFMatchResult {
   found: boolean;
   itemID?: number;
@@ -28,9 +21,6 @@ export interface PDFMatchResult {
   confidence?: number;
 }
 
-/**
- * Recognition queue status
- */
 export interface QueueStatus {
   pending: number;
   processing: number;
@@ -38,9 +28,6 @@ export interface QueueStatus {
   failed: number;
 }
 
-/**
- * Recognition options
- */
 export interface RecognitionOptions {
   timeout?: number;
   retryOnError?: boolean;
@@ -49,18 +36,12 @@ export interface RecognitionOptions {
   skipCache?: boolean;
 }
 
-/**
- * Translator information
- */
 export interface TranslatorInfo {
   name: string;
   type: string;
   target?: string;
 }
 
-/**
- * RecognizeManager - Enhanced PDF recognition and metadata management
- */
 class RecognizeManager {
   private initialized = false;
   private recognitionQueue: Map<number, Promise<EnhancedRecognitionResult>> = new Map();
@@ -76,26 +57,19 @@ class RecognizeManager {
     skipCache: false,
   };
 
-  /**
-   * Initialize the RecognizeManager
-   */
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
     // Check if Zotero.Recognize API is available
     const Recognize = (Zotero as any).Recognize;
     if (!Recognize) {
-      log("Zotero.Recognize API not available, some features may be limited");
     } else {
-      log("Zotero.Recognize API available");
     }
 
     this.initialized = true;
-    log("RecognizeManager initialized");
   }
 
   // ============================================
-  // Automatic Recognition
   // ============================================
 
   /**
@@ -114,7 +88,6 @@ class RecognizeManager {
       await this.initialize();
     }
 
-    log(`Auto-recognizing file: ${filePath}`);
 
     try {
       // Check if file exists and is accessible
@@ -149,10 +122,8 @@ class RecognizeManager {
 
       return result;
     } catch (error) {
-      logError(`Failed to recognize file ${filePath}:`, error);
 
       if (opts.retryOnError && (opts.maxRetries || 0) > 0) {
-        log(`Retrying recognition for ${filePath}...`);
         await new Promise(resolve => setTimeout(resolve, 2000));
         return await this.autoRecognizeFile(filePath, { ...opts, maxRetries: (opts.maxRetries || 1) - 1 });
       }
@@ -176,7 +147,6 @@ class RecognizeManager {
     filePaths: string[],
     options: RecognitionOptions = {}
   ): Promise<Array<{ path: string; result: EnhancedRecognitionResult }>> {
-    log(`Batch recognizing ${filePaths.length} files`);
 
     const results: Array<{ path: string; result: EnhancedRecognitionResult }> = [];
 
@@ -193,13 +163,11 @@ class RecognizeManager {
 
       results.push(...batchResults);
 
-      // Small delay between batches
       if (i + this.maxConcurrent < filePaths.length) {
         await new Promise(resolve => setTimeout(resolve, 500));
       }
     }
 
-    log(`Batch recognition completed: ${results.filter(r => r.result.recognized).length}/${results.length} recognized`);
     return results;
   }
 
@@ -215,11 +183,9 @@ class RecognizeManager {
 
     const item = Zotero.Items.get(itemID);
     if (!item || !item.isAttachment()) {
-      log(`Item ${itemID} is not a valid attachment`);
       return false;
     }
 
-    log(`Auto-filing attachment ${itemID}`);
 
     try {
       const Recognize = (Zotero as any).Recognize;
@@ -227,7 +193,6 @@ class RecognizeManager {
       // Check if Zotero.Recognize.autoFile is available
       if (Recognize && Recognize.autoFile) {
         const success = await Recognize.autoFile(itemID);
-        log(`Auto-file ${success ? 'succeeded' : 'failed'} for item ${itemID}`);
         return success;
       }
 
@@ -239,20 +204,17 @@ class RecognizeManager {
         if (parentItem && recognitionResult.title) {
           const newTitle = this.generateSafeFilename(recognitionResult.title);
           // Note: Actual renaming would require additional Zotero API calls
-          log(`Would rename attachment to: ${newTitle}`);
           return true;
         }
       }
 
       return false;
     } catch (error) {
-      logError(`Auto-file failed for item ${itemID}:`, error);
       return false;
     }
   }
 
   // ============================================
-  // PDF Finding
   // ============================================
 
   /**
@@ -261,13 +223,10 @@ class RecognizeManager {
    * @returns Item ID of found PDF or null
    */
   async findPDFByDOI(doi: string): Promise<number | null> {
-    log(`Finding PDF by DOI: ${doi}`);
 
     try {
-      // Normalize DOI
       const normalizedDOI = doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '').trim();
 
-      // Search Zotero items
       const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
 
       for (const item of items) {
@@ -276,16 +235,13 @@ class RecognizeManager {
           // Check if this item or its children has a PDF attachment
           const pdfID = this.findPDFAttachmentForItem(item.id);
           if (pdfID) {
-            log(`Found PDF by DOI: item ${pdfID}`);
             return pdfID;
           }
         }
       }
 
-      log(`No PDF found for DOI: ${doi}`);
       return null;
     } catch (error) {
-      logError(`Error finding PDF by DOI:`, error);
       return null;
     }
   }
@@ -296,7 +252,6 @@ class RecognizeManager {
    * @returns Item ID of found PDF or null
    */
   async findPDFByTitle(title: string): Promise<number | null> {
-    log(`Finding PDF by title: ${title}`);
 
     try {
       const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
@@ -306,16 +261,13 @@ class RecognizeManager {
         if (itemTitle && this.fuzzyMatchTitles(itemTitle, title)) {
           const pdfID = this.findPDFAttachmentForItem(item.id);
           if (pdfID) {
-            log(`Found PDF by title: item ${pdfID}`);
             return pdfID;
           }
         }
       }
 
-      log(`No PDF found for title: ${title}`);
       return null;
     } catch (error) {
-      logError(`Error finding PDF by title:`, error);
       return null;
     }
   }
@@ -326,7 +278,6 @@ class RecognizeManager {
    * @returns Array of item IDs matching the metadata
    */
   async findPDFByMetadata(metadata: Record<string, any>): Promise<number[]> {
-    log(`Finding PDF by metadata: ${JSON.stringify(metadata)}`);
 
     try {
       const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
@@ -341,16 +292,13 @@ class RecognizeManager {
         }
       }
 
-      log(`Found ${matches.length} PDF(s) matching metadata`);
       return matches;
     } catch (error) {
-      logError(`Error finding PDF by metadata:`, error);
       return [];
     }
   }
 
   // ============================================
-  // PDF Matching
   // ============================================
 
   /**
@@ -365,7 +313,6 @@ class RecognizeManager {
     doi: string,
     title: string
   ): Promise<number | null> {
-    log(`Matching existing PDF: arXiv=${arXivID}, DOI=${doi}, title=${title}`);
 
     try {
       // Try DOI match first (most reliable)
@@ -374,7 +321,6 @@ class RecognizeManager {
         if (match) return match;
       }
 
-      // Try arXiv match
       if (arXivID) {
         const match = await this.findPDFByMetadata({ arXiv: arXivID });
         if (match.length > 0) return match[0];
@@ -386,10 +332,8 @@ class RecognizeManager {
         if (match) return match;
       }
 
-      log(`No matching PDF found`);
       return null;
     } catch (error) {
-      logError(`Error matching existing PDF:`, error);
       return null;
     }
   }
@@ -401,7 +345,6 @@ class RecognizeManager {
    * @returns ID of the created attachment item
    */
   async attachPDFToItem(pdfPath: string, itemID: number): Promise<number> {
-    log(`Attaching PDF to item ${itemID}: ${pdfPath}`);
 
     try {
       const item = Zotero.Items.get(itemID);
@@ -409,28 +352,23 @@ class RecognizeManager {
         throw new Error(`Target item ${itemID} not found`);
       }
 
-      // Import the PDF file
       const file = await IOUtils.getFile(pdfPath);
       if (!file.exists()) {
         throw new Error(`PDF file not found: ${pdfPath}`);
       }
 
-      // Create attachment
       const attachment = await Zotero.Attachments.importFromFile({
         file,
         parentItemID: itemID,
       });
 
-      log(`Successfully attached PDF: attachment ${attachment.id}`);
       return attachment.id;
     } catch (error) {
-      logError(`Failed to attach PDF to item ${itemID}:`, error);
       throw error;
     }
   }
 
   // ============================================
-  // Recognizer Management
   // ============================================
 
   /**
@@ -442,7 +380,6 @@ class RecognizeManager {
       const Translate = (Zotero as any).Translate;
 
       if (!Translate || !Translate.getTranslators) {
-        log("Translate API not available");
         return [];
       }
 
@@ -454,7 +391,6 @@ class RecognizeManager {
         target: trans.target,
       }));
     } catch (error) {
-      logError(`Error getting available translators:`, error);
       return [];
     }
   }
@@ -465,7 +401,6 @@ class RecognizeManager {
    * @returns Recognition result
    */
   async recognizeFromURL(url: string): Promise<EnhancedRecognitionResult> {
-    log(`Recognizing from URL: ${url}`);
 
     try {
       // Use MetadataExtractor for URL recognition
@@ -477,7 +412,6 @@ class RecognizeManager {
         source: 'url',
       };
     } catch (error) {
-      logError(`Failed to recognize URL:`, error);
       return {
         success: false,
         recognized: false,
@@ -488,7 +422,6 @@ class RecognizeManager {
   }
 
   // ============================================
-  // Recognition Queue
   // ============================================
 
   /**
@@ -496,7 +429,6 @@ class RecognizeManager {
    * @param itemIDs - Array of item IDs to recognize
    */
   async addToRecognizeQueue(itemIDs: number[]): Promise<void> {
-    log(`Adding ${itemIDs.length} items to recognition queue`);
 
     for (const itemID of itemIDs) {
       if (!this.recognitionQueue.has(itemID)) {
@@ -519,23 +451,15 @@ class RecognizeManager {
     };
   }
 
-  /**
-   * Clear the recognition queue
-   */
   clearQueue(): void {
     this.recognitionQueue.clear();
     this.completedCount = 0;
     this.failedCount = 0;
-    log("Recognition queue cleared");
   }
 
   // ============================================
-  // Helper Methods
   // ============================================
 
-  /**
-   * Process a single recognition item from the queue
-   */
   private async processRecognitionItem(itemID: number): Promise<EnhancedRecognitionResult> {
     this.processingCount++;
 
@@ -558,9 +482,6 @@ class RecognizeManager {
     }
   }
 
-  /**
-   * Recognize using Zotero's recognition API
-   */
   private async recognizeWithZotero(
     identifier: string | number,
     options: RecognitionOptions
@@ -605,7 +526,6 @@ class RecognizeManager {
         };
       }
 
-      // Extract metadata from result
       return {
         success: true,
         recognized: true,
@@ -633,9 +553,6 @@ class RecognizeManager {
     }
   }
 
-  /**
-   * Try to recognize by extracting text content from PDF
-   */
   private async recognizeFromTextContent(
     filePath: string,
     options: RecognitionOptions
@@ -648,7 +565,6 @@ class RecognizeManager {
         const identifiers = await RecognizePDF.extractIdentifiers(filePath);
 
         if (identifiers) {
-          // Try DOI first
           if (identifiers.doi) {
             return {
               ...(await MetadataExtractor.extract('doi', identifiers.doi)),
@@ -657,7 +573,6 @@ class RecognizeManager {
             };
           }
 
-          // Try ISBN
           if (identifiers.isbn) {
             return {
               ...(await MetadataExtractor.extract('isbn', identifiers.isbn)),
@@ -666,7 +581,6 @@ class RecognizeManager {
             };
           }
 
-          // Try arXiv
           if (identifiers.arxiv) {
             return {
               ...(await MetadataExtractor.extract('arxiv', identifiers.arxiv)),
@@ -693,9 +607,6 @@ class RecognizeManager {
     }
   }
 
-  /**
-   * Try to recognize based on filename
-   */
   private async recognizeFromFilename(
     filePath: string,
     options: RecognitionOptions
@@ -704,7 +615,6 @@ class RecognizeManager {
       const filename = filePath.split('/').pop()?.split('\\').pop() || '';
 
       // Try to extract identifiers from filename
-      // DOI pattern
       const doiMatch = filename.match(/10\.\d{4,9}\/[-._;()/:A-Z0-9]+/i);
       if (doiMatch) {
         return {
@@ -714,7 +624,6 @@ class RecognizeManager {
         };
       }
 
-      // arXiv pattern
       const arxivMatch = filename.match(/\d{4}\.\d{4,5}/);
       if (arxivMatch) {
         return {
@@ -755,9 +664,6 @@ class RecognizeManager {
     }
   }
 
-  /**
-   * Find PDF attachment for a given item
-   */
   private findPDFAttachmentForItem(itemID: number): number | null {
     const item = Zotero.Items.get(itemID);
     if (!item) return null;
@@ -767,7 +673,6 @@ class RecognizeManager {
       return item.id;
     }
 
-    // Check child attachments
     const attachments = item.getAttachments?.() || [];
     for (const attachmentID of attachments) {
       const attachment = Zotero.Items.get(attachmentID);
@@ -779,9 +684,6 @@ class RecognizeManager {
     return null;
   }
 
-  /**
-   * Check if item matches metadata criteria
-   */
   private matchesMetadata(item: any, metadata: Record<string, any>): boolean {
     for (const [key, value] of Object.entries(metadata)) {
       let itemValue;
@@ -810,7 +712,6 @@ class RecognizeManager {
           itemValue = item.getField(key);
       }
 
-      // Compare values
       if (typeof value === 'string') {
         if (!itemValue || !itemValue.toLowerCase().includes(value.toLowerCase())) {
           return false;
@@ -823,9 +724,6 @@ class RecognizeManager {
     return true;
   }
 
-  /**
-   * Fuzzy match two titles
-   */
   private fuzzyMatchTitles(title1: string, title2: string): boolean {
     const clean1 = title1.toLowerCase().replace(/[^\w\s]/g, '').trim();
     const clean2 = title2.toLowerCase().replace(/[^\w\s]/g, '').trim();
@@ -835,7 +733,6 @@ class RecognizeManager {
     // Check if one is contained in the other
     if (clean1.includes(clean2) || clean2.includes(clean1)) return true;
 
-    // Simple similarity check
     const words1 = clean1.split(/\s+/);
     const words2 = clean2.split(/\s+/);
     const commonWords = words1.filter(w => words2.includes(w));
@@ -843,9 +740,6 @@ class RecognizeManager {
     return commonWords.length / Math.max(words1.length, words2.length) > 0.7;
   }
 
-  /**
-   * Generate a safe filename from title
-   */
   private generateSafeFilename(title: string): string {
     return title
       .replace(/[<>:"/\\|?*]/g, '_')
@@ -853,9 +747,6 @@ class RecognizeManager {
       .substring(0, 200);
   }
 
-  /**
-   * Extract year from date string
-   */
   private extractYear(dateStr: string | undefined): string | undefined {
     if (!dateStr) return undefined;
     const match = dateStr.match(/\d{4}/);
@@ -863,6 +754,5 @@ class RecognizeManager {
   }
 }
 
-// Singleton instance
 export default new RecognizeManager();
 export { RecognizeManager };

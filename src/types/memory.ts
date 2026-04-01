@@ -1,6 +1,3 @@
-/**
- * Memory type definitions.
- */
 
 export interface MemoryEntry {
   id: string;

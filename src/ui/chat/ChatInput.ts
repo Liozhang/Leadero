@@ -14,16 +14,9 @@
  */
 
 import Icons, { IconName } from "../../utils/icons";
-import { log, logError } from "../../utils/logger";
 
-/**
- * Attachment types
- */
 export type AttachmentType = "file" | "image" | "zotero-item";
 
-/**
- * Attachment interface
- */
 export interface Attachment {
   type: AttachmentType;
   content: string; // base64 for files/images, item ID for zotero-item
@@ -32,23 +25,14 @@ export interface Attachment {
   mimeType?: string;
 }
 
-/**
- * Auto-complete option
- */
 interface AutoCompleteOption {
   value: string;
   label: string;
   icon?: string;
 }
 
-/**
- * Auto-complete trigger type
- */
 type AutoCompleteTrigger = "/" | "@" | "#";
 
-/**
- * Chat input configuration
- */
 interface ChatInputConfig {
   maxHeight?: number;
   maxLength?: number;
@@ -58,9 +42,6 @@ interface ChatInputConfig {
   onAttachmentRemove?: (index: number) => void;
 }
 
-/**
- * ChatInput class
- */
 class ChatInput {
   private container: HTMLElement | null = null;
   private textarea: HTMLTextAreaElement | null = null;
@@ -71,7 +52,6 @@ class ChatInput {
   private attachButton: HTMLButtonElement | null = null;
   private zoteroButton: HTMLButtonElement | null = null;
 
-  // State
   private attachments: Attachment[] = [];
   private history: string[] = [];
   private historyIndex: number = -1;
@@ -83,7 +63,6 @@ class ChatInput {
   private currentTrigger: AutoCompleteTrigger | null = null;
   private triggerPosition: number = 0;
 
-  // Configuration
   private config: Required<ChatInputConfig> = {
     maxHeight: 200,
     maxLength: 4000,
@@ -101,40 +80,26 @@ class ChatInput {
     this.config = { ...this.config, ...config };
   }
 
-  /**
-   * Render the input component
-   */
   render(): HTMLElement {
     this.container = document.createElement("div");
     this.container.className = "chat-input-container";
     this.container.innerHTML = this.buildHTML();
 
-    // Cache DOM references
     this.cacheDOMReferences();
 
-    // Bind events
     this.bindEvents();
 
     return this.container;
   }
 
-  /**
-   * Focus the input
-   */
   focus(): void {
     this.textarea?.focus();
   }
 
-  /**
-   * Blur the input
-   */
   blur(): void {
     this.textarea?.blur();
   }
 
-  /**
-   * Clear the input
-   */
   clear(): void {
     if (this.textarea) {
       this.textarea.value = "";
@@ -144,16 +109,10 @@ class ChatInput {
     this.removeAllAttachments();
   }
 
-  /**
-   * Get current input value
-   */
   getValue(): string {
     return this.textarea?.value.trim() || "";
   }
 
-  /**
-   * Set input value
-   */
   setValue(value: string): void {
     if (this.textarea) {
       this.textarea.value = value;
@@ -162,9 +121,6 @@ class ChatInput {
     }
   }
 
-  /**
-   * Add to history
-   */
   addToHistory(message: string): void {
     if (message.trim()) {
       this.history.push(message);
@@ -172,9 +128,6 @@ class ChatInput {
     }
   }
 
-  /**
-   * Navigate history
-   */
   navigateHistory(direction: "up" | "down"): void {
     if (!this.textarea || this.history.length === 0) return;
 
@@ -201,14 +154,10 @@ class ChatInput {
     this.adjustHeight();
     this.updateCharCount();
 
-    // Move cursor to end
     const len = this.textarea.value.length;
     this.textarea.setSelectionRange(len, len);
   }
 
-  /**
-   * Attach a file
-   */
   attachFile(file: File): void {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -223,15 +172,11 @@ class ChatInput {
       this.addAttachment(attachment);
     };
     reader.onerror = () => {
-      logError("Failed to read file:", file.name);
       this.showError("Failed to attach file");
     };
     reader.readAsDataURL(file);
   }
 
-  /**
-   * Attach a Zotero item
-   */
   attachZoteroItem(itemId: number): void {
     try {
       const item = Zotero.Items.get(itemId);
@@ -248,14 +193,10 @@ class ChatInput {
 
       this.addAttachment(attachment);
     } catch (e) {
-      logError("Failed to attach Zotero item:", e);
       this.showError("Failed to attach Zotero item");
     }
   }
 
-  /**
-   * Remove an attachment
-   */
   removeAttachment(index: number): void {
     if (index >= 0 && index < this.attachments.length) {
       const removed = this.attachments.splice(index, 1)[0];
@@ -264,17 +205,11 @@ class ChatInput {
     }
   }
 
-  /**
-   * Remove all attachments
-   */
   removeAllAttachments(): void {
     this.attachments = [];
     this.renderAttachments();
   }
 
-  /**
-   * Set loading state
-   */
   setLoading(loading: boolean): void {
     this.isSubmitting = loading;
 
@@ -299,11 +234,7 @@ class ChatInput {
     }
   }
 
-  /**
-   * Destroy the component
-   */
   destroy(): void {
-    // Unbind events
     for (const [selector, handler] of this.boundHandlers) {
       const element = this.container?.querySelector(selector);
       if (element) {
@@ -327,7 +258,6 @@ class ChatInput {
     // Hide auto-complete menu
     this.hideAutoComplete();
 
-    // Clear references
     this.container = null;
     this.textarea = null;
     this.attachmentsContainer = null;
@@ -341,9 +271,6 @@ class ChatInput {
 
   // ==================== Private Methods ====================
 
-  /**
-   * Build HTML structure
-   */
   private buildHTML(): string {
     return `
       <div class="attachments-preview"></div>
@@ -372,9 +299,6 @@ class ChatInput {
     `;
   }
 
-  /**
-   * Cache DOM element references
-   */
   private cacheDOMReferences(): void {
     if (!this.container) return;
 
@@ -387,13 +311,9 @@ class ChatInput {
     this.zoteroButton = this.container.querySelector(".btn-zotero");
   }
 
-  /**
-   * Bind event listeners
-   */
   private bindEvents(): void {
     if (!this.container) return;
 
-    // Textarea events
     if (this.textarea) {
       const handleInput = () => this.handleInput();
       const handleKeyDown = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -423,7 +343,6 @@ class ChatInput {
       this.container.addEventListener("drop", handleDrop as EventListener);
     }
 
-    // Toolbar buttons
     const toolbarButtons = this.container.querySelectorAll(".input-toolbar button");
     toolbarButtons.forEach((btn) => {
       const action = btn.getAttribute("data-action");
@@ -448,9 +367,6 @@ class ChatInput {
     this.attachmentsContainer?.addEventListener("click", this.attachmentClickHandler);
   }
 
-  /**
-   * Handle input event
-   */
   private handleInput(): void {
     if (!this.textarea) return;
 
@@ -459,9 +375,6 @@ class ChatInput {
     this.checkAutoComplete();
   }
 
-  /**
-   * Handle key down event
-   */
   private handleKeyDown(event: KeyboardEvent): void {
     if (!this.textarea) return;
 
@@ -494,7 +407,6 @@ class ChatInput {
       return;
     }
 
-    // History navigation
     if (key === "ArrowUp") {
       if (ctrl) {
         // Ctrl+Up: previous in history
@@ -538,13 +450,9 @@ class ChatInput {
     }
   }
 
-  /**
-   * Handle paste event
-   */
   private handlePaste(event: ClipboardEvent): void {
     if (!event.clipboardData) return;
 
-    // Check for image paste
     const items = event.clipboardData.items;
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
@@ -566,27 +474,18 @@ class ChatInput {
     }
   }
 
-  /**
-   * Handle drag over event
-   */
   private handleDragOver(event: DragEvent): void {
     event.preventDefault();
     event.stopPropagation();
     this.container?.classList.add("drag-over");
   }
 
-  /**
-   * Handle drag leave event
-   */
   private handleDragLeave(event: DragEvent): void {
     event.preventDefault();
     event.stopPropagation();
     this.container?.classList.remove("drag-over");
   }
 
-  /**
-   * Handle drop event
-   */
   private handleDrop(event: DragEvent): void {
     event.preventDefault();
     event.stopPropagation();
@@ -597,7 +496,6 @@ class ChatInput {
       Array.from(files).forEach((file) => this.attachFile(file));
     }
 
-    // Check for Zotero item data
     const zoteroData = event.dataTransfer?.getData("zotero/item");
     if (zoteroData) {
       try {
@@ -606,14 +504,10 @@ class ChatInput {
           this.attachZoteroItem(itemId);
         }
       } catch (e) {
-        logError("Failed to parse Zotero item from drop:", e);
       }
     }
   }
 
-  /**
-   * Handle toolbar button clicks
-   */
   private handleToolbarAction(action: string): void {
     switch (action) {
       case "send":
@@ -631,9 +525,6 @@ class ChatInput {
     }
   }
 
-  /**
-   * Submit the message
-   */
   private async submit(): Promise<void> {
     if (this.isSubmitting) return;
 
@@ -648,22 +539,16 @@ class ChatInput {
     try {
       await this.config.onSubmit(content, this.attachments.length > 0 ? this.attachments : undefined);
 
-      // Add to history
       this.addToHistory(content);
 
-      // Clear input and attachments
       this.clear();
     } catch (e: any) {
-      logError("Failed to submit message:", e);
       this.showError(e.message || "Failed to send message");
     } finally {
       this.setLoading(false);
     }
   }
 
-  /**
-   * Trigger file attachment dialog
-   */
   private triggerFileAttach(): void {
     const input = document.createElement("input");
     input.type = "file";
@@ -677,27 +562,18 @@ class ChatInput {
     input.click();
   }
 
-  /**
-   * Trigger Zotero item attachment
-   */
   private triggerZoteroAttach(): void {
     // This could open a Zotero item picker
     // For now, show a message
     this.showSystemMessage("Drag and drop a Zotero item to attach it");
   }
 
-  /**
-   * Add an attachment
-   */
   private addAttachment(attachment: Attachment): void {
     this.attachments.push(attachment);
     this.renderAttachments();
     this.config.onAttachmentAdd(attachment);
   }
 
-  /**
-   * Render attachments
-   */
   private renderAttachments(): void {
     if (!this.attachmentsContainer) return;
 
@@ -722,9 +598,6 @@ class ChatInput {
       .join("");
   }
 
-  /**
-   * Get icon for attachment type
-   */
   private getAttachmentIcon(type: AttachmentType): string {
     switch (type) {
       case "image":
@@ -737,26 +610,17 @@ class ChatInput {
     }
   }
 
-  /**
-   * Format file size
-   */
   private formatSize(bytes: number): string {
     if (bytes < 1024) return bytes + " B";
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   }
 
-  /**
-   * Truncate text
-   */
   private truncateText(text: string, maxLength: number): string {
     if (text.length <= maxLength) return text;
     return text.substring(0, maxLength - 3) + "...";
   }
 
-  /**
-   * Adjust textarea height
-   */
   private adjustHeight(): void {
     if (!this.textarea) return;
 
@@ -773,9 +637,6 @@ class ChatInput {
     }
   }
 
-  /**
-   * Update character count
-   */
   private updateCharCount(): void {
     if (!this.charCount || !this.textarea) return;
 
@@ -790,9 +651,6 @@ class ChatInput {
     }
   }
 
-  /**
-   * Insert text at cursor position
-   */
   private insertText(text: string): void {
     if (!this.textarea) return;
 
@@ -808,9 +666,6 @@ class ChatInput {
     this.textarea.focus();
   }
 
-  /**
-   * Check for auto-complete triggers
-   */
   private checkAutoComplete(): void {
     if (!this.textarea) return;
 
@@ -841,9 +696,6 @@ class ChatInput {
     }
   }
 
-  /**
-   * Show auto-complete menu
-   */
   private showAutoComplete(trigger: AutoCompleteTrigger, query: string, position: number): void {
     const options = this.getAutoCompleteOptions(trigger, query);
     if (options.length === 0) {
@@ -871,7 +723,6 @@ class ChatInput {
       )
       .join("");
 
-    // Position menu
     const textareaRect = this.textarea?.getBoundingClientRect();
     if (textareaRect) {
       this.autoCompleteMenu.style.top = textareaRect.bottom + 5 + "px";
@@ -879,7 +730,6 @@ class ChatInput {
       this.autoCompleteMenu.style.maxWidth = textareaRect.width + "px";
     }
 
-    // Click handler
     this.autoCompleteMenu.onclick = (e: Event) => {
       const target = e.target as HTMLElement;
       const item = target.closest(".autocomplete-item") as HTMLElement;
@@ -890,16 +740,12 @@ class ChatInput {
     };
   }
 
-  /**
-   * Get auto-complete options for trigger
-   */
   private getAutoCompleteOptions(trigger: AutoCompleteTrigger, query: string): AutoCompleteOption[] {
     const options: AutoCompleteOption[] = [];
     const q = query.toLowerCase();
 
     switch (trigger) {
       case "/":
-        // Commands
         const commands = [
           { value: "/clear", label: "Clear chat" },
           { value: "/new", label: "New chat" },
@@ -923,9 +769,6 @@ class ChatInput {
     return options;
   }
 
-  /**
-   * Hide auto-complete menu
-   */
   private hideAutoComplete(): void {
     if (this.autoCompleteMenu) {
       this.autoCompleteMenu.remove();
@@ -934,9 +777,6 @@ class ChatInput {
     this.currentTrigger = null;
   }
 
-  /**
-   * Navigate auto-complete menu
-   */
   private navigateAutoComplete(direction: number): void {
     if (!this.autoCompleteMenu) return;
 
@@ -955,9 +795,6 @@ class ChatInput {
     (items[newIndex] as HTMLElement).scrollIntoView({ block: "nearest" });
   }
 
-  /**
-   * Select auto-complete option
-   */
   private selectAutoComplete(): void {
     if (!this.autoCompleteMenu) return;
 
@@ -968,9 +805,6 @@ class ChatInput {
     }
   }
 
-  /**
-   * Apply auto-complete selection
-   */
   private applyAutoComplete(value: string): void {
     if (!this.textarea) return;
 
@@ -986,25 +820,14 @@ class ChatInput {
     this.textarea.focus();
   }
 
-  /**
-   * Show error message
-   */
   private showError(message: string): void {
     // Could integrate with a toast notification system
-    log("ChatInput error:", message);
   }
 
-  /**
-   * Show system message
-   */
   private showSystemMessage(message: string): void {
     // Could integrate with a toast notification system
-    log("ChatInput info:", message);
   }
 
-  /**
-   * Escape HTML
-   */
   private escapeHtml(text: string): string {
     const div = document.createElement("div");
     div.textContent = text;

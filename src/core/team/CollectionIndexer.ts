@@ -7,7 +7,6 @@
 
 import EmbeddingsManager from "../ai/EmbeddingsManager";
 import EmbeddingStore from "../search/EmbeddingStore";
-import { log, logError } from "../../utils/logger";
 
 const EMBEDDING_MODEL = "text-embedding-3-small";
 
@@ -25,7 +24,6 @@ class CollectionIndexer {
   async initialize(): Promise<void> {
     if (this.initialized) return;
     this.initialized = true;
-    log("CollectionIndexer initialized");
   }
 
   async buildIndex(
@@ -47,7 +45,6 @@ class CollectionIndexer {
       const item = childItems[i];
 
       try {
-        // Skip notes and attachments
         if (!item.isRegularItem()) {
           skipped++;
           onProgress?.(i + 1, total);
@@ -65,7 +62,6 @@ class CollectionIndexer {
           continue;
         }
 
-        // Index abstract
         const abstractText = item.getField("abstractNote");
         if (abstractText && abstractText.trim()) {
           try {
@@ -80,7 +76,6 @@ class CollectionIndexer {
               "abstract",
             );
           } catch (e) {
-            logError("Failed to embed abstract for item", item.id, e);
             errors++;
           }
         }
@@ -92,7 +87,6 @@ class CollectionIndexer {
             const attachment = Zotero.Items.get(attachmentId);
             if (!attachment || !attachment.isAttachment()) continue;
 
-            // Only process PDF attachments
             const contentType = (attachment as any).attachmentContentType;
             if (contentType !== "application/pdf") continue;
 
@@ -131,28 +125,22 @@ class CollectionIndexer {
                   "annotation",
                 );
               } catch (e) {
-                logError("Failed to embed annotation", annId, e);
                 errors++;
               }
             }
           } catch (e) {
-            logError("Failed to process attachment", attachmentId, e);
             errors++;
           }
         }
 
         processed++;
       } catch (e) {
-        logError("Failed to process item", item.id, e);
         errors++;
       }
 
       onProgress?.(i + 1, total);
     }
 
-    log(
-      `CollectionIndexer complete: processed=${processed}, skipped=${skipped}, errors=${errors}`,
-    );
     return { processed, skipped, errors };
   }
 
@@ -176,7 +164,6 @@ class CollectionIndexer {
     const childItems = collection.getChildItems();
     const queryEmbedding = await EmbeddingsManager.embedText(query);
 
-    // Collect all embeddings
     const allEmbeddings: Array<{
       itemId: number;
       embedding: number[];
@@ -188,7 +175,6 @@ class CollectionIndexer {
       if (!item.isRegularItem()) continue;
 
       try {
-        // Get abstract embedding
         const abstractEmb = await EmbeddingStore.getEmbedding(
           item.id,
           EMBEDDING_MODEL,
@@ -202,7 +188,6 @@ class CollectionIndexer {
           });
         }
 
-        // Get annotation embeddings
         const attachmentIds = item.getAttachments();
         for (const attachmentId of attachmentIds) {
           const attachment = Zotero.Items.get(attachmentId);
@@ -235,11 +220,9 @@ class CollectionIndexer {
           }
         }
       } catch (e) {
-        logError("Failed to retrieve embeddings for item", item.id, e);
       }
     }
 
-    // Compute similarities and rank
     const scored = allEmbeddings
       .map((entry) => ({
         itemId: entry.itemId,
@@ -266,7 +249,6 @@ class CollectionIndexer {
 
   destroy(): void {
     this.initialized = false;
-    log("CollectionIndexer destroyed");
   }
 }
 

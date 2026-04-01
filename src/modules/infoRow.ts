@@ -4,22 +4,16 @@
  * Displays AI summary and analysis in item info section
  */
 
-import { log } from "../utils/logger";
 import { getItemAIData, setItemAIStatus } from "./itemTree";
 
-/**
- * Register AI summary info row
- */
 export function registerAIInfoRows(): void {
   const ItemPaneManager = (Zotero as any).ItemPaneManager;
 
   if (!ItemPaneManager || !ItemPaneManager.registerInfoRow) {
-    log("ItemPaneManager.registerInfoRow not available");
     return;
   }
 
   try {
-    // Register AI Summary info row
     ItemPaneManager.registerInfoRow({
       rowID: "ai-summary-info",
       pluginID: addon.data.config.addonID,
@@ -35,7 +29,6 @@ export function registerAIInfoRows(): void {
       },
     });
 
-    // Register AI Keywords info row
     ItemPaneManager.registerInfoRow({
       rowID: "ai-keywords-info",
       pluginID: addon.data.config.addonID,
@@ -50,15 +43,10 @@ export function registerAIInfoRows(): void {
       },
     });
 
-    log("AI InfoRows registered successfully");
   } catch (e) {
-    log("Failed to register InfoRows:", e);
   }
 }
 
-/**
- * Handle InfoRow action button clicks
- */
 export async function handleInfoRowAction(action: string, item: Zotero.Item): Promise<void> {
   switch (action) {
     case "analyze":
@@ -80,17 +68,11 @@ export async function handleInfoRowAction(action: string, item: Zotero.Item): Pr
       showReadingProgress(item.id);
       break;
     default:
-      log(`Unknown InfoRow action: ${action}`);
   }
 }
 
-/**
- * Trigger AI analysis for an item
- */
 async function triggerAnalysis(itemID: number): Promise<void> {
-  log(`Triggering AI analysis for item ${itemID}`);
 
-  // Update status to analyzing
   setItemAIStatus(itemID, "analyzing");
 
   // Trigger analysis via AgentEngine
@@ -101,14 +83,10 @@ async function triggerAnalysis(itemID: number): Promise<void> {
       context: { itemId: itemID } as any
     });
   } catch (e) {
-    log("Analysis failed:", e);
     setItemAIStatus(itemID, "error");
   }
 }
 
-/**
- * Copy summary to clipboard
- */
 async function copySummary(itemID: number): Promise<void> {
   const aiData = getItemAIData(itemID);
   if (!aiData?.summary) return;
@@ -119,24 +97,17 @@ async function copySummary(itemID: number): Promise<void> {
     const clipboard = Zotero.getMainWindow()?.navigator.clipboard;
     if (clipboard) {
       await clipboard.writeText(text);
-      log("Summary copied to clipboard");
     }
   } catch (e) {
-    log("Failed to copy summary:", e);
   }
 }
 
-/**
- * Find related items using AI
- */
 async function findRelatedItems(itemID: number): Promise<void> {
-  log(`Finding related items for ${itemID}`);
 
   try {
     const FulltextSearch = (await import("../core/search/FulltextSearch")).default;
     const related = await FulltextSearch.findSimilar(itemID, 5);
 
-    log(`Found ${related.length} related items`);
     // Update Relations with AI suggestions
     const RelationManager = (await import("../core/relations/RelationManager")).default;
     await RelationManager.addAIRelations(
@@ -144,29 +115,17 @@ async function findRelatedItems(itemID: number): Promise<void> {
       related.map(r => ({ relatedItemID: r.itemID, confidence: r.similarity }))
     );
   } catch (e) {
-    log("Failed to find related items:", e);
   }
 }
 
-/**
- * Show all related items
- */
 function showAllRelatedItems(itemID: number): void {
-  log(`Show all related items for ${itemID}`);
   // Could open a dialog or navigate to a collection
 }
 
-/**
- * Show reading progress
- */
 function showReadingProgress(itemID: number): void {
-  log(`Show reading progress for ${itemID}`);
   // Could open a progress dialog or navigate to Reader
 }
 
-/**
- * Get main PDF attachment for an item
- */
 function getMainPDFAttachment(item: Zotero.Item): Zotero.Item | null {
   const attachments = item.getAttachments();
   for (const attID of attachments) {
@@ -178,9 +137,6 @@ function getMainPDFAttachment(item: Zotero.Item): Zotero.Item | null {
   return null;
 }
 
-/**
- * Get annotation count for an item
- */
 async function getAnnotationCount(itemID: number): Promise<number> {
   try {
     const rows = await Zotero.DB.queryAsync(
@@ -193,9 +149,6 @@ async function getAnnotationCount(itemID: number): Promise<number> {
   }
 }
 
-/**
- * Format date to readable string
- */
 function formatDate(timestamp?: number): string {
   if (!timestamp) return "Unknown";
 
@@ -212,9 +165,6 @@ function formatDate(timestamp?: number): string {
   return date.toLocaleDateString();
 }
 
-/**
- * Get icon HTML
- */
 function getIcon(name: string): string {
   const icons: Record<string, string> = {
     bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12z"/></svg>`,
@@ -231,14 +181,10 @@ function getIcon(name: string): string {
   return icons[name] || "";
 }
 
-/**
- * Escape HTML to prevent XSS
- */
 function escapeHtml(text: string): string {
   const div = (globalThis as any).document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
 }
 
-// Export for use in hooks
 export default { registerAIInfoRows, handleInfoRowAction };

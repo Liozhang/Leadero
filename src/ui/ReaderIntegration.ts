@@ -4,12 +4,8 @@
  * Enhanced integration with Zotero PDF Reader
  */
 
-import { log } from "../utils/logger";
 import chatWindowManager from "./chat/ChatWindowManager";
 
-/**
- * Reader event types
- */
 type ReaderEventType =
   | "renderTextSelectionPopup"
   | "createAnnotationContextMenu"
@@ -17,71 +13,52 @@ type ReaderEventType =
   | "updateTab"
   | "selectedAnnotation";
 
-/**
- * Reader integration manager
- */
 class ReaderIntegrationManager {
   private listeners: Map<ReaderEventType, Set<Function>> = new Map();
   private createdElements: Set<Element> = new Set();
 
-  /**
-   * Register all Reader event listeners
-   */
   registerAll(): void {
     const Reader = (Zotero as any).Reader;
     if (!Reader) {
-      log("Reader API not available");
       return;
     }
 
     try {
-      // Text selection popup
       Reader.registerEventListener(
         "renderTextSelectionPopup",
         this.handleTextSelection.bind(this)
       );
 
-      // Annotation context menu
       Reader.registerEventListener(
         "createAnnotationContextMenu",
         this.handleAnnotationContextMenu.bind(this)
       );
 
-      // Annotation popup
       Reader.registerEventListener(
         "renderAnnotationPopup",
         this.handleAnnotationPopup.bind(this)
       );
 
-      // Tab update
       Reader.registerEventListener(
         "updateTab",
         this.handleTabUpdate.bind(this)
       );
 
-      // Selected annotation
       Reader.registerEventListener(
         "selectedAnnotation",
         this.handleSelectedAnnotation.bind(this)
       );
 
-      log("Reader event listeners registered");
     } catch (e) {
-      log("Failed to register Reader listeners:", e);
     }
   }
 
-  /**
-   * Handle text selection popup
-   */
   private handleTextSelection(event: any): void {
     const { doc, selectedText, position } = event;
 
     if (!selectedText || selectedText.trim().length < 3) return;
 
-    log("Reader text selection:", selectedText.substring(0, 50));
 
-    // Find or create popup
     let popup = doc.querySelector("#selection-popup") as HTMLElement;
     if (!popup) return;
 
@@ -91,7 +68,6 @@ class ReaderIntegrationManager {
     }
     this.createdElements.clear();
 
-    // Add separator
     const separator = doc.createElement("menuseparator");
     separator.className = "zoteroclaw-separator";
     popup.appendChild(separator);
@@ -142,15 +118,10 @@ class ReaderIntegrationManager {
     this.createdElements.add(summarizeItem);
   }
 
-  /**
-   * Handle annotation context menu
-   */
   private handleAnnotationContextMenu(event: any): void {
     const { doc, annotation, popup } = event;
 
-    log("Annotation context menu:", annotation.id);
 
-    // Add separator
     const separator = doc.createElement("menuseparator");
     separator.className = "zoteroclaw-annotation-separator";
     popup.appendChild(separator);
@@ -186,44 +157,28 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Handle annotation popup render
-   */
   private handleAnnotationPopup(event: any): void {
     const { doc, annotation, popup } = event;
 
     // Could add AI-powered insights to annotation popup
     // For now, just log
-    log("Annotation popup render:", annotation.id);
   }
 
-  /**
-   * Handle tab update
-   */
   private handleTabUpdate(event: any): void {
     const { reader, itemID } = event;
 
     // Could track which tabs are active for context
-    log("Reader tab updated:", itemID);
   }
 
-  /**
-   * Handle selected annotation
-   */
   private handleSelectedAnnotation(event: any): void {
     const { annotation, reader } = event;
 
-    log("Annotation selected:", annotation.id);
 
     // Trigger custom event for other modules
     this.notifyListeners("selectedAnnotation", { annotation, reader });
   }
 
-  /**
-   * Ask about selected text — open chat with context
-   */
   private async askAboutText(text: string, itemID: number): Promise<void> {
-    log(`Ask about text from item ${itemID}`);
 
     chatWindowManager.openChat({
       context: { itemId: itemID, selectedText: text },
@@ -231,11 +186,7 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Explain selected text — open chat with context
-   */
   private async explainText(text: string, itemID: number): Promise<void> {
-    log(`Explain text from item ${itemID}`);
 
     chatWindowManager.openChat({
       context: { itemId: itemID, selectedText: text },
@@ -243,11 +194,7 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Translate selected text — open chat with context
-   */
   private async translateText(text: string, itemID: number): Promise<void> {
-    log(`Translate text from item ${itemID}`);
 
     chatWindowManager.openChat({
       context: { itemId: itemID, selectedText: text },
@@ -255,11 +202,7 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Summarize selected text — open chat with context
-   */
   private async summarizeText(text: string, itemID: number): Promise<void> {
-    log(`Summarize text from item ${itemID}`);
 
     chatWindowManager.openChat({
       context: { itemId: itemID, selectedText: text },
@@ -267,11 +210,7 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Explain annotation — open chat with context
-   */
   private async explainAnnotation(annotation: any): Promise<void> {
-    log(`Explain annotation ${annotation.id}`);
 
     const text = annotation.text || annotation.comment || "";
     if (!text) return;
@@ -283,11 +222,7 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Summarize annotation — open chat with context
-   */
   private async summarizeAnnotation(annotation: any): Promise<void> {
-    log(`Summarize annotation ${annotation.id}`);
 
     const text = annotation.text || annotation.comment || "";
     if (!text) return;
@@ -299,11 +234,7 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Find related papers for annotation — open chat with context
-   */
   private async findRelatedForAnnotation(annotation: any): Promise<void> {
-    log(`Find related for annotation ${annotation.id}`);
 
     const text = annotation.text || "";
     if (!text) return;
@@ -315,9 +246,6 @@ class ReaderIntegrationManager {
     });
   }
 
-  /**
-   * Add custom listener
-   */
   addListener(eventType: ReaderEventType, callback: Function): void {
     if (!this.listeners.has(eventType)) {
       this.listeners.set(eventType, new Set());
@@ -325,9 +253,6 @@ class ReaderIntegrationManager {
     this.listeners.get(eventType)!.add(callback);
   }
 
-  /**
-   * Remove custom listener
-   */
   removeListener(eventType: ReaderEventType, callback: Function): void {
     const listeners = this.listeners.get(eventType);
     if (listeners) {
@@ -335,9 +260,6 @@ class ReaderIntegrationManager {
     }
   }
 
-  /**
-   * Notify all listeners of an event
-   */
   private notifyListeners(eventType: ReaderEventType, data: any): void {
     const listeners = this.listeners.get(eventType);
     if (listeners) {
@@ -345,15 +267,11 @@ class ReaderIntegrationManager {
         try {
           callback(data);
         } catch (e) {
-          log(`Listener error for ${eventType}:`, e);
         }
       }
     }
   }
 
-  /**
-   * Unregister all listeners
-   */
   unregisterAll(): void {
     const Reader = (Zotero as any).Reader;
     if (!Reader) return;
@@ -366,9 +284,7 @@ class ReaderIntegrationManager {
 
     // Note: Zotero Reader listeners are automatically cleaned up on shutdown
     this.listeners.clear();
-    log("Reader integration unregistered");
   }
 }
 
-// Singleton instance
 export default new ReaderIntegrationManager();

@@ -10,11 +10,7 @@
 import type { ChannelMessage, ChannelType } from "../../../types/channel";
 import { WebSocketChannel } from "./WebSocketChannel";
 import { HTTPClient } from "../utils/HTTPClient";
-import { log } from "../../../utils/logger";
 
-/**
- * Discord gateway payload structure
- */
 interface DiscordPayload {
   op: number;
   d?: any;
@@ -22,9 +18,6 @@ interface DiscordPayload {
   s?: number;
 }
 
-/**
- * Discord channel implementation using WebSocket Gateway
- */
 export class DiscordChannel extends WebSocketChannel {
   readonly id: ChannelType = "discord";
   readonly name = "Discord";
@@ -43,9 +36,6 @@ export class DiscordChannel extends WebSocketChannel {
 
   // ========== WebSocketChannel Abstract Methods ==========
 
-  /**
-   * Get Discord WebSocket configuration
-   */
   protected async getWebSocketConfig(): Promise<{ url: string }> {
     const botToken = this.getConfig<string>("botToken");
     if (!botToken) {
@@ -61,9 +51,6 @@ export class DiscordChannel extends WebSocketChannel {
     };
   }
 
-  /**
-   * Handle Discord gateway messages
-   */
   protected async handleWebSocketMessage(payload: DiscordPayload): Promise<void> {
     const { op, d, t, s } = payload;
 
@@ -85,18 +72,12 @@ export class DiscordChannel extends WebSocketChannel {
     }
   }
 
-  /**
-   * Check if required credentials are configured
-   */
   protected hasCredentials(): boolean {
     return !!this.getConfig<string>("botToken");
   }
 
   // ========== BaseChannel Abstract Methods ==========
 
-  /**
-   * Send a message through Discord HTTP API
-   */
   async sendMessage(message: string, channelId: string): Promise<void> {
     const botToken = this.getConfig<string>("botToken");
     if (!botToken) {
@@ -117,30 +98,18 @@ export class DiscordChannel extends WebSocketChannel {
 
   // ========== Optional Hooks ==========
 
-  /**
-   * Called when WebSocket connects
-   */
   protected onWebSocketConnect(): void {
-    log(`[Discord] WebSocket connected`);
   }
 
-  /**
-   * Called when WebSocket disconnects
-   */
   protected onWebSocketDisconnect(): void {
-    log(`[Discord] WebSocket disconnected`);
   }
 
   // ========== Private Methods ==========
 
-  /**
-   * Identify with Discord gateway or resume existing session
-   */
   private async identify(): Promise<void> {
     const botToken = this.getConfig<string>("botToken");
 
     if (this.resumeUrl && this.sessionId && this.sequence) {
-      // Resume existing session
       this.sendWebSocketMessage({
         op: 6,
         d: {
@@ -166,9 +135,6 @@ export class DiscordChannel extends WebSocketChannel {
     }
   }
 
-  /**
-   * Handle Discord dispatch events
-   */
   private handleDispatch(event: string | undefined, data: any): void {
     if (!event) return;
 
@@ -176,7 +142,6 @@ export class DiscordChannel extends WebSocketChannel {
       case "READY":
         this.sessionId = data.session_id;
         this.resumeUrl = data.resume_gateway_url;
-        log(`[Discord] Bot ready: ${data.user.username}`);
         break;
 
       case "MESSAGE_CREATE":
@@ -197,9 +162,6 @@ export class DiscordChannel extends WebSocketChannel {
     }
   }
 
-  /**
-   * Start Discord gateway heartbeat
-   */
   private startHeartbeat(intervalMs: number): void {
     // Use WebSocketManager's heartbeat mechanism
     this.updateHeartbeatInterval(intervalMs);
@@ -215,13 +177,9 @@ export class DiscordChannel extends WebSocketChannel {
     // Send first heartbeat immediately
     sendHeartbeat();
 
-    // Set up interval
     this.heartbeatTimer = setInterval(sendHeartbeat, intervalMs) as any;
   }
 
-  /**
-   * Destroy the Discord channel and clean up resources
-   */
   async destroy(): Promise<void> {
     if (this.heartbeatTimer !== null) {
       clearInterval(this.heartbeatTimer);

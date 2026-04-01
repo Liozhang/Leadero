@@ -8,12 +8,7 @@
  * 4. Cross-paper concept graph
  */
 
-import { log, logError } from "../../utils/logger";
-
 class ReadingWorkflow {
-  /**
-   * Analyze paper structure using AI
-   */
   async analyzePaperStructure(itemId: number): Promise<{
     sections: Array<{ title: string; summary: string; pages?: string }>;
     methodology?: string;
@@ -49,14 +44,10 @@ class ReadingWorkflow {
         };
       }
     } catch (e) {
-      logError("ReadingWorkflow.analyzePaperStructure error:", e);
       throw e;
     }
   }
 
-  /**
-   * Explain selected text with cross-reference to related papers
-   */
   async explainWithContext(
     text: string,
     itemId: number,
@@ -102,14 +93,10 @@ class ReadingWorkflow {
         relatedItems,
       };
     } catch (e) {
-      logError("ReadingWorkflow.explainWithContext error:", e);
       return { explanation: "Error generating explanation: " + (e as any).message, relatedItems: [] };
     }
   }
 
-  /**
-   * Generate a structured note for an item
-   */
   async generateStructuredNote(itemId: number): Promise<string> {
     const item = Zotero.Items.get(itemId);
     if (!item) throw new Error("Item not found: " + itemId);
@@ -122,7 +109,6 @@ class ReadingWorkflow {
     const year = item.getField("date")?.slice(0, 4) || "";
     const tags = (item.getTags() || []).map((t: any) => t.tag).join(", ");
 
-    // Get existing annotations
     let annotationsText = "";
     try {
       const attachmentIds = item.getAttachments();
@@ -139,7 +125,6 @@ class ReadingWorkflow {
         }
       }
     } catch {
-      // Annotations unavailable
     }
 
     try {
@@ -166,14 +151,10 @@ class ReadingWorkflow {
 
       return result.content;
     } catch (e) {
-      logError("ReadingWorkflow.generateStructuredNote error:", e);
       throw e;
     }
   }
 
-  /**
-   * Build a concept graph across multiple items
-   */
   async buildConceptGraph(
     itemIds: number[],
   ): Promise<Array<{ concept: string; items: number[]; relations: string[] }>> {
@@ -206,7 +187,6 @@ class ReadingWorkflow {
         return [];
       }
     } catch (e) {
-      logError("ReadingWorkflow.buildConceptGraph error:", e);
       return [];
     }
   }

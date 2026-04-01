@@ -1,8 +1,5 @@
 import type { ParsedSkill, SkillFrontmatter } from "../../types/skill";
 
-/**
- * Lightweight YAML frontmatter parser for SKILL.md files.
- */
 export function parseSkillMarkdown(content: string): ParsedSkill {
   const match = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
   if (!match) {
@@ -39,7 +36,6 @@ function parseSkillFrontmatter(raw: string): SkillFrontmatter {
       continue;
     }
 
-    // End of array
     if (currentArrayKey && !trimmed.startsWith("- ")) {
       result[currentArrayKey] = currentArray;
       currentArrayKey = null;
@@ -52,7 +48,6 @@ function parseSkillFrontmatter(raw: string): SkillFrontmatter {
     const key = trimmed.slice(0, colonIndex).trim();
     let value: any = trimmed.slice(colonIndex + 1).trim();
 
-    // Remove quotes
     if (
       (typeof value === "string" && value.startsWith('"') && value.endsWith('"')) ||
       (typeof value === "string" && value.startsWith("'") && value.endsWith("'"))
@@ -72,7 +67,6 @@ function parseSkillFrontmatter(raw: string): SkillFrontmatter {
     }
   }
 
-  // Handle trailing array
   if (currentArrayKey) {
     result[currentArrayKey] = currentArray;
   }
@@ -109,9 +103,6 @@ function parseArrayItem(raw: string): Record<string, any> {
   return result;
 }
 
-/**
- * Convert a ParsedSkill to a SkillConfig.
- */
 export function skillFromParsed(
   parsed: ParsedSkill,
   isPreset: boolean,

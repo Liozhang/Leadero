@@ -10,12 +10,9 @@
 import IntentAnalyzer from '../../core/command/IntentAnalyzer';
 import CommandModeEngine from '../../core/command/CommandModeEngine';
 import AgentEngine from '../../core/agent/AgentEngine';
-import { log, logError } from '../../utils/logger';
+
 import { getPref, setPref } from '../../utils/prefs';
 
-/**
- * Command history entry
- */
 interface CommandHistory {
   input: string;
   intent: string;
@@ -53,9 +50,6 @@ export class CommandInput {
     debounceTimer: null,
   };
 
-  /**
-   * Initialize the command input panel
-   */
   initialize(window: Window): void {
     this.panel = window.document;
     this.setupUI();
@@ -63,24 +57,18 @@ export class CommandInput {
     this.loadHistory();
   }
 
-  /**
-   * Clean up all event listeners and references
-   */
   destroy(): void {
-    // Clear debounce timer
     if (this.boundHandlers.debounceTimer) {
       clearTimeout(this.boundHandlers.debounceTimer);
       this.boundHandlers.debounceTimer = null;
     }
 
-    // Remove toggle button listener
     const toggleBtn = this.panel?.getElementById('zoteroclaw-command-panel')
       ?.querySelector('button');
     if (toggleBtn && this.boundHandlers.toggleClick) {
       toggleBtn.removeEventListener('click', this.boundHandlers.toggleClick);
     }
 
-    // Remove send button listener
     const sendBtn = this.panel?.getElementById('zoteroclaw-command-send');
     if (sendBtn && this.boundHandlers.sendClick) {
       sendBtn.removeEventListener('click', this.boundHandlers.sendClick);
@@ -97,7 +85,6 @@ export class CommandInput {
       clearBtn?.removeEventListener?.('click', this.boundHandlers.clearHistoryClick);
     }
 
-    // Remove input listeners
     const input = this.panel?.getElementById('zoteroclaw-command-input');
     if (input) {
       if (this.boundHandlers.inputKeypress) {
@@ -108,13 +95,11 @@ export class CommandInput {
       }
     }
 
-    // Remove history list listener
     const historyList = this.panel?.getElementById('zoteroclaw-command-history');
     if (historyList && this.boundHandlers.historyDblclick) {
       historyList.removeEventListener('dblclick', this.boundHandlers.historyDblclick);
     }
 
-    // Clear all references
     this.boundHandlers = {
       toggleClick: null,
       sendClick: null,
@@ -127,56 +112,40 @@ export class CommandInput {
     };
     this.panel = null;
 
-    log('[CommandInput] Destroyed');
   }
 
-  /**
-   * Set up UI elements
-   */
   private setupUI(): void {
-    // Check if panel already exists
     if (this.panel.getElementById('zoteroclaw-command-panel')) {
       return;
     }
 
-    // Create main panel container
     const panel = this.panel.createElement('vbox');
     panel.id = 'zoteroclaw-command-panel';
     panel.setAttribute('hidden', 'true');
     panel.setAttribute('style', 'padding: 10px; max-width: 600px;');
 
-    // Header
     const header = this.createHeader();
     panel.appendChild(header);
 
-    // Input section
     const inputSection = this.createInputSection();
     panel.appendChild(inputSection);
 
-    // Intent display
     const intentSection = this.createIntentSection();
     panel.appendChild(intentSection);
 
-    // Result display
     const resultSection = this.createResultSection();
     panel.appendChild(resultSection);
 
-    // History section
     const historySection = this.createHistorySection();
     panel.appendChild(historySection);
 
-    // Add to Zotero pane
     const zoteroPane = this.panel.getElementById('zotero-pane');
     if (zoteroPane) {
       zoteroPane.appendChild(panel);
     }
 
-    log('[CommandInput] Panel initialized');
   }
 
-  /**
-   * Create header section
-   */
   private createHeader(): any {
     const hbox = this.panel.createElement('hbox');
     hbox.setAttribute('align', 'center');
@@ -194,7 +163,6 @@ export class CommandInput {
     hbox.appendChild(descLabel);
     hbox.appendChild(this.panel.createElement('spacer'));
 
-    // Toggle button
     const toggleBtn = this.panel.createElement('button');
     toggleBtn.id = 'zoteroclaw-command-toggle';
     toggleBtn.setAttribute('label', 'Hide');
@@ -205,14 +173,10 @@ export class CommandInput {
     return hbox;
   }
 
-  /**
-   * Create input section
-   */
   private createInputSection(): any {
     const vbox = this.panel.createElement('vbox');
     vbox.id = 'zoteroclaw-command-input-section';
 
-    // Input textbox
     const inputHbox = this.panel.createElement('hbox');
     inputHbox.setAttribute('align', 'center');
 
@@ -233,7 +197,6 @@ export class CommandInput {
     inputHbox.appendChild(sendBtn);
     vbox.appendChild(inputHbox);
 
-    // Quick action buttons
     const quickActions = this.panel.createElement('hbox');
     quickActions.setAttribute('style', 'margin-top: 5px;');
 
@@ -270,9 +233,6 @@ export class CommandInput {
     return vbox;
   }
 
-  /**
-   * Create intent display section
-   */
   private createIntentSection(): any {
     const groupbox = this.panel.createElement('groupbox');
     groupbox.id = 'zoteroclaw-intent-section';
@@ -285,7 +245,6 @@ export class CommandInput {
     const vbox = this.panel.createElement('vbox');
     vbox.id = 'zoteroclaw-intent-content';
 
-    // Initial state
     const placeholderLabel = this.panel.createElement('label');
     placeholderLabel.setAttribute('value', 'Enter a command above to see the analyzed intent');
     placeholderLabel.setAttribute('style', 'color: gray; text-align: center; padding: 20px;');
@@ -295,9 +254,6 @@ export class CommandInput {
     return groupbox;
   }
 
-  /**
-   * Create result display section (inline, replaces alert)
-   */
   private createResultSection(): any {
     const groupbox = this.panel.createElement('groupbox');
     groupbox.id = 'zoteroclaw-result-section';
@@ -310,7 +266,6 @@ export class CommandInput {
     const vbox = this.panel.createElement('vbox');
     vbox.id = 'zoteroclaw-result-content';
 
-    // Initial placeholder
     const placeholderLabel = this.panel.createElement('label');
     placeholderLabel.setAttribute('value', 'Results will appear here after executing a command');
     placeholderLabel.setAttribute('style', 'color: gray; text-align: center; padding: 10px;');
@@ -320,9 +275,6 @@ export class CommandInput {
     return groupbox;
   }
 
-  /**
-   * Create history section
-   */
   private createHistorySection(): any {
     const groupbox = this.panel.createElement('groupbox');
     groupbox.id = 'zoteroclaw-history-section';
@@ -346,12 +298,10 @@ export class CommandInput {
 
     groupbox.appendChild(hbox);
 
-    // History list
     const list = this.panel.createElement('richlistbox');
     list.id = 'zoteroclaw-command-history';
     list.setAttribute('style', 'min-height: 150px; max-height: 250px;');
 
-    // Empty state
     const emptyItem = this.panel.createElement('richlistitem');
     emptyItem.setAttribute('disabled', 'true');
     const emptyLabel = this.panel.createElement('label');
@@ -365,9 +315,6 @@ export class CommandInput {
     return groupbox;
   }
 
-  /**
-   * Bind event handlers
-   */
   private bindEvents(): void {
     // Enter key in input (Ctrl+Enter to send)
     const input = this.panel.getElementById('zoteroclaw-command-input');
@@ -411,9 +358,6 @@ export class CommandInput {
     }
   }
 
-  /**
-   * Analyze the current input intent
-   */
   private async analyzeIntent(): Promise<void> {
     const input = this.panel.getElementById('zoteroclaw-command-input') as HTMLInputElement;
     const intentContent = this.panel.getElementById('zoteroclaw-intent-content');
@@ -438,29 +382,21 @@ export class CommandInput {
         selectedItems: selectedItemIDs,
       });
 
-      // Display analysis
       this.displayIntent(analysis);
     } catch (error) {
-      logError('[CommandInput] Intent analysis failed:', error);
     }
   }
 
-  /**
-   * Display analyzed intent
-   */
   private displayIntent(analysis: any): void {
     const intentContent = this.panel.getElementById('zoteroclaw-intent-content');
     if (!intentContent) return;
 
-    // Clear existing content
     while (intentContent.firstChild) {
       intentContent.removeChild(intentContent.firstChild);
     }
 
-    // Create intent display
     const vbox = this.panel.createElement('vbox');
 
-    // Intent type
     const typeBox = this.panel.createElement('hbox');
     const typeLabel = this.panel.createElement('label');
     typeLabel.setAttribute('value', 'Intent:');
@@ -472,7 +408,6 @@ export class CommandInput {
     typeBox.appendChild(typeValue);
     vbox.appendChild(typeBox);
 
-    // Confidence
     const confBox = this.panel.createElement('hbox');
     const confLabel = this.panel.createElement('label');
     confLabel.setAttribute('value', `Confidence: ${(analysis.confidence * 100).toFixed(0)}%`);
@@ -480,7 +415,6 @@ export class CommandInput {
     confBox.appendChild(confLabel);
     vbox.appendChild(confBox);
 
-    // Suggested skills
     if (analysis.suggestedSkills && analysis.suggestedSkills.length > 0) {
       const skillsBox = this.panel.createElement('hbox');
       const skillsLabel = this.panel.createElement('label');
@@ -498,7 +432,6 @@ export class CommandInput {
       vbox.appendChild(skillsBox);
     }
 
-    // Entities
     if (analysis.entities) {
       const entitiesVbox = this.panel.createElement('vbox');
       entitiesVbox.setAttribute('style', 'margin-top: 5px;');
@@ -522,7 +455,6 @@ export class CommandInput {
       }
     }
 
-    // Reasoning
     if (analysis.reasoning) {
       const reasoningLabel = this.panel.createElement('label');
       reasoningLabel.setAttribute('value', analysis.reasoning);
@@ -533,9 +465,6 @@ export class CommandInput {
     intentContent.appendChild(vbox);
   }
 
-  /**
-   * Execute the command
-   */
   private async executeCommand(): Promise<void> {
     const input = this.panel.getElementById('zoteroclaw-command-input') as HTMLInputElement;
     const sendBtn = this.panel.getElementById('zoteroclaw-command-send');
@@ -543,12 +472,10 @@ export class CommandInput {
     const userInput = input.value.trim();
     if (!userInput) return;
 
-    // Update button state
     sendBtn.setAttribute('label', 'Running...');
     sendBtn.setAttribute('disabled', 'true');
 
     try {
-      // Get context
       const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
       const selectedItems = zoteroPane?.getSelectedItems() || [];
       const selectedItemIDs = selectedItems.map((item: any) => item.id);
@@ -561,7 +488,6 @@ export class CommandInput {
         });
       } catch (commandError: any) {
         // Fallback to AgentEngine if Command Mode fails
-        log('[CommandInput] CommandModeEngine failed, falling back to AgentEngine:', commandError);
         const agentResult = await AgentEngine.execute({
           message: userInput,
           context: {
@@ -575,21 +501,15 @@ export class CommandInput {
         };
       }
 
-      // Add to history
       this.addToHistory(userInput, result.success ? 'success' : 'failed');
 
-      // Clear input
       input.value = '';
 
-      // Show result inline
       this.showResult(result);
 
-      log('[CommandInput] Command executed successfully');
     } catch (error: any) {
-      logError('[CommandInput] Command execution failed:', error);
       this.addToHistory(userInput, 'failed');
 
-      // Show error inline
       this.showError(error.message || 'Command execution failed');
     } finally {
       sendBtn.setAttribute('label', 'Send');
@@ -597,9 +517,6 @@ export class CommandInput {
     }
   }
 
-  /**
-   * Add command to history
-   */
   private addToHistory(input: string, status: 'success' | 'failed' | 'completed'): void {
     const entry: CommandHistory = {
       input,
@@ -610,7 +527,6 @@ export class CommandInput {
 
     this.history.unshift(entry);
 
-    // Limit history size
     if (this.history.length > this.maxHistory) {
       this.history = this.history.slice(0, this.maxHistory);
     }
@@ -619,14 +535,10 @@ export class CommandInput {
     this.saveHistory();
   }
 
-  /**
-   * Update history display
-   */
   private updateHistoryDisplay(): void {
     const list = this.panel.getElementById('zoteroclaw-command-history');
     if (!list) return;
 
-    // Clear existing items
     while (list.firstChild) {
       list.removeChild(list.firstChild);
     }
@@ -642,20 +554,17 @@ export class CommandInput {
       return;
     }
 
-    // Add history entries
     this.history.forEach((entry, index) => {
       const item = this.panel.createElement('richlistitem');
       item.setAttribute('data-command', entry.input);
 
       const vbox = this.panel.createElement('vbox');
 
-      // Command text
       const cmdLabel = this.panel.createElement('label');
       cmdLabel.setAttribute('value', entry.input.substring(0, 100) + (entry.input.length > 100 ? '...' : ''));
       cmdLabel.setAttribute('style', 'font-weight: bold;');
       vbox.appendChild(cmdLabel);
 
-      // Metadata row
       const metaBox = this.panel.createElement('hbox');
 
       const timeLabel = this.panel.createElement('label');
@@ -676,9 +585,6 @@ export class CommandInput {
     });
   }
 
-  /**
-   * Format time for display
-   */
   private formatTime(date: Date): string {
     const now = new Date();
     const diff = now.getTime() - date.getTime();
@@ -689,30 +595,19 @@ export class CommandInput {
     return date.toLocaleDateString();
   }
 
-  /**
-   * Clear command history
-   */
   private clearHistory(): void {
     this.history = [];
     this.updateHistoryDisplay();
     this.saveHistory();
-    log('[CommandInput] History cleared');
   }
 
-  /**
-   * Save history to preferences
-   */
   private saveHistory(): void {
     try {
       setPref('command.history', JSON.stringify(this.history.slice(0, 20)));
     } catch (e) {
-      logError('[CommandInput] Failed to save history:', e);
     }
   }
 
-  /**
-   * Load history from preferences
-   */
   private loadHistory(): void {
     try {
       const saved = getPref('command.history') as string;
@@ -721,18 +616,13 @@ export class CommandInput {
         this.updateHistoryDisplay();
       }
     } catch (e) {
-      logError('[CommandInput] Failed to load history:', e);
     }
   }
 
-  /**
-   * Show execution result inline in panel
-   */
   private showResult(result: any): void {
     const resultContent = this.panel.getElementById('zoteroclaw-result-content');
     if (!resultContent) return;
 
-    // Clear existing
     while (resultContent.firstChild) {
       resultContent.removeChild(resultContent.firstChild);
     }
@@ -763,16 +653,10 @@ export class CommandInput {
     }
   }
 
-  /**
-   * Show error message inline in panel
-   */
   private showError(message: string): void {
     this.showResult({ content: message, success: false, error: message });
   }
 
-  /**
-   * Get color for intent type
-   */
   private getIntentColor(intentType: string): string {
     const colors: Record<string, string> = {
       search: '#2196f3',
@@ -791,21 +675,14 @@ export class CommandInput {
     return colors[intentType] || '#9e9e9e';
   }
 
-  /**
-   * Toggle panel visibility
-   */
   toggle(): void {
     const panel = this.panel.getElementById('zoteroclaw-command-panel');
     if (panel) {
       const isHidden = panel.getAttribute('hidden') === 'true';
       panel.setAttribute('hidden', String(!isHidden));
-      log(`[CommandInput] Panel ${isHidden ? 'shown' : 'hidden'}`);
     }
   }
 
-  /**
-   * Focus the input field
-   */
   focus(): void {
     const input = this.panel.getElementById('zoteroclaw-command-input') as HTMLInputElement;
     if (input) {
@@ -814,5 +691,4 @@ export class CommandInput {
   }
 }
 
-// Export singleton instance
 export default new CommandInput();

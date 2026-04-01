@@ -1,8 +1,5 @@
 import type { MCPTool } from "../../types/mcp";
 
-/**
- * Zotero data tool definitions for MCP protocol.
- */
 export function getMCPTools(): MCPTool[] {
   return [
     {

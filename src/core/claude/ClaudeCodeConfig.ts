@@ -7,12 +7,8 @@
  * @module core/claude/ClaudeCodeConfig
  */
 
-import { log, logError } from "../../utils/logger";
 import fileManager from "../files/FileManager";
 
-/**
- * Claude Code config structure
- */
 export interface ClaudeCodeConfig {
   apiKey?: string;
   apiUrl?: string;
@@ -23,9 +19,6 @@ export interface ClaudeCodeConfig {
   customInstructions?: string;
 }
 
-/**
- * CLAUDE.md frontmatter structure
- */
 export interface ClaudeMarkdownConfig {
   instructions?: string;
   context?: string;
@@ -33,24 +26,17 @@ export interface ClaudeMarkdownConfig {
   preferences?: Record<string, any>;
 }
 
-/**
- * Claude Code configuration manager
- */
 export class ClaudeCodeConfig {
   private configPath: string;
   private claudeDir: string;
   private config: ClaudeCodeConfig | null = null;
 
   constructor() {
-    // Get home directory
     const homeDir = this.getHomeDirectory();
     this.claudeDir = `${homeDir}/.claude`;
     this.configPath = `${this.claudeDir}/config.json`;
   }
 
-  /**
-   * Get home directory across platforms
-   */
   private getHomeDirectory(): string {
     const env = (globalThis as any).process?.env || {};
 
@@ -65,61 +51,41 @@ export class ClaudeCodeConfig {
     return Zotero?.DataDirectory || "";
   }
 
-  /**
-   * Check if claude-code is installed and configured
-   */
   async isAvailable(): Promise<boolean> {
     try {
       const exists = fileManager.exists(this.configPath);
       if (exists) {
-        log(`[ClaudeCodeConfig] Found claude-code config at: ${this.configPath}`);
         return true;
       }
 
       // Check if .claude directory exists
       const dirExists = fileManager.exists(this.claudeDir);
       if (dirExists) {
-        log(`[ClaudeCodeConfig] Found .claude directory at: ${this.claudeDir}`);
         return true;
       }
 
-      log(`[ClaudeCodeConfig] claude-code not found in: ${this.claudeDir}`);
       return false;
     } catch (e) {
-      logError("[ClaudeCodeConfig] Error checking availability:", e);
       return false;
     }
   }
 
-  /**
-   * Load claude-code configuration
-   */
   async loadConfig(): Promise<ClaudeCodeConfig | null> {
     try {
       if (!fileManager.exists(this.configPath)) {
-        log("[ClaudeCodeConfig] Config file not found, returning null");
         return null;
       }
 
       const content = await fileManager.getContentsAsync(this.configPath);
       this.config = JSON.parse(content);
 
-      log("[ClaudeCodeConfig] Loaded config:", {
-        hasApiKey: !!this.config.apiKey,
-        model: this.config.model,
-        provider: this.config.provider,
-      });
 
       return this.config;
     } catch (e) {
-      logError("[ClaudeCodeConfig] Failed to load config:", e);
       return null;
     }
   }
 
-  /**
-   * Get API key from claude-code config
-   */
   async getApiKey(): Promise<string | null> {
     if (!this.config) {
       await this.loadConfig();
@@ -128,9 +94,6 @@ export class ClaudeCodeConfig {
     return this.config?.apiKey || null;
   }
 
-  /**
-   * Get model preference from claude-code
-   */
   async getModel(): string | null {
     if (!this.config) {
       await this.loadConfig();
@@ -139,9 +102,6 @@ export class ClaudeCodeConfig {
     return this.config?.model || null;
   }
 
-  /**
-   * Get API URL from claude-code
-   */
   async getApiUrl(): string | null {
     if (!this.config) {
       await this.loadConfig();
@@ -150,9 +110,6 @@ export class ClaudeCodeConfig {
     return this.config?.apiUrl || null;
   }
 
-  /**
-   * Get provider type from claude-code
-   */
   async getProvider(): Promise<string | null> {
     if (!this.config) {
       await this.loadConfig();
@@ -161,9 +118,6 @@ export class ClaudeCodeConfig {
     return this.config?.provider || null;
   }
 
-  /**
-   * Get custom instructions from CLAUDE.md
-   */
   async getCustomInstructions(): Promise<string | null> {
     try {
       // Check common locations for CLAUDE.md
@@ -175,21 +129,16 @@ export class ClaudeCodeConfig {
       for (const path of locations) {
         if (fileManager.exists(path)) {
           const content = await fileManager.getContentsAsync(path);
-          log(`[ClaudeCodeConfig] Found CLAUDE.md at: ${path}`);
           return content;
         }
       }
 
       return null;
     } catch (e) {
-      logError("[ClaudeCodeConfig] Failed to load custom instructions:", e);
       return null;
     }
   }
 
-  /**
-   * Parse CLAUDE.md frontmatter and content
-   */
   async parseClaudeMarkdown(): Promise<ClaudeMarkdownConfig | null> {
     try {
       const content = await this.getCustomInstructions();
@@ -210,14 +159,10 @@ export class ClaudeCodeConfig {
         instructions: body,
       };
     } catch (e) {
-      logError("[ClaudeCodeConfig] Failed to parse CLAUDE.md:", e);
       return null;
     }
   }
 
-  /**
-   * Simple YAML frontmatter parser
-   */
   private parseYamlFrontmatter(raw: string): Record<string, any> {
     const result: Record<string, any> = {};
 
@@ -231,21 +176,17 @@ export class ClaudeCodeConfig {
       const key = trimmed.slice(0, colonIndex).trim();
       let value: any = trimmed.slice(colonIndex + 1).trim();
 
-      // Handle array values
       if (value.startsWith("[") && value.endsWith("]")) {
         value = value.slice(1, -1).split(",").map((v) => v.trim());
       }
-      // Handle quoted strings
       else if (
         (value.startsWith('"') && value.endsWith('"')) ||
         (value.startsWith("'") && value.endsWith("'"))
       ) {
         value = value.slice(1, -1);
       }
-      // Handle booleans
       else if (value === "true") value = true;
       else if (value === "false") value = false;
-      // Handle numbers
       else if (!isNaN(Number(value))) value = Number(value);
 
       result[key] = value;
@@ -254,9 +195,6 @@ export class ClaudeCodeConfig {
     return result;
   }
 
-  /**
-   * Import claude-code config as a Soul
-   */
   async importAsSoul(): Promise<{
     name: string;
     personality: string;
@@ -279,14 +217,10 @@ export class ClaudeCodeConfig {
         systemPrompt: claudeConfig.instructions || "",
       };
     } catch (e) {
-      logError("[ClaudeCodeConfig] Failed to import as Soul:", e);
       return null;
     }
   }
 
-  /**
-   * Find claude-code skills directory
-   */
   async getSkillsDirectory(): Promise<string | null> {
     const locations = [
       `${this.claudeDir}/skills`,
@@ -296,7 +230,6 @@ export class ClaudeCodeConfig {
 
     for (const path of locations) {
       if (fileManager.exists(path)) {
-        log(`[ClaudeCodeConfig] Found skills directory: ${path}`);
         return path;
       }
     }
@@ -304,26 +237,18 @@ export class ClaudeCodeConfig {
     return null;
   }
 
-  /**
-   * List available claude-code skills
-   */
   async listSkills(): Promise<string[]> {
     try {
       const skillsDir = await this.getSkillsDirectory();
       if (!skillsDir) return [];
 
       const files = await fileManager.findFiles(skillsDir, "*.md", true);
-      log(`[ClaudeCodeConfig] Found ${files.length} skill files`);
       return files;
     } catch (e) {
-      logError("[ClaudeCodeConfig] Failed to list skills:", e);
       return [];
     }
   }
 
-  /**
-   * Import a claude-code skill as zotero-claw skill
-   */
   async importSkill(skillPath: string): Promise<string | null> {
     try {
       const content = await fileManager.getContentsAsync(skillPath);
@@ -355,18 +280,13 @@ ${content}
 
       return converted;
     } catch (e) {
-      logError(`[ClaudeCodeConfig] Failed to import skill ${skillPath}:`, e);
       return null;
     }
   }
 
-  /**
-   * Get cached config (without reloading)
-   */
   getConfig(): ClaudeCodeConfig | null {
     return this.config;
   }
 }
 
-// Export singleton instance
 export default new ClaudeCodeConfig();

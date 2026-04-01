@@ -4,22 +4,14 @@
  * Custom row rendering with complex layouts for AI-enhanced item display
  */
 
-import { log } from "../utils/logger";
 import { getItemAIData } from "./itemTree";
 
-/**
- * AI status type
- */
 export type AIStatus = "pending" | "analyzing" | "analyzed" | "error";
 
-/**
- * Register custom row rendering for AI-enhanced display
- */
 export function registerCustomRow(): void {
   const ItemTreeManager = (Zotero as any).ItemTreeManager;
 
   if (!ItemTreeManager || !ItemTreeManager.registerRow) {
-    log("ItemTreeManager.registerRow not available");
     return;
   }
 
@@ -30,15 +22,12 @@ export function registerCustomRow(): void {
       typeName: "ai-status-row",
       dataKey: "zoteroclaw-ai-status-row",
 
-      // Custom row rendering
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
         const aiData = getItemAIData(item.id);
         const status = (aiData?.status && aiData.status !== "none" ? aiData.status : "pending") as AIStatus;
 
-        // Create complex row layout
         row.classList.add("zoteroclaw-row", `status-${status}`);
 
-        // Build row HTML
         row.innerHTML = `
           <div class="row-layout">
             <div class="status-indicator">
@@ -193,7 +182,6 @@ export function registerCustomRow(): void {
           </div>
         `;
 
-        // Event listeners
         const actionButtons = row.querySelectorAll("[data-action]");
         actionButtons.forEach((btn: Element) => {
           btn.addEventListener("click", (e: Event) => {
@@ -259,7 +247,6 @@ export function registerCustomRow(): void {
           </div>
         `;
 
-        // Event listeners
         const actionButtons = row.querySelectorAll("[data-action]");
         actionButtons.forEach((btn: Element) => {
           btn.addEventListener("click", (e: Event) => {
@@ -279,19 +266,13 @@ export function registerCustomRow(): void {
       },
     });
 
-    log("Custom ItemTree rows registered successfully");
   } catch (e) {
-    log("Failed to register custom rows:", e);
   }
 }
 
-/**
- * Handle row action button clicks
- */
 async function handleRowAction(action: string | null, itemID: number): Promise<void> {
   if (!action) return;
 
-  log(`Row action: ${action} for item ${itemID}`);
 
   switch (action) {
     case "copy-summary":
@@ -306,17 +287,12 @@ async function handleRowAction(action: string | null, itemID: number): Promise<v
       showAnalysisDetails(itemID);
       break;
     default:
-      log(`Unknown row action: ${action}`);
   }
 }
 
-/**
- * Handle reading row actions
- */
 function handleReadingAction(action: string | null, itemID: number): void {
   if (!action) return;
 
-  log(`Reading action: ${action} for item ${itemID}`);
 
   switch (action) {
     case "open-pdf":
@@ -328,13 +304,9 @@ function handleReadingAction(action: string | null, itemID: number): void {
   }
 }
 
-/**
- * Handle related row actions
- */
 async function handleRelatedAction(action: string | null, itemID: number): Promise<void> {
   if (!action) return;
 
-  log(`Related action: ${action} for item ${itemID}`);
 
   switch (action) {
     case "find-related":
@@ -346,11 +318,7 @@ async function handleRelatedAction(action: string | null, itemID: number): Promi
   }
 }
 
-/**
- * Trigger AI analysis for an item
- */
 async function triggerAnalysis(itemID: number): Promise<void> {
-  log(`Triggering analysis from row for item ${itemID}`);
 
   try {
     const AgentEngine = (await import("../core/agent/AgentEngine")).default;
@@ -359,13 +327,9 @@ async function triggerAnalysis(itemID: number): Promise<void> {
       context: { itemId: itemID } as any
     });
   } catch (e) {
-    log("Analysis from row failed:", e);
   }
 }
 
-/**
- * Copy summary to clipboard
- */
 async function copySummary(itemID: number): Promise<void> {
   const aiData = getItemAIData(itemID);
   if (!aiData?.summary) return;
@@ -376,25 +340,16 @@ async function copySummary(itemID: number): Promise<void> {
     const clipboard = Zotero.getMainWindow()?.navigator.clipboard;
     if (clipboard) {
       await clipboard.writeText(text);
-      log("Summary copied from row");
     }
   } catch (e) {
-    log("Failed to copy summary:", e);
   }
 }
 
-/**
- * Show analysis details dialog
- */
 function showAnalysisDetails(itemID: number): void {
-  log(`Show analysis details for item ${itemID}`);
   // Could open a dialog with full analysis
   // Implementation depends on UI framework
 }
 
-/**
- * Open PDF for reading
- */
 function openPDF(itemID: number): void {
   const item = Zotero.Items.get(itemID);
   if (!item) return;
@@ -409,9 +364,6 @@ function openPDF(itemID: number): void {
   }
 }
 
-/**
- * Create a note for an item
- */
 function createNoteForItem(itemID: number): void {
   const item = Zotero.Items.get(itemID);
   if (!item) return;
@@ -421,20 +373,14 @@ function createNoteForItem(itemID: number): void {
   note.setNote("<p>Click to edit this note</p>");
   note.saveTx();
 
-  log(`Created note for item ${itemID}`);
 }
 
-/**
- * Find related items using AI
- */
 async function findRelatedItems(itemID: number): Promise<void> {
-  log(`Finding related items from row for ${itemID}`);
 
   try {
     const FulltextSearch = (await import("../core/search/FulltextSearch")).default;
     const related = await FulltextSearch.findSimilar(itemID, 5);
 
-    log(`Found ${related.length} related items`);
 
     const RelationManager = (await import("../core/relations/RelationManager")).default;
     await RelationManager.addAIRelations(
@@ -442,21 +388,13 @@ async function findRelatedItems(itemID: number): Promise<void> {
       related.map(r => ({ relatedItemID: r.itemID, confidence: r.similarity }))
     );
   } catch (e) {
-    log("Failed to find related items:", e);
   }
 }
 
-/**
- * Show all related items
- */
 function showAllRelatedItems(itemID: number): void {
-  log(`Show all related items for ${itemID}`);
   // Could navigate to related items or show a dialog
 }
 
-/**
- * Get reading progress for an item
- */
 function getReadingProgress(itemID: number): {
   annotationCount: number;
   noteCount: number;
@@ -491,9 +429,6 @@ function getReadingProgress(itemID: number): {
   };
 }
 
-/**
- * Get status text for display
- */
 function getStatusText(status: AIStatus): string {
   const statusTexts: Record<AIStatus, string> = {
     pending: "Pending",
@@ -504,9 +439,6 @@ function getStatusText(status: AIStatus): string {
   return statusTexts[status] || "Unknown";
 }
 
-/**
- * Get icon HTML
- */
 function getIcon(name: string): string {
   const icons: Record<string, string> = {
     bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12z"/></svg>`,
@@ -525,14 +457,10 @@ function getIcon(name: string): string {
   return icons[name] || "";
 }
 
-/**
- * Escape HTML to prevent XSS
- */
 function escapeHtml(text: string): string {
   const div = (globalThis as any).document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
 }
 
-// Export for use in hooks
 export default { registerCustomRow };

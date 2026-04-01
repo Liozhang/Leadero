@@ -10,11 +10,7 @@
 import type { ChatSession, ExportFormat } from "../../types/chat";
 import exportManager, { ExportProgressCallback } from "./ExportManager";
 import Icons, { IconName } from "../../utils/icons";
-import { log, logError } from "../../utils/logger";
 
-/**
- * Export dialog configuration
- */
 interface ExportDialogConfig {
   /** Pre-selected session ID (optional) */
   sessionId?: string;
@@ -26,15 +22,11 @@ interface ExportDialogConfig {
   onClose?: () => void;
 }
 
-/**
- * Export Dialog class
- */
 class ExportDialog {
   private container: HTMLElement | null = null;
   private overlay: HTMLElement | null = null;
   private config: ExportDialogConfig = {};
 
-  // UI Elements
   private sessionSelect: HTMLSelectElement | null = null;
   private formatSelect: HTMLSelectElement | null = null;
   private exportButton: HTMLButtonElement | null = null;
@@ -43,36 +35,24 @@ class ExportDialog {
   private progressBar: HTMLElement | null = null;
   private progressText: HTMLElement | null = null;
 
-  // State
   private sessions: ChatSession[] = [];
   private isExporting = false;
 
-  /**
-   * Show the export dialog
-   */
   async show(config: ExportDialogConfig = {}): Promise<void> {
     this.config = config;
 
     try {
-      // Load available sessions
       this.sessions = await exportManager.getAvailableSessions(config.soulId);
 
-      // Build and inject dialog
       this.buildDialog();
 
-      // Bind events
       this.bindEvents();
 
-      log("Export dialog shown");
     } catch (error) {
-      logError("Failed to show export dialog:", error);
       this.showError("Failed to load sessions. Please try again.");
     }
   }
 
-  /**
-   * Hide the dialog
-   */
   hide(): void {
     if (this.isExporting) {
       if (!confirm("Export is in progress. Close anyway?")) {
@@ -82,14 +62,9 @@ class ExportDialog {
 
     this.destroy();
     this.config.onClose?.();
-    log("Export dialog hidden");
   }
 
-  /**
-   * Build dialog HTML
-   */
   private buildDialog(): void {
-    // Create overlay
     this.overlay = document.createElement("div");
     this.overlay.className = "export-dialog-overlay";
     this.overlay.innerHTML = `
@@ -163,11 +138,9 @@ class ExportDialog {
       </div>
     `;
 
-    // Add to document
     document.body.appendChild(this.overlay);
     this.container = this.overlay.querySelector(".export-dialog") as HTMLElement;
 
-    // Cache DOM references
     this.sessionSelect = this.overlay.querySelector("#export-session-select") as HTMLSelectElement;
     this.formatSelect = this.overlay.querySelector("#export-format-select") as HTMLSelectElement;
     this.exportButton = this.overlay.querySelector("#export-export-btn") as HTMLButtonElement;
@@ -176,33 +149,24 @@ class ExportDialog {
     this.progressBar = this.overlay.querySelector("#export-progress-bar") as HTMLElement;
     this.progressText = this.overlay.querySelector("#export-progress-text") as HTMLElement;
 
-    // Animate in
     requestAnimationFrame(() => {
       this.overlay?.classList.add("show");
     });
   }
 
-  /**
-   * Bind event listeners
-   */
   private bindEvents(): void {
     if (!this.overlay) return;
 
-    // Close button
     const closeBtn = this.overlay.querySelector("[data-action='close']");
     closeBtn?.addEventListener("click", () => this.hide());
 
-    // Cancel button
     this.cancelButton?.addEventListener("click", () => this.hide());
 
-    // Export button
     this.exportButton?.addEventListener("click", () => this.handleExport());
 
-    // Close on backdrop click
     const backdrop = this.overlay.querySelector(".export-dialog-backdrop");
     backdrop?.addEventListener("click", () => this.hide());
 
-    // Close on Escape key
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         this.hide();
@@ -212,9 +176,6 @@ class ExportDialog {
     document.addEventListener("keydown", handleEscape);
   }
 
-  /**
-   * Handle export action
-   */
   private async handleExport(): Promise<void> {
     if (!this.sessionSelect || !this.formatSelect || this.isExporting) {
       return;
@@ -225,22 +186,18 @@ class ExportDialog {
     const includeMetadata = (this.overlay?.querySelector("#export-include-metadata") as HTMLInputElement)?.checked ?? true;
     const includeTimestamps = (this.overlay?.querySelector("#export-include-timestamps") as HTMLInputElement)?.checked ?? true;
 
-    // Validate
     if (this.sessions.length === 0 && sessionId === "all") {
       this.showError("No sessions to export");
       return;
     }
 
-    // Start export
     this.setExporting(true);
 
     try {
-      // Progress callback
       const onProgress: ExportProgressCallback = (progress) => {
         this.updateProgress(progress.current, progress.total, progress.message);
       };
 
-      // Perform export
       let content: string;
       let filename: string;
 
@@ -262,31 +219,23 @@ class ExportDialog {
         filename = exportManager.getSuggestedFilename(sessionId, format);
       }
 
-      // Trigger download
       const mimeType = exportManager.getMimeType(format);
       exportManager.downloadFile(content, filename, mimeType);
 
-      // Success
       this.updateProgress(100, 100, "Export complete!");
 
-      // Notify callback
       this.config.onExportComplete?.(filename);
 
-      // Close after a short delay
       setTimeout(() => {
         this.hide();
       }, 1500);
 
     } catch (error) {
-      logError("Export failed:", error);
       this.showError(error instanceof Error ? error.message : "Export failed. Please try again.");
       this.setExporting(false);
     }
   }
 
-  /**
-   * Set exporting state
-   */
   private setExporting(isExporting: boolean): void {
     this.isExporting = isExporting;
 
@@ -317,9 +266,6 @@ class ExportDialog {
     }
   }
 
-  /**
-   * Update progress indicator
-   */
   private updateProgress(current: number, total: number, message: string): void {
     if (this.progressBar) {
       const percentage = Math.floor((current / total) * 100);
@@ -331,11 +277,7 @@ class ExportDialog {
     }
   }
 
-  /**
-   * Show error message
-   */
   private showError(message: string): void {
-    // Create error alert
     if (!this.container) return;
 
     const existingError = this.container.querySelector(".export-dialog-error");
@@ -358,29 +300,21 @@ class ExportDialog {
     }, 5000);
   }
 
-  /**
-   * Escape HTML to prevent XSS
-   */
   private escapeHtml(text: string): string {
     const div = document.createElement("div");
     div.textContent = text;
     return div.innerHTML;
   }
 
-  /**
-   * Destroy the dialog and cleanup
-   */
   private destroy(): void {
     if (this.overlay) {
       this.overlay.classList.remove("show");
 
-      // Remove after animation
       setTimeout(() => {
         this.overlay?.remove();
       }, 200);
     }
 
-    // Clear references
     this.container = null;
     this.overlay = null;
     this.sessionSelect = null;
@@ -395,7 +329,6 @@ class ExportDialog {
   }
 }
 
-// Export singleton instance
 const exportDialog = new ExportDialog();
 
 export default exportDialog;

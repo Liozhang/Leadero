@@ -5,12 +5,8 @@
  * Provides unified interface for translator management, URL recognition, and translation queue.
  */
 
-import { log, logError } from "../../utils/logger";
 import MetadataExtractor, { MetadataExtractionResult } from "../metadata/MetadataExtractor";
 
-/**
- * Translator information interface
- */
 export interface TranslatorInfo {
   translatorID: string;
   name: string;
@@ -22,26 +18,17 @@ export interface TranslatorInfo {
   runMode: string;
 }
 
-/**
- * Available translator summary
- */
 export interface AvailableTranslator {
   name: string;
   type: string;
   target: string;
 }
 
-/**
- * Search result for translators
- */
 export interface SearchResult {
   id: string;
   label: string;
 }
 
-/**
- * Translation queue item
- */
 export interface QueueItem {
   itemID: number;
   url: string;
@@ -51,18 +38,12 @@ export interface QueueItem {
   addedAt: number;
 }
 
-/**
- * Translation queue status
- */
 export interface QueueStatus {
   pending: number;
   processing: number;
   total: number;
 }
 
-/**
- * TranslateManager - Comprehensive translator management
- */
 class TranslateManager {
   private initialized = false;
   private activeTranslatorID: string | null = null;
@@ -72,26 +53,19 @@ class TranslateManager {
   private maxConcurrent = 3;
   private cacheTimeout = 10 * 60 * 1000; // 10 minutes
 
-  /**
-   * Initialize the TranslateManager
-   */
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
     // Check if Zotero.Translate API is available
     const Translate = (Zotero as any).Translate;
     if (!Translate) {
-      log("Zotero.Translate API not available");
       return;
     }
 
-    log("Zotero.Translate API available");
     this.initialized = true;
-    log("TranslateManager initialized");
   }
 
   // ============================================
-  // Translator Management
   // ============================================
 
   /**
@@ -107,15 +81,12 @@ class TranslateManager {
       const Translate = (Zotero as any).Translate;
 
       if (!Translate || !Translate.getTranslators) {
-        log("Translate.getTranslators not available");
         return [];
       }
 
-      // Check cache
       const cacheKey = "all";
       const cached = this.translatorCache.get(cacheKey);
       if (cached && Date.now() - (cached[0] as any).timestamp < this.cacheTimeout) {
-        log("Using cached translators list");
         return cached.map((t: any) => ({
           name: t.label || t.name,
           type: t.type || "web",
@@ -123,7 +94,6 @@ class TranslateManager {
         }));
       }
 
-      // Get all translators
       const translators = await Translate.getTranslators();
 
       const result: AvailableTranslator[] = translators.map((trans: any) => ({
@@ -132,14 +102,11 @@ class TranslateManager {
         target: trans.target,
       }));
 
-      // Cache with timestamp
       (translators as any).timestamp = Date.now();
       this.translatorCache.set(cacheKey, translators);
 
-      log(`Found ${result.length} available translators`);
       return result;
     } catch (error) {
-      logError("Error getting available translators:", error);
       return [];
     }
   }
@@ -154,14 +121,12 @@ class TranslateManager {
       const Translate = (Zotero as any).Translate;
 
       if (!Translate || !Translate.getTranslatorInfo) {
-        log("Translate.getTranslatorInfo not available");
         return null;
       }
 
       const info = await Translate.getTranslatorInfo(translatorID);
 
       if (!info) {
-        log(`Translator ${translatorID} not found`);
         return null;
       }
 
@@ -170,7 +135,6 @@ class TranslateManager {
         target: info.target,
       };
     } catch (error) {
-      logError(`Error getting translator info for ${translatorID}:`, error);
       return null;
     }
   }
@@ -185,13 +149,11 @@ class TranslateManager {
       const Translate = (Zotero as any).Translate;
 
       if (!Translate || !Translate.getTranslators) {
-        log("Translate.getTranslators not available");
         return [];
       }
 
       const translators = await Translate.getTranslators();
 
-      // Filter translators by query
       const results = translators
         .filter((trans: any) => {
           const label = trans.label?.toLowerCase() || "";
@@ -205,16 +167,13 @@ class TranslateManager {
           label: trans.label,
         }));
 
-      log(`Found ${results.length} translators matching "${query}"`);
       return results;
     } catch (error) {
-      logError(`Error searching translators for "${query}":`, error);
       return [];
     }
   }
 
   // ============================================
-  // Web Recognition
   // ============================================
 
   /**
@@ -227,21 +186,17 @@ class TranslateManager {
       await this.initialize();
     }
 
-    log(`Recognizing from URL: ${url}`);
 
     try {
       // Use MetadataExtractor for URL recognition
       const result = await MetadataExtractor.extract("url", url);
 
       if (result.success) {
-        log(`Successfully recognized URL: ${url}`);
       } else {
-        log(`Failed to recognize URL: ${result.error || "Unknown error"}`);
       }
 
       return result;
     } catch (error) {
-      logError(`Failed to recognize URL ${url}:`, error);
       return {
         success: false,
         error: (error as Error).message,
@@ -255,7 +210,6 @@ class TranslateManager {
    * @returns Array of recognition results with their URLs
    */
   async recognizeBatch(urls: string[]): Promise<Array<{ url: string; result: MetadataExtractionResult }>> {
-    log(`Batch recognizing ${urls.length} URLs`);
 
     const results: Array<{ url: string; result: MetadataExtractionResult }> = [];
 
@@ -272,14 +226,12 @@ class TranslateManager {
 
       results.push(...batchResults);
 
-      // Small delay between batches
       if (i + this.maxConcurrent < urls.length) {
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
     }
 
     const successCount = results.filter((r) => r.result.success).length;
-    log(`Batch recognition completed: ${successCount}/${results.length} successful`);
 
     return results;
   }
@@ -294,7 +246,6 @@ class TranslateManager {
       const Translate = (Zotero as any).Translate;
 
       if (!Translate || !Translate.search) {
-        log("Translate.search not available");
         return "unknown";
       }
 
@@ -309,16 +260,13 @@ class TranslateManager {
       const translator = translators[0];
       const itemType = translator.itemType || "webpage";
 
-      log(`Detected type "${itemType}" for URL: ${url}`);
       return itemType;
     } catch (error) {
-      logError(`Error detecting type for URL ${url}:`, error);
       return "unknown";
     }
   }
 
   // ============================================
-  // Translator Settings
   // ============================================
 
   /**
@@ -327,7 +275,6 @@ class TranslateManager {
    */
   setTranslator(translatorID: string): void {
     this.activeTranslatorID = translatorID;
-    log(`Active translator set to: ${translatorID}`);
   }
 
   /**
@@ -338,16 +285,11 @@ class TranslateManager {
     return this.activeTranslatorID || "";
   }
 
-  /**
-   * Clear the active translator
-   */
   clearActiveTranslator(): void {
     this.activeTranslatorID = null;
-    log("Active translator cleared");
   }
 
   // ============================================
-  // Translation Queue
   // ============================================
 
   /**
@@ -355,7 +297,6 @@ class TranslateManager {
    * @param items - Array of items with itemID and URL
    */
   async addToTranslateQueue(items: Array<{ itemID: number; url: string }>): Promise<void> {
-    log(`Adding ${items.length} items to translation queue`);
 
     for (const item of items) {
       const queueItem: QueueItem = {
@@ -368,35 +309,26 @@ class TranslateManager {
       this.translationQueue.set(item.itemID, queueItem);
     }
 
-    log(`Translation queue now has ${this.translationQueue.size} items`);
   }
 
-  /**
-   * Process the translation queue
-   */
   async processQueue(): Promise<void> {
     if (this.processingQueue) {
-      log("Translation queue already processing");
       return;
     }
 
     this.processingQueue = true;
-    log("Processing translation queue...");
 
     try {
       const pendingItems = Array.from(this.translationQueue.values()).filter(
         (item) => item.status === "pending"
       );
 
-      log(`Processing ${pendingItems.length} pending items`);
 
-      // Process in batches
       for (let i = 0; i < pendingItems.length; i += this.maxConcurrent) {
         const batch = pendingItems.slice(i, i + this.maxConcurrent);
 
         await Promise.all(
           batch.map(async (queueItem) => {
-            // Update status to processing
             queueItem.status = "processing";
             const item = this.translationQueue.get(queueItem.itemID);
             if (item) {
@@ -404,10 +336,8 @@ class TranslateManager {
             }
 
             try {
-              // Perform translation
               const result = await this.recognizeFromURL(queueItem.url);
 
-              // Update queue item with result
               queueItem.status = result.success ? "completed" : "failed";
               queueItem.result = result;
 
@@ -416,14 +346,10 @@ class TranslateManager {
                 item.result = result;
               }
 
-              // Log result
               if (result.success) {
-                log(`Successfully processed item ${queueItem.itemID}`);
               } else {
-                log(`Failed to process item ${queueItem.itemID}: ${result.error || "Unknown error"}`);
               }
             } catch (error) {
-              // Update queue item with error
               queueItem.status = "failed";
               queueItem.error = (error as Error).message;
 
@@ -432,20 +358,16 @@ class TranslateManager {
                 item.error = (error as Error).message;
               }
 
-              logError(`Error processing item ${queueItem.itemID}:`, error);
             }
           })
         );
 
-        // Small delay between batches
         if (i + this.maxConcurrent < pendingItems.length) {
           await new Promise((resolve) => setTimeout(resolve, 500));
         }
       }
 
-      log("Translation queue processing completed");
     } catch (error) {
-      logError("Error processing translation queue:", error);
     } finally {
       this.processingQueue = false;
     }
@@ -480,15 +402,10 @@ class TranslateManager {
    */
   removeFromQueue(itemID: number): void {
     this.translationQueue.delete(itemID);
-    log(`Removed item ${itemID} from translation queue`);
   }
 
-  /**
-   * Clear the entire translation queue
-   */
   clearQueue(): void {
     this.translationQueue.clear();
-    log("Translation queue cleared");
   }
 
   // ============================================
@@ -501,21 +418,17 @@ class TranslateManager {
    * @returns Recognition result
    */
   async autoDetectAndRecognize(input: string): Promise<MetadataExtractionResult> {
-    log(`Auto-detecting and recognizing: ${input}`);
 
     try {
       // Use MetadataExtractor's auto-detect
       const result = await MetadataExtractor.autoDetect(input);
 
       if (result.success) {
-        log(`Auto-detected and recognized: ${input}`);
       } else {
-        log(`Failed to auto-detect: ${result.error || "Unknown error"}`);
       }
 
       return result;
     } catch (error) {
-      logError(`Error in auto-detect for ${input}:`, error);
       return {
         success: false,
         error: (error as Error).message,
@@ -529,10 +442,8 @@ class TranslateManager {
    * @returns Recognition result
    */
   async recognizeByISBN(isbn: string): Promise<MetadataExtractionResult> {
-    log(`Recognizing by ISBN: ${isbn}`);
 
     try {
-      // Clean ISBN
       const cleanISBN = isbn.replace(/[^0-9X]/gi, "");
 
       if (!cleanISBN) {
@@ -542,18 +453,14 @@ class TranslateManager {
         };
       }
 
-      // Use MetadataExtractor
       const result = await MetadataExtractor.extract("isbn", cleanISBN);
 
       if (result.success) {
-        log(`Successfully recognized ISBN: ${cleanISBN}`);
       } else {
-        log(`Failed to recognize ISBN: ${result.error || "Unknown error"}`);
       }
 
       return result;
     } catch (error) {
-      logError(`Error recognizing ISBN ${isbn}:`, error);
       return {
         success: false,
         error: (error as Error).message,
@@ -567,13 +474,10 @@ class TranslateManager {
    * @returns Recognition result
    */
   async recognizeByDOI(doi: string): Promise<MetadataExtractionResult> {
-    log(`Recognizing by DOI: ${doi}`);
 
     try {
-      // Clean DOI
       let cleanDOI = doi.trim();
 
-      // Remove URL prefix if present
       if (cleanDOI.includes("doi.org/")) {
         cleanDOI = cleanDOI.split("doi.org/")[1];
       }
@@ -585,18 +489,14 @@ class TranslateManager {
         };
       }
 
-      // Use MetadataExtractor
       const result = await MetadataExtractor.extract("doi", cleanDOI);
 
       if (result.success) {
-        log(`Successfully recognized DOI: ${cleanDOI}`);
       } else {
-        log(`Failed to recognize DOI: ${result.error || "Unknown error"}`);
       }
 
       return result;
     } catch (error) {
-      logError(`Error recognizing DOI ${doi}:`, error);
       return {
         success: false,
         error: (error as Error).message,
@@ -605,7 +505,6 @@ class TranslateManager {
   }
 
   // ============================================
-  // Helper Functions
   // ============================================
 
   /**
@@ -614,31 +513,24 @@ class TranslateManager {
    * @returns True if successful
    */
   async importTranslator(translatorID: string): Promise<boolean> {
-    log(`Importing translator: ${translatorID}`);
 
     try {
       const Translate = (Zotero as any).Translate;
 
       if (!Translate || !Translate.import) {
-        log("Translate.import not available");
         return false;
       }
 
-      // Import the translator
       const success = await Translate.import(translatorID);
 
       if (success) {
-        log(`Successfully imported translator: ${translatorID}`);
 
-        // Clear cache to force reload
         this.translatorCache.clear();
       } else {
-        log(`Failed to import translator: ${translatorID}`);
       }
 
       return success;
     } catch (error) {
-      logError(`Error importing translator ${translatorID}:`, error);
       return false;
     }
   }
@@ -652,15 +544,12 @@ class TranslateManager {
     try {
       const translators = await this.getAvailableTranslators();
 
-      // Filter by type
       const filtered = translators
         .filter((t) => t.type.toLowerCase() === itemType.toLowerCase())
         .map((t) => t.name); // Use name as ID since we don't have translatorID
 
-      log(`Found ${filtered.length} translators for type "${itemType}"`);
       return filtered;
     } catch (error) {
-      logError(`Error getting translators by type ${itemType}:`, error);
       return [];
     }
   }
@@ -675,10 +564,8 @@ class TranslateManager {
 
       const types = Array.from(new Set(translators.map((t) => t.type)));
 
-      log(`Found ${types.length} translator types`);
       return types;
     } catch (error) {
-      logError("Error getting translator types:", error);
       return [];
     }
   }
@@ -730,42 +617,29 @@ class TranslateManager {
       const Translate = (Zotero as any).Translate;
 
       if (!Translate || !Translate.updateTranslators) {
-        log("Translate.updateTranslators not available");
         return 0;
       }
 
       const count = await Translate.updateTranslators();
 
-      // Clear cache after update
       this.translatorCache.clear();
 
-      log(`Updated ${count} translators`);
       return count;
     } catch (error) {
-      logError("Error updating translators:", error);
       return 0;
     }
   }
 
-  /**
-   * Clear translator cache
-   */
   clearCache(): void {
     this.translatorCache.clear();
-    log("Translator cache cleared");
   }
 
-  /**
-   * Get cache size
-   */
   getCacheSize(): number {
     return this.translatorCache.size;
   }
 }
 
-// Singleton instance
 const translateManager = new TranslateManager();
 
-// Export
 export default translateManager;
 export { TranslateManager };

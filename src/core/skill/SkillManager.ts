@@ -4,7 +4,7 @@ import type {
 } from "../../types/skill";
 import type { AITool, AIToolCall } from "../../types/ai";
 import { parseSkillMarkdown, skillFromParsed } from "./SkillParser";
-import { log, logError } from "../../utils/logger";
+
 import { executeSkill } from "./builtin/registry";
 import { getPref, setPref } from "../../utils/prefs";
 import progressTracker from "../progress/ProgressTracker";
@@ -25,17 +25,12 @@ class SkillManager {
     }
 
     this.initialized = true;
-    log(`SkillManager initialized with ${this.skills.size} skills`);
   }
 
-  /**
-   * Load custom skills from a directory
-   */
   private async loadCustomSkills(dirPath: string): Promise<void> {
     try {
       const dir = Zotero.File.pathToFile(dirPath);
       if (!dir || !dir.isDirectory()) {
-        log(`Custom skills directory does not exist: ${dirPath}`);
         return;
       }
 
@@ -54,40 +49,26 @@ class SkillManager {
               skill.category = parsed.category || "custom";
               this.skills.set(skill.id, skill);
               count++;
-              log(`Loaded custom skill: ${skill.id} (${skill.name})`);
             }
           } catch (e) {
-            logError(`Failed to load custom skill ${file.leafName}:`, e);
           }
         }
       }
-      log(`Loaded ${count} custom skills from ${dirPath}`);
     } catch (e) {
-      logError(`Failed to load custom skills from ${dirPath}:`, e);
     }
   }
 
-  /**
-   * Reload all skills (useful after settings changes)
-   */
   async reload(): Promise<void> {
     this.skills.clear();
     this.initialized = false;
     await this.initialize();
-    log("SkillManager reloaded");
   }
 
-  /**
-   * Check if a skill is enabled
-   */
   isSkillEnabled(skillId: string): boolean {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     return !disabled.includes(skillId);
   }
 
-  /**
-   * Enable or disable a skill
-   */
   setSkillEnabled(skillId: string, enabled: boolean): void {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     if (enabled) {
@@ -124,9 +105,7 @@ class SkillManager {
         const parsed = parseSkillMarkdown(content);
         const skill = skillFromParsed(parsed, true);
         this.skills.set(skill.id, skill);
-        log(`Loaded preset skill: ${skill.id} (${skill.name})`);
       } catch (e) {
-        logError(`Failed to load preset skill ${filename}: ${e}`);
       }
     }
 
@@ -1228,9 +1207,7 @@ class SkillManager {
 
     try {
       const args = JSON.parse(toolCall.function.arguments);
-      log(`Executing skill: ${skill.id} with args:`, args);
 
-      // Try builtin handler first
       if (skill.handler && (executeSkill as any)[skill.handler]) {
         const result = await (executeSkill as any)[skill.handler](args);
         return { success: true, data: result };
@@ -1242,7 +1219,6 @@ class SkillManager {
         error: `No handler for skill: ${skill.id}`,
       };
     } catch (e: any) {
-      logError(`Skill execution failed: ${skill.id}`, e);
       return {
         success: false,
         data: null,

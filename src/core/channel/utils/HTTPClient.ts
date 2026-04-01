@@ -11,76 +11,33 @@
  */
 
 import { RateLimiter } from "./RateLimiter";
-import { logError } from "../../../utils/logger";
 
-/**
- * HTTP request options
- */
 export interface HTTPRequestOptions {
-  /**
-   * HTTP method
-   */
   method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 
-  /**
-   * Request headers
-   */
   headers?: Record<string, string>;
 
-  /**
-   * Request body (for POST/PUT/PATCH)
-   */
   body?: string;
 
-  /**
-   * Response type
-   */
   responseType?: "text" | "json";
 
-  /**
-   * Request timeout in milliseconds
-   */
   timeout?: number;
 
-  /**
-   * Maximum number of retry attempts
-   */
   retries?: number;
 
-  /**
-   * Initial delay before first retry (ms)
-   */
   retryDelay?: number;
 
-  /**
-   * Whether to skip rate limiting for this request
-   */
   skipRateLimit?: boolean;
 }
 
-/**
- * HTTP response wrapper
- */
 export interface HTTPResponse<T = any> {
-  /**
-   * Response data
-   */
   data: T;
 
-  /**
-   * HTTP status code
-   */
   status: number;
 
-  /**
-   * Response headers
-   */
   headers: Record<string, string>;
 }
 
-/**
- * HTTP Client with retry and rate limiting
- */
 export class HTTPClient {
   private rateLimiter: RateLimiter;
 
@@ -160,7 +117,6 @@ export class HTTPClient {
       skipRateLimit = false,
     } = options;
 
-    // Apply rate limiting
     if (!skipRateLimit) {
       await this.rateLimiter.acquire();
     }
@@ -180,13 +136,11 @@ export class HTTPClient {
           },
         );
 
-        // Return the response data
         return response.response as T;
 
       } catch (e) {
         lastError = e;
 
-        // Check if we should retry
         const isRetryable =
           attempt < retries &&
           this.isRetryableError(e);
@@ -195,9 +149,7 @@ export class HTTPClient {
           // Calculate delay with exponential backoff
           const delay = retryDelay * Math.pow(2, attempt);
 
-          logError(`[HTTPClient] Request failed (attempt ${attempt + 1}/${retries + 1}), retrying in ${delay}ms:`, e);
 
-          // Wait before retrying
           await this.sleep(delay);
           continue;
         }
@@ -207,28 +159,17 @@ export class HTTPClient {
       }
     }
 
-    // All retries failed
-    logError(`[HTTPClient] Request failed after ${retries + 1} attempts:`, lastError);
     throw lastError;
   }
 
-  /**
-   * Get the current number of available rate limit tokens
-   */
   getAvailableTokens(): number {
     return this.rateLimiter.getAvailableTokens();
   }
 
-  /**
-   * Reset the rate limiter
-   */
   resetRateLimiter(): void {
     this.rateLimiter.reset();
   }
 
-  /**
-   * Check if an error is retryable
-   */
   private isRetryableError(e: any): boolean {
     if (!(e instanceof Error)) {
       return false;
@@ -237,12 +178,10 @@ export class HTTPClient {
     const errorMessage = e.message?.toLowerCase() || "";
     const errorCode = (e as any).status;
 
-    // Retry on timeout
     if (errorMessage.includes("timeout")) {
       return true;
     }
 
-    // Retry on network errors
     if (errorMessage.includes("network") || errorMessage.includes("fetch")) {
       return true;
     }
@@ -260,9 +199,6 @@ export class HTTPClient {
     return false;
   }
 
-  /**
-   * Sleep for a specified number of milliseconds
-   */
   private sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
   }

@@ -1,4 +1,4 @@
-import { log, logError } from "../../utils/logger";
+
 import { getPref } from "../../utils/prefs";
 import type { AIStreamChunk } from "../../types/ai";
 
@@ -47,14 +47,10 @@ class RequestQueue {
         createdAt: Date.now(),
       };
       this.queue.push(item);
-      log(`Request queued: ${item.id}, queue size: ${this.queue.length}`);
       this.process();
     });
   }
 
-  /**
-   * Enqueue a streaming request that doesn't block the queue
-   */
   async enqueueStream(
     execute: () => AsyncIterable<AIStreamChunk>,
     callbacks?: {
@@ -73,7 +69,6 @@ class RequestQueue {
       createdAt: Date.now(),
     };
     this.streamQueue.push(item);
-    log(`Stream request queued: ${item.id}, stream queue size: ${this.streamQueue.length}`);
     this.processStreams();
   }
 
@@ -86,9 +81,6 @@ class RequestQueue {
       if (!item) break;
 
       this.activeCount++;
-      log(
-        `Processing request: ${item.id}, active: ${this.activeCount}`,
-      );
 
       // Execute with retry (don't await to allow concurrent processing)
       this.executeWithRetry(item)
@@ -96,9 +88,6 @@ class RequestQueue {
         .catch((error) => item.reject(error))
         .finally(() => {
           this.activeCount--;
-          log(
-            `Request finished: ${item.id}, active: ${this.activeCount}`,
-          );
           this.process(); // Continue processing
         });
     }
@@ -106,9 +95,6 @@ class RequestQueue {
     this.processing = false;
   }
 
-  /**
-   * Process streaming requests
-   */
   private async processStreams() {
     if (this.processingStreams) return;
     this.processingStreams = true;
@@ -121,17 +107,10 @@ class RequestQueue {
       if (!item) break;
 
       this.activeStreamCount++;
-      log(
-        `Processing stream: ${item.id}, active streams: ${this.activeStreamCount}`,
-      );
 
-      // Execute stream with retry
       this.executeStreamWithRetry(item)
         .finally(() => {
           this.activeStreamCount--;
-          log(
-            `Stream finished: ${item.id}, active streams: ${this.activeStreamCount}`,
-          );
           this.processStreams(); // Continue processing
         });
     }
@@ -146,25 +125,16 @@ class RequestQueue {
       } catch (error: any) {
         item.retries++;
         if (item.retries > this.maxRetries) {
-          logError(
-            `Request ${item.id} failed after ${this.maxRetries} retries: ${error}`,
-          );
           throw error;
         }
 
         // Exponential backoff: 1s, 2s, 4s
         const delay = Math.pow(2, item.retries - 1) * 1000;
-        log(
-          `Request ${item.id} failed (attempt ${item.retries}/${this.maxRetries}), retrying in ${delay}ms`,
-        );
         await Zotero.Promise.delay(delay);
       }
     }
   }
 
-  /**
-   * Execute stream with retry
-   */
   private async executeStreamWithRetry(item: StreamQueueItem): Promise<void> {
     while (item.retries <= this.maxRetries) {
       try {
@@ -195,9 +165,6 @@ class RequestQueue {
       } catch (error: any) {
         item.retries++;
         if (item.retries > this.maxRetries) {
-          logError(
-            `Stream ${item.id} failed after ${this.maxRetries} retries: ${error}`,
-          );
           if (item.onError) {
             item.onError(error);
           }
@@ -206,9 +173,6 @@ class RequestQueue {
 
         // Exponential backoff: 1s, 2s, 4s
         const delay = Math.pow(2, item.retries - 1) * 1000;
-        log(
-          `Stream ${item.id} failed (attempt ${item.retries}/${this.maxRetries}), retrying in ${delay}ms`,
-        );
         await Zotero.Promise.delay(delay);
       }
     }

@@ -1,6 +1,3 @@
-/**
- * Agent type definitions.
- */
 
 export interface AgentInput {
   message: string;

@@ -17,7 +17,7 @@ import type {
   AIStreamChunk,
 } from "../../../types/ai";
 import { StreamChunkType } from "../../../types/ai";
-import { log, logError } from "../../../utils/logger";
+
 import { getPref } from "../../../utils/prefs";
 
 export class GLMCodingProvider implements IAIProvider {
@@ -51,7 +51,6 @@ export class GLMCodingProvider implements IAIProvider {
     this.baseUrl = config.baseUrl || getPref("ai.glmcoding.baseUrl" as any) || "https://open.bigmodel.cn/api/coding/paas/v4";
     this.model = config.model || getPref("ai.glmcoding.model" as any) || "glm-coding";
 
-    log(`GLM Coding provider configured with model: ${this.model}, baseUrl: ${this.baseUrl}`);
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {
@@ -59,7 +58,6 @@ export class GLMCodingProvider implements IAIProvider {
       throw new Error("GLM Coding API key not configured. Please configure it in preferences.");
     }
 
-    log(`Executing GLM Coding request with model: ${this.model}`);
 
     try {
       // GLM Coding API 使用类似 Zhipu 的格式
@@ -112,14 +110,10 @@ export class GLMCodingProvider implements IAIProvider {
         finishReason: choice?.finish_reason,
       };
     } catch (error: any) {
-      logError("GLM Coding request failed:", error);
       throw new Error(`GLM Coding request failed: ${error.message || String(error)}`);
     }
   }
 
-  /**
-   * Execute request with streaming response
-   */
   async *streamExecute(request: AIRequest): AsyncIterable<AIStreamChunk> {
     if (!this.apiKey) {
       yield { type: StreamChunkType.ERROR, error: "GLM Coding API key not configured" };
@@ -159,7 +153,6 @@ export class GLMCodingProvider implements IAIProvider {
         }
       }
     } catch (error: any) {
-      logError("GLM Coding streaming error:", error);
       yield { type: StreamChunkType.ERROR, error: error.message || "Streaming failed" };
     }
   }
@@ -214,9 +207,6 @@ export class GLMCodingProvider implements IAIProvider {
     };
   }
 
-  /**
-   * Make streaming HTTP request using XMLHttpRequest
-   */
   private async *makeStreamingRequest(
     method: string,
     url: string,
@@ -361,14 +351,7 @@ export class GLMCodingProvider implements IAIProvider {
   }
 }
 
-/**
- * GLM Coding Plan 专用功能
- * 提供代码相关任务的辅助方法
- */
 export class GLMCodingHelper {
-  /**
-   * 为代码生成优化系统提示
-   */
   static getCodeGenerationPrompt(language: string, description: string): string {
     return `You are an expert ${language} programmer. Write clean, efficient, and well-documented code.
 
@@ -384,9 +367,6 @@ Please provide:
 Respond only with the code and necessary explanations, no additional commentary.`;
   }
 
-  /**
-   * 为代码解释优化提示
-   */
   static getCodeExplanationPrompt(code: string): string {
     return `Please explain this code in detail:
 
@@ -401,9 +381,6 @@ Provide:
 4. Any potential issues or improvements`;
   }
 
-  /**
-   * 为代码重构优化提示
-   */
   static getCodeRefactorPrompt(code: string, requirements: string): string {
     return `Please refactor this code according to these requirements:
 ${requirements}
@@ -419,9 +396,6 @@ Provide:
 3. Benefits of the refactoring`;
   }
 
-  /**
-   * 为代码调试优化提示
-   */
   static getCodeDebugPrompt(code: string, error: string): string {
     return `Please help debug this code.
 

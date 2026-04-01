@@ -12,14 +12,11 @@
  */
 
 import { z } from 'zod';
-import AIProviderRegistryV2 from '../ai/AIProviderRegistryV2';
-import { log, logError } from '../../utils/logger';
+import AIProviderRegistry from '../ai/AIProviderRegistry';
+
 import { getPref } from '../../utils/prefs';
 import ConfigManager from '../../utils/config/ConfigManager';
 
-/**
- * Coding step schema
- */
 export const CodingStepSchema = z.object({
   description: z.string().describe("Step description"),
   code: z.string().optional().describe("Code to implement (if ready)"),
@@ -31,9 +28,6 @@ export const CodingStepSchema = z.object({
 
 export type CodingStep = z.infer<typeof CodingStepSchema>;
 
-/**
- * Coding plan schema
- */
 export const CodingPlanSchema = z.object({
   summary: z.string().describe("Brief summary of the plan"),
   approach: z.string().describe("High-level approach description"),
@@ -45,9 +39,6 @@ export const CodingPlanSchema = z.object({
 
 export type CodingPlan = z.infer<typeof CodingPlanSchema>;
 
-/**
- * Coding plan options
- */
 export interface CodingPlanOptions {
   provider?: string;  // AI provider to use
   model?: string;     // Model to use
@@ -60,9 +51,6 @@ export interface CodingPlanOptions {
   };
 }
 
-/**
- * Coding plan result with metadata
- */
 export interface CodingPlanResult {
   plan: CodingPlan;
   provider: string;
@@ -75,9 +63,6 @@ export interface CodingPlanResult {
   duration: number;  // Generation time in ms
 }
 
-/**
- * Provider-specific coding plan configurations
- */
 interface ProviderConfig {
   requiresSpecialAPI: boolean;
   supportsStructuredOutput: boolean;
@@ -85,9 +70,6 @@ interface ProviderConfig {
   specialEndpoint?: string;
 }
 
-/**
- * Provider configurations for coding plans
- */
 const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
   // OpenAI o1 - has built-in reasoning for coding plans
   openai: {
@@ -103,7 +85,6 @@ const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     defaultModel: 'claude-sonnet-4-20250514',
   },
 
-  // Anthropic alias
   anthropic: {
     requiresSpecialAPI: false,
     supportsStructuredOutput: true,
@@ -125,7 +106,6 @@ const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     specialEndpoint: 'https://open.bigmodel.cn/api/paas/v4/coding',
   },
 
-  // GLM Coding alias
   glmcoding: {
     requiresSpecialAPI: true,
     supportsStructuredOutput: true,
@@ -140,7 +120,6 @@ const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     defaultModel: 'deepseek-coder',
   },
 
-  // Moonshot
   moonshot: {
     requiresSpecialAPI: false,
     supportsStructuredOutput: true,
@@ -148,9 +127,6 @@ const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
   },
 };
 
-/**
- * Coding Plan Manager class
- */
 class CodingPlanManagerClass {
   private cache = new Map<string, CodingPlanResult>();
   private cacheTimeout = 5 * 60 * 1000; // 5 minutes
@@ -168,12 +144,10 @@ class CodingPlanManagerClass {
   ): Promise<CodingPlanResult> {
     const startTime = Date.now();
 
-    // Get provider configuration
     const provider = options.provider || getPref('ai.provider') as string;
     const model = options.model || PROVIDER_CONFIGS[provider]?.defaultModel || 'gpt-4o';
     const providerConfig = PROVIDER_CONFIGS[provider] || PROVIDER_CONFIGS.openai;
 
-    log(`[CodingPlan] Generating plan with ${provider}/${model}`);
 
     try {
       let plan: CodingPlan;
@@ -208,22 +182,16 @@ class CodingPlanManagerClass {
         duration: Date.now() - startTime,
       };
 
-      // Cache the result
       const cacheKey = this.getCacheKey(taskDescription, options);
       this.cache.set(cacheKey, result);
 
-      log(`[CodingPlan] Plan generated in ${result.duration}ms (${result.usage?.totalTokens || 0} tokens)`);
       return result;
 
     } catch (error: any) {
-      logError('[CodingPlan] Failed to generate plan:', error);
       throw new Error(`Coding plan generation failed: ${error.message}`);
     }
   }
 
-  /**
-   * Generate plan using provider's special API (e.g., GLM Coding)
-   */
   private async generateWithSpecialAPI(
     provider: string,
     taskDescription: string,
@@ -232,9 +200,7 @@ class CodingPlanManagerClass {
     // Implementation for provider-specific APIs
     // For now, fall back to structured output
 
-    log(`[CodingPlan] Using special API for ${provider}`);
 
-    // Get API key and endpoint
     const apiKey = await ConfigManager.getApiKey(provider);
     const baseUrl = await ConfigManager.getBaseUrl(provider);
     const model = options.model || PROVIDER_CONFIGS[provider]?.defaultModel;
@@ -263,9 +229,6 @@ class CodingPlanManagerClass {
     );
   }
 
-  /**
-   * Generate plan using GLM Coding API
-   */
   private async generateGLMCodingPlan(
     apiKey: string,
     endpoint: string,
@@ -273,10 +236,8 @@ class CodingPlanManagerClass {
     taskDescription: string,
     options: CodingPlanOptions
   ): Promise<{ plan: CodingPlan; usage: any }> {
-    // GLM Coding API implementation
     // This would call the GLM Coding API directly
 
-    log(`[CodingPlan] Calling GLM Coding API: ${endpoint}`);
 
     // For now, use structured output as fallback
     // In production, you'd make an HTTP request to the GLM Coding API
@@ -288,32 +249,25 @@ class CodingPlanManagerClass {
     );
   }
 
-  /**
-   * Generate plan using structured output (generateObject)
-   */
   private async generateWithStructuredOutput(
     provider: string,
     model: string,
     taskDescription: string,
     options: CodingPlanOptions
   ): Promise<{ plan: CodingPlan; usage: any }> {
-    // Get the AI provider
-    const registry = AIProviderRegistryV2 as any;
+    const registry = AIProviderRegistry as any;
     const aiProvider = registry.get(provider);
 
     if (!aiProvider) {
       throw new Error(`Provider ${provider} not found`);
     }
 
-    // Configure if needed
     if (aiProvider.configure && !aiProvider.languageModel) {
       await aiProvider.configure({});
     }
 
-    // Build the prompt
     const prompt = this.buildPrompt(taskDescription, options);
 
-    // Use generateObject
     const result = await aiProvider.generateObject(
       { messages: [{ role: 'user', content: prompt }] },
       CodingPlanSchema
@@ -325,9 +279,6 @@ class CodingPlanManagerClass {
     };
   }
 
-  /**
-   * Build prompt for coding plan generation
-   */
   private buildPrompt(taskDescription: string, options: CodingPlanOptions): string {
     let prompt = `You are an expert software architect. Create a detailed implementation plan for the following task:\n\n${taskDescription}\n\n`;
 
@@ -354,60 +305,37 @@ class CodingPlanManagerClass {
     return prompt;
   }
 
-  /**
-   * Get cached plan if available
-   */
   getCachedPlan(taskDescription: string, options: CodingPlanOptions = {}): CodingPlanResult | null {
     const cacheKey = this.getCacheKey(taskDescription, options);
     const cached = this.cache.get(cacheKey);
 
     if (cached && (Date.now() - cached.duration) < this.cacheTimeout) {
-      log('[CodingPlan] Using cached plan');
       return cached;
     }
 
     return null;
   }
 
-  /**
-   * Generate cache key
-   */
   private getCacheKey(taskDescription: string, options: CodingPlanOptions): string {
     return `${taskDescription}:${JSON.stringify(options)}`;
   }
 
-  /**
-   * Clear cache
-   */
   clearCache(): void {
     this.cache.clear();
-    log('[CodingPlan] Cache cleared');
   }
 
-  /**
-   * Get supported providers for coding plans
-   */
   getSupportedProviders(): string[] {
     return Object.keys(PROVIDER_CONFIGS);
   }
 
-  /**
-   * Get provider configuration
-   */
   getProviderConfig(provider: string): ProviderConfig | undefined {
     return PROVIDER_CONFIGS[provider];
   }
 
-  /**
-   * Check if provider supports coding plans
-   */
   isProviderSupported(provider: string): boolean {
     return provider in PROVIDER_CONFIGS;
   }
 
-  /**
-   * Export plan to Markdown format
-   */
   exportToMarkdown(plan: CodingPlan): string {
     let markdown = `# Coding Plan: ${plan.summary}\n\n`;
     markdown += `## Approach\n\n${plan.approach}\n\n`;
@@ -458,16 +386,10 @@ class CodingPlanManagerClass {
     return markdown;
   }
 
-  /**
-   * Export plan to JSON format
-   */
   exportToJSON(plan: CodingPlan): string {
     return JSON.stringify(plan, null, 2);
   }
 
-  /**
-   * Parse plan from various formats
-   */
   async parsePlan(input: string, format: 'json' | 'markdown' = 'json'): Promise<CodingPlan> {
     if (format === 'json') {
       return JSON.parse(input) as CodingPlan;
@@ -478,9 +400,6 @@ class CodingPlanManagerClass {
     throw new Error('Markdown parsing not yet implemented');
   }
 
-  /**
-   * Validate plan structure
-   */
   validatePlan(plan: unknown): { valid: boolean; errors: string[] } {
     try {
       CodingPlanSchema.parse(plan);
@@ -491,9 +410,6 @@ class CodingPlanManagerClass {
     }
   }
 
-  /**
-   * Merge multiple plans
-   */
   mergePlans(plans: CodingPlan[]): CodingPlan {
     if (plans.length === 0) {
       throw new Error('Cannot merge empty plans array');
@@ -503,24 +419,19 @@ class CodingPlanManagerClass {
       return plans[0];
     }
 
-    // Merge summaries
     const summaries = plans.map(p => p.summary);
     const mergedSummary = plans.length > 1
       ? `Merged plan from ${plans.length} sources`
       : plans[0].summary;
 
-    // Merge approaches
     const approaches = plans.map(p => p.approach);
     const mergedApproach = approaches.join('\n\n---\n\n');
 
-    // Merge all steps
     const allSteps = plans.flatMap(p => p.steps);
 
-    // Merge risks and alternatives
     const allRisks = [...new Set(plans.flatMap(p => p.risks || []))];
     const allAlternatives = [...new Set(plans.flatMap(p => p.alternatives || []))];
 
-    // Calculate total time
     const totalTime = plans.reduce((sum, p) => sum + (p.totalEstimatedTime || 0), 0);
 
     return {
@@ -533,9 +444,6 @@ class CodingPlanManagerClass {
     };
   }
 
-  /**
-   * Compare two plans
-   */
   comparePlans(plan1: CodingPlan, plan2: CodingPlan): {
     stepsDifference: number;
     timeDifference: number;
@@ -563,7 +471,6 @@ class CodingPlanManagerClass {
   }
 }
 
-// Export singleton instance
 const CodingPlanManager = new CodingPlanManagerClass();
 
 export default CodingPlanManager;

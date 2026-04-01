@@ -4,20 +4,12 @@
  * Advanced search capabilities with complex queries and SearchContext
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * Search condition operator types
- */
 export type SearchOperator =
   | "is" | "isNot" | "contains" | "doesNotContain"
   | "startsWith" | "endsWith"
   | "within" | "before" | "after"
   | "any" | "all" | "true" | "false";
 
-/**
- * Search condition
- */
 export interface SearchCondition {
   field: string;
   operator: SearchOperator;
@@ -25,9 +17,6 @@ export interface SearchCondition {
   not?: boolean;
 }
 
-/**
- * Search result item
- */
 export interface SearchResultItem {
   id: number;
   type: string;
@@ -39,9 +28,6 @@ export interface SearchResultItem {
   score?: number;
 }
 
-/**
- * Search context options (Zotero 8+)
- */
 export interface SearchContextOptions {
   includeParents?: boolean;
   includeChildren?: boolean;
@@ -50,20 +36,11 @@ export interface SearchContextOptions {
   libraryID?: number;
 }
 
-/**
- * Advanced search manager
- */
 class AdvancedSearchManager {
-  /**
-   * Create a new Zotero Search object
-   */
   createSearch(): Zotero.Search {
     return new Zotero.Search();
   }
 
-  /**
-   * Build search with conditions
-   */
   buildSearch(conditions: SearchCondition[]): Zotero.Search {
     const search = this.createSearch();
 
@@ -80,9 +57,6 @@ class AdvancedSearchManager {
     return search;
   }
 
-  /**
-   * Map operator types to Zotero format
-   */
   private mapOperator(operator: SearchOperator): string {
     const operatorMap: Record<SearchOperator, string> = {
       is: "is",
@@ -102,9 +76,6 @@ class AdvancedSearchManager {
     return operatorMap[operator] || operator;
   }
 
-  /**
-   * Execute search and return results
-   */
   async search(
     conditions: SearchCondition[],
     context?: SearchContextOptions
@@ -112,7 +83,6 @@ class AdvancedSearchManager {
     const search = this.buildSearch(conditions);
 
     try {
-      // Execute search
       const results = await search.search();
       const itemIDs = results.map((id: any) => typeof id === "number" ? id : parseInt(id));
 
@@ -122,18 +92,13 @@ class AdvancedSearchManager {
         filteredIDs = itemIDs.slice(0, context.maxResults);
       }
 
-      // Fetch item details
       const items = await Zotero.Items.getAsync(filteredIDs);
       return items.map(item => this.formatSearchResult(item));
     } catch (e) {
-      log("Search failed:", e);
       return [];
     }
   }
 
-  /**
-   * Format search result item
-   */
   private formatSearchResult(item: Zotero.Item): SearchResultItem {
     return {
       id: item.id,
@@ -149,17 +114,11 @@ class AdvancedSearchManager {
     };
   }
 
-  /**
-   * Extract year from date string
-   */
   private extractYear(dateStr: string): string | undefined {
     const match = dateStr.match(/\d{4}/);
     return match ? match[0] : undefined;
   }
 
-  /**
-   * Search by full text
-   */
   async searchFullText(
     query: string,
     options: SearchContextOptions = {}
@@ -170,9 +129,6 @@ class AdvancedSearchManager {
     );
   }
 
-  /**
-   * Search by tags
-   */
   async searchByTags(
     tags: string[],
     matchAll: boolean = false,
@@ -185,9 +141,6 @@ class AdvancedSearchManager {
     );
   }
 
-  /**
-   * Search by date range
-   */
   async searchByDateRange(
     field: "dateAdded" | "dateModified",
     startDate: string,
@@ -202,9 +155,6 @@ class AdvancedSearchManager {
     return await this.search(conditions, options);
   }
 
-  /**
-   * Search for items with attachments
-   */
   async searchWithAttachments(
     attachmentType: "pdf" | "any" = "pdf",
     options: SearchContextOptions = {}
@@ -216,9 +166,6 @@ class AdvancedSearchManager {
     return await this.search(conditions, options);
   }
 
-  /**
-   * Search for items with notes
-   */
   async searchWithNotes(
     keyword?: string,
     options: SearchContextOptions = {}
@@ -230,9 +177,6 @@ class AdvancedSearchManager {
     return await this.search(conditions, options);
   }
 
-  /**
-   * Find items similar to a given item
-   */
   async findSimilar(
     itemID: number,
     maxResults: number = 10,
@@ -241,7 +185,6 @@ class AdvancedSearchManager {
     const item = Zotero.Items.get(itemID);
     if (!item) return [];
 
-    // Get tags from item
     const tags = item.getTags().map((t: any) => t.tag);
     if (tags.length === 0) return [];
 
@@ -254,16 +197,10 @@ class AdvancedSearchManager {
     return results.filter(r => r.id !== itemID).slice(0, maxResults);
   }
 
-  /**
-   * Create a new query builder
-   */
   query(): QueryBuilder {
     return new QueryBuilder(this);
   }
 
-  /**
-   * Save search as saved search in Zotero
-   */
   async saveSearch(
     name: string,
     conditions: SearchCondition[],
@@ -276,13 +213,9 @@ class AdvancedSearchManager {
     }
 
     await search.saveTx();
-    log(`Saved search "${name}" with ID ${search.id}`);
     return search.id;
   }
 
-  /**
-   * Get all saved searches
-   */
   async getSavedSearches(): Promise<Array<{ id: number; name: string; description?: string }>> {
     try {
       const searches = await (Zotero as any).Searches.getAll(Zotero.Libraries.userLibraryID) || [];
@@ -292,14 +225,10 @@ class AdvancedSearchManager {
         description: s.description,
       }));
     } catch (e) {
-      log("Failed to get saved searches:", e);
       return [];
     }
   }
 
-  /**
-   * Execute saved search by ID
-   */
   async executeSavedSearch(searchID: number): Promise<SearchResultItem[]> {
     try {
       const search = await (Zotero as any).Searches.getAsync(searchID);
@@ -313,32 +242,23 @@ class AdvancedSearchManager {
       const itemList = Array.isArray(items) ? items : [items];
       return itemList.map((item: any) => this.formatSearchResult(item));
     } catch (e) {
-      log(`Failed to execute saved search ${searchID}:`, e);
       return [];
     }
   }
 
-  /**
-   * Delete saved search
-   */
   async deleteSavedSearch(searchID: number): Promise<boolean> {
     try {
       const search = await (Zotero as any).Searches.getAsync(searchID);
       if (!search) return false;
 
       await search.eraseTx();
-      log(`Deleted saved search ${searchID}`);
       return true;
     } catch (e) {
-      log(`Failed to delete saved search ${searchID}:`, e);
       return false;
     }
   }
 }
 
-/**
- * Advanced query builder
- */
 class QueryBuilder {
   private conditions: SearchCondition[] = [];
   private context: SearchContextOptions = {};
@@ -435,9 +355,7 @@ class QueryBuilder {
   }
 }
 
-// Singleton instance
 const advancedSearch = new AdvancedSearchManager();
 
-// Export
 export default advancedSearch;
 export { AdvancedSearchManager };

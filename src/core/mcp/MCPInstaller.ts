@@ -7,13 +7,9 @@
  * Official MCP Servers: https://github.com/modelcontextprotocol/servers
  */
 
-import { log, logError } from "../../utils/logger";
 import { getPref, setPref, setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
 import httpStreamingManager from "../../http/HTTPStreaming";
 
-/**
- * MCP Server metadata from registry
- */
 interface MCPServerInfo {
   id: string;
   name: string;
@@ -28,9 +24,6 @@ interface MCPServerInfo {
   tags?: string[];
 }
 
-/**
- * MCP Server installation status
- */
 interface MCPServerStatus {
   installed: boolean;
   enabled: boolean;
@@ -41,9 +34,6 @@ interface MCPServerStatus {
   lastError?: string;
 }
 
-/**
- * MCP Installer Manager
- */
 class MCPInstaller {
   private registryUrl = "https://registry.npmjs.org";
   private officialServers = "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/registry.json";
@@ -51,9 +41,6 @@ class MCPInstaller {
   private cacheExpiry = 3600000; // 1 hour
   private lastCacheUpdate = 0;
 
-  /**
-   * Get available MCP servers from registry
-   */
   async getAvailableServers(): Promise<MCPServerInfo[]> {
     const now = Date.now();
 
@@ -93,24 +80,18 @@ class MCPInstaller {
 
       this.lastCacheUpdate = now;
 
-      log(`Loaded ${this.cache.size} MCP servers from registry`);
       return Array.from(this.cache.values());
     } catch (e) {
-      logError("Failed to fetch MCP server registry:", e);
 
       // Return cached data even if expired
       if (this.cache.size > 0) {
         return Array.from(this.cache.values());
       }
 
-      // Fallback to hardcoded list
       return this.getBuiltinServers();
     }
   }
 
-  /**
-   * Get built-in MCP servers (fallback)
-   */
   private getBuiltinServers(): MCPServerInfo[] {
     return [
       {
@@ -265,9 +246,6 @@ class MCPInstaller {
     ];
   }
 
-  /**
-   * Search for MCP servers
-   */
   async searchServers(query: string): Promise<MCPServerInfo[]> {
     const allServers = await this.getAvailableServers();
     const lowerQuery = query.toLowerCase();
@@ -280,17 +258,11 @@ class MCPInstaller {
     );
   }
 
-  /**
-   * Get server by ID
-   */
   async getServer(serverId: string): Promise<MCPServerInfo | undefined> {
     const servers = await this.getAvailableServers();
     return servers.find((s) => s.id === serverId);
   }
 
-  /**
-   * Get installation status of a server
-   */
   getServerStatus(serverId: string): MCPServerStatus {
     const config = getPrefDynamic(`mcp.client.server.${serverId}`) as string;
 
@@ -311,9 +283,6 @@ class MCPInstaller {
     }
   }
 
-  /**
-   * Get all installed servers
-   */
   getInstalledServers(): Map<string, MCPServerStatus> {
     const servers = new Map<string, MCPServerStatus>();
     const serverIds = getPref("mcp.client.servers") as string || "";
@@ -329,9 +298,6 @@ class MCPInstaller {
     return servers;
   }
 
-  /**
-   * Install an MCP server
-   */
   async installServer(
     serverId: string,
     config: {
@@ -345,26 +311,22 @@ class MCPInstaller {
     }
 
     try {
-      // Check if npm is available
       const npmAvailable = await this.checkNpmAvailable();
       if (!npmAvailable) {
         throw new Error("npm is not available. Please install Node.js and npm.");
       }
 
       // Install the npm package globally
-      log(`Installing MCP server: ${server.npmPackage}`);
 
       const installCmd = this.getNpmCommand();
       const args = ["install", "-g", server.npmPackage];
 
-      // Execute installation
       const result = await this.executeCommand(installCmd, args);
 
       if (result.exitCode !== 0) {
         throw new Error(`Installation failed: ${result.stderr}`);
       }
 
-      // Create server configuration
       const serverConfig: any = {
         id: serverId,
         name: server.name,
@@ -377,18 +339,13 @@ class MCPInstaller {
         installedAt: Date.now(),
       };
 
-      // Save configuration
       setPrefDynamic(`mcp.client.server.${serverId}`, JSON.stringify(serverConfig));
 
-      // Add to servers list
       await this.addServerToList(serverId);
 
-      log(`Successfully installed MCP server: ${server.name}`);
       return true;
     } catch (e) {
-      logError(`Failed to install MCP server ${serverId}:`, e);
 
-      // Save error status
       const errorConfig = {
         id: serverId,
         name: server.name,
@@ -401,47 +358,34 @@ class MCPInstaller {
     }
   }
 
-  /**
-   * Uninstall an MCP server
-   */
   async uninstallServer(serverId: string): Promise<boolean> {
     try {
       const config = getPrefDynamic(`mcp.client.server.${serverId}`) as string;
       if (!config) {
-        log(`Server ${serverId} is not installed`);
         return false;
       }
 
       const parsed = JSON.parse(config);
 
-      // Uninstall the npm package
       if (parsed.npmPackage) {
         const npmCmd = this.getNpmCommand();
         await this.executeCommand(npmCmd, ["uninstall", "-g", parsed.npmPackage]);
       }
 
-      // Remove configuration
       setPrefDynamic(`mcp.client.server.${serverId}`, "");
 
-      // Remove from servers list
       await this.removeServerFromList(serverId);
 
-      log(`Uninstalled MCP server: ${serverId}`);
       return true;
     } catch (e) {
-      logError(`Failed to uninstall MCP server ${serverId}:`, e);
       return false;
     }
   }
 
-  /**
-   * Enable an MCP server
-   */
   async enableServer(serverId: string): Promise<boolean> {
     try {
       const config = getPrefDynamic(`mcp.client.server.${serverId}`) as string;
       if (!config) {
-        log(`Server ${serverId} is not installed`);
         return false;
       }
 
@@ -451,17 +395,12 @@ class MCPInstaller {
 
       setPrefDynamic(`mcp.client.server.${serverId}`, JSON.stringify(parsed));
 
-      log(`Enabled MCP server: ${serverId}`);
       return true;
     } catch (e) {
-      logError(`Failed to enable MCP server ${serverId}:`, e);
       return false;
     }
   }
 
-  /**
-   * Disable an MCP server
-   */
   async disableServer(serverId: string): Promise<boolean> {
     try {
       const config = getPrefDynamic(`mcp.client.server.${serverId}`) as string;
@@ -474,17 +413,12 @@ class MCPInstaller {
 
       setPrefDynamic(`mcp.client.server.${serverId}`, JSON.stringify(parsed));
 
-      log(`Disabled MCP server: ${serverId}`);
       return true;
     } catch (e) {
-      logError(`Failed to disable MCP server ${serverId}:`, e);
       return false;
     }
   }
 
-  /**
-   * Update server configuration
-   */
   async updateServerConfig(
     serverId: string,
     config: {
@@ -513,17 +447,12 @@ class MCPInstaller {
 
       setPrefDynamic(`mcp.client.server.${serverId}`, JSON.stringify(parsed));
 
-      log(`Updated configuration for MCP server: ${serverId}`);
       return true;
     } catch (e) {
-      logError(`Failed to update config for MCP server ${serverId}:`, e);
       return false;
     }
   }
 
-  /**
-   * Check if npm is available
-   */
   private async checkNpmAvailable(): Promise<boolean> {
     try {
       const result = await this.executeCommand(this.getNpmCommand(), ["--version"]);
@@ -533,9 +462,6 @@ class MCPInstaller {
     }
   }
 
-  /**
-   * Get npm command for current platform
-   */
   private getNpmCommand(): string {
     const platform = (navigator.platform || "").toLowerCase();
 
@@ -546,9 +472,6 @@ class MCPInstaller {
     return "npm";
   }
 
-  /**
-   * Get server command
-   */
   private getServerCommand(npmPackage: string): string {
     const platform = (navigator.platform || "").toLowerCase();
 
@@ -559,16 +482,12 @@ class MCPInstaller {
     return "npx";
   }
 
-  /**
-   * Get server arguments
-   */
   private getServerArgs(
     serverId: string,
     config: { allowedPaths?: string[] }
   ): string[] {
     const args: string[] = ["-y"];
 
-    // Add package name
     const npmPackage = `@modelcontextprotocol/server-${serverId}`;
     args.push(npmPackage);
 
@@ -580,9 +499,6 @@ class MCPInstaller {
     return args;
   }
 
-  /**
-   * Get installed package version
-   */
   private async getInstalledVersion(packageName: string): Promise<string> {
     try {
       const result = await this.executeCommand(this.getNpmCommand(), [
@@ -605,9 +521,6 @@ class MCPInstaller {
     }
   }
 
-  /**
-   * Execute a command (platform-specific)
-   */
   private async executeCommand(
     command: string,
     args: string[]
@@ -618,30 +531,24 @@ class MCPInstaller {
           "@mozilla.org/process/util;1"
         ].createInstance(Components.interfaces.nsIProcess);
 
-        // Create argument array
         const argArray = args.map((arg) => arg);
 
-        // Initialize process
         process.init(command);
 
-        // Create output streams
         const stdout: string[] = [];
         const stderr: string[] = [];
 
-        // Run process
         process.runw(
           true,  // blocking
           argArray,
           argArray.length,
           null,
           {
-            // stdout observer
             onData: (data: string) => {
               stdout.push(data);
             },
           },
           {
-            // stderr observer
             onData: (data: string) => {
               stderr.push(data);
             },
@@ -654,7 +561,6 @@ class MCPInstaller {
           stderr: stderr.join(""),
         });
       } catch (e) {
-        // Return error status
         resolve({
           exitCode: -1,
           stdout: "",
@@ -664,9 +570,6 @@ class MCPInstaller {
     });
   }
 
-  /**
-   * Add server to the list
-   */
   private async addServerToList(serverId: string): Promise<void> {
     const servers = getPref("mcp.client.servers") as string || "";
     const ids = servers ? servers.split(",").map((s) => s.trim()) : [];
@@ -677,9 +580,6 @@ class MCPInstaller {
     }
   }
 
-  /**
-   * Remove server from the list
-   */
   private async removeServerFromList(serverId: string): Promise<void> {
     const servers = getPref("mcp.client.servers") as string || "";
     const ids = servers ? servers.split(",").map((s) => s.trim()) : [];
@@ -688,19 +588,13 @@ class MCPInstaller {
     setPref("mcp.client.servers", filtered.join(","));
   }
 
-  /**
-   * Clear cache
-   */
   clearCache(): void {
     this.cache.clear();
     this.lastCacheUpdate = 0;
-    log("MCP server registry cache cleared");
   }
 }
 
-// Singleton instance
 const mcpInstaller = new MCPInstaller();
 
-// Export
 export default mcpInstaller;
 export { MCPInstaller };

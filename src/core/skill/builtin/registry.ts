@@ -17,7 +17,6 @@
 import EmbeddingsManager from "../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../search/EmbeddingStore";
 import MetadataExtractor from "../../metadata/MetadataExtractor";
-import { log, logError } from "../../../utils/logger";
 
 export const executeSkill = {
   // === Search and Retrieval ===
@@ -99,7 +98,6 @@ export const executeSkill = {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
-    // Get PDF attachments
     const attachmentIds = item.getAttachments().filter((id) => {
       const att = Zotero.Items.get(id);
       return att && att.isPDFAttachment();
@@ -162,7 +160,6 @@ export const executeSkill = {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
-    // Find PDF attachment
     const attachmentIds = item.getAttachments().filter((id) => {
       const att = Zotero.Items.get(id);
       return att && att.isPDFAttachment();
@@ -274,7 +271,6 @@ export const executeSkill = {
       throw new Error(`Item ${args.itemId} not found`);
     }
 
-    // Add each tag
     for (const tag of args.tags) {
       item.addTag(tag);
     }
@@ -295,7 +291,6 @@ export const executeSkill = {
       throw new Error(`Item ${args.itemId} not found`);
     }
 
-    // Remove each tag
     for (const tag of args.tags) {
       item.removeTag(tag);
     }
@@ -316,13 +311,11 @@ export const executeSkill = {
       throw new Error(`Item ${args.itemId} not found`);
     }
 
-    // Clear existing tags
     const existingTags = item.getTags();
     for (const tagObj of existingTags) {
       item.removeTag(tagObj.tag);
     }
 
-    // Add new tags
     for (const tag of args.tags) {
       item.addTag(tag);
     }
@@ -460,7 +453,6 @@ export const executeSkill = {
           continue;
         }
 
-        // Add to target collection
         await targetCollection.addItem(itemId);
 
         // Remove from source collection if specified
@@ -522,7 +514,6 @@ export const executeSkill = {
         return await this.searchCrossRef(args.query, args.year, maxResults);
       }
     } catch (e: any) {
-      logError("External search failed:", e);
       return { error: `Search failed: ${e.message}`, total: 0, articles: [] };
     }
   },
@@ -641,7 +632,6 @@ export const executeSkill = {
         imported: true,
       };
     } catch (e: any) {
-      logError("Import by DOI failed:", e);
       return { error: `Import failed: ${e.message}` };
     }
   },
@@ -740,7 +730,6 @@ export const executeSkill = {
 
       return result;
     } catch (e: any) {
-      logError("Citation chain lookup failed:", e);
       return { error: `Citation chain failed: ${e.message}` };
     }
   },
@@ -765,7 +754,6 @@ export const executeSkill = {
       return { error: "No items to sort" };
     }
 
-    // Embed the question
     let queryEmbedding: number[];
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.question);
@@ -773,12 +761,10 @@ export const executeSkill = {
       return { error: `Failed to embed question: ${e.message}` };
     }
 
-    // Try to use stored embeddings
     const model = "text-embedding-3-small";
     const stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
 
     if (stored.length > 0) {
-      // Use stored embeddings
       const cosineSim = (a: number[], b: number[]): number => {
         let dot = 0, normA = 0, normB = 0;
         for (let i = 0; i < a.length; i++) {
@@ -850,7 +836,6 @@ export const executeSkill = {
       itemIds = ids.slice(0, 100);
     }
 
-    // Collect all annotations
     const allAnnotations: Array<{ id: number; text: string; itemId: number; pageLabel?: string; comment?: string }> = [];
     for (const itemId of itemIds) {
       try {
@@ -870,12 +855,10 @@ export const executeSkill = {
       return { total: 0, annotations: [], note: "No annotations found" };
     }
 
-    // Embed the query
     let queryEmbedding: number[];
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.query);
     } catch (e: any) {
-      // Fallback to keyword search
       const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
       const matched = allAnnotations
         .map((ann) => {
@@ -962,7 +945,6 @@ export const executeSkill = {
       .slice(0, 20)
       .map(([tag, count]) => ({ tag, count }));
 
-    // Timeline analysis
     const yearCounts: Record<string, number> = {};
     for (const paper of papers) {
       const year = (paper.year || "").slice(0, 4);
@@ -1031,7 +1013,6 @@ export const executeSkill = {
       .slice(0, 10)
       .map(([tag]) => ({ tag, paper: tagPapers[tag][0] }));
 
-    // Timeline gaps
     const years = papers.map((p) => p.year).filter((y) => /^\d{4}$/.test(y)).sort();
     const yearRange = years.length >= 2 ? `${years[0]}-${years[years.length - 1]}` : "N/A";
 
@@ -1114,7 +1095,6 @@ export const executeSkill = {
       throw new Error(`Item ${args.itemId} not found`);
     }
 
-    // Validate field name
     const validFields = [
       "title", "abstractNote", "DOI", "url", "accessDate", "date",
       "publicationTitle", "journalAbbreviation", "volume", "issue",
@@ -1211,7 +1191,6 @@ export const executeSkill = {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
-    // Get paper metadata
     const context: any = {
       paperTitle: item.getField("title"),
       abstractNote: item.getField("abstractNote"),
@@ -1281,7 +1260,6 @@ export const executeSkill = {
   async crossPaperQA(args: { question: string; collectionId: number; topK?: number }): Promise<any> {
     const topK = args.topK || 10;
 
-    // Get collection items
     const collection = await Zotero.Collections.getAsync(args.collectionId);
     if (!collection) throw new Error(`Collection ${args.collectionId} not found`);
 
@@ -1290,7 +1268,6 @@ export const executeSkill = {
       return { error: "Collection is empty", passages: [] };
     }
 
-    // Embed the question
     let queryEmbedding: number[];
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.question);
@@ -1306,7 +1283,6 @@ export const executeSkill = {
       return { error: "No embeddings found for this collection. Please build the Q&A index first." };
     }
 
-    // Compute similarity and rank
     const cosineSim = (a: number[], b: number[]): number => {
       let dot = 0, normA = 0, normB = 0;
       for (let i = 0; i < a.length; i++) {
@@ -1326,7 +1302,6 @@ export const executeSkill = {
     scored.sort((a, b) => b.similarity - a.similarity);
     const topPassages = scored.slice(0, topK).filter((p) => p.similarity >= 0.5);
 
-    // Enrich with item metadata
     const passages = topPassages.map((p) => {
       try {
         const item = Zotero.Items.get(p.itemId);
@@ -1346,16 +1321,12 @@ export const executeSkill = {
     return { totalItems: childIds.length, retrievedPassages: passages.length, passages };
   },
 
-  /**
-   * Compare two papers on a specific aspect.
-   */
   async comparePapers(args: { itemId1: number; itemId2: number; aspect?: string }): Promise<any> {
     const [item1, item2] = await Promise.all([
       this.getItem({ itemId: args.itemId1 }),
       this.getItem({ itemId: args.itemId2 }),
     ]);
 
-    // Get annotations for both
     const [ann1, ann2] = await Promise.all([
       this.getAnnotations({ itemId: args.itemId1 }).catch(() => ({ total: 0, annotations: [] as any[] })),
       this.getAnnotations({ itemId: args.itemId2 }).catch(() => ({ total: 0, annotations: [] as any[] })),
@@ -1370,14 +1341,10 @@ export const executeSkill = {
     };
   },
 
-  /**
-   * Cluster annotations by topic using embedding similarity.
-   */
   async clusterAnnotations(args: { itemIds: number[]; similarityThreshold?: number; maxClusters?: number }): Promise<any> {
     const threshold = args.similarityThreshold ?? 0.7;
     const maxClusters = args.maxClusters ?? 8;
 
-    // Collect all annotations
     const allAnnotations: Array<{ id: number; text: string; itemId: number; pageLabel?: string }> = [];
     for (const itemId of args.itemIds) {
       try {
@@ -1393,7 +1360,6 @@ export const executeSkill = {
           }
         }
       } catch {
-        // Skip items with errors
       }
     }
 
@@ -1412,7 +1378,6 @@ export const executeSkill = {
       }
     }
 
-    // Filter out failed embeddings
     const valid = allAnnotations
       .map((ann, i) => ({ ann, emb: embeddings[i] }))
       .filter((x) => x.emb.length > 0);
@@ -1421,7 +1386,6 @@ export const executeSkill = {
       return { totalAnnotations: allAnnotations.length, clusters: [], error: "Failed to generate embeddings" };
     }
 
-    // Cosine similarity
     const cosineSim = (a: number[], b: number[]): number => {
       let dot = 0, normA = 0, normB = 0;
       for (let i = 0; i < a.length; i++) {
@@ -1432,11 +1396,9 @@ export const executeSkill = {
       return dot / (Math.sqrt(normA) * Math.sqrt(normB) + 1e-8);
     };
 
-    // Agglomerative clustering
     let clusters: Array<{ indices: number[] }> = valid.map((_, i) => ({ indices: [i] }));
 
     while (clusters.length > maxClusters) {
-      // Find most similar pair
       let bestSim = -1, bestI = 0, bestJ = 1;
       for (let i = 0; i < clusters.length; i++) {
         for (let j = i + 1; j < clusters.length; j++) {
@@ -1458,7 +1420,6 @@ export const executeSkill = {
 
       if (bestSim < threshold) break;
 
-      // Merge clusters
       clusters[bestI].indices.push(...clusters[bestJ].indices);
       clusters.splice(bestJ, 1);
     }
@@ -1505,7 +1466,6 @@ export const executeSkill = {
       return { error: "Collection is empty" };
     }
 
-    // Cluster annotations
     const clusterResult = await this.clusterAnnotations({
       itemIds: childIds,
       similarityThreshold: 0.65,
@@ -1553,7 +1513,6 @@ export const executeSkill = {
   },
 
   // ========================================================================
-  // Task Management
   // ========================================================================
 
   async taskCreate(args: {

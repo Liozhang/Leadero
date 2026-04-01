@@ -4,19 +4,11 @@
  * Improved file picker wrapper for export/import operations
  */
 
-import { log } from "./logger";
-
-/**
- * File filter definition
- */
 export interface FileFilter {
   name: string;
   extensions: string[];
 }
 
-/**
- * File picker options
- */
 export interface FilePickerOptions {
   title: string;
   mode?: "open" | "save" | "folder";
@@ -26,9 +18,6 @@ export interface FilePickerOptions {
   multiple?: boolean;
 }
 
-/**
- * Common file filters
- */
 export const FileFilters = {
   Markdown: { name: "Markdown", extensions: ["md", "markdown"] },
   PDF: { name: "PDF", extensions: ["pdf"] },
@@ -43,14 +32,10 @@ export const FileFilters = {
   AllFiles: { name: "All Files", extensions: ["*"] },
 };
 
-/**
- * Open file picker for opening file(s)
- */
 export async function openFile(options: FilePickerOptions): Promise<string | string[] | null> {
   const FilePicker = (Zotero as any).FilePicker;
 
   if (!FilePicker) {
-    log("FilePicker not available, using fallback");
     return openFallback(options);
   }
 
@@ -71,19 +56,14 @@ export async function openFile(options: FilePickerOptions): Promise<string | str
     const result = await FilePicker.open(pickerOptions);
     return result;
   } catch (e) {
-    log("FilePicker.open failed:", e);
     return null;
   }
 }
 
-/**
- * Open file picker for saving file
- */
 export async function saveFile(options: FilePickerOptions): Promise<string | null> {
   const FilePicker = (Zotero as any).FilePicker;
 
   if (!FilePicker) {
-    log("FilePicker not available, using fallback");
     return saveFallback(options);
   }
 
@@ -104,19 +84,14 @@ export async function saveFile(options: FilePickerOptions): Promise<string | nul
     const result = await FilePicker.save(pickerOptions);
     return result;
   } catch (e) {
-    log("FilePicker.save failed:", e);
     return null;
   }
 }
 
-/**
- * Open folder picker
- */
 export async function selectFolder(title: string = "Select Folder"): Promise<string | null> {
   const FilePicker = (Zotero as any).FilePicker;
 
   if (!FilePicker) {
-    log("FilePicker not available");
     return null;
   }
 
@@ -127,14 +102,10 @@ export async function selectFolder(title: string = "Select Folder"): Promise<str
     });
     return result;
   } catch (e) {
-    log("Folder picker failed:", e);
     return null;
   }
 }
 
-/**
- * Export content to file with file picker
- */
 export async function exportToFile(
   content: string,
   defaultName: string,
@@ -165,17 +136,12 @@ export async function exportToFile(
       }
     }
 
-    log(`Exported to: ${filePath}`);
     return true;
   } catch (e) {
-    log("Failed to export file:", e);
     return false;
   }
 }
 
-/**
- * Import content from file with file picker
- */
 export async function importFromFile(
   filters: FileFilter[] = [FileFilters.Markdown, FileFilters.Text, FileFilters.JSON]
 ): Promise<string | null> {
@@ -204,18 +170,13 @@ export async function importFromFile(
       }
     }
   } catch (e) {
-    log("Failed to import file:", e);
     return null;
   }
 }
 
-/**
- * Fallback for opening files (when FilePicker is not available)
- */
 function openFallback(options: FilePickerOptions): string | string[] | null {
   const nsIFilePicker = (globalThis as any).Ci.nsIFilePicker;
   if (!nsIFilePicker) {
-    log("nsIFilePicker not available");
     return null;
   }
 
@@ -253,13 +214,9 @@ function openFallback(options: FilePickerOptions): string | string[] | null {
   return null;
 }
 
-/**
- * Fallback for saving files (when FilePicker is not available)
- */
 function saveFallback(options: FilePickerOptions): string | null {
   const nsIFilePicker = (globalThis as any).Ci.nsIFilePicker;
   if (!nsIFilePicker) {
-    log("nsIFilePicker not available");
     return null;
   }
 
@@ -291,9 +248,6 @@ function saveFallback(options: FilePickerOptions): string | null {
   return null;
 }
 
-/**
- * Open image picker for selecting an image file
- */
 export async function pickImage(
   options: {
     title?: string;
@@ -312,13 +266,11 @@ export async function pickImage(
   // Try Zotero 8's pickImage if available
   if (FilePicker && FilePicker.pickImage) {
     try {
-      log("Using Zotero 8 FilePicker.pickImage");
       const result = await FilePicker.pickImage({
         title: options.title || "Select Image",
       });
       return result;
     } catch (e) {
-      log("FilePicker.pickImage failed, falling back to open:", e);
     }
   }
 
@@ -339,10 +291,8 @@ export async function pickImage(
         if (file.fileSize <= options.maxSize) {
           validPaths.push(path);
         } else {
-          log(`Image file too large: ${path} (${file.fileSize} > ${options.maxSize})`);
         }
       } catch (e) {
-        log(`Failed to check file size for ${path}:`, e);
       }
     }
 
@@ -356,9 +306,6 @@ export async function pickImage(
   return result;
 }
 
-/**
- * Pick an image and return its data URI
- */
 export async function pickImageAsDataURI(
   options: {
     title?: string;
@@ -374,14 +321,12 @@ export async function pickImageAsDataURI(
   }
 
   if (Array.isArray(filePath)) {
-    log("pickImageAsDataURI expects single image, using first result");
     if (filePath.length === 0) return null;
   }
 
   const path = Array.isArray(filePath) ? filePath[0] : filePath;
 
   try {
-    // Read file as base64
     const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
       .createInstance((globalThis as any).Ci.nsIFile);
     file.initWithPath(path);
@@ -398,7 +343,6 @@ export async function pickImageAsDataURI(
     BinaryInputStream.close();
     FileInputStream.close();
 
-    // Convert to base64
     const base64 = btoa(Array.from(bytes, (byte: number) => String.fromCharCode(byte)).join(""));
 
     // Detect MIME type from extension
@@ -416,14 +360,10 @@ export async function pickImageAsDataURI(
 
     return `data:${mimeType};base64,${base64}`;
   } catch (e) {
-    log("Failed to read image as data URI:", e);
     return null;
   }
 }
 
-/**
- * Get image file info
- */
 export async function getImageInfo(filePath: string): Promise<{
   width?: number;
   height?: number;
@@ -451,14 +391,10 @@ export async function getImageInfo(filePath: string): Promise<{
       mimeType: mimeTypes[ext] || "image/png",
     };
   } catch (e) {
-    log("Failed to get image info:", e);
     return null;
   }
 }
 
-/**
- * Validate if file is an image
- */
 export function isImageFile(filePath: string): boolean {
   const ext = filePath.split(".").pop()?.toLowerCase() || "";
   return ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"].includes(ext);

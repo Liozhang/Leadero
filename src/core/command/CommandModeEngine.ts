@@ -10,7 +10,7 @@
 import IntentAnalyzer from './IntentAnalyzer';
 import executionPlanner from './ExecutionPlanner';
 import executionCoordinator from './ExecutionCoordinator';
-import { log, logError } from '../../utils/logger';
+
 import type { ExecutionPlan } from './ExecutionPlanner';
 import type { ExecutionProgress, ExecutionStep } from './ExecutionCoordinator';
 
@@ -28,9 +28,6 @@ export class CommandModeEngine {
   private coordinator = executionCoordinator;
   private activePlanId: string | null = null;
 
-  /**
-   * Process a natural language command through the full pipeline
-   */
   async processCommand(
     userInput: string,
     context?: {
@@ -40,11 +37,9 @@ export class CommandModeEngine {
   ): Promise<CommandResult> {
     try {
       // 1. Analyze intent
-      log(`[CommandModeEngine] Analyzing intent: "${userInput}"`);
       const intent = await this.analyzer.analyzeIntent(userInput, context);
 
       // 2. Generate execution plan
-      log(`[CommandModeEngine] Generating plan for: ${intent.intentType}`);
       const plan = await this.planner.generatePlan(userInput, {
         selectedItems: context?.selectedItems,
         activeCollection: context?.activeCollection,
@@ -54,13 +49,10 @@ export class CommandModeEngine {
       const adaptedPlan = this.adaptPlan(plan);
 
       // 4. Execute the plan
-      log(`[CommandModeEngine] Executing plan with ${adaptedPlan.steps.length} steps`);
       this.activePlanId = adaptedPlan.id;
       const progress = await this.coordinator.executePlan(adaptedPlan, {
-        onProgress: (p) =>
-          log(`[CommandModeEngine] Progress: ${p.currentStep}/${p.totalSteps}`),
+        onProgress: (p) => {},
         onError: (e, stepId) => {
-          logError(`[CommandModeEngine] Step ${stepId} failed:`, e);
           return true; // continue on error
         },
       });
@@ -70,7 +62,6 @@ export class CommandModeEngine {
       return this.formatResult(progress, plan);
     } catch (error: any) {
       this.activePlanId = null;
-      logError('[CommandModeEngine] Command processing failed:', error);
       return {
         success: false,
         content: '',
@@ -79,16 +70,11 @@ export class CommandModeEngine {
     }
   }
 
-  /**
-   * Cancel the currently running plan
-   */
   cancelExecution(): void {
     if (this.activePlanId) {
       this.coordinator.cancelPlan(this.activePlanId);
-      log(`[CommandModeEngine] Cancelled plan: ${this.activePlanId}`);
       this.activePlanId = null;
     } else {
-      log('[CommandModeEngine] No active plan to cancel');
     }
   }
 
@@ -121,9 +107,6 @@ export class CommandModeEngine {
     };
   }
 
-  /**
-   * Format execution progress into a readable result
-   */
   private formatResult(
     progress: ExecutionProgress,
     plan: ExecutionPlan,

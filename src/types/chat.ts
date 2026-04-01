@@ -1,10 +1,4 @@
-/**
- * Chat type definitions for the independent chat window system.
- */
 
-/**
- * Chat message metadata
- */
 export interface ChatMessageMetadata {
   /** The AI model used for this message (assistant messages only) */
   model?: string;
@@ -32,9 +26,6 @@ export interface ChatMessageMetadata {
   }>;
 }
 
-/**
- * A single chat message
- */
 export interface ChatMessage {
   /** Unique message ID */
   id: string;
@@ -42,10 +33,6 @@ export interface ChatMessage {
   /** Session ID this message belongs to */
   sessionId: string;
 
-  /** Soul ID for this message */
-  soulId: string;
-
-  /** Message role */
   role: "user" | "assistant" | "system" | "error";
 
   /** Message content (Markdown format) */
@@ -88,10 +75,6 @@ export interface ChatSessionContext {
  * A chat session (conversation)
  */
 export interface ChatSession {
-  /** Unique session ID */
-  id: string;
-
-  /** Soul ID for this session */
   soulId: string;
 
   /** Session title (auto-generated or user-defined) */
@@ -113,9 +96,6 @@ export interface ChatSession {
   context?: ChatSessionContext;
 }
 
-/**
- * Chat window state (for persistence)
- */
 export interface ChatWindowState {
   /** Unique window ID */
   windowId: string;
@@ -123,10 +103,6 @@ export interface ChatWindowState {
   /** Currently active session ID */
   sessionId: string;
 
-  /** Current Soul ID */
-  soulId: string;
-
-  /** Window bounds and position */
   bounds: {
     x: number;
     y: number;
@@ -184,19 +160,10 @@ export interface SendOptions {
  */
 export type ExportFormat = "json" | "markdown" | "txt" | "html";
 
-/**
- * Session group by option
- */
 export type SessionGroupBy = "date" | "soul" | "none";
 
-/**
- * Message action type
- */
 export type MessageAction = "copy" | "regenerate" | "delete" | "edit";
 
-/**
- * Window manager options
- */
 export interface ChatWindowOptions {
   /** Session to load (creates new if not specified) */
   sessionId?: string;
@@ -209,7 +176,3 @@ export interface ChatWindowOptions {
 
   /** Whether to show sidebar */
   showSidebar?: boolean;
-
-  /** Initial prompt to send when window opens */
-  initialPrompt?: string;
-}

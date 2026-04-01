@@ -4,11 +4,6 @@
  * Manages long-running task progress using Z8's ProgressQueue API
  */
 
-import { log } from "./logger";
-
-/**
- * Progress queue entry
- */
 interface ProgressEntry {
   id: string;
   queue: any;
@@ -17,9 +12,6 @@ interface ProgressEntry {
   startTime: number;
 }
 
-/**
- * Active progress queues
- */
 const activeQueues: Map<string, ProgressEntry> = new Map();
 
 /**
@@ -37,7 +29,6 @@ export function createProgressQueue(
   const ProgressQueue = (Zotero as any).ProgressQueue;
 
   if (!ProgressQueue) {
-    log("ProgressQueue not available, using fallback");
     return createFallbackQueue(title, totalSteps);
   }
 
@@ -49,7 +40,6 @@ export function createProgressQueue(
       totalSteps,
       icon: icon || "chrome://zotero/skin/16/universal/process.svg",
       onCancel: () => {
-        log(`Queue ${queueId} cancelled`);
         cleanupQueue(queueId);
       },
     });
@@ -62,10 +52,8 @@ export function createProgressQueue(
       startTime: Date.now(),
     });
 
-    log(`Created progress queue: ${queueId}`);
     return queueId;
   } catch (e) {
-    log(`Failed to create ProgressQueue: ${e}`);
     return createFallbackQueue(title, totalSteps);
   }
 }
@@ -83,7 +71,6 @@ export function updateProgress(
 ): void {
   const entry = activeQueues.get(queueId);
   if (!entry) {
-    log(`Queue ${queueId} not found`);
     return;
   }
 
@@ -98,7 +85,6 @@ export function updateProgress(
       }
     }
   } catch (e) {
-    log(`Failed to update queue ${queueId}:`, e);
   }
 }
 
@@ -125,7 +111,6 @@ export function completeQueue(queueId: string, message?: string): void {
       cleanupQueue(queueId);
     }, 3000);
   } catch (e) {
-    log(`Failed to complete queue ${queueId}:`, e);
   }
 }
 
@@ -143,12 +128,10 @@ export function failQueue(queueId: string, errorMessage?: string): void {
       entry.queue.setError(errorMessage || "Operation failed");
     }
 
-    // Keep error visible longer
     setTimeout(() => {
       cleanupQueue(queueId);
     }, 5000);
   } catch (e) {
-    log(`Failed to fail queue ${queueId}:`, e);
   }
 }
 
@@ -165,11 +148,9 @@ export function cleanupQueue(queueId: string): void {
       entry.queue.remove();
     }
   } catch (e) {
-    log(`Failed to remove queue ${queueId}:`, e);
   }
 
   activeQueues.delete(queueId);
-  log(`Cleaned up queue: ${queueId}`);
 }
 
 /**
@@ -199,12 +180,8 @@ export function formatDuration(ms: number): string {
   return `${seconds}秒`;
 }
 
-/**
- * Fallback queue for when ProgressQueue API is not available
- */
 function createFallbackQueue(title: string, totalSteps: number): string {
   const queueId = `fallback_${Date.now()}`;
-  log(`Using fallback queue: ${queueId}`);
 
   activeQueues.set(queueId, {
     id: queueId,
@@ -217,16 +194,10 @@ function createFallbackQueue(title: string, totalSteps: number): string {
   return queueId;
 }
 
-/**
- * Get all active queue IDs
- */
 export function getActiveQueues(): string[] {
   return Array.from(activeQueues.keys());
 }
 
-/**
- * Get queue info
- */
 export function getQueueInfo(queueId: string): ProgressEntry | undefined {
   return activeQueues.get(queueId);
 }

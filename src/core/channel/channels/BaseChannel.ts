@@ -13,7 +13,6 @@
 
 import type { IChannel, ChannelMessage, ChannelType } from "../../../types/channel";
 import { getPref } from "../../../utils/prefs";
-import { log, logError } from "../../../utils/logger";
 
 /**
  * Abstract base class for all Channel implementations
@@ -102,14 +101,12 @@ export abstract class BaseChannel implements IChannel {
    */
   protected async emitMessage(message: ChannelMessage): Promise<void> {
     if (!this.messageCallback) {
-      log(`[${this.id}] No message callback set, dropping message: ${message.content?.substring(0, 50)}...`);
       return;
     }
 
     try {
       await this.messageCallback(message);
     } catch (e) {
-      logError(`[${this.id}] Message handler error for message ${message.id}:`, e);
       // Don't rethrow - prevent one bad message from breaking the channel
     }
   }
@@ -125,9 +122,6 @@ export abstract class BaseChannel implements IChannel {
 
   // ========== Utility Methods ==========
 
-  /**
-   * Check if the channel has been initialized
-   */
   protected isInitialized(): boolean {
     return this.initialized;
   }

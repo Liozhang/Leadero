@@ -1,12 +1,9 @@
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
 import SkillManager from "../skill/SkillManager";
-import { log } from "../../utils/logger";
+
 import type { AIMessage } from "../../types/ai";
 
-/**
- * Builds the system prompt and conversation context for the agent.
- */
 class ContextBuilder {
   /**
    * Build the complete system prompt combining soul, memory, and skill descriptions.
@@ -21,9 +18,6 @@ class ContextBuilder {
     return `${soulPrompt}${memoryContext}\n\n## Available Tools\n${skillDescriptions}`;
   }
 
-  /**
-   * Build the initial messages array for an agent conversation.
-   */
   async buildMessages(
     soulId?: string,
     conversationHistory?: AIMessage[],
@@ -58,9 +52,6 @@ class ContextBuilder {
     return messages;
   }
 
-  /**
-   * Build skill descriptions for the system prompt.
-   */
   private buildSkillDescriptions(): string {
     const skills = SkillManager.listSkills();
     if (skills.length === 0) return "No tools available.";

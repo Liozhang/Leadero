@@ -11,11 +11,7 @@
 import type { ChatSession, ExportFormat } from "../../types/chat";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import SoulManager from "../../core/soul/SoulManager";
-import { log, logError } from "../../utils/logger";
 
-/**
- * Export options
- */
 export interface ExportOptions {
   /** Include session metadata */
   includeMetadata?: boolean;
@@ -34,13 +30,7 @@ export type ExportProgressCallback = (progress: {
   message: string;
 }) => void;
 
-/**
- * Export Manager class
- */
 class ExportManager {
-  /**
-   * Export a single session
-   */
   async exportSession(
     sessionId: string,
     format: ExportFormat,
@@ -48,7 +38,6 @@ class ExportManager {
     onProgress?: ExportProgressCallback
   ): Promise<string> {
     try {
-      log(`Exporting session ${sessionId} as ${format}`);
 
       onProgress?.({
         current: 0,
@@ -56,7 +45,6 @@ class ExportManager {
         message: "Loading session...",
       });
 
-      // Get session data
       const session = await chatHistoryStore.getSession(sessionId);
       if (!session) {
         throw new Error(`Session not found: ${sessionId}`);
@@ -76,7 +64,6 @@ class ExportManager {
         message: "Formatting export...",
       });
 
-      // Export based on format
       let content: string;
       switch (format) {
         case "json":
@@ -103,14 +90,10 @@ class ExportManager {
 
       return content;
     } catch (error) {
-      logError("Failed to export session:", error);
       throw error;
     }
   }
 
-  /**
-   * Export all sessions for a soul
-   */
   async exportAllSessions(
     soulId?: string,
     format: ExportFormat = "json",
@@ -118,7 +101,6 @@ class ExportManager {
     onProgress?: ExportProgressCallback
   ): Promise<string> {
     try {
-      log(`Exporting all sessions${soulId ? ` for soul ${soulId}` : ""} as ${format}`);
 
       onProgress?.({
         current: 0,
@@ -126,7 +108,6 @@ class ExportManager {
         message: "Loading sessions...",
       });
 
-      // Get all sessions
       const sessions = await chatHistoryStore.listSessions(soulId);
 
       if (sessions.length === 0) {
@@ -144,34 +125,24 @@ class ExportManager {
         message: `Found ${sessions.length} sessions`,
       });
 
-      // Export based on format
       if (format === "json") {
         return await this.exportAllSessionsToJson(sessions, options, onProgress);
       } else {
         return await this.exportAllSessionsToText(sessions, format, options, onProgress);
       }
     } catch (error) {
-      logError("Failed to export all sessions:", error);
       throw error;
     }
   }
 
-  /**
-   * Get available sessions for export
-   */
   async getAvailableSessions(soulId?: string): Promise<ChatSession[]> {
     return await chatHistoryStore.listSessions(soulId);
   }
 
-  /**
-   * Trigger file download
-   */
   downloadFile(content: string, filename: string, mimeType: string): void {
     try {
-      // Create blob
       const blob = new Blob([content], { type: mimeType });
 
-      // Create download URL
       const url = URL.createObjectURL(blob);
 
       // Create temporary link and trigger download
@@ -183,20 +154,14 @@ class ExportManager {
       document.body.appendChild(link);
       link.click();
 
-      // Cleanup
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      log(`Downloaded file: ${filename}`);
     } catch (error) {
-      logError("Failed to download file:", error);
       throw error;
     }
   }
 
-  /**
-   * Get suggested filename for export
-   */
   getSuggestedFilename(sessionId: string, format: ExportFormat): string {
     const now = new Date();
     const dateStr = now.toISOString().split("T")[0]; // YYYY-MM-DD
@@ -205,9 +170,6 @@ class ExportManager {
     return `chat-export-${dateStr}-${sessionId.slice(0, 8)}.${extension}`;
   }
 
-  /**
-   * Get suggested filename for all sessions export
-   */
   getSuggestedFilenameAllSessions(format: ExportFormat): string {
     const now = new Date();
     const dateStr = now.toISOString().split("T")[0]; // YYYY-MM-DD
@@ -216,9 +178,6 @@ class ExportManager {
     return `chat-export-all-${dateStr}.${extension}`;
   }
 
-  /**
-   * Get file extension for format
-   */
   private getFileExtension(format: ExportFormat): string {
     switch (format) {
       case "json":
@@ -234,9 +193,6 @@ class ExportManager {
     }
   }
 
-  /**
-   * Get MIME type for format
-   */
   getMimeType(format: ExportFormat): string {
     switch (format) {
       case "json":
@@ -254,9 +210,6 @@ class ExportManager {
 
   // ==================== Private Export Methods ====================
 
-  /**
-   * Export session to JSON
-   */
   private exportSessionToJson(
     session: ChatSession,
     messages: any[],
@@ -289,9 +242,6 @@ class ExportManager {
     return JSON.stringify(data, null, 2);
   }
 
-  /**
-   * Export session to Markdown
-   */
   private exportSessionToMarkdown(
     session: ChatSession,
     messages: any[],
@@ -335,9 +285,6 @@ class ExportManager {
     return md;
   }
 
-  /**
-   * Export session to plain text
-   */
   private exportSessionToText(
     session: ChatSession,
     messages: any[],
@@ -367,9 +314,6 @@ class ExportManager {
     return text;
   }
 
-  /**
-   * Export session to HTML
-   */
   private exportSessionToHtml(
     session: ChatSession,
     messages: any[],
@@ -534,9 +478,6 @@ class ExportManager {
     return html;
   }
 
-  /**
-   * Export all sessions to JSON
-   */
   private async exportAllSessionsToJson(
     sessions: ChatSession[],
     options?: ExportOptions,
@@ -585,9 +526,6 @@ class ExportManager {
     return JSON.stringify(data, null, 2);
   }
 
-  /**
-   * Export all sessions to text format
-   */
   private async exportAllSessionsToText(
     sessions: ChatSession[],
     format: ExportFormat,
@@ -630,9 +568,6 @@ class ExportManager {
     return exports.join("\n\n" + "=".repeat(80) + "\n\n");
   }
 
-  /**
-   * Get role display name
-   */
   private getRoleName(role: string): string {
     switch (role) {
       case "user":
@@ -648,9 +583,6 @@ class ExportManager {
     }
   }
 
-  /**
-   * Get role emoji
-   */
   private getRoleEmoji(role: string): string {
     switch (role) {
       case "user":
@@ -666,9 +598,6 @@ class ExportManager {
     }
   }
 
-  /**
-   * Escape HTML to prevent XSS
-   */
   private escapeHtml(text: string): string {
     const div = document.createElement("div");
     div.textContent = text;
@@ -676,7 +605,6 @@ class ExportManager {
   }
 }
 
-// Singleton instance
 const exportManager = new ExportManager();
 
 export default exportManager;

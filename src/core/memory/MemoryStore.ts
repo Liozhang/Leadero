@@ -1,5 +1,4 @@
 import type { MemoryEntry, MemoryQuery, MemoryStats } from "../../types/memory";
-import { log, logError } from "../../utils/logger";
 
 /**
  * Persistent memory storage using Zotero.DB.
@@ -13,7 +12,6 @@ class MemoryStore {
 
     try {
       await Zotero.DB.executeTransaction(async () => {
-        // Main memory table
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS zotero_claw_memory (
             id TEXT PRIMARY KEY,
@@ -32,7 +30,6 @@ class MemoryStore {
           ON zotero_claw_memory (soul_id, tier)
         `);
 
-        // Custom souls table
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS zotero_claw_souls (
             soul_id TEXT PRIMARY KEY,
@@ -44,9 +41,7 @@ class MemoryStore {
       });
 
       this.initialized = true;
-      log("MemoryStore initialized");
     } catch (e) {
-      logError("Failed to initialize MemoryStore:", e);
       throw e;
     }
   }
@@ -216,9 +211,6 @@ class MemoryStore {
       await this.delete(entry.id);
     }
 
-    log(
-      `Consolidated history for soul ${soulId}: kept ${keepCount} most recent, removed ${toRemove.length} oldest entries`,
-    );
   }
 
   private rowToEntry(row: any): MemoryEntry {

@@ -4,11 +4,6 @@
  * Automatic PDF metadata recognition using Zotero's built-in recognizer
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * Recognition result
- */
 export interface RecognitionResult {
   success: boolean;
   itemID: number;
@@ -26,18 +21,12 @@ export interface RecognitionResult {
   error?: string;
 }
 
-/**
- * Recognition options
- */
 export interface RecognitionOptions {
   retryOnError?: boolean;
   timeout?: number;
   allowManualLookup?: boolean;
 }
 
-/**
- * PDF Recognizer class
- */
 class PDFRecognizer {
   private recognitionQueue: Map<number, Promise<RecognitionResult>> = new Map();
   private defaultOptions: RecognitionOptions = {
@@ -46,22 +35,16 @@ class PDFRecognizer {
     allowManualLookup: true,
   };
 
-  /**
-   * Recognize a PDF attachment's metadata
-   */
   async recognizePDF(
     itemID: number,
     options: RecognitionOptions = {}
   ): Promise<RecognitionResult> {
     const opts = { ...this.defaultOptions, ...options };
 
-    // Check if already processing
     if (this.recognitionQueue.has(itemID)) {
-      log(`Recognition already in progress for item ${itemID}`);
       return await this.recognitionQueue.get(itemID)!;
     }
 
-    log(`Recognizing PDF for item ${itemID}`);
 
     const recognitionPromise = this.doRecognition(itemID, opts);
     this.recognitionQueue.set(itemID, recognitionPromise);
@@ -74,9 +57,6 @@ class PDFRecognizer {
     }
   }
 
-  /**
-   * Perform the actual recognition
-   */
   private async doRecognition(
     itemID: number,
     options: RecognitionOptions
@@ -111,10 +91,8 @@ class PDFRecognizer {
       // Fallback: use Zotero's general recognition
       return await this.recognizeWithFallback(itemID);
     } catch (e) {
-      log(`PDF recognition failed for item ${itemID}:`, e);
 
       if (options.retryOnError) {
-        log(`Retrying recognition for item ${itemID}`);
         await new Promise((resolve) => (globalThis as any).setTimeout(resolve, 2000));
         return await this.recognizeWithFallback(itemID);
       }
@@ -128,16 +106,12 @@ class PDFRecognizer {
     }
   }
 
-  /**
-   * Recognize using Zotero 8's RecognizePDF API
-   */
   private async recognizeWithZotero8(
     itemID: number,
     RecognizePDF: any,
     options: RecognitionOptions
   ): Promise<RecognitionResult> {
     try {
-      log(`Using Zotero 8 RecognizePDF API for item ${itemID}`);
 
       const recognized = await RecognizePDF.recognize(itemID);
 
@@ -150,7 +124,6 @@ class PDFRecognizer {
         };
       }
 
-      // Get the updated item data
       const item = Zotero.Items.get(itemID);
       if (!item) {
         return {
@@ -161,7 +134,6 @@ class PDFRecognizer {
         };
       }
 
-      // Extract recognized metadata
       const creators = item.getCreators?.() || [];
       const result: RecognitionResult = {
         success: true,
@@ -179,17 +151,12 @@ class PDFRecognizer {
         isbn: item.getField("ISBN") || undefined,
       };
 
-      log(`Successfully recognized PDF for item ${itemID}:`, result.title);
       return result;
     } catch (e) {
-      log(`Zotero 8 recognition failed:`, e);
       throw e;
     }
   }
 
-  /**
-   * Fallback recognition method
-   */
   private async recognizeWithFallback(itemID: number): Promise<RecognitionResult> {
     try {
       // Try to use Zotero's general item retrieval and update
@@ -207,7 +174,6 @@ class PDFRecognizer {
       const parentID = item.parentID;
       const parentItem = parentID ? Zotero.Items.get(parentID) : null;
 
-      log(`Fallback recognition for item ${itemID} (parent: ${parentID})`);
 
       // Check if item already has metadata
       const title = item.getField("title") || parentItem?.getField("title");
@@ -219,7 +185,6 @@ class PDFRecognizer {
       }));
 
       if (title && creators.length > 0) {
-        // Item already has metadata
         return {
           success: true,
           itemID,
@@ -246,14 +211,10 @@ class PDFRecognizer {
     }
   }
 
-  /**
-   * Batch recognize multiple PDFs
-   */
   async recognizeBatch(
     itemIDs: number[],
     options: RecognitionOptions = {}
   ): Promise<RecognitionResult[]> {
-    log(`Batch recognizing ${itemIDs.length} PDFs`);
 
     const results: RecognitionResult[] = [];
     const batchSize = 3; // Process 3 at a time
@@ -265,7 +226,6 @@ class PDFRecognizer {
       );
       results.push(...batchResults);
 
-      // Small delay between batches
       if (i + batchSize < itemIDs.length) {
         await new Promise((resolve) => (globalThis as any).setTimeout(resolve, 500));
       }
@@ -274,9 +234,6 @@ class PDFRecognizer {
     return results;
   }
 
-  /**
-   * Check if an item needs recognition
-   */
   needsRecognition(itemID: number): boolean {
     const item = Zotero.Items.get(itemID);
     if (!item) return false;
@@ -286,7 +243,6 @@ class PDFRecognizer {
       return false;
     }
 
-    // Check if it has metadata
     const title = item.getField("title");
     const creators = item.getCreators?.();
 
@@ -294,9 +250,6 @@ class PDFRecognizer {
     return !title || (creators && creators.length === 0);
   }
 
-  /**
-   * Get recognition status for an item
-   */
   getRecognitionStatus(itemID: number): {
     isPDF: boolean;
     isRecognized: boolean;
@@ -315,40 +268,26 @@ class PDFRecognizer {
     return { isPDF: true, isRecognized, isInProgress };
   }
 
-  /**
-   * Extract year from date string
-   */
   private extractYear(dateStr: string): string | undefined {
     const match = dateStr.match(/\d{4}/);
     return match ? match[0] : undefined;
   }
 
-  /**
-   * Cancel pending recognition
-   */
   cancelRecognition(itemID: number): boolean {
     // Note: We can't actually cancel the promise, but we can remove it from the queue
     return this.recognitionQueue.delete(itemID);
   }
 
-  /**
-   * Cancel all pending recognitions
-   */
   cancelAll(): void {
     this.recognitionQueue.clear();
   }
 
-  /**
-   * Get pending recognition count
-   */
   getPendingCount(): number {
     return this.recognitionQueue.size;
   }
 }
 
-// Singleton instance
 const pdfRecognizer = new PDFRecognizer();
 
-// Export
 export default pdfRecognizer;
 export { PDFRecognizer };

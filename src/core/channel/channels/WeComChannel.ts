@@ -1,6 +1,5 @@
 import { BaseChannel } from "./BaseChannel";
 import { HTTPClient } from "../utils/HTTPClient";
-import { log } from "../../../utils/logger";
 
 /**
  * WeCom/Feishu channel (webhook send-only).
@@ -22,12 +21,10 @@ export class WeComChannel extends BaseChannel {
 
   async initialize(): Promise<void> {
     if (!this.hasCredentials()) {
-      log("WeCom webhook URL not configured");
       return;
     }
 
     this.setInitialized(true);
-    log("WeComChannel initialized (send-only mode)");
   }
 
   async sendMessage(message: string, _chatId: string): Promise<void> {

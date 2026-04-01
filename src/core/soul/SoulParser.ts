@@ -38,7 +38,6 @@ function parseFrontmatter(raw: string): SoulFrontmatter {
     const key = trimmed.slice(0, colonIndex).trim();
     let value = trimmed.slice(colonIndex + 1).trim();
 
-    // Remove quotes
     if (
       (value.startsWith('"') && value.endsWith('"')) ||
       (value.startsWith("'") && value.endsWith("'"))
@@ -54,9 +53,6 @@ function parseFrontmatter(raw: string): SoulFrontmatter {
   return result as unknown as SoulFrontmatter;
 }
 
-/**
- * Convert a ParsedSoul to a SoulConfig.
- */
 export function soulFromParsed(
   parsed: ParsedSoul,
   isPreset: boolean,

@@ -19,7 +19,6 @@
 import type { ChannelMessage, ChannelType } from "../../../types/channel";
 import { BaseChannel } from "./BaseChannel";
 import { HTTPClient } from "../utils/HTTPClient";
-import { log, logError } from "../../../utils/logger";
 
 interface LINEMessage {
   type: string;
@@ -27,7 +26,6 @@ interface LINEMessage {
 }
 
 interface LINEResponse {
-  // LINE API response structure
 }
 
 interface LINEWebhookEvent {
@@ -71,17 +69,12 @@ export class LINEChannel extends BaseChannel {
 
   // ========== BaseChannel Implementation ==========
 
-  /**
-   * Initialize the LINE channel
-   */
   async initialize(): Promise<void> {
     if (!this.hasCredentials()) {
-      logError(`[${this.id}] No access token configured`);
       return;
     }
 
     if (this.isInitialized()) {
-      log(`[${this.id}] Already initialized`);
       return;
     }
 
@@ -94,7 +87,6 @@ export class LINEChannel extends BaseChannel {
     }
 
     this.setInitialized(true);
-    log(`[${this.id}] LINE channel initialized`);
   }
 
   /**
@@ -104,7 +96,6 @@ export class LINEChannel extends BaseChannel {
    */
   async sendMessage(message: string, userId: string): Promise<void> {
     if (!this.isInitialized()) {
-      logError(`[${this.id}] Channel not initialized`);
       return;
     }
 
@@ -128,33 +119,21 @@ export class LINEChannel extends BaseChannel {
         timeout: 10000,
       });
 
-      log(`[${this.id}] Message sent to ${userId}`);
     } catch (e) {
-      logError(`[${this.id}] Failed to send message:`, e);
     }
   }
 
-  /**
-   * Destroy the channel and clean up resources
-   */
   async destroy(): Promise<void> {
     this.stopPolling();
     await this.baseDestroy();
-    log(`[${this.id}] LINE channel destroyed`);
   }
 
-  /**
-   * Check if required credentials are configured
-   */
   protected hasCredentials(): boolean {
     return !!this.getConfig<string>("accessToken");
   }
 
   // ========== Private Methods ==========
 
-  /**
-   * Start polling the relay server for messages
-   */
   private startPolling(): void {
     if (!this.relayUrl) return;
 
@@ -164,23 +143,15 @@ export class LINEChannel extends BaseChannel {
       5000,
     ) as unknown as number;
 
-    log(`[${this.id}] Relay polling started`);
   }
 
-  /**
-   * Stop polling the relay server
-   */
   private stopPolling(): void {
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
-      log(`[${this.id}] Relay polling stopped`);
     }
   }
 
-  /**
-   * Poll the relay server for incoming messages
-   */
   private async pollRelay(): Promise<void> {
     if (!this.relayUrl) return;
 
@@ -213,7 +184,6 @@ export class LINEChannel extends BaseChannel {
       }
     } catch (e) {
       // Silently ignore polling errors (relay server might be down)
-      log(`[${this.id}] Relay poll error (non-critical):`, e);
     }
   }
 
@@ -225,9 +195,6 @@ export class LINEChannel extends BaseChannel {
     return `收到你的消息: "${userMessage}"`;
   }
 
-  /**
-   * Reply to a specific event using replyToken
-   */
   private async replyToEvent(replyToken: string, message: string): Promise<void> {
     if (!this.isInitialized()) return;
 
@@ -251,26 +218,19 @@ export class LINEChannel extends BaseChannel {
         timeout: 10000,
       });
     } catch (e) {
-      logError(`[${this.id}] Failed to reply to event:`, e);
     }
   }
 
-  /**
-   * Send message to multiple users
-   */
   async multicast(message: string, userIds: string[]): Promise<void> {
     if (!this.isInitialized()) {
-      logError(`[${this.id}] Channel not initialized`);
       return;
     }
 
     if (userIds.length === 0) {
-      logError(`[${this.id}] No user IDs provided for multicast`);
       return;
     }
 
     if (userIds.length > 150) {
-      logError(`[${this.id}] LINE multicast limit is 150 users per request`);
       return;
     }
 
@@ -294,9 +254,7 @@ export class LINEChannel extends BaseChannel {
         timeout: 10000,
       });
 
-      log(`[${this.id}] Multicast sent to ${userIds.length} users`);
     } catch (e) {
-      logError(`[${this.id}] Failed to send multicast:`, e);
     }
   }
 
@@ -305,7 +263,6 @@ export class LINEChannel extends BaseChannel {
    */
   async broadcast(message: string): Promise<void> {
     if (!this.isInitialized()) {
-      logError(`[${this.id}] Channel not initialized`);
       return;
     }
 
@@ -328,22 +285,16 @@ export class LINEChannel extends BaseChannel {
         timeout: 10000,
       });
 
-      log(`[${this.id}] Broadcast sent`);
     } catch (e) {
-      logError(`[${this.id}] Failed to send broadcast:`, e);
     }
   }
 
-  /**
-   * Send rich message with quick replies
-   */
   async sendMessageWithQuickReplies(
     message: string,
     userId: string,
     quickReplies: Array<{ label: string; text: string; data?: string }>
   ): Promise<void> {
     if (!this.isInitialized()) {
-      logError(`[${this.id}] Channel not initialized`);
       return;
     }
 
@@ -380,9 +331,7 @@ export class LINEChannel extends BaseChannel {
         timeout: 10000,
       });
 
-      log(`[${this.id}] Message with quick replies sent to ${userId}`);
     } catch (e) {
-      logError(`[${this.id}] Failed to send message with quick replies:`, e);
     }
   }
 }

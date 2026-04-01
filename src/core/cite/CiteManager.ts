@@ -4,21 +4,10 @@
  * Comprehensive citation and bibliography management
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * Citation format type
- */
 export type CitationFormat = "author-date" | "numeric" | "note";
 
-/**
- * Export format type
- */
 export type ExportFormat = "html" | "text" | "rtf";
 
-/**
- * Citation style information
- */
 export interface CitationStyle {
   id: string;
   name: string;
@@ -27,27 +16,18 @@ export interface CitationStyle {
   fields?: string[];
 }
 
-/**
- * Citation result
- */
 export interface CitationResult {
   citation: string;
   style: string;
   format: ExportFormat;
 }
 
-/**
- * Bibliography entry
- */
 export interface BibliographyEntry {
   itemID: number;
   citation: string;
   inTextCitation?: string;
 }
 
-/**
- * Citation report item
- */
 export interface CitationReportItem {
   item: Zotero.Item;
   citation: string;
@@ -60,9 +40,6 @@ export interface CitationReportItem {
   };
 }
 
-/**
- * Custom CSL style metadata
- */
 export interface CustomStyleMetadata {
   name: string;
   cslContent: string;
@@ -74,19 +51,10 @@ export interface CustomStyleMetadata {
  * Provides comprehensive citation generation, formatting, and management
  */
 class CiteManager {
-  /**
-   * Default citation style
-   */
   private readonly DEFAULT_STYLE = "apa";
 
-  /**
-   * Cache for custom styles
-   */
   private customStylesCache: Map<string, CustomStyleMetadata> = new Map();
 
-  /**
-   * Cache for available styles
-   */
   private stylesCache: CitationStyle[] | null = null;
 
   /**
@@ -99,7 +67,6 @@ class CiteManager {
     try {
       const item = Zotero.Items.get(itemID);
       if (!item) {
-        log(`Item ${itemID} not found`);
         return "";
       }
 
@@ -116,10 +83,8 @@ class CiteManager {
         return result[0][1][0];
       }
 
-      // Fallback to basic formatting
       return this.formatCitationFallback(item, style);
     } catch (e) {
-      log(`Failed to make citation for item ${itemID}:`, e);
       const item = Zotero.Items.get(itemID);
       if (item) {
         return this.formatCitationFallback(item, style);
@@ -161,7 +126,6 @@ class CiteManager {
       }
       return citations.filter(c => c).join("\n\n");
     } catch (e) {
-      log(`Failed to make bibliography:`, e);
       return "";
     }
   }
@@ -212,7 +176,6 @@ class CiteManager {
           return this.formatAuthorDate(citationData);
       }
     } catch (e) {
-      log(`Failed to make in-text citation:`, e);
       return "";
     }
   }
@@ -243,7 +206,6 @@ class CiteManager {
         return this.stylesCache || [];
       }
 
-      // Fallback to common styles
       this.stylesCache = [
         { id: "apa", name: "APA", title: "American Psychological Association" },
         { id: "mla", name: "MLA", title: "Modern Language Association" },
@@ -255,7 +217,6 @@ class CiteManager {
 
       return this.stylesCache;
     } catch (e) {
-      log("Failed to get available styles:", e);
       return [];
     }
   }
@@ -275,10 +236,8 @@ class CiteManager {
         }
       }
 
-      // Default formats
       return ["html", "text"];
     } catch (e) {
-      log(`Failed to get output formats for style ${styleID}:`, e);
       return ["html", "text"];
     }
   }
@@ -317,13 +276,11 @@ class CiteManager {
       const clipboard = Zotero.getMainWindow()?.navigator.clipboard;
       if (clipboard) {
         await clipboard.writeText(citation);
-        log(`Copied citation for item ${itemID} to clipboard`);
         return true;
       }
 
       return false;
     } catch (e) {
-      log(`Failed to copy citation for item ${itemID}:`, e);
       return false;
     }
   }
@@ -344,13 +301,11 @@ class CiteManager {
       const clipboard = Zotero.getMainWindow()?.navigator.clipboard;
       if (clipboard) {
         await clipboard.writeText(bibliography);
-        log(`Copied bibliography for ${itemIDs.length} items to clipboard`);
         return true;
       }
 
       return false;
     } catch (e) {
-      log("Failed to copy bibliography:", e);
       return false;
     }
   }
@@ -370,13 +325,11 @@ class CiteManager {
       const clipboard = Zotero.getMainWindow()?.navigator.clipboard;
       if (clipboard) {
         await clipboard.writeText(citation);
-        log(`Copied in-text citation for ${itemIDs.length} items to clipboard`);
         return true;
       }
 
       return false;
     } catch (e) {
-      log("Failed to copy in-text citation:", e);
       return false;
     }
   }
@@ -407,7 +360,6 @@ class CiteManager {
         return result[0][1][0];
       }
     } catch (e) {
-      log(`Failed to preview citation for item ${itemID}:`, e);
     }
 
     return this.formatCitationFallback(item, style);
@@ -439,10 +391,8 @@ class CiteManager {
         return result[0][1].join("\n\n");
       }
     } catch (e) {
-      log("Failed to preview bibliography:", e);
     }
 
-    // Fallback
     return items.map(item => this.formatCitationFallback(item, style)).join("\n\n");
   }
 
@@ -473,7 +423,6 @@ class CiteManager {
         }
       }
 
-      // Fallback to makeBibliography
       const bibliography = await this.makeBibliography(itemIDs, style);
 
       if (format === "html") {
@@ -482,7 +431,6 @@ class CiteManager {
 
       return bibliography;
     } catch (e) {
-      log("Failed to export citations:", e);
       return "";
     }
   }
@@ -517,7 +465,6 @@ class CiteManager {
       });
     }
 
-    // Format report as markdown
     const lines: string[] = [];
     lines.push("# Citation Report\n");
     lines.push(`Generated: ${new Date().toLocaleString()}\n`);
@@ -556,7 +503,6 @@ class CiteManager {
 
         await Styles.install(styleFile);
 
-        // Clean up temp file
         await IOUtils.remove(styleFile);
 
         // Cache the custom style metadata
@@ -566,17 +512,13 @@ class CiteManager {
           installedAt: new Date().toISOString(),
         });
 
-        // Clear styles cache
         this.stylesCache = null;
 
-        log(`Successfully installed custom style: ${name}`);
         return true;
       }
 
-      log("Styles.install API not available");
       return false;
     } catch (e) {
-      log(`Failed to add custom style ${name}:`, e);
       return false;
     }
   }
@@ -592,20 +534,15 @@ class CiteManager {
       if (Styles && Styles.remove) {
         await Styles.remove(name);
 
-        // Remove from cache
         this.customStylesCache.delete(name);
 
-        // Clear styles cache
         this.stylesCache = null;
 
-        log(`Successfully removed custom style: ${name}`);
         return true;
       }
 
-      log("Styles.remove API not available");
       return false;
     } catch (e) {
-      log(`Failed to remove custom style ${name}:`, e);
       return false;
     }
   }
@@ -682,7 +619,6 @@ class CiteManager {
   }
 
   // ============================================================================
-  // Private Helper Methods
   // ============================================================================
 
   /**
@@ -751,7 +687,6 @@ class CiteManager {
           return `${authors} (${year}). ${title}.`;
       }
     } catch (e) {
-      log("Failed to format fallback citation:", e);
       return "";
     }
   }
@@ -825,9 +760,7 @@ class CiteManager {
   }
 }
 
-// Singleton instance
 const citeManager = new CiteManager();
 
-// Export
 export default citeManager;
 export { CiteManager };

@@ -1,5 +1,5 @@
 import type { IChannel, ChannelMessage, ChannelType } from "../../../types/channel";
-import { log } from "../../../utils/logger";
+
 import { getPref } from "../../../utils/prefs";
 
 /**
@@ -14,13 +14,11 @@ export class ChatChannel implements IChannel {
 
   async initialize(): Promise<void> {
     this.initialized = true;
-    log("ChatChannel initialized");
   }
 
   async sendMessage(message: string, _chatId: string): Promise<void> {
     // Messages are displayed directly in the chat panel UI
     // This is handled by ChatPanel, not through the channel send mechanism
-    log("ChatChannel message (displayed in panel):", message.slice(0, 100));
   }
 
   onMessage(_callback: (message: ChannelMessage) => Promise<void>): void {

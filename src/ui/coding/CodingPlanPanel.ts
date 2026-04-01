@@ -11,12 +11,9 @@
  */
 
 import CodingPlanManager, { CodingPlan, CodingPlanOptions } from '../../core/coding/CodingPlanManager';
-import { log, logError } from '../../utils/logger';
+
 import { getPref } from '../../utils/prefs';
 
-/**
- * Panel state
- */
 interface PanelState {
   currentPlan: CodingPlan | null;
   isGenerating: boolean;
@@ -29,10 +26,6 @@ interface PanelState {
   }>;
 }
 
-/**
- * Coding Plan Panel
- * XUL-based UI panel for coding plan generation
- */
 export class CodingPlanPanel {
   private panel: any = null;
   private state: PanelState = {
@@ -43,69 +36,49 @@ export class CodingPlanPanel {
     planHistory: [],
   };
 
-  /**
-   * Initialize the panel
-   */
   initialize(window: Window): void {
     this.panel = window.document;
     this.setupUI();
     this.bindEvents();
   }
 
-  /**
-   * Set up UI elements
-   */
   private setupUI(): void {
-    // Check if panel already exists
     if (this.panel.getElementById('zoteroclaw-coding-plan-panel')) {
       return;
     }
 
-    // Create main panel container
     const panel = this.panel.createElement('vbox');
     panel.id = 'zoteroclaw-coding-plan-panel';
     panel.setAttribute('style', 'padding: 15px; max-width: 900px;');
 
-    // Create header section
     const header = this.createHeaderSection();
     panel.appendChild(header);
 
-    // Create input section
     const inputSection = this.createInputSection();
     panel.appendChild(inputSection);
 
-    // Create options section
     const optionsSection = this.createOptionsSection();
     panel.appendChild(optionsSection);
 
-    // Create generate button
     const buttonSection = this.createButtonSection();
     panel.appendChild(buttonSection);
 
-    // Create progress section
     const progressSection = this.createProgressSection();
     panel.appendChild(progressSection);
 
-    // Create results section
     const resultsSection = this.createResultsSection();
     panel.appendChild(resultsSection);
 
-    // Create action buttons section
     const actionsSection = this.createActionsSection();
     panel.appendChild(actionsSection);
 
-    // Add to Zotero pane
     const zoteroPane = this.panel.getElementById('zotero-pane');
     if (zoteroPane) {
       zoteroPane.appendChild(panel);
     }
 
-    log('[CodingPlanPanel] Panel initialized');
   }
 
-  /**
-   * Create header section
-   */
   private createHeaderSection(): any {
     const hbox = this.panel.createElement('hbox');
     hbox.setAttribute('align', 'center');
@@ -126,9 +99,6 @@ export class CodingPlanPanel {
     return hbox;
   }
 
-  /**
-   * Create input section
-   */
   private createInputSection(): any {
     const groupbox = this.panel.createElement('groupbox');
 
@@ -154,9 +124,6 @@ export class CodingPlanPanel {
     return groupbox;
   }
 
-  /**
-   * Create options section
-   */
   private createOptionsSection(): any {
     const groupbox = this.panel.createElement('groupbox');
     groupbox.setAttribute('style', 'margin-top: 10px;');
@@ -167,7 +134,6 @@ export class CodingPlanPanel {
 
     const vbox = this.panel.createElement('vbox');
 
-    // Provider selection
     const providerHbox = this.panel.createElement('hbox');
     providerHbox.setAttribute('align', 'center');
     providerHbox.setAttribute('style', 'padding: 5px;');
@@ -183,7 +149,6 @@ export class CodingPlanPanel {
     const providers = CodingPlanManager.getSupportedProviders();
     const providerPopup = this.panel.createElement('menupopup');
 
-    // Group providers by type
     const o1Providers = ['openai'];
     const claudeProviders = ['claude', 'anthropic'];
     const geminiProviders = ['gemini'];
@@ -222,7 +187,6 @@ export class CodingPlanPanel {
     providerHbox.appendChild(providerList);
     vbox.appendChild(providerHbox);
 
-    // Include code checkbox
     const includeCodeHbox = this.panel.createElement('hbox');
     includeCodeHbox.setAttribute('align', 'center');
     includeCodeHbox.setAttribute('style', 'padding: 5px;');
@@ -240,9 +204,6 @@ export class CodingPlanPanel {
     return groupbox;
   }
 
-  /**
-   * Create button section
-   */
   private createButtonSection(): any {
     const hbox = this.panel.createElement('hbox');
     hbox.setAttribute('align', 'center');
@@ -260,9 +221,6 @@ export class CodingPlanPanel {
     return hbox;
   }
 
-  /**
-   * Create progress section
-   */
   private createProgressSection(): any {
     const hbox = this.panel.createElement('hbox');
     hbox.id = 'zoteroclaw-cp-progress-section';
@@ -280,9 +238,6 @@ export class CodingPlanPanel {
     return hbox;
   }
 
-  /**
-   * Create results section
-   */
   private createResultsSection(): any {
     const groupbox = this.panel.createElement('groupbox');
     groupbox.id = 'zoteroclaw-cp-results';
@@ -295,13 +250,11 @@ export class CodingPlanPanel {
 
     const vbox = this.panel.createElement('vbox');
 
-    // Plan summary
     const summaryLabel = this.panel.createElement('label');
     summaryLabel.id = 'zoteroclaw-cp-summary';
     summaryLabel.setAttribute('style', 'font-weight: bold; font-size: 14px; margin: 10px 0;');
     vbox.appendChild(summaryLabel);
 
-    // Tabs for different views
     const tabbox = this.panel.createElement('tabbox');
     tabbox.setAttribute('flex', '1');
 
@@ -311,7 +264,6 @@ export class CodingPlanPanel {
     const tabpanels = this.panel.createElement('tabpanels');
     tabbox.appendChild(tabpanels);
 
-    // Steps tab
     const stepsTab = this.panel.createElement('tab');
     stepsTab.setAttribute('label', 'Steps');
     tabs.appendChild(stepsTab);
@@ -324,7 +276,6 @@ export class CodingPlanPanel {
     stepsPanel.appendChild(stepsList);
     tabpanels.appendChild(stepsPanel);
 
-    // Approaches tab
     const approachesTab = this.panel.createElement('tab');
     approachesTab.setAttribute('label', 'Approach');
     tabs.appendChild(approachesTab);
@@ -338,7 +289,6 @@ export class CodingPlanPanel {
     approachesPanel.appendChild(approachesText);
     tabpanels.appendChild(approachesPanel);
 
-    // Metadata tab
     const metadataTab = this.panel.createElement('tab');
     metadataTab.setAttribute('label', 'Metadata');
     tabs.appendChild(metadataTab);
@@ -358,9 +308,6 @@ export class CodingPlanPanel {
     return groupbox;
   }
 
-  /**
-   * Create action buttons section
-   */
   private createActionsSection(): any {
     const hbox = this.panel.createElement('hbox');
     hbox.id = 'zoteroclaw-cp-actions';
@@ -393,9 +340,6 @@ export class CodingPlanPanel {
     return hbox;
   }
 
-  /**
-   * Bind event handlers
-   */
   private bindEvents(): void {
     // Enter key in textarea triggers generation with Ctrl+Enter
     const textarea = this.panel.getElementById('zoteroclaw-cp-task-input');
@@ -408,9 +352,6 @@ export class CodingPlanPanel {
     }
   }
 
-  /**
-   * Generate coding plan
-   */
   private async generatePlan(): Promise<void> {
     const taskDescription = this.state.taskDescription.trim();
 
@@ -444,10 +385,8 @@ export class CodingPlanPanel {
       });
 
       this.displayPlan(result);
-      log(`[CodingPlanPanel] Plan generated by ${result.provider}/${result.model} in ${result.duration}ms`);
 
     } catch (error: any) {
-      logError('[CodingPlanPanel] Generation failed:', error);
       this.showError(`Failed to generate plan: ${error.message}`);
     } finally {
       this.state.isGenerating = false;
@@ -455,9 +394,6 @@ export class CodingPlanPanel {
     }
   }
 
-  /**
-   * Display generated plan
-   */
   private displayPlan(result: any): void {
     const resultsGroup = this.panel.getElementById('zoteroclaw-cp-results');
     const actionsHbox = this.panel.getElementById('zoteroclaw-cp-actions');
@@ -465,11 +401,9 @@ export class CodingPlanPanel {
     resultsGroup.setAttribute('hidden', 'false');
     actionsHbox.setAttribute('hidden', 'false');
 
-    // Update summary
     const summaryLabel = this.panel.getElementById('zoteroclaw-cp-summary');
     summaryLabel.setAttribute('value', `${result.plan.summary} (${result.provider}, ${result.duration}ms)`);
 
-    // Update steps list
     const stepsList = this.panel.getElementById('zoteroclaw-cp-steps-list');
     while (stepsList.firstChild) {
       stepsList.removeChild(stepsList.firstChild);
@@ -480,7 +414,6 @@ export class CodingPlanPanel {
 
       const vbox = this.panel.createElement('vbox');
 
-      // Step header
       const headerHbox = this.panel.createElement('hbox');
       const stepLabel = this.panel.createElement('label');
       stepLabel.setAttribute('value', `Step ${index + 1}: ${step.description}`);
@@ -496,7 +429,6 @@ export class CodingPlanPanel {
 
       vbox.appendChild(headerHbox);
 
-      // Step details
       if (step.reasoning) {
         const reasoningLabel = this.panel.createElement('label');
         reasoningLabel.setAttribute('value', `Reasoning: ${step.reasoning}`);
@@ -525,18 +457,13 @@ export class CodingPlanPanel {
       stepsList.appendChild(item);
     });
 
-    // Update approach
     const approachText = this.panel.getElementById('zoteroclaw-cp-approach');
     approachText.setAttribute('value', result.plan.approach);
 
-    // Update metadata
     const metadataText = this.panel.getElementById('zoteroclaw-cp-metadata');
     metadataText.setAttribute('value', JSON.stringify(result, null, 2));
   }
 
-  /**
-   * Update UI state based on generation status
-   */
   private updateUIState(): void {
     const generateBtn = this.panel.getElementById('zoteroclaw-cp-generate');
     const progressSection = this.panel.getElementById('zoteroclaw-cp-progress-section');
@@ -553,9 +480,6 @@ export class CodingPlanPanel {
     }
   }
 
-  /**
-   * Export plan to specified format
-   */
   private exportPlan(format: 'markdown' | 'json'): void {
     if (!this.state.currentPlan) {
       this.showError('No plan to export');
@@ -593,17 +517,12 @@ export class CodingPlanPanel {
 
       // For simplicity, just copy to clipboard for now
       this.copyToClipboard();
-      log(`[CodingPlanPanel] Exported as ${format}`);
 
     } catch (error: any) {
-      logError('[CodingPlanPanel] Export failed:', error);
       this.showError(`Export failed: ${error.message}`);
     }
   }
 
-  /**
-   * Copy plan to clipboard
-   */
   private copyToClipboard(): void {
     if (!this.state.currentPlan) {
       return;
@@ -611,18 +530,12 @@ export class CodingPlanPanel {
 
     const markdown = CodingPlanManager.exportToMarkdown(this.state.currentPlan);
 
-    // Use Zotero clipboard helper
     try {
       (window as any).Zotero.Clipboard.copy(markdown);
-      log('[CodingPlanPanel] Plan copied to clipboard');
     } catch (error) {
-      logError('[CodingPlanPanel] Failed to copy to clipboard:', error);
     }
   }
 
-  /**
-   * Compare plans from multiple providers
-   */
   private async compareProviders(): Promise<void> {
     if (!this.state.taskDescription) {
       this.showError('No task description to compare');
@@ -640,7 +553,6 @@ export class CodingPlanPanel {
         );
         plans.push(result);
       } catch (error) {
-        log(`[CodingPlanPanel] Failed to get plan from ${provider}`);
       }
     }
 
@@ -649,15 +561,10 @@ export class CodingPlanPanel {
       return;
     }
 
-    // Display comparison
     this.showComparison(plans);
   }
 
-  /**
-   * Show plan comparison
-   */
   private showComparison(plans: any[]): void {
-    // Create comparison dialog
     const features = 'chrome,modal,centerscreen,resizable';
     const dialogArgs = {
       plans,
@@ -672,9 +579,6 @@ export class CodingPlanPanel {
     );
   }
 
-  /**
-   * Show info dialog
-   */
   private showInfo(): void {
     const info = `
 AI Coding Plan Generator
@@ -701,16 +605,10 @@ Keyboard Shortcuts:
     alert(info);
   }
 
-  /**
-   * Show error message
-   */
   private showError(message: string): void {
     alert(`Error: ${message}`);
   }
 
-  /**
-   * Get current file name from editor (if available)
-   */
   private getCurrentFileName(): string | undefined {
     try {
       const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
@@ -720,14 +618,10 @@ Keyboard Shortcuts:
         return undefined;
       }
     } catch (error) {
-      // Ignore
     }
     return undefined;
   }
 
-  /**
-   * Get selected code from editor (if available)
-   */
   private getSelectedCode(): string | undefined {
     try {
       // Get selected text from clipboard or current selection
@@ -737,18 +631,13 @@ Keyboard Shortcuts:
     }
   }
 
-  /**
-   * Show/hide the panel
-   */
   toggle(): void {
     const panel = this.panel.getElementById('zoteroclaw-coding-plan-panel');
     if (panel) {
       const isHidden = panel.getAttribute('hidden') === 'true';
       panel.setAttribute('hidden', String(!isHidden));
-      log(`[CodingPlanPanel] Panel ${isHidden ? 'shown' : 'hidden'}`);
     }
   }
 }
 
-// Export singleton instance
 export default new CodingPlanPanel();

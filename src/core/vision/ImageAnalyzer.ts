@@ -8,12 +8,9 @@
  */
 
 import AIProviderRegistry from '../ai/AIProviderRegistry';
-import { log, logError } from '../../utils/logger';
+
 import { getPref } from '../../utils/prefs';
 
-/**
- * Image analysis result
- */
 export interface ImageAnalysisResult {
   description: string;
   confidence: number;
@@ -24,9 +21,6 @@ export interface ImageAnalysisResult {
   ocrText?: string;
 }
 
-/**
- * PDF annotation image result
- */
 export interface AnnotationImageResult {
   annotationID: number;
   pageNumber: number;
@@ -34,9 +28,6 @@ export interface AnnotationImageResult {
   extractedText?: string;
 }
 
-/**
- * Image analysis options
- */
 export interface ImageAnalysisOptions {
   includeOCR?: boolean;
   detectObjects?: boolean;
@@ -55,34 +46,25 @@ export class ImageAnalyzer {
     this.checkAvailability();
   }
 
-  /**
-   * Check if vision capabilities are available
-   */
   private checkAvailability(): void {
     this.enabled = getPref('vision.enabled') as boolean || false;
 
     if (!this.enabled) {
-      log('[ImageAnalyzer] Vision features disabled in preferences');
       return;
     }
 
     const provider = AIProviderRegistry.getActive();
     if (!provider) {
-      log('[ImageAnalyzer] No active AI provider');
       this.enabled = false;
       return;
     }
 
     const caps = provider.getCapabilities?.();
     if (!caps?.vision) {
-      log('[ImageAnalyzer] Active provider does not support vision');
       this.enabled = false;
     }
   }
 
-  /**
-   * Analyze an image from a data URL
-   */
   async analyzeImage(
     imageData: string,
     options: ImageAnalysisOptions = {},
@@ -103,7 +85,6 @@ export class ImageAnalyzer {
       maxDetail = 'medium',
     } = options;
 
-    // Build analysis prompt
     const prompt = this.buildAnalysisPrompt({ includeOCR, detectObjects, extractText, maxDetail });
 
     try {
@@ -118,17 +99,12 @@ export class ImageAnalyzer {
         temperature: 0.3,
       });
 
-      // Parse structured response
       return this.parseAnalysisResponse(response.content);
     } catch (error: any) {
-      logError('[ImageAnalyzer] Analysis failed:', error);
       throw error;
     }
   }
 
-  /**
-   * Extract text from image using vision model OCR
-   */
   async extractText(imageData: string): Promise<string> {
     if (!this.enabled) {
       throw new Error('Vision features are disabled');
@@ -154,14 +130,10 @@ export class ImageAnalyzer {
       const text = response.content.trim();
       return text === 'No text detected.' ? '' : text;
     } catch (error: any) {
-      logError('[ImageAnalyzer] OCR failed:', error);
       throw error;
     }
   }
 
-  /**
-   * Analyze PDF annotation images
-   */
   async analyzePDFAnnotations(itemID: number): Promise<AnnotationImageResult[]> {
     if (!this.enabled) {
       throw new Error('Vision features are disabled');
@@ -198,7 +170,6 @@ export class ImageAnalyzer {
                 analysis,
               });
             } catch (e) {
-              logError(`Failed to analyze annotation ${annotation.id}:`, e);
             }
           }
         }
@@ -206,14 +177,10 @@ export class ImageAnalyzer {
 
       return results;
     } catch (error: any) {
-      logError('[ImageAnalyzer] PDF annotation analysis failed:', error);
       throw error;
     }
   }
 
-  /**
-   * Detect charts and graphs in image
-   */
   async detectChart(imageData: string): Promise<{
     type: 'bar' | 'line' | 'pie' | 'scatter' | 'unknown';
     title?: string;
@@ -248,7 +215,6 @@ export class ImageAnalyzer {
           return JSON.parse(jsonMatch[0]);
         }
       } catch (e) {
-        logError('[ImageAnalyzer] Failed to parse chart detection response:', e);
       }
 
       return {
@@ -256,14 +222,10 @@ export class ImageAnalyzer {
         description: response.content,
       };
     } catch (error: any) {
-      logError('[ImageAnalyzer] Chart detection failed:', error);
       throw error;
     }
   }
 
-  /**
-   * Compare two images for similarity
-   */
   async compareImages(
     image1: string,
     image2: string,
@@ -323,7 +285,6 @@ export class ImageAnalyzer {
           return JSON.parse(jsonMatch[0]);
         }
       } catch (e) {
-        logError('[ImageAnalyzer] Failed to parse comparison response:', e);
       }
 
       return {
@@ -332,14 +293,10 @@ export class ImageAnalyzer {
         differences: [compareResponse.content],
       };
     } catch (error: any) {
-      logError('[ImageAnalyzer] Image comparison failed:', error);
       throw error;
     }
   }
 
-  /**
-   * Get annotations from a PDF attachment
-   */
   private async getAnnotationsFromPDF(attachmentID: number): Promise<Array<{
     id: number;
     page: number;
@@ -358,14 +315,10 @@ export class ImageAnalyzer {
           image: ann.image || undefined,
         }));
     } catch (e) {
-      logError('[ImageAnalyzer] Failed to get PDF annotations:', e);
       return [];
     }
   }
 
-  /**
-   * Build analysis prompt based on options
-   */
   private buildAnalysisPrompt(options: {
     includeOCR: boolean;
     detectObjects: boolean;
@@ -401,9 +354,6 @@ export class ImageAnalyzer {
     return parts.join('\n');
   }
 
-  /**
-   * Parse the AI response into a structured ImageAnalysisResult
-   */
   private parseAnalysisResponse(content: string): ImageAnalysisResult {
     try {
       const jsonMatch = content.match(/\{[\s\S]*\}/);
@@ -420,7 +370,6 @@ export class ImageAnalyzer {
         };
       }
     } catch (e) {
-      logError('[ImageAnalyzer] Failed to parse analysis response as JSON:', e);
     }
 
     // Fallback: use raw content as description
@@ -430,16 +379,10 @@ export class ImageAnalyzer {
     };
   }
 
-  /**
-   * Check if vision is enabled
-   */
   isEnabled(): boolean {
     return this.enabled;
   }
 
-  /**
-   * Enable or disable vision features
-   */
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (enabled) {
@@ -448,5 +391,4 @@ export class ImageAnalyzer {
   }
 }
 
-// Export singleton instance
 export default new ImageAnalyzer();

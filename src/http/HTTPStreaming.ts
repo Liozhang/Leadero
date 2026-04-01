@@ -4,11 +4,6 @@
  * HTTP streaming for AI responses using Zotero.HTTP.request with progress callbacks
  */
 
-import { log } from "../utils/logger";
-
-/**
- * Streaming request options
- */
 export interface StreamingRequestOptions {
   url: string;
   method?: "GET" | "POST" | "PUT" | "DELETE";
@@ -21,22 +16,13 @@ export interface StreamingRequestOptions {
   timeout?: number;
 }
 
-/**
- * Streaming response
- */
 export interface StreamingResponse {
   statusCode: number;
   headers: Record<string, string>;
   content: string;
 }
 
-/**
- * HTTP streaming manager
- */
 class HTTPStreamingManager {
-  /**
-   * Make streaming HTTP request
-   */
   async request(options: StreamingRequestOptions): Promise<StreamingResponse> {
     const {
       url,
@@ -54,7 +40,6 @@ class HTTPStreamingManager {
     let responseHeaders: Record<string, string> = {};
 
     try {
-      log(`Making streaming ${method} request to ${url}`);
 
       const result = await Zotero.HTTP.request(
         method,
@@ -78,7 +63,6 @@ class HTTPStreamingManager {
         }
       );
 
-      // Handle response
       if (result.status >= 200 && result.status < 300) {
         fullContent = result.responseText || "";
 
@@ -91,7 +75,6 @@ class HTTPStreamingManager {
           await onChunk(fullContent);
         }
 
-        log(`Streaming request completed: ${result.status}`);
       } else {
         const error = new Error(`HTTP ${result.status}: ${result.statusText}`);
         if (onError) {
@@ -106,7 +89,6 @@ class HTTPStreamingManager {
         content: fullContent,
       };
     } catch (e) {
-      log(`Streaming request failed:`, e);
       if (onError) {
         await onError(e as Error);
       }
@@ -114,9 +96,6 @@ class HTTPStreamingManager {
     }
   }
 
-  /**
-   * Make SSE (Server-Sent Events) request
-   */
   async requestSSE(
     url: string,
     onMessage: (data: string) => void | Promise<void>,
@@ -125,7 +104,6 @@ class HTTPStreamingManager {
       onEvent?: (event: string, data: string) => void | Promise<void>;
     } = {}
   ): Promise<void> {
-    log(`Making SSE request to ${url}`);
 
     try {
       // Note: Zotero.HTTP.request doesn't support streaming SSE directly
@@ -142,10 +120,8 @@ class HTTPStreamingManager {
           ...options.headers,
         },
         onChunk: async (chunk) => {
-          // Process SSE data
           buffer += chunk;
 
-          // Process complete SSE messages
           const lines = buffer.split("\n\n");
           buffer = lines.pop() || ""; // Keep incomplete message in buffer
 
@@ -175,14 +151,10 @@ class HTTPStreamingManager {
         },
       });
     } catch (e) {
-      log(`SSE request failed:`, e);
       throw e;
     }
   }
 
-  /**
-   * Stream AI response with SSE
-   */
   async streamAIResponse(
     url: string,
     request: {
@@ -215,8 +187,6 @@ class HTTPStreamingManager {
             }
           }
         } catch (e) {
-          // Not JSON or unexpected format
-          log("Failed to parse SSE data:", e);
         }
       },
       {
@@ -233,9 +203,6 @@ class HTTPStreamingManager {
     return fullResponse;
   }
 
-  /**
-   * Make streaming POST request
-   */
   async postStream(
     url: string,
     data: any,
@@ -257,9 +224,6 @@ class HTTPStreamingManager {
     return result.content;
   }
 
-  /**
-   * Download file with progress tracking
-   */
   async downloadWithProgress(
     url: string,
     filePath: string,
@@ -281,14 +245,12 @@ class HTTPStreamingManager {
       });
 
       if (result.status === 200 && result.response) {
-        // Save file
         // Note: filePicker is at ../utils/filePicker from src/http/
         const { exportToFile } = await import("../utils/filePicker");
         const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
           .createInstance((globalThis as any).Ci.nsIFile);
         file.initWithPath(filePath);
 
-        // Write bytes
         const outputStream = (globalThis as any).Cc[
           "@mozilla.org/network/file-output-stream;1"
         ].createInstance((globalThis as any).Ci.nsIFileOutputStream);
@@ -297,19 +259,14 @@ class HTTPStreamingManager {
         outputStream.write(result.response, result.response.byteLength);
         outputStream.close();
 
-        log(`Downloaded file to ${filePath}`);
       } else {
         throw new Error(`Download failed: HTTP ${result.status}`);
       }
     } catch (e) {
-      log(`Failed to download from ${url}:`, e);
       throw e;
     }
   }
 
-  /**
-   * Make GET request
-   */
   async get(
     url: string,
     headers?: Record<string, string>
@@ -317,9 +274,6 @@ class HTTPStreamingManager {
     return await this.request({ url, method: "GET", headers });
   }
 
-  /**
-   * Make POST request
-   */
   async post(
     url: string,
     data: any,
@@ -337,9 +291,7 @@ class HTTPStreamingManager {
   }
 }
 
-// Singleton instance
 const httpStreamingManager = new HTTPStreamingManager();
 
-// Export
 export default httpStreamingManager;
 export { HTTPStreamingManager };

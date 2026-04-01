@@ -1,6 +1,3 @@
-/**
- * Skill type definitions.
- */
 
 export interface SkillConfig {
   id: string;

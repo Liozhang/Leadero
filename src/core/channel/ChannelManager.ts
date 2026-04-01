@@ -2,12 +2,9 @@ import type { IChannel, ChannelType, ChannelMessage } from "../../types/channel"
 import type { AgentInput } from "../../types/agent";
 import AgentEngine from "../agent/AgentEngine";
 import SoulManager from "../soul/SoulManager";
-import { log, logError } from "../../utils/logger";
+
 import { getPref } from "../../utils/prefs";
 
-/**
- * Message bus that routes messages between channels and the agent.
- */
 class ChannelManager {
   private channels: Map<ChannelType, IChannel> = new Map();
   private messageCallbacks: Map<ChannelType, (msg: ChannelMessage) => Promise<void>> =
@@ -38,7 +35,6 @@ class ChannelManager {
     this.registerChannel(new LINEChannel());
 
     this.initialized = true;
-    log("ChannelManager initialized");
   }
 
   registerChannel(channel: IChannel): void {
@@ -48,21 +44,17 @@ class ChannelManager {
   async startChannel(type: ChannelType): Promise<void> {
     const channel = this.channels.get(type);
     if (!channel) {
-      logError(`Channel not found: ${type}`);
       return;
     }
 
     if (!channel.isEnabled()) {
-      log(`Channel ${type} is disabled in preferences`);
       return;
     }
 
     try {
       await channel.initialize();
       channel.onMessage(async (msg) => this.handleIncomingMessage(type, msg));
-      log(`Channel ${type} started`);
     } catch (e) {
-      logError(`Failed to start channel ${type}:`, e);
     }
   }
 
@@ -77,9 +69,7 @@ class ChannelManager {
         clearInterval(timer);
         this.pollingTimers.delete(type);
       }
-      log(`Channel ${type} stopped`);
     } catch (e) {
-      logError(`Failed to stop channel ${type}:`, e);
     }
   }
 
@@ -113,9 +103,6 @@ class ChannelManager {
     channelType: ChannelType,
     msg: ChannelMessage,
   ): Promise<void> {
-    log(
-      `Received message from ${channelType} (${msg.userName}): ${msg.content}`,
-    );
 
     try {
       const result = await AgentEngine.execute({
@@ -132,7 +119,6 @@ class ChannelManager {
         await channel.sendMessage(result.content, msg.channelId);
       }
     } catch (e) {
-      logError(`Failed to handle message from ${channelType}:`, e);
       const channel = this.channels.get(channelType);
       if (channel) {
         await channel.sendMessage(

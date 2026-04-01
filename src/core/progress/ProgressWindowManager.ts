@@ -4,20 +4,12 @@
  * Independent progress window for long-running operations
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * Progress line
- */
 export interface ProgressLine {
   text: string;
   icon?: string;
   type?: "default" | "success" | "error" | "warning";
 }
 
-/**
- * Progress window options
- */
 export interface ProgressWindowOptions {
   title?: string;
   headless?: boolean;
@@ -25,16 +17,10 @@ export interface ProgressWindowOptions {
   onClosed?: () => void;
 }
 
-/**
- * Progress window manager
- */
 class ProgressWindowManager {
   private activeWindows: Map<number, Zotero.ProgressWindow> = new Map();
   private nextID = 1;
 
-  /**
-   * Create new progress window
-   */
   create(options: ProgressWindowOptions = {}): number {
     try {
       const win = Zotero.getMainWindow();
@@ -60,17 +46,12 @@ class ProgressWindowManager {
       progressWindow.show();
       this.activeWindows.set(windowID, progressWindow);
 
-      log(`Created progress window ${windowID}`);
       return windowID;
     } catch (e) {
-      log("Failed to create progress window:", e);
       return 0;
     }
   }
 
-  /**
-   * Add lines to progress window
-   */
   addLines(windowID: number, lines: string | ProgressLine[]): void {
     const win = this.activeWindows.get(windowID);
     if (!win) return;
@@ -96,9 +77,6 @@ class ProgressWindowManager {
     (win as any).addLines(linesArray);
   }
 
-  /**
-   * Update progress
-   */
   setProgress(windowID: number, percent: number): void {
     const win = this.activeWindows.get(windowID);
     if (!win) return;
@@ -112,60 +90,37 @@ class ProgressWindowManager {
     }
   }
 
-  /**
-   * Show loading spinner
-   */
   startLoading(windowID: number): void {
     this.addLines(windowID, [{ type: "default", text: "Processing...", icon: "⏳" }]);
   }
 
-  /**
-   * Show success message
-   */
   showSuccess(windowID: number, message: string): void {
     this.addLines(windowID, [{ type: "success", text: message, icon: "✓" }]);
   }
 
-  /**
-   * Show error message
-   */
   showError(windowID: number, message: string): void {
     this.addLines(windowID, [{ type: "error", text: message, icon: "✗" }]);
   }
 
-  /**
-   * Show warning message
-   */
   showWarning(windowID: number, message: string): void {
     this.addLines(windowID, [{ type: "warning", text: message, icon: "⚠" }]);
   }
 
-  /**
-   * Close progress window
-   */
   close(windowID: number): void {
     const win = this.activeWindows.get(windowID);
     if (win) {
       win.close();
       this.activeWindows.delete(windowID);
-      log(`Closed progress window ${windowID}`);
     }
   }
 
-  /**
-   * Close all progress windows
-   */
   closeAll(): void {
     for (const [id, win] of this.activeWindows) {
       win.close();
     }
     this.activeWindows.clear();
-    log("Closed all progress windows");
   }
 
-  /**
-   * Create progress window for operation
-   */
   async createForOperation(
     options: ProgressWindowOptions = {},
     operation: (windowID: number) => Promise<void>
@@ -186,9 +141,6 @@ class ProgressWindowManager {
     }
   }
 
-  /**
-   * Show progress for batch operations
-   */
   async showBatchProgress<T>(
     items: T[],
     operation: (item: T, index: number) => Promise<void>,
@@ -226,9 +178,7 @@ class ProgressWindowManager {
   }
 }
 
-// Singleton instance
 const progressWindowManager = new ProgressWindowManager();
 
-// Export
 export default progressWindowManager;
 export { ProgressWindowManager };

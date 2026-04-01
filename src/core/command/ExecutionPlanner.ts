@@ -9,12 +9,8 @@
 
 import { z } from 'zod';
 import { streamObject } from 'ai';
-import AIProviderRegistry from '../ai/AIProviderRegistryV2';
-import { log, logError } from '../../utils/logger';
+import AIProviderRegistry from '../ai/AIProviderRegistry';
 
-/**
- * Single execution step
- */
 export interface ExecutionStep {
   description: string;
   skill: string;
@@ -23,9 +19,6 @@ export interface ExecutionStep {
   dependencies?: string[]; // step IDs this depends on
 }
 
-/**
- * Complete execution plan
- */
 export interface ExecutionPlan {
   planId: string;
   steps: ExecutionStep[];
@@ -36,9 +29,6 @@ export interface ExecutionPlan {
   suggestedSkills: string[];
 }
 
-/**
- * Partial execution plan during streaming
- */
 export interface PartialExecutionPlan {
   planId?: string;
   steps?: Partial<ExecutionStep>[];
@@ -49,9 +39,6 @@ export interface PartialExecutionPlan {
   suggestedSkills?: string[];
 }
 
-/**
- * Zod schema for execution plan generation
- */
 const ExecutionStepSchema = z.object({
   id: z.string().describe("Unique step identifier"),
   description: z.string().describe("What this step does"),
@@ -71,9 +58,6 @@ const ExecutionPlanSchema = z.object({
   suggestedSkills: z.array(z.string()).describe("Skills that will be used"),
 });
 
-/**
- * Execution planner options
- */
 export interface PlannerOptions {
   maxSteps?: number;
   requireConfirmation?: boolean;
@@ -91,17 +75,11 @@ export class ExecutionPlanner {
     this.initialize();
   }
 
-  /**
-   * Initialize with AI provider
-   */
   private initialize(): void {
     // Provider is obtained lazily in generatePlan() to avoid
     // accessing Zotero APIs at module load time
   }
 
-  /**
-   * Get the active AI provider (lazy initialization)
-   */
   private getProvider(): any {
     this.provider = AIProviderRegistry.getActive();
     if (!this.provider) {
@@ -141,7 +119,6 @@ export class ExecutionPlanner {
       // Build context-aware prompt
       const contextPrompt = this.buildContextPrompt(context);
 
-      // Create plan ID
       const planId = `plan-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
       // Use streamObject (note: this is a placeholder implementation)
@@ -158,7 +135,6 @@ export class ExecutionPlanner {
 
       return result;
     } catch (error: any) {
-      logError('[ExecutionPlanner] Plan generation failed:', error);
       throw error;
     }
   }
@@ -226,7 +202,6 @@ export class ExecutionPlanner {
       })),
     };
 
-    // Final update
     if (onUpdate) {
       onUpdate(plan);
     }
@@ -328,9 +303,6 @@ export class ExecutionPlanner {
     return { ...template, planId: `template-${Date.now()}` };
   }
 
-  /**
-   * Validate an execution plan
-   */
   validatePlan(plan: ExecutionPlan): {
     valid: boolean;
     errors: string[];
@@ -339,17 +311,14 @@ export class ExecutionPlanner {
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    // Check required fields
     if (!plan.planId) errors.push('Missing plan ID');
     if (!plan.steps || plan.steps.length === 0) errors.push('No execution steps');
 
-    // Validate each step
     plan.steps.forEach((step, index) => {
       if (!step.description) errors.push(`Step ${index}: Missing description`);
       if (!step.skill) errors.push(`Step ${index}: Missing skill`);
       if (step.estimatedTime < 0) errors.push(`Step ${index}: Invalid time estimate`);
 
-      // Check dependencies
       if (step.dependencies) {
         step.dependencies.forEach(dep => {
           const depNum = parseInt(dep);
@@ -360,7 +329,6 @@ export class ExecutionPlanner {
       }
     });
 
-    // Estimate total time
     const calculatedTotal = plan.steps.reduce((sum, step) => sum + step.estimatedTime, 0);
     if (Math.abs(calculatedTotal - plan.totalEstimatedTime) > 5) {
       warnings.push(`Total time estimate (${plan.totalEstimatedTime}s) differs from sum of steps (${calculatedTotal}s)`);
@@ -373,9 +341,6 @@ export class ExecutionPlanner {
     };
   }
 
-  /**
-   * Format plan as human-readable text
-   */
   formatPlan(plan: ExecutionPlan): string {
     const lines: string[] = [];
 
@@ -415,9 +380,6 @@ export class ExecutionPlanner {
     return lines.join('\n');
   }
 
-  /**
-   * Get system prompt for plan generation
-   */
   private getSystemPrompt(maxSteps: number, requireConfirmation: boolean): string {
     return `You are an execution planner for Zotero Claw, an AI assistant for Zotero reference manager.
 
@@ -451,9 +413,6 @@ Provide a structured plan with:
 - Potential risks to warn about`;
   }
 
-  /**
-   * Build context information for the prompt
-   */
   private buildContextPrompt(context?: {
     selectedItems?: number[];
     activeCollection?: number;
@@ -477,5 +436,4 @@ Provide a structured plan with:
   }
 }
 
-// Export singleton instance
 export default new ExecutionPlanner();

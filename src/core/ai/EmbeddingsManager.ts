@@ -11,21 +11,15 @@ import { embed } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import AICache from '../cache/AICache';
 import EmbeddingStore from '../search/EmbeddingStore';
-import { log, logError } from '../../utils/logger';
+
 import { getPref } from '../../utils/prefs';
 
-/**
- * Embedding result with metadata
- */
 export interface EmbeddingResult {
   embedding: number[];
   model: string;
   dimension: number;
 }
 
-/**
- * Similar search result
- */
 export interface SimilarItem {
   itemID: number;
   similarity: number;
@@ -44,15 +38,11 @@ export class EmbeddingsManager {
     this.initializeModel();
   }
 
-  /**
-   * Initialize the embedding model
-   */
   private initializeModel(): void {
     const apiKey = getPref('ai.openai.apiKey') as string;
     const baseUrl = getPref('ai.openai.baseUrl') as string;
 
     if (!apiKey) {
-      logError('[EmbeddingsManager] OpenAI API key not configured');
       return;
     }
 
@@ -119,21 +109,17 @@ export class EmbeddingsManager {
     // Generate cache key from text hash
     const cacheKey = this.getCacheKey(text);
 
-    // Check cache first
     const cached = await this.cache.get(cacheKey) as { data?: { embedding?: number[] } } | null;
     if (cached && cached.data?.embedding) {
-      log('[EmbeddingsManager] Cache hit for embedding');
       return cached.data.embedding;
     }
 
-    // Generate new embedding
     try {
       const { embedding } = await embed({
         model: this.embeddingModel,
         value: text,
       });
 
-      // Cache for future use
       await this.cache.set(cacheKey, {
         embedding,
         model: this.modelName,
@@ -143,7 +129,6 @@ export class EmbeddingsManager {
 
       return embedding;
     } catch (error: any) {
-      logError('[EmbeddingsManager] Failed to generate embedding:', error);
       throw error;
     }
   }
@@ -239,7 +224,6 @@ export class EmbeddingsManager {
     // Batch fetch all embeddings in a single SQL query
     const allEmbeddings = await EmbeddingStore.getEmbeddingsForItems(itemIDs, this.modelName);
 
-    // Calculate similarity in JS
     const results: SimilarItem[] = [];
     for (const entry of allEmbeddings) {
       const similarity = this.cosineSimilarity(queryEmbedding, entry.embedding);
@@ -275,10 +259,6 @@ export class EmbeddingsManager {
     return EmbeddingStore.getEmbedding(itemID, this.modelName);
   }
 
-  /**
-   * Generate cache key from text
-   * Uses simple hash for text
-   */
   private getCacheKey(text: string): string {
     // Simple hash function for cache key
     let hash = 0;
@@ -290,17 +270,10 @@ export class EmbeddingsManager {
     return `ai:embedding:text:${Math.abs(hash)}:${this.modelName}`;
   }
 
-  /**
-   * Clear all embedding cache entries
-   */
   async clearCache(): Promise<void> {
     await EmbeddingStore.clearAll(this.modelName);
-    log('[EmbeddingsManager] Embedding cache cleared');
   }
 
-  /**
-   * Get embedding model info
-   */
   getModelInfo(): { name: string; dimension: number } {
     return {
       name: this.modelName,
@@ -309,5 +282,4 @@ export class EmbeddingsManager {
   }
 }
 
-// Export singleton instance
 export default new EmbeddingsManager();

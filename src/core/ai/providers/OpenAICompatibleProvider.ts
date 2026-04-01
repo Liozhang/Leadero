@@ -12,7 +12,7 @@ import type {
   AIMessage,
   AIToolCall,
 } from "../../../types/ai";
-import { log, logError } from "../../../utils/logger";
+
 import { getPref } from "../../../utils/prefs";
 
 export class OpenAICompatibleProvider implements IAIProvider {
@@ -43,7 +43,6 @@ export class OpenAICompatibleProvider implements IAIProvider {
     this.baseUrl = config.baseUrl || getPref(`ai.${this.id}.baseUrl` as any) || this.defaultBaseUrl;
     this.model = config.model || getPref(`ai.${this.id}.model` as any) || this.supportedModels[0]?.id || "";
 
-    log(`${this.name} provider configured with model: ${this.model}`);
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {
@@ -66,7 +65,6 @@ export class OpenAICompatibleProvider implements IAIProvider {
       }));
     }
 
-    log(`Executing ${this.name} request with model: ${this.model}`);
 
     try {
       const response = await Zotero.HTTP.request(
@@ -83,7 +81,6 @@ export class OpenAICompatibleProvider implements IAIProvider {
         },
       );
 
-      // Check for HTTP errors
       if (response.status >= 400) {
         const errorBody = response.response as any;
         let errorMessage = 'Unknown error';
@@ -123,7 +120,6 @@ export class OpenAICompatibleProvider implements IAIProvider {
         finishReason: choice?.finish_reason,
       };
     } catch (error: any) {
-      logError(`${this.name} request failed:`, error);
       throw new Error(`${this.name} request failed: ${error.message || String(error)}`);
     }
   }
@@ -180,10 +176,6 @@ export class OpenAICompatibleProvider implements IAIProvider {
   }
 }
 
-/**
- * DeepSeek Provider
- * https://platform.deepseek.com/api-docs/
- */
 export class DeepSeekProvider extends OpenAICompatibleProvider {
   readonly id = "deepseek";
   readonly name = "DeepSeek";
@@ -213,10 +205,6 @@ export class DeepSeekProvider extends OpenAICompatibleProvider {
   }
 }
 
-/**
- * Moonshot Provider (月之暗面)
- * https://platform.moonshot.cn/docs
- */
 export class MoonshotProvider extends OpenAICompatibleProvider {
   readonly id = "moonshot";
   readonly name = "Moonshot";
@@ -293,10 +281,6 @@ export class QwenProvider extends OpenAICompatibleProvider {
   }
 }
 
-/**
- * Groq Provider
- * https://console.groq.com/docs
- */
 export class GroqProvider extends OpenAICompatibleProvider {
   readonly id = "groq";
   readonly name = "Groq";
