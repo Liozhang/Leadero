@@ -620,6 +620,10 @@ class AIProviderRegistry {
     return undefined;
   }
 
+  getActiveId(): string | null {
+    return this.activeProviderId;
+  }
+
   setActive(id: string): void {
     if (!this.providers.has(id)) {
       throw new Error(`Provider not found: ${id}`);
@@ -629,6 +633,14 @@ class AIProviderRegistry {
 
   listProviders(): IAIProvider[] {
     return Array.from(this.providers.values());
+  }
+
+  listModels(providerId?: string): AIModel[] {
+    if (providerId) {
+      const provider = this.providers.get(providerId);
+      return provider?.supportedModels || [];
+    }
+    return this.getAllModels();
   }
 
   getAllModels(): AIModel[] {
