@@ -225,6 +225,7 @@ class UnifiedAIProvider implements IAIProvider {
   readonly id: string;
   readonly name: string;
   readonly supportedModels: AIModel[] = [];
+  configured = false;
 
   private apiKey = '';
   private baseUrl = '';
@@ -279,6 +280,7 @@ class UnifiedAIProvider implements IAIProvider {
       this.model = getPref(`ai.${this.id}.model` as any) as string;
     }
 
+    this.configured = !!this.apiKey;
     this.languageModel = this.createLanguageModel();
 
   }
@@ -292,6 +294,7 @@ class UnifiedAIProvider implements IAIProvider {
     this.baseUrl = config.baseUrl || getPref(`ai.${this.id}.baseUrl` as any) as string || this.baseUrl;
     this.model = config.model || getPref(`ai.${this.id}.model` as any) as string;
 
+    this.configured = !!this.apiKey;
     this.languageModel = this.createLanguageModel();
   }
 

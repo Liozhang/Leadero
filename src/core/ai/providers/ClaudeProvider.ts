@@ -39,6 +39,7 @@ export class ClaudeProvider implements IAIProvider {
     },
   ];
 
+  configured = false;
   private apiKey = "";
   private baseUrl = "https://api.anthropic.com";
   private model = "claude-sonnet-4-20250514";
@@ -47,6 +48,7 @@ export class ClaudeProvider implements IAIProvider {
     this.apiKey = config.apiKey || getPref("ai.claude.apiKey");
     this.baseUrl = config.baseUrl || getPref("ai.claude.baseUrl");
     this.model = config.model || getPref("ai.claude.model");
+    this.configured = !!this.apiKey;
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {

@@ -61,13 +61,14 @@ export class GeminiProvider implements IAIProvider {
     },
   ];
 
+  configured = false;
   private apiKey = "";
   private model = "gemini-1.5-pro";
 
   configure(config: Record<string, string>): void {
     this.apiKey = config.apiKey || getPref("ai.gemini.apiKey") || "";
     this.model = config.model || getPref("ai.gemini.model") || "gemini-1.5-pro";
-
+    this.configured = !!this.apiKey;
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {

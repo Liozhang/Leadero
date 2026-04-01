@@ -40,6 +40,7 @@ export class OpenAIProvider implements IAIProvider {
     },
   ];
 
+  configured = false;
   private apiKey = "";
   private baseUrl = "https://api.openai.com/v1";
   private model = "gpt-4o";
@@ -48,6 +49,7 @@ export class OpenAIProvider implements IAIProvider {
     this.apiKey = config.apiKey ?? getPref("ai.openai.apiKey");
     this.baseUrl = config.baseUrl ?? getPref("ai.openai.baseUrl");
     this.model = config.model ?? getPref("ai.openai.model");
+    this.configured = !!this.apiKey;
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {

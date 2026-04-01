@@ -39,6 +39,7 @@ export class ZhipuProvider implements IAIProvider {
     },
   ];
 
+  configured = false;
   private apiKey = "";
   private baseUrl = "https://open.bigmodel.cn/api/paas/v4";
   private model = "glm-4";
@@ -47,6 +48,7 @@ export class ZhipuProvider implements IAIProvider {
     this.apiKey = config.apiKey || getPref("ai.zhipu.apiKey");
     this.baseUrl = config.baseUrl || getPref("ai.zhipu.baseUrl");
     this.model = config.model || getPref("ai.zhipu.model");
+    this.configured = !!this.apiKey;
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {

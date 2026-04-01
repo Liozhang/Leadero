@@ -380,7 +380,8 @@ export class VirtualList<T = any> {
     this.viewport = this.doc.createElement("div");
     this.viewport.className = "virtual-list-viewport";
     this.viewport.style.cssText = `
-      height: 100%;
+      flex: 1;
+      min-height: 0;
       overflow: auto;
       position: relative;
     `;

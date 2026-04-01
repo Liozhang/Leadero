@@ -72,7 +72,6 @@ class ChatWindowManager {
   }
 
   async openChat(options: ChatWindowOptions = {}): Promise<ChatWindow | null> {
-    console.log("[Claw ChatWindowManager] openChat called with options:", options);
     const { sessionId, soulId, context, initialPrompt } = options;
 
     let finalSessionId = sessionId;

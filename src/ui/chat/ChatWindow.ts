@@ -57,8 +57,8 @@ class ChatWindow {
   private sidebar: HTMLElement | null = null;
   private sidebarToggle: HTMLButtonElement | null = null;
   private searchInput: HTMLInputElement | null = null;
-  private providerSelect: HTMLSelectElement | null = null;
-  private modelSelect: HTMLSelectElement | null = null;
+  private providerSelect: HTMLElement | null = null;
+  private modelSelect: HTMLElement | null = null;
   private paramsPanel: HTMLElement | null = null;
   private temperatureSlider: HTMLInputElement | null = null;
   private maxTokensSlider: HTMLInputElement | null = null;
@@ -169,21 +169,15 @@ class ChatWindow {
           itemHeight: (item) => {
             // Estimate height based on role and content length
             const baseHeight = 60; // avatar + header
-            const contentLines = Math.ceil(item.content.length / 80);
+            const contentLen = (item.data?.content || item.content || "").length;
+            const contentLines = Math.ceil(contentLen / 80);
             return baseHeight + Math.max(20, contentLines * 20);
           },
           overscan: 3,
           dynamicHeight: true,
           renderItem: (item, index) => this.renderMessageItem(item, index),
-          onItemHeightChange: (id, height) => {
-            // Height changed, update internal tracking
-            const message = this.messages.find(m => m.id === id);
-            if (message) {
-              // Could store measured heights for future reference
-            }
-          },
+          onItemHeightChange: (id, height) => {},
         });
-      }
 
       // Load sessions for sidebar
       await this.loadSessions();
@@ -428,13 +422,32 @@ class ChatWindow {
     const previewArea = this.container?.querySelector(".attachment-preview-area") as HTMLElement;
     if (!previewArea || !this.attachedItem) return;
 
+    const doc = this.iframeDoc;
+    if (!doc) return;
+
     previewArea.style.display = "flex";
-    previewArea.innerHTML = `
+
+    // XUL-safe: use DOMParser + importNode
+    const htmlString = `
       <div class="item-preview-tag">
         <span class="item-preview-title">${this.escapeHtml(this.attachedItem.title)}</span>
         <button class="item-preview-remove" title="Remove">✕</button>
       </div>
     `;
+    const parser = new doc.defaultView!.DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
+    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+
+    while (previewArea.firstChild) {
+      previewArea.removeChild(previewArea.firstChild);
+    }
+    if (sourceDiv) {
+      const children = Array.from(sourceDiv.childNodes);
+      for (const child of children) {
+        const imported = doc.importNode(child, true);
+        previewArea.appendChild(imported);
+      }
+    }
 
     previewArea.querySelector(".item-preview-remove")?.addEventListener("click", () => {
       this.clearAttachedItem();
@@ -612,7 +625,8 @@ class ChatWindow {
     messageDiv.className = "chat-message message-assistant streaming";
     messageDiv.dataset.messageId = this.currentStreamingMessageId || "";
 
-    messageDiv.innerHTML = `
+    // Use DOMParser + importNode (XUL-safe) instead of innerHTML
+    const htmlString = `
       <div class="message-avatar">${this.getRoleAvatar("assistant")}</div>
       <div class="message-body">
         <div class="message-header">
@@ -628,6 +642,17 @@ class ChatWindow {
         </div>
       </div>
     `;
+
+    const parser = new doc.defaultView!.DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
+    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+    if (sourceDiv) {
+      const children = Array.from(sourceDiv.childNodes);
+      for (const child of children) {
+        const imported = doc.importNode(child, true);
+        messageDiv.appendChild(imported);
+      }
+    }
 
     // Bind stop button
     const stopBtn = messageDiv.querySelector("[data-action='stopStream']");
@@ -676,7 +701,13 @@ class ChatWindow {
       timeLabel.textContent = "Error";
     }
     if (contentDiv) {
-      contentDiv.innerHTML = `<span class="error-text">${this.escapeHtml(error)}</span>`;
+      const errorSpan = this.iframeDoc?.createElement("span");
+      if (errorSpan) {
+        errorSpan.className = "error-text";
+        errorSpan.textContent = error;
+        contentDiv.textContent = "";
+        contentDiv.appendChild(errorSpan);
+      }
     }
   }
 
@@ -723,8 +754,29 @@ class ChatWindow {
     this.messages.push(message);
     this.hideEmptyState();
 
-    // Add to virtual list
-    if (this.virtualList) {
+    // Re-create VirtualList if it was destroyed (e.g., empty state was shown)
+    if (!this.virtualList && this.messagesContainer) {
+      this.virtualList = new VirtualList<ChatMessage>({
+        container: this.messagesContainer,
+        itemHeight: (item) => {
+          const baseHeight = 60;
+          const contentLen = (item.data?.content || item.content || "").length;
+          const contentLines = Math.ceil(contentLen / 80);
+          return baseHeight + Math.max(20, contentLines * 20);
+        },
+        overscan: 3,
+        dynamicHeight: true,
+        renderItem: (item, index) => this.renderMessageItem(item, index),
+        onItemHeightChange: (id, height) => {},
+      });
+      // Set ALL existing messages (VirtualList.render() clears the container)
+      const virtualItems: VirtualItem<ChatMessage>[] = this.messages.map(msg => ({
+        id: msg.id,
+        data: msg,
+      }));
+      this.virtualList.setItems(virtualItems);
+      this.virtualList.scrollToBottom();
+    } else if (this.virtualList) {
       const virtualItem: VirtualItem<ChatMessage> = {
         id: message.id,
         data: message,
@@ -821,7 +873,7 @@ class ChatWindow {
 
             const contentHtml = this.escapeHtml(message.content);
 
-            newMessageEl.innerHTML = `
+            const htmlString = `
               <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
               <div class="message-body">
                 <div class="message-header">
@@ -832,6 +884,18 @@ class ChatWindow {
                 ${this.renderMessageActions(message)}
               </div>
             `;
+
+            // XUL-safe: Use DOMParser + importNode
+            const parser = new doc.defaultView!.DOMParser();
+            const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
+            const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+            if (sourceDiv) {
+              const children = Array.from(sourceDiv.childNodes);
+              for (const child of children) {
+                const imported = doc.importNode(child, true);
+                newMessageEl.appendChild(imported);
+              }
+            }
 
             messageEl.replaceWith(newMessageEl);
           }
@@ -1113,10 +1177,28 @@ class ChatWindow {
 
     if (contentEl.classList.contains("source-mode")) {
       contentEl.classList.remove("source-mode");
-      contentEl.innerHTML = markdownToHtml(message.content);
+      const html = markdownToHtml(message.content || "");
+      const doc = this.iframeDoc || contentEl.ownerDocument;
+      if (doc?.defaultView) {
+        const parser = new doc.defaultView.DOMParser();
+        const parsedDoc = parser.parseFromString(`<div>${html}</div>`, "text/html");
+        const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+        while (contentEl.firstChild) {
+          contentEl.removeChild(contentEl.firstChild);
+        }
+        if (sourceDiv) {
+          const children = Array.from(sourceDiv.childNodes);
+          for (const child of children) {
+            const imported = doc.importNode(child, true);
+            contentEl.appendChild(imported);
+          }
+        }
+      }
     } else {
       contentEl.classList.add("source-mode");
-      contentEl.innerHTML = "";
+      while (contentEl.firstChild) {
+        contentEl.removeChild(contentEl.firstChild);
+      }
       contentEl.textContent = message.content;
     }
   }
@@ -1354,14 +1436,22 @@ class ChatWindow {
 
             <!-- Provider/Model Bar -->
             <div class="chat-provider-bar">
-              <select id="claw-provider-select" class="provider-select" name="provider" title="AI Provider">
-                <option value="" disabled selected>Select Provider...</option>
-              </select>
-              <select id="claw-model-select" class="model-select" name="model" title="Model">
-                <option value="" disabled selected>Select Model...</option>
-              </select>
+              <div class="custom-select" id="claw-provider-select" data-value="">
+                <div class="custom-select-trigger">
+                  <span class="custom-select-text">Select Provider...</span>
+                  <span class="custom-select-arrow">&#9662;</span>
+                </div>
+                <div class="custom-select-options"></div>
+              </div>
+              <div class="custom-select" id="claw-model-select" data-value="">
+                <div class="custom-select-trigger">
+                  <span class="custom-select-text">Select Model...</span>
+                  <span class="custom-select-arrow">&#9662;</span>
+                </div>
+                <div class="custom-select-options"></div>
+              </div>
               <button class="params-toggle-btn" data-action="toggleParams" title="Adjust parameters">
-                <span>⚙</span>
+                <span>&#9881;</span>
               </button>
             </div>
 
@@ -1423,8 +1513,8 @@ class ChatWindow {
       modelElem = (root as Document).getElementById("claw-model-select");
     }
 
-    this.providerSelect = providerElem as any;
-    this.modelSelect = modelElem as any;
+    this.providerSelect = providerElem as HTMLElement;
+    this.modelSelect = modelElem as HTMLElement;
 
     this.paramsPanel = root.querySelector(".chat-params-panel");
     this.temperatureSlider = root.querySelector(".temperature-slider");
@@ -1670,23 +1760,30 @@ class ChatWindow {
     // Handle edit action (from ChatMessageList callback)
     // The edit action is handled differently - it's triggered when user clicks save in edit mode
 
-    // Provider select change - query directly from DOM
-    const providerSelect = this.container?.querySelector("#claw-provider-select") as HTMLSelectElement;
-    if (providerSelect) {
-      providerSelect.addEventListener("change", (e: Event) => {
-        const providerId = (e.target as HTMLSelectElement).value;
-        this.handleProviderChange(providerId);
+    // Custom dropdown: Provider select toggle
+    const providerDropdown = this.container?.querySelector("#claw-provider-select") as HTMLElement;
+    if (providerDropdown) {
+      const trigger = providerDropdown.querySelector(".custom-select-trigger") as HTMLElement;
+      trigger?.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        this.toggleDropdown(providerDropdown);
       });
     }
 
-    // Model select change - query directly from DOM
-    const modelSelect = this.container?.querySelector("#claw-model-select") as HTMLSelectElement;
-    if (modelSelect) {
-      modelSelect.addEventListener("change", (e: Event) => {
-        const modelId = (e.target as HTMLSelectElement).value;
-        this.handleModelChange(modelId);
+    // Custom dropdown: Model select toggle
+    const modelDropdown = this.container?.querySelector("#claw-model-select") as HTMLElement;
+    if (modelDropdown) {
+      const trigger = modelDropdown.querySelector(".custom-select-trigger") as HTMLElement;
+      trigger?.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        this.toggleDropdown(modelDropdown);
       });
     }
+
+    // Close dropdowns when clicking outside
+    this.nativeWindow?.document.addEventListener("click", () => {
+      this.closeAllDropdowns();
+    });
 
     // Params toggle button
     this.container?.querySelector("[data-action='toggleParams']")?.addEventListener("click", () => {
@@ -1731,7 +1828,8 @@ class ChatWindow {
         )
       : this.sessions;
 
-    container.innerHTML = filteredSessions
+    // XUL-safe: Use DOMParser + importNode instead of innerHTML
+    const htmlString = filteredSessions
       .map(
         (session) => `
       <div class="session-item ${session.id === this.sessionId ? "active" : ""}"
@@ -1759,6 +1857,25 @@ class ChatWindow {
     `
       )
       .join("");
+
+    const doc = this.iframeDoc || container.ownerDocument;
+    if (!doc || !doc.defaultView) return;
+
+    // Clear container (XUL-safe)
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
+    const parser = new doc.defaultView.DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
+    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+    if (sourceDiv) {
+      const children = Array.from(sourceDiv.childNodes);
+      for (const child of children) {
+        const imported = doc.importNode(child, true);
+        container.appendChild(imported);
+      }
+    }
   }
 
   /**
@@ -1936,33 +2053,70 @@ class ChatWindow {
   // ==================== Provider/Model Selector ====================
 
   /**
+   * Toggle a custom dropdown open/closed
+   */
+  private toggleDropdown(selectEl: HTMLElement): void {
+    const isOpen = selectEl.classList.contains("open");
+    this.closeAllDropdowns();
+    if (!isOpen) {
+      selectEl.classList.add("open");
+    }
+  }
+
+  /**
+   * Close all open custom dropdowns
+   */
+  private closeAllDropdowns(): void {
+    this.container?.querySelectorAll(".custom-select.open").forEach(el => {
+      el.classList.remove("open");
+    });
+  }
+
+  /**
    * Update provider selector with available providers
    */
   updateProviderSelector(): void {
-    // Always query the element directly from DOM to ensure we have the real element
-    const providerSelect = this.container?.querySelector("#claw-provider-select") as HTMLSelectElement;
-    if (!providerSelect) return;
+    const selectEl = this.container?.querySelector("#claw-provider-select") as HTMLElement;
+    if (!selectEl) return;
 
-    const providers = AIProviderRegistry.listProviders();
+    const allProviders = AIProviderRegistry.listProviders();
+    const providers = allProviders.filter(p => p.configured);
     const activeId = AIProviderRegistry.getActiveId() || getPref("ai.provider") as string;
 
     // Clear existing options
-    while (providerSelect.options.length > 0) {
-      providerSelect.remove(0);
+    const optionsContainer = selectEl.querySelector(".custom-select-options") as HTMLElement;
+    if (!optionsContainer) return;
+    while (optionsContainer.firstChild) {
+      optionsContainer.removeChild(optionsContainer.firstChild);
     }
 
-    // Add new options using DOM API
-    // Use stored iframe document to ensure correct context
-    const doc = this.iframeDoc || providerSelect.ownerDocument || document;
+    // Add new options
+    const doc = this.iframeDoc || selectEl.ownerDocument || document;
+    let selectedText = "Select Provider...";
+
     for (const provider of providers) {
-      const option = doc.createElement("option") as HTMLOptionElement;
-      option.value = provider.id;
+      const option = doc.createElement("div");
+      option.className = "custom-select-option";
+      option.setAttribute("data-value", provider.id);
       option.textContent = provider.name;
       if (provider.id === activeId) {
-        option.selected = true;
+        option.classList.add("selected");
+        selectedText = provider.name;
+        selectEl.setAttribute("data-value", provider.id);
       }
-      providerSelect.add(option);
+      option.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        const providerId = (e.currentTarget as HTMLElement).getAttribute("data-value") || "";
+        this.handleProviderChange(providerId);
+        this.closeAllDropdowns();
+      });
+      optionsContainer.appendChild(option);
     }
+
+    // Update trigger text
+    const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
+    if (textEl) textEl.textContent = selectedText;
+    selectEl.setAttribute("data-value", activeId);
 
     this.updateModelSelector(activeId);
   }
@@ -1971,9 +2125,8 @@ class ChatWindow {
    * Update model selector for given provider
    */
   updateModelSelector(providerId?: string): void {
-    // Always query the element directly from DOM to ensure we have the real element
-    const modelSelect = this.container?.querySelector("#claw-model-select") as HTMLSelectElement;
-    if (!modelSelect) return;
+    const selectEl = this.container?.querySelector("#claw-model-select") as HTMLElement;
+    if (!selectEl) return;
 
     const models = AIProviderRegistry.listModels(providerId);
     const activeProviderId = providerId || AIProviderRegistry.getActiveId();
@@ -1981,22 +2134,39 @@ class ChatWindow {
     const activeModel = getPrefDynamic(modelPref) as string;
 
     // Clear existing options
-    while (modelSelect.options.length > 0) {
-      modelSelect.remove(0);
+    const optionsContainer = selectEl.querySelector(".custom-select-options") as HTMLElement;
+    if (!optionsContainer) return;
+    while (optionsContainer.firstChild) {
+      optionsContainer.removeChild(optionsContainer.firstChild);
     }
 
-    // Add options using DOM API
-    // Use stored iframe document to ensure correct context
-    const doc = this.iframeDoc || modelSelect.ownerDocument || document;
+    // Add new options
+    const doc = this.iframeDoc || selectEl.ownerDocument || document;
+    let selectedText = "Select Model...";
+
     for (const model of models) {
-      const option = doc.createElement("option") as HTMLOptionElement;
-      option.value = model.id;
+      const option = doc.createElement("div");
+      option.className = "custom-select-option";
+      option.setAttribute("data-value", model.id);
       option.textContent = model.name;
       if (model.id === activeModel) {
-        option.selected = true;
+        option.classList.add("selected");
+        selectedText = model.name;
+        selectEl.setAttribute("data-value", model.id);
       }
-      modelSelect.add(option);
+      option.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        const modelId = (e.currentTarget as HTMLElement).getAttribute("data-value") || "";
+        this.handleModelChange(modelId);
+        this.closeAllDropdowns();
+      });
+      optionsContainer.appendChild(option);
     }
+
+    // Update trigger text
+    const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
+    if (textEl) textEl.textContent = selectedText;
+    selectEl.setAttribute("data-value", activeModel || "");
   }
 
   /**
@@ -2005,6 +2175,21 @@ class ChatWindow {
   private handleProviderChange(providerId: string): void {
     AIProviderRegistry.setActive(providerId);
     setPrefDynamic("ai.provider", providerId);
+
+    // Update trigger text and selected state
+    const selectEl = this.container?.querySelector("#claw-provider-select") as HTMLElement;
+    if (selectEl) {
+      selectEl.setAttribute("data-value", providerId);
+      const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
+      selectEl.querySelectorAll(".custom-select-option").forEach(opt => {
+        opt.classList.remove("selected");
+        if (opt.getAttribute("data-value") === providerId) {
+          opt.classList.add("selected");
+          if (textEl) textEl.textContent = opt.textContent;
+        }
+      });
+    }
+
     this.updateModelSelector(providerId);
   }
 
@@ -2015,6 +2200,20 @@ class ChatWindow {
     const providerId = AIProviderRegistry.getActiveId();
     if (providerId) {
       setPrefDynamic(`ai.${providerId}.model`, modelId);
+    }
+
+    // Update trigger text and selected state
+    const selectEl = this.container?.querySelector("#claw-model-select") as HTMLElement;
+    if (selectEl) {
+      selectEl.setAttribute("data-value", modelId);
+      const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
+      selectEl.querySelectorAll(".custom-select-option").forEach(opt => {
+        opt.classList.remove("selected");
+        if (opt.getAttribute("data-value") === modelId) {
+          opt.classList.add("selected");
+          if (textEl) textEl.textContent = opt.textContent;
+        }
+      });
     }
   }
 
@@ -2105,7 +2304,13 @@ class ChatWindow {
       ? markdownToHtml(message.content)
       : this.escapeHtml(message.content);
 
-    messageEl.innerHTML = `
+    const tokenFooter = message.metadata?.tokens ? `
+      <div class="message-footer">
+        <span class="token-usage">${message.metadata.tokens.prompt || 0} in / ${message.metadata.tokens.completion || 0} out</span>
+      </div>
+    ` : "";
+
+    const htmlString = `
       <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
       <div class="message-body">
         <div class="message-header">
@@ -2114,13 +2319,21 @@ class ChatWindow {
         </div>
         <div class="message-content">${contentHtml}</div>
         ${this.renderMessageActions(message)}
-        ${message.metadata?.tokens ? `
-          <div class="message-footer">
-            <span class="token-usage">${message.metadata.tokens.prompt || 0} in / ${message.metadata.tokens.completion || 0} out</span>
-          </div>
-        ` : ""}
+        ${tokenFooter}
       </div>
     `;
+
+    // XUL-safe: Use DOMParser + importNode instead of innerHTML
+    const parser = new doc.defaultView!.DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
+    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+    if (sourceDiv) {
+      const children = Array.from(sourceDiv.childNodes);
+      for (const child of children) {
+        const imported = doc.importNode(child, true);
+        messageEl.appendChild(imported);
+      }
+    }
 
     return messageEl;
   }
@@ -2135,31 +2348,7 @@ class ChatWindow {
     const doc = this.iframeDoc;
     if (!doc) return;
 
-    const messageEl = doc.createElement("div");
-    messageEl.className = `chat-message message-${message.role}`;
-    messageEl.dataset.messageId = message.id;
-
-    const contentHtml = message.role === "assistant"
-      ? markdownToHtml(message.content)
-      : this.escapeHtml(message.content);
-
-    messageEl.innerHTML = `
-      <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
-      <div class="message-body">
-        <div class="message-header">
-          <span class="message-role">${this.getRoleName(message.role)}</span>
-          <span class="message-time">${this.formatTime(message.timestamp)}</span>
-        </div>
-        <div class="message-content">${contentHtml}</div>
-        ${this.renderMessageActions(message)}
-        ${message.metadata?.tokens ? `
-          <div class="message-footer">
-            <span class="token-usage">${message.metadata.tokens.prompt || 0} in / ${message.metadata.tokens.completion || 0} out</span>
-          </div>
-        ` : ""}
-      </div>
-    `;
-
+    const messageEl = this.renderMessageItem(message, 0);
     this.messagesContainer.appendChild(messageEl);
   }
 
