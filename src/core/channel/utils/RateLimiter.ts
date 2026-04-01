@@ -8,9 +8,6 @@
  * @module core/channel/utils/RateLimiter
  */
 
-/**
- * Token bucket rate limiter
- */
 export class RateLimiter {
   private tokens: number;
   private lastRefill: number;
@@ -42,7 +39,6 @@ export class RateLimiter {
       return;
     }
 
-    // Calculate wait time needed
     const waitTime = (1 - this.tokens) / this.refillRate;
 
     // Wait a minimum of 1ms to avoid tight loops
@@ -50,7 +46,6 @@ export class RateLimiter {
 
     await new Promise(resolve => setTimeout(resolve, actualWaitTime));
 
-    // Refill again after waiting
     this.refill();
     this.tokens--;
   }
@@ -71,17 +66,11 @@ export class RateLimiter {
     return false;
   }
 
-  /**
-   * Get the current number of available tokens
-   */
   getAvailableTokens(): number {
     this.refill();
     return this.tokens;
   }
 
-  /**
-   * Refill tokens based on elapsed time
-   */
   private refill(): void {
     const now = Date.now();
     const elapsed = now - this.lastRefill;
@@ -91,9 +80,6 @@ export class RateLimiter {
     this.lastRefill = now;
   }
 
-  /**
-   * Reset the rate limiter (clear all tokens)
-   */
   reset(): void {
     this.tokens = this.capacity;
     this.lastRefill = Date.now();

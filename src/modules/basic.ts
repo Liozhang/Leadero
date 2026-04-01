@@ -1,5 +1,5 @@
 import { getString } from "../utils/locale";
-import { log } from "../utils/logger";
+
 import AutoAnalyzer from "../core/AutoAnalyzer";
 
 export function registerPrefs() {
@@ -26,17 +26,13 @@ export function registerNotifier() {
 
       // Log important events for debugging
       if (event === "add" || event === "modify") {
-        log(`Notifier: ${event} ${type}`, ids);
       }
 
-      // Handle tag changes
       if (type === "item-tag" && event === "add") {
         const itemIDs = ids as number[];
-        log(`Tags added to items: ${itemIDs.join(", ")}`);
         AutoAnalyzer.onTagChanged(itemIDs);
       }
 
-      // Handle annotation changes
       if (type === "item" && event === "add") {
         const itemIDs = ids as number[];
         // Check if this is an annotation being added
@@ -45,14 +41,12 @@ export function registerNotifier() {
           if (item && item.isAnnotation()) {
             const parentID = item.parentID;
             if (parentID) {
-              log(`Annotation added to item ${parentID}`);
               AutoAnalyzer.onAnnotationAdded(parentID);
             }
           }
         }
       }
 
-      // Handle new items
       if (type === "item" && event === "add") {
         const itemIDs = ids as number[];
         // Filter out annotations (they're handled separately)
@@ -95,5 +89,4 @@ export function registerNotifier() {
     },
   });
 
-  log("Notifier registered with extended event types");
 }

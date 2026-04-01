@@ -1,6 +1,6 @@
 import type { SoulConfig } from "../../types/soul";
 import { parseSoulMarkdown, soulFromParsed } from "./SoulParser";
-import { log, logError } from "../../utils/logger";
+
 import { getPref, setPref } from "../../utils/prefs";
 import appStateManager from "../state/AppStateManager";
 
@@ -15,7 +15,6 @@ class SoulManager {
     // Load from Zotero.Prefs first
     this.activeSoulId = getPref("soul.active") || "default";
 
-    // Sync with AppState
     const storedSoulId = appStateManager.getCurrentSoul();
     if (storedSoulId && storedSoulId !== "default") {
       this.activeSoulId = storedSoulId;
@@ -29,7 +28,6 @@ class SoulManager {
 
     // Ensure at least default soul exists
     if (!this.souls.has("default")) {
-      log("No default soul found, creating one");
       this.souls.set("default", {
         id: "default",
         name: "Claw Assistant",
@@ -44,7 +42,6 @@ class SoulManager {
     }
 
     this.initialized = true;
-    log(`SoulManager initialized with ${this.souls.size} souls`);
   }
 
   private async loadPresetSouls(): Promise<void> {
@@ -60,9 +57,7 @@ class SoulManager {
         const parsed = parseSoulMarkdown(content);
         const soul = soulFromParsed(parsed, true);
         this.souls.set(soul.id, soul);
-        log(`Loaded preset soul: ${soul.id} (${soul.name})`);
       } catch (e) {
-        logError(`Failed to load preset soul ${filename}: ${e}`);
       }
     }
   }
@@ -79,9 +74,7 @@ class SoulManager {
         try {
           const soul = JSON.parse(row.data) as SoulConfig;
           this.souls.set(soul.id, soul);
-          log(`Loaded custom soul: ${soul.id}`);
         } catch {
-          logError(`Failed to parse custom soul data for ${row.soul_id}`);
         }
       }
     } catch (e) {
@@ -116,11 +109,9 @@ class SoulManager {
 
   switchSoul(id: string): boolean {
     if (!this.souls.has(id)) {
-      logError(`Soul not found: ${id}`);
       return false;
     }
 
-    // Update local state
     this.activeSoulId = id;
 
     // Update Zotero.Prefs (legacy)
@@ -129,7 +120,6 @@ class SoulManager {
     // Update AppState (new unified state)
     appStateManager.setCurrentSoul(id);
 
-    log(`Switched to soul: ${id}`);
     return true;
   }
 
@@ -153,33 +143,28 @@ class SoulManager {
 
     // Persist to Zotero.DB
     await this.saveCustomSoul(soul);
-    log(`Added custom soul: ${soul.id}`);
   }
 
   async removeCustomSoul(id: string): Promise<boolean> {
     const soul = this.souls.get(id);
     if (!soul || soul.isPreset) {
-      logError(`Cannot remove preset or non-existent soul: ${id}`);
       return false;
     }
 
     this.souls.delete(id);
 
-    // Mark as deleted in DB
     try {
       await Zotero.DB.queryAsync(
         "UPDATE zotero_claw_souls SET deleted = 1 WHERE soul_id = ?",
         [id],
       );
     } catch {
-      // Ignore
     }
 
     if (this.activeSoulId === id) {
       this.switchSoul("default");
     }
 
-    log(`Removed custom soul: ${id}`);
     return true;
   }
 
@@ -190,7 +175,6 @@ class SoulManager {
         [soul.id, JSON.stringify(soul), Date.now()],
       );
     } catch (e) {
-      logError(`Failed to save custom soul: ${e}`);
     }
   }
 

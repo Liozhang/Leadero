@@ -4,11 +4,6 @@
  * Save and restore reading state using Reader TabInfo API
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * AI reading state stored in TabInfo
- */
 export interface AIReadingState {
   aiProgress: number; // 0-1
   lastAIInteraction: number; // timestamp
@@ -22,26 +17,16 @@ export interface AIReadingState {
   questionsAsked: number;
 }
 
-/**
- * Extended TabInfo with AI state
- */
 export interface ExtendedTabInfo {
   // Built-in Zotero TabInfo properties
   key?: string;
   itemID?: number;
-  // Custom AI state
   aiState?: AIReadingState;
 }
 
-/**
- * Reader state manager
- */
 class ReaderStateManager {
   private stateCache: Map<string, ExtendedTabInfo> = new Map();
 
-  /**
-   * Get reading state for a reader instance
-   */
   async getReadingState(readerInstanceID: string): Promise<ExtendedTabInfo | null> {
     try {
       const Reader = (Zotero as any).Reader;
@@ -50,7 +35,6 @@ class ReaderStateManager {
       if (Reader && Reader.getTabInfo) {
         const tabInfo = await Reader.getTabInfo(readerInstanceID);
         if (tabInfo) {
-          // Cache the result
           this.stateCache.set(readerInstanceID, tabInfo);
           return tabInfo as ExtendedTabInfo;
         }
@@ -59,14 +43,10 @@ class ReaderStateManager {
       // Fallback: return cached state or null
       return this.stateCache.get(readerInstanceID) || null;
     } catch (e) {
-      log(`Failed to get reading state for ${readerInstanceID}:`, e);
       return this.stateCache.get(readerInstanceID) || null;
     }
   }
 
-  /**
-   * Save reading state for a reader instance
-   */
   async saveReadingState(
     readerInstanceID: string,
     updates: Partial<ExtendedTabInfo>
@@ -74,10 +54,8 @@ class ReaderStateManager {
     try {
       const Reader = (Zotero as any).Reader;
 
-      // Get current state
       let currentState = await this.getReadingState(readerInstanceID) || {};
 
-      // Merge updates
       const newState: ExtendedTabInfo = {
         ...currentState,
         ...updates,
@@ -88,23 +66,16 @@ class ReaderStateManager {
         await Reader.setTabInfo(readerInstanceID, newState);
       }
 
-      // Update cache
       this.stateCache.set(readerInstanceID, newState);
 
-      log(`Saved reading state for ${readerInstanceID}`);
       return true;
     } catch (e) {
-      log(`Failed to save reading state for ${readerInstanceID}:`, e);
 
-      // Still update cache
       this.stateCache.set(readerInstanceID, updates as ExtendedTabInfo);
       return false;
     }
   }
 
-  /**
-   * Update AI-specific reading state
-   */
   async updateAIState(
     readerInstanceID: string,
     aiUpdates: Partial<AIReadingState>
@@ -130,17 +101,11 @@ class ReaderStateManager {
     });
   }
 
-  /**
-   * Get AI state for a reader
-   */
   async getAIState(readerInstanceID: string): Promise<AIReadingState | null> {
     const tabInfo = await this.getReadingState(readerInstanceID);
     return tabInfo?.aiState || null;
   }
 
-  /**
-   * Record AI interaction
-   */
   async recordInteraction(
     readerInstanceID: string,
     interactionType: "highlight" | "note" | "question" | "analysis"
@@ -148,7 +113,6 @@ class ReaderStateManager {
     const aiState = await this.getAIState(readerInstanceID);
 
     if (!aiState) {
-      // Initialize new state
       await this.updateAIState(readerInstanceID, {
         aiProgress: 0,
         lastAIInteraction: Date.now(),
@@ -190,9 +154,6 @@ class ReaderStateManager {
     await this.updateAIState(readerInstanceID, updates);
   }
 
-  /**
-   * Add highlighted section to state
-   */
   async addHighlight(
     readerInstanceID: string,
     page: number,
@@ -217,17 +178,11 @@ class ReaderStateManager {
     });
   }
 
-  /**
-   * Get reading progress
-   */
   async getProgress(readerInstanceID: string): Promise<number> {
     const aiState = await this.getAIState(readerInstanceID);
     return aiState?.aiProgress || 0;
   }
 
-  /**
-   * Set reading progress
-   */
   async setProgress(readerInstanceID: string, progress: number): Promise<void> {
     await this.updateAIState(readerInstanceID, {
       aiProgress: Math.max(0, Math.min(1, progress)),
@@ -235,9 +190,6 @@ class ReaderStateManager {
     });
   }
 
-  /**
-   * Get all highlights for a reader
-   */
   async getHighlights(readerInstanceID: string): Promise<
     Array<{ page: number; text: string; timestamp: number }>
   > {
@@ -245,47 +197,31 @@ class ReaderStateManager {
     return aiState?.highlightedSections || [];
   }
 
-  /**
-   * Clear AI state for a reader
-   */
   async clearAIState(readerInstanceID: string): Promise<boolean> {
     return await this.saveReadingState(readerInstanceID, {
       aiState: undefined,
     });
   }
 
-  /**
-   * Get state for all active readers
-   */
   getAllStates(): Map<string, ExtendedTabInfo> {
     return new Map(this.stateCache);
   }
 
-  /**
-   * Export state for backup
-   */
   exportState(readerInstanceID: string): string | null {
     const state = this.stateCache.get(readerInstanceID);
     return state ? JSON.stringify(state) : null;
   }
 
-  /**
-   * Import state from backup
-   */
   importState(readerInstanceID: string, stateJSON: string): boolean {
     try {
       const state = JSON.parse(stateJSON) as ExtendedTabInfo;
       this.stateCache.set(readerInstanceID, state);
       return true;
     } catch (e) {
-      log(`Failed to import state for ${readerInstanceID}:`, e);
       return false;
     }
   }
 
-  /**
-   * Get the current reader instance ID
-   */
   getCurrentReaderID(): string | null {
     try {
       const Reader = (Zotero as any).Reader;
@@ -296,23 +232,16 @@ class ReaderStateManager {
         }
       }
     } catch (e) {
-      log("Failed to get current reader ID:", e);
     }
     return null;
   }
 
-  /**
-   * Get state for the currently active reader
-   */
   async getCurrentReaderState(): Promise<ExtendedTabInfo | null> {
     const readerID = this.getCurrentReaderID();
     if (!readerID) return null;
     return await this.getReadingState(readerID);
   }
 
-  /**
-   * Clean up old states
-   */
   cleanup(maxAge: number = 7 * 24 * 60 * 60 * 1000): void {
     const now = Date.now();
     const toDelete: string[] = [];
@@ -329,14 +258,11 @@ class ReaderStateManager {
     }
 
     if (toDelete.length > 0) {
-      log(`Cleaned up ${toDelete.length} old reader states`);
     }
   }
 }
 
-// Singleton instance
 const readerStateManager = new ReaderStateManager();
 
-// Export
 export default readerStateManager;
 export { ReaderStateManager };

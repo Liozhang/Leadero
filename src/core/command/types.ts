@@ -1,10 +1,4 @@
-/**
- * Command Mode Type Definitions
- */
 
-/**
- * Intent types
- */
 export enum IntentType {
   QUERY = "query",
   SEARCH = "search",
@@ -17,9 +11,6 @@ export enum IntentType {
   UNKNOWN = "unknown",
 }
 
-/**
- * Intent analysis result
- */
 export interface IntentAnalysis {
   type: IntentType;
   confidence: number;
@@ -28,9 +19,6 @@ export interface IntentAnalysis {
   reasoning: string;
 }
 
-/**
- * Execution step
- */
 export interface ExecutionStep {
   id: string;
   description: string;
@@ -41,9 +29,6 @@ export interface ExecutionStep {
   timeout?: number;
 }
 
-/**
- * Execution plan
- */
 export interface ExecutionPlan {
   id: string;
   title: string;
@@ -55,9 +40,6 @@ export interface ExecutionPlan {
   riskLevel: "low" | "medium" | "high";
 }
 
-/**
- * Execution status
- */
 export enum ExecutionStatus {
   PENDING = "pending",
   RUNNING = "running",
@@ -67,9 +49,6 @@ export enum ExecutionStatus {
   PAUSED = "paused",
 }
 
-/**
- * Execution progress
- */
 export interface ExecutionProgress {
   planId: string;
   currentStep: number;
@@ -87,9 +66,6 @@ export interface ExecutionProgress {
   queueId?: string;
 }
 
-/**
- * Command mode configuration
- */
 export interface CommandModeConfig {
   autoConfirm: boolean;
   showThinking: boolean;

@@ -10,11 +10,7 @@ import type {
   ChatHistoryStats,
   ExportFormat,
 } from "../../types/chat";
-import { log, logError } from "../../utils/logger";
 
-/**
- * Row type for chat sessions from database
- */
 interface ChatSessionRow {
   id: string;
   soul_id: string;
@@ -26,9 +22,6 @@ interface ChatSessionRow {
   context: string | null;
 }
 
-/**
- * Row type for chat messages from database
- */
 interface ChatMessageRow {
   id: string;
   session_id: string;
@@ -40,9 +33,6 @@ interface ChatMessageRow {
   created_at: number;
 }
 
-/**
- * Chat history storage manager
- */
 class ChatHistoryStore {
   private initialized = false;
   private static readonly SCHEMA_VERSION = 1;
@@ -53,12 +43,10 @@ class ChatHistoryStore {
     const currentVersion = Zotero.Prefs.get("extensions.zotero.zoteroclaw.chatSchemaVersion", true) as number || 0;
     if (currentVersion < ChatHistoryStore.SCHEMA_VERSION) {
       // Run migrations if needed in the future
-      // For now just create tables
     }
 
     try {
       await Zotero.DB.executeTransaction(async () => {
-        // Chat sessions table
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS zotero_claw_chat_sessions (
             id TEXT PRIMARY KEY,
@@ -72,7 +60,6 @@ class ChatHistoryStore {
           )
         `);
 
-        // Chat messages table
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS zotero_claw_chat_messages (
             id TEXT PRIMARY KEY,
@@ -86,7 +73,6 @@ class ChatHistoryStore {
           )
         `);
 
-        // Indexes for efficient queries
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_chat_messages_session
           ON zotero_claw_chat_messages (session_id, timestamp)
@@ -110,18 +96,13 @@ class ChatHistoryStore {
 
       this.initialized = true;
       Zotero.Prefs.set("extensions.zotero.zoteroclaw.chatSchemaVersion", ChatHistoryStore.SCHEMA_VERSION, true);
-      log("ChatHistoryStore initialized");
     } catch (e) {
-      logError("Failed to initialize ChatHistoryStore:", e);
       throw e;
     }
   }
 
   // ==================== Session Operations ====================
 
-  /**
-   * Create a new chat session
-   */
   async createSession(
     soulId: string,
     title?: string,
@@ -161,9 +142,6 @@ class ChatHistoryStore {
     };
   }
 
-  /**
-   * Get a session by ID
-   */
   async getSession(id: string): Promise<ChatSession | null> {
     const rows = (await Zotero.DB.queryAsync(
       "SELECT * FROM zotero_claw_chat_sessions WHERE id = ?",
@@ -174,9 +152,6 @@ class ChatHistoryStore {
     return this.rowToSession(rows[0]);
   }
 
-  /**
-   * List all sessions, optionally filtered by soul
-   */
   async listSessions(soulId?: string): Promise<ChatSession[]> {
     let sql = "SELECT * FROM zotero_claw_chat_sessions";
     const params: any[] = [];
@@ -192,9 +167,6 @@ class ChatHistoryStore {
     return (rows || []).map((r) => this.rowToSession(r));
   }
 
-  /**
-   * Update session title
-   */
   async updateSessionTitle(id: string, title: string): Promise<void> {
     const now = Date.now();
     await Zotero.DB.queryAsync(
@@ -203,9 +175,6 @@ class ChatHistoryStore {
     );
   }
 
-  /**
-   * Toggle session pinned status
-   */
   async toggleSessionPin(id: string): Promise<boolean> {
     const session = await this.getSession(id);
     if (!session) return false;
@@ -221,9 +190,6 @@ class ChatHistoryStore {
     return newPinnedState;
   }
 
-  /**
-   * Pin or unpin a session (explicit)
-   */
   async pinSession(id: string, pinned: boolean): Promise<void> {
     const now = Date.now();
     await Zotero.DB.queryAsync(
@@ -232,18 +198,13 @@ class ChatHistoryStore {
     );
   }
 
-  /**
-   * Delete a session and all its messages
-   */
   async deleteSession(id: string): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
-      // Delete all messages first
       await Zotero.DB.queryAsync(
         "DELETE FROM zotero_claw_chat_messages WHERE session_id = ?",
         [id]
       );
 
-      // Then delete the session
       await Zotero.DB.queryAsync(
         "DELETE FROM zotero_claw_chat_sessions WHERE id = ?",
         [id]
@@ -251,9 +212,6 @@ class ChatHistoryStore {
     });
   }
 
-  /**
-   * Update session timestamp and message count
-   */
   async updateSessionTimestamp(id: string): Promise<void> {
     const now = Date.now();
 
@@ -273,9 +231,6 @@ class ChatHistoryStore {
 
   // ==================== Message Operations ====================
 
-  /**
-   * Add a message to a session
-   */
   async addMessage(
     sessionId: string,
     soulId: string,
@@ -316,9 +271,6 @@ class ChatHistoryStore {
     };
   }
 
-  /**
-   * Get messages for a session
-   */
   async getMessages(
     sessionId: string,
     limit: number = 50
@@ -330,9 +282,6 @@ class ChatHistoryStore {
     return (rows || []).map((r) => this.rowToMessage(r));
   }
 
-  /**
-   * Get a single message by ID
-   */
   async getMessage(id: string): Promise<ChatMessage | null> {
     const rows = (await Zotero.DB.queryAsync(
       "SELECT * FROM zotero_claw_chat_messages WHERE id = ?",
@@ -343,9 +292,6 @@ class ChatHistoryStore {
     return this.rowToMessage(rows[0]);
   }
 
-  /**
-   * Search messages by content
-   */
   async searchMessages(
     query: string,
     soulId?: string,
@@ -370,9 +316,6 @@ class ChatHistoryStore {
     return (rows || []).map((r) => this.rowToMessage(r));
   }
 
-  /**
-   * Advanced search across all sessions with filters
-   */
   async searchMessagesAdvanced(options: {
     query: string;
     soulId?: string;
@@ -395,31 +338,26 @@ class ChatHistoryStore {
     let sql = "SELECT * FROM zotero_claw_chat_messages WHERE 1=1";
     const params: any[] = [];
 
-    // Content search
     if (query) {
       sql += " AND content LIKE ?";
       params.push(`%${query}%`);
     }
 
-    // Soul filter
     if (soulId) {
       sql += " AND soul_id = ?";
       params.push(soulId);
     }
 
-    // Session filter
     if (sessionId) {
       sql += " AND session_id = ?";
       params.push(sessionId);
     }
 
-    // Role filter
     if (role) {
       sql += " AND role = ?";
       params.push(role);
     }
 
-    // Time range filter
     if (startTime) {
       sql += " AND timestamp >= ?";
       params.push(startTime);
@@ -436,9 +374,6 @@ class ChatHistoryStore {
     return (rows || []).map((r) => this.rowToMessage(r));
   }
 
-  /**
-   * Search sessions by title or message content
-   */
   async searchSessions(query: string, soulId?: string): Promise<ChatSession[]> {
     let sql = `
       SELECT DISTINCT s.* FROM zotero_claw_chat_sessions s
@@ -458,9 +393,6 @@ class ChatHistoryStore {
     return (rows || []).map((r) => this.rowToSession(r));
   }
 
-  /**
-   * Delete a message
-   */
   async deleteMessage(id: string): Promise<void> {
     const message = await this.getMessage(id);
     if (!message) return;
@@ -474,13 +406,9 @@ class ChatHistoryStore {
     await this.updateSessionTimestamp(message.sessionId);
   }
 
-  /**
-   * Update a message's content
-   */
   async updateMessage(id: string, newContent: string): Promise<ChatMessage | null> {
     const message = await this.getMessage(id);
     if (!message) {
-      logError(`Message not found for update: ${id}`);
       return null;
     }
 
@@ -493,10 +421,8 @@ class ChatHistoryStore {
       [newContent, now, id]
     );
 
-    // Update session timestamp
     await this.updateSessionTimestamp(message.sessionId);
 
-    // Return updated message
     return {
       ...message,
       content: newContent,
@@ -504,9 +430,6 @@ class ChatHistoryStore {
     };
   }
 
-  /**
-   * Clear all messages from a session
-   */
   async clearSessionMessages(sessionId: string): Promise<void> {
     await Zotero.DB.queryAsync(
       "DELETE FROM zotero_claw_chat_messages WHERE session_id = ?",
@@ -538,14 +461,10 @@ class ChatHistoryStore {
     // Update session timestamp and message count
     await this.updateSessionTimestamp(sessionId);
 
-    log(`Deleted messages from ${messageId} onwards in session ${sessionId}`);
   }
 
   // ==================== Statistics ====================
 
-  /**
-   * Get chat history statistics
-   */
   async getStats(): Promise<ChatHistoryStats> {
     const sessionRows = (await Zotero.DB.queryAsync(
       "SELECT soul_id, COUNT(*) as count FROM zotero_claw_chat_sessions GROUP BY soul_id"
@@ -588,9 +507,6 @@ class ChatHistoryStore {
 
   // ==================== Export ====================
 
-  /**
-   * Export a session to various formats
-   */
   async exportSession(sessionId: string, format: ExportFormat): Promise<string> {
     const session = await this.getSession(sessionId);
     if (!session) throw new Error(`Session not found: ${sessionId}`);
@@ -623,9 +539,6 @@ class ChatHistoryStore {
     }
   }
 
-  /**
-   * Export all sessions for a soul
-   */
   async exportAllSessions(soulId: string, format: ExportFormat = "json"): Promise<string> {
     const sessions = await this.listSessions(soulId);
 
@@ -687,7 +600,6 @@ class ChatHistoryStore {
           ]
         );
 
-        // Insert messages if present
         const messages = session.messages || [];
         for (const msg of messages) {
           await Zotero.DB.queryAsync(
@@ -713,9 +625,6 @@ class ChatHistoryStore {
     return count;
   }
 
-  /**
-   * Delete all sessions and messages for a soul
-   */
   async clearSoulHistory(soulId: string): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
@@ -729,9 +638,6 @@ class ChatHistoryStore {
     });
   }
 
-  /**
-   * Delete all chat history (all souls)
-   */
   async clearAllHistory(): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync("DELETE FROM zotero_claw_chat_messages");
@@ -741,9 +647,6 @@ class ChatHistoryStore {
 
   // ==================== Private Helpers ====================
 
-  /**
-   * Generate a default session title based on date/time
-   */
   private generateDefaultTitle(): string {
     const now = new Date();
     const dateStr = now.toLocaleDateString();
@@ -751,22 +654,15 @@ class ChatHistoryStore {
     return `Chat ${dateStr} ${timeStr}`;
   }
 
-  /**
-   * Safely parse JSON string with fallback
-   */
   private safeJsonParse<T>(str: string | null | undefined, fallback: T): T {
     if (!str) return fallback;
     try {
       return JSON.parse(str) as T;
     } catch (e) {
-      logError("Failed to parse JSON:", e);
       return fallback;
     }
   }
 
-  /**
-   * Export session to Markdown format
-   */
   private exportToMarkdown(session: ChatSession, messages: ChatMessage[]): string {
     let md = `# ${session.title}\n\n`;
     md += `**Soul:** ${session.soulId}\n`;
@@ -784,9 +680,6 @@ class ChatHistoryStore {
     return md;
   }
 
-  /**
-   * Export session to plain text format
-   */
   private exportToText(session: ChatSession, messages: ChatMessage[]): string {
     let text = `${session.title}\n`;
     text += `Soul: ${session.soulId}\n`;
@@ -802,9 +695,6 @@ class ChatHistoryStore {
     return text;
   }
 
-  /**
-   * Export session to HTML format
-   */
   private exportToHtml(session: ChatSession, messages: ChatMessage[]): string {
     let html = `<!DOCTYPE html>
 <html>
@@ -845,9 +735,6 @@ class ChatHistoryStore {
     return html;
   }
 
-  /**
-   * Convert database row to ChatSession
-   */
   private rowToSession(row: ChatSessionRow): ChatSession {
     return {
       id: row.id,
@@ -861,9 +748,6 @@ class ChatHistoryStore {
     };
   }
 
-  /**
-   * Convert database row to ChatMessage
-   */
   private rowToMessage(row: ChatMessageRow): ChatMessage {
     return {
       id: row.id,
@@ -877,7 +761,6 @@ class ChatHistoryStore {
   }
 }
 
-// Singleton instance
 const chatHistoryStore = new ChatHistoryStore();
 
 export default chatHistoryStore;

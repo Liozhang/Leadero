@@ -6,7 +6,6 @@
  * @module core/task/TaskStore
  */
 
-import { log, logError } from "../../utils/logger";
 import type {
   TaskData,
   TaskStatus,
@@ -18,7 +17,6 @@ import type {
 } from "../../types/task";
 
 // ============================================================================
-// Database Schema
 // ============================================================================
 
 const SCHEMA = `
@@ -61,16 +59,12 @@ CREATE INDEX IF NOT EXISTS idx_tasks_created_at ON tasks(created_at);
 `;
 
 // ============================================================================
-// TaskStore Class
 // ============================================================================
 
 class TaskStore {
   private db: any;
   private initialized = false;
 
-  /**
-   * Initialize the database
-   */
   async init(): Promise<void> {
     if (this.initialized) return;
 
@@ -87,7 +81,6 @@ class TaskStore {
       ).catch(() => null);
 
       if (!result) {
-        // Initialize schema
         await Zotero.DB.executeTransaction(async () => {
           const statements = SCHEMA.split(";").filter(s => s.trim());
           for (const stmt of statements) {
@@ -99,27 +92,18 @@ class TaskStore {
       }
 
       this.initialized = true;
-      log("TaskStore initialized");
     } catch (e: any) {
-      logError("TaskStore initialization failed:", e);
       throw e;
     }
   }
 
-  /**
-   * Ensure database is initialized
-   */
   private async ensureInitialized(): Promise<void> {
     if (!this.initialized) {
       await this.init();
     }
   }
 
-  /**
-   * Convert database row to TaskData
-   */
   private rowToTask(row: any, tags: string[]): TaskData {
-    // Get subtask IDs
     const subtaskIds: string[] = [];
     // TODO: Query subtasks - for now empty
 
@@ -144,20 +128,13 @@ class TaskStore {
     };
   }
 
-  /**
-   * Generate a unique task ID
-   */
   private generateId(): string {
     return `task-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
   }
 
   // ========================================================================
-  // CRUD Operations
   // ========================================================================
 
-  /**
-   * Create a new task
-   */
   async create(options: TaskCreateOptions & { soulId: string }): Promise<TaskData> {
     await this.ensureInitialized();
 
@@ -194,7 +171,6 @@ class TaskStore {
       { db: dbPath.path }
     );
 
-    // Add tags
     if (options.tags && options.tags.length > 0) {
       for (const tag of options.tags) {
         await Zotero.DB.queryAsync(
@@ -213,9 +189,6 @@ class TaskStore {
     return task;
   }
 
-  /**
-   * Get a task by ID
-   */
   async getById(id: string): Promise<TaskData | null> {
     await this.ensureInitialized();
 
@@ -230,7 +203,6 @@ class TaskStore {
 
     if (!row) return null;
 
-    // Get tags
     const tagRows = await Zotero.DB.queryAsync(
       "SELECT tag FROM task_tags WHERE task_id = ?",
       [id],
@@ -241,9 +213,6 @@ class TaskStore {
     return this.rowToTask(row, tags);
   }
 
-  /**
-   * Update a task
-   */
   async update(id: string, options: TaskUpdateOptions): Promise<TaskData | null> {
     await this.ensureInitialized();
 
@@ -307,15 +276,12 @@ class TaskStore {
       );
     }
 
-    // Update tags if provided
     if (options.tags !== undefined) {
-      // Delete existing tags
       await Zotero.DB.queryAsync(
         "DELETE FROM task_tags WHERE task_id = ?",
         [id],
         { db: dbPath.path }
       );
-      // Add new tags
       for (const tag of options.tags) {
         await Zotero.DB.queryAsync(
           "INSERT INTO task_tags (task_id, tag) VALUES (?, ?)",
@@ -328,9 +294,6 @@ class TaskStore {
     return this.getById(id);
   }
 
-  /**
-   * Delete a task
-   */
   async delete(id: string): Promise<boolean> {
     await this.ensureInitialized();
 
@@ -346,9 +309,6 @@ class TaskStore {
     return true;
   }
 
-  /**
-   * List tasks with filtering
-   */
   async list(filter: TaskFilter = {}): Promise<TaskData[]> {
     await this.ensureInitialized();
 
@@ -405,12 +365,10 @@ class TaskStore {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-    // Sort
     const sortField = filter.sortBy || "created_at";
     const sortOrder = filter.sortOrder || "desc";
     const orderBy = `ORDER BY ${sortField} ${sortOrder}`;
 
-    // Limit and offset
     let limitClause = "";
     if (filter.limit) {
       limitClause = `LIMIT ${filter.limit}`;
@@ -423,7 +381,6 @@ class TaskStore {
 
     const rows = await Zotero.DB.queryAsync(sql, values, { db: dbPath.path }).catch(() => []);
 
-    // Get tags for all tasks
     const tasks: TaskData[] = [];
     for (const row of rows) {
       const tagRows = await Zotero.DB.queryAsync(
@@ -438,9 +395,6 @@ class TaskStore {
     return tasks;
   }
 
-  /**
-   * Count tasks with filtering
-   */
   async count(filter: TaskFilter = {}): Promise<number> {
     const list = await this.list({ ...filter, limit: 1 });
     // This is inefficient - in production, use COUNT(*) query
@@ -448,9 +402,6 @@ class TaskStore {
     return list.length;
   }
 
-  /**
-   * Get task statistics
-   */
   async getStats(soulId: string): Promise<TaskStats> {
     await this.ensureInitialized();
 
@@ -464,7 +415,6 @@ class TaskStore {
     todayStart.setHours(0, 0, 0, 0);
     const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-    // Total count
     const totalResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ?",
       [soulId],
@@ -472,7 +422,6 @@ class TaskStore {
     );
     const total = totalResult.count;
 
-    // By status
     const statusResult = await Zotero.DB.queryAsync(
       "SELECT status, COUNT(*) as count FROM tasks WHERE soul_id = ? GROUP BY status",
       [soulId],
@@ -489,7 +438,6 @@ class TaskStore {
       byStatus[row.status as TaskStatus] = row.count;
     }
 
-    // By priority
     const priorityResult = await Zotero.DB.queryAsync(
       "SELECT priority, COUNT(*) as count FROM tasks WHERE soul_id = ? GROUP BY priority",
       [soulId],
@@ -505,7 +453,6 @@ class TaskStore {
       byPriority[row.priority as TaskPriority] = row.count;
     }
 
-    // Overdue
     const overdueResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND due_date < ? AND status != 'completed'",
       [soulId, now],
@@ -513,7 +460,6 @@ class TaskStore {
     );
     const overdue = overdueResult.count;
 
-    // Due today
     const dueTodayResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND due_date >= ? AND due_date <= ? AND status != 'completed'",
       [soulId, todayStart.getTime(), todayEnd.getTime()],
@@ -521,7 +467,6 @@ class TaskStore {
     );
     const dueToday = dueTodayResult.count;
 
-    // Completed recently
     const completedRecentlyResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND status = 'completed' AND completed_at >= ?",
       [soulId, weekAgo],
@@ -539,9 +484,6 @@ class TaskStore {
     };
   }
 
-  /**
-   * Clear all tasks for a soul
-   */
   async clear(soulId: string): Promise<void> {
     await this.ensureInitialized();
 
@@ -557,7 +499,6 @@ class TaskStore {
 }
 
 // ============================================================================
-// Export Singleton Instance
 // ============================================================================
 
 export default new TaskStore();

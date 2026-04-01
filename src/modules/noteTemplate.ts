@@ -4,11 +4,6 @@
  * AI-powered note templates for structured knowledge capture
  */
 
-import { log } from "../utils/logger";
-
-/**
- * Note template metadata
- */
 export interface NoteTemplate {
   id: string;
   name: string;
@@ -19,9 +14,6 @@ export interface NoteTemplate {
   icon?: string;
 }
 
-/**
- * Template variable context
- */
 export interface TemplateContext {
   itemId?: number;
   title?: string;
@@ -41,9 +33,6 @@ export interface TemplateContext {
   futureWork?: string;
 }
 
-/**
- * Built-in AI note templates
- */
 const BUILTIN_TEMPLATES: NoteTemplate[] = [
   {
     id: "ai-summary-template",
@@ -211,16 +200,10 @@ const BUILTIN_TEMPLATES: NoteTemplate[] = [
   },
 ];
 
-/**
- * Note template manager
- */
 class NoteTemplateManager {
   private templates: Map<string, NoteTemplate> = new Map();
   private initialized = false;
 
-  /**
-   * Initialize the template manager
-   */
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
@@ -237,15 +220,10 @@ class NoteTemplateManager {
       await this.registerWithZotero();
 
       this.initialized = true;
-      log(`NoteTemplateManager initialized with ${this.templates.size} templates`);
     } catch (e) {
-      log("Failed to initialize NoteTemplateManager:", e);
     }
   }
 
-  /**
-   * Load custom templates from storage
-   */
   private async loadCustomTemplates(): Promise<void> {
     try {
       const customTemplatesJSON = Zotero.Prefs.get("extensions.zoteroclaw.noteTemplates") as string;
@@ -254,20 +232,14 @@ class NoteTemplateManager {
         for (const template of customTemplates) {
           this.templates.set(template.id, template);
         }
-        log(`Loaded ${customTemplates.length} custom templates`);
       }
     } catch (e) {
-      log("Failed to load custom templates:", e);
     }
   }
 
-  /**
-   * Register templates with Zotero Note API
-   */
   private async registerWithZotero(): Promise<void> {
     const NoteAPI = (Zotero as any).Note?.template;
     if (!NoteAPI || !NoteAPI.add) {
-      log("Zotero.Note.template API not available");
       return;
     }
 
@@ -282,36 +254,22 @@ class NoteTemplateManager {
           });
         }
       }
-      log("Registered templates with Zotero.Note API");
     } catch (e) {
-      log("Failed to register templates with Zotero:", e);
     }
   }
 
-  /**
-   * Get a template by ID
-   */
   getTemplate(id: string): NoteTemplate | undefined {
     return this.templates.get(id);
   }
 
-  /**
-   * Get all templates
-   */
   getAllTemplates(): NoteTemplate[] {
     return Array.from(this.templates.values());
   }
 
-  /**
-   * Get templates by category
-   */
   getTemplatesByCategory(category: NoteTemplate["category"]): NoteTemplate[] {
     return this.getAllTemplates().filter(t => t.category === category);
   }
 
-  /**
-   * Add a custom template
-   */
   async addTemplate(template: NoteTemplate): Promise<void> {
     this.templates.set(template.id, template);
     await this.saveCustomTemplates();
@@ -326,16 +284,11 @@ class NoteTemplateManager {
           icon: template.icon || "sparkle",
         });
       } catch (e) {
-        log("Failed to register new template with Zotero:", e);
       }
     }
 
-    log(`Added template: ${template.id}`);
   }
 
-  /**
-   * Update a template
-   */
   async updateTemplate(id: string, updates: Partial<NoteTemplate>): Promise<void> {
     const existing = this.templates.get(id);
     if (!existing) {
@@ -346,12 +299,8 @@ class NoteTemplateManager {
     this.templates.set(id, updated);
     await this.saveCustomTemplates();
 
-    log(`Updated template: ${id}`);
   }
 
-  /**
-   * Delete a template
-   */
   async deleteTemplate(id: string): Promise<void> {
     if (!this.templates.has(id)) {
       throw new Error(`Template ${id} not found`);
@@ -366,12 +315,8 @@ class NoteTemplateManager {
     this.templates.delete(id);
     await this.saveCustomTemplates();
 
-    log(`Deleted template: ${id}`);
   }
 
-  /**
-   * Save custom templates to storage
-   */
   private async saveCustomTemplates(): Promise<void> {
     try {
       const customTemplates = this.getAllTemplates().filter(
@@ -379,13 +324,9 @@ class NoteTemplateManager {
       );
       Zotero.Prefs.set("extensions.zoteroclaw.noteTemplates", JSON.stringify(customTemplates));
     } catch (e) {
-      log("Failed to save custom templates:", e);
     }
   }
 
-  /**
-   * Render a template with context
-   */
   renderTemplate(templateId: string, context: TemplateContext): string {
     const template = this.getTemplate(templateId);
     if (!template) {
@@ -407,9 +348,6 @@ class NoteTemplateManager {
     return content;
   }
 
-  /**
-   * Format a value for template rendering
-   */
   private formatValue(value: any): string {
     if (value === null || value === undefined) {
       return "";
@@ -426,9 +364,6 @@ class NoteTemplateManager {
     return String(value);
   }
 
-  /**
-   * Render {{#each}} blocks
-   */
   private renderEachBlocks(content: string, context: TemplateContext): string {
     const eachRegex = /{{#each\s+(\w+)}}([\s\S]*?){{\/each}}/g;
 
@@ -458,9 +393,6 @@ class NoteTemplateManager {
     });
   }
 
-  /**
-   * Create a note from a template for an item
-   */
   async createNoteFromTemplate(
     templateId: string,
     itemID: number,
@@ -471,7 +403,6 @@ class NoteTemplateManager {
       throw new Error(`Item ${itemID} not found`);
     }
 
-    // Build full context
     const fullContext: TemplateContext = {
       ...context,
       itemId: itemID,
@@ -482,22 +413,16 @@ class NoteTemplateManager {
       abstract: item.getField("abstractNote") || "",
     };
 
-    // Render template
     const content = this.renderTemplate(templateId, fullContext);
 
-    // Create note
     const note = new Zotero.Item("note");
     note.parentID = itemID;
     note.setNote(content);
     await note.saveTx();
 
-    log(`Created note from template ${templateId} for item ${itemID}`);
     return note.id;
   }
 
-  /**
-   * Format creators array to string
-   */
   private formatCreators(creators: any[]): string {
     if (!creators || creators.length === 0) return "Unknown";
 
@@ -512,17 +437,11 @@ class NoteTemplateManager {
     return `${creators[0].lastName} et al.`;
   }
 
-  /**
-   * Extract year from date string
-   */
   private extractYear(dateStr: string): string {
     const yearMatch = dateStr.match(/\d{4}/);
     return yearMatch ? yearMatch[0] : "";
   }
 
-  /**
-   * Create a note with AI-generated content
-   */
   async createAINote(
     itemID: number,
     templateId: string = "ai-summary-template"
@@ -532,9 +451,6 @@ class NoteTemplateManager {
     return await this.createNoteFromTemplate(templateId, itemID, aiData);
   }
 
-  /**
-   * Get AI context for an item
-   */
   private async getAIContext(itemID: number): Promise<Partial<TemplateContext>> {
     try {
       const { getItemAIData } = await import("./itemTree");
@@ -550,15 +466,12 @@ class NoteTemplateManager {
         aiKeyPoints: [], // Not currently stored in aiData
       };
     } catch (e) {
-      log("Failed to get AI context:", e);
       return {};
     }
   }
 }
 
-// Singleton instance
 const manager = new NoteTemplateManager();
 
-// Export
 export default manager;
 export { NoteTemplateManager, BUILTIN_TEMPLATES };

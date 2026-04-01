@@ -4,27 +4,18 @@
  */
 
 import { markdownToHtml } from "../../utils/markdown";
-import { log, logError } from "../../utils/logger";
+
 import type { ChatMessage, ChatMessageMetadata } from "../../types/chat";
 import type { StreamChunkType } from "../../types/ai";
 
-/**
- * Message action type
- */
 type MessageAction = "copy" | "regenerate" | "delete" | "edit" | "save" | "cancel";
 
-/**
- * Message edit state
- */
 interface MessageEditState {
   messageId: string;
   originalContent: string;
   isEditing: boolean;
 }
 
-/**
- * Chat message list component
- */
 export class ChatMessageList {
   private messages: ChatMessage[] = [];
   private container: HTMLElement | null = null;
@@ -37,9 +28,6 @@ export class ChatMessageList {
   private onActionCallback: ((messageId: string, action: MessageAction, data?: any) => void) | null = null;
   private editState: MessageEditState | null = null;
 
-  /**
-   * Create a new message list
-   */
   constructor(options?: {
     maxMessages?: number;
     onAction?: (messageId: string, action: MessageAction, data?: any) => void;
@@ -48,9 +36,6 @@ export class ChatMessageList {
     this.onActionCallback = options?.onAction || null;
   }
 
-  /**
-   * Render the message list container
-   */
   render(): HTMLElement {
     const container = document.createElement("div");
     container.className = "chat-message-list";
@@ -62,22 +47,15 @@ export class ChatMessageList {
     this.boundHandleScroll = this.handleScroll.bind(this);
     container.addEventListener("scroll", this.boundHandleScroll, { passive: true });
 
-    // Render existing messages
     this.messages.forEach((msg) => this.appendMessageElement(msg));
 
     return container;
   }
 
-  /**
-   * Set callback for message actions
-   */
   onAction(callback: (messageId: string, action: MessageAction, data?: any) => void): void {
     this.onActionCallback = callback;
   }
 
-  /**
-   * Append a message to the list
-   */
   appendMessage(message: ChatMessage): void {
     this.messages.push(message);
 
@@ -95,9 +73,6 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Clear all messages
-   */
   clear(): void {
     this.messages = [];
     if (this.container) {
@@ -106,9 +81,6 @@ export class ChatMessageList {
     this.messageElements.clear();
   }
 
-  /**
-   * Scroll to bottom smoothly
-   */
   scrollToBottom(smooth: boolean = true): void {
     if (!this.container) return;
 
@@ -122,22 +94,15 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Scroll to a specific message
-   */
   scrollToMessage(messageId: string): void {
     const element = this.messageElements.get(messageId);
     if (element && this.container) {
       element.scrollIntoView({ behavior: "smooth", block: "center" });
-      // Highlight temporarily
       element.classList.add("highlighted");
       setTimeout(() => element.classList.remove("highlighted"), 2000);
     }
   }
 
-  /**
-   * Update a message (e.g., after regeneration)
-   */
   updateMessage(message: ChatMessage): void {
     const existingElement = this.messageElements.get(message.id);
     if (existingElement && this.container) {
@@ -147,9 +112,6 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Remove a message from the list
-   */
   removeMessage(messageId: string): void {
     const index = this.messages.findIndex((m) => m.id === messageId);
     if (index !== -1) {
@@ -158,23 +120,14 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Get all messages
-   */
   getMessages(): ChatMessage[] {
     return [...this.messages];
   }
 
-  /**
-   * Get message by ID
-   */
   getMessage(messageId: string): ChatMessage | undefined {
     return this.messages.find((m) => m.id === messageId);
   }
 
-  /**
-   * Show loading indicator
-   */
   showLoading(): void {
     if (!this.container) return;
 
@@ -193,9 +146,6 @@ export class ChatMessageList {
     this.scrollToBottom(true);
   }
 
-  /**
-   * Hide loading indicator
-   */
   hideLoading(): void {
     const loading = this.container?.querySelector("#message-loading");
     if (loading) {
@@ -203,9 +153,6 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Show error message
-   */
   showError(message: string): void {
     if (!this.container) return;
 
@@ -221,9 +168,6 @@ export class ChatMessageList {
     this.scrollToBottom(true);
   }
 
-  /**
-   * Create a new streaming message element
-   */
   createStreamingMessage(messageId: string): HTMLElement | null {
     if (!this.container) return null;
 
@@ -253,9 +197,6 @@ export class ChatMessageList {
     return messageDiv;
   }
 
-  /**
-   * Append content to a streaming message
-   */
   appendStreamingContent(messageId: string, content: string): void {
     const element = this.messageElements.get(messageId);
     if (!element) return;
@@ -267,9 +208,6 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Update streaming message state
-   */
   updateStreamingState(messageId: string, state: "streaming" | "error" | "done"): void {
     const element = this.messageElements.get(messageId);
     if (!element) return;
@@ -295,7 +233,6 @@ export class ChatMessageList {
         indicator.textContent = "✓";
         indicator.className = "streaming-indicator done";
         timeLabel.textContent = this.formatTime(Date.now());
-        // Remove stop button
         actions.remove();
         element.classList.remove("streaming");
         break;
@@ -317,9 +254,6 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Show error in streaming message
-   */
   showStreamingError(messageId: string, error: string): void {
     const element = this.messageElements.get(messageId);
     if (!element) return;
@@ -334,9 +268,6 @@ export class ChatMessageList {
 
   // ==================== Private Methods ====================
 
-  /**
-   * Append a single message element to the DOM
-   */
   private appendMessageElement(message: ChatMessage): void {
     if (!this.container) return;
 
@@ -345,9 +276,6 @@ export class ChatMessageList {
     this.messageElements.set(message.id, element);
   }
 
-  /**
-   * Remove a message element from the DOM
-   */
   private removeMessageElement(messageId: string): void {
     const element = this.messageElements.get(messageId);
     if (element) {
@@ -356,21 +284,15 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Render a single message
-   */
   private renderMessage(message: ChatMessage): HTMLElement {
     const div = document.createElement("div");
     div.className = `chat-message ${message.role}`;
     div.dataset.messageId = message.id;
 
-    // Avatar
     const avatar = this.renderAvatar(message);
 
-    // Content
     const content = this.renderContent(message);
 
-    // Actions
     const actions = this.renderActions(message);
 
     div.append(avatar, content, actions);
@@ -378,9 +300,6 @@ export class ChatMessageList {
     return div;
   }
 
-  /**
-   * Render message avatar
-   */
   private renderAvatar(message: ChatMessage): HTMLElement {
     const avatar = document.createElement("div");
     avatar.className = "message-avatar";
@@ -396,9 +315,6 @@ export class ChatMessageList {
     return avatar;
   }
 
-  /**
-   * Render message content
-   */
   private renderContent(message: ChatMessage): HTMLElement {
     const content = document.createElement("div");
     content.className = "message-content";
@@ -418,7 +334,6 @@ export class ChatMessageList {
 
     header.append(roleLabel, timeLabel);
 
-    // Add model info if available
     if (message.metadata?.model) {
       const modelLabel = document.createElement("span");
       modelLabel.className = "message-model";
@@ -432,7 +347,6 @@ export class ChatMessageList {
     const isEditing = this.editState?.isEditing && this.editState?.messageId === message.id;
 
     if (isEditing && message.role === "user") {
-      // Show textarea for editing
       const editContainer = document.createElement("div");
       editContainer.className = "message-edit-container";
 
@@ -448,7 +362,6 @@ export class ChatMessageList {
         textarea.style.height = Math.max(60, textarea.scrollHeight) + "px";
       });
 
-      // Handle keyboard shortcuts
       textarea.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && e.ctrlKey) {
           e.preventDefault();
@@ -461,7 +374,6 @@ export class ChatMessageList {
 
       editContainer.appendChild(textarea);
 
-      // Add hint text
       const hint = document.createElement("div");
       hint.className = "message-edit-hint";
       hint.textContent = "Ctrl+Enter to save, Esc to cancel";
@@ -469,7 +381,6 @@ export class ChatMessageList {
 
       content.appendChild(editContainer);
     } else {
-      // Body with rendered markdown
       const body = document.createElement("div");
       body.className = "message-body";
 
@@ -482,13 +393,11 @@ export class ChatMessageList {
       content.appendChild(body);
     }
 
-    // Tool calls
     if (message.metadata?.toolCalls && message.metadata.toolCalls.length > 0) {
       const toolDiv = this.renderToolCalls(message.metadata.toolCalls);
       content.appendChild(toolDiv);
     }
 
-    // Attachments
     if (message.metadata?.attachments && message.metadata.attachments.length > 0) {
       const attachDiv = this.renderAttachments(message.metadata.attachments);
       content.appendChild(attachDiv);
@@ -497,9 +406,6 @@ export class ChatMessageList {
     return content;
   }
 
-  /**
-   * Render tool calls
-   */
   private renderToolCalls(toolCalls: any[]): HTMLElement {
     const div = document.createElement("div");
     div.className = "tool-results";
@@ -518,9 +424,6 @@ export class ChatMessageList {
     return div;
   }
 
-  /**
-   * Render attachments
-   */
   private renderAttachments(attachments: any[]): HTMLElement {
     const div = document.createElement("div");
     div.className = "message-attachments";
@@ -537,9 +440,6 @@ export class ChatMessageList {
     return div;
   }
 
-  /**
-   * Render message actions
-   */
   private renderActions(message: ChatMessage): HTMLElement {
     const actions = document.createElement("div");
     actions.className = "message-actions";
@@ -559,7 +459,6 @@ export class ChatMessageList {
       });
       actions.appendChild(cancelBtn);
     } else {
-      // Copy button
       const copyBtn = this.createActionButton("copy", "📋", "复制", () => {
         this.copyToClipboard(message.content);
       });
@@ -581,7 +480,6 @@ export class ChatMessageList {
         actions.appendChild(regenerateBtn);
       }
 
-      // Delete button
       const deleteBtn = this.createActionButton("delete", "🗑️", "删除", () => {
         this.handleAction(message.id, "delete");
       });
@@ -591,9 +489,6 @@ export class ChatMessageList {
     return actions;
   }
 
-  /**
-   * Create an action button
-   */
   private createActionButton(
     action: MessageAction,
     icon: string,
@@ -612,13 +507,9 @@ export class ChatMessageList {
     return button;
   }
 
-  /**
-   * Handle scroll events to detect user scrolling
-   */
   private handleScroll(): void {
     this.userScrolled = true;
 
-    // Clear previous timeout
     if (this.scrollTimeout !== null) {
       clearTimeout(this.scrollTimeout);
     }
@@ -635,23 +526,16 @@ export class ChatMessageList {
     }, 2000);
   }
 
-  /**
-   * Copy text to clipboard
-   */
   private copyToClipboard(text: string): void {
     // Use Zotero's clipboard if available
     if ((window as any).Zotero?.Clipboard) {
       (window as any).Zotero.Clipboard.copy(text);
     } else {
       // Fallback to navigator.clipboard
-      navigator.clipboard.writeText(text).catch(logError);
+      navigator.clipboard.writeText(text).catch(() => {});
     }
-    log("Copied to clipboard");
   }
 
-  /**
-   * Handle message action
-   */
   private handleAction(messageId: string, action: MessageAction, data?: any): void {
     switch (action) {
       case "save":
@@ -667,22 +551,16 @@ export class ChatMessageList {
     }
   }
 
-  /**
-   * Start editing a message
-   */
   private startEdit(message: ChatMessage): void {
     // Only user messages can be edited
     if (message.role !== "user") {
-      log("Only user messages can be edited");
       return;
     }
 
-    // Cancel any existing edit
     if (this.editState?.isEditing) {
       this.cancelEdit();
     }
 
-    // Set edit state
     this.editState = {
       messageId: message.id,
       originalContent: message.content,
@@ -692,7 +570,6 @@ export class ChatMessageList {
     // Re-render the message to show edit mode
     this.updateMessage(message);
 
-    // Focus the textarea
     setTimeout(() => {
       const textarea = this.container?.querySelector(`textarea[data-edit-message-id="${message.id}"]`) as HTMLTextAreaElement;
       if (textarea) {
@@ -701,12 +578,8 @@ export class ChatMessageList {
       }
     }, 10);
 
-    log(`Started editing message: ${message.id}`);
   }
 
-  /**
-   * Cancel editing
-   */
   private cancelEdit(): void {
     if (!this.editState?.isEditing) return;
 
@@ -719,24 +592,18 @@ export class ChatMessageList {
       this.updateMessage(message);
     }
 
-    log(`Cancelled editing message: ${messageId}`);
   }
 
-  /**
-   * Save edited message
-   */
   private saveEdit(): void {
     if (!this.editState?.isEditing) return;
 
     const textarea = this.container?.querySelector(`textarea[data-edit-message-id="${this.editState.messageId}"]`) as HTMLTextAreaElement;
     if (!textarea) {
-      log("Edit textarea not found");
       return;
     }
 
     const newContent = textarea.value.trim();
     if (!newContent) {
-      log("Cannot save empty message");
       return;
     }
 
@@ -748,19 +615,12 @@ export class ChatMessageList {
       this.onActionCallback(messageId, "edit", { content: newContent });
     }
 
-    log(`Saved edited message: ${messageId}`);
   }
 
-  /**
-   * Get current edit state
-   */
   getEditState(): MessageEditState | null {
     return this.editState;
   }
 
-  /**
-   * Get display label for role
-   */
   private getRoleLabel(role: string): string {
     const labels: Record<string, string> = {
       user: "你",
@@ -771,9 +631,6 @@ export class ChatMessageList {
     return labels[role] || role;
   }
 
-  /**
-   * Format timestamp to relative time
-   */
   private formatTime(timestamp: number): string {
     const now = Date.now();
     const diff = now - timestamp;
@@ -790,9 +647,6 @@ export class ChatMessageList {
     return new Date(timestamp).toLocaleDateString();
   }
 
-  /**
-   * Get icon for tool name
-   */
   private getToolIcon(toolName: string): string {
     const icons: Record<string, string> = {
       "search_items": "🔍",
@@ -805,25 +659,16 @@ export class ChatMessageList {
     return icons[toolName] || "🔧";
   }
 
-  /**
-   * Format tool name for display
-   */
   private formatToolName(name: string): string {
     return name.replace(/_/g, " ").replace(/([A-Z])/g, " $1").trim();
   }
 
-  /**
-   * Escape HTML to prevent XSS
-   */
   private escapeHtml(text: string): string {
     const div = document.createElement("div");
     div.textContent = text;
     return div.innerHTML;
   }
 
-  /**
-   * Destroy the component
-   */
   destroy(): void {
     if (this.container) {
       if (this.boundHandleScroll) {

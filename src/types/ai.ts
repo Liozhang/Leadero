@@ -1,10 +1,4 @@
-/**
- * AI Provider type definitions.
- */
 
-/**
- * Stream chunk types
- */
 export enum StreamChunkType {
   CONTENT = "content",
   TOOL_CALL = "tool_call",
@@ -13,14 +7,7 @@ export enum StreamChunkType {
   DONE = "done",
 }
 
-/**
- * AI stream chunk for streaming responses
- */
 export interface AIStreamChunk {
-  /** Type of chunk */
-  type: StreamChunkType;
-
-  /** Partial content delta */
   content?: string;
 
   /** Tool call delta */
@@ -115,11 +102,4 @@ export interface IAIProvider {
   configure(config: Record<string, string>): void | Promise<void>;
   execute(request: AIRequest): Promise<AIResponse>;
   streamExecute?(request: AIRequest): AsyncIterable<AIStreamChunk>;
-  /** Abort the current streaming request, if any */
-  abort?(): void;
-  getCapabilities(): {
-    toolCalling: boolean;
-    streaming: boolean;
-    vision: boolean;
-  };
 }

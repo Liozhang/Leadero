@@ -22,7 +22,6 @@
 import type { ChannelMessage, ChannelType } from "../../../types/channel";
 import { HTTPPollingChannel } from "./HTTPPollingChannel";
 import { HTTPClient } from "../utils/HTTPClient";
-import { log, logError } from "../../../utils/logger";
 
 interface DingTalkMessage {
   text: string;
@@ -88,57 +87,41 @@ export class DingTalkChannel extends HTTPPollingChannel {
       }
     } catch (e) {
       // Silently ignore polling errors (relay server might be down)
-      log(`[DingTalk] Relay poll error (non-critical):`, e);
     }
   }
 
   // ========== BaseChannel Implementation ==========
 
-  /**
-   * Initialize the DingTalk channel
-   */
   async initialize(): Promise<void> {
-    // Load configuration
     this.webhookUrl = this.getConfig<string>("webhookUrl") || "";
     this.secret = this.getConfig<string>("secret") || "";
     this.relayUrl = this.getConfig<string>("relayUrl") || "";
 
     if (!this.hasCredentials()) {
-      logError(`[DingTalk] No credentials configured`);
       return;
     }
 
     if (this.isInitialized()) {
-      log(`[DingTalk] Already initialized`);
       return;
     }
 
     try {
       // Only start polling if relay URL is configured
       if (this.relayUrl) {
-        // Do initial poll
         await this.pollOnce();
-        // Start regular polling
         this.startPolling();
       } else {
-        log(`[DingTalk] Initialized in send-only mode (no relay URL configured)`);
       }
 
       this.setInitialized(true);
-      log(`[DingTalk] DingTalk channel initialized`);
 
     } catch (e) {
-      logError(`[DingTalk] Failed to initialize:`, e);
       throw e;
     }
   }
 
-  /**
-   * Send a message through DingTalk webhook
-   */
   async sendMessage(message: string, chatId: string): Promise<void> {
     if (!this.webhookUrl) {
-      logError(`[DingTalk] Webhook URL not configured`);
       return;
     }
 
@@ -168,26 +151,17 @@ export class DingTalkChannel extends HTTPPollingChannel {
         timeout: 10000,
       });
 
-      log(`[DingTalk] Message sent to ${chatId}`);
     } catch (e) {
-      logError(`[DingTalk] Failed to send message:`, e);
       throw e;
     }
   }
 
-  /**
-   * Destroy the DingTalk channel
-   */
   async destroy(): Promise<void> {
     this.setInitialized(false);
     this.stopPolling();
     await this.baseDestroy();
-    log(`[DingTalk] DingTalk channel destroyed`);
   }
 
-  /**
-   * Check if required credentials are configured
-   */
   protected hasCredentials(): boolean {
     // At least webhook URL OR relay URL must be configured
     return !!(this.webhookUrl || this.relayUrl);
@@ -202,7 +176,6 @@ export class DingTalkChannel extends HTTPPollingChannel {
 
     const crypto = (globalThis as any).crypto;
     if (!crypto || !crypto.subtle) {
-      logError(`[DingTalk] Web Crypto API not available for signing`);
       return "";
     }
 
@@ -216,17 +189,12 @@ export class DingTalkChannel extends HTTPPollingChannel {
       // In a real implementation, you'd use proper crypto utilities
       return "";
     } catch (e) {
-      logError(`[DingTalk] Failed to generate signature:`, e);
       return "";
     }
   }
 
-  /**
-   * Send markdown message to DingTalk
-   */
   async sendMarkdown(markdown: string, chatId: string, title: string = "Claw Message"): Promise<void> {
     if (!this.webhookUrl) {
-      logError(`[DingTalk] Webhook URL not configured`);
       return;
     }
 
@@ -246,16 +214,11 @@ export class DingTalkChannel extends HTTPPollingChannel {
         timeout: 10000,
       });
 
-      log(`[DingTalk] Markdown sent to ${chatId}`);
     } catch (e) {
-      logError(`[DingTalk] Failed to send markdown:`, e);
       throw e;
     }
   }
 
-  /**
-   * Send link message to DingTalk
-   */
   async sendLink(
     title: string,
     text: string,
@@ -264,7 +227,6 @@ export class DingTalkChannel extends HTTPPollingChannel {
     chatId: string = ""
   ): Promise<void> {
     if (!this.webhookUrl) {
-      logError(`[DingTalk] Webhook URL not configured`);
       return;
     }
 
@@ -286,16 +248,11 @@ export class DingTalkChannel extends HTTPPollingChannel {
         timeout: 10000,
       });
 
-      log(`[DingTalk] Link sent to ${chatId}`);
     } catch (e) {
-      logError(`[DingTalk] Failed to send link:`, e);
       throw e;
     }
   }
 
-  /**
-   * Send action card message to DingTalk
-   */
   async sendActionCard(
     title: string,
     text: string,
@@ -304,7 +261,6 @@ export class DingTalkChannel extends HTTPPollingChannel {
     chatId: string = ""
   ): Promise<void> {
     if (!this.webhookUrl) {
-      logError(`[DingTalk] Webhook URL not configured`);
       return;
     }
 
@@ -326,9 +282,7 @@ export class DingTalkChannel extends HTTPPollingChannel {
         timeout: 10000,
       });
 
-      log(`[DingTalk] Action card sent to ${chatId}`);
     } catch (e) {
-      logError(`[DingTalk] Failed to send action card:`, e);
       throw e;
     }
   }

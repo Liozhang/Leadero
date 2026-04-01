@@ -13,18 +13,13 @@
 import { createStore, Store, clearState, clearAllState } from "./AppState";
 import type { AppState, AIState, ChatState, UIState, ProgressState, ConfigState } from "./AppState";
 import { defaultState } from "./AppState";
-import { log, logError } from "../../utils/logger";
 
 // ============================================================================
-// AppStateManager Class
 // ============================================================================
 
 class AppStateManager {
   private static instance: AppStateManager | null = null;
 
-  /**
-   * Main application store
-   */
   readonly app: Store<AppState>;
 
   private constructor() {
@@ -35,15 +30,11 @@ class AppStateManager {
       ({ newState, oldState }) => {
         // Log state changes in debug mode
         if (newState.config.debugMode) {
-          log(`AppState changed:`, { oldState, newState });
         }
       }
     );
   }
 
-  /**
-   * Get the singleton instance
-   */
   static getInstance(): AppStateManager {
     if (!this.instance) {
       this.instance = new AppStateManager();
@@ -52,19 +43,12 @@ class AppStateManager {
   }
 
   // ========================================================================
-  // AI State Convenience Methods
   // ========================================================================
 
-  /**
-   * Get current AI provider ID
-   */
   getAIProvider(): string {
     return this.app.getState().ai.currentProvider;
   }
 
-  /**
-   * Set current AI provider
-   */
   setAIProvider(providerId: string): void {
     this.app.setState((state) => ({
       ...state,
@@ -72,16 +56,10 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Get current Soul ID
-   */
   getCurrentSoul(): string {
     return this.app.getState().ai.currentSoul;
   }
 
-  /**
-   * Set current Soul
-   */
   setCurrentSoul(soulId: string): void {
     this.app.setState((state) => ({
       ...state,
@@ -89,16 +67,10 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Check if AI is currently streaming
-   */
   isAIStreaming(): boolean {
     return this.app.getState().ai.isStreaming;
   }
 
-  /**
-   * Set AI streaming state
-   */
   setAIStreaming(isStreaming: boolean): void {
     this.app.setState((state) => ({
       ...state,
@@ -106,9 +78,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Set current request ID
-   */
   setCurrentRequest(requestId: string | null): void {
     this.app.setState((state) => ({
       ...state,
@@ -120,16 +89,10 @@ class AppStateManager {
   // Chat State Convenience Methods
   // ========================================================================
 
-  /**
-   * Get current session ID
-   */
   getCurrentSessionId(): string | null {
     return this.app.getState().chat.currentSessionId;
   }
 
-  /**
-   * Set current session
-   */
   setCurrentSession(sessionId: string | null): void {
     this.app.setState((state) => ({
       ...state,
@@ -137,9 +100,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Add a new session to the list
-   */
   addSession(session: {
     id: string;
     soulId: string;
@@ -156,7 +116,6 @@ class AppStateManager {
         updatedAt: Date.now(),
       };
 
-      // Add to front of list
       const sessions = [newSession, ...state.chat.sessions];
 
       return {
@@ -170,9 +129,6 @@ class AppStateManager {
     });
   }
 
-  /**
-   * Update a session
-   */
   updateSession(
     sessionId: string,
     updates: {
@@ -194,9 +150,6 @@ class AppStateManager {
     });
   }
 
-  /**
-   * Remove a session
-   */
   removeSession(sessionId: string): void {
     this.app.setState((state) => {
       const sessions = state.chat.sessions.filter((s) => s.id !== sessionId);
@@ -215,27 +168,17 @@ class AppStateManager {
     });
   }
 
-  /**
-   * Get all sessions
-   */
   getSessions(): AppState["chat"]["sessions"] {
     return this.app.getState().chat.sessions;
   }
 
   // ========================================================================
-  // UI State Convenience Methods
   // ========================================================================
 
-  /**
-   * Get current active panel
-   */
   getActivePanel(): AppState["ui"]["activePanel"] {
     return this.app.getState().ui.activePanel;
   }
 
-  /**
-   * Set active panel
-   */
   setActivePanel(panel: AppState["ui"]["activePanel"]): void {
     this.app.setState((state) => ({
       ...state,
@@ -243,9 +186,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Toggle sidebar visibility
-   */
   toggleSidebar(): void {
     this.app.setState((state) => ({
       ...state,
@@ -253,9 +193,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Set sidebar width
-   */
   setSidebarWidth(width: number): void {
     this.app.setState((state) => ({
       ...state,
@@ -263,9 +200,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Add active window
-   */
   addActiveWindow(windowId: string): void {
     this.app.setState((state) => ({
       ...state,
@@ -276,9 +210,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Remove active window
-   */
   removeActiveWindow(windowId: string): void {
     this.app.setState((state) => ({
       ...state,
@@ -293,9 +224,6 @@ class AppStateManager {
   // Progress State Convenience Methods
   // ========================================================================
 
-  /**
-   * Add an active operation
-   */
   addActiveOperation(operationId: string): void {
     this.app.setState((state) => ({
       ...state,
@@ -306,9 +234,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Remove an active operation
-   */
   removeActiveOperation(operationId: string): void {
     this.app.setState((state) => ({
       ...state,
@@ -321,9 +246,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Check if any operations are active
-   */
   hasActiveOperations(): boolean {
     return this.app.getState().progress.activeOperations.length > 0;
   }
@@ -332,9 +254,6 @@ class AppStateManager {
   // Config State Convenience Methods
   // ========================================================================
 
-  /**
-   * Set auto-save preference
-   */
   setAutoSave(enabled: boolean): void {
     this.app.setState((state) => ({
       ...state,
@@ -342,9 +261,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Set debug mode
-   */
   setDebugMode(enabled: boolean): void {
     this.app.setState((state) => ({
       ...state,
@@ -352,9 +268,6 @@ class AppStateManager {
     }));
   }
 
-  /**
-   * Set theme
-   */
   setTheme(theme: AppState["config"]["theme"]): void {
     this.app.setState((state) => ({
       ...state,
@@ -363,46 +276,28 @@ class AppStateManager {
   }
 
   // ========================================================================
-  // State Management Utilities
   // ========================================================================
 
-  /**
-   * Reset all state to defaults
-   */
   reset(): void {
     // We need to access the internal setState, so we'll use the store directly
     const currentState = this.app.getState();
     this.app.setState(() => defaultState);
-    log("AppState reset to defaults");
   }
 
-  /**
-   * Clear persisted state (requires restart)
-   */
   clearPersistence(): void {
     clearState("main");
-    log("AppState persistence cleared");
   }
 
-  /**
-   * Get full state snapshot (for debugging)
-   */
   getSnapshot(): AppState {
     return { ...this.app.getState() };
   }
 
-  /**
-   * Subscribe to state changes
-   */
   subscribe(
     listener: (state: AppState) => void
   ): () => void {
     return this.app.subscribe(listener);
   }
 
-  /**
-   * Subscribe to AI state changes
-   */
   subscribeAI(
     listener: (aiState: AIState) => void
   ): () => void {
@@ -412,9 +307,6 @@ class AppStateManager {
     );
   }
 
-  /**
-   * Subscribe to chat state changes
-   */
   subscribeChat(
     listener: (chatState: ChatState) => void
   ): () => void {
@@ -424,9 +316,6 @@ class AppStateManager {
     );
   }
 
-  /**
-   * Subscribe to UI state changes
-   */
   subscribeUI(
     listener: (uiState: UIState) => void
   ): () => void {
@@ -436,9 +325,6 @@ class AppStateManager {
     );
   }
 
-  /**
-   * Subscribe to streaming state changes
-   */
   subscribeStreaming(
     listener: (isStreaming: boolean) => void
   ): () => void {
@@ -448,9 +334,6 @@ class AppStateManager {
     );
   }
 
-  /**
-   * Subscribe to Soul changes
-   */
   subscribeSoul(
     listener: (soulId: string) => void
   ): () => void {
@@ -460,9 +343,6 @@ class AppStateManager {
     );
   }
 
-  /**
-   * Subscribe to provider changes
-   */
   subscribeProvider(
     listener: (providerId: string) => void
   ): () => void {
@@ -474,7 +354,6 @@ class AppStateManager {
 }
 
 // ============================================================================
-// Export Singleton Instance
 // ============================================================================
 
 export default AppStateManager.getInstance();

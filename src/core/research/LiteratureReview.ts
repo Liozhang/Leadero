@@ -5,8 +5,6 @@
  * organized by themes, methodologies, or chronology.
  */
 
-import { log, logError } from "../../utils/logger";
-
 export interface ReviewOptions {
   collectionId?: number;
   tag?: string;
@@ -32,9 +30,6 @@ export interface ReviewResult {
 }
 
 class LiteratureReview {
-  /**
-   * Generate a literature review
-   */
   async generateReview(options: ReviewOptions = {}): Promise<ReviewResult> {
     const maxItems = options.maxItems || 20;
 
@@ -119,14 +114,10 @@ class LiteratureReview {
         };
       }
     } catch (e) {
-      logError("LiteratureReview.generateReview error:", e);
       throw e;
     }
   }
 
-  /**
-   * Generate a review for a specific section/theme
-   */
   async generateSectionReview(
     itemIds: number[],
     section: string,
@@ -152,14 +143,10 @@ class LiteratureReview {
       });
       return result.content;
     } catch (e) {
-      logError("LiteratureReview.generateSectionReview error:", e);
       return "Error generating review: " + (e as any).message;
     }
   }
 
-  /**
-   * Save review as a Zotero note
-   */
   async saveAsNote(
     result: ReviewResult,
     parentItemId?: number,
@@ -187,7 +174,6 @@ class LiteratureReview {
     note.setNote(html);
     await note.saveTx();
 
-    log("Literature review saved as note: " + note.id);
     return note.id;
   }
 

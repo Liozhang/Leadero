@@ -1,6 +1,3 @@
-/**
- * MCP (Model Context Protocol) type definitions.
- */
 
 export interface MCPRequest {
   jsonrpc: "2.0";

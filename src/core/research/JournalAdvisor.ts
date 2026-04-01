@@ -5,8 +5,6 @@
  * suitable journals, considering the user's existing library patterns.
  */
 
-import { log, logError } from "../../utils/logger";
-
 export interface JournalRecommendation {
   journal: string;
   reason: string;
@@ -16,9 +14,6 @@ export interface JournalRecommendation {
 }
 
 class JournalAdvisor {
-  /**
-   * Recommend journals for a paper
-   */
   async recommendJournals(
     itemId: number,
     options: { field?: string; openAccess?: boolean } = {},
@@ -55,14 +50,10 @@ class JournalAdvisor {
         return [];
       }
     } catch (e) {
-      logError("JournalAdvisor.recommendJournals error:", e);
       return [];
     }
   }
 
-  /**
-   * Analyze how well a specific journal fits the paper
-   */
   async analyzeJournalFit(
     itemId: number,
     journalName: string,
@@ -93,14 +84,10 @@ class JournalAdvisor {
       const cleaned = result.content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       return JSON.parse(cleaned);
     } catch (e) {
-      logError("JournalAdvisor.analyzeJournalFit error:", e);
       return { fitScore: 0, strengths: [], concerns: [], recommendation: "Analysis failed" };
     }
   }
 
-  /**
-   * Get statistics about a journal from the user's library
-   */
   async getJournalStats(journalName: string): Promise<{
     totalPapers: number;
     topTopics: string[];

@@ -2,7 +2,6 @@ import AgentEngine from "../core/agent/AgentEngine";
 import SoulManager from "../core/soul/SoulManager";
 import { markdownToHtml } from "../utils/markdown";
 import { getString } from "../utils/locale";
-import { log, logError } from "../utils/logger";
 
 /**
  * Chat panel UI embedded in Zotero ItemPane section.
@@ -29,7 +28,6 @@ class ChatPanel {
 
     body.innerHTML = this.buildHTML();
 
-    // Cache DOM references
     this.inputElement = body.querySelector(
       ".zoteroclaw-chat-input input",
     ) as HTMLInputElement;
@@ -43,17 +41,13 @@ class ChatPanel {
       ".zoteroclaw-soul-switcher select",
     ) as HTMLSelectElement;
 
-    // Bind events
     this.bindEvents();
     this.updateSoulSelector();
 
-    // Set status
     this.updateStatus("idle");
 
-    // Add welcome message
     this.addSystemMessage(getString("startup-finish"));
 
-    log("ChatPanel initialized");
   }
 
   private buildHTML(): string {
@@ -87,17 +81,14 @@ class ChatPanel {
       this.addSystemMessage(`Switched to soul: ${soulId}`);
     };
 
-    // Send button click
     if (this.sendButton) {
       this.sendButton.addEventListener("click", this.handleClickBound);
     }
 
-    // Enter key in input
     if (this.inputElement) {
       this.inputElement.addEventListener("keydown", this.handleKeyDownBound);
     }
 
-    // Soul switcher change
     if (this.soulSelect) {
       this.soulSelect.addEventListener("change", this.handleChangeBound);
     }
@@ -128,7 +119,6 @@ class ChatPanel {
     this.updateStatus("thinking");
     this.setInputEnabled(false);
 
-    // Add user message to UI
     this.addMessage("user", message);
     this.scrollToBottom();
 
@@ -140,7 +130,6 @@ class ChatPanel {
 
       this.addMessage("assistant", result.content);
     } catch (e: any) {
-      logError("Chat send failed:", e);
       this.addMessage(
         "error",
         `Error: ${e.message || "Failed to get response"}`,
@@ -245,7 +234,6 @@ class ChatPanel {
   }
 
   destroy(): void {
-    // Remove event listeners
     if (this.sendButton && this.handleClickBound) {
       this.sendButton.removeEventListener("click", this.handleClickBound);
     }
@@ -256,7 +244,6 @@ class ChatPanel {
       this.soulSelect.removeEventListener("change", this.handleChangeBound);
     }
 
-    // Clear references
     this.bodyElement = null;
     this.inputElement = null;
     this.sendButton = null;

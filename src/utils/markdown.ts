@@ -70,13 +70,11 @@ export function markdownToHtml(md: string): string {
   // Unordered lists - Escape the content
   html = html.replace(/^[\-\*] (.+)$/gm, (_m, content) => `<li>${escapeHtml(content)}</li>`);
   html = html.replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>");
-  // Merge consecutive ul tags
   html = html.replace(/<\/ul>\s*<ul>/g, "");
 
   // Ordered lists - Escape the content
   html = html.replace(/^\d+\. (.+)$/gm, (_m, content) => `<li>${escapeHtml(content)}</li>`);
 
-  // Horizontal rules
   html = html.replace(/^---$/gm, "<hr />");
 
   // Paragraphs: wrap lines that are not already wrapped in block elements

@@ -5,36 +5,22 @@
  * including PDFs, notes, and other content types.
  */
 
-import { log, logError } from "../../utils/logger";
-
-/**
- * Fulltext indexing statistics
- */
 export interface FulltextIndexStats {
   indexedItems: number;
   totalPages: number;
   totalWords: number;
 }
 
-/**
- * PDF search result
- */
 export interface PDFSearchResult {
   page: number;
   content: string;
 }
 
-/**
- * Note search result
- */
 export interface NoteSearchResult {
   noteID: number;
   excerpt: string;
 }
 
-/**
- * Indexing task status
- */
 interface IndexingTask {
   itemID: number;
   status: "pending" | "indexing" | "completed" | "cancelled";
@@ -58,16 +44,13 @@ class FulltextManager {
     // Check if Fulltext API is available
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Zotero.Fulltext API not available");
       return;
     }
 
     this.initialized = true;
-    log("FulltextManager initialized");
   }
 
   // ========================================================================
-  // Index Management
   // ========================================================================
 
   /**
@@ -78,24 +61,19 @@ class FulltextManager {
   async indexItem(itemID: number): Promise<boolean> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return false;
     }
 
     try {
       const item = await Zotero.Items.getAsync(itemID);
       if (!item) {
-        logError(`Item ${itemID} not found`);
         return false;
       }
 
-      // Check if item is indexable
       if (!this.isItemIndexable(item)) {
-        log(`Item ${itemID} is not indexable`);
         return false;
       }
 
-      // Index based on item type
       if (item.isNote()) {
         await this.indexNote(itemID);
       } else if (item.isAttachment()) {
@@ -108,10 +86,8 @@ class FulltextManager {
         }
       }
 
-      log(`Successfully indexed item ${itemID}`);
       return true;
     } catch (e) {
-      logError(`Failed to index item ${itemID}:`, e);
       return false;
     }
   }
@@ -131,7 +107,6 @@ class FulltextManager {
       }
     }
 
-    log(`Batch indexing completed: ${successCount}/${itemIDs.length} items indexed`);
     return successCount;
   }
 
@@ -142,7 +117,6 @@ class FulltextManager {
   async indexAll(): Promise<number> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return 0;
     }
 
@@ -150,10 +124,8 @@ class FulltextManager {
       const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
       const itemIDs = (allItems as Zotero.Item[]).map((item) => item.id);
 
-      log(`Starting full library indexing for ${itemIDs.length} items`);
       return await this.indexItems(itemIDs);
     } catch (e) {
-      logError("Failed to index all items:", e);
       return 0;
     }
   }
@@ -166,43 +138,34 @@ class FulltextManager {
   async indexPDF(attachmentID: number): Promise<boolean> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return false;
     }
 
     try {
       const item = await Zotero.Items.getAsync(attachmentID);
       if (!item || !item.isAttachment()) {
-        logError(`Item ${attachmentID} is not an attachment`);
         return false;
       }
 
       // Check if it's a PDF
       if (item.attachmentContentType !== "application/pdf") {
-        log(`Attachment ${attachmentID} is not a PDF`);
         return false;
       }
 
-      // Get the file path
       const filePath = await item.getFilePath();
       if (!filePath) {
-        logError(`Could not get file path for attachment ${attachmentID}`);
         return false;
       }
 
-      // Index the PDF content
       await Fulltext.indexItem(attachmentID, filePath);
 
-      log(`Successfully indexed PDF ${attachmentID}`);
       return true;
     } catch (e) {
-      logError(`Failed to index PDF ${attachmentID}:`, e);
       return false;
     }
   }
 
   // ========================================================================
-  // Content Indexing
   // ========================================================================
 
   /**
@@ -213,7 +176,6 @@ class FulltextManager {
   async indexWords(itemID: number, content?: string): Promise<void> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return;
     }
 
@@ -222,7 +184,6 @@ class FulltextManager {
         // Try to get content from the item
         const item = await Zotero.Items.getAsync(itemID);
         if (!item) {
-          logError(`Item ${itemID} not found`);
           return;
         }
 
@@ -230,7 +191,6 @@ class FulltextManager {
         if (item.isNote()) {
           content = item.getNote();
         } else if (item.isRegularItem()) {
-          // Index fields
           const fields = ["title", "abstractNote", "description"];
           const contents: string[] = [];
           for (const field of fields) {
@@ -244,15 +204,11 @@ class FulltextManager {
       }
 
       if (!content) {
-        log(`No content to index for item ${itemID}`);
         return;
       }
 
-      // Index the words
       await Fulltext.indexWords(itemID, content);
-      log(`Successfully indexed words for item ${itemID}`);
     } catch (e) {
-      logError(`Failed to index words for item ${itemID}:`, e);
     }
   }
 
@@ -264,7 +220,6 @@ class FulltextManager {
   async indexHTML(html: string, itemID: number): Promise<void> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return;
     }
 
@@ -272,9 +227,7 @@ class FulltextManager {
       // Strip HTML tags and get plain text
       const text = this.htmlToText(html);
       await this.indexWords(itemID, text);
-      log(`Successfully indexed HTML content for item ${itemID}`);
     } catch (e) {
-      logError(`Failed to index HTML for item ${itemID}:`, e);
     }
   }
 
@@ -285,27 +238,22 @@ class FulltextManager {
   async indexNote(noteID: number): Promise<void> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return;
     }
 
     try {
       const note = await Zotero.Items.getAsync(noteID);
       if (!note || !note.isNote()) {
-        logError(`Item ${noteID} is not a note`);
         return;
       }
 
       const noteContent = note.getNote();
       await this.indexHTML(noteContent, noteID);
-      log(`Successfully indexed note ${noteID}`);
     } catch (e) {
-      logError(`Failed to index note ${noteID}:`, e);
     }
   }
 
   // ========================================================================
-  // Index Clearing
   // ========================================================================
 
   /**
@@ -315,33 +263,24 @@ class FulltextManager {
   async clearItemIndex(itemID: number): Promise<void> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return;
     }
 
     try {
       await Fulltext.clearItemWords(itemID);
-      log(`Cleared index for item ${itemID}`);
     } catch (e) {
-      logError(`Failed to clear index for item ${itemID}:`, e);
     }
   }
 
-  /**
-   * Clear all fulltext indexes
-   */
   async clearAllIndexes(): Promise<void> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return;
     }
 
     try {
       await Fulltext.clearAllWords();
-      log("Cleared all fulltext indexes");
     } catch (e) {
-      logError("Failed to clear all indexes:", e);
     }
   }
 
@@ -354,7 +293,6 @@ class FulltextManager {
   }
 
   // ========================================================================
-  // Search Functions
   // ========================================================================
 
   /**
@@ -369,21 +307,17 @@ class FulltextManager {
   ): Promise<PDFSearchResult[]> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return [];
     }
 
     try {
       const item = await Zotero.Items.getAsync(attachmentID);
       if (!item || !item.isAttachment()) {
-        logError(`Item ${attachmentID} is not an attachment`);
         return [];
       }
 
-      // Get fulltext content
       const content = await Fulltext.getItemContent(attachmentID);
       if (!content) {
-        log(`No fulltext content available for attachment ${attachmentID}`);
         return [];
       }
 
@@ -392,7 +326,6 @@ class FulltextManager {
       const results: PDFSearchResult[] = [];
 
       if (pages && pages.length > 0) {
-        // Search page by page
         for (let i = 0; i < pages.length; i++) {
           const pageContent = pages[i];
           if (pageContent.toLowerCase().includes(query.toLowerCase())) {
@@ -410,10 +343,8 @@ class FulltextManager {
         });
       }
 
-      log(`Found ${results.length} pages matching "${query}" in PDF ${attachmentID}`);
       return results;
     } catch (e) {
-      logError(`Failed to search in PDF ${attachmentID}:`, e);
       return [];
     }
   }
@@ -430,7 +361,6 @@ class FulltextManager {
   ): Promise<NoteSearchResult[]> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return [];
     }
 
@@ -456,10 +386,8 @@ class FulltextManager {
         }
       }
 
-      log(`Found ${results.length} notes matching "${query}"`);
       return results;
     } catch (e) {
-      logError("Failed to search in notes:", e);
       return [];
     }
   }
@@ -473,7 +401,6 @@ class FulltextManager {
   async searchInFields(field: string, query: string): Promise<number[]> {
     const Fulltext = (Zotero as any).Fulltext;
     if (!Fulltext) {
-      logError("Fulltext API not available");
       return [];
     }
 
@@ -491,16 +418,13 @@ class FulltextManager {
         }
       }
 
-      log(`Found ${matchingIDs.length} items with "${query}" in field "${field}"`);
       return matchingIDs;
     } catch (e) {
-      logError(`Failed to search in field "${field}":`, e);
       return [];
     }
   }
 
   // ========================================================================
-  // Index Status
   // ========================================================================
 
   /**
@@ -545,7 +469,6 @@ class FulltextManager {
         totalWords: 0, // Would need additional API calls
       };
     } catch (e) {
-      logError("Failed to get index stats:", e);
       return {
         indexedItems: 0,
         totalPages: 0,
@@ -577,13 +500,11 @@ class FulltextManager {
 
       return indexedCount;
     } catch (e) {
-      logError("Failed to get indexed item count:", e);
       return 0;
     }
   }
 
   // ========================================================================
-  // Index Scheduling
   // ========================================================================
 
   /**
@@ -600,7 +521,6 @@ class FulltextManager {
       }
     }
 
-    log(`Scheduled ${itemIDs.length} items for indexing`);
 
     // Start processing if not already running
     if (!this.indexingInProgress) {
@@ -622,22 +542,17 @@ class FulltextManager {
 
     if (task.status === "pending") {
       this.indexingQueue.delete(itemID);
-      log(`Cancelled indexing for item ${itemID}`);
       return true;
     }
 
     if (task.status === "indexing") {
       task.status = "cancelled";
-      log(`Marked indexing for item ${itemID} as cancelled`);
       return true;
     }
 
     return false;
   }
 
-  /**
-   * Process the indexing queue
-   */
   private async processIndexingQueue(): Promise<void> {
     if (this.indexingInProgress) {
       return;
@@ -669,7 +584,6 @@ class FulltextManager {
   }
 
   // ========================================================================
-  // Helper Methods
   // ========================================================================
 
   /**
@@ -691,16 +605,13 @@ class FulltextManager {
    * @returns Plain text
    */
   private htmlToText(html: string): string {
-    // Remove HTML tags
     let text = html.replace(/<[^>]+>/g, " ");
-    // Decode HTML entities
     text = text.replace(/&nbsp;/g, " ");
     text = text.replace(/&amp;/g, "&");
     text = text.replace(/&lt;/g, "<");
     text = text.replace(/&gt;/g, ">");
     text = text.replace(/&quot;/g, '"');
     text = text.replace(/&#39;/g, "'");
-    // Normalize whitespace
     text = text.replace(/\s+/g, " ").trim();
     return text;
   }
@@ -730,7 +641,6 @@ class FulltextManager {
 
     let excerpt = content.substring(start, end);
 
-    // Add ellipsis if truncated
     if (start > 0) {
       excerpt = "..." + excerpt;
     }
@@ -742,5 +652,4 @@ class FulltextManager {
   }
 }
 
-// Singleton instance
 export default new FulltextManager();

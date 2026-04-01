@@ -1,7 +1,6 @@
 import { getLocaleID, getString } from "../utils/locale";
 import ChatPanel from "../ui/ChatPanel";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
-import { log, logError } from "../utils/logger";
 
 /** Track created stylesheet elements per window for cleanup */
 const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
@@ -88,7 +87,6 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
 
   const tabsToolbar = doc.getElementById("zotero-tabs-toolbar");
   if (!tabsToolbar) {
-    log("zotero-tabs-toolbar not found, skipping toolbar button");
     return;
   }
 
@@ -108,7 +106,6 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
 
   tabsToolbar.appendChild(btn);
   windowToolbarButtons.set(win, [btn]);
-  log("Claw toolbar button registered");
 }
 
 export function unregisterToolbarButton(win: Window) {

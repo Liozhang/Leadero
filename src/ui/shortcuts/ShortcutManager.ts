@@ -11,27 +11,13 @@ declare const window: Window & typeof globalThis;
 // Declare Components for nsIXPCComponents
 declare const Components: any;
 
-import { log, logError } from "../../utils/logger";
 import chatWindowManager from "../chat/ChatWindowManager";import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 
-/**
- * Shortcut context type
- */
 export type ShortcutContext = "global" | "chat" | "reader" | "library";
 
-/**
- * Shortcut action type (sync or async)
- */
 type ShortcutAction = () => void | Promise<void>;
 
-/**
- * Shortcut configuration
- */
 export interface ShortcutConfig {
-  /** Unique shortcut ID */
-  id: string;
-
-  /** Display name */
   name: string;
 
   /** Description for help display */
@@ -67,9 +53,6 @@ interface RegisteredShortcut extends ShortcutConfig {
   enabled: boolean;
 }
 
-/**
- * Key combo parser result
- */
 interface ParsedKeyCombo {
   ctrl: boolean;
   alt: boolean;
@@ -78,17 +61,11 @@ interface ParsedKeyCombo {
   key: string;
 }
 
-/**
- * Shortcut manager class
- */
 class ShortcutManager {
   private shortcuts: Map<string, RegisteredShortcut> = new Map();
   private keyHandler: ((ev: KeyboardEvent) => void) | null = null;
   private initialized = false;
 
-  /**
-   * Initialize the shortcut manager
-   */
   initialize(): void {
     if (this.initialized) return;
 
@@ -99,12 +76,8 @@ class ShortcutManager {
     this.registerGlobalHandler();
 
     this.initialized = true;
-    log("ShortcutManager initialized");
   }
 
-  /**
-   * Register a new shortcut
-   */
   register(config: ShortcutConfig): void {
     const currentKey = this.getEffectiveKey(config.id, config.defaultKey, config.key);
 
@@ -123,64 +96,44 @@ class ShortcutManager {
       setPrefDynamic(`shortcuts.${config.id}`, currentKey);
     }
 
-    log(`Registered shortcut: ${config.id} (${currentKey})`);
   }
 
-  /**
-   * Unregister a shortcut
-   */
   unregister(id: string): void {
     if (this.shortcuts.delete(id)) {
-      log(`Unregistered shortcut: ${id}`);
     }
   }
 
-  /**
-   * Trigger a shortcut by ID
-   */
   async trigger(id: string): Promise<void> {
     const shortcut = this.shortcuts.get(id);
     if (!shortcut) {
-      logError(`Shortcut not found: ${id}`);
       return;
     }
 
     if (!shortcut.enabled) {
-      log(`Shortcut disabled: ${id}`);
       return;
     }
 
     try {
       await shortcut.action();
     } catch (e) {
-      logError(`Error executing shortcut ${id}:`, e);
     }
   }
 
-  /**
-   * Update a shortcut's key combination
-   */
   updateKey(id: string, newKey: string): boolean {
     const shortcut = this.shortcuts.get(id);
     if (!shortcut) {
-      logError(`Cannot update key: shortcut not found (${id})`);
       return false;
     }
 
     if (!shortcut.customizable) {
-      logError(`Cannot update key: shortcut is not customizable (${id})`);
       return false;
     }
 
     shortcut.currentKey = newKey;
     setPrefDynamic(`shortcuts.${id}`, newKey);
-    log(`Updated shortcut key: ${id} -> ${newKey}`);
     return true;
   }
 
-  /**
-   * Enable/disable a shortcut
-   */
   setEnabled(id: string, enabled: boolean): void {
     const shortcut = this.shortcuts.get(id);
     if (shortcut) {
@@ -188,32 +141,20 @@ class ShortcutManager {
     }
   }
 
-  /**
-   * Get all registered shortcuts
-   */
   getAllShortcuts(): RegisteredShortcut[] {
     return Array.from(this.shortcuts.values());
   }
 
-  /**
-   * Get shortcuts for a specific context
-   */
   getShortcutsByContext(context: ShortcutContext): RegisteredShortcut[] {
     return this.getAllShortcuts().filter(
       (s) => s.context === context || s.context === undefined || s.context === "global"
     );
   }
 
-  /**
-   * Get a shortcut by ID
-   */
   getShortcut(id: string): RegisteredShortcut | undefined {
     return this.shortcuts.get(id);
   }
 
-  /**
-   * Reset a shortcut to its default key
-   */
   resetToDefault(id: string): boolean {
     const shortcut = this.shortcuts.get(id);
     if (!shortcut) return false;
@@ -223,9 +164,6 @@ class ShortcutManager {
     return true;
   }
 
-  /**
-   * Reset all shortcuts to defaults
-   */
   resetAllToDefaults(): void {
     for (const shortcut of this.shortcuts.values()) {
       if (shortcut.customizable) {
@@ -235,15 +173,11 @@ class ShortcutManager {
     }
   }
 
-  /**
-   * Show keyboard shortcuts help dialog
-   */
   showHelp(context?: ShortcutContext): void {
     const shortcuts = context
       ? this.getShortcutsByContext(context)
       : this.getAllShortcuts();
 
-    // Group by category
     const grouped = new Map<string, RegisteredShortcut[]>();
     for (const shortcut of shortcuts) {
       const category = shortcut.category || "Other";
@@ -253,7 +187,6 @@ class ShortcutManager {
       grouped.get(category)!.push(shortcut);
     }
 
-    // Build help text
     let helpText = "=== Zotero Claw Keyboard Shortcuts ===\n\n";
 
     for (const [category, items] of grouped) {
@@ -267,15 +200,11 @@ class ShortcutManager {
       helpText += "\n";
     }
 
-    // Show in prompt
     const ps = Components.classes["@mozilla.org/prompt-service;1"]
       .getService(Components.interfaces.nsIPromptService);
     ps.alert(null, "Claw Keyboard Shortcuts", helpText);
   }
 
-  /**
-   * Destroy the shortcut manager
-   */
   destroy(): void {
     if (this.keyHandler) {
       // Remove event listeners from all windows
@@ -286,14 +215,10 @@ class ShortcutManager {
     }
     this.shortcuts.clear();
     this.initialized = false;
-    log("ShortcutManager destroyed");
   }
 
   // ==================== Private Methods ====================
 
-  /**
-   * Get effective key (custom or default)
-   */
   private getEffectiveKey(id: string, defaultKey: string, customKey?: string): string {
     if (customKey) return customKey;
 
@@ -304,23 +229,14 @@ class ShortcutManager {
     return defaultKey;
   }
 
-  /**
-   * Load custom shortcuts from preferences
-   */
   private loadCustomShortcuts(): void {
     // This is handled when shortcuts are registered via getEffectiveKey
   }
 
-  /**
-   * Register global keyboard handler
-   */
   private registerGlobalHandler(): void {
-    // Create a key event handler
     this.keyHandler = (ev: KeyboardEvent) => {
-      // Only handle keydown events
       if (ev.type !== 'keydown') return;
 
-      // Build current key combo
       const currentKey = {
         ctrl: ev.ctrlKey,
         alt: ev.altKey,
@@ -333,14 +249,12 @@ class ShortcutManager {
       for (const shortcut of this.shortcuts.values()) {
         if (!shortcut.enabled) continue;
 
-        // Check context match
         if (shortcut.context && shortcut.context !== "global") {
           if (!this.isContextActive(shortcut.context)) {
             continue;
           }
         }
 
-        // Parse and check key match
         const targetKey = this.parseKeyCombo(shortcut.currentKey);
         if (this.keysMatch(currentKey, targetKey)) {
           ev.preventDefault();
@@ -353,15 +267,11 @@ class ShortcutManager {
       }
     };
 
-    // Add to all windows
     for (const win of Zotero.getMainWindows()) {
       win.addEventListener('keydown', this.keyHandler, true);
     }
   }
 
-  /**
-   * Parse key combo string (e.g., "control,shift,c")
-   */
   private parseKeyCombo(combo: string): ParsedKeyCombo {
     const parts = combo.toLowerCase().split(',').map(s => s.trim());
     const result: ParsedKeyCombo = {
@@ -395,9 +305,6 @@ class ShortcutManager {
     return result;
   }
 
-  /**
-   * Check if two key combos match
-   */
   private keysMatch(a: ParsedKeyCombo, b: ParsedKeyCombo): boolean {
     return a.ctrl === b.ctrl &&
            a.alt === b.alt &&
@@ -406,9 +313,6 @@ class ShortcutManager {
            a.key === b.key;
   }
 
-  /**
-   * Check if a context is currently active
-   */
   private isContextActive(context: ShortcutContext): boolean {
     switch (context) {
       case "global":
@@ -423,7 +327,6 @@ class ShortcutManager {
         );
 
       case "reader":
-        // Check if PDF reader is active
         return (Zotero as any).Reader?.getTab?.()?.selected === true;
 
       case "library":
@@ -436,9 +339,6 @@ class ShortcutManager {
     }
   }
 
-  /**
-   * Format key for display
-   */
   private formatKey(keyCombo: string): string {
     return keyCombo
       .split(",")
@@ -462,14 +362,9 @@ class ShortcutManager {
   }
 }
 
-// Singleton instance
 const shortcutManager = new ShortcutManager();
 
-/**
- * Default shortcuts configuration
- */
 export const defaultShortcuts: ShortcutConfig[] = [
-  // Global shortcuts
   {
     id: "chat.open",
     name: "Open Chat Window",
@@ -573,7 +468,6 @@ export const defaultShortcuts: ShortcutConfig[] = [
         const clipboard = (window as any).navigator?.clipboard;
         if (clipboard) {
           await clipboard.writeText(content);
-          log("Chat exported to clipboard");
         }
       }
     },
@@ -615,7 +509,6 @@ export const defaultShortcuts: ShortcutConfig[] = [
     category: "Chat",
   },
 
-  // Soul shortcuts
   {
     id: "soul.switch",
     name: "Switch Soul",
@@ -635,7 +528,6 @@ export const defaultShortcuts: ShortcutConfig[] = [
     category: "Soul",
   },
 
-  // Library shortcuts
   {
     id: "item.summarize",
     name: "Summarize Item",
@@ -682,7 +574,6 @@ export const defaultShortcuts: ShortcutConfig[] = [
     category: "Library",
   },
 
-  // Help
   {
     id: "app.showHelp",
     name: "Show Shortcuts Help",
@@ -697,14 +588,10 @@ export const defaultShortcuts: ShortcutConfig[] = [
   },
 ];
 
-/**
- * Register all default shortcuts
- */
 export function registerDefaultShortcuts(): void {
   for (const config of defaultShortcuts) {
     shortcutManager.register(config);
   }
-  log(`Registered ${defaultShortcuts.length} default shortcuts`);
 }
 
 export default shortcutManager;

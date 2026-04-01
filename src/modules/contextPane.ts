@@ -5,17 +5,13 @@
  */
 
 import { getLocaleID, getString } from "../utils/locale";
-import { log } from "../utils/logger";
+
 import { getItemAIData } from "./itemTree";
 
-/**
- * Register ContextPane section for AI analysis
- */
 export function registerContextPane(): void {
   const ContextPane = (Zotero as any).ContextPane;
 
   if (!ContextPane) {
-    log("ContextPane not available");
     return;
   }
 
@@ -57,7 +53,6 @@ export function registerContextPane(): void {
         icon: "chrome://zotero/skin/20/universal/link.svg",
       },
       onItemChange: ({ item, setEnabled }: any) => {
-        // Enable if item has AI data
         const aiData = getItemAIData(item.id);
         setEnabled(!!aiData && aiData.status === "analyzed");
         return true;
@@ -67,17 +62,11 @@ export function registerContextPane(): void {
       },
     });
 
-    log("ContextPane sections registered");
   } catch (e) {
-    log("Failed to register ContextPane sections:", e);
   }
 }
 
-/**
- * Render AI analysis content
- */
 async function renderAIAnalysis(body: HTMLElement, item: Zotero.Item): Promise<void> {
-  // Get AI data
   const aiData = getItemAIData(item.id);
 
   body.innerHTML = `
@@ -86,16 +75,12 @@ async function renderAIAnalysis(body: HTMLElement, item: Zotero.Item): Promise<v
     </div>
   `;
 
-  // Add event listeners
   const analyzeBtn = body.querySelector(".zoteroclaw-analyze-btn");
   if (analyzeBtn) {
     analyzeBtn.addEventListener("click", () => startAnalysis(item));
   }
 }
 
-/**
- * Render content for analyzed items
- */
 function renderAnalyzedContent(item: Zotero.Item, aiData: any): string {
   const summary = aiData.summary || "No summary available";
   const keywords = aiData.keywords || [];
@@ -130,9 +115,6 @@ function renderAnalyzedContent(item: Zotero.Item, aiData: any): string {
   `;
 }
 
-/**
- * Render content for not-yet-analyzed items
- */
 function renderNotAnalyzedContent(item: Zotero.Item): string {
   const abstract = item.getField("abstract");
   const hasAbstract = abstract && abstract.length > 0;
@@ -160,9 +142,6 @@ function renderNotAnalyzedContent(item: Zotero.Item): string {
   `;
 }
 
-/**
- * Render related items
- */
 async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise<void> {
   // Get related items from Zotero relations
   const relatedItems = (item as any).getRelatedItems?.() || [];
@@ -214,18 +193,13 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
         });
         updateContextPane(item.id);
       } catch (e) {
-        log("Failed to find related items:", e);
         findRelatedBtn.textContent = "Find Related with AI";
       }
     });
   }
 }
 
-/**
- * Start AI analysis for an item
- */
 async function startAnalysis(item: Zotero.Item): Promise<void> {
-  log(`Starting AI analysis for item ${item.id}`);
 
   try {
     const AgentEngine = (await import("../core/agent/AgentEngine")).default;
@@ -242,24 +216,16 @@ async function startAnalysis(item: Zotero.Item): Promise<void> {
       updateContextPane(item.id);
     }
   } catch (e) {
-    log("Failed to start AI analysis:", e);
   }
 }
 
-/**
- * Escape HTML to prevent XSS
- */
 function escapeHtml(text: string): string {
   const div = (globalThis as any).document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
 }
 
-/**
- * Update ContextPane for an item (trigger refresh)
- */
 export function updateContextPane(itemID: number): void {
-  // Force ContextPane refresh
   const ContextPane = (Zotero as any).ContextPane;
   if (ContextPane && ContextPane.refresh) {
     ContextPane.refresh();

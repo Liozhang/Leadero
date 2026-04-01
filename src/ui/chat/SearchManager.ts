@@ -8,21 +8,14 @@
  * - Search across all sessions
  */
 
-import { log, logError } from "../../utils/logger";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 
-/**
- * Search history entry
- */
 interface SearchHistoryEntry {
   query: string;
   timestamp: number;
   resultCount: number;
 }
 
-/**
- * Advanced search options
- */
 export interface AdvancedSearchOptions {
   query: string;
   soulId?: string;
@@ -31,9 +24,6 @@ export interface AdvancedSearchOptions {
   endTime?: number;
 }
 
-/**
- * Search result with highlighting
- */
 export interface SearchResult {
   messageId: string;
   sessionId: string;
@@ -45,9 +35,6 @@ export interface SearchResult {
   score: number;
 }
 
-/**
- * Search Manager class
- */
 class SearchManager {
   private searchHistory: SearchHistoryEntry[] = [];
   private maxHistorySize = 20;
@@ -55,17 +42,10 @@ class SearchManager {
   private currentResults: SearchResult[] = [];
   private currentMatchIndex = -1;
 
-  /**
-   * Initialize the search manager
-   */
   async initialize(): Promise<void> {
     await this.loadSearchHistory();
-    log("SearchManager initialized");
   }
 
-  /**
-   * Load search history from preferences
-   */
   private async loadSearchHistory(): Promise<void> {
     try {
       const historyJson = Zotero.Prefs.get("extensions.zoteroclaw.searchHistory") as string;
@@ -73,14 +53,10 @@ class SearchManager {
         this.searchHistory = JSON.parse(historyJson);
       }
     } catch (e) {
-      logError("Failed to load search history:", e);
       this.searchHistory = [];
     }
   }
 
-  /**
-   * Save search history to preferences
-   */
   private async saveSearchHistory(): Promise<void> {
     try {
       Zotero.Prefs.set(
@@ -88,13 +64,9 @@ class SearchManager {
         JSON.stringify(this.searchHistory.slice(0, this.maxHistorySize))
       );
     } catch (e) {
-      logError("Failed to save search history:", e);
     }
   }
 
-  /**
-   * Add a query to search history
-   */
   async addToHistory(query: string, resultCount: number): Promise<void> {
     if (!query.trim()) return;
 
@@ -108,7 +80,6 @@ class SearchManager {
       resultCount,
     });
 
-    // Trim to max size
     if (this.searchHistory.length > this.maxHistorySize) {
       this.searchHistory = this.searchHistory.slice(0, this.maxHistorySize);
     }
@@ -116,47 +87,30 @@ class SearchManager {
     await this.saveSearchHistory();
   }
 
-  /**
-   * Get search history
-   */
   getHistory(): SearchHistoryEntry[] {
     return [...this.searchHistory];
   }
 
-  /**
-   * Clear search history
-   */
   async clearHistory(): Promise<void> {
     this.searchHistory = [];
     await this.saveSearchHistory();
-    log("Search history cleared");
   }
 
-  /**
-   * Remove a specific history entry
-   */
   async removeFromHistory(query: string): Promise<void> {
     this.searchHistory = this.searchHistory.filter((h) => h.query !== query);
     await this.saveSearchHistory();
   }
 
-  /**
-   * Simple search (for backward compatibility)
-   */
   async search(query: string, soulId?: string): Promise<SearchResult[]> {
     this.currentQuery = query;
     const messages = await chatHistoryStore.searchMessages(query, soulId, 100);
 
-    // Add to history
     await this.addToHistory(query, messages.length);
 
     this.currentResults = this.processResults(messages, query);
     return this.currentResults;
   }
 
-  /**
-   * Advanced search with filters
-   */
   async searchAdvanced(options: AdvancedSearchOptions): Promise<SearchResult[]> {
     this.currentQuery = options.query;
     const messages = await chatHistoryStore.searchMessagesAdvanced({
@@ -168,23 +122,16 @@ class SearchManager {
       limit: 100,
     });
 
-    // Add to history
     await this.addToHistory(options.query, messages.length);
 
     this.currentResults = this.processResults(messages, options.query);
     return this.currentResults;
   }
 
-  /**
-   * Search sessions by title or content
-   */
   async searchSessions(query: string, soulId?: string): Promise<any[]> {
     return await chatHistoryStore.searchSessions(query, soulId);
   }
 
-  /**
-   * Process search results and add highlighting
-   */
   private processResults(messages: any[], query: string): SearchResult[] {
     const results: SearchResult[] = [];
     const queryLower = query.toLowerCase();
@@ -214,9 +161,6 @@ class SearchManager {
     return results;
   }
 
-  /**
-   * Highlight matching terms in content
-   */
   private highlightMatches(content: string, query: string): string {
     if (!query.trim()) return this.escapeHtml(content);
 
@@ -226,7 +170,6 @@ class SearchManager {
     let result = this.escapeHtml(content);
     const termsLower = terms.map((t) => t.toLowerCase());
 
-    // Find all match positions
     const matches: { start: number; end: number; term: string }[] = [];
 
     for (const term of terms) {
@@ -245,7 +188,6 @@ class SearchManager {
       }
     }
 
-    // Sort matches by position
     matches.sort((a, b) => a.start - b.start);
 
     // Apply highlighting from end to start to preserve positions
@@ -259,24 +201,18 @@ class SearchManager {
     return result;
   }
 
-  /**
-   * Calculate relevance score for a result
-   */
   private calculateScore(content: string, queryLower: string): number {
     const contentLower = content.toLowerCase();
     let score = 0;
 
-    // Exact match bonus
     if (contentLower === queryLower) {
       score += 100;
     }
 
-    // Starts with query bonus
     if (contentLower.startsWith(queryLower)) {
       score += 50;
     }
 
-    // Count occurrences
     const occurrences = (contentLower.match(new RegExp(queryLower, "g")) || []).length;
     score += occurrences * 10;
 
@@ -286,9 +222,6 @@ class SearchManager {
     return score;
   }
 
-  /**
-   * Escape HTML
-   */
   private escapeHtml(text: string): string {
     return text
       .replace(/&/g, "&amp;")
@@ -298,25 +231,16 @@ class SearchManager {
       .replace(/'/g, "&#039;");
   }
 
-  /**
-   * Get current search results
-   */
   getCurrentResults(): SearchResult[] {
     return [...this.currentResults];
   }
 
-  /**
-   * Navigate to next match
-   */
   nextMatch(): number {
     if (this.currentResults.length === 0) return -1;
     this.currentMatchIndex = (this.currentMatchIndex + 1) % this.currentResults.length;
     return this.currentMatchIndex;
   }
 
-  /**
-   * Navigate to previous match
-   */
   previousMatch(): number {
     if (this.currentResults.length === 0) return -1;
     this.currentMatchIndex =
@@ -324,9 +248,6 @@ class SearchManager {
     return this.currentMatchIndex;
   }
 
-  /**
-   * Get current match info
-   */
   getCurrentMatch(): { index: number; total: number; result: SearchResult | null } {
     return {
       index: this.currentMatchIndex + 1,
@@ -335,9 +256,6 @@ class SearchManager {
     };
   }
 
-  /**
-   * Clear current search
-   */
   clearSearch(): void {
     this.currentQuery = "";
     this.currentResults = [];
@@ -345,7 +263,6 @@ class SearchManager {
   }
 }
 
-// Singleton instance
 const searchManager = new SearchManager();
 
 export default searchManager;

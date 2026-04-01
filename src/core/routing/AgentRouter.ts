@@ -11,7 +11,6 @@
 import type { AgentConfig, RouteBinding, RouteInput, ResolvedRoute } from "./types";
 import * as AgentStore from "./AgentStore";
 import { getPref } from "../../utils/prefs";
-import { log, logError } from "../../utils/logger";
 
 class AgentRouter {
   private agents: Map<string, AgentConfig> = new Map();
@@ -19,9 +18,6 @@ class AgentRouter {
   private defaultAgent: AgentConfig | null = null;
   private initialized = false;
 
-  /**
-   * Initialize router - load agents and bindings from DB
-   */
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
@@ -35,12 +31,8 @@ class AgentRouter {
 
     await this.reload();
     this.initialized = true;
-    log(`AgentRouter initialized (${this.agents.size} agents, ${this.bindings.length} routes)`);
   }
 
-  /**
-   * Reload agents and bindings from DB
-   */
   async reload(): Promise<void> {
     const agents = await AgentStore.listAgents();
     this.agents.clear();
@@ -72,7 +64,6 @@ class AgentRouter {
     await AgentStore.saveAgent(config);
     this.agents.set(config.id, config);
     if (config.default) {
-      // Clear previous default
       for (const [id, agent] of this.agents) {
         if (id !== config.id && agent.default) {
           agent.default = false;
@@ -81,7 +72,6 @@ class AgentRouter {
       }
       this.defaultAgent = config;
     }
-    log(`Agent added: ${config.id} (${config.name})`);
   }
 
   async removeAgent(id: string): Promise<void> {
@@ -90,7 +80,6 @@ class AgentRouter {
     if (this.defaultAgent?.id === id) {
       this.defaultAgent = this.agents.values().next().value ?? null;
     }
-    log(`Agent removed: ${id}`);
   }
 
   async updateAgent(id: string, patch: Partial<AgentConfig>): Promise<AgentConfig | null> {
@@ -127,13 +116,11 @@ class AgentRouter {
   async addBinding(binding: RouteBinding, priority?: number): Promise<void> {
     await AgentStore.saveBinding(binding, priority);
     await this.reload();
-    log(`Route binding added: ${binding.id} → ${binding.agentId}`);
   }
 
   async removeBinding(id: string): Promise<void> {
     await AgentStore.removeBinding(id);
     this.bindings = this.bindings.filter((b) => b.id !== id);
-    log(`Route binding removed: ${id}`);
   }
 
   listBindings(): RouteBinding[] {
@@ -142,9 +129,6 @@ class AgentRouter {
 
   // ==================== Route Resolution ====================
 
-  /**
-   * Resolve the best agent for a given input
-   */
   resolve(input: RouteInput): ResolvedRoute {
     // 1. Command keyword match (highest priority)
     if (input.command) {
@@ -201,11 +185,7 @@ class AgentRouter {
 
   // ==================== Private ====================
 
-  /**
-   * Seed default agents based on existing souls
-   */
   private async seedDefaults(): Promise<void> {
-    log("Seeding default agents from SoulManager...");
 
     try {
       const SoulManager = (await import("../soul/SoulManager")).default;
@@ -223,7 +203,6 @@ class AgentRouter {
         await AgentStore.saveAgent(agent);
       }
     } catch (e) {
-      logError("Failed to seed agents from SoulManager:", e);
       // Fallback: create a single default agent
       await AgentStore.saveAgent({
         id: "default",
@@ -262,7 +241,6 @@ class AgentRouter {
       await AgentStore.saveAgent(agent);
     }
 
-    // Seed default route bindings
     const defaultBindings: Array<{ binding: RouteBinding; priority: number }> = [
       {
         binding: {
@@ -324,9 +302,7 @@ class AgentRouter {
       await AgentStore.saveBinding(binding, priority);
     }
 
-    log("Default agents and routes seeded");
   }
 }
 
-// Singleton
 export default new AgentRouter();

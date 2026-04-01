@@ -7,9 +7,6 @@
  * @module core/channel/utils/MessageFormatter
  */
 
-/**
- * Cross-platform message formatter
- */
 export class MessageFormatter {
   /**
    * Format a message for a specific platform
@@ -44,7 +41,6 @@ export class MessageFormatter {
       .replace(/\*\*(.+?)\*\*/g, "*$1*")
       // __italic__ → _italic_
       .replace(/__(.+?)__/g, "_$1*")
-      // Handle code blocks
       .replace(/```(\w+)?\n([\s\S]+?)```/g, (_, lang, code) => {
         return `\`\`\`${lang || ""}\n${code}\`\`\``;
       });
@@ -123,19 +119,15 @@ export class MessageFormatter {
    * @returns The formatted table
    */
   private formatTableGeneric(headers: string[], rows: string[][]): string {
-    // Calculate column widths
     const colWidths = headers.map((h, i) => {
       const maxRowWidth = Math.max(...rows.map(r => (r[i] || "").length));
       return Math.max(h.length, maxRowWidth);
     });
 
-    // Build separator line
     const separator = "|" + colWidths.map(w => "-".repeat(w + 2)).join("|") + "|";
 
-    // Build header row
     const headerRow = "|" + headers.map((h, i) => ` ${h.padEnd(colWidths[i])} `).join("|") + "|";
 
-    // Build data rows
     const dataRows = rows.map(row =>
       "|" + row.map((cell, i) => ` ${(cell || "").padEnd(colWidths[i])} `).join("|") + "|"
     );
@@ -166,7 +158,6 @@ export class MessageFormatter {
    * @returns The formatted table
    */
   private formatTableForDiscord(headers: string[], rows: string[][]): string {
-    // Use code block like Slack
     const genericTable = this.formatTableGeneric(headers, rows);
     return `"${genericTable}"`;
   }
@@ -180,16 +171,12 @@ export class MessageFormatter {
    * @returns The formatted table
    */
   private formatTableForTelegram(headers: string[], rows: string[][]): string {
-    // Simple text format
     const lines: string[] = [];
 
-    // Header
     lines.push(headers.join(" | "));
 
-    // Separator
     lines.push(headers.map(() => "---").join(" | "));
 
-    // Rows
     for (const row of rows) {
       lines.push(row.join(" | "));
     }
@@ -257,5 +244,4 @@ export class MessageFormatter {
   }
 }
 
-// Export singleton instance
 export default new MessageFormatter();

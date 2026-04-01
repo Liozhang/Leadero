@@ -2,7 +2,6 @@ import type { ChannelMessage, ChannelType } from "../../../types/channel";
 import { WebSocketChannel } from "./WebSocketChannel";
 import { WebSocketConfig } from "../utils/WebSocketManager";
 import { HTTPClient } from "../utils/HTTPClient";
-import { log } from "../../../utils/logger";
 
 /**
  * Slack channel using Socket Mode WebSocket.
@@ -59,7 +58,6 @@ export class SlackChannel extends WebSocketChannel {
     if (data.type === "events_api" && data.event?.type === "message") {
       const event = data.event;
 
-      // Ignore bot messages
       if (event.bot_id) return;
 
       const msg: ChannelMessage = {
@@ -71,12 +69,10 @@ export class SlackChannel extends WebSocketChannel {
         timestamp: event.ts ? parseFloat(event.ts) * 1000 : Date.now(),
       };
 
-      // Acknowledge the event
       this.sendAck(data.envelope_id);
 
       await this.emitMessage(msg);
     } else if (data.type === "hello") {
-      log("[Slack] Socket Mode hello received");
     }
   }
 
@@ -109,15 +105,12 @@ export class SlackChannel extends WebSocketChannel {
   // ========== Optional Hooks ==========
 
   protected onWebSocketConnect(): void {
-    log("[Slack] WebSocket connected");
   }
 
   protected onWebSocketError(error: any): void {
-    log("[Slack] WebSocket error:", error);
   }
 
   protected onWebSocketDisconnect(): void {
-    log("[Slack] WebSocket disconnected");
   }
 
   // ========== Private Methods ==========

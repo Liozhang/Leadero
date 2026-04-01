@@ -4,7 +4,6 @@ import { executeSkill } from "../skill/builtin/registry";
 import AgentEngine from "../agent/AgentEngine";
 import SoulManager from "../soul/SoulManager";
 import { getPref } from "../../utils/prefs";
-import { log, logError } from "../../utils/logger";
 
 /**
  * MCP (Model Context Protocol) Server.
@@ -36,14 +35,11 @@ class MCPServer {
           this.handleConnection(transport);
         },
         onStopListening: (_server: any, _status: any) => {
-          log("MCP Server stopped listening");
         },
       });
 
       this.running = true;
-      log(`MCP Server started on port ${port}`);
     } catch (e) {
-      logError(`Failed to start MCP Server on port ${port}:`, (e as Error));
       throw new Error(
         `Failed to start MCP Server: ${(e as Error).message || String(e)}`,
       );
@@ -56,16 +52,12 @@ class MCPServer {
       this.serverSocket = null;
     }
     this.running = false;
-    log("MCP Server stopped");
   }
 
   isRunning(): boolean {
     return this.running;
   }
 
-  /**
-   * Restart the server with a new port
-   */
   async restart(newPort?: number): Promise<void> {
     const port = newPort || getPref("mcp.port") || 45823;
     await this.stop();
@@ -76,9 +68,6 @@ class MCPServer {
     await this.start();
   }
 
-  /**
-   * Test if the server is responding
-   */
   async testConnection(): Promise<boolean> {
     if (!this.running) return false;
 
@@ -94,9 +83,6 @@ class MCPServer {
     }
   }
 
-  /**
-   * Get server status information
-   */
   getStatus(): { running: boolean; port: number } {
     return {
       running: this.running,
@@ -110,7 +96,6 @@ class MCPServer {
         const inputStream = transport.openInputStream(0, 0, 0);
         const outputStream = transport.openOutputStream(0, 0, 0);
 
-        // Read the HTTP request
         const pump = (Components.classes as any)[
           "@mozilla.org/network/input-stream-pump;1"
         ].createInstance(Components.interfaces.nsIInputStreamPump);
@@ -123,7 +108,6 @@ class MCPServer {
             _status: any,
           ) => {
             try {
-              // Read all available data
               const available = inputStream.available();
               if (available > 0) {
                 const scriptableStream = (Components.classes as any)[
@@ -134,12 +118,10 @@ class MCPServer {
                 scriptableStream.init(inputStream);
                 const rawData = scriptableStream.read(available);
 
-                // Parse HTTP request
                 const response = this.handleHttpRequest(rawData);
                 this.sendHttpResponse(outputStream, response);
               }
             } catch (e) {
-              logError("MCP connection handler error:", e);
             } finally {
               try {
                 inputStream.close();
@@ -155,13 +137,11 @@ class MCPServer {
             _offset: number,
             _count: number,
           ) => {
-            // Data is read in onStopRequest
           },
         };
 
         pump.asyncRead(observer, null);
       } catch (e) {
-        logError("MCP connection setup error:", e);
         resolve();
       }
     });
@@ -182,12 +162,10 @@ class MCPServer {
       const body = bodyMatch[1].trim();
       const request: MCPRequest = JSON.parse(body);
 
-      log(`MCP request: ${request.method}`);
 
       const response = this.handleMCPRequest(request);
       return this.jsonResponse(response);
     } catch (e: any) {
-      logError("MCP request parse error:", e);
       return this.jsonResponse({
         jsonrpc: "2.0",
         id: 0,
@@ -326,7 +304,6 @@ class MCPServer {
       outputStream.write(stream, response.length);
       outputStream.flush();
     } catch (e) {
-      logError("MCP send response error:", e);
     }
   }
 }

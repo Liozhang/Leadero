@@ -1,12 +1,11 @@
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
 import { getPref, setPref } from "../utils/prefs";
-import { log, logError } from "../utils/logger";
+
 import SoulManager from "../core/soul/SoulManager";
 import SkillManager from "../core/skill/SkillManager";
 import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
-// MCP temporarily disabled
 // import MCPServer from "../core/mcp/MCPServer";
 
 // Global declarations for browser APIs
@@ -61,13 +60,11 @@ async function updatePrefsUI() {
   try {
     await SoulManager.initialize();
   } catch (e) {
-    logError("Failed to initialize SoulManager:", e);
   }
 
   updateAIProviderUI(doc);
   await updateSoulUI(doc);
   updateShortcutsUI(doc);
-  // MCP temporarily disabled
   // updateMCPUI(doc);
   updateSkillsList(doc);
   syncTemperatureScale(doc);
@@ -84,7 +81,6 @@ function updateAIProviderUI(doc: Document) {
     const currentProvider = getPref("ai.provider") || "openai";
     providerSelect.value = currentProvider;
     switchProviderSettings(currentProvider, doc);
-    log(`AI Provider UI updated: ${currentProvider}`);
   }
 }
 
@@ -226,7 +222,6 @@ function updateSkillsList(doc: Document) {
   const skillsList = doc.getElementById(`${PREFIX}-skills-list`);
   if (!skillsList) return;
 
-  // Clear existing items
   while (skillsList.firstChild) {
     skillsList.removeChild(skillsList.firstChild);
   }
@@ -242,10 +237,8 @@ function updateSkillsList(doc: Document) {
     return;
   }
 
-  // Get disabled list
   const disabledSkills: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
 
-  // Group by category
   const grouped = new Map<string, typeof skills>();
   for (const skill of skills) {
     const cat = skill.category || "other";
@@ -255,7 +248,6 @@ function updateSkillsList(doc: Document) {
     grouped.get(cat)!.push(skill);
   }
 
-  // Add grouped skills
   for (const [category, items] of grouped) {
     const headerItem = doc.createElement("richlistitem");
     headerItem.setAttribute("disabled", "true");
@@ -310,7 +302,6 @@ function toggleSkill(skillId: string, enabled: boolean) {
     if (!disabled.includes(skillId)) disabled.push(skillId);
   }
   setPref("skills.disabled", JSON.stringify(disabled));
-  log(`Skill ${skillId} ${enabled ? "enabled" : "disabled"}`);
 }
 
 // ==================== Shortcuts ====================
@@ -389,7 +380,6 @@ function formatShortcutKey(keyCombo: string): string {
 }
 
 // ==================== MCP ====================
-// MCP temporarily disabled
 
 // function updateMCPUI(doc: Document) {
 //   const portInput = doc.getElementById(`${PREFIX}-mcp-port`) as HTMLInputElement | null;
@@ -456,13 +446,11 @@ function bindPrefEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  // Soul selection change
   const soulSelect = doc.getElementById(`${PREFIX}-soul-active`) as HTMLSelectElement | null;
   soulSelect?.addEventListener("change", (e) => {
     const value = (e.target as HTMLSelectElement).value;
     SoulManager.switchSoul(value);
     updateSoulDescription(doc, value);
-    log(`Soul switched to: ${value}`);
   });
 
   // AI Provider change — trigger field sync
@@ -471,7 +459,6 @@ function bindPrefEvents() {
     const value = (e.target as any).value;
     setPref("ai.provider", value);
     switchProviderSettings(value, doc);
-    log(`AI Provider changed to: ${value}`);
   });
 
   // Provider field change handlers — save to per-provider prefs
@@ -520,14 +507,11 @@ function bindButtonEvents() {
           const soul = soulFromParsed(parsed, false);
           await SoulManager.addCustomSoul(soul);
           await updateSoulUI(doc);
-          log(`Soul imported from: ${file.leafName}`);
         } catch (e) {
-          logError("Failed to parse soul file:", e);
           alert(`导入失败：无法解析 Soul 文件格式\n${(e as Error).message}`);
         }
       }
     } catch (e) {
-      logError("Failed to import soul:", e);
     }
   });
 
@@ -552,11 +536,9 @@ function bindButtonEvents() {
         if (dirInput) {
           dirInput.value = fp.file.path;
           setPref("skills.customDir", fp.file.path);
-          log(`Skills directory set to: ${fp.file.path}`);
         }
       }
     } catch (e) {
-      logError("Failed to browse skills directory:", e);
     }
   });
 
@@ -565,7 +547,6 @@ function bindButtonEvents() {
   enableAllBtn?.addEventListener("click", () => {
     setPref("skills.disabled", "[]");
     updateSkillsList(doc);
-    log("All skills enabled");
   });
 
   // Skills: Disable all
@@ -574,7 +555,6 @@ function bindButtonEvents() {
     const allSkills = SkillManager.listSkills();
     setPref("skills.disabled", JSON.stringify(allSkills.map(s => s.id)));
     updateSkillsList(doc);
-    log("All skills disabled");
   });
 
   // Skills: Import
@@ -615,14 +595,11 @@ function bindButtonEvents() {
           await Zotero.File.putContentsAsync(destFile, content);
           await SkillManager.reload();
           updateSkillsList(doc);
-          log(`Skill imported from: ${file.leafName} → ${customDir}`);
         } catch (e) {
-          logError("Failed to import skill:", e);
           alert(`导入失败：无法复制到技能目录\n${(e as Error).message}`);
         }
       }
     } catch (e) {
-      logError("Failed to import skill:", e);
     }
   });
 
@@ -631,7 +608,6 @@ function bindButtonEvents() {
   refreshBtn?.addEventListener("click", async () => {
     await SkillManager.reload();
     updateSkillsList(doc);
-    log("Skills list refreshed");
   });
 
   // MCP: Test connection - temporarily disabled
@@ -664,7 +640,6 @@ function bindButtonEvents() {
     if (confirmed) {
       shortcutManager.resetAllToDefaults();
       updateShortcutsUI(doc);
-      log("All shortcuts reset to defaults");
     }
   });
 
@@ -685,7 +660,6 @@ function bindButtonEvents() {
         const success = shortcutManager.updateKey(shortcutId, input.value);
         if (success) {
           updateShortcutsUI(doc);
-          log(`Shortcut ${shortcutId} updated to ${input.value}`);
         } else {
           alert("Failed to update shortcut. Check if it's customizable.");
         }
@@ -695,7 +669,6 @@ function bindButtonEvents() {
     }
   });
 
-  // Test connection button
   const testConnectionBtn = doc.getElementById(`zoteroclaw-test-connection-btn`);
   testConnectionBtn?.addEventListener("command", async () => {
     await testConnection(doc);
@@ -711,7 +684,6 @@ async function testConnection(doc: Document) {
   const messageEl = doc.getElementById(`zoteroclaw-connection-message`) as HTMLElement;
 
   if (!statusEl || !messageEl) {
-    logError("Test connection elements not found");
     return;
   }
 
@@ -731,13 +703,11 @@ async function testConnection(doc: Document) {
     return;
   }
 
-  // Show testing state
   statusEl.textContent = "⏳";
   statusEl.className = "connection-status testing";
   messageEl.textContent = "测试中...";
   messageEl.className = "connection-message";
 
-  log(`Testing connection to ${providerId} (${baseUrl}, model: ${model})`);
 
   try {
     // Determine endpoint and request format based on provider
@@ -773,7 +743,6 @@ async function testConnection(doc: Document) {
       };
     }
 
-    // Send test request
     const response = await Zotero.HTTP.request(
       "POST",
       url,
@@ -785,7 +754,6 @@ async function testConnection(doc: Document) {
       }
     );
 
-    // Check response
     if (response.status >= 400) {
       const errorData = response.response as any;
       let errorMsg = `HTTP ${response.status}`;
@@ -804,18 +772,13 @@ async function testConnection(doc: Document) {
 
     // Success!
     showConnectionResult(doc, true, "连接成功！模型可用");
-    log(`Connection test successful for ${providerId}`);
 
   } catch (error: any) {
     const errorMsg = error?.message || String(error);
     showConnectionResult(doc, false, `连接失败: ${errorMsg}`);
-    logError(`Connection test failed for ${providerId}:`, errorMsg);
   }
 }
 
-/**
- * Show connection test result
- */
 function showConnectionResult(doc: Document, success: boolean, message: string) {
   const statusEl = doc.getElementById(`zoteroclaw-connection-status`) as HTMLElement;
   const messageEl = doc.getElementById(`zoteroclaw-connection-message`) as HTMLElement;

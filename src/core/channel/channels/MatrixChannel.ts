@@ -69,7 +69,6 @@ export class MatrixChannel extends HTTPPollingChannel {
       timeout: 35000,
     });
 
-    // Update sync token
     this.updateSyncId(data.next_batch);
 
     // Process messages from sync response

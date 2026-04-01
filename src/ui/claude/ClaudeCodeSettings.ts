@@ -8,27 +8,18 @@
 
 import ClaudeCodeAdapter from '../../core/claude/ClaudeCodeAdapter';
 import ConfigManager, { ConfigSource } from '../../utils/config/ConfigManager';
-import { log, logError } from '../../utils/logger';
+
 import { getPref, setPref } from '../../utils/prefs';
 
-/**
- * Claude Code integration settings UI
- */
 export class ClaudeCodeSettings {
   private doc: Document | null = null;
 
-  /**
-   * Initialize settings UI
-   */
   initialize(document: Document): void {
     this.doc = document;
     this.setupUI();
     this.bindEvents();
   }
 
-  /**
-   * Set up UI elements
-   */
   private setupUI(): void {
     if (!this.doc) return;
 
@@ -37,49 +28,37 @@ export class ClaudeCodeSettings {
       return;
     }
 
-    // Create main section
     const section = this.doc.createElement('vbox');
     section.id = 'zoteroclaw-claudecode-section';
     section.setAttribute('style', 'padding: 15px;');
 
-    // Header
     const header = this.doc.createElement('label');
     header.setAttribute('value', 'Claude Code Integration');
     header.setAttribute('style', 'font-size: 14px; font-weight: bold; margin-bottom: 10px;');
     section.appendChild(header);
 
-    // Status display
     const statusBox = this.createStatusBox();
     section.appendChild(statusBox);
 
-    // Config sources display
     const sourcesBox = this.createConfigSourcesBox();
     section.appendChild(sourcesBox);
 
-    // Import options
     const optionsBox = this.createImportOptions();
     section.appendChild(optionsBox);
 
-    // Action buttons
     const actionsBox = this.createActionsBox();
     section.appendChild(actionsBox);
 
-    // Skills list
     const skillsBox = this.createSkillsBox();
     section.appendChild(skillsBox);
 
-    // Add to preferences pane
     const prefsPane = this.doc.getElementById('zotero-prefpane-zoteroclaw-advanced');
     if (prefsPane) {
       prefsPane.appendChild(section);
     }
 
-    log('[ClaudeCodeSettings] UI initialized');
   }
 
-  /**
-   * Create status display box
-   */
   private createStatusBox(): any {
     const groupbox = this.doc.createElement('groupbox');
     groupbox.setAttribute('style', 'margin-bottom: 10px;');
@@ -109,7 +88,6 @@ export class ClaudeCodeSettings {
     hbox.appendChild(pathLabel);
     groupbox.appendChild(hbox);
 
-    // Refresh button
     const refreshBtn = this.doc.createElement('button');
     refreshBtn.setAttribute('label', 'Check Status');
     refreshBtn.id = 'zoteroclaw-cc-refresh';
@@ -135,20 +113,17 @@ export class ClaudeCodeSettings {
     vbox.id = 'zoteroclaw-cc-sources-box';
     vbox.setAttribute('style', 'padding: 10px;');
 
-    // Add source info header
     const header = this.doc.createElement('label');
     header.setAttribute('value', 'Priority: Zotero Prefs → Claude Code → Environment Variables');
     header.setAttribute('style', 'font-style: italic; color: gray; margin-bottom: 10px;');
     vbox.appendChild(header);
 
-    // Add reload button
     const reloadBtn = this.doc.createElement('button');
     reloadBtn.setAttribute('label', 'Reload Configuration');
     reloadBtn.setAttribute('style', 'margin-bottom: 10px;');
     reloadBtn.addEventListener('click', () => this.reloadConfig());
     vbox.appendChild(reloadBtn);
 
-    // Add sources list
     const sourcesList = this.doc.createElement('richlistbox');
     sourcesList.id = 'zoteroclaw-cc-sources-list';
     sourcesList.setAttribute('style', 'min-height: 150px; max-height: 300px;');
@@ -158,9 +133,6 @@ export class ClaudeCodeSettings {
     return groupbox;
   }
 
-  /**
-   * Create import options box
-   */
   private createImportOptions(): any {
     const groupbox = this.doc.createElement('groupbox');
     groupbox.setAttribute('style', 'margin-bottom: 10px;');
@@ -219,9 +191,6 @@ export class ClaudeCodeSettings {
     return groupbox;
   }
 
-  /**
-   * Create actions box
-   */
   private createActionsBox(): any {
     const groupbox = this.doc.createElement('groupbox');
     groupbox.setAttribute('style', 'margin-bottom: 10px;');
@@ -234,14 +203,12 @@ export class ClaudeCodeSettings {
     hbox.setAttribute('align', 'center');
     hbox.setAttribute('style', 'padding: 5px;');
 
-    // Import button
     const importBtn = this.doc.createElement('button');
     importBtn.setAttribute('label', 'Import from Claude Code');
     importBtn.id = 'zoteroclaw-cc-import';
     importBtn.addEventListener('click', () => this.performImport());
     hbox.appendChild(importBtn);
 
-    // Test connection button
     const testBtn = this.doc.createElement('button');
     testBtn.setAttribute('label', 'Test Connection');
     testBtn.id = 'zoteroclaw-cc-test';
@@ -250,7 +217,6 @@ export class ClaudeCodeSettings {
 
     groupbox.appendChild(hbox);
 
-    // Result display
     const resultBox = this.doc.createElement('vbox');
     resultBox.setAttribute('style', 'margin-top: 10px;');
 
@@ -264,9 +230,6 @@ export class ClaudeCodeSettings {
     return groupbox;
   }
 
-  /**
-   * Create skills box
-   */
   private createSkillsBox(): any {
     const groupbox = this.doc.createElement('groupbox');
 
@@ -278,7 +241,6 @@ export class ClaudeCodeSettings {
     listbox.id = 'zoteroclaw-cc-skills-list';
     listbox.setAttribute('style', 'min-height: 100px;');
 
-    // Empty state
     const emptyItem = this.doc.createElement('richlistitem');
     emptyItem.setAttribute('disabled', 'true');
     const emptyLabel = this.doc.createElement('label');
@@ -291,9 +253,6 @@ export class ClaudeCodeSettings {
     return groupbox;
   }
 
-  /**
-   * Create checkbox with label
-   */
   private createCheckbox(id: string, label: string, checked: boolean): any {
     const hbox = this.doc.createElement('hbox');
     hbox.setAttribute('align', 'center');
@@ -307,19 +266,12 @@ export class ClaudeCodeSettings {
     return hbox;
   }
 
-  /**
-   * Bind event handlers
-   */
   private bindEvents(): void {
-    // Status check on load
     setTimeout(() => this.checkStatus(), 500);
     // Load and display config sources
     setTimeout(() => this.updateSourcesDisplay(), 1000);
   }
 
-  /**
-   * Check Claude Code availability
-   */
   private async checkStatus(): Promise<void> {
     if (!this.doc) return;
 
@@ -339,33 +291,26 @@ export class ClaudeCodeSettings {
         pathLabel.setAttribute('value', `Config: ${status.configPath}`);
         pathLabel.setAttribute('style', 'color: gray;');
 
-        // Update skills count
         const skillsList = this.doc.getElementById('zoteroclaw-cc-skills-list');
         if (skillsList && status.skillsCount > 0) {
           this.updateSkillsList(status.skillsCount);
         }
 
-        log('[ClaudeCodeSettings] Status: Available');
       } else {
         statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/warning.png');
         statusLabel.setAttribute('value', 'Claude Code not found');
         statusLabel.setAttribute('style', 'color: orange;');
         pathLabel.setAttribute('value', '~/.claude/ not accessible');
         pathLabel.setAttribute('style', 'color: gray;');
-        log('[ClaudeCodeSettings] Status: Not available');
       }
     } catch (error: any) {
       statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/error.png');
       statusLabel.setAttribute('value', 'Status check failed');
       statusLabel.setAttribute('style', 'color: red;');
       pathLabel.setAttribute('value', '');
-      logError('[ClaudeCodeSettings] Status check failed:', error);
     }
   }
 
-  /**
-   * Reload configuration and update sources display
-   */
   private async reloadConfig(): Promise<void> {
     if (!this.doc) return;
 
@@ -374,33 +319,25 @@ export class ClaudeCodeSettings {
     resultLabel.setAttribute('style', 'color: #1976d2;');
 
     try {
-      // Reload Claude Code settings
       await ConfigManager.reloadClaudeCodeSettings();
 
-      // Update sources display
       await this.updateSourcesDisplay();
 
       resultLabel.setAttribute('value', 'Configuration reloaded successfully');
       resultLabel.setAttribute('style', 'color: green;');
 
-      log('[ClaudeCodeSettings] Configuration reloaded');
     } catch (error: any) {
       resultLabel.setAttribute('value', 'Failed to reload configuration');
       resultLabel.setAttribute('style', 'color: red;');
-      logError('[ClaudeCodeSettings] Failed to reload config:', error);
     }
   }
 
-  /**
-   * Update sources display with current configuration
-   */
   private async updateSourcesDisplay(): Promise<void> {
     if (!this.doc) return;
 
     const sourcesList = this.doc.getElementById('zoteroclaw-cc-sources-list') as any;
     if (!sourcesList) return;
 
-    // Clear existing items
     while (sourcesList.firstChild) {
       sourcesList.removeChild(sourcesList.firstChild);
     }
@@ -409,7 +346,6 @@ export class ClaudeCodeSettings {
     const apiKeys = await ConfigManager.getAllApiKeys();
 
     if (Object.keys(apiKeys).length === 0) {
-      // Add empty state item
       const emptyItem = this.doc.createElement('richlistitem');
       const emptyLabel = this.doc.createElement('label');
       emptyLabel.setAttribute('value', 'No API keys configured (set in Zotero Prefs, Claude Code, or env vars)');
@@ -426,12 +362,10 @@ export class ClaudeCodeSettings {
       const hbox = this.doc.createElement('hbox');
       hbox.setAttribute('align', 'center');
 
-      // Provider name
       const nameLabel = this.doc.createElement('label');
       nameLabel.setAttribute('value', provider.toUpperCase());
       nameLabel.setAttribute('style', 'font-weight: bold; width: 100px;');
 
-      // Source badge
       const sourceLabel = this.doc.createElement('label');
       const sourceText = this.getSourceDisplayName(config.source);
       sourceLabel.setAttribute('value', sourceText);
@@ -450,12 +384,8 @@ export class ClaudeCodeSettings {
       sourcesList.appendChild(item);
     }
 
-    log('[ClaudeCodeSettings] Sources display updated');
   }
 
-  /**
-   * Get display name for config source
-   */
   private getSourceDisplayName(source: ConfigSource): string {
     switch (source) {
       case ConfigSource.PREFS:
@@ -471,9 +401,6 @@ export class ClaudeCodeSettings {
     }
   }
 
-  /**
-   * Get color for config source
-   */
   private getSourceColor(source: ConfigSource): string {
     switch (source) {
       case ConfigSource.PREFS:
@@ -489,9 +416,6 @@ export class ClaudeCodeSettings {
     }
   }
 
-  /**
-   * Mask API key for display
-   */
   private maskApiKey(key: string): string {
     if (!key || key.length < 10) {
       return '***';
@@ -499,9 +423,6 @@ export class ClaudeCodeSettings {
     return key.substring(0, 8) + '...' + key.substring(key.length - 4);
   }
 
-  /**
-   * Perform import from Claude Code
-   */
   private async performImport(): Promise<void> {
     if (!this.doc) return;
 
@@ -512,7 +433,6 @@ export class ClaudeCodeSettings {
     try {
       const status = await ClaudeCodeAdapter.runFullImport();
 
-      // Build result message
       const message = `
 Claude Code 导入结果:
 - 状态: ${status.claudeCodeInstalled ? '已连接' : '未找到'}
@@ -530,20 +450,14 @@ ${status.errors.length > 0 ? '错误:\n' + status.errors.join('\n') : ''}
         this.updateSkillsList(status.skillsImported);
       }
 
-      // Refresh status
       await this.checkStatus();
 
-      log('[ClaudeCodeSettings] Import completed:', status);
     } catch (error: any) {
       resultLabel.setAttribute('value', 'Import failed: ' + error.message);
       resultLabel.setAttribute('style', 'color: red;');
-      logError('[ClaudeCodeSettings] Import failed:', error);
     }
   }
 
-  /**
-   * Test connection to Claude Code
-   */
   private async testConnection(): Promise<void> {
     if (!this.doc) return;
 
@@ -567,21 +481,16 @@ ${status.errors.length > 0 ? '错误:\n' + status.errors.join('\n') : ''}
     }
   }
 
-  /**
-   * Update skills list display
-   */
   private updateSkillsList(count: number): void {
     if (!this.doc) return;
 
     const skillsList = this.doc.getElementById('zoteroclaw-cc-skills-list');
     if (!skillsList) return;
 
-    // Clear existing items
     while (skillsList.firstChild) {
       skillsList.removeChild(skillsList.firstChild);
     }
 
-    // Add count item
     const countItem = this.doc.createElement('richlistitem');
     const countLabel = this.doc.createElement('label');
     countLabel.setAttribute('value', `${count} skills available from Claude Code`);

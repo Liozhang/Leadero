@@ -6,11 +6,7 @@
  */
 
 import syncMonitor, { SyncChangeEvent } from "./SyncMonitor";
-import { log, logError } from "../../utils/logger";
 
-/**
- * Sync result interface
- */
 export interface SyncResult {
   success: boolean;
   libraryID: number;
@@ -21,76 +17,49 @@ export interface SyncResult {
   message?: string;
 }
 
-/**
- * Sync configuration interface
- */
 export interface SyncConfig {
   enabled: boolean;
   interval: number;
   onSync: string;
 }
 
-/**
- * Sync server information
- */
 export interface SyncServer {
   name: string;
   url: string;
   libraryID: number;
 }
 
-/**
- * Sync type status
- */
 export interface SyncTypeStatus {
   type: string;
   enabled: boolean;
   count: number;
 }
 
-/**
- * Sync error information
- */
 export interface SyncError {
   library: number;
   error: string;
   time: Date;
 }
 
-/**
- * Sync conflict information
- */
 export interface SyncConflict {
   item: Zotero.Item;
   conflict: string;
 }
 
-/**
- * Sync library status
- */
 export interface SyncLibraryStatus {
   id: number;
   name: string;
   status: string;
 }
 
-/**
- * Sync statistics
- */
 export interface SyncStats {
   lastSync: Date;
   nextSync?: Date;
   libraries: SyncLibraryStatus[];
 }
 
-/**
- * Sync callback event types
- */
 export type SyncCallbackEvent = "start" | "complete" | "error" | "progress";
 
-/**
- * Sync callback data
- */
 export interface SyncCallbackData {
   libraryID?: number;
   progress?: number;
@@ -99,22 +68,13 @@ export interface SyncCallbackData {
   result?: SyncResult;
 }
 
-/**
- * Sync callback function type
- */
 export type SyncCallback = (event: SyncCallbackEvent, data: SyncCallbackData) => void;
 
-/**
- * Manual sync options
- */
 export interface ManualSyncOptions {
   libraries?: number[];
   types?: string[];
 }
 
-/**
- * Sync Manager class
- */
 class SyncManager {
   private initialized = false;
   private syncInProgress = false;
@@ -126,14 +86,10 @@ class SyncManager {
   private syncStartTime: number = 0;
   private currentLibraryID: number = 1;
 
-  /**
-   * Initialize the sync manager
-   */
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
     try {
-      // Initialize sync monitor
       await syncMonitor.initialize();
 
       // Register sync monitor handler for tracking changes
@@ -146,18 +102,12 @@ class SyncManager {
       await this.setupAutoSync();
 
       this.initialized = true;
-      log("SyncManager initialized");
     } catch (e) {
-      logError("Failed to initialize SyncManager:", e);
       throw e;
     }
   }
 
-  /**
-   * Handle sync changes from SyncMonitor
-   */
   private async handleSyncChanges(changes: SyncChangeEvent[]): Promise<void> {
-    log(`SyncManager detected ${changes.length} sync changes`);
 
     // Update last sync time for affected libraries
     const libraryIDs = new Set(changes.map(c => c.libraryID).filter(id => id != null));
@@ -165,13 +115,9 @@ class SyncManager {
       this.lastSyncTimes.set(libraryID, new Date());
     }
 
-    // Save to preferences
     this.saveLastSyncTimes();
   }
 
-  /**
-   * Load last sync times from preferences
-   */
   private loadLastSyncTimes(): void {
     try {
       const saved = Zotero.Prefs.get("extensions.zoteroclaw.syncManager.lastSyncTimes", true);
@@ -184,15 +130,10 @@ class SyncManager {
           }
         }
       }
-      log(`Loaded ${this.lastSyncTimes.size} last sync times`);
     } catch (e) {
-      logError("Failed to load last sync times:", e);
     }
   }
 
-  /**
-   * Save last sync times to preferences
-   */
   private saveLastSyncTimes(): void {
     try {
       const data: Record<string, number> = {};
@@ -201,35 +142,25 @@ class SyncManager {
       }
       Zotero.Prefs.set("extensions.zoteroclaw.syncManager.lastSyncTimes", JSON.stringify(data) as any);
     } catch (e) {
-      logError("Failed to save last sync times:", e);
     }
   }
 
   // --- Sync Control Methods ---
 
-  /**
-   * Execute automatic sync
-   */
   async autoSync(): Promise<boolean> {
     if (this.syncInProgress) {
-      log("Auto sync skipped: sync already in progress");
       return false;
     }
 
     const config = await this.getSyncConfig();
     if (!config.enabled) {
-      log("Auto sync skipped: sync disabled");
       return false;
     }
 
-    log("Starting auto sync");
     const result = await this.performSync({ libraries: [], types: [] });
     return result.success;
   }
 
-  /**
-   * Execute manual sync with options
-   */
   async manualSync(options: ManualSyncOptions = {}): Promise<SyncResult> {
     if (this.syncInProgress) {
       return {
@@ -243,13 +174,9 @@ class SyncManager {
       };
     }
 
-    log(`Starting manual sync with options:`, options);
     return this.performSync(options);
   }
 
-  /**
-   * Sync a specific library
-   */
   async syncLibrary(libraryID: number): Promise<SyncResult> {
     if (this.syncInProgress) {
       return {
@@ -263,20 +190,14 @@ class SyncManager {
       };
     }
 
-    log(`Starting sync for library ${libraryID}`);
     return this.performSync({ libraries: [libraryID], types: [] });
   }
 
-  /**
-   * Cancel ongoing sync
-   */
   async cancelSync(): Promise<boolean> {
     if (!this.syncInProgress) {
-      log("Cancel sync: no sync in progress");
       return false;
     }
 
-    log("Cancelling sync");
 
     if (this.currentSyncController) {
       this.currentSyncController.aborted = true;
@@ -285,7 +206,6 @@ class SyncManager {
 
     this.syncInProgress = false;
 
-    // Notify callback
     if (this.syncCallback) {
       this.syncCallback("error", { error: "Sync cancelled by user" });
     }
@@ -293,9 +213,6 @@ class SyncManager {
     return true;
   }
 
-  /**
-   * Internal sync implementation
-   */
   private async performSync(options: ManualSyncOptions): Promise<SyncResult> {
     this.syncInProgress = true;
     this.syncStartTime = Date.now();
@@ -311,21 +228,17 @@ class SyncManager {
     };
 
     try {
-      // Notify start
       if (this.syncCallback) {
         this.syncCallback("start", { libraryID: result.libraryID });
       }
 
-      // Determine libraries to sync
       let librariesToSync: number[];
       if (options.libraries && options.libraries.length > 0) {
         librariesToSync = options.libraries;
       } else {
-        // Sync all libraries
         librariesToSync = await this.getAllLibraryIDs();
       }
 
-      // Perform sync for each library
       for (const libraryID of librariesToSync) {
         this.currentLibraryID = libraryID;
         const libResult = await this.syncSingleLibrary(libraryID, options.types);
@@ -338,7 +251,6 @@ class SyncManager {
           result.libraryID = libraryID;
         }
 
-        // Notify progress
         if (this.syncCallback) {
           const currentIndex = librariesToSync.indexOf(libraryID) + 1;
           this.syncCallback("progress", {
@@ -352,35 +264,29 @@ class SyncManager {
       result.success = result.failed === 0;
       result.duration = Date.now() - this.syncStartTime;
 
-      // Update last sync times
       const now = new Date();
       for (const libraryID of librariesToSync) {
         this.lastSyncTimes.set(libraryID, now);
       }
       this.saveLastSyncTimes();
 
-      // Notify complete
       if (this.syncCallback) {
         this.syncCallback("complete", { result });
       }
 
-      log(`Sync completed: ${result.synced} synced, ${result.failed} failed, ${result.conflicts} conflicts`);
     } catch (e) {
       result.success = false;
       result.duration = Date.now() - this.syncStartTime;
       result.message = e instanceof Error ? e.message : String(e);
 
-      // Record error
       if (this.currentLibraryID > 0) {
         this.recordSyncError(this.currentLibraryID, result.message);
       }
 
-      // Notify error
       if (this.syncCallback) {
         this.syncCallback("error", { error: result.message, libraryID: this.currentLibraryID });
       }
 
-      logError("Sync failed:", e);
     } finally {
       this.syncInProgress = false;
       this.currentSyncController = null;
@@ -389,9 +295,6 @@ class SyncManager {
     return result;
   }
 
-  /**
-   * Sync a single library
-   */
   private async syncSingleLibrary(libraryID: number, types?: string[]): Promise<SyncResult> {
     const result: SyncResult = {
       success: false,
@@ -419,11 +322,9 @@ class SyncManager {
         throw new Error(`Library ${libraryID} not found`);
       }
 
-      // Get items in library
       const items = await Zotero.Items.getAll(libraryID);
       result.synced = items.length;
 
-      // Check for conflicts
       const conflicts = await this.getConflicts();
       const libraryConflicts = conflicts.filter(c =>
         c.item.libraryID === libraryID
@@ -431,41 +332,29 @@ class SyncManager {
       result.conflicts = libraryConflicts.length;
 
       result.success = true;
-      log(`Library ${libraryID} sync completed: ${result.synced} items, ${result.conflicts} conflicts`);
     } catch (e) {
       result.failed = 1;
       result.message = e instanceof Error ? e.message : String(e);
-      logError(`Library ${libraryID} sync failed:`, e);
     }
 
     return result;
   }
 
-  /**
-   * Get all library IDs
-   */
   private async getAllLibraryIDs(): Promise<number[]> {
     try {
       const libraries = Zotero.Libraries.getAll();
       return libraries.map(lib => lib.libraryID);
     } catch (e) {
-      logError("Failed to get library IDs:", e);
       return [1]; // Default to user library
     }
   }
 
   // --- Sync Status Methods ---
 
-  /**
-   * Check if sync is in progress
-   */
   getSyncInProgress(): boolean {
     return this.syncInProgress;
   }
 
-  /**
-   * Get sync statistics
-   */
   async getSyncStats(): Promise<SyncStats> {
     const config = await this.getSyncConfig();
     const libraries = await this.getAllLibraryIDs();
@@ -496,7 +385,6 @@ class SyncManager {
       }
     }
 
-    // Calculate next sync time
     let nextSync: Date | undefined;
     if (config.enabled && config.interval > 0 && lastSync.getTime() > 0) {
       nextSync = new Date(lastSync.getTime() + config.interval * 1000);
@@ -509,9 +397,6 @@ class SyncManager {
     };
   }
 
-  /**
-   * Get sync errors
-   */
   async getSyncErrors(): Promise<SyncError[]> {
     const allErrors: SyncError[] = [];
     for (const errors of this.syncErrors.values()) {
@@ -524,9 +409,6 @@ class SyncManager {
 
   // --- Sync Configuration Methods ---
 
-  /**
-   * Get sync configuration
-   */
   async getSyncConfig(): Promise<SyncConfig> {
     const enabled = Zotero.Prefs.get("extensions.zoteroclaw.syncManager.enabled", true) as boolean;
     const interval = Zotero.Prefs.get("extensions.zoteroclaw.syncManager.interval", true) as number;
@@ -539,9 +421,6 @@ class SyncManager {
     };
   }
 
-  /**
-   * Set sync configuration
-   */
   async setSyncConfig(config: Partial<SyncConfig>): Promise<void> {
     if (config.enabled !== undefined) {
       Zotero.Prefs.set("extensions.zoteroclaw.syncManager.enabled", config.enabled);
@@ -568,12 +447,8 @@ class SyncManager {
       Zotero.Prefs.set("extensions.zoteroclaw.syncManager.onSync", config.onSync);
     }
 
-    log("Sync config updated:", config);
   }
 
-  /**
-   * Get sync servers
-   */
   async getSyncServers(): Promise<SyncServer[]> {
     try {
       const ZoteroServer = (Zotero as any).Sync?.Server;
@@ -583,7 +458,6 @@ class SyncManager {
 
       const servers: SyncServer[] = [];
 
-      // Get Data Sync Server
       const dataSyncEnabled = Zotero.Prefs.get("sync.autoSync", true);
       if (dataSyncEnabled) {
         const username = Zotero.Prefs.get("sync.server.username", true);
@@ -611,16 +485,12 @@ class SyncManager {
 
       return servers;
     } catch (e) {
-      logError("Failed to get sync servers:", e);
       return [];
     }
   }
 
   // --- Sync Types Methods ---
 
-  /**
-   * Get sync types status
-   */
   async syncTypes(): Promise<SyncTypeStatus[]> {
     const types: SyncTypeStatus[] = [
       { type: "items", enabled: true, count: 0 },
@@ -632,7 +502,6 @@ class SyncManager {
     ];
 
     try {
-      // Get counts from Zotero
       const userLibraryID = Zotero.Libraries.userLibraryID;
       types[0].count = await Zotero.Items.count(false); // items
       // Collections API - getAll returns an array of collections
@@ -644,15 +513,11 @@ class SyncManager {
       const syncAttachments = Zotero.Prefs.get("sync.attachmentSyncMode", true);
       types[5].enabled = syncAttachments !== "disabled"; // files
     } catch (e) {
-      logError("Failed to get sync types:", e);
     }
 
     return types;
   }
 
-  /**
-   * Set sync types
-   */
   async setSyncTypes(types: Array<{ type: string; enabled: boolean }>): Promise<void> {
     for (const syncType of types) {
       switch (syncType.type) {
@@ -662,36 +527,23 @@ class SyncManager {
           break;
         default:
           // Other types are always enabled in Zotero
-          log(`Sync type "${syncType.type}" cannot be disabled`);
       }
     }
 
-    log("Sync types updated:", types);
   }
 
   // --- Sync Events Methods ---
 
-  /**
-   * Register sync callback
-   */
   registerSyncCallback(callback: SyncCallback): void {
     this.syncCallback = callback;
-    log("Sync callback registered");
   }
 
-  /**
-   * Unregister sync callback
-   */
   unregisterSyncCallback(): void {
     this.syncCallback = null;
-    log("Sync callback unregistered");
   }
 
   // --- Conflict Resolution Methods ---
 
-  /**
-   * Get conflicts
-   */
   async getConflicts(): Promise<SyncConflict[]> {
     try {
       // Check if Zotero.Sync API has conflict detection
@@ -717,14 +569,10 @@ class SyncManager {
 
       return conflicts;
     } catch (e) {
-      logError("Failed to get conflicts:", e);
       return [];
     }
   }
 
-  /**
-   * Resolve a conflict
-   */
   async resolveConflict(
     itemID: number,
     resolution: "keep-local" | "keep-remote" | "merge"
@@ -750,26 +598,18 @@ class SyncManager {
           break;
       }
 
-      log(`Resolved conflict for item ${itemID}: ${resolution}`);
       return true;
     } catch (e) {
-      logError(`Failed to resolve conflict for item ${itemID}:`, e);
       return false;
     }
   }
 
   // --- Helper Methods ---
 
-  /**
-   * Check if syncing is in progress
-   */
   isSyncing(): boolean {
     return this.syncInProgress;
   }
 
-  /**
-   * Get last sync time for a library
-   */
   getLastSyncTime(libraryID?: number): Date | null {
     if (libraryID !== undefined) {
       return this.lastSyncTimes.get(libraryID) || null;
@@ -785,9 +625,6 @@ class SyncManager {
     return mostRecent;
   }
 
-  /**
-   * Record a sync error
-   */
   private recordSyncError(libraryID: number, error: string): void {
     const errorInfo: SyncError = {
       library: libraryID,
@@ -808,9 +645,6 @@ class SyncManager {
     }
   }
 
-  /**
-   * Setup auto-sync timer
-   */
   private async setupAutoSync(): Promise<void> {
     this.clearAutoSync();
 
@@ -826,12 +660,8 @@ class SyncManager {
       this.setupAutoSync(); // Schedule next sync
     }, intervalMs) as unknown as number;
 
-    log(`Auto-sync scheduled every ${config.interval} seconds`);
   }
 
-  /**
-   * Clear auto-sync timer
-   */
   private clearAutoSync(): void {
     if (this.syncTimer !== null) {
       (globalThis as any).clearTimeout(this.syncTimer);
@@ -839,11 +669,7 @@ class SyncManager {
     }
   }
 
-  /**
-   * Clean up and shutdown
-   */
   async shutdown(): Promise<void> {
-    // Cancel any ongoing sync
     if (this.syncInProgress) {
       await this.cancelSync();
     }
@@ -854,17 +680,13 @@ class SyncManager {
     // Unregister sync monitor handler
     syncMonitor.off("sync-manager");
 
-    // Clear data
     this.syncErrors.clear();
     this.lastSyncTimes.clear();
 
-    log("SyncManager shut down");
   }
 }
 
-// Singleton instance
 const syncManager = new SyncManager();
 
-// Export
 export default syncManager;
 export { SyncManager };

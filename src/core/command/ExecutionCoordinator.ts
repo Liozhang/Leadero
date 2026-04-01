@@ -12,12 +12,9 @@ import {
   cleanupQueue,
   formatDuration,
 } from "../../utils/progressQueue";
-import { log, logError } from "../../utils/logger";
+
 import SkillManager from '../skill/SkillManager';
 
-/**
- * Execution step definition
- */
 export interface ExecutionStep {
   id: string;
   description: string;
@@ -27,9 +24,6 @@ export interface ExecutionStep {
   timeout?: number;
 }
 
-/**
- * Execution plan
- */
 export interface ExecutionPlan {
   id: string;
   title: string;
@@ -38,9 +32,6 @@ export interface ExecutionPlan {
   estimatedTime: number;
 }
 
-/**
- * Execution status
- */
 export enum ExecutionStatus {
   PENDING = "pending",
   RUNNING = "running",
@@ -49,9 +40,6 @@ export enum ExecutionStatus {
   CANCELLED = "cancelled",
 }
 
-/**
- * Execution progress
- */
 export interface ExecutionProgress {
   planId: string;
   status: ExecutionStatus;
@@ -68,9 +56,6 @@ export interface ExecutionProgress {
   queueId?: string;
 }
 
-/**
- * Progress callback
- */
 export interface ProgressCallbacks {
   onProgress?: (progress: ExecutionProgress) => void;
   onStepStart?: (step: ExecutionStep) => void;
@@ -78,9 +63,6 @@ export interface ProgressCallbacks {
   onError?: (error: Error, stepId: string) => boolean;
 }
 
-/**
- * Execution Coordinator
- */
 export class ExecutionCoordinator {
   private static instance: ExecutionCoordinator;
   private activePlans: Map<string, ExecutionProgress> = new Map();
@@ -100,9 +82,6 @@ export class ExecutionCoordinator {
     return this.instance;
   }
 
-  /**
-   * Execute a plan with progress tracking
-   */
   async executePlan(
     plan: ExecutionPlan,
     callbacks?: ProgressCallbacks
@@ -129,16 +108,12 @@ export class ExecutionCoordinator {
     this.activePlans.set(planId, progress);
 
     try {
-      log(`Executing plan: ${plan.title}`);
 
-      // Build dependency graph
       const DAG = this.buildDependencyGraph(plan.steps);
       const executed = new Set<string>();
 
-      // Execute steps
       let lastExecutedSize = -1;
       while (executed.size < plan.steps.length) {
-        // Find ready steps
         const readySteps = this.getReadySteps(plan.steps, executed, DAG);
 
         if (readySteps.length === 0 && executed.size < plan.steps.length) {
@@ -174,7 +149,6 @@ export class ExecutionCoordinator {
 
         await Promise.all(stepPromises);
 
-        // Update progress
         progress.elapsed = Date.now() - progress.startTime;
         updateProgress(
           queueId,
@@ -187,7 +161,6 @@ export class ExecutionCoordinator {
         }
       }
 
-      // Check for errors
       if (progress.errors.length > 0) {
         progress.status = ExecutionStatus.FAILED;
         failQueue(queueId, `${progress.errors.length} steps failed`);
@@ -197,9 +170,7 @@ export class ExecutionCoordinator {
         completeQueue(queueId, `Completed in ${duration}`);
       }
 
-      log(`Plan execution completed: ${planId}`);
     } catch (error: any) {
-      logError(`Plan execution failed: ${planId}`, error);
       progress.status = ExecutionStatus.FAILED;
       progress.errors.push({
         stepId: progress.currentStepId || "unknown",
@@ -218,9 +189,6 @@ export class ExecutionCoordinator {
     return progress;
   }
 
-  /**
-   * Execute a single step
-   */
   private async executeStep(
     step: ExecutionStep,
     progress: ExecutionProgress,
@@ -230,7 +198,6 @@ export class ExecutionCoordinator {
     progress.currentStepId = step.id;
 
     const startTime = Date.now();
-    log(`Executing step: ${step.description}`);
 
     if (callbacks?.onStepStart) {
       callbacks.onStepStart(step);
@@ -240,17 +207,14 @@ export class ExecutionCoordinator {
       // Simulate step execution (replace with actual skill execution)
       const result = await this.executeSkill(step);
 
-      // Store result
       progress.results.set(step.id, result);
 
       const duration = Date.now() - startTime;
-      log(`Step completed: ${step.id} (${duration}ms)`);
 
       if (callbacks?.onStepComplete) {
         callbacks.onStepComplete(step, result);
       }
     } catch (error: any) {
-      logError(`Step failed: ${step.id}`, error);
       progress.errors.push({
         stepId: step.id,
         error: error.message,
@@ -259,9 +223,6 @@ export class ExecutionCoordinator {
     }
   }
 
-  /**
-   * Execute a skill via SkillManager
-   */
   private async executeSkill(step: ExecutionStep): Promise<any> {
     const result = await SkillManager.executeToolCall({
       id: step.id,
@@ -283,9 +244,6 @@ export class ExecutionCoordinator {
     };
   }
 
-  /**
-   * Build dependency graph
-   */
   private buildDependencyGraph(steps: ExecutionStep[]): Map<string, Set<string>> {
     const graph = new Map<string, Set<string>>();
 
@@ -296,9 +254,6 @@ export class ExecutionCoordinator {
     return graph;
   }
 
-  /**
-   * Get ready steps (dependencies satisfied)
-   */
   private getReadySteps(
     steps: ExecutionStep[],
     executed: Set<string>,
@@ -312,9 +267,6 @@ export class ExecutionCoordinator {
     });
   }
 
-  /**
-   * Cancel plan execution
-   */
   cancelPlan(planId: string): void {
     const progress = this.activePlans.get(planId);
     if (progress && progress.status === ExecutionStatus.RUNNING) {
@@ -322,27 +274,17 @@ export class ExecutionCoordinator {
       if (progress.queueId) {
         cleanupQueue(progress.queueId);
       }
-      log(`Plan cancelled: ${planId}`);
     }
   }
 
-  /**
-   * Get progress for a plan
-   */
   getProgress(planId: string): ExecutionProgress | undefined {
     return this.activePlans.get(planId);
   }
 
-  /**
-   * Get all active plans
-   */
   getActivePlans(): Map<string, ExecutionProgress> {
     return new Map(this.activePlans);
   }
 
-  /**
-   * Clean up completed plans
-   */
   cleanup(): void {
     const now = Date.now();
     const maxAge = 5 * 60 * 1000; // 5 minutes
@@ -364,5 +306,4 @@ export class ExecutionCoordinator {
   }
 }
 
-// Singleton instance
 export default ExecutionCoordinator.getInstance();

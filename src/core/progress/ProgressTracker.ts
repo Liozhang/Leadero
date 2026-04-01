@@ -15,41 +15,20 @@
  * @module core/progress/ProgressTracker
  */
 
-import { log, logError } from "../../utils/logger";
-
 // ============================================================================
-// Type Definitions
 // ============================================================================
 
-/**
- * Progress status
- */
 export type ProgressStatus = "pending" | "running" | "completed" | "failed";
 
-/**
- * Progress operation type
- */
 export type ProgressType = "tool" | "skill" | "agent" | "custom";
 
-/**
- * Progress data
- */
 export interface ProgressData {
-  /** Unique progress ID */
-  id: string;
-  /** Operation type */
   type: ProgressType;
-  /** Human-readable operation name */
-  name: string;
-  /** Current status */
   status: ProgressStatus;
   /** Current progress value (optional) */
   current?: number;
   /** Total value (for progress bars) */
   total?: number;
-  /** Status message */
-  message?: string;
-  /** When the operation started */
   startedAt: number;
   /** When the operation was last updated */
   updatedAt: number;
@@ -61,22 +40,15 @@ export interface ProgressData {
   metadata?: Record<string, any>;
 }
 
-/**
- * Progress event
- */
 export type ProgressEvent =
   | { type: "start"; data: ProgressData }
   | { type: "update"; data: ProgressData }
   | { type: "complete"; data: ProgressData }
   | { type: "error"; data: ProgressData & { error: string } };
 
-/**
- * Progress event listener
- */
 export type ProgressListener = (event: ProgressEvent) => void;
 
 // ============================================================================
-// ProgressTracker Class
 // ============================================================================
 
 class ProgressTracker {
@@ -106,7 +78,6 @@ class ProgressTracker {
   }
 
   // ========================================================================
-  // Public API
   // ========================================================================
 
   /**
@@ -160,11 +131,9 @@ class ProgressTracker {
   ): void {
     const data = this.progress.get(id);
     if (!data) {
-      logError(`ProgressTracker: Unknown progress ID: ${id}`);
       return;
     }
 
-    // Update fields
     if (updates.current !== undefined) {
       data.current = updates.current;
     }
@@ -273,9 +242,6 @@ class ProgressTracker {
     return () => this.listeners.delete(listener);
   }
 
-  /**
-   * Clear all progress (useful for testing)
-   */
   clear(): void {
     this.progress.clear();
     for (const timer of this.cleanupTimers.values()) {
@@ -285,33 +251,23 @@ class ProgressTracker {
   }
 
   // ========================================================================
-  // Private Methods
   // ========================================================================
 
-  /**
-   * Emit an event to all listeners
-   */
   private emit(event: ProgressEvent): void {
     for (const listener of this.listeners) {
       try {
         listener(event);
       } catch (e) {
-        logError("ProgressTracker listener error:", e);
       }
     }
   }
 
-  /**
-   * Schedule cleanup of a completed/failed progress entry
-   */
   private scheduleCleanup(id: string, delayMs: number): void {
-    // Clear any existing timer
     const existingTimer = this.cleanupTimers.get(id);
     if (existingTimer) {
       clearTimeout(existingTimer);
     }
 
-    // Schedule new cleanup
     const timer = setTimeout(() => {
       this.progress.delete(id);
       this.cleanupTimers.delete(id);
@@ -320,16 +276,12 @@ class ProgressTracker {
     this.cleanupTimers.set(id, timer);
   }
 
-  /**
-   * Generate a unique progress ID
-   */
   private generateId(): string {
     return `progress-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
   }
 }
 
 // ============================================================================
-// Export Singleton Instance
 // ============================================================================
 
 export default ProgressTracker.getInstance();

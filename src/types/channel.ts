@@ -1,6 +1,3 @@
-/**
- * Channel (communication) type definitions.
- */
 
 export type ChannelType =
   | "chat"

@@ -9,7 +9,6 @@
 
 import type { ChannelMessage, ChannelType } from "../../../types/channel";
 import { BaseChannel } from "./BaseChannel";
-import { log, logError } from "../../../utils/logger";
 
 /**
  * Abstract base class for HTTP long-polling channels
@@ -36,32 +35,23 @@ export abstract class HTTPPollingChannel extends BaseChannel {
 
   // ========== BaseChannel Implementation ==========
 
-  /**
-   * Initialize the polling channel
-   */
   async initialize(): Promise<void> {
     if (!this.hasCredentials()) {
-      logError(`[${this.id}] No credentials configured`);
       return;
     }
 
     if (this.isInitialized()) {
-      log(`[${this.id}] Already initialized`);
       return;
     }
 
     try {
-      // Perform initial sync
       await this.pollOnce();
 
-      // Start regular polling
       this.startPolling();
 
       this.setInitialized(true);
-      log(`[${this.id}] HTTP polling channel initialized`);
 
     } catch (e) {
-      logError(`[${this.id}] Failed to initialize:`, e);
       throw e;
     }
   }
@@ -78,21 +68,14 @@ export abstract class HTTPPollingChannel extends BaseChannel {
     await this.sendHTTPMessage(message, chatId);
   }
 
-  /**
-   * Destroy the polling channel
-   */
   async destroy(): Promise<void> {
     this.setInitialized(false);
     this.stopPolling();
     await this.baseDestroy();
-    log(`[${this.id}] HTTP polling channel destroyed`);
   }
 
   // ========== Protected Utility Methods ==========
 
-  /**
-   * Start the polling timer
-   */
   protected startPolling(): void {
     if (this.pollTimer) {
       return; // Already polling
@@ -110,24 +93,18 @@ export abstract class HTTPPollingChannel extends BaseChannel {
         try {
           await this.pollOnce();
         } catch (e) {
-          logError(`[${this.id}] Poll error:`, e);
           // Continue polling despite errors
         }
       },
       interval,
     ) as unknown as number;
 
-    log(`[${this.id}] Polling started (interval: ${interval}ms)`);
   }
 
-  /**
-   * Stop the polling timer
-   */
   protected stopPolling(): void {
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
-      log(`[${this.id}] Polling stopped`);
     }
   }
 
@@ -151,9 +128,6 @@ export abstract class HTTPPollingChannel extends BaseChannel {
     this.lastSyncId = syncId;
   }
 
-  /**
-   * Get the current sync ID
-   */
   protected getSyncId(): string {
     return this.lastSyncId;
   }

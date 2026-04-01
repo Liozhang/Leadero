@@ -10,7 +10,6 @@
 import type { ChannelMessage, ChannelType } from "../../../types/channel";
 import { BaseChannel } from "./BaseChannel";
 import { WebSocketManager, WebSocketConfig, WebSocketCallbacks } from "../utils/WebSocketManager";
-import { log, logError } from "../../../utils/logger";
 
 /**
  * Abstract base class for WebSocket-based channels
@@ -38,17 +37,12 @@ export abstract class WebSocketChannel extends BaseChannel {
 
   // ========== BaseChannel Implementation ==========
 
-  /**
-   * Initialize the WebSocket connection
-   */
   async initialize(): Promise<void> {
     if (!this.hasCredentials()) {
-      logError(`[${this.id}] No credentials configured`);
       return;
     }
 
     if (this.isInitialized()) {
-      log(`[${this.id}] Already initialized`);
       return;
     }
 
@@ -57,15 +51,12 @@ export abstract class WebSocketChannel extends BaseChannel {
       const callbacks: WebSocketCallbacks = {
         onMessage: (data) => this.handleWebSocketMessage(data),
         onConnect: () => {
-          log(`[${this.id}] WebSocket connected`);
           this.onWebSocketConnect?.();
         },
         onError: (e) => {
-          logError(`[${this.id}] WebSocket error:`, e);
           this.onWebSocketError?.(e);
         },
         onDisconnect: () => {
-          log(`[${this.id}] WebSocket disconnected`);
           this.onWebSocketDisconnect?.();
         },
       };
@@ -74,10 +65,8 @@ export abstract class WebSocketChannel extends BaseChannel {
       await this.wsManager.connect();
 
       this.setInitialized(true);
-      log(`[${this.id}] WebSocket channel initialized`);
 
     } catch (e) {
-      logError(`[${this.id}] Failed to initialize:`, e);
       throw e;
     }
   }
@@ -95,14 +84,10 @@ export abstract class WebSocketChannel extends BaseChannel {
     throw new Error(`[${this.id}] sendMessage() must be implemented by subclass`);
   }
 
-  /**
-   * Destroy the WebSocket connection
-   */
   async destroy(): Promise<void> {
     await this.wsManager?.disconnect();
     this.wsManager = null;
     await this.baseDestroy();
-    log(`[${this.id}] WebSocket channel destroyed`);
   }
 
   // ========== Protected Utility Methods ==========
@@ -126,9 +111,6 @@ export abstract class WebSocketChannel extends BaseChannel {
     this.wsManager?.updateHeartbeatInterval(interval);
   }
 
-  /**
-   * Check if the WebSocket is connected
-   */
   protected isWebSocketConnected(): boolean {
     return this.wsManager?.isConnected() || false;
   }

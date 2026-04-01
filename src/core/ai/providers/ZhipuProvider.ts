@@ -8,7 +8,7 @@ import type {
   AIStreamChunk,
 } from "../../../types/ai";
 import { StreamChunkType } from "../../../types/ai";
-import { log, logError } from "../../../utils/logger";
+
 import { getPref } from "../../../utils/prefs";
 
 export class ZhipuProvider implements IAIProvider {
@@ -83,7 +83,6 @@ export class ZhipuProvider implements IAIProvider {
       },
     );
 
-    // Check for HTTP errors
     if (response.status >= 400) {
       const errorBody = response.response as any;
       let errorMessage = 'Unknown error';
@@ -129,9 +128,6 @@ export class ZhipuProvider implements IAIProvider {
     };
   }
 
-  /**
-   * Execute request with streaming response
-   */
   async *streamExecute(request: AIRequest): AsyncIterable<AIStreamChunk> {
     if (!this.apiKey) {
       yield { type: StreamChunkType.ERROR, error: "Zhipu API key not configured" };
@@ -174,7 +170,6 @@ export class ZhipuProvider implements IAIProvider {
         }
       }
     } catch (error: any) {
-      logError("Zhipu streaming error:", error);
       yield { type: StreamChunkType.ERROR, error: error.message || "Streaming failed" };
     }
   }
@@ -204,9 +199,6 @@ export class ZhipuProvider implements IAIProvider {
     });
   }
 
-  /**
-   * Make streaming HTTP request using XMLHttpRequest
-   */
   private async *makeStreamingRequest(
     method: string,
     url: string,

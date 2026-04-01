@@ -5,8 +5,6 @@
  * Persisted in SQLite.
  */
 
-import { log, logError } from "../../utils/logger";
-
 const TABLE = "zotero_claw_reading_progress";
 
 export type ReadingStatus = "unread" | "reading" | "read" | "skimmed";
@@ -53,7 +51,6 @@ class ReadingProgressManager {
         ")"
     );
     this.initialized = true;
-    log("ReadingProgressManager initialized");
   }
 
   async updateProgress(itemId: number, page: number, totalPages: number): Promise<void> {

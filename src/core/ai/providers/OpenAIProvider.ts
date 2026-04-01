@@ -9,7 +9,7 @@ import type {
   AIStreamChunk,
 } from "../../../types/ai";
 import { StreamChunkType } from "../../../types/ai";
-import { log, logError } from "../../../utils/logger";
+
 import { getPref } from "../../../utils/prefs";
 
 export class OpenAIProvider implements IAIProvider {
@@ -86,7 +86,6 @@ export class OpenAIProvider implements IAIProvider {
       },
     );
 
-    // Check for HTTP errors
     if (response.status >= 400) {
       const errorBody = response.response as any;
       let errorMessage = 'Unknown error';
@@ -132,9 +131,6 @@ export class OpenAIProvider implements IAIProvider {
     };
   }
 
-  /**
-   * Execute request with streaming response
-   */
   async *streamExecute(request: AIRequest): AsyncIterable<AIStreamChunk> {
     if (!this.apiKey) {
       yield { type: StreamChunkType.ERROR, error: "OpenAI API key not configured" };
@@ -177,7 +173,6 @@ export class OpenAIProvider implements IAIProvider {
         }
       }
     } catch (error: any) {
-      logError("OpenAI streaming error:", error);
       yield { type: StreamChunkType.ERROR, error: error.message || "Streaming failed" };
     }
   }
@@ -219,9 +214,6 @@ export class OpenAIProvider implements IAIProvider {
     });
   }
 
-  /**
-   * Make streaming HTTP request using XMLHttpRequest
-   */
   private async *makeStreamingRequest(
     method: string,
     url: string,
@@ -233,7 +225,6 @@ export class OpenAIProvider implements IAIProvider {
   ): AsyncIterable<AIStreamChunk> {
     const timeout = options.timeout || 60000;
 
-    // Create a queue for chunks
     const chunkQueue: AIStreamChunk[] = [];
     let resolveWait: (() => void) | null = null;
     let isDone = false;
@@ -249,14 +240,12 @@ export class OpenAIProvider implements IAIProvider {
     this.currentXhr = xhr;
     xhr.open(method, url, true);
 
-    // Set headers
     if (options.headers) {
       for (const [key, value] of Object.entries(options.headers)) {
         xhr.setRequestHeader(key, value);
       }
     }
 
-    // Set timeout
     xhr.timeout = timeout;
 
     let buffer = "";
@@ -266,7 +255,6 @@ export class OpenAIProvider implements IAIProvider {
       const newData = responseText.slice(buffer.length);
       buffer = responseText;
 
-      // Parse SSE format
       const lines = newData.split("\n");
       let inData = false;
       let currentJson = "";
@@ -336,10 +324,8 @@ export class OpenAIProvider implements IAIProvider {
       if (resolveWait) resolveWait();
     };
 
-    // Send request
     xhr.send(options.body || null);
 
-    // Yield chunks as they arrive
     try {
       while (!isDone || chunkQueue.length > 0) {
         if (chunkQueue.length === 0) {

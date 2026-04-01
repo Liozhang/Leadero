@@ -9,12 +9,8 @@
  * @module utils/config/ConfigManager
  */
 
-import { log, logError } from '../../utils/logger';
 import { getPref } from '../../utils/prefs';
 
-/**
- * Configuration source type
- */
 export enum ConfigSource {
   PREFS = 'prefs',
   CLAUDE_CODE = 'claude_code',
@@ -22,17 +18,11 @@ export enum ConfigSource {
   DEFAULT = 'default',
 }
 
-/**
- * Configuration value with source information
- */
 export interface ConfigValue<T = string> {
   value: T;
   source: ConfigSource;
 }
 
-/**
- * Claude Code settings.json structure
- */
 interface ClaudeCodeSettings {
   env?: Record<string, string>;
   permissions?: {
@@ -42,9 +32,6 @@ interface ClaudeCodeSettings {
   [key: string]: unknown;
 }
 
-/**
- * Configuration Manager class
- */
 class ConfigManagerClass {
   private claudeCodeSettings: ClaudeCodeSettings | null = null;
   private claudeCodeSettingsLoaded = false;
@@ -54,9 +41,6 @@ class ConfigManagerClass {
     this.loadEnvironmentVars();
   }
 
-  /**
-   * Load environment variables
-   */
   private loadEnvironmentVars(): void {
     try {
       // In Zotero environment, we access environment vars through Zotero utilities
@@ -64,15 +48,10 @@ class ConfigManagerClass {
       this.environmentVars = (typeof process !== 'undefined' && process.env)
         ? { ...process.env } as Record<string, string>
         : {} as Record<string, string>;
-      log('[ConfigManager] Environment variables loaded');
     } catch (error) {
-      logError('[ConfigManager] Failed to load environment variables:', error);
     }
   }
 
-  /**
-   * Get Claude Code settings directory path
-   */
   private getClaudeCodeConfigDir(): string {
     // Check if custom path is set in prefs
     const customPath = getPref('claudeCode.configPath') as string;
@@ -89,17 +68,11 @@ class ConfigManagerClass {
     return homeDir.replace('~', homeDir).replace(/[/\\]$/, '') + '/.claude';
   }
 
-  /**
-   * Get Claude Code settings file path
-   */
   private getClaudeCodeSettingsPath(): string {
     const configDir = this.getClaudeCodeConfigDir();
     return configDir + '/settings.json';
   }
 
-  /**
-   * Load Claude Code settings.json
-   */
   async loadClaudeCodeSettings(): Promise<void> {
     if (this.claudeCodeSettingsLoaded) {
       return; // Already loaded
@@ -112,7 +85,6 @@ class ConfigManagerClass {
       const file = new (Zotero as any).File(settingsPath);
 
       if (!(await file.existsAsync())) {
-        log(`[ConfigManager] Claude Code settings not found at: ${settingsPath}`);
         this.claudeCodeSettings = null;
         this.claudeCodeSettingsLoaded = true;
         return;
@@ -121,21 +93,15 @@ class ConfigManagerClass {
       const content = await file.readAsync(200000); // Max 200KB
       this.claudeCodeSettings = JSON.parse(content) as ClaudeCodeSettings;
       this.claudeCodeSettingsLoaded = true;
-      log(`[ConfigManager] Claude Code settings loaded from: ${settingsPath}`);
     } catch (error: any) {
       if (error.name === 'NotFoundError') {
-        log(`[ConfigManager] Claude Code settings not found at: ${settingsPath}`);
       } else {
-        logError('[ConfigManager] Failed to load Claude Code settings:', error);
       }
       this.claudeCodeSettings = null;
       this.claudeCodeSettingsLoaded = true;
     }
   }
 
-  /**
-   * Reload Claude Code settings (useful for testing)
-   */
   async reloadClaudeCodeSettings(): Promise<void> {
     this.claudeCodeSettingsLoaded = false;
     await this.loadClaudeCodeSettings();
@@ -176,9 +142,6 @@ class ConfigManagerClass {
     return { value: '', source: ConfigSource.DEFAULT };
   }
 
-  /**
-   * Get value from Zotero preferences
-   */
   private getFromPrefs(key: string): string | null {
     try {
       // Convert generic key to Zotero pref key
@@ -196,9 +159,6 @@ class ConfigManagerClass {
     }
   }
 
-  /**
-   * Get value from Claude Code settings
-   */
   private getFromClaudeCode(key: string): string | null {
     if (!this.claudeCodeSettings?.env) {
       return null;
@@ -217,9 +177,6 @@ class ConfigManagerClass {
     return null;
   }
 
-  /**
-   * Get value from environment variables
-   */
   private getFromEnvVar(key: string): string | null {
     // Map our keys to environment variable names
     const envVarMap = this.getKeyMapping(key);
@@ -232,11 +189,7 @@ class ConfigManagerClass {
     return null;
   }
 
-  /**
-   * Map our internal keys to environment variable names
-   */
   private getKeyMapping(key: string): string {
-    // API Keys
     if (key === 'ai.openai.apiKey') return 'OPENAI_API_KEY';
     if (key === 'ai.claude.apiKey') return 'ANTHROPIC_AUTH_TOKEN';
     if (key === 'ai.anthropic.apiKey') return 'ANTHROPIC_AUTH_TOKEN';
@@ -248,14 +201,12 @@ class ConfigManagerClass {
     if (key === 'ai.groq.apiKey') return 'GROQ_API_KEY';
     if (key === 'ai.together.apiKey') return 'TOGETHER_API_KEY';
 
-    // Base URLs
     if (key === 'ai.openai.baseUrl') return 'OPENAI_BASE_URL';
     if (key === 'ai.claude.baseUrl') return 'ANTHROPIC_BASE_URL';
     if (key === 'ai.anthropic.baseUrl') return 'ANTHROPIC_BASE_URL';
     if (key === 'ai.gemini.baseUrl') return 'GEMINI_BASE_URL';
     if (key === 'ai.zhipu.baseUrl') return 'ZHIPUAI_BASE_URL';
 
-    // Models
     if (key === 'ai.openai.model') return 'OPENAI_MODEL';
     if (key === 'ai.claude.model') return 'ANTHROPIC_DEFAULT_SONNET_MODEL';
     if (key === 'ai.anthropic.model') return 'ANTHROPIC_DEFAULT_SONNET_MODEL';
@@ -299,30 +250,18 @@ class ConfigManagerClass {
     return result.value;
   }
 
-  /**
-   * Check if Claude Code integration is enabled
-   */
   isClaudeCodeEnabled(): boolean {
     return getPref('claudeCode.enabled') as boolean || false;
   }
 
-  /**
-   * Check if config import from Claude Code is enabled
-   */
   isImportConfigEnabled(): boolean {
     return getPref('claudeCode.importConfig') as boolean || false;
   }
 
-  /**
-   * Get Claude Code settings (for display/debugging)
-   */
   getClaudeCodeSettings(): ClaudeCodeSettings | null {
     return this.claudeCodeSettings;
   }
 
-  /**
-   * Get all available API keys with their sources
-   */
   async getAllApiKeys(): Promise<Record<string, ConfigValue>> {
     const providers = ['openai', 'claude', 'anthropic', 'gemini', 'zhipu', 'deepseek', 'moonshot', 'qwen', 'groq', 'together'];
     const result: Record<string, ConfigValue> = {};
@@ -338,7 +277,6 @@ class ConfigManagerClass {
   }
 }
 
-// Export singleton instance
 const ConfigManager = new ConfigManagerClass();
 
 export default ConfigManager;

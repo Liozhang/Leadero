@@ -10,9 +10,6 @@
 import progressTracker from "../../core/progress/ProgressTracker";
 import type { ProgressData, ProgressEvent } from "../../core/progress/ProgressTracker";
 
-/**
- * ProgressBar UI Component
- */
 export class ProgressBar {
   private container: HTMLElement;
   private doc: Document;
@@ -41,11 +38,7 @@ export class ProgressBar {
     this.subscribe();
   }
 
-  /**
-   * Render the progress bar UI
-   */
   private render(): void {
-    // Create progress container
     this.container.innerHTML = `
       <div class="progress-container" style="display: none;">
         <div class="progress-header">
@@ -59,7 +52,6 @@ export class ProgressBar {
       </div>
     `;
 
-    // Cache DOM references
     const progressContainer = this.container.querySelector(".progress-container") as HTMLElement;
     this.progressBar = progressContainer.querySelector(".progress-bar") as HTMLElement;
     this.progressLabel = progressContainer.querySelector(".progress-label") as HTMLElement;
@@ -77,18 +69,12 @@ export class ProgressBar {
     this.injectStyles();
   }
 
-  /**
-   * Subscribe to ProgressTracker events
-   */
   private subscribe(): void {
     this.unsubscribe = progressTracker.subscribe((event) => {
       this.onProgressEvent(event);
     });
   }
 
-  /**
-   * Handle progress events
-   */
   private onProgressEvent(event: ProgressEvent): void {
     const container = this.container.querySelector(".progress-container") as HTMLElement;
 
@@ -133,21 +119,15 @@ export class ProgressBar {
     }
   }
 
-  /**
-   * Update the progress display
-   */
   private updateDisplay(data: ProgressData): void {
-    // Update message
     if (data.message) {
       this.progressMessage.textContent = data.message;
     }
 
-    // Update progress bar
     if (data.total !== undefined && data.current !== undefined) {
       const percent = Math.min(100, Math.max(0, (data.current / data.total) * 100));
       this.progressBar.style.width = `${percent}%`;
 
-      // Update label
       this.progressLabel.textContent = `${data.name} (${Math.round(percent)}%)`;
 
       // Remove indeterminate class if present
@@ -159,7 +139,6 @@ export class ProgressBar {
       this.progressLabel.textContent = data.name;
     }
 
-    // Update based on status
     if (data.status === "failed") {
       this.progressBar.classList.add("error");
       this.progressBar.style.backgroundColor = "#F44336";
@@ -168,9 +147,6 @@ export class ProgressBar {
     }
   }
 
-  /**
-   * Show an error message
-   */
   private showError(error: string): void {
     this.progressMessage.textContent = `错误: ${error}`;
     this.progressMessage.style.color = "#F44336";
@@ -178,35 +154,24 @@ export class ProgressBar {
     this.progressBar.style.backgroundColor = "#F44336";
   }
 
-  /**
-   * Show the progress container
-   */
   private show(): void {
     const container = this.container.querySelector(".progress-container") as HTMLElement;
     container.style.display = "block";
   }
 
-  /**
-   * Hide the progress container
-   */
   private hide(): void {
     const container = this.container.querySelector(".progress-container") as HTMLElement;
     container.style.display = "none";
 
-    // Reset state
     this.activeOperations.clear();
     this.progressBar.classList.remove("indeterminate");
     this.progressBar.classList.remove("error");
     this.progressMessage.style.color = "";
   }
 
-  /**
-   * Inject CSS styles into the document
-   */
   private injectStyles(): void {
     const styleId = "zoteroclaw-progressbar-styles";
 
-    // Check if styles already exist
     if (this.doc.getElementById(styleId)) {
       return;
     }
@@ -302,9 +267,6 @@ export class ProgressBar {
     this.doc.head.appendChild(style);
   }
 
-  /**
-   * Destroy the progress bar and clean up
-   */
   destroy(): void {
     this.hide();
     if (this.unsubscribe) {

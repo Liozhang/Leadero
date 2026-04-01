@@ -7,11 +7,7 @@
  */
 
 import SemanticSearch from '../../core/search/SemanticSearch';
-import { log, logError } from '../../utils/logger';
 
-/**
- * Duplicate group with actions
- */
 export interface DuplicateGroup {
   itemID: number;
   title: string;
@@ -21,13 +17,7 @@ export interface DuplicateGroup {
   action?: 'keep' | 'merge' | 'delete';
 }
 
-/**
- * Duplicate Detector UI
- */
 export class DuplicateDetector {
-  /**
-   * Scan library and return duplicate groups
-   */
   async scanLibrary(
     threshold: number,
     onProgress?: (current: number, total: number) => void
@@ -51,7 +41,6 @@ export class DuplicateDetector {
         };
       });
     } catch (error: any) {
-      logError('[DuplicateDetector] Scan failed:', error);
       throw error;
     }
   }
@@ -71,7 +60,6 @@ export class DuplicateDetector {
       if (!dupItem) continue;
 
       try {
-        // Merge notes
         const notes = dupItem.getNotes();
         for (const noteID of notes) {
           const note = Zotero.Items.get(noteID);
@@ -81,7 +69,6 @@ export class DuplicateDetector {
           }
         }
 
-        // Merge tags
         const tags = dupItem.getTags();
         const mainTags = mainItem.getTags().map(t => t.tag);
 
@@ -93,34 +80,23 @@ export class DuplicateDetector {
 
         await mainItem.saveTx();
 
-        // Delete duplicate
         await dupItem.eraseTx();
 
-        log(`[DuplicateDetector] Merged item ${dupID} into ${group.itemID}`);
       } catch (e) {
-        logError(`Failed to merge item ${dupID}:`, e);
       }
     }
   }
 
-  /**
-   * Delete all duplicates in a group
-   */
   async deleteDuplicates(group: DuplicateGroup): Promise<void> {
     for (const dupID of group.duplicateIDs) {
       const item = Zotero.Items.get(dupID);
       if (item) {
         await item.eraseTx();
-        log(`[DuplicateDetector] Deleted item ${dupID}`);
       }
     }
   }
 
-  /**
-   * Skip this group (mark as resolved)
-   */
   skipGroup(group: DuplicateGroup): void {
-    log(`[DuplicateDetector] Skipped group for item ${group.itemID}`);
   }
 }
 

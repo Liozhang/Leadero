@@ -4,11 +4,6 @@
  * Automatic metadata extraction from URLs, DOIs, and identifiers
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * Metadata extraction result
- */
 export interface MetadataExtractionResult {
   success: boolean;
   itemType?: string;
@@ -32,9 +27,6 @@ export interface MetadataExtractionResult {
   error?: string;
 }
 
-/**
- * Translation source type
- */
 export type TranslationSource =
   | "url"
   | "doi"
@@ -43,26 +35,18 @@ export type TranslationSource =
   | "arxiv"
   | "manual";
 
-/**
- * Metadata extractor
- */
 class MetadataExtractor {
   private translationCache: Map<string, MetadataExtractionResult> = new Map();
   private cacheTimeout = 5 * 60 * 1000; // 5 minutes
 
-  /**
-   * Extract metadata from various sources
-   */
   async extract(
     source: TranslationSource,
     identifier: string
   ): Promise<MetadataExtractionResult> {
     const cacheKey = `${source}:${identifier}`;
 
-    // Check cache
     const cached = this.translationCache.get(cacheKey);
     if (cached && Date.now() - (cached as any).timestamp < this.cacheTimeout) {
-      log(`Using cached metadata for ${cacheKey}`);
       return cached;
     }
 
@@ -92,20 +76,15 @@ class MetadataExtractor {
           result = { success: false, error: "Unknown source type" };
       }
     } catch (e) {
-      log(`Metadata extraction failed for ${cacheKey}:`, e);
       result = { success: false, error: (e as Error).message };
     }
 
-    // Cache result
     (result as any).timestamp = Date.now();
     this.translationCache.set(cacheKey, result);
 
     return result;
   }
 
-  /**
-   * Extract metadata from URL
-   */
   private async extractFromURL(url: string): Promise<MetadataExtractionResult> {
     const Translate = (Zotero as any).Translate;
 
@@ -113,16 +92,13 @@ class MetadataExtractor {
       throw new Error("Translate API not available");
     }
 
-    log(`Extracting metadata from URL: ${url}`);
 
-    // Get search results
     const translators = await Translate.search(url);
 
     if (!translators || translators.length === 0) {
       return { success: false, error: "No translators found for URL" };
     }
 
-    // Use the first translator
     const translator = translators[0];
     const translate = new Translate.Web();
 
@@ -164,13 +140,8 @@ class MetadataExtractor {
     });
   }
 
-  /**
-   * Extract metadata from DOI
-   */
   private async extractFromDOI(doi: string): Promise<MetadataExtractionResult> {
-    log(`Extracting metadata from DOI: ${doi}`);
 
-    // Format DOI URL
     const doiUrl = doi.startsWith("https://") || doi.startsWith("http://")
       ? doi
       : `https://doi.org/${doi}`;
@@ -178,11 +149,7 @@ class MetadataExtractor {
     return await this.extractFromURL(doiUrl);
   }
 
-  /**
-   * Extract metadata from ISBN
-   */
   private async extractFromISBN(isbn: string): Promise<MetadataExtractionResult> {
-    log(`Extracting metadata from ISBN: ${isbn}`);
 
     const Translate = (Zotero as any).Translate;
     if (!Translate || !Translate.search) {
@@ -218,30 +185,20 @@ class MetadataExtractor {
         }
       }
     } catch (e) {
-      log("Google Books API failed, trying Zotero translators");
     }
 
     // Fallback to Zotero translators
     return await this.extractFromURL(`https://worldcat.org/isbn/${isbn}`);
   }
 
-  /**
-   * Extract metadata from PubMed ID
-   */
   private async extractFromPMID(pmid: string): Promise<MetadataExtractionResult> {
-    log(`Extracting metadata from PMID: ${pmid}`);
 
     const url = `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`;
     return await this.extractFromURL(url);
   }
 
-  /**
-   * Extract metadata from arXiv ID
-   */
   private async extractFromArXiv(arxivId: string): Promise<MetadataExtractionResult> {
-    log(`Extracting metadata from arXiv: ${arxivId}`);
 
-    // Format arXiv URL
     const arxivUrl = arxivId.startsWith("http")
       ? arxivId
       : `https://arxiv.org/abs/${arxivId}`;
@@ -249,17 +206,12 @@ class MetadataExtractor {
     return await this.extractFromURL(arxivUrl);
   }
 
-  /**
-   * Manual extraction (for testing/fallback)
-   */
   private async extractManual(data: string): Promise<MetadataExtractionResult> {
-    log(`Manual metadata extraction for: ${data}`);
 
     // Try to detect the type of input
     if (data.match(/^10\.\d{4,9}/)) {
       return await this.extractFromDOI(data);
     } else if (data.match(/\d{10,13}/)) {
-      // Could be ISBN or PMID
       return await this.extractFromISBN(data);
     } else if (data.startsWith("http")) {
       return await this.extractFromURL(data);
@@ -268,28 +220,21 @@ class MetadataExtractor {
     return { success: false, error: "Could not identify input type" };
   }
 
-  /**
-   * Auto-detect and extract metadata
-   */
   async autoDetect(input: string): Promise<MetadataExtractionResult> {
-    // Detect DOI
     if (input.match(/^10\.\d{4,9}/) || input.includes("doi.org/")) {
       const doi = input.replace(/.*doi\.org\//, "").replace(/.*doi\//, "");
       return await this.extract("doi", doi);
     }
 
-    // Detect URL
     if (input.startsWith("http://") || input.startsWith("https://")) {
       return await this.extract("url", input);
     }
 
-    // Detect arXiv
     if (input.match(/\d{4}\.\d{4,5}/) || input.includes("arxiv.org/")) {
       const arxivId = input.replace(/.*arxiv\.org\//, "").replace(/abs\//, "");
       return await this.extract("arxiv", arxivId);
     }
 
-    // Detect ISBN
     if (input.match(/^(?:ISBN(?:-1[03])?:? )?(?=[0-9X]{10}$|(?=(?:[0-9]+[- ]?){3})[- 0-9X]{13}$)/i)) {
       const isbn = input.replace(/[^0-9X]/gi, "");
       return await this.extract("isbn", isbn);
@@ -303,15 +248,11 @@ class MetadataExtractor {
     return { success: false, error: "Could not auto-detect input type" };
   }
 
-  /**
-   * Batch extract metadata
-   */
   async batchExtract(
     inputs: Array<{ source: TranslationSource; identifier: string }>
   ): Promise<MetadataExtractionResult[]> {
     const results: MetadataExtractionResult[] = [];
 
-    // Process in batches of 3
     const batchSize = 3;
     for (let i = 0; i < inputs.length; i += batchSize) {
       const batch = inputs.slice(i, i + batchSize);
@@ -320,7 +261,6 @@ class MetadataExtractor {
       );
       results.push(...batchResults);
 
-      // Small delay between batches
       if (i + batchSize < inputs.length) {
         await new Promise(resolve => (globalThis as any).setTimeout(resolve, 500));
       }
@@ -329,15 +269,11 @@ class MetadataExtractor {
     return results;
   }
 
-  /**
-   * Create or update item from metadata
-   */
   async createItemFromMetadata(
     metadata: MetadataExtractionResult,
     collectionID?: number
   ): Promise<number | null> {
     if (!metadata.success || !metadata.itemType) {
-      log("Cannot create item: invalid metadata");
       return null;
     }
 
@@ -382,17 +318,12 @@ class MetadataExtractor {
       }
 
       await item.saveTx();
-      log(`Created item from metadata: ${item.id}`);
       return item.id;
     } catch (e) {
-      log("Failed to create item from metadata:", e);
       return null;
     }
   }
 
-  /**
-   * Update existing item with metadata
-   */
   async updateItemFromMetadata(
     itemID: number,
     metadata: MetadataExtractionResult
@@ -403,7 +334,6 @@ class MetadataExtractor {
 
     const item = Zotero.Items.get(itemID);
     if (!item) {
-      log(`Item ${itemID} not found`);
       return false;
     }
 
@@ -427,33 +357,22 @@ class MetadataExtractor {
       }
 
       await item.saveTx();
-      log(`Updated item ${itemID} with metadata`);
       return true;
     } catch (e) {
-      log(`Failed to update item ${itemID}:`, e);
       return false;
     }
   }
 
-  /**
-   * Clear cache
-   */
   clearCache(): void {
     this.translationCache.clear();
-    log("Metadata extraction cache cleared");
   }
 
-  /**
-   * Get cache size
-   */
   getCacheSize(): number {
     return this.translationCache.size;
   }
 }
 
-// Singleton instance
 const metadataExtractor = new MetadataExtractor();
 
-// Export
 export default metadataExtractor;
 export { MetadataExtractor };

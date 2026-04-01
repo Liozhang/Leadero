@@ -5,8 +5,6 @@
  * building a timeline of conceptual development.
  */
 
-import { log, logError } from "../../utils/logger";
-
 export interface ConceptTimelineEntry {
   itemId: number;
   title: string;
@@ -22,9 +20,6 @@ export interface ConceptTrackResult {
 }
 
 class ConceptTracker {
-  /**
-   * Track how a concept evolves across papers in the library
-   */
   async trackConcept(
     concept: string,
     maxItems: number = 15,
@@ -49,7 +44,6 @@ class ConceptTracker {
           .join(", "),
       }));
 
-      // Sort by year
       papers.sort((a, b) => a.year.localeCompare(b.year));
 
       // Step 3: Use AI to analyze concept evolution
@@ -90,7 +84,6 @@ class ConceptTracker {
           relatedConcepts: parsed.relatedConcepts || [],
         };
       } catch {
-        // Fallback
         return {
           concept,
           timeline: papers.map((p) => ({
@@ -104,14 +97,10 @@ class ConceptTracker {
         };
       }
     } catch (e) {
-      logError("ConceptTracker.trackConcept error:", e);
       return { concept, timeline: [], relatedConcepts: [] };
     }
   }
 
-  /**
-   * Find relations between two concepts
-   */
   async findConceptRelations(
     concept1: string,
     concept2: string,
@@ -143,13 +132,11 @@ class ConceptTracker {
         relationDescription: result.content,
       };
     } catch (e) {
-      logError("ConceptTracker.findConceptRelations error:", e);
       return { sharedPapers: [], relationDescription: "Error: " + (e as any).message };
     }
   }
 
   private async findConceptPapers(concept: string, maxItems: number): Promise<number[]> {
-    // Try semantic search first
     try {
       const SemanticSearch = (await import("../search/SemanticSearch")).default;
       const results = await SemanticSearch.searchByQuery(concept, { threshold: 0.6, limit: maxItems });
@@ -158,7 +145,6 @@ class ConceptTracker {
       // Fall through to keyword search
     }
 
-    // Keyword search fallback
     const s = new (Zotero as any).Search();
     s.addCondition("fulltextWord", "contains", concept);
     const ids = await s.search();

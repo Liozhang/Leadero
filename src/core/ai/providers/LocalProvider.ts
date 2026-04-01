@@ -6,7 +6,7 @@ import type {
   AIMessage,
   AIToolCall,
 } from "../../../types/ai";
-import { log, logError } from "../../../utils/logger";
+
 import { getPref } from "../../../utils/prefs";
 
 export class LocalProvider implements IAIProvider {
@@ -98,7 +98,6 @@ export class LocalProvider implements IAIProvider {
         },
       );
 
-      // Check for HTTP errors
       if (response.status >= 400) {
         const errorBody = response.response as any;
         let errorMessage = 'Unknown error';
@@ -137,7 +136,6 @@ export class LocalProvider implements IAIProvider {
         finishReason: data.done ? "stop" : "length",
       };
     } catch (e) {
-      logError(`Local model request failed: ${e}`);
       throw new Error(
         `Failed to connect to local model at ${this.baseUrl}. Is Ollama/LM Studio running?`,
       );

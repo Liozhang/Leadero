@@ -19,7 +19,7 @@ import type {
   AIStreamChunk,
 } from "../../../types/ai";
 import { StreamChunkType } from "../../../types/ai";
-import { log, logError } from "../../../utils/logger";
+
 import { getPref } from "../../../utils/prefs";
 
 export class GeminiProvider implements IAIProvider {
@@ -68,7 +68,6 @@ export class GeminiProvider implements IAIProvider {
     this.apiKey = config.apiKey || getPref("ai.gemini.apiKey") || "";
     this.model = config.model || getPref("ai.gemini.model") || "gemini-1.5-pro";
 
-    log(`Gemini provider configured with model: ${this.model}`);
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {
@@ -76,13 +75,11 @@ export class GeminiProvider implements IAIProvider {
       throw new Error("Gemini API key not configured. Please configure it in preferences.");
     }
 
-    log(`Executing Gemini request with model: ${this.model}`);
 
     try {
       // Convert messages to Gemini format
       const contents = this.convertMessagesToGemini(request.messages);
 
-      // Build request body
       const body: any = {
         contents,
         generationConfig: {
@@ -91,12 +88,10 @@ export class GeminiProvider implements IAIProvider {
         },
       };
 
-      // Add tools if supported
       if (request.tools?.length) {
         body.tools = this.convertToolsToGemini(request.tools);
       }
 
-      // Make request
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`;
 
       const response = await Zotero.HTTP.request("POST", url, {
@@ -106,7 +101,6 @@ export class GeminiProvider implements IAIProvider {
         timeout: getPref("advanced.timeout") || 120000,
       });
 
-      // Check for HTTP errors
       if (response.status >= 400) {
         const errorBody = response.response as any;
         let errorMessage = 'Unknown error';
@@ -127,7 +121,6 @@ export class GeminiProvider implements IAIProvider {
 
       const data = response.response as any;
 
-      // Check for errors
       if (data.error) {
         throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);
       }
@@ -137,7 +130,6 @@ export class GeminiProvider implements IAIProvider {
         throw new Error("Gemini API returned no candidates");
       }
 
-      // Extract content from response
       const content = this.extractContent(candidate);
       const toolCalls = this.extractToolCalls(candidate);
 
@@ -148,14 +140,10 @@ export class GeminiProvider implements IAIProvider {
         finishReason: this.convertFinishReason(candidate.finishReason),
       };
     } catch (error: any) {
-      logError("Gemini request failed:", error);
       throw new Error(`Gemini request failed: ${error.message || String(error)}`);
     }
   }
 
-  /**
-   * Execute request with streaming response
-   */
   async *streamExecute(request: AIRequest): AsyncIterable<AIStreamChunk> {
     if (!this.apiKey) {
       yield { type: StreamChunkType.ERROR, error: "Gemini API key not configured" };
@@ -192,7 +180,6 @@ export class GeminiProvider implements IAIProvider {
         }
       }
     } catch (error: any) {
-      logError("Gemini streaming error:", error);
       yield { type: StreamChunkType.ERROR, error: error.message || "Streaming failed" };
     }
   }
@@ -222,13 +209,11 @@ export class GeminiProvider implements IAIProvider {
 
       const role = msg.role === "assistant" ? "model" : "user";
 
-      // Handle tool response messages
       if (msg.role === "tool" && msg.toolCallId) {
         let toolResponseContent: any;
         try {
           toolResponseContent = JSON.parse(msg.content || "{}");
         } catch (e) {
-          logError(`Failed to parse tool response content for toolCallId ${msg.toolCallId}: ${msg.content}`);
           toolResponseContent = {};
         }
         contents.push({
@@ -249,18 +234,15 @@ export class GeminiProvider implements IAIProvider {
       if (msg.role === "assistant" && msg.toolCalls) {
         const parts: any[] = [];
 
-        // Add text content if present
         if (msg.content) {
           parts.push({ text: msg.content });
         }
 
-        // Add function calls
         for (const tc of msg.toolCalls) {
           let parsedArgs: any;
           try {
             parsedArgs = JSON.parse(tc.function.arguments || "{}");
           } catch (e) {
-            logError(`Failed to parse tool arguments: ${tc.function.arguments}`);
             parsedArgs = {};
           }
           parts.push({
@@ -316,9 +298,6 @@ export class GeminiProvider implements IAIProvider {
     return contents;
   }
 
-  /**
-   * Convert OpenAI-style tools to Gemini format
-   */
   private convertToolsToGemini(tools: any[]): any {
     const functionDeclarations = tools.map((tool) => ({
       name: tool.function.name,
@@ -329,9 +308,6 @@ export class GeminiProvider implements IAIProvider {
     return [{ functionDeclarations }];
   }
 
-  /**
-   * Extract text content from Gemini response
-   */
   private extractContent(candidate: any): string {
     if (!candidate.content?.parts) {
       return "";
@@ -343,9 +319,6 @@ export class GeminiProvider implements IAIProvider {
     return textParts.join("") || "";
   }
 
-  /**
-   * Extract tool calls from Gemini response
-   */
   private extractToolCalls(candidate: any): AIToolCall[] | undefined {
     if (!candidate.content?.parts) {
       return undefined;
@@ -368,9 +341,6 @@ export class GeminiProvider implements IAIProvider {
     }));
   }
 
-  /**
-   * Convert Gemini usage to our format
-   */
   private convertUsage(usage: any) {
     return {
       promptTokens: usage.totalTokenCount - usage.candidatesTokenCount,
@@ -379,9 +349,6 @@ export class GeminiProvider implements IAIProvider {
     };
   }
 
-  /**
-   * Convert Gemini finish reason to OpenAI format
-   */
   private convertFinishReason(reason: string): string {
     const reasonMap: Record<string, string> = {
       STOP: "stop",
@@ -437,7 +404,6 @@ export class GeminiProvider implements IAIProvider {
       const newData = responseText.slice(buffer.length);
       buffer = responseText;
 
-      // Parse SSE format
       const lines = newData.split("\n");
       let inData = false;
       let currentJson = "";
@@ -457,7 +423,6 @@ export class GeminiProvider implements IAIProvider {
           try {
             const parsed = JSON.parse(currentJson);
 
-            // Check for API errors
             if (parsed.error) {
               chunkQueue.push({
                 type: StreamChunkType.ERROR,
@@ -482,7 +447,6 @@ export class GeminiProvider implements IAIProvider {
               chunkQueue.push({ type: StreamChunkType.DONE });
             }
 
-            // Extract text from parts
             const parts = candidate.content?.parts || [];
             for (const part of parts) {
               if (part.text) {

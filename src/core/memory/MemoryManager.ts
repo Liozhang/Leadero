@@ -1,6 +1,5 @@
 import type { MemoryEntry, MemoryStats } from "../../types/memory";
 import MemoryStore from "./MemoryStore";
-import { log } from "../../utils/logger";
 
 class MemoryManager {
   private initialized = false;
@@ -10,7 +9,6 @@ class MemoryManager {
     if (this.initialized) return;
     await MemoryStore.initialize();
     this.initialized = true;
-    log("MemoryManager initialized");
   }
 
   // --- Facts (long-term memory) ---
@@ -31,7 +29,6 @@ class MemoryManager {
     };
 
     await MemoryStore.create(entry);
-    log(`Added fact for soul ${soulId}: ${key}`);
     return entry;
   }
 
@@ -90,17 +87,12 @@ class MemoryManager {
 
   async clearSoulMemory(soulId: string): Promise<void> {
     await MemoryStore.clearSoulMemory(soulId);
-    log(`Cleared memory for soul: ${soulId}`);
   }
 
   async clearAllMemory(): Promise<void> {
     await MemoryStore.clearAllMemory();
-    log("Cleared all memory");
   }
 
-  /**
-   * Build memory context string for system prompt.
-   */
   async buildMemoryContext(soulId: string): Promise<string> {
     const facts = await this.getFacts(soulId);
     const history = await this.getRecentHistory(soulId, 10);

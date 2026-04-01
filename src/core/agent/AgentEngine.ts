@@ -6,14 +6,13 @@ import type {
 } from "../../types/agent";
 import type { AIMessage, AIResponse, AIStreamChunk, StreamChunkType } from "../../types/ai";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
-import AIProviderRegistryV2 from "../ai/AIProviderRegistryV2";
 import RequestQueue from "../ai/RequestQueue";
 import ContextBuilder from "./ContextBuilder";
 import SkillManager from "../skill/SkillManager";
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
 import { getPref } from "../../utils/prefs";
-import { log, logError } from "../../utils/logger";
+
 import progressTracker from "../progress/ProgressTracker";
 import appStateManager from "../state/AppStateManager";
 
@@ -39,9 +38,6 @@ class AgentEngine {
     return { ...this.state };
   }
 
-  /**
-   * Wrap a promise with timeout
-   */
   private async withTimeout<T>(
     promise: Promise<T>,
     timeoutMs: number,
@@ -58,9 +54,6 @@ class AgentEngine {
     return Promise.race([promise, timeout]);
   }
 
-  /**
-   * Execute a user message through the ReAct loop.
-   */
   async execute(input: AgentInput): Promise<AgentOutput> {
     // Get timeout preference (default 5 minutes)
     const timeoutMs = (getPref("advanced.timeout") as number) || 300000;
@@ -99,7 +92,6 @@ class AgentEngine {
     // Check if provider supports streaming
     if (!provider.streamExecute) {
       // Fall back to non-streaming execute
-      log("Provider does not support streaming, falling back to regular execute");
       const output = await this.execute(input);
       callbacks?.onComplete?.(output);
       return output;
@@ -107,13 +99,10 @@ class AgentEngine {
 
     const soulId = input.soulId || SoulManager.getActiveSoulId();
 
-    // Build context
     const messages = await ContextBuilder.buildMessages(soulId);
 
-    // Add user message
     let userContent = input.message;
 
-    // Add context info if available
     if (input.context) {
       const contextParts: string[] = [];
       if (input.context.itemId) {
@@ -136,10 +125,8 @@ class AgentEngine {
 
     messages.push({ role: "user", content: userContent });
 
-    // Store user message in memory
     await MemoryManager.addHistoryEntry(soulId, "user", input.message);
 
-    // Get tools
     const tools = SkillManager.toAITools();
 
     this.updateState({
@@ -152,7 +139,6 @@ class AgentEngine {
     const actions: AgentAction[] = [];
 
     try {
-      // Execute streaming request
       const stream = provider.streamExecute!({
         messages,
         tools: tools.length > 0 ? tools : undefined,
@@ -161,19 +147,16 @@ class AgentEngine {
       });
 
       for await (const chunk of stream) {
-        // Check if stream was cancelled
         if (token.aborted) {
           break;
         }
 
-        // Forward chunk to callback
         if (callbacks?.onChunk) {
           callbacks.onChunk(chunk);
         }
 
         yield chunk;
 
-        // Process chunk
         switch (chunk.type) {
           case "content":
             if (chunk.content) {
@@ -201,12 +184,9 @@ class AgentEngine {
             break;
 
           case "done":
-            // Process completed tool calls
             if (currentToolCalls.size > 0) {
               for (const [index, toolCall] of currentToolCalls) {
-                log(`Streaming tool call: ${toolCall.name}`);
 
-                // Start progress tracking
                 const progressId = progressTracker.start({
                   type: "tool",
                   name: toolCall.name,
@@ -225,7 +205,6 @@ class AgentEngine {
 
                   const parsedArgs = JSON.parse(toolCall.arguments);
 
-                  // Complete progress
                   progressTracker.complete(progressId, result.success ? "完成" : undefined);
 
                   actions.push({
@@ -236,9 +215,7 @@ class AgentEngine {
                     success: result.success,
                   });
                 } catch (e: any) {
-                  logError(`Failed to execute tool ${toolCall.name}:`, e);
 
-                  // Fail progress
                   progressTracker.fail(progressId, String(e));
 
                   actions.push({
@@ -280,7 +257,6 @@ class AgentEngine {
       return output;
 
     } catch (error: any) {
-      logError("Stream execution error:", error);
       this.updateState({
         status: "error",
         lastError: error.message || String(error),
@@ -301,9 +277,6 @@ class AgentEngine {
     }
   }
 
-  /**
-   * Cancel the current streaming request
-   */
   cancelStream(): void {
     if (this.cancelToken) {
       this.cancelToken.aborted = true;
@@ -318,21 +291,17 @@ class AgentEngine {
    * This is a simplified version that uses Vercel AI SDK's built-in maxSteps
    */
   async executeWithMaxSteps(input: AgentInput): Promise<AgentOutput> {
-    const provider = AIProviderRegistryV2.getActive();
+    const provider = AIProviderRegistry.getActive();
     if (!provider) {
-      // Fall back to original execute
       return this.execute(input);
     }
 
     const soulId = input.soulId || SoulManager.getActiveSoulId();
 
-    // Build context
     const messages = await ContextBuilder.buildMessages(soulId);
 
-    // Add user message
     let userContent = input.message;
 
-    // Add context info if available
     if (input.context) {
       const contextParts: string[] = [];
       if (input.context.itemId) {
@@ -351,10 +320,8 @@ class AgentEngine {
 
     messages.push({ role: "user", content: userContent });
 
-    // Store user message in memory
     await MemoryManager.addHistoryEntry(soulId, "user", input.message);
 
-    // Get tools
     const tools = SkillManager.toAITools();
 
     this.updateState({
@@ -382,7 +349,6 @@ class AgentEngine {
       // Process tool calls from the result
       if (result.toolCalls && result.toolCalls.length > 0) {
         for (const toolCall of result.toolCalls) {
-          // Start progress tracking
           const progressId = progressTracker.start({
             type: "tool",
             name: toolCall.function.name,
@@ -392,7 +358,6 @@ class AgentEngine {
           try {
             const skillResult = await SkillManager.executeToolCall(toolCall);
 
-            // Complete progress
             progressTracker.complete(progressId);
 
             let parsedArgs;
@@ -412,7 +377,6 @@ class AgentEngine {
               success: skillResult.success,
             });
           } catch (e: any) {
-            // Fail progress
             progressTracker.fail(progressId, String(e));
 
             actions.push({
@@ -440,7 +404,6 @@ class AgentEngine {
       };
 
     } catch (error: any) {
-      logError("MaxSteps execution error:", error);
       this.updateState({
         status: "error",
         lastError: error.message || String(error),
@@ -456,9 +419,6 @@ class AgentEngine {
     }
   }
 
-  /**
-   * Internal execute implementation without timeout wrapper.
-   */
   private async executeInternal(input: AgentInput): Promise<AgentOutput> {
     const provider = AIProviderRegistry.getActive();
     if (!provider) {
@@ -468,13 +428,10 @@ class AgentEngine {
     const soulId = input.soulId || SoulManager.getActiveSoulId();
     const maxIterations = getPref("ai.maxIterations") || 10;
 
-    // Build context
     const messages = await ContextBuilder.buildMessages(soulId);
 
-    // Add user message
     let userContent = input.message;
 
-    // Add context info if available
     if (input.context) {
       const contextParts: string[] = [];
       if (input.context.itemId) {
@@ -497,13 +454,10 @@ class AgentEngine {
 
     messages.push({ role: "user", content: userContent });
 
-    // Store user message in memory
     await MemoryManager.addHistoryEntry(soulId, "user", input.message);
 
-    // Get tools
     const tools = SkillManager.toAITools();
 
-    // ReAct loop
     const actions: AgentAction[] = [];
     this.updateState({
       status: "thinking",
@@ -518,7 +472,6 @@ class AgentEngine {
 
     for (let i = 0; i < maxIterations; i++) {
       this.updateState({ currentIteration: i + 1 });
-      log(`Agent iteration ${i + 1}/${maxIterations}`);
 
       let response: AIResponse;
 
@@ -532,13 +485,11 @@ class AgentEngine {
           }),
         );
       } catch (e: any) {
-        logError(`Agent iteration ${i + 1} failed:`, e);
         this.updateState({
           status: "error",
           lastError: e.message || String(e),
         });
 
-        // Store error in memory
         await MemoryManager.addHistoryEntry(
           soulId,
           "assistant",
@@ -554,14 +505,12 @@ class AgentEngine {
         };
       }
 
-      // Accumulate usage
       if (response.usage) {
         totalUsage.promptTokens += response.usage.promptTokens;
         totalUsage.completionTokens += response.usage.completionTokens;
         totalUsage.totalTokens += response.usage.totalTokens;
       }
 
-      // Check for tool calls
       if (response.toolCalls && response.toolCalls.length > 0) {
         this.updateState({ status: "executing" });
 
@@ -572,11 +521,8 @@ class AgentEngine {
           toolCalls: response.toolCalls,
         });
 
-        // Execute each tool call
         for (const toolCall of response.toolCalls) {
-          log(`Executing tool: ${toolCall.function.name}`);
 
-          // Start progress tracking
           const progressId = progressTracker.start({
             type: "tool",
             name: toolCall.function.name,
@@ -586,14 +532,12 @@ class AgentEngine {
           try {
             const result = await SkillManager.executeToolCall(toolCall);
 
-            // Complete progress
             progressTracker.complete(progressId);
 
             let parsedArgs;
             try {
               parsedArgs = JSON.parse(toolCall.function.arguments);
             } catch (e) {
-              logError("Failed to parse tool arguments:", e);
               parsedArgs = { raw: toolCall.function.arguments };
             }
 
@@ -617,10 +561,8 @@ class AgentEngine {
               name: toolCall.function.name,
             });
           } catch (e: any) {
-            // Fail progress
             progressTracker.fail(progressId, String(e));
 
-            logError(`Tool execution failed: ${toolCall.function.name}`, e);
             actions.push({
               toolCallId: toolCall.id,
               toolName: toolCall.function.name,
@@ -629,7 +571,6 @@ class AgentEngine {
               success: false,
             });
 
-            // Add error to conversation
             messages.push({
               role: "tool",
               content: `Error: ${e.message || String(e)}`,
@@ -660,7 +601,6 @@ class AgentEngine {
       };
     }
 
-    // Max iterations reached
     this.updateState({ status: "idle" });
     const lastContent = messages[messages.length - 1]?.content || "";
     await MemoryManager.addHistoryEntry(

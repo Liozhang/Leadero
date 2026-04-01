@@ -6,7 +6,6 @@
  */
 
 import ReadingProgressManager, { type ReadingProgressEntry } from "./ReadingProgress";
-import { log, logError } from "../../utils/logger";
 
 export interface ReadingSuggestion {
   itemId: number;
@@ -17,9 +16,6 @@ export interface ReadingSuggestion {
 }
 
 class ReadingScheduler {
-  /**
-   * Suggest next items to read based on current research context
-   */
   async suggestNextReads(count: number = 5): Promise<ReadingSuggestion[]> {
     try {
       // Get unread items with highest priority
@@ -30,7 +26,6 @@ class ReadingScheduler {
       const trackedIds = new Set([...unread, ...reading].map((e) => e.itemId));
       const zoteroItems = await this.getUntrackedItems(trackedIds);
 
-      // Combine candidates
       const candidates = [
         ...reading.slice(0, 10),
         ...unread.slice(0, 20),
@@ -41,11 +36,9 @@ class ReadingScheduler {
         return [];
       }
 
-      // Score and rank using AI
       const suggestions = await this.rankWithAI(candidates, count);
       return suggestions;
     } catch (e) {
-      logError("ReadingScheduler.suggestNextReads error:", e);
       return [];
     }
   }
@@ -62,14 +55,10 @@ class ReadingScheduler {
     return { minutes: pages * 2, pages };
   }
 
-  /**
-   * Generate a weekly reading plan
-   */
   async generateWeeklyPlan(): Promise<Array<{ day: string; suggestions: ReadingSuggestion[] }>> {
     const allSuggestions = await this.suggestNextReads(14);
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-    // Distribute 2 per day
     return days.map((day, i) => ({
       day,
       suggestions: allSuggestions.slice(i * 2, (i + 1) * 2),
@@ -120,7 +109,6 @@ class ReadingScheduler {
 
     if (summaries.length === 0) return [];
 
-    // Use AI to rank
     try {
       const AgentEngine = (await import("../agent/AgentEngine")).default;
       const prompt =
@@ -157,7 +145,6 @@ class ReadingScheduler {
         }));
       }
     } catch (e) {
-      logError("ReadingScheduler rankWithAI error:", e);
       return candidates.slice(0, count).map((c) => ({
         itemId: c.itemId,
         title: Zotero.Items.get(c.itemId)?.getField("title") || "Untitled",

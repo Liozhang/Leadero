@@ -4,16 +4,8 @@
  * Adds custom columns to item tree for AI status display
  */
 
-import { log } from "../utils/logger";
-
-/**
- * AI status types for items
- */
 export type AIStatus = "none" | "analyzing" | "analyzed" | "error";
 
-/**
- * Item AI data cache
- */
 const itemAIData: Map<number, {
   status: AIStatus;
   summary?: string;
@@ -21,19 +13,14 @@ const itemAIData: Map<number, {
   lastAnalyzed?: number;
 }> = new Map();
 
-/**
- * Register custom columns using ItemTreeManager
- */
 export function registerItemTreeColumns(): void {
   const ItemTreeManager = (Zotero as any).ItemTreeManager;
 
   if (!ItemTreeManager) {
-    log("ItemTreeManager not available");
     return;
   }
 
   try {
-    // Register AI Status column
     ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-ai-status",
       label: "AI Status",
@@ -83,13 +70,10 @@ export function registerItemTreeColumns(): void {
             break;
         }
       },
-      // Column is sortable
       sortBy: "data",
-      // Column is filterable
       filterable: true,
     });
 
-    // Register AI Keywords column
     ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-keywords",
       label: "AI Keywords",
@@ -111,7 +95,6 @@ export function registerItemTreeColumns(): void {
           return;
         }
 
-        // Create keyword tags
         cell.innerHTML = "";
         const fragment = doc.createDocumentFragment();
 
@@ -133,7 +116,6 @@ export function registerItemTreeColumns(): void {
       },
     });
 
-    // Register Related Count column
     ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-related-count",
       label: "Related",
@@ -158,15 +140,10 @@ export function registerItemTreeColumns(): void {
       },
     });
 
-    log("ItemTree columns registered");
   } catch (e) {
-    log("Failed to register ItemTree columns:", e);
   }
 }
 
-/**
- * Update AI status for an item
- */
 export function setItemAIStatus(
   itemID: number,
   status: AIStatus,
@@ -183,28 +160,18 @@ export function setItemAIStatus(
     lastAnalyzed: Date.now(),
   });
 
-  // Trigger tree refresh
   triggerTreeRefresh();
 }
 
-/**
- * Get AI data for an item
- */
 export function getItemAIData(itemID: number): typeof itemAIData extends Map<number, infer T> ? T | undefined : undefined {
   return itemAIData.get(itemID);
 }
 
-/**
- * Clear AI data for an item
- */
 export function clearItemAIData(itemID: number): void {
   itemAIData.delete(itemID);
   triggerTreeRefresh();
 }
 
-/**
- * Get all items with specific AI status
- */
 export function getItemsByStatus(status: AIStatus): number[] {
   const results: number[] = [];
   for (const [itemID, data] of itemAIData.entries()) {
@@ -215,11 +182,7 @@ export function getItemsByStatus(status: AIStatus): number[] {
   return results;
 }
 
-/**
- * Trigger tree refresh to update column display
- */
 function triggerTreeRefresh(): void {
-  // Force refresh of item tree
   const win = Zotero.getMainWindow();
   if (win && win.ZoteroPane) {
     const itemTree = win.ZoteroPane.getItemTree();
@@ -229,9 +192,6 @@ function triggerTreeRefresh(): void {
   }
 }
 
-/**
- * Batch update AI status for multiple items
- */
 export function batchSetAIStatus(
   itemIDs: number[],
   status: AIStatus,
@@ -250,9 +210,6 @@ export function batchSetAIStatus(
   triggerTreeRefresh();
 }
 
-/**
- * Get AI statistics
- */
 export function getAIStats(): {
   total: number;
   analyzing: number;
@@ -285,9 +242,6 @@ export function getAIStats(): {
   };
 }
 
-/**
- * Clean up old AI data (older than 30 days)
- */
 export function cleanupOldAIData(): void {
   const thirtyDays = 30 * 24 * 60 * 60 * 1000;
   const now = Date.now();
@@ -304,7 +258,6 @@ export function cleanupOldAIData(): void {
   }
 
   if (toDelete.length > 0) {
-    log(`Cleaned up ${toDelete.length} old AI data entries`);
     triggerTreeRefresh();
   }
 }

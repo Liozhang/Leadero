@@ -5,8 +5,6 @@
  * and identifies influential papers in a research network.
  */
 
-import { log, logError } from "../../utils/logger";
-
 export interface CitationNode {
   itemId: number;
   title: string;
@@ -26,9 +24,6 @@ export interface CitationGraph {
 }
 
 class CitationNetwork {
-  /**
-   * Build a citation graph starting from an item
-   */
   async buildCitationGraph(
     itemId: number,
     depth: number = 2,
@@ -45,9 +40,6 @@ class CitationNetwork {
     };
   }
 
-  /**
-   * Find citation path between two items
-   */
   async findCitationPath(
     fromItemId: number,
     toItemId: number,
@@ -76,9 +68,6 @@ class CitationNetwork {
     return []; // No path found
   }
 
-  /**
-   * Find the most influential papers in a set of items
-   */
   async getInfluentialPapers(
     itemIds: number[],
     topN: number = 10,
@@ -105,9 +94,6 @@ class CitationNetwork {
       .slice(0, topN);
   }
 
-  /**
-   * Analyze research lineage for an item
-   */
   async analyzeResearchLineage(
     itemId: number,
     depth: number = 3,
@@ -118,10 +104,8 @@ class CitationNetwork {
     const item = Zotero.Items.get(itemId);
     if (!item) return { lineage: [], summary: "Item not found" };
 
-    // Build citation graph
     const graph = await this.buildCitationGraph(itemId, depth);
 
-    // Use AI to analyze lineage
     try {
       const AgentEngine = (await import("../agent/AgentEngine")).default;
       const graphText = graph.nodes
@@ -149,7 +133,6 @@ class CitationNetwork {
 
       return { lineage, summary: result.content };
     } catch (e) {
-      logError("CitationNetwork.analyzeResearchLineage error:", e);
       return { lineage: [], summary: "Analysis failed" };
     }
   }
@@ -169,7 +152,6 @@ class CitationNetwork {
     const item = Zotero.Items.get(itemId);
     if (!item) return;
 
-    // Add node
     if (!nodes.has(itemId)) {
       nodes.set(itemId, {
         itemId,
@@ -194,11 +176,9 @@ class CitationNetwork {
 
           edges.push({ from: itemId, to: relId, type: "related" });
 
-          // Update citation count
           const node = nodes.get(relId)!;
           node.citationCount++;
 
-          // Recurse
           await this.expandGraph(relId, depth - 1, nodes, edges, visited);
         }
       }
@@ -209,7 +189,6 @@ class CitationNetwork {
     const related: number[] = [];
 
     try {
-      // Get relations from Zotero
       const item = Zotero.Items.get(itemId);
       if (!item) return related;
 
@@ -231,7 +210,6 @@ class CitationNetwork {
         related.push(...ids.slice(0, 5));
       }
     } catch {
-      // Relations unavailable
     }
 
     return [...new Set(related)];

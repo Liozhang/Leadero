@@ -11,11 +11,6 @@
  * @module core/channel/utils/WebSocketManager
  */
 
-import { log, logError } from "../../../utils/logger";
-
-/**
- * WebSocket configuration
- */
 export interface WebSocketConfig {
   /**
    * WebSocket URL (can be a string or a function that returns a string)
@@ -23,31 +18,13 @@ export interface WebSocketConfig {
    */
   url: string | (() => string) | (() => Promise<string>);
 
-  /**
-   * Heartbeat configuration
-   */
   heartbeat?: {
-    /**
-     * Heartbeat interval in milliseconds
-     */
     interval: number;
-    /**
-     * Function that returns the heartbeat payload to send
-     */
     payload: () => any;
   };
 
-  /**
-   * Reconnect configuration
-   */
   reconnect?: {
-    /**
-     * Maximum number of reconnection attempts
-     */
     maxAttempts: number;
-    /**
-     * Initial delay before first reconnection attempt (ms)
-     */
     delay: number;
     /**
      * Multiplier for exponential backoff (e.g., 1.5 = 50% increase each attempt)
@@ -56,34 +33,16 @@ export interface WebSocketConfig {
   };
 }
 
-/**
- * WebSocket event callbacks
- */
 export interface WebSocketCallbacks {
-  /**
-   * Called when a message is received
-   */
   onMessage: (data: any) => Promise<void>;
 
-  /**
-   * Called when WebSocket connects successfully
-   */
   onConnect?: () => void;
 
-  /**
-   * Called when an error occurs
-   */
   onError?: (error: any) => void;
 
-  /**
-   * Called when WebSocket disconnects
-   */
   onDisconnect?: () => void;
 }
 
-/**
- * WebSocket connection state
- */
 enum ConnectionState {
   DISCONNECTED = "disconnected",
   CONNECTING = "connecting",
@@ -102,11 +61,9 @@ export class WebSocketManager {
   private callbacks: WebSocketCallbacks;
   private state = ConnectionState.DISCONNECTED;
 
-  // Heartbeat management
   private heartbeatTimer: number | null = null;
   private heartbeatInterval: number | null = null;
 
-  // Reconnect management
   private reconnectTimer: number | null = null;
   private reconnectAttempts = 0;
   private isManualDisconnect = false;
@@ -129,12 +86,10 @@ export class WebSocketManager {
    */
   async connect(): Promise<void> {
     if (this.state === ConnectionState.CONNECTED || this.state === ConnectionState.CONNECTING) {
-      log("[WebSocketManager] Already connected or connecting, skipping");
       return;
     }
 
     if (this.state === ConnectionState.DESTROYED) {
-      logError("[WebSocketManager] Cannot connect: manager is destroyed");
       return;
     }
 
@@ -144,9 +99,7 @@ export class WebSocketManager {
       const url = await this.getWebSocketUrl();
       this.ws = new WebSocket(url);
       this.setupEventHandlers();
-      log("[WebSocketManager] Connecting to WebSocket");
     } catch (e) {
-      logError("[WebSocketManager] Failed to create WebSocket:", e);
       this.state = ConnectionState.DISCONNECTED;
       this.scheduleReconnect();
       throw e;
@@ -161,25 +114,20 @@ export class WebSocketManager {
     this.state = ConnectionState.DESTROYED;
     this.isManualDisconnect = true;
 
-    // Clear timers
     this.clearReconnectTimer();
     this.stopHeartbeat();
 
-    // Close WebSocket
     if (this.ws) {
       try {
         this.ws.close();
       } catch (e) {
-        logError("[WebSocketManager] Error closing WebSocket:", e);
       } finally {
         this.ws = null;
       }
     }
 
-    // Clear message queue
     this.messageQueue = [];
 
-    log("[WebSocketManager] Disconnected and destroyed");
   }
 
   /**
@@ -190,7 +138,6 @@ export class WebSocketManager {
    */
   send(data: any): void {
     if (this.state === ConnectionState.DESTROYED) {
-      logError("[WebSocketManager] Cannot send: manager is destroyed");
       return;
     }
 
@@ -200,14 +147,11 @@ export class WebSocketManager {
       try {
         this.ws.send(payload);
       } catch (e) {
-        logError("[WebSocketManager] Error sending message:", e);
-        // Queue for retry
         this.messageQueue.push(data);
       }
     } else {
       // Queue for when connection is established
       this.messageQueue.push(data);
-      log(`[WebSocketManager] Message queued (connection not ready, queue size: ${this.messageQueue.length})`);
     }
   }
 
@@ -224,17 +168,11 @@ export class WebSocketManager {
     }
   }
 
-  /**
-   * Check if the WebSocket is currently connected
-   */
   isConnected(): boolean {
     return this.state === ConnectionState.CONNECTED &&
            this.ws?.readyState === WebSocket.OPEN;
   }
 
-  /**
-   * Get the current connection state
-   */
   getState(): ConnectionState {
     return this.state;
   }
@@ -252,9 +190,6 @@ export class WebSocketManager {
     return await this.config.url();
   }
 
-  /**
-   * Set up WebSocket event handlers
-   */
   private setupEventHandlers(): void {
     if (!this.ws) return;
 
@@ -264,7 +199,6 @@ export class WebSocketManager {
       this.startHeartbeat();
       this.flushMessageQueue();
       this.callbacks.onConnect?.();
-      log("[WebSocketManager] Connected");
     };
 
     this.ws.onmessage = async (event: MessageEvent) => {
@@ -296,13 +230,9 @@ export class WebSocketManager {
     };
   }
 
-  /**
-   * Send all queued messages
-   */
   private flushMessageQueue(): void {
     if (this.messageQueue.length === 0) return;
 
-    log(`[WebSocketManager] Flushing ${this.messageQueue.length} queued messages`);
 
     while (this.messageQueue.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
       const message = this.messageQueue.shift();
@@ -310,7 +240,6 @@ export class WebSocketManager {
         try {
           this.ws.send(JSON.stringify(message));
         } catch (e) {
-          logError("[WebSocketManager] Error sending queued message:", e);
           // Put it back at the front of the queue
           this.messageQueue.unshift(message);
           break;
@@ -319,9 +248,6 @@ export class WebSocketManager {
     }
   }
 
-  /**
-   * Start heartbeat with configured interval
-   */
   private startHeartbeat(): void {
     this.stopHeartbeat();
 
@@ -338,12 +264,8 @@ export class WebSocketManager {
       interval,
     ) as unknown as number;
 
-    log(`[WebSocketManager] Heartbeat started (interval: ${interval}ms)`);
   }
 
-  /**
-   * Stop heartbeat
-   */
   private stopHeartbeat(): void {
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
@@ -351,26 +273,18 @@ export class WebSocketManager {
     }
   }
 
-  /**
-   * Restart heartbeat (e.g., when interval changes)
-   */
   private restartHeartbeat(): void {
     this.stopHeartbeat();
     this.startHeartbeat();
   }
 
-  /**
-   * Schedule a reconnection attempt
-   */
   private scheduleReconnect(): void {
     if (!this.config.reconnect) {
-      log("[WebSocketManager] No reconnect config, not scheduling reconnect");
       return;
     }
 
     const maxAttempts = this.config.reconnect.maxAttempts;
     if (this.reconnectAttempts >= maxAttempts) {
-      logError(`[WebSocketManager] Max reconnect attempts (${maxAttempts}) reached`);
       return;
     }
 
@@ -379,7 +293,6 @@ export class WebSocketManager {
     const multiplier = this.config.reconnect.backoffMultiplier;
     const delay = Math.floor(baseDelay * Math.pow(multiplier, this.reconnectAttempts));
 
-    log(`[WebSocketManager] Scheduling reconnect attempt ${this.reconnectAttempts + 1}/${maxAttempts} in ${delay}ms`);
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectAttempts++;
@@ -387,9 +300,6 @@ export class WebSocketManager {
     }, delay) as unknown as number;
   }
 
-  /**
-   * Clear the reconnect timer
-   */
   private clearReconnectTimer(): void {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);

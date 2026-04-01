@@ -4,11 +4,6 @@
  * Manages AI-suggested relationships between items
  */
 
-import { log } from "../../utils/logger";
-
-/**
- * Relation types for AI suggestions
- */
 export enum RelationType {
   RELATED = "dc:relation",
   SIMILAR = "zoteroclaw:similar",
@@ -17,9 +12,6 @@ export enum RelationType {
   DISCUSSES = "zoteroclaw:discusses",
 }
 
-/**
- * Relation metadata
- */
 export interface RelationMetadata {
   type: RelationType;
   confidence: number;
@@ -28,15 +20,9 @@ export interface RelationMetadata {
   reason?: string;
 }
 
-/**
- * Relation manager
- */
 class RelationManager {
   private cache: Map<number, Map<number, RelationMetadata>> = new Map();
 
-  /**
-   * Add a relationship between two items
-   */
   async addRelation(
     itemID: number,
     relatedItemID: number,
@@ -44,17 +30,14 @@ class RelationManager {
     metadata: Partial<RelationMetadata> = {}
   ): Promise<boolean> {
     try {
-      // Add to Zotero Relations
       const Relations = (Zotero as any).Relations;
       if (!Relations) {
-        log("Relations API not available");
         return false;
       }
 
       const uri = `zotero://items/${relatedItemID}`;
       await Relations.add(itemID, type, uri);
 
-      // Store metadata
       if (!this.cache.has(itemID)) {
         this.cache.set(itemID, new Map());
       }
@@ -67,24 +50,17 @@ class RelationManager {
         reason: metadata.reason,
       });
 
-      log(`Added relation: ${itemID} -> ${relatedItemID} (${type})`);
       return true;
     } catch (e) {
-      log("Failed to add relation:", e);
       return false;
     }
   }
 
-  /**
-   * Get all relations for an item
-   */
   async getRelations(itemID: number): Promise<Map<number, RelationMetadata>> {
-    // Check cache first
     if (this.cache.has(itemID)) {
       return this.cache.get(itemID)!;
     }
 
-    // Load from Zotero Relations
     const Relations = (Zotero as any).Relations;
     if (!Relations) {
       return new Map();
@@ -115,14 +91,10 @@ class RelationManager {
       this.cache.set(itemID, relationMap);
       return relationMap;
     } catch (e) {
-      log("Failed to get relations:", e);
       return new Map();
     }
   }
 
-  /**
-   * Get AI-suggested related items
-   */
   async getAIRelated(itemID: number): Promise<number[]> {
     const allRelations = await this.getRelations(itemID);
     const aiRelated: number[] = [];
@@ -140,9 +112,6 @@ class RelationManager {
     });
   }
 
-  /**
-   * Add multiple AI-suggested relations
-   */
   async addAIRelations(
     itemID: number,
     suggestions: Array<{
@@ -165,9 +134,6 @@ class RelationManager {
     }
   }
 
-  /**
-   * Remove a relation
-   */
   async removeRelation(
     itemID: number,
     relatedItemID: number,
@@ -193,7 +159,6 @@ class RelationManager {
         }
       }
 
-      // Update cache
       const itemRelations = this.cache.get(itemID);
       if (itemRelations) {
         if (type) {
@@ -207,17 +172,12 @@ class RelationManager {
         }
       }
 
-      log(`Removed relation: ${itemID} -> ${relatedItemID}`);
       return true;
     } catch (e) {
-      log("Failed to remove relation:", e);
       return false;
     }
   }
 
-  /**
-   * Clear all AI-suggested relations for an item
-   */
   async clearAIRelations(itemID: number): Promise<void> {
     const relations = await this.getRelations(itemID);
 
@@ -228,9 +188,6 @@ class RelationManager {
     }
   }
 
-  /**
-   * Find mutually related items (bidirectional relations)
-   */
   async findMutualRelations(itemID: number): Promise<number[]> {
     const relations = await this.getRelations(itemID);
     const mutual: number[] = [];
@@ -245,9 +202,6 @@ class RelationManager {
     return mutual;
   }
 
-  /**
-   * Get relation statistics
-   */
   async getStats(itemID: number): Promise<{
     total: number;
     aiSuggested: number;
@@ -276,20 +230,13 @@ class RelationManager {
     };
   }
 
-  /**
-   * Clear cache
-   */
   clearCache(): void {
     this.cache.clear();
   }
 
-  /**
-   * Clear cache for specific item
-   */
   clearItemCache(itemID: number): void {
     this.cache.delete(itemID);
   }
 }
 
-// Singleton instance
 export default new RelationManager();

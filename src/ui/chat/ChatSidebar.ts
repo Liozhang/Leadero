@@ -10,30 +10,23 @@
  */
 
 import type { ChatSession, SessionGroupBy } from "../../types/chat";
-import { log, logError } from "../../utils/logger";
+
 import { getPref } from "../../utils/prefs";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import SoulManager from "../../core/soul/SoulManager";
 import exportDialog from "../export/ExportDialog";
 
-/**
- * Session group for display
- */
 interface SessionGroup {
   label: string;
   sessions: ChatSession[];
 }
 
-/**
- * Chat sidebar component
- */
 class ChatSidebar {
   private sessions: ChatSession[] = [];
   private selectedSessionId: string | null = null;
   private filterQuery: string = "";
   private groupBy: SessionGroupBy = "date";
 
-  // DOM element references
   private containerElement: HTMLElement | null = null;
   private searchInput: HTMLInputElement | null = null;
   private groupSelect: HTMLSelectElement | null = null;
@@ -47,16 +40,12 @@ class ChatSidebar {
   private handleSessionClickBound: ((e: Event) => void) | null = null;
   private handleSessionActionBound: ((e: Event) => void) | null = null;
 
-  // Callbacks
   private onSessionSelect?: (sessionId: string) => void;
   private onSessionCreate?: (session: ChatSession) => void;
   private onSessionDelete?: (sessionId: string) => void;
 
   private initialized = false;
 
-  /**
-   * Initialize the sidebar
-   */
   async initialize(
     container: HTMLElement,
     callbacks?: {
@@ -75,25 +64,17 @@ class ChatSidebar {
     // Ensure history store is initialized
     await chatHistoryStore.initialize();
 
-    // Load saved preferences
     this.loadPreferences();
 
-    // Build UI
     this.render();
 
-    // Load sessions
     await this.loadSessions();
 
-    // Bind events
     this.bindEvents();
 
     this.initialized = true;
-    log("ChatSidebar initialized");
   }
 
-  /**
-   * Load saved preferences
-   */
   private loadPreferences(): void {
     const savedGroupBy = getPref("chat.sidebar.groupBy") as SessionGroupBy;
     if (savedGroupBy && ["date", "soul", "none"].includes(savedGroupBy)) {
@@ -101,22 +82,14 @@ class ChatSidebar {
     }
   }
 
-  /**
-   * Load sessions from history store
-   */
   async loadSessions(): Promise<void> {
     try {
       this.sessions = await chatHistoryStore.listSessions();
       this.renderSessionList();
-      log(`Loaded ${this.sessions.length} sessions`);
     } catch (e) {
-      logError("Failed to load sessions:", e);
     }
   }
 
-  /**
-   * Render the sidebar UI
-   */
   private render(): void {
     if (!this.containerElement) return;
 
@@ -147,16 +120,12 @@ class ChatSidebar {
       </div>
     `;
 
-    // Cache DOM references
     this.searchInput = this.containerElement.querySelector(".search-input") as HTMLInputElement;
     this.groupSelect = this.containerElement.querySelector(".group-select") as HTMLSelectElement;
     this.sessionListElement = this.containerElement.querySelector(".sidebar-sessions") as HTMLElement;
     this.newSessionBtn = this.containerElement.querySelector(".new-session-btn") as HTMLButtonElement;
   }
 
-  /**
-   * Render the session list
-   */
   private renderSessionList(): void {
     if (!this.sessionListElement) return;
 
@@ -165,11 +134,9 @@ class ChatSidebar {
     if (this.filterQuery) {
       const query = this.filterQuery.toLowerCase();
       filteredSessions = this.sessions.filter(session => {
-        // Search in title
         if (session.title.toLowerCase().includes(query)) {
           return true;
         }
-        // Search in soul ID
         if (session.soulId.toLowerCase().includes(query)) {
           return true;
         }
@@ -177,10 +144,8 @@ class ChatSidebar {
       });
     }
 
-    // Group sessions
     const groups = this.groupSessions(filteredSessions);
 
-    // Render groups
     let html = "";
     for (const group of groups) {
       if (group.label) {
@@ -233,9 +198,6 @@ class ChatSidebar {
     this.sessionListElement.innerHTML = html;
   }
 
-  /**
-   * Group sessions based on current grouping mode
-   */
   private groupSessions(sessions: ChatSession[]): SessionGroup[] {
     // Sort: pinned first, then by updated_at desc
     const sorted = [...sessions].sort((a, b) => {
@@ -265,7 +227,6 @@ class ChatSidebar {
       }));
     }
 
-    // Group by date
     const groupsMap = new Map<string, ChatSession[]>();
     const now = Date.now();
     const oneDay = 24 * 60 * 60 * 1000;
@@ -298,24 +259,17 @@ class ChatSidebar {
     }));
   }
 
-  /**
-   * Get soul display name
-   */
   private getSoulName(soulId: string): string {
     const soul = SoulManager.getSoul(soulId);
     return soul?.name || soulId;
   }
 
-  /**
-   * Format session timestamp for display
-   */
   private formatSessionTime(timestamp: number): string {
     const now = Date.now();
     const diff = now - timestamp;
     const oneDay = 24 * 60 * 60 * 1000;
 
     if (diff < oneDay) {
-      // Show time if today
       const date = new Date(timestamp);
       return date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
     } else if (diff < 2 * oneDay) {
@@ -329,31 +283,24 @@ class ChatSidebar {
     }
   }
 
-  /**
-   * Bind event listeners
-   */
   private bindEvents(): void {
-    // Search input
     this.handleSearchBound = (e: Event) => {
       this.filterQuery = (e.target as HTMLInputElement).value;
       this.renderSessionList();
     };
     this.searchInput?.addEventListener("input", this.handleSearchBound);
 
-    // Group select
     this.handleGroupChangeBound = (e: Event) => {
       this.setGroupBy((e.target as HTMLSelectElement).value as SessionGroupBy);
     };
     this.groupSelect?.addEventListener("change", this.handleGroupChangeBound);
 
-    // New session button
     this.handleNewSessionBound = (e: Event) => {
       e.preventDefault();
       this.createNewSession();
     };
     this.newSessionBtn?.addEventListener("click", this.handleNewSessionBound);
 
-    // Session list click delegation
     this.handleSessionClickBound = (e: Event) => {
       const target = e.target as HTMLElement;
       const sessionItem = target.closest(".session-item") as HTMLElement;
@@ -383,25 +330,17 @@ class ChatSidebar {
         return;
       }
 
-      // Session selection
       this.selectSession(sessionId);
     };
     this.sessionListElement?.addEventListener("click", this.handleSessionClickBound);
   }
 
-  /**
-   * Select a session
-   */
   selectSession(sessionId: string): void {
     this.selectedSessionId = sessionId;
     this.renderSessionList();
     this.onSessionSelect?.(sessionId);
-    log(`Selected session: ${sessionId}`);
   }
 
-  /**
-   * Create a new session
-   */
   createNewSession(): void {
     const activeSoulId = SoulManager.getActiveSoulId();
 
@@ -411,18 +350,12 @@ class ChatSidebar {
         this.selectedSessionId = session.id;
         this.renderSessionList();
         this.onSessionCreate?.(session);
-        log(`Created new session: ${session.id}`);
       })
       .catch((e) => {
-        logError("Failed to create session:", e);
       });
   }
 
-  /**
-   * Delete a session
-   */
   deleteSession(sessionId: string): void {
-    // Confirm deletion
     if (!confirm("确定要删除这个对话吗？此操作无法撤销。")) {
       return;
     }
@@ -438,28 +371,19 @@ class ChatSidebar {
 
         this.renderSessionList();
         this.onSessionDelete?.(sessionId);
-        log(`Deleted session: ${sessionId}`);
       })
       .catch((e) => {
-        logError("Failed to delete session:", e);
       });
   }
 
-  /**
-   * Export a session
-   */
   exportSession(sessionId: string): void {
     exportDialog.show({
       sessionId,
       onExportComplete: (filename) => {
-        log(`Exported session ${sessionId} to ${filename}`);
       },
     });
   }
 
-  /**
-   * Pin/unpin a session
-   */
   pinSession(sessionId: string): void {
     chatHistoryStore.toggleSessionPin(sessionId)
       .then((isPinned) => {
@@ -467,17 +391,12 @@ class ChatSidebar {
         if (session) {
           session.pinned = isPinned;
           this.renderSessionList();
-          log(`Session ${sessionId} ${isPinned ? "pinned" : "unpinned"}`);
         }
       })
       .catch((e) => {
-        logError("Failed to pin session:", e);
       });
   }
 
-  /**
-   * Update session title
-   */
   updateSessionTitle(sessionId: string, title: string): void {
     chatHistoryStore.updateSessionTitle(sessionId, title)
       .then(() => {
@@ -485,17 +404,12 @@ class ChatSidebar {
         if (session) {
           session.title = title;
           this.renderSessionList();
-          log(`Updated session title: ${sessionId}`);
         }
       })
       .catch((e) => {
-        logError("Failed to update session title:", e);
       });
   }
 
-  /**
-   * Set filter query
-   */
   filter(query: string): void {
     this.filterQuery = query;
     if (this.searchInput) {
@@ -504,64 +418,42 @@ class ChatSidebar {
     this.renderSessionList();
   }
 
-  /**
-   * Set grouping mode
-   */
   setGroupBy(groupBy: SessionGroupBy): void {
     this.groupBy = groupBy;
 
-    // Save preference
     Zotero.Prefs.set(
       "extensions.zotero.zoteroclaw.chat.sidebar.groupBy",
       groupBy,
       true
     );
 
-    // Update select if needed
     if (this.groupSelect) {
       this.groupSelect.value = groupBy;
     }
 
     this.renderSessionList();
-    log(`Session grouping changed to: ${groupBy}`);
   }
 
-  /**
-   * Refresh the session list
-   */
   async refresh(): Promise<void> {
     await this.loadSessions();
   }
 
-  /**
-   * Get the currently selected session ID
-   */
   getSelectedSessionId(): string | null {
     return this.selectedSessionId;
   }
 
-  /**
-   * Set the selected session ID without triggering callbacks
-   */
   setSelectedSessionId(sessionId: string | null): void {
     this.selectedSessionId = sessionId;
     this.renderSessionList();
   }
 
-  /**
-   * Escape HTML to prevent XSS
-   */
   private escapeHtml(text: string): string {
     const div = document.createElement("div");
     div.textContent = text;
     return div.innerHTML;
   }
 
-  /**
-   * Clean up event listeners and DOM
-   */
   destroy(): void {
-    // Remove event listeners
     if (this.searchInput && this.handleSearchBound) {
       this.searchInput.removeEventListener("input", this.handleSearchBound);
     }
@@ -575,7 +467,6 @@ class ChatSidebar {
       this.sessionListElement.removeEventListener("click", this.handleSessionClickBound);
     }
 
-    // Clear references
     this.containerElement = null;
     this.searchInput = null;
     this.groupSelect = null;
@@ -587,22 +478,18 @@ class ChatSidebar {
     this.handleSessionClickBound = null;
     this.handleSessionActionBound = null;
 
-    // Clear callbacks
     this.onSessionSelect = undefined;
     this.onSessionCreate = undefined;
     this.onSessionDelete = undefined;
 
-    // Clear data
     this.sessions = [];
     this.selectedSessionId = null;
     this.filterQuery = "";
 
     this.initialized = false;
-    log("ChatSidebar destroyed");
   }
 }
 
-// Export singleton instance
 const chatSidebar = new ChatSidebar();
 
 export default chatSidebar;

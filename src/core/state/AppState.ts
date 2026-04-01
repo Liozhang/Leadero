@@ -9,15 +9,9 @@
  * @module core/state/AppState
  */
 
-import { log, logError } from "../../utils/logger";
-
 // ============================================================================
-// Type Definitions
 // ============================================================================
 
-/**
- * AI-related state
- */
 interface AIState {
   /** Currently active AI provider ID (e.g., "claude", "openai") */
   currentProvider: string;
@@ -29,9 +23,6 @@ interface AIState {
   currentRequest: string | null;
 }
 
-/**
- * Chat-related state
- */
 interface ChatState {
   /** Current active session ID */
   currentSessionId: string | null;
@@ -53,9 +44,6 @@ interface ChatSessionSummary {
   updatedAt: number;
 }
 
-/**
- * UI-related state
- */
 interface UIState {
   /** Currently active panel */
   activePanel: "chat" | "semantic" | "command";
@@ -67,9 +55,6 @@ interface UIState {
   activeWindows: string[];
 }
 
-/**
- * Progress-related state
- */
 interface ProgressState {
   /** IDs of currently active operations */
   activeOperations: string[];
@@ -99,12 +84,8 @@ export interface AppState {
 }
 
 // ============================================================================
-// Default State
 // ============================================================================
 
-/**
- * Default application state
- */
 export const defaultState: AppState = {
   ai: {
     currentProvider: "claude",
@@ -134,22 +115,12 @@ export const defaultState: AppState = {
 };
 
 // ============================================================================
-// Store Types
 // ============================================================================
 
-/**
- * State change listener
- */
 type StateListener<T> = (state: T) => void;
 
-/**
- * State selector function
- */
 type StateSelector<T, R> = (state: T) => R;
 
-/**
- * Store interface
- */
 export interface Store<T> {
   /** Get current state */
   getState(): T;
@@ -167,13 +138,9 @@ export interface Store<T> {
   ): () => void;
 }
 
-/**
- * Optional onChange callback for state changes
- */
 type OnChange<T> = (args: { newState: T; oldState: T }) => void;
 
 // ============================================================================
-// Store Implementation
 // ============================================================================
 
 /**
@@ -194,7 +161,6 @@ export function createStore<T extends Record<string, any>>(
   persistKey?: string,
   onChange?: OnChange<T>
 ): Store<T> {
-  // Try to load from persistence
   let state = initialState;
   if (persistKey) {
     try {
@@ -202,10 +168,8 @@ export function createStore<T extends Record<string, any>>(
       if (saved) {
         // Merge with initial state (handle new fields)
         state = { ...initialState, ...saved };
-        log(`AppState loaded from persistence for key: ${persistKey}`);
       }
     } catch (e) {
-      logError(`Failed to load AppState for ${persistKey}:`, e);
     }
   }
 
@@ -232,39 +196,31 @@ export function createStore<T extends Record<string, any>>(
 
       state = next;
 
-      // Persist if key provided
       if (persistKey) {
         try {
           saveState(persistKey, state);
         } catch (e) {
-          logError(`Failed to save AppState for ${persistKey}:`, e);
         }
       }
 
-      // Notify onChange callback
       if (onChange) {
         try {
           onChange({ newState: next, oldState: prev });
         } catch (e) {
-          logError("AppState onChange callback error:", e);
         }
       }
 
-      // Notify all listeners
       for (const listener of listeners) {
         try {
           listener(next);
         } catch (e) {
-          logError("AppState listener error:", e);
         }
       }
 
-      // Notify selector listeners
       for (const [selector, listeners] of selectorListeners) {
         const prevValue = selectorCache.get(selector);
         const nextValue = selector(next);
 
-        // Only notify if value changed
         if (!Object.is(nextValue, prevValue)) {
           selectorCache.set(selector, nextValue);
 
@@ -272,7 +228,6 @@ export function createStore<T extends Record<string, any>>(
             try {
               listener(nextValue);
             } catch (e) {
-              logError("AppState selector listener error:", e);
             }
           }
         }
@@ -285,19 +240,16 @@ export function createStore<T extends Record<string, any>>(
     },
 
     subscribeSelector(selector, listener) {
-      // Get initial value
       if (!selectorCache.has(selector)) {
         selectorCache.set(selector, selector(state));
       }
 
-      // Add listener to set
       if (!selectorListeners.has(selector)) {
         selectorListeners.set(selector, new Set());
       }
       const listeners = selectorListeners.get(selector)!;
       listeners.add(listener);
 
-      // Return unsubscribe function
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0) {
@@ -310,14 +262,10 @@ export function createStore<T extends Record<string, any>>(
 }
 
 // ============================================================================
-// Persistence Helpers
 // ============================================================================
 
 const PREF_PREFIX = "extensions.zotero-claw.state.";
 
-/**
- * Load state from Zotero.Prefs
- */
 function loadState<T>(key: string): T | null {
   try {
     const prefKey = PREF_PREFIX + key;
@@ -329,38 +277,26 @@ function loadState<T>(key: string): T | null {
 
     return null;
   } catch (e) {
-    logError(`Failed to load state for ${key}:`, e);
     return null;
   }
 }
 
-/**
- * Save state to Zotero.Prefs
- */
 function saveState<T>(key: string, value: T): void {
   try {
     const prefKey = PREF_PREFIX + key;
     Zotero.Prefs.set(prefKey, JSON.stringify(value), true);
   } catch (e) {
-    logError(`Failed to save state for ${key}:`, e);
   }
 }
 
-/**
- * Clear state from Zotero.Prefs
- */
 export function clearState(key: string): void {
   try {
     const prefKey = PREF_PREFIX + key;
     Zotero.Prefs.clear(prefKey, true);
   } catch (e) {
-    logError(`Failed to clear state for ${key}:`, e);
   }
 }
 
-/**
- * Clear all app state
- */
 export function clearAllState(): void {
   try {
     // Known state keys - clear them individually
@@ -369,9 +305,7 @@ export function clearAllState(): void {
     for (const key of knownKeys) {
       clearState(key);
     }
-    log("All app state cleared");
   } catch (e) {
-    logError("Failed to clear all state:", e);
   }
 }
 

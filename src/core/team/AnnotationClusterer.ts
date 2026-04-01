@@ -1,5 +1,4 @@
 import EmbeddingsManager from "../ai/EmbeddingsManager";
-import { log, logError } from "../../utils/logger";
 
 interface AnnotationInput {
   id: number;
@@ -48,14 +47,12 @@ class AnnotationClusterer {
       return { clusters: [] };
     }
 
-    // Generate embeddings
     const embeddings: Map<number, number[]> = new Map();
     for (const ann of valid) {
       try {
         const embedding = await EmbeddingsManager.embedText(ann.text);
         embeddings.set(ann.id, embedding);
       } catch (e) {
-        logError("Failed to embed annotation", ann.id, e);
       }
     }
 
@@ -81,7 +78,6 @@ class AnnotationClusterer {
       }
     }
 
-    // Agglomerative clustering
     // Each cluster is a set of indices into embeddableIds
     let clusters: Set<number>[] = embeddableIds.map((_, i) => new Set([i]));
 
@@ -120,7 +116,6 @@ class AnnotationClusterer {
       clusters.push(merged);
     }
 
-    // Build results
     const result: ClusterResult = { clusters: [] };
 
     for (let ci = 0; ci < clusters.length; ci++) {
@@ -174,7 +169,6 @@ class AnnotationClusterer {
 
     // Sort clusters by size descending
     result.clusters.sort((a, b) => b.size - a.size);
-    // Reassign ids after sort
     result.clusters.forEach((c, i) => (c.id = i));
 
     return result;
@@ -329,7 +323,6 @@ class AnnotationClusterer {
   }
 
   destroy(): void {
-    log("AnnotationClusterer destroyed");
   }
 }
 

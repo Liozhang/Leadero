@@ -5,8 +5,6 @@
  * across different items in the Zotero library.
  */
 
-import { log, logError } from "../../utils/logger";
-
 const LINKS_TABLE = "zotero_claw_note_links";
 
 export interface NoteLink {
@@ -36,12 +34,8 @@ class NoteLinker {
         "PRIMARY KEY (from_note_id, to_note_id))"
     );
     this.initialized = true;
-    log("NoteLinker initialized");
   }
 
-  /**
-   * Find notes related to a given note
-   */
   async findRelatedNotes(
     noteId: number,
     threshold: number = 0.75,
@@ -115,21 +109,16 @@ class NoteLinker {
 
       return links.sort((a, b) => b.similarity - a.similarity).slice(0, maxResults);
     } catch (e) {
-      logError("NoteLinker.findRelatedNotes error:", e);
       return [];
     }
   }
 
-  /**
-   * Create a bidirectional link between two notes
-   */
   async linkNotes(noteId1: number, noteId2: number, relationType: string = "related"): Promise<boolean> {
     try {
       const note1 = Zotero.Items.get(noteId1);
       const note2 = Zotero.Items.get(noteId2);
       if (!note1 || !note2) return false;
 
-      // Save to DB
       await (Zotero as any).DB.queryAsync(
         "INSERT OR REPLACE INTO " + LINKS_TABLE +
           " (from_note_id, to_note_id, from_item_id, to_item_id, similarity, shared_concepts, created_at)" +
@@ -137,7 +126,6 @@ class NoteLinker {
         [noteId1, noteId2, note1.parentID || noteId1, note2.parentID || noteId2, relationType, Date.now()]
       );
 
-      // Add link text in notes
       const item1Title = Zotero.Items.get(note1.parentID)?.getField("title") || "Unknown";
       const item2Title = Zotero.Items.get(note2.parentID)?.getField("title") || "Unknown";
 
@@ -149,17 +137,12 @@ class NoteLinker {
       await note1.saveTx();
       await note2.saveTx();
 
-      log("Notes linked: " + noteId1 + " <-> " + noteId2);
       return true;
     } catch (e) {
-      logError("NoteLinker.linkNotes error:", e);
       return false;
     }
   }
 
-  /**
-   * Auto-link all notes in the library (or a specific item)
-   */
   async autoLinkLibrary(threshold: number = 0.75): Promise<{ linked: number; scanned: number }> {
     const allNotes = await this.getAllNotes();
     let linked = 0;
@@ -175,7 +158,6 @@ class NoteLinker {
       }
     }
 
-    log("Auto-link completed: " + linked + " links from " + allNotes.length + " notes");
     return { linked, scanned: allNotes.length };
   }
 

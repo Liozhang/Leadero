@@ -35,18 +35,12 @@ export function getNextRun(schedule: CronSchedule, now: number = Date.now()): nu
   }
 }
 
-/**
- * Check if a schedule should run at the given time
- */
 export function shouldRun(schedule: CronSchedule, now: number = Date.now()): boolean {
   const next = getNextRun(schedule, now);
   // Run if next execution is within the current minute
   return next > 0 && next <= now + 60_000;
 }
 
-/**
- * Calculate next cron execution time
- */
 function getNextCronRun(expr: string, now: number): number {
   const fields = expr.trim().split(/\s+/);
   if (fields.length !== 5) return -1;
@@ -54,7 +48,6 @@ function getNextCronRun(expr: string, now: number): number {
   const [minuteField, hourField, domField, monthField, dowField] = fields;
 
   const current = new Date(now);
-  // Start from next minute
   current.setSeconds(0, 0);
   current.setMinutes(current.getMinutes() + 1);
 
@@ -76,16 +69,12 @@ function getNextCronRun(expr: string, now: number): number {
       return current.getTime();
     }
 
-    // Advance by one minute
     current.setMinutes(current.getMinutes() + 1);
   }
 
   return -1; // No match found within a year
 }
 
-/**
- * Check if a value matches a cron field expression
- */
 function matchesField(field: string, value: number, min: number, max: number): boolean {
   // Handle multiple expressions separated by comma
   if (field.includes(",")) {
@@ -111,20 +100,15 @@ function matchesField(field: string, value: number, min: number, max: number): b
     return value >= range[0] && value <= range[1];
   }
 
-  // Handle wildcard
   if (field === "*") {
     return value >= min && value <= max;
   }
 
-  // Handle exact value
   const exact = parseInt(field, 10);
   if (isNaN(exact)) return false;
   return value === exact;
 }
 
-/**
- * Parse a range expression into [start, end]
- */
 function parseRange(field: string, min: number, max: number): [number, number] | null {
   if (field === "*") return [min, max];
 
@@ -141,9 +125,6 @@ function parseRange(field: string, min: number, max: number): [number, number] |
   return [val, val];
 }
 
-/**
- * Format a schedule for display
- */
 export function formatSchedule(schedule: CronSchedule): string {
   switch (schedule.kind) {
     case "at":

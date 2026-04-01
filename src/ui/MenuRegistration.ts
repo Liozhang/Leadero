@@ -3,16 +3,12 @@
  * Registers context menu items and shortcuts for Zotero integration
  */
 
-import { log, logError } from "../utils/logger";
 import { getString } from "../utils/locale";
 import type { ChatWindowOptions, ChatSessionContext } from "../../types/chat";
 import chatWindowManager from "./chat/ChatWindowManager";
 import SoulManager from "../core/soul/SoulManager";
 import { executeSkill } from "../core/skill/builtin/registry";
 
-/**
- * Collection context menu actions
- */
 export function registerCollectionMenu(): void {
   try {
     // Register collection-level actions if Zotero supports it
@@ -30,11 +26,8 @@ export function registerCollectionMenu(): void {
           try {
             const { default: CollectionIndexer } = await import("../core/team/CollectionIndexer");
             await CollectionIndexer.buildIndex(collection.id, (current, total) => {
-              log(`Indexing: ${current}/${total}`);
             });
-            log(`Q&A index built for collection: ${collection.name}`);
           } catch (e) {
-            logError("Failed to build Q&A index:", e);
           }
         }
       });
@@ -66,20 +59,14 @@ export function registerCollectionMenu(): void {
       });
       collectionPopup.appendChild(synthesizeItem);
     }
-    log("Collection context menu registered");
   } catch (e) {
-    logError("Failed to register collection menu:", e);
   }
 }
 
-/**
- * Register all Zotero-Claw menu items
- */
 export function registerContextMenu(): void {
   try {
     // Register item menu items using Zotero 8 API
     if ((window as any).Zotero?.MenuManager?.registerMenu) {
-      // Main item menu
       (window as any).Zotero.MenuManager.registerMenu("item", [
         {
           label: "Ask Claw",
@@ -139,31 +126,23 @@ export function registerContextMenu(): void {
         },
       ]);
 
-      log("Zotero-Claw context menu registered");
     }
   } catch (e) {
-    logError("Failed to register context menu:", e);
   }
 }
 
-/**
- * Register reader event listeners for PDF integration
- */
 export function registerReaderListeners(): void {
   try {
-    // Text selection popup
     Zotero.Reader.registerEventListener(
       "renderTextSelectionPopup",
       (event: any) => {
         const { doc, selectedText, position } = event;
         if (!selectedText || selectedText.trim().length === 0) return;
 
-        log("Reader text selection:", selectedText.slice(0, 50) + "...");
 
         // Add "Ask Claw" option to text selection popup
         const popup = doc.querySelector("#selection-popup");
         if (popup) {
-          // Insert separator first
           const separator = doc.createElement("div");
           separator.className = "separator";
           popup.appendChild(separator);
@@ -183,21 +162,18 @@ export function registerReaderListeners(): void {
           });
           popup.appendChild(menuItem);
 
-          // Add quick action buttons
           addQuickAction(popup, "explain", getString("reader-explain") || "解释", selectedText);
           addQuickAction(popup, "translate", getString("reader-translate") || "翻译", selectedText);
         }
       },
     );
 
-    // Annotation context menu
     Zotero.Reader.registerEventListener(
       "createAnnotationContextMenu",
       (event: any) => {
         const { annotation, popup } = event;
         if (!popup) return;
 
-        // Add separator
         const separator = popup.ownerDocument.createElement("div");
         separator.className = "separator";
         popup.appendChild(separator);
@@ -216,19 +192,13 @@ export function registerReaderListeners(): void {
         });
         popup.appendChild(menuItem);
 
-        log("Claw annotation menu added");
       },
     );
 
-    log("Zotero-Claw Reader listeners registered");
   } catch (e) {
-    log("Reader event listener registration not available:", e);
   }
 }
 
-/**
- * Add a quick action button to the popup menu
- */
 function addQuickAction(
   popup: any,
   action: string,
@@ -258,7 +228,6 @@ function addQuickAction(
         initialPrompt: quickPrompt,
       });
 
-      // Send quick action message
       if (window && "sendMessage" in window) {
         await (window as any).sendMessage(quickPrompt);
       }
@@ -267,13 +236,7 @@ function addQuickAction(
   popup.appendChild(menuItem);
 }
 
-/**
- * ==================== Action Handlers ====================
- */
 
-/**
- * Open chat window for an item
- */
 async function openChatForItem(item: any): Promise<void> {
   const options: ChatWindowOptions = {
     context: {
@@ -294,9 +257,6 @@ async function openChatForItem(item: any): Promise<void> {
   }
 }
 
-/**
- * Open chat for selected text
- */
 async function openChatForText(item: any, text: string): Promise<void> {
   const options: ChatWindowOptions = {
     context: {
@@ -309,9 +269,6 @@ async function openChatForText(item: any, text: string): Promise<void> {
   await chatWindowManager.openChat(options);
 }
 
-/**
- * Open chat for an annotation
- */
 async function openChatForAnnotation(item: any, annotation: any): Promise<void> {
   const options: ChatWindowOptions = {
     context: {
@@ -325,9 +282,6 @@ async function openChatForAnnotation(item: any, annotation: any): Promise<void> 
   await chatWindowManager.openChat(options);
 }
 
-/**
- * Summarize an item using Claw
- */
 async function summarizeItem(item: any): Promise<void> {
   const title = item.getField("title") || "Untitled";
   const abstract = item.getField("abstractNote") || "";
@@ -343,9 +297,6 @@ async function summarizeItem(item: any): Promise<void> {
   }
 }
 
-/**
- * Generate notes for an item
- */
 async function generateNotesForItem(item: any): Promise<void> {
   const notes = await executeSkill.getNotes({ itemId: item.id });
 
@@ -354,17 +305,12 @@ async function generateNotesForItem(item: any): Promise<void> {
     initialPrompt: `请为条目"${item.getField("title")}"生成读书笔记，包括主要观点、关键信息等。`,
   });
 
-  // Send the request
   if (window && "sendMessage" in window) {
     await (window as any).sendMessage("");
   }
 }
 
-/**
- * Find related items using Claw
- */
 async function findRelatedItems(item: any): Promise<void> {
-  // Search for similar items
   const searchResults = await executeSkill.searchItems({
     query: item.getField("title") || "",
     maxResults: 5,
@@ -380,11 +326,7 @@ async function findRelatedItems(item: any): Promise<void> {
   }
 }
 
-/**
- * Copy citation in Claw format
- */
 async function copyCitation(item: any): Promise<void> {
-  // Generate basic citation
   const creators = item.getCreators();
   const creatorStr = creators
     .map((c: any) => {
@@ -398,14 +340,12 @@ async function copyCitation(item: any): Promise<void> {
   const title = item.getField("title") || "";
   const citation = `${creatorStr}. "${title}".`;
 
-  // Copy to clipboard
   if ((window as any).Zotero?.Clipboard?.copy) {
     (window as any).Zotero.Clipboard.copy(citation);
   } else {
     await navigator.clipboard.writeText(citation);
   }
 
-  log("Citation copied:", citation);
 
   // Also open chat to show what was copied
   chatWindowManager.openChat({
@@ -413,9 +353,6 @@ async function copyCitation(item: any): Promise<void> {
   });
 }
 
-/**
- * Export for default export
- */
 export default {
   registerContextMenu,
   registerReaderListeners,

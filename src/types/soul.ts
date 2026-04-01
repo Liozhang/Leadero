@@ -1,6 +1,3 @@
-/**
- * Soul (personality) type definitions.
- */
 
 export interface SoulConfig {
   id: string;
