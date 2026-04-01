@@ -297,11 +297,12 @@
 /* Messages Container */
 .chat-messages {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 0;
 }
 
 /* Empty State */
@@ -593,7 +594,8 @@
   border-top: 1px solid var(--chat-border, #e0e0e0);
 }
 
-.chat-provider-bar select {
+.chat-provider-bar select,
+.chat-provider-bar .custom-select {
   flex: 1;
   padding: 4px 8px;
   border: 1px solid var(--chat-border, #e0e0e0);
@@ -610,7 +612,8 @@
   border-color: var(--chat-primary, #0066cc);
 }
 
-.chat-provider-bar select option {
+.chat-provider-bar select option,
+.chat-provider-bar .custom-select-option {
   background: var(--chat-bg-primary, #ffffff);
   color: var(--chat-fg-primary, #1a1a1a);
   padding: 4px 8px;
@@ -816,23 +819,29 @@
 }
 
 /* ==================== Scrollbar Styling ==================== */
-.chat-messages::-webkit-scrollbar,
+.virtual-list-viewport,
+.sidebar-sessions::-webkit-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--chat-border, #e0e0e0) transparent;
+}
+
+.virtual-list-viewport::-webkit-scrollbar,
 .sidebar-sessions::-webkit-scrollbar {
   width: 8px;
 }
 
-.chat-messages::-webkit-scrollbar-track,
+.virtual-list-viewport::-webkit-scrollbar-track,
 .sidebar-sessions::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.chat-messages::-webkit-scrollbar-thumb,
+.virtual-list-viewport::-webkit-scrollbar-thumb,
 .sidebar-sessions::-webkit-scrollbar-thumb {
   background: var(--chat-border, #e0e0e0);
   border-radius: 4px;
 }
 
-.chat-messages::-webkit-scrollbar-thumb:hover,
+.virtual-list-viewport::-webkit-scrollbar-thumb:hover,
 .sidebar-sessions::-webkit-scrollbar-thumb:hover {
   background: var(--chat-fg-muted, #999999);
 }
@@ -1232,61 +1241,89 @@ button > .btn-fallback:first-child {
   background: var(--chat-primary-hover, #0052a3);
 }
 
-/* ==================== Provider and Model Select Dropdowns ==================== */
-#claw-provider-select,
-#claw-model-select {
+/* ==================== Custom Dropdown (replaces native select in chrome:// context) ==================== */
+.custom-select {
+  position: relative;
   flex: 1;
+  max-width: 160px;
+  min-width: 120px;
+  font-size: 12px;
+  user-select: none;
+}
+
+.custom-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 4px 8px;
   border: 1px solid var(--chat-border, #e0e0e0);
   border-radius: 4px;
-  font-size: 12px;
-  background: #ffffff;
-  color: #1a1a1a;
+  background: var(--chat-bg-primary, #ffffff);
+  color: var(--chat-fg-primary, #1a1a1a);
   cursor: pointer;
-  outline: none;
-  max-width: 160px;
-  min-width: 120px;
+  height: 26px;
+  box-sizing: border-box;
 }
 
-#claw-provider-select:focus,
-#claw-model-select:focus {
+.custom-select-trigger:hover {
+  border-color: var(--chat-primary, #0066cc);
+}
+
+.custom-select-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.custom-select-arrow {
+  margin-left: 4px;
+  font-size: 10px;
+  color: var(--chat-fg-muted, #999);
+  flex-shrink: 0;
+}
+
+.custom-select.open .custom-select-trigger {
   border-color: var(--chat-primary, #0066cc);
   box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
 }
 
-/* Dropdown options styling */
-#claw-provider-select option,
-#claw-model-select option {
-  background: #ffffff;
-  color: #1a1a1a;
-  padding: 4px 8px;
-}
-
-/* Class-based fallback */
-.chat-provider-bar .provider-select,
-.chat-provider-bar .model-select {
-  flex: 1;
-  padding: 4px 8px;
+.custom-select-options {
+  display: none;
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  background: var(--chat-bg-primary, #ffffff);
   border: 1px solid var(--chat-border, #e0e0e0);
   border-radius: 4px;
-  font-size: 12px;
-  background: #ffffff;
-  color: #1a1a1a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1000;
+  scrollbar-width: thin;
+  scrollbar-color: var(--chat-border, #e0e0e0) transparent;
+}
+
+.custom-select.open .custom-select-options {
+  display: block;
+}
+
+.custom-select-option {
+  padding: 6px 8px;
   cursor: pointer;
-  outline: none;
-  max-width: 160px;
-  min-width: 120px;
+  color: var(--chat-fg-primary, #1a1a1a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.chat-provider-bar .provider-select:focus,
-.chat-provider-bar .model-select:focus {
-  border-color: var(--chat-primary, #0066cc);
-  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
+.custom-select-option:hover {
+  background: var(--chat-bg-secondary, #f5f5f5);
 }
 
-.chat-provider-bar .provider-select option,
-.chat-provider-bar .model-select option {
-  background: #ffffff;
-  color: #1a1a1a;
-  padding: 4px 8px;
+.custom-select-option.selected {
+  font-weight: 600;
+  background: var(--chat-bg-secondary, #f5f5f5);
 }

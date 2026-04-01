@@ -20,6 +20,7 @@ export class OpenAICompatibleProvider implements IAIProvider {
   readonly name: string;
   readonly supportedModels: AIModel[];
   readonly defaultBaseUrl: string;
+  configured = false;
 
   protected apiKey = "";
   protected baseUrl = "";
@@ -42,7 +43,7 @@ export class OpenAICompatibleProvider implements IAIProvider {
     this.apiKey = config.apiKey || getPref(`ai.${this.id}.apiKey` as any) || "";
     this.baseUrl = config.baseUrl || getPref(`ai.${this.id}.baseUrl` as any) || this.defaultBaseUrl;
     this.model = config.model || getPref(`ai.${this.id}.model` as any) || this.supportedModels[0]?.id || "";
-
+    this.configured = !!this.apiKey;
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {

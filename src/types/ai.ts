@@ -98,6 +98,7 @@ export interface IAIProvider {
   readonly id: string;
   readonly name: string;
   readonly supportedModels: AIModel[];
+  configured?: boolean;
 
   configure(config: Record<string, string>): void | Promise<void>;
   execute(request: AIRequest): Promise<AIResponse>;
