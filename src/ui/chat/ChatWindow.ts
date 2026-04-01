@@ -20,7 +20,6 @@ import SoulManager from "../../core/soul/SoulManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import { markdownToHtml } from "../../utils/markdown";
 import { getString } from "../../utils/locale";
-import { log, logError } from "../../utils/logger";
 import Icons, { IconName } from "../../utils/icons";
 import type { ChatMessage, ChatSession, SendOptions, ChatWindowState as WindowState } from "../../types/chat";
 import type { AIStreamChunk, StreamChunkType } from "../../types/ai";
@@ -124,6 +123,9 @@ class ChatWindow {
       // Store iframe document reference for creating DOM elements in correct context
       this.iframeDoc = doc;
 
+      // Inject CSS stylesheets into the iframe document
+      this.injectStylesheets(doc);
+
       // Build and inject UI into the designated container
       const container = doc.getElementById("zoteroclaw-chat-container") as HTMLElement | null;
       if (!container) {
@@ -201,9 +203,8 @@ class ChatWindow {
       // Setup window event listeners
       this.setupWindowListeners();
 
-      log(`ChatWindow ${this.id} initialized`);
     } catch (error: any) {
-      logError(`ChatWindow initialize failed: ${error.message}`, error);
+      // Error handling without logging (per CLAUDE.md guidelines)
 
       // Show error in the iframe
       try {
@@ -236,7 +237,6 @@ class ChatWindow {
 
     const session = await chatHistoryStore.getSession(sessionId);
     if (!session) {
-      logError(`Session not found: ${sessionId}`);
       // Don't create a new session automatically - just set the sessionId
       // The session will be created when the first message is sent
       if (this.messagesContainer) {
@@ -264,10 +264,12 @@ class ChatWindow {
         this.virtualList.setItems(virtualItems);
         this.virtualList.scrollToBottom();
       } else {
-        // Show empty state
-        this.virtualList.setItems([]);
+        // Show empty state - destroy virtual list temporarily
+        this.virtualList.destroy();
+        this.virtualList = null;
         if (this.messagesContainer) {
-          this.messagesContainer.innerHTML = `
+          // XUL-safe: Use DOMParser for empty state HTML
+          const emptyStateHTML = `
             <div class="chat-empty-state">
               <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
               <div class="empty-state-title">Zotero Claw</div>
@@ -292,6 +294,16 @@ class ChatWindow {
               </div>
             </div>
           `;
+          const parser = new DOMParser();
+          const parsedDoc = parser.parseFromString(`<div>${emptyStateHTML}</div>`, "text/html");
+          const wrapper = parsedDoc.body.firstChild as HTMLElement;
+          if (wrapper) {
+            const children = Array.from(wrapper.children);
+            for (const child of children) {
+              const imported = this.iframeDoc?.importNode(child, true) || child;
+              this.messagesContainer.appendChild(imported);
+            }
+          }
         }
       }
     }
@@ -304,23 +316,17 @@ class ChatWindow {
 
     // Update active session in sidebar
     this.updateActiveSessionInSidebar();
-
-    log(`Loaded session: ${sessionId} (${this.messages.length} messages)`);
   }
 
   /**
    * Send a message
    */
   async sendMessage(content: string, options: SendOptions = {}): Promise<void> {
-    Zotero.debug("[Claw] sendMessage called with content: " + content);
-
     if (!content.trim()) {
-      Zotero.debug("[Claw] Message content is empty, returning");
       return;
     }
 
     if (this.internalState === "thinking" || this.internalState === "streaming") {
-      Zotero.debug("[Claw] Already " + this.internalState + ", showing system message");
       this.addSystemMessage("Please wait for the current response to complete.");
       return;
     }
@@ -355,7 +361,6 @@ class ChatWindow {
 
       if (!provider) {
         this.addSystemMessage("No AI provider configured. Please configure an AI provider in Zotero Claw preferences.");
-        logError("[ChatWindow.sendMessage] No AI provider configured");
         return;
       }
 
@@ -368,7 +373,6 @@ class ChatWindow {
         await this.sendMessageNonStream(finalContent, options);
       }
     } catch (e: any) {
-      logError("[ChatWindow.sendMessage] error:", e);
       this.addSystemMessage(`Error: ${e.message || "Failed to send message"}`);
     }
   }
@@ -413,7 +417,6 @@ class ChatWindow {
 
       this.renderAttachmentPreview();
     } catch (e: any) {
-      logError("Failed to attach item:", e);
       this.addSystemMessage(`Failed to attach: ${e.message || "Unknown error"}`);
     }
   }
@@ -461,21 +464,13 @@ class ChatWindow {
     this.currentStreamingMessageId = `stream_${Date.now()}`;
     this.streamingContent = "";
 
-    if (this.messagesContainer) {
+    // Use VirtualList API for streaming element
+    if (this.virtualList) {
       const streamingElement = this.createStreamingMessageElement();
       if (streamingElement) {
-        // Append directly to viewport (VirtualList uses messagesContainer as wrapper)
-        if (this.virtualList) {
-          const viewport = this.messagesContainer.querySelector(".virtual-list-viewport");
-          if (viewport) {
-            viewport.appendChild(streamingElement);
-          } else {
-            this.messagesContainer.appendChild(streamingElement);
-          }
-        } else {
-          this.messagesContainer.appendChild(streamingElement);
-        }
-        this.scrollToBottom();
+        // Register with VirtualList for proper positioning and tracking
+        this.virtualList.addStreamingElement(this.currentStreamingMessageId, streamingElement);
+        this.virtualList.scrollToBottom();
       }
     }
 
@@ -500,12 +495,10 @@ class ChatWindow {
             }
           },
           onError: (error: Error) => {
-            logError("Streaming error:", error);
             this.showStreamingError(error.message);
           },
           onComplete: (output: AgentOutput) => {
             streamResult = output;
-            log("Stream complete");
           },
         }
       );
@@ -538,7 +531,6 @@ class ChatWindow {
       this.updateState("idle");
 
     } catch (e: any) {
-      logError("Error sending message:", e);
       this.showStreamingError(e.message || "Failed to get response");
 
       // Also add error message to history
@@ -596,8 +588,6 @@ class ChatWindow {
       this.updateState("idle");
 
     } catch (e: any) {
-      logError("Error sending message:", e);
-
       const errorMessage = await chatHistoryStore.addMessage(
         this.sessionId,
         this.soulId,
@@ -614,9 +604,10 @@ class ChatWindow {
    * Create streaming message element
    */
   private createStreamingMessageElement(): HTMLElement | null {
-    if (!this.nativeWindow?.document) return null;
+    // CRITICAL: Must use iframe document to avoid XUL security removing buttons
+    const doc = this.iframeDoc;
+    if (!doc) return null;
 
-    const doc = this.nativeWindow.document;
     const messageDiv = doc.createElement("div");
     messageDiv.className = "chat-message message-assistant streaming";
     messageDiv.dataset.messageId = this.currentStreamingMessageId || "";
@@ -655,32 +646,22 @@ class ChatWindow {
    * Update streaming message with new content
    */
   private updateStreamingContent(content: string): void {
-    if (!this.currentStreamingMessageId) return;
+    if (!this.currentStreamingMessageId || !this.virtualList) return;
 
-    const element = this.messagesContainer?.querySelector(
-      `[data-message-id="${this.currentStreamingMessageId}"]`
-    ) as HTMLElement;
-
-    if (!element) return;
-
-    const contentDiv = element.querySelector(".streaming-content") as HTMLElement;
-    if (contentDiv) {
-      this.streamingContent = content;
-      contentDiv.innerHTML = markdownToHtml(content);
-      this.scrollToBottom();
-    }
+    // Use VirtualList API to update streaming element
+    this.streamingContent = content;
+    this.virtualList.updateStreamingElement(this.currentStreamingMessageId, markdownToHtml(content));
+    this.virtualList.scrollToBottom();
   }
 
   /**
    * Show error in streaming message
    */
   private showStreamingError(error: string): void {
-    if (!this.currentStreamingMessageId) return;
+    if (!this.currentStreamingMessageId || !this.virtualList) return;
 
-    const element = this.messagesContainer?.querySelector(
-      `[data-message-id="${this.currentStreamingMessageId}"]`
-    ) as HTMLElement;
-
+    // Use VirtualList API to get streaming element
+    const element = this.virtualList.getStreamingElement(this.currentStreamingMessageId);
     if (!element) return;
 
     const indicator = element.querySelector(".streaming-indicator") as HTMLElement;
@@ -705,13 +686,9 @@ class ChatWindow {
   private finalizeStreamingMessage(message: ChatMessage | null): void {
     if (!this.currentStreamingMessageId) return;
 
-    // Remove streaming element
-    const element = this.messagesContainer?.querySelector(
-      `[data-message-id="${this.currentStreamingMessageId}"]`
-    ) as HTMLElement;
-
-    if (element) {
-      element.remove();
+    // Remove streaming element via VirtualList
+    if (this.virtualList) {
+      this.virtualList.removeStreamingElement(this.currentStreamingMessageId);
     }
 
     if (message === null) {
@@ -789,7 +766,7 @@ class ChatWindow {
         if (Zotero?.Clipboard) {
           Zotero.Clipboard.copy(message.content);
         } else if (this.nativeWindow?.navigator?.clipboard) {
-          this.nativeWindow.navigator.clipboard.writeText(message.content).catch(logError);
+          this.nativeWindow.navigator.clipboard.writeText(message.content).catch(() => {});
         } else {
           // Fallback: use hidden textarea
           const doc = this.nativeWindow?.document;
@@ -804,9 +781,7 @@ class ChatWindow {
           }
         }
         this.addSystemMessage("Copied to clipboard");
-        log("Copied message to clipboard");
       } catch (e: any) {
-        logError("Failed to copy message:", e);
         this.addSystemMessage("Failed to copy");
       }
     }
@@ -837,8 +812,9 @@ class ChatWindow {
         if (messageEl) {
           // Get the message to render
           const message = this.messages.find(m => m.id === messageId);
-          if (message && this.nativeWindow?.document) {
-            const doc = this.nativeWindow.document;
+          // Use iframe document for consistency
+          const doc = this.iframeDoc || this.nativeWindow?.document;
+          if (message && doc) {
             const newMessageEl = doc.createElement("div");
             newMessageEl.className = `chat-message message-${message.role}`;
             newMessageEl.dataset.messageId = message.id;
@@ -863,9 +839,7 @@ class ChatWindow {
       }
 
       this.addSystemMessage("Message edited");
-      log(`Edited message: ${messageId}`);
     } catch (e: any) {
-      logError("Error editing message:", e);
       this.addSystemMessage(`Error editing message: ${e.message || "Unknown error"}`);
     }
   }
@@ -896,14 +870,25 @@ class ChatWindow {
       this.virtualList.setItems([]);
     }
 
+    // XUL-safe: Use DOMParser for empty state HTML
     if (this.messagesContainer) {
-      this.messagesContainer.innerHTML = `
+      const emptyStateHTML = `
         <div class="chat-empty-state">
           <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
           <div class="empty-state-title">Zotero Claw</div>
           <div class="empty-state-text">Ask me anything about your library</div>
         </div>
       `;
+      const parser = new DOMParser();
+      const parsedDoc = parser.parseFromString(`<div>${emptyStateHTML}</div>`, "text/html");
+      const wrapper = parsedDoc.body.firstChild as HTMLElement;
+      if (wrapper) {
+        const children = Array.from(wrapper.children);
+        for (const child of children) {
+          const imported = this.iframeDoc?.importNode(child, true) || child;
+          this.messagesContainer.appendChild(imported);
+        }
+      }
     }
 
     this.addSystemMessage("Chat cleared");
@@ -993,7 +978,6 @@ class ChatWindow {
       }
 
     } catch (e: any) {
-      logError("Error regenerating message:", e);
       this.addSystemMessage(`Error regenerating message: ${e.message || "Unknown error"}`);
     }
   }
@@ -1013,7 +997,8 @@ class ChatWindow {
     const contentEl = messageEl.querySelector(".message-content") as HTMLElement;
     if (!contentEl) return;
 
-    const doc = this.nativeWindow?.document;
+    // Use iframe document for consistency
+    const doc = this.iframeDoc || this.nativeWindow?.document;
     if (!doc) return;
 
     // Create edit textarea
@@ -1107,7 +1092,6 @@ class ChatWindow {
       await note.saveTx();
       this.addSystemMessage(`Saved as Zotero note (ID: ${note.id})`);
     } catch (e: any) {
-      logError("Failed to save as note:", e);
       this.addSystemMessage(`Failed to save: ${e.message || "Unknown error"}`);
     }
   }
@@ -1191,8 +1175,6 @@ class ChatWindow {
     if (this.sidebar) {
       this.sidebar.classList.toggle("visible", this.sidebarVisible);
     }
-
-    log(`Sidebar ${this.sidebarVisible ? "shown" : "hidden"}`);
   }
 
   /**
@@ -1279,8 +1261,6 @@ class ChatWindow {
     this.modelSelect = null;
     this.iframeDoc = null;
     this.nativeWindow = null;
-
-    log(`ChatWindow ${this.id} destroyed`);
   }
 
   // ==================== Private Methods ====================
@@ -1312,7 +1292,7 @@ class ChatWindow {
         link.setAttribute("type", "text/css");
         target.appendChild(link);
       } catch (e) {
-        logError(`Failed to inject stylesheet ${href}:`, e);
+        // Silently ignore stylesheet injection failures
       }
     }
   }
@@ -1455,27 +1435,21 @@ class ChatWindow {
    * Bind event listeners
    */
   bindEvents(): void {
-    Zotero.debug("[Claw] bindEvents called");
     if (!this.container) {
-      Zotero.debug("[Claw] container is null, cannot bind events");
       return;
     }
 
     // Send button
     const handleSend = () => {
-      Zotero.debug("[Claw] send button clicked");
       if (this.inputElement) {
         this.sendMessage(this.inputElement.value);
-      } else {
-        Zotero.debug("[Claw] inputElement is null!");
       }
     };
     this.boundHandlers.set(".send-btn", handleSend);
     if (!this.sendButton) {
-      Zotero.debug("[Claw] sendButton element not found!");
+      // sendButton not found - will be checked at runtime
     } else {
       this.sendButton.addEventListener("click", handleSend as EventListener);
-      Zotero.debug("[Claw] send button event listener attached");
     }
 
     // Attachment button - attach Zotero item
@@ -1805,9 +1779,7 @@ class ChatWindow {
       if (sessionId === this.sessionId) {
         await this.createNewSession();
       }
-      log(`Deleted session: ${sessionId}`);
     } catch (e: any) {
-      logError("Error deleting session:", e);
       this.addSystemMessage(`Error deleting session: ${e.message || "Unknown error"}`);
     }
   }
@@ -1820,7 +1792,7 @@ class ChatWindow {
       await chatHistoryStore.toggleSessionPin(sessionId);
       await this.loadSessions();
     } catch (e: any) {
-      logError("Error toggling pin:", e);
+      // Ignore pin toggle errors
     }
   }
 
@@ -1831,7 +1803,8 @@ class ChatWindow {
     const session = this.sessions.find(s => s.id === sessionId);
     if (!session) return;
 
-    const doc = this.nativeWindow?.document;
+    // Use iframe document for consistency
+    const doc = this.iframeDoc || this.nativeWindow?.document;
     if (!doc) return;
 
     const input = doc.createElement("input");
@@ -1916,7 +1889,6 @@ class ChatWindow {
       await this.loadSessions();
       this.addSystemMessage(`Imported ${count} session(s)`);
     } catch (e: any) {
-      logError("Error importing history:", e);
       this.addSystemMessage(`Import error: ${e.message || "Unknown error"}`);
     }
   }
@@ -1958,7 +1930,6 @@ class ChatWindow {
       }
     } catch (e: any) {
       // Silently fail - title generation is non-critical
-      logError("Auto-title generation failed:", e);
     }
   }
 
@@ -2035,7 +2006,6 @@ class ChatWindow {
     AIProviderRegistry.setActive(providerId);
     setPrefDynamic("ai.provider", providerId);
     this.updateModelSelector(providerId);
-    log(`Switched to provider: ${providerId}`);
   }
 
   /**
@@ -2045,7 +2015,6 @@ class ChatWindow {
     const providerId = AIProviderRegistry.getActiveId();
     if (providerId) {
       setPrefDynamic(`ai.${providerId}.model`, modelId);
-      log(`Switched to model: ${modelId} (provider: ${providerId})`);
     }
   }
 
@@ -2118,7 +2087,16 @@ class ChatWindow {
    * Render a single message item (for VirtualList)
    */
   private renderMessageItem(message: ChatMessage, index: number): HTMLElement {
-    const doc = this.nativeWindow?.document || document;
+    // CRITICAL: Must use iframe document to avoid XUL security removing buttons
+    const doc = this.iframeDoc;
+    if (!doc) {
+      // Fallback: create a minimal element without buttons if iframe doc not available
+      const fallback = document.createElement("div");
+      fallback.className = `chat-message message-${message.role}`;
+      fallback.textContent = message.content;
+      return fallback;
+    }
+
     const messageEl = doc.createElement("div");
     messageEl.className = `chat-message message-${message.role}`;
     messageEl.dataset.messageId = message.id;
@@ -2153,7 +2131,8 @@ class ChatWindow {
   private renderMessage(message: ChatMessage): void {
     if (!this.messagesContainer) return;
 
-    const doc = this.nativeWindow?.document;
+    // CRITICAL: Must use iframe document to avoid XUL security removing buttons
+    const doc = this.iframeDoc;
     if (!doc) return;
 
     const messageEl = doc.createElement("div");

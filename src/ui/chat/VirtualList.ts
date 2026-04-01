@@ -7,8 +7,6 @@
  * @module ui/chat/VirtualList
  */
 
-import { log, logError } from "../../utils/logger";
-
 // ============================================================================
 // Type Definitions
 // ============================================================================
@@ -68,6 +66,8 @@ export class VirtualList<T = any> {
   private spacerAfter: HTMLElement;
   private viewport: HTMLElement;
   private itemMap: Map<string, HTMLElement> = new Map();
+  // Track streaming elements separately from regular items
+  private streamingItems: Map<string, HTMLElement> = new Map();
 
   // Data
   private items: VirtualItem<T>[] = [];
@@ -142,6 +142,101 @@ export class VirtualList<T = any> {
 
     this.calculateTotalHeight();
     this.updateViewport();
+  }
+
+  /**
+   * Add a streaming element that participates in virtual scrolling
+   * The element is positioned at the bottom using absolute positioning
+   */
+  addStreamingElement(id: string, element: HTMLElement): void {
+    this.streamingItems.set(id, element);
+
+    // Position at the bottom using absolute positioning
+    const offset = this.totalHeight;
+    element.style.position = "absolute";
+    element.style.top = `${offset}px`;
+    element.style.width = "100%";
+    element.style.left = "0";
+    element.style.boxSizing = "border-box";
+    // Ensure element is visible (not covered by spacerAfter)
+    element.style.zIndex = "1";
+
+    this.viewport.appendChild(element);
+
+    // Update total height with initial estimate
+    const estimatedHeight = 80;
+    this.totalHeight += estimatedHeight;
+
+    // Set initial height in itemHeights for tracking
+    this.itemHeights.set(id, estimatedHeight);
+
+    // Update spacer after to 0
+    this.spacerAfter.style.height = "0px";
+  }
+
+  /**
+   * Remove a streaming element (when finalizing or error)
+   */
+  removeStreamingElement(id: string): void {
+    const element = this.streamingItems.get(id);
+    if (element) {
+      element.remove();
+      this.streamingItems.delete(id);
+      this.itemHeights.delete(id);
+      // Recalculate total height and re-render
+      this.calculateTotalHeight();
+      this.updateViewport();
+    }
+  }
+
+  /**
+   * Get a streaming element by ID
+   */
+  getStreamingElement(id: string): HTMLElement | undefined {
+    return this.streamingItems.get(id);
+  }
+
+  /**
+   * Update streaming element content and re-measure height
+   */
+  updateStreamingElement(id: string, content: string): void {
+    const element = this.streamingItems.get(id);
+    if (!element) return;
+
+    const contentDiv = element.querySelector(".streaming-content") as HTMLElement;
+    if (!contentDiv) return;
+
+    // XUL-safe: Use DOMParser to parse HTML and import nodes
+    // This avoids XUL security issues with innerHTML
+    const parser = new this.doc.defaultView!.DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${content}</div>`, "text/html");
+    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+
+    // Clear existing content (XUL-safe: remove children individually)
+    while (contentDiv.firstChild) {
+      contentDiv.removeChild(contentDiv.firstChild);
+    }
+
+    // Import and append new content
+    if (sourceDiv) {
+      const children = Array.from(sourceDiv.childNodes);
+      for (const child of children) {
+        const imported = this.doc.importNode(child, true);
+        contentDiv.appendChild(imported);
+      }
+    }
+
+    // Re-measure and update height on next animation frame
+    requestAnimationFrame(() => {
+      const newHeight = element.offsetHeight || 80;
+      const oldHeight = this.itemHeights.get(id) || 80;
+
+      if (newHeight !== oldHeight) {
+        this.itemHeights.set(id, newHeight);
+        this.calculateTotalHeight();
+        this.updateViewport();
+      }
+    });
   }
 
   /**
@@ -263,6 +358,12 @@ export class VirtualList<T = any> {
       this.resizeObserver = null;
     }
 
+    // Clear streaming elements
+    for (const element of this.streamingItems.values()) {
+      element.remove();
+    }
+    this.streamingItems.clear();
+
     this.clearRenderedItems();
     this.viewport.remove();
   }
@@ -303,8 +404,10 @@ export class VirtualList<T = any> {
     this.viewport.appendChild(this.spacerBefore);
     this.viewport.appendChild(this.spacerAfter);
 
-    // Clear container and append viewport
-    this.container.innerHTML = "";
+    // Clear container and append viewport (XUL-safe: remove children individually)
+    while (this.container.firstChild) {
+      this.container.removeChild(this.container.firstChild);
+    }
     this.container.appendChild(this.viewport);
   }
 
@@ -352,7 +455,6 @@ export class VirtualList<T = any> {
    */
   private setupResizeObserver(): void {
     if (typeof ResizeObserver === "undefined") {
-      log("ResizeObserver not supported, dynamic height disabled");
       return;
     }
 
@@ -385,6 +487,13 @@ export class VirtualList<T = any> {
       const height = this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
       total += height;
     }
+
+    // Add streaming elements height
+    for (const [id, element] of this.streamingItems) {
+      const height = this.itemHeights.get(id) ?? element.offsetHeight ?? 80;
+      total += height;
+    }
+
     this.totalHeight = total;
   }
 
@@ -498,12 +607,17 @@ export class VirtualList<T = any> {
    * Render a range of items
    */
   private renderRange(startIndex: number, endIndex: number): void {
-    // Remove items outside the range
+    // Remove items outside the range, but keep streaming items
     const idsToKeep = new Set<string>();
     for (let i = startIndex; i <= endIndex; i++) {
       if (this.items[i]) {
         idsToKeep.add(this.items[i].id);
       }
+    }
+
+    // Add streaming item IDs to keep - prevent their removal during re-render
+    for (const id of this.streamingItems.keys()) {
+      idsToKeep.add(id);
     }
 
     for (const [id, element] of this.itemMap) {

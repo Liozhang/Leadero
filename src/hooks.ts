@@ -110,20 +110,31 @@ async function onStartup() {
     await chatHistoryStore.initialize();
 
     // 2. AI Providers
-    AIProviderRegistry.register(new OpenAIProvider());
-    AIProviderRegistry.register(new ClaudeProvider());
-    AIProviderRegistry.register(new ZhipuProvider());
-    AIProviderRegistry.register(new LocalProvider());
+    // Register all providers
+    const providers = [
+      new OpenAIProvider(),
+      new ClaudeProvider(),
+      new ZhipuProvider(),
+      new LocalProvider(),
+      new DeepSeekProvider(),
+      new MoonshotProvider(),
+      new QwenProvider(),
+      new GroqProvider(),
+      new TogetherProvider(),
+      new GeminiProvider(),
+      new GLMCodingProvider(),
+    ];
 
-    // OpenAI-Compatible Providers
-    AIProviderRegistry.register(new DeepSeekProvider());
-    AIProviderRegistry.register(new MoonshotProvider());
-    AIProviderRegistry.register(new QwenProvider());
-    AIProviderRegistry.register(new GroqProvider());
-    AIProviderRegistry.register(new TogetherProvider());
-
-    AIProviderRegistry.register(new GeminiProvider());
-    AIProviderRegistry.register(new GLMCodingProvider());
+    for (const provider of providers) {
+      AIProviderRegistry.register(provider);
+      // Configure each provider with empty config to trigger pref loading
+      try {
+        provider.configure({});
+      } catch (e) {
+        // Provider may not be configured yet, that's OK
+        // It will be configured when user sets API key
+      }
+    }
 
     const activeProvider = getPref("ai.provider") || "openai";
     AIProviderRegistry.setActive(activeProvider);
@@ -346,39 +357,39 @@ async function onShutdown(): Promise<void> {
   chatWindowManager.closeAll();
   shortcutManager.destroy();
 
-  try { cronScheduler.destroy(); } catch (e) { logError("Error destroying cron scheduler:", e); }
+  try { cronScheduler.destroy(); } catch (e) {}
 
-  try { skillHub.destroy(); } catch (e) { logError("Error destroying skill hub:", e); }
+  try { skillHub.destroy(); } catch (e) {}
 
-  try { await ChannelManager.stopAll(); } catch (e) { logError("Error stopping channels:", e); }
+  try { await ChannelManager.stopAll(); } catch (e) {}
 
   // Stop MCP modules - temporarily disabled
   // // Stop MCP server
-  // try { await MCPServer.stop(); } catch (e) { logError("Error stopping MCP server:", e); }
+  // try { await MCPServer.stop(); } catch (e) {}
 
   // // Disconnect MCP Client
-  // try { await mcpClient.disconnectAll(); } catch (e) { logError("Error disconnecting MCP client:", e); }
+  // try { await mcpClient.disconnectAll(); } catch (e) {}
 
-  try { await syncMonitor.shutdown(); } catch (e) { logError("Error shutting down sync monitor:", e); }
-  try { await syncManager.shutdown?.(); } catch (e) { logError("Error shutting down sync manager:", e); }
+  try { await syncMonitor.shutdown(); } catch (e) {}
+  try { await syncManager.shutdown?.(); } catch (e) {}
   readerStateManager.cleanup();
   progressWindowManager.closeAll();
 
-  try { AICache.stopPeriodicSave?.(); } catch (e) { logError("Error stopping AI cache:", e); }
+  try { AICache.stopPeriodicSave?.(); } catch (e) {}
 
   // Cancel pending auto-analyses
-  try { AutoAnalyzer.cancelAll(); } catch (e) { logError("Error cancelling auto analyzer:", e); }
+  try { AutoAnalyzer.cancelAll(); } catch (e) {}
 
-  try { unregisterMenus(); } catch (e) { logError("Error unregistering menus:", e); }
+  try { unregisterMenus(); } catch (e) {}
 
-  try { ReaderIntegration.unregisterAll(); } catch (e) { logError("Error unregistering reader integration:", e); }
+  try { ReaderIntegration.unregisterAll(); } catch (e) {}
 
   // Remove stylesheets from all windows
   try {
     for (const win of Zotero.getMainWindows()) {
       unregisterStyleSheet(win);
     }
-  } catch (e) { logError("Error removing stylesheets:", e); }
+  } catch (e) {}
 
   _globalThis.addon.data.dialog?.window?.close();
   _globalThis.addon.data.alive = false;
@@ -394,6 +405,81 @@ async function onNotify(
 ) {
 }
 
+// ==================== Preferences Event Handler ====================
+
+/**
+ * Handle events from preferences window
+ */
+async function onPrefsEvent(type: string, data: { [key: string]: any }) {
+  const { window: prefWindow } = data;
+
+  switch (type) {
+    case "load":
+      // Preferences window loaded - initialize all button events and UI
+      if (prefWindow) {
+        registerPrefsScripts(prefWindow);
+      }
+      break;
+
+    case "clearChatHistory":
+      try {
+        await chatHistoryStore.clearAllHistory();
+      } catch (e) {
+        // Ignore clear history errors
+      }
+      break;
+
+    case "exportChatHistory":
+      try {
+        const exported = await chatHistoryStore.exportAllSessions(undefined, "json");
+        const fp = Components.classes["@mozilla.org/filepicker;1"]
+          .createInstance(Components.interfaces.nsIFilePicker);
+        fp.init(window, "Export Chat History", Components.interfaces.nsIFilePicker.modeSave);
+        fp.appendFilter("JSON", "*.json");
+        fp.defaultString = `claw-chat-export-${new Date().toISOString().slice(0, 10)}.json`;
+        const result = await new Promise(resolve => fp.open(resolve));
+        if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
+          const output = Zotero.File.pathToFile(fp.file.path);
+          await Zotero.File.putContentsAsync(output, exported);
+        }
+      } catch (e) {
+        // Ignore export errors
+      }
+      break;
+
+    case "testConnection":
+      // Connection test is handled by preferences scripts
+      break;
+
+    case "clearCache":
+      try {
+        const AICache = (await import("./core/ai/AICache")).default;
+        await AICache.clear();
+      } catch (e) {
+        // Ignore cache clear errors
+      }
+      break;
+
+    default:
+      // Unknown preference event - ignore
+  }
+}
+
+// ==================== Shortcuts Handler ====================
+
+/**
+ * Handle keyboard shortcuts and toolbar button actions
+ */
+async function onShortcuts(type: string) {
+  switch (type) {
+    case "openChat":
+      await chatWindowManager.openChat();
+      break;
+    default:
+      // Unknown action type - ignore
+  }
+}
+
 // ==================== Data Export/Import Helpers ====================
 
 const SENSITIVE_KEY_PATTERNS = ["apiKey", "token", "configPath", "secret", "password"];
@@ -405,4 +491,7 @@ export default {
   onMainWindowLoad,
   onMainWindowUnload,
   onNotify,
+  onPrefsEvent,
+  onShortcuts,
+  prefsScripts: registerPrefsScripts,
 };

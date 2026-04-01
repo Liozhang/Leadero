@@ -13,6 +13,15 @@ declare const alert: (message: string) => void;
 
 const PREFIX = `zotero-prefpane-${config.addonRef}`;
 
+// Local logger functions for preferences window context
+// The preferences window has isolated JavaScript context, so we need local definitions
+function log(...args: any[]) {
+  Zotero.debug(`[ZoteroClaw Prefs] ${args.map(String).join(" ")}`);
+}
+function logError(...args: any[]) {
+  Zotero.debug(`[ZoteroClaw Prefs ERROR] ${args.map(String).join(" ")}`, true);
+}
+
 function safeJsonParse<T>(json: string, fallback: T): T {
   try {
     return JSON.parse(json);
@@ -33,7 +42,7 @@ const PROVIDER_CONFIGS: Record<string, { hasApiKey: boolean; defaultBaseUrl: str
   together: { hasApiKey: true, defaultBaseUrl: "https://api.together.xyz/v1" },
   gemini: { hasApiKey: true, defaultBaseUrl: "https://generativelanguage.googleapis.com" },
   local: { hasApiKey: false, defaultBaseUrl: "http://localhost:11434" },
-  glmcoding: { hasApiKey: true, defaultBaseUrl: "https://open.bigmodel.cn/api/paas/v4/coding" },
+  glmcoding: { hasApiKey: true, defaultBaseUrl: "https://open.bigmodel.cn/api/coding/paas/v4" },
 };
 
 export async function registerPrefsScripts(_window: Window) {
