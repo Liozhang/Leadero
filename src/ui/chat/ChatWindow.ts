@@ -359,14 +359,8 @@ class ChatWindow {
         return;
       }
 
-      const supportsStreaming = provider?.streamExecute !== undefined;
-      const useStreaming = options.stream !== false && supportsStreaming;
-
-      if (useStreaming) {
-        await this.sendMessageStream(finalContent, options);
-      } else {
-        await this.sendMessageNonStream(finalContent, options);
-      }
+      // Force non-streaming mode until streaming is fixed
+      await this.sendMessageNonStream(finalContent, options);
     } catch (e: any) {
       this.addSystemMessage(`Error: ${e.message || "Failed to send message"}`);
     }
@@ -675,8 +669,9 @@ class ChatWindow {
     if (!this.currentStreamingMessageId || !this.virtualList) return;
 
     // Use VirtualList API to update streaming element
+    // During streaming, show plain text (escaped) to avoid partial markdown rendering issues
     this.streamingContent = content;
-    this.virtualList.updateStreamingElement(this.currentStreamingMessageId, markdownToHtml(content));
+    this.virtualList.updateStreamingElement(this.currentStreamingMessageId, content, true);
     this.virtualList.scrollToBottom();
   }
 
@@ -881,7 +876,7 @@ class ChatWindow {
                   <span class="message-role">${this.getRoleName(message.role)}</span>
                   <span class="message-time">${this.formatTime(message.timestamp)}</span>
                 </div>
-                <div class="message-content">${contentHtml}</div>
+                <div class="message-content zoteroclaw-markdown">${contentHtml}</div>
                 ${this.renderMessageActions(message)}
               </div>
             `;
@@ -1027,20 +1022,10 @@ class ChatWindow {
       // Scroll to bottom
       this.scrollToBottom();
 
-      // Re-send the user prompt with streaming
+      // Re-send the user prompt (non-streaming)
       // Note: We don't add the user message again since it's already in the history
       const userMessageContent = userPrompt.content;
-
-      // Check if provider supports streaming
-      const provider = AIProviderRegistry.getActive();
-      const supportsStreaming = provider?.streamExecute !== undefined;
-      const useStreaming = supportsStreaming;
-
-      if (useStreaming) {
-        await this.sendMessageStream(userMessageContent, {});
-      } else {
-        await this.sendMessageNonStream(userMessageContent, {});
-      }
+      await this.sendMessageNonStream(userMessageContent, {});
 
     } catch (e: any) {
       this.addSystemMessage(`Error regenerating message: ${e.message || "Unknown error"}`);
@@ -2321,7 +2306,7 @@ class ChatWindow {
           <span class="message-role">${this.getRoleName(message.role)}</span>
           <span class="message-time">${this.formatTime(message.timestamp)}</span>
         </div>
-        <div class="message-content">${contentHtml}</div>
+        <div class="message-content zoteroclaw-markdown">${contentHtml}</div>
         ${this.renderMessageActions(message)}
         ${tokenFooter}
       </div>

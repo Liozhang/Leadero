@@ -10,11 +10,11 @@ import type {
 import { StreamChunkType } from "../../../types/ai";
 
 import { getPref } from "../../../utils/prefs";
+import { createSSEStream } from "../SSEStreamHelper";
 
 export class ClaudeProvider implements IAIProvider {
   readonly id = "claude";
   readonly name = "Claude (Anthropic)";
-  private currentXhr: XMLHttpRequest | null = null;
   readonly supportedModels: AIModel[] = [
     {
       id: "claude-sonnet-4-20250514",

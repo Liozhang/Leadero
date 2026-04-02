@@ -199,30 +199,44 @@ export class VirtualList<T = any> {
   /**
    * Update streaming element content and re-measure height
    */
-  updateStreamingElement(id: string, content: string): void {
+  updateStreamingElement(id: string, content: string, plainText = false): void {
     const element = this.streamingItems.get(id);
     if (!element) return;
 
     const contentDiv = element.querySelector(".streaming-content") as HTMLElement;
     if (!contentDiv) return;
 
-    // XUL-safe: Use DOMParser to parse HTML and import nodes
-    // This avoids XUL security issues with innerHTML
-    const parser = new this.doc.defaultView!.DOMParser();
-    const parsedDoc = parser.parseFromString(`<div>${content}</div>`, "text/html");
-    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+    if (plainText) {
+      // Streaming mode: use textContent (no sanitizer interference) + DOM br elements for line breaks
+      // Clear existing content
+      while (contentDiv.firstChild) {
+        contentDiv.removeChild(contentDiv.firstChild);
+      }
+      const lines = content.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        if (i > 0) {
+          contentDiv.appendChild(this.doc.createElement("br"));
+        }
+        contentDiv.appendChild(this.doc.createTextNode(lines[i]));
+      }
+    } else {
+      // Final rendering: Use DOMParser to parse HTML and import nodes
+      const parser = new this.doc.defaultView!.DOMParser();
+      const parsedDoc = parser.parseFromString(`<div>${content}</div>`, "text/html");
+      const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
 
-    // Clear existing content (XUL-safe: remove children individually)
-    while (contentDiv.firstChild) {
-      contentDiv.removeChild(contentDiv.firstChild);
-    }
+      // Clear existing content
+      while (contentDiv.firstChild) {
+        contentDiv.removeChild(contentDiv.firstChild);
+      }
 
-    // Import and append new content
-    if (sourceDiv) {
-      const children = Array.from(sourceDiv.childNodes);
-      for (const child of children) {
-        const imported = this.doc.importNode(child, true);
-        contentDiv.appendChild(imported);
+      // Import and append new content
+      if (sourceDiv) {
+        const children = Array.from(sourceDiv.childNodes);
+        for (const child of children) {
+          const imported = this.doc.importNode(child, true);
+          contentDiv.appendChild(imported);
+        }
       }
     }
 
