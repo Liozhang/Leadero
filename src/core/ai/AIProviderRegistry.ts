@@ -402,79 +402,68 @@ class UnifiedAIProvider implements IAIProvider {
   }
 
   async *streamExecute(request: AIRequest): AsyncIterable<AIStreamChunk> {
-    if (!this.languageModel) {
-      yield { type: StreamChunkType.ERROR, error: `${this.name} provider not configured` };
-      return;
-    }
-
     if (!this.apiKey) {
       yield { type: StreamChunkType.ERROR, error: `${this.name} API key not configured` };
       return;
     }
 
     try {
-      // Convert tools to Vercel AI SDK format (Record<string, CoreTool>)
-      const tools: Record<string, any> = {};
-      if (request.tools) {
-        for (const tool of request.tools) {
-          const toolName = tool.function.name;
-          tools[toolName] = {
-            description: tool.function.description,
-            parameters: tool.function.inputSchema || JSON.parse(tool.function.parameters || '{}'),
-          };
-        }
-      }
+      const url = `${this.baseUrl}/chat/completions`;
 
-      const result = await streamText({
-        model: this.languageModel,
-        messages: request.messages.map(msg => ({
-          role: msg.role,
-          content: msg.content,
-        })),
-        temperature: request.temperature ?? getPref('ai.temperature') as number,
-        maxTokens: request.maxTokens ?? getPref('ai.maxTokens') as number,
-        tools: Object.keys(tools).length > 0 ? tools : undefined,
-      });
-
-      for await (const chunk of result.textStream) {
-        yield { type: StreamChunkType.CONTENT, content: chunk };
-      }
-
-      // Stream tool calls if any (toolCalls is a Promise in streamText)
-      const toolCalls = await result.toolCalls;
-      if (toolCalls && toolCalls.length > 0) {
-        for (const tc of toolCalls) {
-          yield {
-            type: StreamChunkType.TOOL_CALL,
-            toolCall: {
-              index: 0,
-              id: tc.toolCallId,
-              name: tc.toolName,
-              arguments: JSON.stringify(tc.args),
-            },
-          };
-        }
-      }
-
-      const usage = await result.usage;
-      const finishReason = await result.finishReason;
-
-      yield {
-        type: StreamChunkType.METADATA,
-        metadata: {
-          usage: usage ? {
-            promptTokens: usage.promptTokens,
-            completionTokens: usage.completionTokens,
-            totalTokens: usage.totalTokens,
-          } : undefined,
-          finishReason: finishReason || 'stop',
-        },
+      const body: any = {
+        model: this.model,
+        messages: this.convertMessages(request.messages),
+        temperature: request.temperature ?? getPref('ai.temperature') ?? 0.7,
+        max_tokens: request.maxTokens ?? getPref('ai.maxTokens') ?? 4096,
+        stream: true,
       };
 
-      yield { type: StreamChunkType.DONE };
+      // Add tools if requested
+      if (request.tools?.length && this.supportedModels[0]?.supportsToolCalling) {
+        body.tools = request.tools.map((t) => ({
+          type: "function",
+          function: t.function,
+        }));
+      }
+
+      // Use ZoteroStreamingFetch for Zotero-compatible SSE streaming
+      // (Vercel AI SDK's streamText requires a real fetch with ReadableStream,
+      // which Zotero's HTTP adapter doesn't provide)
+      const streamingFetch = new ZoteroStreamingFetch();
+      yield* streamingFetch.stream(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        body: JSON.stringify(body),
+      });
     } catch (error: any) {
       yield { type: StreamChunkType.ERROR, error: error.message };
     }
+  }
+
+  /**
+   * Convert messages to OpenAI-compatible format
+   */
+  private convertMessages(messages: AIMessage[]): any[] {
+    return messages.map((msg) => {
+      const converted: any = {
+        role: msg.role,
+        content: msg.content,
+      };
+      if (msg.toolCalls) {
+        converted.tool_calls = msg.toolCalls.map((tc) => ({
+          id: tc.id,
+          type: "function",
+          function: tc.function,
+        }));
+      }
+      if (msg.toolCallId) {
+        converted.tool_call_id = msg.toolCallId;
+      }
+      return converted;
+    });
   }
 
   /**
