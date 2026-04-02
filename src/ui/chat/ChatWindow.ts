@@ -250,56 +250,41 @@ class ChatWindow {
     this.messages = await chatHistoryStore.getMessages(sessionId);
 
     // Update virtual list with messages
-    if (this.virtualList) {
-      if (this.messages.length > 0) {
+    this.hideEmptyState();
+
+    if (this.messages.length > 0) {
+      if (!this.virtualList && this.messagesContainer) {
+        // Recreate virtual list if it was destroyed (e.g. empty state was shown)
+        this.virtualList = new VirtualList<ChatMessage>({
+          container: this.messagesContainer,
+          itemHeight: (item) => {
+            const baseHeight = 60;
+            const contentLen = (item.data?.content || item.content || "").length;
+            const contentLines = Math.ceil(contentLen / 80);
+            return baseHeight + Math.max(20, contentLines * 20);
+          },
+          overscan: 3,
+          dynamicHeight: true,
+          renderItem: (item, index) => this.renderMessageItem(item, index),
+          onItemHeightChange: (id, height) => {},
+        });
+      }
+      if (this.virtualList) {
         const virtualItems: VirtualItem<ChatMessage>[] = this.messages.map(msg => ({
           id: msg.id,
           data: msg,
         }));
         this.virtualList.setItems(virtualItems);
         this.virtualList.scrollToBottom();
-      } else {
-        // Show empty state - destroy virtual list temporarily
+      }
+    } else {
+      // Show empty state - destroy virtual list temporarily
+      if (this.virtualList) {
         this.virtualList.destroy();
         this.virtualList = null;
-        if (this.messagesContainer) {
-          // XUL-safe: Use DOMParser for empty state HTML
-          const emptyStateHTML = `
-            <div class="chat-empty-state">
-              <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
-              <div class="empty-state-title">Zotero Claw</div>
-              <div class="empty-state-text">Ask me anything about your library</div>
-              <div class="quick-skills">
-                <div class="quick-skill-card" data-prompt="Summarize the selected items in my library">
-                  ${Icons.get(IconName.Search, { size: 16 })}
-                  <span>Summarize</span>
-                </div>
-                <div class="quick-skill-card" data-prompt="Find related papers on a specific topic">
-                  ${Icons.get(IconName.Search, { size: 16 })}
-                  <span>Find Related</span>
-                </div>
-                <div class="quick-skill-card" data-prompt="Generate reading notes for current paper">
-                  ${Icons.get(IconName.Note, { size: 16 })}
-                  <span>Notes</span>
-                </div>
-                <div class="quick-skill-card" data-prompt="Explain the selected text">
-                  ${Icons.get(IconName.Code, { size: 16 })}
-                  <span>Explain</span>
-                </div>
-              </div>
-            </div>
-          `;
-          const parser = new DOMParser();
-          const parsedDoc = parser.parseFromString(`<div>${emptyStateHTML}</div>`, "text/html");
-          const wrapper = parsedDoc.body.firstChild as HTMLElement;
-          if (wrapper) {
-            const children = Array.from(wrapper.children);
-            for (const child of children) {
-              const imported = this.iframeDoc?.importNode(child, true) || child;
-              this.messagesContainer.appendChild(imported);
-            }
-          }
-        }
+      }
+      if (this.messagesContainer) {
+        this.showEmptyState();
       }
     }
 
@@ -799,6 +784,49 @@ class ChatWindow {
     const emptyState = this.messagesContainer?.querySelector(".chat-empty-state");
     if (emptyState) {
       emptyState.remove();
+    }
+  }
+
+  /**
+   * Show the empty state placeholder
+   */
+  private showEmptyState(): void {
+    if (!this.messagesContainer) return;
+
+    const emptyStateHTML = `
+      <div class="chat-empty-state">
+        <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+        <div class="empty-state-title">Zotero Claw</div>
+        <div class="empty-state-text">Ask me anything about your library</div>
+        <div class="quick-skills">
+          <div class="quick-skill-card" data-prompt="Summarize the selected items in my library">
+            ${Icons.get(IconName.Search, { size: 16 })}
+            <span>Summarize</span>
+          </div>
+          <div class="quick-skill-card" data-prompt="Find related papers on a specific topic">
+            ${Icons.get(IconName.Search, { size: 16 })}
+            <span>Find Related</span>
+          </div>
+          <div class="quick-skill-card" data-prompt="Generate reading notes for current paper">
+            ${Icons.get(IconName.Note, { size: 16 })}
+            <span>Notes</span>
+          </div>
+          <div class="quick-skill-card" data-prompt="Explain the selected text">
+            ${Icons.get(IconName.Code, { size: 16 })}
+            <span>Explain</span>
+          </div>
+        </div>
+      </div>
+    `;
+    const parser = new DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${emptyStateHTML}</div>`, "text/html");
+    const wrapper = parsedDoc.body.firstChild as HTMLElement;
+    if (wrapper) {
+      const children = Array.from(wrapper.children);
+      for (const child of children) {
+        const imported = this.iframeDoc?.importNode(child, true) || child;
+        this.messagesContainer.appendChild(imported);
+      }
     }
   }
 
