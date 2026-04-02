@@ -1,4 +1,6 @@
 
+import { ZodType } from 'zod';
+
 export enum StreamChunkType {
   CONTENT = "content",
   TOOL_CALL = "tool_call",
@@ -8,6 +10,8 @@ export enum StreamChunkType {
 }
 
 export interface AIStreamChunk {
+  type?: StreamChunkType;
+
   content?: string;
 
   /** Tool call delta */
@@ -86,6 +90,15 @@ export interface AIUsage {
   totalTokens: number;
 }
 
+export interface ProviderCapabilities {
+  /** Supports vision/image input */
+  vision: boolean;
+  /** Supports function calling */
+  toolCalling: boolean;
+  /** Supports streaming */
+  streaming: boolean;
+}
+
 export interface AIModel {
   id: string;
   name: string;
@@ -104,4 +117,16 @@ export interface IAIProvider {
   configure(config: Record<string, string>): void | Promise<void>;
   execute(request: AIRequest): Promise<AIResponse>;
   streamExecute?(request: AIRequest): AsyncIterable<AIStreamChunk>;
+
+  /**
+   * Get provider capabilities (optional)
+   */
+  getCapabilities?(): ProviderCapabilities;
+
+  /**
+   * Generate a structured object from AI response.
+   * Optional capability - providers may throw if not supported.
+   */
+  generateObject?<T>(request: AIRequest, schema?: ZodType<T>): Promise<{ object: T; usage: AIUsage }>;
+  abort?(): void;
 }

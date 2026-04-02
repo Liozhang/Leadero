@@ -168,9 +168,6 @@ declare namespace _ZoteroTypes {
       "ai.agent.permission.timeout": number;
       "ai.agent.ui.showProgress": boolean;
       "ai.agent.ui.compactMode": boolean;
-      "mcp.port": number;
-      "mcp.client.servers": string;
-      "mcp.client.relayUrl": string;
     };
   }
 }

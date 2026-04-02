@@ -81,7 +81,7 @@ function makeMockAnnotation(id: number, overrides: Record<string, any> = {}) {
     annotationColor: overrides.color ?? "#ffff00",
     annotationPageLabel: overrides.pageLabel ?? "1",
     parentItemID: overrides.parentItemId ?? 10,
-    getTags: () => [],
+    getTags: (): any[] => [],
     getField: (name: string) => (name === "text" ? overrides.text ?? "" : ""),
   };
 }
@@ -181,7 +181,7 @@ describe("Agent Team Features", () => {
     });
 
     it("should throw for non-existent item", async () => {
-      (Zotero as any).Items.getAsync = async () => null;
+      (Zotero as any).Items.getAsync = async (): Promise<any> => null;
 
       try {
         await executeSkill.explainText({ text: "test", itemId: 999 });
@@ -200,7 +200,7 @@ describe("Agent Team Features", () => {
       (Zotero as any).Collections.getAsync = async () => ({
         id: 1,
         name: "Empty Collection",
-        getChildItems: () => [],
+        getChildItems: (): any[] => [],
       });
 
       const result = await executeSkill.crossPaperQA({
@@ -213,7 +213,7 @@ describe("Agent Team Features", () => {
     });
 
     it("should throw for non-existent collection", async () => {
-      (Zotero as any).Collections.getAsync = async () => null;
+      (Zotero as any).Collections.getAsync = async (): Promise<any> => null;
 
       try {
         await executeSkill.crossPaperQA({
@@ -235,7 +235,7 @@ describe("Agent Team Features", () => {
       (Zotero as any).Collections.getAsync = async () => ({
         id: 1,
         name: "AI Papers",
-        getChildItems: () => [item1, item2],
+        getChildItems: (): any[] => [item1, item2],
       });
 
       const result = await executeSkill.crossPaperQA({
@@ -538,7 +538,7 @@ describe("Agent Team Features", () => {
     });
 
     it("should throw for non-existent item", async () => {
-      (Zotero as any).Items.getAsync = async () => null;
+      (Zotero as any).Items.getAsync = async (): Promise<any> => null;
 
       try {
         await executeSkill.summarizeSection({ itemId: 999, startPage: 1 });
@@ -591,7 +591,7 @@ describe("Agent Team Features", () => {
         id: 10,
         isAttachment: () => true,
         isPDFAttachment: () => true,
-        getFilePath: () => null,
+        getFilePath: (): any => null,
       };
 
       const result = await executeSkill.summarizeSection({

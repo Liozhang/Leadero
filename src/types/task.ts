@@ -4,13 +4,18 @@ export type TaskStatus = "pending" | "in_progress" | "completed" | "failed" | "c
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
 
 export interface TaskData {
+  id: string;
   title: string;
+  description?: string;
   status: TaskStatus;
+  priority: TaskPriority;
   soulId: string;
   /** Associated chat session ID (optional) */
   sessionId?: string;
   /** Parent task ID (for subtasks) */
   parentTaskId?: string;
+  /** Sub-task IDs */
+  subtaskIds?: string[];
   tags: string[];
   /** When the task was created */
   createdAt: number;
@@ -32,6 +37,8 @@ export interface TaskData {
  * Task filter options
  */
 export interface TaskFilter {
+  soulId?: string;  // Filter by soul ID
+  status?: TaskStatus[];  // Filter by status
   priority?: TaskPriority[];
   sessionId?: string;
   /** Filter by parent task ID */
@@ -47,13 +54,22 @@ export interface TaskFilter {
   includeCompleted?: boolean;
   /** Sort by field */
   sortBy?: "createdAt" | "updatedAt" | "dueDate" | "priority" | "title";
+  /** Sort order */
+  sortOrder?: "asc" | "desc";
+  /** Pagination limit */
   limit?: number;
+  /** Pagination offset */
+  offset?: number;
+}
+
 export interface TaskStats {
+  total: number;
   byStatus: Record<TaskStatus, number>;
   /** Count by priority */
   byPriority: Record<TaskPriority, number>;
   /** Overdue tasks count */
   overdue: number;
+  dueToday: number;
   completedRecently: number;
 }
 
@@ -87,3 +103,6 @@ export interface TaskBatchResult {
   success: number;
   /** Number of failed operations */
   failed: number;
+  /** Detailed error messages for failed operations */
+  errors?: Array<{ taskId: string; error: string }>;
+}

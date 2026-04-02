@@ -6,7 +6,7 @@ describe("AgentEngine Logic", () => {
   describe("ReAct loop iteration logic", () => {
     it("should stop when no tool calls are returned", () => {
       // Simulate the loop termination condition
-      const response = {
+      const response: { content: string; toolCalls?: any } = {
         content: "Here is the answer to your question.",
         toolCalls: undefined,
       };
@@ -85,7 +85,7 @@ describe("AgentEngine Logic", () => {
     });
 
     it("should handle tool execution errors", () => {
-      const result = {
+      const result: { success: boolean; data: any; error: string } = {
         success: false,
         data: null,
         error: "Item 999 not found",

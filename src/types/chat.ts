@@ -33,6 +33,9 @@ export interface ChatMessage {
   /** Session ID this message belongs to */
   sessionId: string;
 
+  /** Soul ID that generated/processed this message */
+  soulId: string;
+
   role: "user" | "assistant" | "system" | "error";
 
   /** Message content (Markdown format) */
@@ -78,6 +81,9 @@ export interface ChatSessionContext {
  * A chat session (conversation)
  */
 export interface ChatSession {
+  /** Unique session ID */
+  id: string;
+
   soulId: string;
 
   /** Session title (auto-generated or user-defined) */
@@ -105,6 +111,9 @@ export interface ChatWindowState {
 
   /** Currently active session ID */
   sessionId: string;
+
+  /** Associated soul ID */
+  soulId?: string;
 
   bounds: {
     x: number;
@@ -179,3 +188,7 @@ export interface ChatWindowOptions {
 
   /** Whether to show sidebar */
   showSidebar?: boolean;
+
+  /** Initial prompt to populate input (optional) */
+  initialPrompt?: string;
+}

@@ -4,7 +4,6 @@
  */
 
 import { register } from "ts-node/esm";
-import { mocha } from "mocha";
 import Mocha from "mocha";
 import { glob } from "glob";
 import { fileURLToPath } from "url";

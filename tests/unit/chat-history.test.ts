@@ -7,7 +7,7 @@ import chatHistoryStore from "../../src/core/memory/ChatHistoryStore";
 import type { ChatSession, ChatMessage } from "../../src/types/chat";
 
 // Import testUtils
-import testUtils from "../setup.ts";
+import testUtils from "../setup";
 
 describe("ChatHistoryStore", () => {
   beforeEach(() => {
@@ -438,7 +438,7 @@ describe("ChatHistoryStore", () => {
             id: "call_123",
             name: "search_items",
             arguments: { query: "test" },
-            result: { items: [] },
+            result: { items: [] as any[] },
           },
         ],
       };

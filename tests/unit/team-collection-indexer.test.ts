@@ -95,7 +95,7 @@ function makeMockItem(overrides: Record<string, any> = {}) {
     isAttachment: () => false,
     itemType: "journalArticle",
     getField: (name: string) => fields[name] ?? "",
-    getTags: () => [],
+    getTags: (): any[] => [],
     getAttachments: () => overrides.attachmentIds ?? [],
   };
 }
@@ -109,7 +109,7 @@ function makeMockAnnotation(id: number, overrides: Record<string, any> = {}) {
     annotationColor: "#ffff00",
     annotationPageLabel: overrides.pageLabel ?? "1",
     parentItemID: overrides.parentItemId ?? 10,
-    getTags: () => [],
+    getTags: (): any[] => [],
     getField: (name: string) => (name === "text" ? overrides.text ?? "" : ""),
   };
 }
@@ -200,7 +200,7 @@ describe("CollectionIndexer", () => {
   // ============================================================
   describe("buildIndex", () => {
     it("should throw for non-existent collection", async () => {
-      (Zotero as any).Collections.getAsync = async () => null;
+      (Zotero as any).Collections.getAsync = async (): Promise<any> => null;
       try {
         await CollectionIndexerModule.buildIndex(9999);
         expect.fail("Should have thrown");
@@ -357,7 +357,7 @@ describe("CollectionIndexer", () => {
   // ============================================================
   describe("retrieve", () => {
     it("should throw for non-existent collection", async () => {
-      (Zotero as any).Collections.getAsync = async () => null;
+      (Zotero as any).Collections.getAsync = async (): Promise<any> => null;
       try {
         await CollectionIndexerModule.retrieve("test query", 9999);
         expect.fail("Should have thrown");
@@ -405,7 +405,7 @@ describe("CollectionIndexer", () => {
     });
 
     it("should respect topK parameter", async () => {
-      const items = [];
+      const items: any[] = [];
       for (let i = 1; i <= 5; i++) {
         const item = makeMockItem({ id: i, attachmentIds: [] });
         mockItems[i] = item;
@@ -421,7 +421,7 @@ describe("CollectionIndexer", () => {
       (Zotero as any).Collections.getAsync = async () => ({
         id: 1,
         name: "Many Papers",
-        getChildItems: () => items,
+        getChildItems: (): any[] => items,
       });
 
       const result = await CollectionIndexerModule.retrieve("test query", 1, 3);

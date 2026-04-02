@@ -61,6 +61,34 @@ const prefStore: Record<string, any> = {
   initializationPromise: Promise.resolve(),
   unlockPromise: Promise.resolve(),
   uiReadyPromise: Promise.resolve(),
+  getProfileDirectory: (): any => {
+    // Return a mock nsIFile-like object
+    const file: any = {
+      _path: "C:/Users/test/AppData/Roaming/Zotero/zotero",
+      get path() {
+        return this._path;
+      },
+      set path(p: string) {
+        this._path = p;
+      },
+      append(segment: string): any {
+        // Ensure path ends with slash, then append segment
+        this._path = this._path.replace(/\\?$/, "/") + segment;
+        return this;
+      },
+      clone(): any {
+        const f: any = { _path: this._path };
+        f.append = this.append.bind(f);
+        f.getPath = () => f._path;
+        return f;
+      },
+      exists: () => true,
+      isDirectory: () => true,
+      create: () => {},
+      getPath: () => file._path,
+    };
+    return file;
+  },
   Prefs: {
     get: (key: string, _sync?: boolean) => {
       return prefStore[key];
@@ -506,7 +534,7 @@ constraints: Maintain clarity even while being creative
     getAsync: async (_id: number) => ({}),
   },
   Collections: {
-    getAll: () => [],
+    getAll: (): any[] => [],
   },
   PreferencePanes: {
     register: () => {},
@@ -544,7 +572,7 @@ constraints: Maintain clarity even while being creative
       return { promise, resolve, reject };
     },
   },
-  getMainWindows: () => [],
+  getMainWindows: (): any[] => [],
   isMac: false,
 };
 
@@ -559,9 +587,141 @@ constraints: Maintain clarity even while being creative
 };
 
 // Mock Components
+const mockWindowMediator = {
+  getMostRecentWindow: (): any => ({
+    open: (url: string, name: string, features: string): any => {
+      // Create mock iframe with contentDocument
+      const mockIframe: any = {
+        id: "zoteroclaw-chat-iframe",
+        contentDocument: {
+          readyState: "complete",
+          body: {
+            innerHTML: "",
+            classList: { add: () => {}, remove: () => {}, toggle: () => true, contains: () => false },
+            querySelector: (): any => null,
+            querySelectorAll: (): any[] => [],
+          },
+          documentElement: {
+            classList: { add: () => {}, remove: () => {} },
+          },
+          createElement: (tag: string): any => ({
+            tagName: tag.toUpperCase(),
+            className: "",
+            innerHTML: "",
+            textContent: "",
+            appendChild: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            style: {},
+            classList: { add: () => {}, remove: () => {}, toggle: () => true },
+          }),
+          getElementById: (id: string): any => {
+            if (id === "zoteroclaw-chat-container") {
+              return {
+                id: "zoteroclaw-chat-container",
+                classList: { add: () => {}, remove: () => {}, toggle: () => true, contains: () => false },
+                querySelector: (selector: string): any => {
+                  if (selector === "#zoteroclaw-chat-window") return null;
+                  return null;
+                },
+                querySelectorAll: (): any[] => [],
+                appendChild: () => {},
+                removeChild: () => {},
+                insertBefore: () => {},
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                firstChild: null,
+                firstElementChild: null,
+              };
+            }
+            return null;
+          },
+          querySelector: (): any => null,
+          querySelectorAll: (): any[] => [],
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => true,
+        },
+        addEventListener: (event: string, cb: any) => {
+          if (event === "load" && cb) {
+            setTimeout(cb, 0);
+          }
+        },
+        removeEventListener: () => {},
+      };
+
+      const createMockDocument = (iframe: any): any => ({
+        title: "Claw Chat",
+        readyState: "complete",
+        body: {
+          innerHTML: "",
+          classList: { add: () => {}, remove: () => {}, toggle: () => true, contains: () => false },
+          querySelector: (): any => null,
+          querySelectorAll: (): any[] => [],
+        },
+        documentElement: {
+          classList: { add: () => {}, remove: () => {} },
+        },
+        createElement: (tag: string): any => ({
+          tagName: tag.toUpperCase(),
+          className: "",
+          innerHTML: "",
+          textContent: "",
+          appendChild: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          style: {},
+          classList: { add: () => {}, remove: () => {}, toggle: () => true },
+        }),
+        getElementById: (id: string): any => {
+          if (id === "zoteroclaw-chat-iframe") return iframe;
+          if (id === "zoteroclaw-chat-container") {
+            return {
+              id: "zoteroclaw-chat-container",
+              classList: { add: () => {}, remove: () => {}, toggle: () => true, contains: () => false },
+              querySelector: (): any => null,
+              querySelectorAll: (): any[] => [],
+              appendChild: () => {},
+              removeChild: () => {},
+              insertBefore: () => {},
+              addEventListener: () => {},
+              removeEventListener: () => {},
+            };
+          }
+          return null;
+        },
+        querySelector: (): any => null,
+        querySelectorAll: (): any[] => [],
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => true,
+      });
+
+      const mockWin: any = {
+        document: createMockDocument(mockIframe),
+        close: () => {},
+        focus: () => {},
+        alert: () => {},
+        confirm: () => true,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      };
+      return mockWin;
+    },
+  }),
+};
+
+const mockInterfaces = {
+  nsIWindowMediator: {},
+};
+
 (globalThis as any).Components = {
-  classes: {},
-  interfaces: {},
+  classes: {
+    "@mozilla.org/appshell/window-mediator;1": {
+      getService: (): any => mockWindowMediator,
+    },
+  },
+  interfaces: mockInterfaces,
 };
 
 (globalThis as any).Cc = (globalThis as any).Components.classes;
@@ -572,6 +732,23 @@ constraints: Maintain clarity even while being creative
 (globalThis as any).rootURI = "chrome://zoteroclaw/content/";
 (globalThis as any).__env__ = "test";
 
+// Mock DOMParser
+(globalThis as any).DOMParser = class DOMParser {
+  parseFromString(str: string, type: string): any {
+    return {
+      getElementById: (id: string): any => {
+        if (id === "wrapper") {
+          return {
+            children: [],
+            firstElementChild: null,
+          };
+        }
+        return null;
+      },
+    };
+  }
+};
+
 // Mock Localization
 (globalThis as any).Localization = class {
   constructor(
@@ -580,10 +757,10 @@ constraints: Maintain clarity even while being creative
   ) {}
   formatMessagesSync(
     msgs: Array<{ id: string; args?: Record<string, unknown> }>,
-  ) {
+  ): Array<{ value: string; attributes: any[] }> {
     return msgs.map((m) => ({
       value: m.id,
-      attributes: [],
+      attributes: [] as any[],
     }));
   }
 };
@@ -711,8 +888,8 @@ const testUtils = {
           toggle: () => true,
           contains: () => false,
         },
-        querySelector: () => null,
-        querySelectorAll: () => [],
+        querySelector: (): any => null,
+        querySelectorAll: (): any[] => [],
       },
       documentElement: {
         classList: {
@@ -735,8 +912,8 @@ const testUtils = {
           toggle: () => true,
         },
       }),
-      querySelector: () => null,
-      querySelectorAll: () => [],
+      querySelector: (): any => null,
+      querySelectorAll: (): any[] => [],
       addEventListener: () => {},
       removeEventListener: () => {},
       dispatchEvent: () => true,
