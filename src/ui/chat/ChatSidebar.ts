@@ -115,7 +115,7 @@ class ChatSidebar {
         </div>
 
         <div class="sidebar-footer">
-          <button class="new-session-btn">+ 新对话</button>
+          <div class="new-session-btn">+ 新对话</div>
         </div>
       </div>
     `;
@@ -169,15 +169,15 @@ class ChatSidebar {
               </div>
             </div>
             <div class="session-actions">
-              <button class="btn-export" title="导出" data-action="export">
+              <div class="btn-export" title="导出" data-action="export">
                 📥
-              </button>
-              <button class="btn-pin" title="${isPinned ? "取消置顶" : "置顶"}" data-action="pin">
+              </div>
+              <div class="btn-pin" title="${isPinned ? "取消置顶" : "置顶"}" data-action="pin">
                 ${isPinned ? "📍" : "📌"}
-              </button>
-              <button class="btn-delete" title="删除" data-action="delete">
+              </div>
+              <div class="btn-delete" title="删除" data-action="delete">
                 🗑️
-              </button>
+              </div>
             </div>
           </div>
         `;

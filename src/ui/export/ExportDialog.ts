@@ -73,9 +73,9 @@ class ExportDialog {
         <div class="export-dialog">
           <div class="export-dialog-header">
             <h2 class="export-dialog-title">Export Chat</h2>
-            <button class="export-dialog-close" data-action="close" title="Close">
+            <div class="export-dialog-close" data-action="close" title="Close">
               ${Icons.get(IconName.X, { size: 20 })}
-            </button>
+            </div>
           </div>
 
           <div class="export-dialog-body">
@@ -127,12 +127,12 @@ class ExportDialog {
           </div>
 
           <div class="export-dialog-footer">
-            <button class="export-dialog-btn export-dialog-btn-secondary" id="export-cancel-btn">
+            <div class="export-dialog-btn export-dialog-btn-secondary" id="export-cancel-btn">
               Cancel
-            </button>
-            <button class="export-dialog-btn export-dialog-btn-primary" id="export-export-btn">
+            </div>
+            <div class="export-dialog-btn export-dialog-btn-primary" id="export-export-btn">
               ${Icons.get(IconName.Settings, { size: 16 })} Export
-            </button>
+            </div>
           </div>
         </div>
       </div>

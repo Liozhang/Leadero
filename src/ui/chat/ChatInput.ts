@@ -281,20 +281,20 @@ class ChatInput {
         maxlength="${this.config.maxLength}"
       ></textarea>
       <div class="input-toolbar">
-        <button class="btn-attach" data-action="attach" title="附加文件">
+        <div class="btn-attach" data-action="attach" title="附加文件">
           ${Icons.get(IconName.Paperclip, { size: 16 })}
-        </button>
-        <button class="btn-zotero" data-action="zotero" title="附加 Zotero 条目">
+        </div>
+        <div class="btn-zotero" data-action="zotero" title="附加 Zotero 条目">
           ${Icons.get(IconName.Bot, { size: 16 })}
-        </button>
-        <button class="btn-clear" data-action="clear" title="清空">
+        </div>
+        <div class="btn-clear" data-action="clear" title="清空">
           ${Icons.get(IconName.Trash, { size: 16 })}
-        </button>
+        </div>
         <div class="spacer"></div>
         <span class="char-count">0/${this.config.maxLength}</span>
-        <button class="btn-send" data-action="send" title="发送 (Enter)">
+        <div class="btn-send" data-action="send" title="发送 (Enter)">
           ${Icons.get(IconName.Send, { size: 16 })}
-        </button>
+        </div>
       </div>
     `;
   }
@@ -591,7 +591,7 @@ class ChatInput {
             ${this.escapeHtml(this.truncateText(att.name, 30))}
           </span>
           ${att.size ? `<span class="attachment-size">(${this.formatSize(att.size)})</span>` : ""}
-          <button class="btn-remove" data-index="${index}" title="Remove">×</button>
+          <div class="btn-remove" data-index="${index}" title="Remove">×</div>
         </div>
       `
       )

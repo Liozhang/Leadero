@@ -60,7 +60,7 @@ class ChatPanel {
         <div class="zoteroclaw-chat-status"></div>
         <div class="zoteroclaw-chat-input">
           <input type="text" placeholder="${getString("chat-placeholder")}" />
-          <button>${getString("chat-send")}</button>
+          <div>${getString("chat-send")}</div>
         </div>
       </div>
     `;

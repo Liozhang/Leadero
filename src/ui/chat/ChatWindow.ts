@@ -178,6 +178,7 @@ class ChatWindow {
           renderItem: (item, index) => this.renderMessageItem(item, index),
           onItemHeightChange: (id, height) => {},
         });
+      }
 
       // Load sessions for sidebar
       await this.loadSessions();
@@ -269,22 +270,22 @@ class ChatWindow {
               <div class="empty-state-title">Zotero Claw</div>
               <div class="empty-state-text">Ask me anything about your library</div>
               <div class="quick-skills">
-                <button class="quick-skill-card" data-prompt="Summarize the selected items in my library">
+                <div class="quick-skill-card" data-prompt="Summarize the selected items in my library">
                   ${Icons.get(IconName.Search, { size: 16 })}
                   <span>Summarize</span>
-                </button>
-                <button class="quick-skill-card" data-prompt="Find related papers on a specific topic">
+                </div>
+                <div class="quick-skill-card" data-prompt="Find related papers on a specific topic">
                   ${Icons.get(IconName.Search, { size: 16 })}
                   <span>Find Related</span>
-                </button>
-                <button class="quick-skill-card" data-prompt="Generate reading notes for current paper">
+                </div>
+                <div class="quick-skill-card" data-prompt="Generate reading notes for current paper">
                   ${Icons.get(IconName.Note, { size: 16 })}
                   <span>Notes</span>
-                </button>
-                <button class="quick-skill-card" data-prompt="Explain the selected text">
+                </div>
+                <div class="quick-skill-card" data-prompt="Explain the selected text">
                   ${Icons.get(IconName.Code, { size: 16 })}
                   <span>Explain</span>
-                </button>
+                </div>
               </div>
             </div>
           `;
@@ -431,7 +432,7 @@ class ChatWindow {
     const htmlString = `
       <div class="item-preview-tag">
         <span class="item-preview-title">${this.escapeHtml(this.attachedItem.title)}</span>
-        <button class="item-preview-remove" title="Remove">✕</button>
+        <div class="item-preview-remove" title="Remove">✕</div>
       </div>
     `;
     const parser = new doc.defaultView!.DOMParser();
@@ -636,9 +637,9 @@ class ChatWindow {
         </div>
         <div class="message-content streaming-content"></div>
         <div class="message-actions">
-          <button class="action-btn" data-action="stopStream" title="Stop">
+          <div class="action-btn" data-action="stopStream" title="Stop">
             ${Icons.get(IconName.Square, { size: 12 })}
-          </button>
+          </div>
         </div>
       </div>
     `;
@@ -1397,24 +1398,24 @@ class ChatWindow {
               <select class="soul-quick-select"></select>
             </div>
             <div class="sidebar-actions">
-              <button class="new-session-btn" data-action="newSession">
+              <div class="new-session-btn" data-action="newSession">
                 ${Icons.get(IconName.Plus, { size: 14 })} New Chat
-              </button>
-              <button class="sidebar-btn" data-action="export" title="Export chat">
+              </div>
+              <div class="sidebar-btn" data-action="export" title="Export chat">
                 ${Icons.get(IconName.Download, { size: 14 })}
-              </button>
-              <button class="sidebar-btn" data-action="import" title="Import history">
+              </div>
+              <div class="sidebar-btn" data-action="import" title="Import history">
                 ${Icons.get(IconName.Download, { size: 14 })}
-              </button>
+              </div>
             </div>
             <div class="sidebar-sessions"></div>
           </div>
 
           <!-- Chat Area -->
           <div class="chat-area">
-            <button class="sidebar-toggle-btn" data-action="toggleSidebar" title="Toggle sidebar">
+            <div class="sidebar-toggle-btn" data-action="toggleSidebar" title="Toggle sidebar">
               <span>☰</span>
-            </button>
+            </div>
 
             <!-- Messages -->
             <div class="chat-messages">
@@ -1450,9 +1451,9 @@ class ChatWindow {
                 </div>
                 <div class="custom-select-options"></div>
               </div>
-              <button class="params-toggle-btn" data-action="toggleParams" title="Adjust parameters">
+              <div class="params-toggle-btn" data-action="toggleParams" title="Adjust parameters">
                 <span>&#9881;</span>
-              </button>
+              </div>
             </div>
 
             <!-- Parameter Panel (collapsible) -->
@@ -1472,11 +1473,11 @@ class ChatWindow {
             <!-- Input -->
             <div class="chat-input-container">
               <div class="attachment-preview-area" style="display:none;"></div>
-              <button class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
+              <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
                 <span>📎</span>
-              </button>
+              </div>
               <textarea placeholder="Type a message..." rows="1"></textarea>
-              <button class="send-btn" data-action="send">Send</button>
+              <div class="send-btn" data-action="send">Send</div>
             </div>
           </div>
         </div>
@@ -1841,17 +1842,17 @@ class ChatWindow {
         </div>
         <div class="session-count">${session.messageCount}</div>
         <div class="session-actions">
-          <button class="session-action-btn pin-btn" title="${session.pinned ? "Unpin" : "Pin"}">
+          <div class="session-action-btn pin-btn" title="${session.pinned ? "Unpin" : "Pin"}">
             ${Icons.get(IconName.Pin, { size: 11 })}
-          </button>
+          </div>
           ${session.id === this.sessionId ? `
-            <button class="session-action-btn clear-btn" title="Clear chat">
+            <div class="session-action-btn clear-btn" title="Clear chat">
               ${Icons.get(IconName.Trash, { size: 11 })}
-            </button>
+            </div>
           ` : ""}
-          <button class="session-action-btn delete-btn" title="Delete">
+          <div class="session-action-btn delete-btn" title="Delete">
             ${Icons.get(IconName.Trash, { size: 11 })}
-          </button>
+          </div>
         </div>
       </div>
     `
@@ -2285,7 +2286,10 @@ class ChatWindow {
   /**
    * Render a single message item (for VirtualList)
    */
-  private renderMessageItem(message: ChatMessage, index: number): HTMLElement {
+  private renderMessageItem(item: VirtualItem<ChatMessage>, index: number): HTMLElement {
+    // VirtualList passes VirtualItem, extract actual ChatMessage from item.data
+    const message = item.data;
+
     // CRITICAL: Must use iframe document to avoid XUL security removing buttons
     const doc = this.iframeDoc;
     if (!doc) {
@@ -2348,7 +2352,7 @@ class ChatWindow {
     const doc = this.iframeDoc;
     if (!doc) return;
 
-    const messageEl = this.renderMessageItem(message, 0);
+    const messageEl = this.renderMessageItem({ id: message.id, data: message }, 0);
     this.messagesContainer.appendChild(messageEl);
   }
 
@@ -2360,24 +2364,24 @@ class ChatWindow {
 
     return `
       <div class="message-actions">
-        <button class="action-btn" data-action="copy" title="Copy Markdown">
+        <div class="action-btn" data-action="copy" title="Copy Markdown">
           ${Icons.get(IconName.Copy, { size: 12 })}
-        </button>
+        </div>
         ${message.role === "user" ? `
-          <button class="action-btn" data-action="edit" title="Edit">
+          <div class="action-btn" data-action="edit" title="Edit">
             ${Icons.get(IconName.Pencil, { size: 12 })}
-          </button>
+          </div>
         ` : ""}
         ${message.role === "assistant" ? `
-          <button class="action-btn" data-action="regenerate" title="Regenerate">
+          <div class="action-btn" data-action="regenerate" title="Regenerate">
             ${Icons.get(IconName.Refresh, { size: 12 })}
-          </button>
-          <button class="action-btn" data-action="saveAsNote" title="Save as Note">
+          </div>
+          <div class="action-btn" data-action="saveAsNote" title="Save as Note">
             ${Icons.get(IconName.Note, { size: 12 })}
-          </button>
-          <button class="action-btn" data-action="toggleSource" title="View Source">
+          </div>
+          <div class="action-btn" data-action="toggleSource" title="View Source">
             ${Icons.get(IconName.Code, { size: 12 })}
-          </button>
+          </div>
         ` : ""}
       </div>
     `;

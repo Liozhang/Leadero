@@ -39,31 +39,50 @@ export class ProgressBar {
   }
 
   private render(): void {
-    this.container.innerHTML = `
-      <div class="progress-container" style="display: none;">
-        <div class="progress-header">
-          <span class="progress-label">AI 正在工作...</span>
-          <button class="progress-close" title="隐藏">×</button>
-        </div>
-        <div class="progress-bar-wrapper">
-          <div class="progress-bar"></div>
-        </div>
-        <div class="progress-message"></div>
-      </div>
-    `;
+    const doc = this.doc;
 
-    const progressContainer = this.container.querySelector(".progress-container") as HTMLElement;
-    this.progressBar = progressContainer.querySelector(".progress-bar") as HTMLElement;
-    this.progressLabel = progressContainer.querySelector(".progress-label") as HTMLElement;
-    this.progressMessage = progressContainer.querySelector(".progress-message") as HTMLElement;
-    this.progressClose = progressContainer.querySelector(".progress-close") as HTMLElement;
+    // Use DOM API to avoid XUL sanitizer removing <button> elements
+    const progressContainer = doc.createElement("div");
+    progressContainer.className = "progress-container";
+    progressContainer.style.display = "none";
 
-    // Bind close button - with null check for safety
-    if (this.progressClose) {
-      this.progressClose.addEventListener("click", () => {
-        this.hide();
-      });
-    }
+    const header = doc.createElement("div");
+    header.className = "progress-header";
+
+    const label = doc.createElement("span");
+    label.className = "progress-label";
+    label.textContent = "AI 正在工作...";
+
+    const closeBtn = doc.createElement("div");
+    closeBtn.className = "progress-close";
+    closeBtn.title = "隐藏";
+    closeBtn.textContent = "×";
+    closeBtn.addEventListener("click", () => {
+      this.hide();
+    });
+
+    header.appendChild(label);
+    header.appendChild(closeBtn);
+
+    const barWrapper = doc.createElement("div");
+    barWrapper.className = "progress-bar-wrapper";
+
+    const bar = doc.createElement("div");
+    bar.className = "progress-bar";
+    barWrapper.appendChild(bar);
+
+    const message = doc.createElement("div");
+    message.className = "progress-message";
+
+    progressContainer.appendChild(header);
+    progressContainer.appendChild(barWrapper);
+    progressContainer.appendChild(message);
+    this.container.appendChild(progressContainer);
+
+    this.progressBar = bar;
+    this.progressLabel = label;
+    this.progressMessage = message;
+    this.progressClose = closeBtn;
 
     // Inject styles if not already present
     this.injectStyles();
@@ -284,14 +303,12 @@ export class ProgressBar {
 export function initProgressBar(containerSelector: string): ProgressBar | null {
   const container = document.querySelector(containerSelector);
   if (!container) {
-    console.error(`ProgressBar: Container not found: ${containerSelector}`);
     return null;
   }
 
   try {
     return new ProgressBar(container as HTMLElement);
   } catch (e) {
-    console.error("ProgressBar: Failed to initialize:", e);
     return null;
   }
 }
