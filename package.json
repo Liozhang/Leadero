@@ -37,6 +37,7 @@
     "@ai-sdk/openai": "^1.0.2",
     "ai": "^3.4.32",
     "lucide": "^1.0.1",
+    "marked": "^17.0.5",
     "zod": "^3.22.4",
     "zotero-plugin-toolkit": "^5.1.2"
   },
