@@ -3,50 +3,66 @@ import MemoryManager from "../memory/MemoryManager";
 import SkillManager from "../skill/SkillManager";
 
 import type { AIMessage } from "../../types/ai";
+import type { AgentMode } from "../../types/agent";
+import { getPref } from "../../utils/prefs";
 
 class ContextBuilder {
   /**
    * Build the complete system prompt combining soul, memory, and skill descriptions.
    */
-  async buildSystemPrompt(soulId?: string): Promise<string> {
+  async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const memoryContext = await MemoryManager.buildMemoryContext(
       soulId || SoulManager.getActiveSoulId(),
     );
-    const skillDescriptions = this.buildSkillDescriptions();
+    const skillDescriptions = mode === "agent"
+      ? this.buildSkillDescriptions()
+      : this.buildReadOnlySkillDescriptions();
 
-    return `${soulPrompt}${memoryContext}\n\n## Available Tools\n${skillDescriptions}`;
+    let prompt = `${soulPrompt}${memoryContext}\n\n## Available Tools\n${skillDescriptions}`;
+
+    if (customInstructions) {
+      prompt += `\n\n## Additional Instructions\n${customInstructions}`;
+    }
+
+    return prompt;
   }
 
   async buildMessages(
     soulId?: string,
     conversationHistory?: AIMessage[],
+    options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string },
   ): Promise<AIMessage[]> {
+    const mode = options?.mode || "chat";
     const messages: AIMessage[] = [
       {
         role: "system",
-        content: await this.buildSystemPrompt(soulId),
+        content: await this.buildSystemPrompt(soulId, mode, options?.customInstructions),
       },
     ];
 
-    // Add recent history from memory if no conversation history provided
+    let history: AIMessage[];
     if (!conversationHistory || conversationHistory.length === 0) {
-      const history = await MemoryManager.getRecentHistory(
+      const memHistory = await MemoryManager.getRecentHistory(
         soulId || SoulManager.getActiveSoulId(),
         10,
       );
-
-      for (const entry of history) {
-        const role = entry.key as "user" | "assistant";
-        if (role === "user" || role === "assistant") {
-          messages.push({
-            role,
-            content: entry.content,
-          });
-        }
-      }
+      history = memHistory
+        .filter((entry) => entry.key === "user" || entry.key === "assistant")
+        .map((entry) => ({ role: entry.key as "user" | "assistant", content: entry.content }));
     } else {
-      messages.push(...conversationHistory);
+      history = conversationHistory;
+    }
+
+    // Apply round limit for chat mode (1 round = 1 user + 1 assistant)
+    if (options?.maxRounds && options.maxRounds > 0) {
+      const dialogMessages = history.filter(
+        (m) => m.role === "user" || m.role === "assistant",
+      );
+      const trimmed = dialogMessages.slice(-(options.maxRounds * 2));
+      messages.push(...trimmed);
+    } else {
+      messages.push(...history);
     }
 
     return messages;
@@ -54,6 +70,23 @@ class ContextBuilder {
 
   private buildSkillDescriptions(): string {
     const skills = SkillManager.listSkills();
+    if (skills.length === 0) return "No tools available.";
+
+    return skills
+      .map((skill) => {
+        const params = skill.parameters
+          .map((p) => `  - ${p.name} (${p.type}${p.required ? ", required" : ""}): ${p.description}`)
+          .join("\n");
+        return `### ${skill.name} (${skill.id})\n${skill.description}\nParameters:\n${params}`;
+      })
+      .join("\n\n");
+  }
+
+  private buildReadOnlySkillDescriptions(): string {
+    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    const skills = SkillManager.listSkills().filter(
+      (s) => !disabled.includes(s.id) && !(SkillManager as any).WRITE_SKILL_IDS?.has?.(s.id),
+    );
     if (skills.length === 0) return "No tools available.";
 
     return skills

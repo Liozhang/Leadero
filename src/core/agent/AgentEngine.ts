@@ -3,6 +3,7 @@ import type {
   AgentOutput,
   AgentAction,
   AgentState,
+  AgentMode,
 } from "../../types/agent";
 import type { AIMessage, AIResponse, AIStreamChunk, StreamChunkType } from "../../types/ai";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
@@ -298,7 +299,7 @@ class AgentEngine {
 
     const soulId = input.soulId || SoulManager.getActiveSoulId();
 
-    const messages = await ContextBuilder.buildMessages(soulId);
+    const messages = await ContextBuilder.buildMessages(soulId, undefined, { customInstructions: input.customInstructions });
 
     let userContent = input.message;
 
@@ -425,10 +426,37 @@ class AgentEngine {
       throw new Error("No AI provider configured");
     }
 
-    const soulId = input.soulId || SoulManager.getActiveSoulId();
-    const maxIterations = getPref("ai.maxIterations") || 10;
+    const mode: AgentMode = input.mode || "chat";
+    const thinking = input.thinking ?? (getPref("ai.thinking.enabled") as boolean);
+    const providerId = getPref("ai.provider") as string;
+    const maxContext = (getPref("ai.model.maxContext") as number) || 128000;
+    const compactThreshold = ((getPref("ai.compact.threshold") as number) || 90) / 100;
 
-    const messages = await ContextBuilder.buildMessages(soulId);
+    const soulId = input.soulId || SoulManager.getActiveSoulId();
+
+    // Select model based on mode/thinking
+    let modelOverride: string | undefined;
+    if (mode === "agent") {
+      modelOverride = (getPref(`ai.${providerId}.modelAgent` as any) as string) || undefined;
+    } else if (thinking) {
+      modelOverride = (getPref("ai.thinking.model") as string) || undefined;
+    }
+
+    // Select tools based on mode
+    const tools = mode === "agent"
+      ? SkillManager.toAITools()
+      : SkillManager.toReadOnlyTools();
+
+    // Build messages with mode-specific context
+    const chatRounds = mode === "chat"
+      ? ((getPref("ai.chat.contextRounds") as number) || 5)
+      : undefined;
+
+    const messages = await ContextBuilder.buildMessages(
+      soulId,
+      input.conversationHistory,
+      { maxRounds: chatRounds, mode, customInstructions: input.customInstructions },
+    );
 
     let userContent = input.message;
 
@@ -456,7 +484,11 @@ class AgentEngine {
 
     await MemoryManager.addHistoryEntry(soulId, "user", input.message);
 
-    const tools = SkillManager.toAITools();
+    // chat mode: 1 iteration (AI can return content + tool_calls in one response)
+    // agent mode: full multi-step loop
+    const maxIterations = mode === "chat"
+      ? 1
+      : (getPref("ai.maxIterations") || 10);
 
     const actions: AgentAction[] = [];
     this.updateState({
@@ -473,6 +505,36 @@ class AgentEngine {
     for (let i = 0; i < maxIterations; i++) {
       this.updateState({ currentIteration: i + 1 });
 
+      // Auto-compact context when approaching token limit (agent mode only)
+      if (mode === "agent") {
+        const estimatedTokens = estimateTokens(messages);
+        if (estimatedTokens > maxContext * compactThreshold) {
+          const systemMessages = messages.filter((m) => m.role === "system");
+          const nonSystem = messages.filter((m) => m.role !== "system");
+          const targetTokens = maxContext * 0.7;
+
+          const kept: AIMessage[] = [];
+          let keptTokens = systemMessages.reduce(
+            (sum, m) => sum + Math.ceil((m.content || "").length / 3), 0,
+          );
+
+          for (let j = nonSystem.length - 1; j >= 0 && keptTokens < targetTokens; j--) {
+            kept.unshift(nonSystem[j]);
+            keptTokens += Math.ceil((nonSystem[j].content || "").length / 3);
+          }
+
+          if (nonSystem.length > kept.length) {
+            kept.unshift({
+              role: "system",
+              content: "[Earlier conversation was summarized to fit context. Some details may be omitted.]",
+            });
+          }
+
+          messages.length = 0;
+          messages.push(...systemMessages, ...kept);
+        }
+      }
+
       let response: AIResponse;
 
       try {
@@ -482,6 +544,7 @@ class AgentEngine {
             tools: tools.length > 0 ? tools : undefined,
             temperature: getPref("ai.temperature"),
             maxTokens: getPref("ai.maxTokens"),
+            model: modelOverride,
           }),
         );
       } catch (e: any) {
@@ -619,6 +682,23 @@ class AgentEngine {
       usage: totalUsage,
     };
   }
+}
+
+/**
+ * Estimate token count for messages (conservative: 1 token ≈ 3 chars).
+ * Cannot use tiktoken in Zotero plugin environment.
+ */
+function estimateTokens(messages: AIMessage[]): number {
+  let totalChars = 0;
+  for (const m of messages) {
+    totalChars += (m.content || "").length;
+    if (m.toolCalls) {
+      for (const tc of m.toolCalls) {
+        totalChars += (tc.function?.arguments || "").length;
+      }
+    }
+  }
+  return Math.ceil(totalChars / 3);
 }
 
 export default new AgentEngine();

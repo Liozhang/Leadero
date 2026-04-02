@@ -69,6 +69,9 @@ export interface ChatSessionContext {
 
   /** Additional context data */
   extra?: Record<string, any>;
+
+  /** Session-level custom instructions */
+  customInstructions?: string;
 }
 
 /**

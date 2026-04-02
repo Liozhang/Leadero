@@ -58,7 +58,7 @@ export class ZhipuProvider implements IAIProvider {
 
     // Zhipu uses OpenAI-compatible API format
     const body: any = {
-      model: this.model,
+      model: request.model || this.model,
       messages: this.convertMessages(request.messages),
       temperature: request.temperature ?? getPref("ai.temperature"),
       max_tokens: request.maxTokens ?? getPref("ai.maxTokens"),
@@ -139,7 +139,7 @@ export class ZhipuProvider implements IAIProvider {
     }
 
     const body: any = {
-      model: this.model,
+      model: request.model || this.model,
       messages: this.convertMessages(request.messages),
       temperature: request.temperature ?? getPref("ai.temperature"),
       max_tokens: request.maxTokens ?? getPref("ai.maxTokens"),

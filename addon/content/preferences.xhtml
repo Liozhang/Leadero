@@ -44,6 +44,11 @@
         id="zotero-prefpane-__addonRef__-ai-model"
         placeholder="gpt-4o" />
 
+      <label>Agent 模型</label>
+      <html:input type="text"
+        id="zotero-prefpane-__addonRef__-ai-model-agent"
+        placeholder="gpt-4o（留空则使用上方模型）" />
+
       <!-- 测试按钮和状态 -->
       <html:div class="test-connection-container" style="grid-column: 1 / -1; margin-top: 10px;">
         <hbox align="center" style="gap: 10px;">
@@ -79,6 +84,42 @@
       preference="ai.streaming" native="true"
       data-l10n-id="pref-enable-streaming"
       label="启用流式响应（如果支持）" />
+
+    <separator class="thin" />
+
+    <html:div class="form-grid">
+      <label>Chat 对话轮次</label>
+      <html:input type="number"
+        id="zotero-prefpane-__addonRef__-ai-chat-rounds"
+        preference="ai.chat.contextRounds" min="1" max="50" step="1" value="5"
+        style="width: 120px;" />
+
+      <label>模型最大上下文 (tokens)</label>
+      <html:input type="number"
+        id="zotero-prefpane-__addonRef__-ai-max-context"
+        preference="ai.model.maxContext" min="1000" max="2000000" step="1000" value="128000"
+        style="width: 120px;" />
+
+      <label>Compact 阈值 (%)</label>
+      <html:input type="number"
+        id="zotero-prefpane-__addonRef__-ai-compact-threshold"
+        preference="ai.compact.threshold" min="50" max="99" step="5" value="90"
+        style="width: 120px;" />
+    </html:div>
+
+    <separator class="thin" />
+
+    <checkbox id="zotero-prefpane-__addonRef__-ai-thinking"
+      preference="ai.thinking.enabled" native="true"
+      label="启用深度思考（Chat 模式）" />
+
+    <html:div class="form-grid" id="zotero-prefpane-__addonRef__-thinking-fields">
+      <label>思考模型</label>
+      <html:input type="text"
+        id="zotero-prefpane-__addonRef__-ai-thinking-model"
+        preference="ai.thinking.model"
+        placeholder="glm-z1-flash（留空则使用默认模型）" />
+    </html:div>
   </groupbox>
 
   <!-- ==================== Chat ==================== -->
@@ -206,6 +247,18 @@
       class="soul-description">
       选择一个灵魂以查看其描述
     </html:div>
+
+    <separator class="thin" />
+
+    <html:div class="form-grid" style="align-items: start;">
+      <label style="padding-top: 4px;">系统提示词</label>
+      <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
+        rows="6" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;"
+        placeholder="留空使用默认模板，填写则完全替换默认系统提示词"></html:textarea>
+    </html:div>
+    <label id="zotero-prefpane-__addonRef__-soul-prompt-hint" style="font-size: 11px; color: #888; display: none;">
+      当前为预设 Soul，编辑将自动创建副本
+    </label>
 
     <separator class="thin" />
 

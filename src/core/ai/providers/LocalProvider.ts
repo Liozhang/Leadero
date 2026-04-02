@@ -46,7 +46,7 @@ export class LocalProvider implements IAIProvider {
 
   async execute(request: AIRequest): Promise<AIResponse> {
     const body: any = {
-      model: this.model,
+      model: request.model || this.model,
       messages: this.convertMessages(request.messages),
       stream: false,
     };

@@ -39,6 +39,8 @@ export interface VirtualListConfig<T = any> {
   onItemHeightChange?: (id: string, height: number) => void;
   /** Enable dynamic height measurement */
   dynamicHeight?: boolean;
+  /** Callback when user scrolls into/out of "near bottom" zone */
+  onNearBottomChange?: (isNear: boolean) => void;
 }
 
 /**
@@ -81,6 +83,8 @@ export class VirtualList<T = any> {
   private renderItem: (item: VirtualItem<T>, index: number) => HTMLElement;
   private onItemHeightChange?: (id: string, height: number) => void;
   private dynamicHeight: boolean;
+  private onNearBottomChange?: (isNearBottom: boolean) => void;
+  private _isNearBottom = true;
 
   // State
   private scrollTop = 0;
@@ -106,6 +110,7 @@ export class VirtualList<T = any> {
     this.renderItem = config.renderItem;
     this.onItemHeightChange = config.onItemHeightChange;
     this.dynamicHeight = config.dynamicHeight ?? false;
+    this.onNearBottomChange = config.onNearBottomChange;
 
     this.render();
     this.bindEvents();
@@ -344,6 +349,25 @@ export class VirtualList<T = any> {
   }
 
   /**
+   * Check if user is near the bottom of the list (within threshold pixels)
+   */
+  isNearBottom(threshold: number = 100): boolean {
+    return this.totalHeight - this.scrollTop - this.viewportHeight <= threshold;
+  }
+
+  /**
+   * Scroll to bottom only if user is already near the bottom.
+   * Returns true if scroll was performed.
+   */
+  scrollToBottomIfNeeded(threshold: number = 100): boolean {
+    if (this.isNearBottom(threshold)) {
+      this.scrollToBottom();
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * Get current scroll position
    */
   getScrollTop(): number {
@@ -449,6 +473,13 @@ export class VirtualList<T = any> {
    */
   private handleScroll = (): void => {
     this.scrollTop = this.viewport.scrollTop;
+
+    // Fire near-bottom change callback
+    const wasNearBottom = this._isNearBottom;
+    this._isNearBottom = this.isNearBottom();
+    if (wasNearBottom !== this._isNearBottom) {
+      this.onNearBottomChange?.(this._isNearBottom);
+    }
 
     if (!this.isScrolling) {
       this.isScrolling = true;

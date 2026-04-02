@@ -52,7 +52,7 @@ export class OpenAICompatibleProvider implements IAIProvider {
     }
 
     const body: any = {
-      model: this.model,
+      model: request.model || this.model,
       messages: this.convertMessages(request.messages),
       temperature: request.temperature ?? getPref("ai.temperature") ?? 0.7,
       max_tokens: request.maxTokens ?? getPref("ai.maxTokens") ?? 4096,
