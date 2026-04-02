@@ -937,6 +937,11 @@
   font-weight: 600;
 }
 
+/* XUL-safe markdown formatting (replaces <strong>/<em>/<del> which are stripped) */
+.message-content .md-bold { font-weight: bold; }
+.message-content .md-italic { font-style: italic; }
+.message-content .md-strike { text-decoration: line-through; opacity: 0.7; }
+
 /* ==================== Responsive ==================== */
 @media (max-width: 420px) {
   .chat-sidebar {
