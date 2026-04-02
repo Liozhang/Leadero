@@ -5,7 +5,7 @@
 import { expect } from "chai";
 import chatWindowManager from "../../src/ui/chat/ChatWindowManager";
 import type { ChatWindowOptions } from "../../src/types/chat";
-import testUtils from "../setup.ts";
+import testUtils from "../setup";
 
 // Mock ChatWindow class for testing
 class MockChatWindow {

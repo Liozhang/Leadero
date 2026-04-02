@@ -24,6 +24,7 @@ export interface AgentOutput {
   actions: AgentAction[];
   iterations: number;
   soulId: string;
+  error?: string;  // Optional error message
   usage?: {
     promptTokens: number;
     completionTokens: number;

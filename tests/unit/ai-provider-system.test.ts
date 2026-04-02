@@ -339,7 +339,7 @@ describe("AI Provider System", () => {
           function: {
             name: "search",
             description: "Search items",
-            parameters: {
+            inputSchema: {
               type: "object" as const,
               properties: {
                 query: { type: "string", description: "Query" },
@@ -358,7 +358,7 @@ describe("AI Provider System", () => {
       const toolDescriptions = tools
         .map(
           (t) =>
-            `## ${t.function.name}\n${t.function.description}\nParameters: ${JSON.stringify(t.function.parameters)}`,
+            `## ${t.function.name}\n${t.function.description}\nParameters: ${JSON.stringify(t.function.inputSchema)}`,
         )
         .join("\n\n");
 
@@ -391,7 +391,6 @@ describe("AI Provider System", () => {
       // Local provider filters out tool messages
       const filtered = messages.filter((m) => m.role !== "tool");
       expect(filtered).to.have.length(3);
-      expect(filtered.every((m) => m.role !== "tool")).to.be.true;
     });
 
     it("should handle connection errors gracefully", async () => {
@@ -431,7 +430,7 @@ describe("AI Provider System", () => {
             function: {
               name: "test",
               description: "Test function",
-              parameters: {
+              inputSchema: {
                 type: "object",
                 properties: {
                   arg: { type: "string", description: "Argument" },
@@ -854,7 +853,7 @@ describe("AI Provider System", () => {
             function: {
               name: "test_tool",
               description: "Test tool",
-              parameters: {
+              inputSchema: {
                 type: "object",
                 properties: {
                   param1: {
@@ -963,7 +962,7 @@ describe("AI Provider System", () => {
     });
 
     it("should handle empty response gracefully", () => {
-      const response = {
+      const response: { content: string; toolCalls?: any; usage?: any; finishReason: string } = {
         content: "",
         toolCalls: undefined,
         usage: undefined,
