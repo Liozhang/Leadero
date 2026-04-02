@@ -104,12 +104,12 @@ function renderAnalyzedContent(item: Zotero.Item, aiData: any): string {
       ` : ""}
 
       <div class="zoteroclast-actions-section">
-        <button class="zoteroclaw-action-btn" data-action="reanalyze">
+        <div class="zoteroclaw-action-btn" data-action="reanalyze">
           Re-analyze
-        </button>
-        <button class="zoteroclaw-action-btn" data-action="copy">
+        </div>
+        <div class="zoteroclaw-action-btn" data-action="copy">
           Copy Summary
-        </button>
+        </div>
       </div>
     </div>
   `;
@@ -135,9 +135,9 @@ function renderNotAnalyzedContent(item: Zotero.Item): string {
         </div>
       ` : ""}
 
-      <button class="zoteroclaw-analyze-btn">
+      <div class="zoteroclaw-analyze-btn">
         Analyze with AI
-      </button>
+      </div>
     </div>
   `;
 }
@@ -150,7 +150,7 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
     body.innerHTML = `
       <div class="zoteroclaw-no-related">
         <p class="zoteroclaw-empty-text">No related items found</p>
-        <button class="zoteroclaw-find-related-btn">Find Related with AI</button>
+        <div class="zoteroclaw-find-related-btn">Find Related with AI</div>
       </div>
     `;
   } else {
@@ -173,7 +173,7 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
           }).join("")}
         </ul>
         ${relatedItems.length > 5 ? `
-          <button class="zoteroclaw-show-all-btn">Show all ${relatedItems.length}</button>
+          <div class="zoteroclaw-show-all-btn">Show all ${relatedItems.length}</div>
         ` : ""}
       </div>
     `;

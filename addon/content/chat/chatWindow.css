@@ -1195,7 +1195,7 @@
 
 /* ==================== Button SVG Fallback ==================== */
 /* Hide text fallback when SVG renders correctly */
-button svg + .btn-fallback {
+div svg + .btn-fallback, button svg + .btn-fallback {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1204,7 +1204,7 @@ button svg + .btn-fallback {
 }
 
 /* Show text fallback when no SVG sibling */
-button > .btn-fallback:first-child {
+div > .btn-fallback:first-child, button > .btn-fallback:first-child {
   position: static;
   width: auto;
   height: auto;

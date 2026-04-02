@@ -186,7 +186,7 @@ export class ChatMessageList {
         <div class="message-body streaming-body"></div>
       </div>
       <div class="message-actions streaming-actions">
-        <button class="message-action btn-stop" title="停止生成">⏹</button>
+        <div class="message-action btn-stop" title="停止生成">⏹</div>
       </div>
     `;
 

@@ -6,7 +6,9 @@ const ADDON_ID = 'zoteroclaw@claw.dev';
 const BUILD_DIR = '.scaffold/build/addon';
 const ZOTERO_PROFILE = process.env.USERPROFILE + '/AppData/Roaming/Zotero/Zotero/Profiles/lel4974k.default';
 const TARGET_DIR = path.join(ZOTERO_PROFILE, 'extensions', ADDON_ID);
+const EXTENSIONS_DIR = path.join(ZOTERO_PROFILE, 'extensions');
 const ZOTERO_LOCAL = process.env.USERPROFILE + '/AppData/Local/Zotero/Zotero';
+const LOCAL_PROFILE = process.env.USERPROFILE + '/AppData/Local/Zotero/Zotero/Profiles/lel4974k.default';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -41,20 +43,40 @@ async function deploy() {
   copyRecursive(BUILD_DIR, TARGET_DIR);
   console.log('  ✓ Build files copied');
 
-  // 2. Clear ALL Zotero caches (comprehensive cleanup)
+  // 2. Remove stale extension files from extensions/ root (old deploy location)
+  console.log('  → Cleaning stale extension files...');
+  const staleEntries = ['content', 'locale', 'icons', 'manifest.json', 'bootstrap.js', 'prefs.js', 'souls', 'skills', 'chat', 'css'];
+  for (const entry of staleEntries) {
+    const stalePath = path.join(EXTENSIONS_DIR, entry);
+    if (fs.existsSync(stalePath)) {
+      try {
+        fs.rmSync(stalePath, { recursive: true, force: true });
+        console.log(`  ✓ Removed stale: ${entry}`);
+      } catch (e) {
+        console.log(`  ⚠ Could not remove stale: ${entry} (${e.message})`);
+      }
+    }
+  }
+
+  // 3. Clear ALL Zotero caches (comprehensive cleanup)
   console.log('  → Clearing Zotero caches...');
   const cacheDirs = [
-    // Startup cache (most important)
+    // Startup cache (Roaming)
     path.join(ZOTERO_PROFILE, 'startupCache'),
     // HTTP cache
     path.join(ZOTERO_PROFILE, 'cache2'),
     // XUL cache
     path.join(ZOTERO_PROFILE, 'xul.cache'),
-    // JIT compilation cache
-    path.join(ZOTERO_LOCAL, 'profile.makefile'),
-    path.join(ZOTERO_LOCAL, 'startupCache'),
+    // Addon startup cache (critical - caches chrome registration)
+    path.join(ZOTERO_PROFILE, 'addonStartup.json.lz4'),
     // Additional cache directories
     path.join(ZOTERO_PROFILE, 'permissions'),
+    // Startup cache (Local - THIS is where Zotero actually caches compiled JS)
+    path.join(LOCAL_PROFILE, 'startupCache'),
+    // Debugger profile cache
+    path.join(LOCAL_PROFILE, 'chrome_debugger_profile', 'startupCache'),
+    // JIT compilation cache
+    path.join(ZOTERO_LOCAL, 'profile.makefile'),
   ];
 
   let clearedCount = 0;
@@ -74,7 +96,7 @@ async function deploy() {
     console.log('  ℹ No caches found (already clean)');
   }
 
-  // 3. Kill Zotero completely
+  // 4. Kill Zotero completely
   console.log('  → Stopping Zotero...');
   try {
     execSync('taskkill /F /IM zotero.exe', { stdio: 'ignore' });
@@ -86,7 +108,7 @@ async function deploy() {
   // Wait for file handles to release
   await sleep(1500);
 
-  // 4. Start Zotero with debug console
+  // 5. Start Zotero with debug console
   console.log('  → Starting Zotero with console...');
   const zoteroPath = 'D:/zotero8/zotero.exe';
   execSync(`start "" "${zoteroPath}" -jsconsole`, { stdio: 'ignore' });

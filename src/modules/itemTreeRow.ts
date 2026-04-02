@@ -60,15 +60,15 @@ export function registerCustomRow(): void {
               ` : ""}
 
               <div class="row-actions">
-                <button class="row-action-btn" data-action="copy-summary" title="Copy Summary">
+                <div class="row-action-btn" data-action="copy-summary" title="Copy Summary">
                   ${getIcon("copy")}
-                </button>
-                <button class="row-action-btn" data-action="refresh" title="Re-analyze">
+                </div>
+                <div class="row-action-btn" data-action="refresh" title="Re-analyze">
                   ${getIcon("refresh")}
-                </button>
-                <button class="row-action-btn" data-action="view-details" title="View Details">
+                </div>
+                <div class="row-action-btn" data-action="view-details" title="View Details">
                   ${getIcon("eye")}
-                </button>
+                </div>
               </div>
             ` : ""}
 
@@ -83,17 +83,17 @@ export function registerCustomRow(): void {
               <div class="error-indicator">
                 <span class="error-icon">${getIcon("alert")}</span>
                 <span class="error-text">Analysis failed</span>
-                <button class="row-action-btn" data-action="retry" title="Retry">
+                <div class="row-action-btn" data-action="retry" title="Retry">
                   ${getIcon("refresh")}
-                </button>
+                </div>
               </div>
             ` : ""}
 
             ${status === "pending" ? `
               <div class="pending-indicator">
-                <button class="analyze-btn-row" data-action="analyze">
+                <div class="analyze-btn-row" data-action="analyze">
                   ${getIcon("bolt")} Analyze
-                </button>
+                </div>
               </div>
             ` : ""}
           </div>
@@ -172,12 +172,12 @@ export function registerCustomRow(): void {
             </div>
 
             <div class="reading-actions">
-              <button class="row-action-btn" data-action="open-pdf" title="Open PDF">
+              <div class="row-action-btn" data-action="open-pdf" title="Open PDF">
                 ${getIcon("external-link")}
-              </button>
-              <button class="row-action-btn" data-action="add-note" title="Add Note">
+              </div>
+              <div class="row-action-btn" data-action="add-note" title="Add Note">
                 ${getIcon("plus")}
-              </button>
+              </div>
             </div>
           </div>
         `;
@@ -235,13 +235,13 @@ export function registerCustomRow(): void {
             `}
 
             <div class="related-actions">
-              <button class="row-action-btn" data-action="find-related" title="Find Related">
+              <div class="row-action-btn" data-action="find-related" title="Find Related">
                 ${getIcon("search")}
-              </button>
+              </div>
               ${hasRelated ? `
-                <button class="row-action-btn" data-action="show-all-related" title="Show All">
+                <div class="row-action-btn" data-action="show-all-related" title="Show All">
                   ${getIcon("list")}
-                </button>
+                </div>
               ` : ""}
             </div>
           </div>
