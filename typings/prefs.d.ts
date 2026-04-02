@@ -44,6 +44,11 @@ declare namespace _ZoteroTypes {
       "ai.maxTokens": number;
       "ai.maxIterations": number;
       "ai.streaming": boolean;
+      "ai.thinking.enabled": boolean;
+      "ai.thinking.model": string;
+      "ai.model.maxContext": number;
+      "ai.compact.threshold": number;
+      "ai.chat.contextRounds": number;
       "soul.active": string;
       "channel.chat.enabled": boolean;
       "channel.telegram.enabled": boolean;
@@ -153,6 +158,19 @@ declare namespace _ZoteroTypes {
       "skillhub.registryUrl": string;
       "skillhub.cacheExpiry": number;
       "skillhub.autoUpdate": boolean;
+      "ai.agent.follower.max": number;
+      "ai.agent.follower.maxIterations": number;
+      "ai.agent.follower.timeout": number;
+      "ai.agent.follower.retry": number;
+      "ai.agent.follower.retryBackoff": number;
+      "ai.agent.scheduler.enabled": boolean;
+      "ai.agent.session.maxHistory": number;
+      "ai.agent.permission.timeout": number;
+      "ai.agent.ui.showProgress": boolean;
+      "ai.agent.ui.compactMode": boolean;
+      "mcp.port": number;
+      "mcp.client.servers": string;
+      "mcp.client.relayUrl": string;
     };
   }
 }

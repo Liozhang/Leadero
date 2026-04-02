@@ -1,6 +1,7 @@
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
-import SkillManager from "../skill/SkillManager";
+import skillManager from "../skill/SkillManager";
+import { SkillManager } from "../skill/SkillManager";
 
 import type { AIMessage } from "../../types/ai";
 import type { AgentMode } from "../../types/agent";
@@ -8,18 +9,18 @@ import { getPref } from "../../utils/prefs";
 
 class ContextBuilder {
   /**
-   * Build the complete system prompt combining soul, memory, and skill descriptions.
+   * Build the complete system prompt combining soul, memory, and skill summary.
+   * Skill details (name, description, parameters) are provided via the `tools`
+   * parameter in the API call, so the system prompt only needs a compact summary.
    */
   async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const memoryContext = await MemoryManager.buildMemoryContext(
       soulId || SoulManager.getActiveSoulId(),
     );
-    const skillDescriptions = mode === "agent"
-      ? this.buildSkillDescriptions()
-      : this.buildReadOnlySkillDescriptions();
+    const skillSummary = this.buildSkillSummary(mode || "chat");
 
-    let prompt = `${soulPrompt}${memoryContext}\n\n## Available Tools\n${skillDescriptions}`;
+    let prompt = `${soulPrompt}${memoryContext}\n\n${skillSummary}`;
 
     if (customInstructions) {
       prompt += `\n\n## Additional Instructions\n${customInstructions}`;
@@ -68,35 +69,36 @@ class ContextBuilder {
     return messages;
   }
 
-  private buildSkillDescriptions(): string {
-    const skills = SkillManager.listSkills();
-    if (skills.length === 0) return "No tools available.";
-
-    return skills
-      .map((skill) => {
-        const params = skill.parameters
-          .map((p) => `  - ${p.name} (${p.type}${p.required ? ", required" : ""}): ${p.description}`)
-          .join("\n");
-        return `### ${skill.name} (${skill.id})\n${skill.description}\nParameters:\n${params}`;
-      })
-      .join("\n\n");
-  }
-
-  private buildReadOnlySkillDescriptions(): string {
+  /**
+   * Build a compact skill summary grouped by category.
+   * Filters out disabled skills and write-only skills in chat mode.
+   * Full tool schemas are provided via the `tools` API parameter.
+   */
+  private buildSkillSummary(mode: AgentMode): string {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
-    const skills = SkillManager.listSkills().filter(
-      (s) => !disabled.includes(s.id) && !(SkillManager as any).WRITE_SKILL_IDS?.has?.(s.id),
-    );
+    const isReadOnly = mode === "chat";
+    const skills = skillManager.listSkills().filter((s) => {
+      if (disabled.includes(s.id)) return false;
+      if (isReadOnly && SkillManager.isWriteSkill(s.id)) return false;
+      return true;
+    });
+
     if (skills.length === 0) return "No tools available.";
 
-    return skills
-      .map((skill) => {
-        const params = skill.parameters
-          .map((p) => `  - ${p.name} (${p.type}${p.required ? ", required" : ""}): ${p.description}`)
-          .join("\n");
-        return `### ${skill.name} (${skill.id})\n${skill.description}\nParameters:\n${params}`;
-      })
-      .join("\n\n");
+    const grouped = new Map<string, typeof skills>();
+    for (const skill of skills) {
+      const cat = skill.category || "other";
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat)!.push(skill);
+    }
+
+    const lines = [`You have ${skills.length} tools available (see tool definitions for parameters):`];
+    for (const [category, catSkills] of grouped) {
+      const ids = catSkills.map((s) => s.id).join(", ");
+      lines.push(`- **${category}**: ${ids}`);
+    }
+
+    return lines.join("\n");
   }
 }
 

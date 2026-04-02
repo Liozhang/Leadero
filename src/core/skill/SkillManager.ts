@@ -9,7 +9,7 @@ import { executeSkill } from "./builtin/registry";
 import { getPref, setPref } from "../../utils/prefs";
 import progressTracker from "../progress/ProgressTracker";
 
-class SkillManager {
+export class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
   private initialized = false;
 
@@ -40,13 +40,14 @@ class SkillManager {
         const file = entries.getNext().QueryInterface(Components.interfaces.nsIFile);
         if (file.isFile() && file.leafName.endsWith(".md")) {
           try {
-            const content = await Zotero.File.getContentsAsync(file.path);
-            const parsed = parseSkillMarkdown(content);
-            if (parsed.id) {
+            const filePath = file.path as string;
+            const content = await Zotero.File.getContentsAsync(filePath);
+            const parsed = parseSkillMarkdown(content as string);
+            if (parsed.frontmatter.id) {
               const skill = skillFromParsed(parsed, false);
               // Mark as custom (not preset, not builtin)
               skill.isPreset = false;
-              skill.category = parsed.category || "custom";
+              skill.category = parsed.frontmatter.category || "custom";
               this.skills.set(skill.id, skill);
               count++;
             }
@@ -62,6 +63,11 @@ class SkillManager {
     this.skills.clear();
     this.initialized = false;
     await this.initialize();
+  }
+
+  // Load all skills (used after importing from claude-code)
+  async loadSkills(): Promise<void> {
+    await this.reload();
   }
 
   isSkillEnabled(skillId: string): boolean {
@@ -572,6 +578,181 @@ class SkillManager {
           },
         ],
         handler: "searchExternalArticles",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-academic-literature",
+        name: "Search Academic Literature",
+        description:
+          "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Use this for broad literature discovery.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords",
+            required: true,
+          },
+          {
+            name: "year",
+            type: "string",
+            description: "Year filter, e.g. '2023' or '2022-2024'",
+            required: false,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results after deduplication (1-50)",
+            required: false,
+            default: 20,
+          },
+          {
+            name: "sources",
+            type: "array",
+            description: "Which APIs to include. Omit for all.",
+            required: false,
+            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc"],
+          },
+        ],
+        handler: "searchAcademicLiterature",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-openalex",
+        name: "Search OpenAlex",
+        description:
+          "Search OpenAlex (250M+ works) for academic papers across all disciplines. Returns metadata, OA links, and citation counts. No API key required.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords",
+            required: true,
+          },
+          {
+            name: "year",
+            type: "string",
+            description: "Year filter, e.g. '2023' or '2022-2024'",
+            required: false,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results (1-25)",
+            required: false,
+            default: 10,
+          },
+        ],
+        handler: "searchOpenAlex",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-arxiv",
+        name: "Search arXiv",
+        description:
+          "Search arXiv preprints. Returns metadata and PDF download links. Best for physics, math, CS, and related fields.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords",
+            required: true,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results (1-25)",
+            required: false,
+            default: 10,
+          },
+        ],
+        handler: "searchArxiv",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-biorxiv",
+        name: "Search bioRxiv",
+        description:
+          "Search bioRxiv preprints in biology and life sciences. Returns metadata and PDF download links.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords",
+            required: true,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results (1-25)",
+            required: false,
+            default: 10,
+          },
+        ],
+        handler: "searchBiorxiv",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-core",
+        name: "Search CORE",
+        description:
+          "Search CORE for open access papers. Returns metadata and full-text download URLs when available.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords",
+            required: true,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results (1-20)",
+            required: false,
+            default: 10,
+          },
+        ],
+        handler: "searchCORE",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-europe-pmc",
+        name: "Search Europe PMC",
+        description:
+          "Search Europe PMC for biomedical and life science literature. Returns metadata, open access status, and full-text links.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords or MeSH terms",
+            required: true,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results (1-25)",
+            required: false,
+            default: 10,
+          },
+        ],
+        handler: "searchEuropePMC",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -1163,6 +1344,14 @@ class SkillManager {
   ]);
 
   /**
+   * Check if a skill is a write/modify operation.
+   * Used to filter tools in chat mode (read-only).
+   */
+  static isWriteSkill(skillId: string): boolean {
+    return SkillManager.WRITE_SKILL_IDS.has(skillId);
+  }
+
+  /**
    * Convert enabled skills to AI tool definitions for function calling.
    * Disabled skills are filtered out.
    */
@@ -1175,7 +1364,7 @@ class SkillManager {
         function: {
           name: skill.id,
           description: skill.description,
-          parameters: {
+          inputSchema: {
             type: "object" as const,
             properties: Object.fromEntries(
               skill.parameters.map((p) => [
@@ -1206,7 +1395,7 @@ class SkillManager {
         function: {
           name: skill.id,
           description: skill.description,
-          parameters: {
+          inputSchema: {
             type: "object" as const,
             properties: Object.fromEntries(
               skill.parameters.map((p) => [

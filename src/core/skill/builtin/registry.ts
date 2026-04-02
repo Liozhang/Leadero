@@ -17,6 +17,7 @@
 import EmbeddingsManager from "../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../search/EmbeddingStore";
 import MetadataExtractor from "../../metadata/MetadataExtractor";
+import { getPrefDynamic } from "../../utils/prefs";
 
 export const executeSkill = {
   // === Search and Retrieval ===
@@ -634,6 +635,392 @@ export const executeSkill = {
     } catch (e: any) {
       return { error: `Import failed: ${e.message}` };
     }
+  },
+
+  // === Extended Academic Search ===
+
+  async searchOpenAlex(args: { query: string; year?: string; maxResults?: number }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 10, 25);
+    try {
+      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access`;
+
+      if (args.year) {
+        const yearNum = parseInt(args.year, 10);
+        if (!isNaN(yearNum)) {
+          url += `&filter=publication_year:${yearNum}`;
+        } else if (args.year.includes("-")) {
+          url += `&filter=publication_year:${args.year}`;
+        }
+      }
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        headers: { "Accept": "application/json" },
+        timeout: 30000,
+      } as any);
+
+      if (response.status >= 400) {
+        return { error: `OpenAlex API error: ${response.status}`, total: 0, articles: [], source: "openalex" };
+      }
+
+      const data = JSON.parse(response.responseText);
+      const results = data.results || [];
+
+      const articles = results.map((work: any) => {
+        const authors = (work.authorships || [])
+          .map((a: any) => a.author?.display_name || a.author?.name || "")
+          .filter(Boolean)
+          .join(", ");
+
+        let abstract = "";
+        if (work.abstract_inverted_index) {
+          const words: { word: string; pos: number }[] = [];
+          for (const [word, positions] of Object.entries(work.abstract_inverted_index) as [string, number[]][]) {
+            for (const pos of positions) words.push({ word, pos });
+          }
+          words.sort((a, b) => a.pos - b.pos);
+          abstract = words.map(w => w.word).join(" ");
+        }
+
+        return {
+          title: work.title || "",
+          authors,
+          year: work.publication_year || "",
+          abstract,
+          doi: work.doi || "",
+          url: work.id ? `https://openalex.org/works/${work.id.replace("https://openalex.org/", "")}` : "",
+          oaUrl: work.open_access?.oa_url || "",
+          pdfUrl: work.open_access?.oa_url || "",
+          citationCount: work.cited_by_count || 0,
+          source: "openalex" as const,
+        };
+      });
+
+      return {
+        total: data.meta?.count || results.length,
+        returned: articles.length,
+        source: "openalex",
+        articles,
+      };
+    } catch (e: any) {
+      return { error: `OpenAlex search failed: ${e.message}`, total: 0, articles: [], source: "openalex" };
+    }
+  },
+
+  async searchArxiv(args: { query: string; maxResults?: number }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 10, 25);
+    try {
+      const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(args.query)}&start=0&max_results=${maxResults}`;
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        headers: { "Accept": "application/atom+xml" },
+        responseType: "text",
+        timeout: 30000,
+      } as any);
+
+      if (response.status >= 400) {
+        return { error: `arXiv API error: ${response.status}`, total: 0, articles: [], source: "arxiv" };
+      }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(response.responseText, "text/xml");
+      const entries = doc.querySelectorAll("entry");
+
+      const articles = Array.from(entries).map((entry) => {
+        const title = (entry.querySelector("title")?.textContent || "").replace(/\s+/g, " ").trim();
+        const authors = Array.from(entry.querySelectorAll("author > name"))
+          .map(el => el.textContent?.trim() || "")
+          .filter(Boolean)
+          .join(", ");
+        const abstract = (entry.querySelector("summary")?.textContent || "").replace(/\s+/g, " ").trim();
+        const published = entry.querySelector("published")?.textContent || "";
+        const year = published ? new Date(published).getFullYear() : "";
+        const id = entry.querySelector("id")?.textContent || "";
+
+        const pdfLink = entry.querySelector('link[title="pdf"]');
+        const pdfUrl = pdfLink?.getAttribute("href") || "";
+
+        const doiEl = entry.querySelector("doi");
+        const doi = doiEl?.textContent || "";
+
+        return {
+          title,
+          authors,
+          year,
+          abstract,
+          doi,
+          url: id || "",
+          pdfUrl,
+          citationCount: 0,
+          source: "arxiv" as const,
+        };
+      });
+
+      return {
+        total: parseInt(doc.querySelector("opensearch:totalResults")?.textContent || "0", 10),
+        returned: articles.length,
+        source: "arxiv",
+        articles,
+      };
+    } catch (e: any) {
+      return { error: `arXiv search failed: ${e.message}`, total: 0, articles: [], source: "arxiv" };
+    }
+  },
+
+  async searchBiorxiv(args: { query: string; maxResults?: number }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 10, 25);
+    try {
+      const url = `https://api.biorxiv.org/details/biorxiv/${encodeURIComponent(args.query)}/0/${maxResults}`;
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        headers: { "Accept": "application/json" },
+        timeout: 30000,
+      } as any);
+
+      if (response.status >= 400) {
+        return { error: `bioRxiv API error: ${response.status}`, total: 0, articles: [], source: "biorxiv" };
+      }
+
+      const data = JSON.parse(response.responseText);
+      const messages = data.messages || [];
+      const total = data.total || 0;
+      const papers = data.collection || [];
+
+      if (messages.length > 0 && messages[0].status === "error") {
+        return { error: messages[0].content || "bioRxiv search error", total: 0, articles: [], source: "biorxiv" };
+      }
+
+      const articles = papers.map((paper: any) => {
+        const doi = paper.doi || "";
+        const version = paper.version || "1";
+        const pdfUrl = doi
+          ? `https://www.biorxiv.org/content/${doi}v${version}.full.pdf`
+          : "";
+
+        return {
+          title: paper.title || "",
+          authors: paper.authors || "",
+          year: paper.date ? new Date(paper.date).getFullYear() : "",
+          abstract: paper.abstract || "",
+          doi,
+          url: doi ? `https://doi.org/${doi}` : "",
+          pdfUrl,
+          citationCount: 0,
+          source: "biorxiv" as const,
+        };
+      });
+
+      return { total, returned: articles.length, source: "biorxiv", articles };
+    } catch (e: any) {
+      return { error: `bioRxiv search failed: ${e.message}`, total: 0, articles: [], source: "biorxiv" };
+    }
+  },
+
+  async searchCORE(args: { query: string; maxResults?: number }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 10, 20);
+    try {
+      const url = `https://api.core.ac.uk/v3/search/works?q=${encodeURIComponent(args.query)}&limit=${maxResults}`;
+
+      const headers: Record<string, string> = { "Accept": "application/json" };
+      const coreApiKey = getPrefDynamic("apis.core.apiKey") as string;
+      if (coreApiKey) {
+        headers["Authorization"] = `Bearer ${coreApiKey}`;
+      }
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        headers,
+        timeout: 30000,
+      } as any);
+
+      if (response.status === 401 || response.status === 403) {
+        return {
+          error: "CORE API requires a free API key. Register at https://core.ac.uk/services/api to get one. Set it in preferences.",
+          total: 0,
+          articles: [],
+          source: "core",
+        };
+      }
+
+      if (response.status >= 400) {
+        return { error: `CORE API error: ${response.status}`, total: 0, articles: [], source: "core" };
+      }
+
+      const data = JSON.parse(response.responseText);
+      const results = data.results || [];
+
+      const articles = results.map((item: any) => {
+        const authors = (item.authors || [])
+          .map((a: any) => a.name || `${a.given || ""} ${a.family || ""}`.trim())
+          .filter(Boolean)
+          .join(", ");
+
+        return {
+          title: item.title || "",
+          authors,
+          year: item.yearPublished || item.publishedDate?.substring(0, 4) || "",
+          abstract: item.description || item.abstract || "",
+          doi: item.doi || "",
+          url: item.sourceFulltextUrls?.[0] || item.downloadUrl || item.url || "",
+          pdfUrl: item.downloadUrl || "",
+          oaUrl: item.downloadUrl || item.sourceFulltextUrls?.[0] || "",
+          citationCount: 0,
+          source: "core" as const,
+        };
+      });
+
+      return {
+        total: data.totalCount || data.totalHits || results.length,
+        returned: articles.length,
+        source: "core",
+        articles,
+      };
+    } catch (e: any) {
+      return { error: `CORE search failed: ${e.message}`, total: 0, articles: [], source: "core" };
+    }
+  },
+
+  async searchEuropePMC(args: { query: string; maxResults?: number }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 10, 25);
+    try {
+      const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(args.query)}&resultType=core&format=json&pageSize=${maxResults}`;
+
+      const response = await Zotero.HTTP.request("GET", url, {
+        headers: { "Accept": "application/json" },
+        timeout: 30000,
+      } as any);
+
+      if (response.status >= 400) {
+        return { error: `Europe PMC API error: ${response.status}`, total: 0, articles: [], source: "europe-pmc" };
+      }
+
+      const data = JSON.parse(response.responseText);
+      const resultList = data.resultList?.result || [];
+
+      const articles = resultList.map((item: any) => {
+        let pdfUrl = "";
+        const ftUrls = item.fullTextUrlList?.fullTextUrl || [];
+        for (const ft of ftUrls) {
+          if (ft.documentStyle === "pdf") {
+            pdfUrl = ft.url || "";
+            break;
+          }
+        }
+        if (!pdfUrl && item.pmcid) {
+          pdfUrl = `https://www.ncbi.nlm.nih.gov/pmc/articles/${item.pmcid}/pdf/`;
+        }
+
+        return {
+          title: item.title || "",
+          authors: item.authorString || "",
+          year: item.pubYear || "",
+          abstract: item.abstractText || "",
+          doi: item.doi || "",
+          url: item.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${item.pmid}/` : (item.doi ? `https://doi.org/${item.doi}` : ""),
+          pdfUrl,
+          oaUrl: pdfUrl || "",
+          citationCount: item.citationCount || 0,
+          isOpenAccess: item.isOpenAccess === "Y",
+          source: "europe-pmc" as const,
+        };
+      });
+
+      return {
+        total: parseInt(data.hitCount || "0", 10),
+        returned: articles.length,
+        source: "europe-pmc",
+        articles,
+      };
+    } catch (e: any) {
+      return { error: `Europe PMC search failed: ${e.message}`, total: 0, articles: [], source: "europe-pmc" };
+    }
+  },
+
+  // === Unified Academic Search ===
+
+  async callSearchAPI(source: string, query: string, year?: string, limit?: number): Promise<any> {
+    switch (source) {
+      case "openalex": return this.searchOpenAlex({ query, year, maxResults: limit });
+      case "semantic-scholar": return this.searchSemanticScholar(query, year, limit);
+      case "crossref": return this.searchCrossRef(query, year, limit);
+      case "arxiv": return this.searchArxiv({ query, maxResults: limit });
+      case "biorxiv": return this.searchBiorxiv({ query, maxResults: limit });
+      case "core": return this.searchCORE({ query, maxResults: limit });
+      case "europe-pmc": return this.searchEuropePMC({ query, maxResults: limit });
+      default: return { articles: [] };
+    }
+  },
+
+  deduplicateArticles(articles: any[]): any[] {
+    const seen = new Map<string, any>();
+
+    for (const article of articles) {
+      if (article.doi) {
+        const key = article.doi.toLowerCase().trim();
+        if (!seen.has(key)) {
+          seen.set(key, article);
+        } else {
+          this.mergeArticleInfo(seen.get(key)!, article);
+        }
+        continue;
+      }
+
+      const titleKey = article.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (titleKey.length < 10) continue;
+      if (!seen.has(titleKey)) {
+        seen.set(titleKey, article);
+      } else {
+        this.mergeArticleInfo(seen.get(titleKey)!, article);
+      }
+    }
+
+    return Array.from(seen.values());
+  },
+
+  mergeArticleInfo(target: any, source: any): void {
+    if (!target.abstract && source.abstract) target.abstract = source.abstract;
+    if (!target.pdfUrl && source.pdfUrl) target.pdfUrl = source.pdfUrl;
+    if (!target.oaUrl && source.oaUrl) target.oaUrl = source.oaUrl;
+    if (!target.citationCount && source.citationCount) target.citationCount = source.citationCount;
+    if (!target.doi && source.doi) target.doi = source.doi;
+    if (!target.sources) target.sources = [target.source];
+    if (!target.sources.includes(source.source)) target.sources.push(source.source);
+  },
+
+  async searchAcademicLiterature(args: {
+    query: string;
+    year?: string;
+    maxResults?: number;
+    sources?: string[];
+  }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 20, 50);
+    const perApi = Math.min(Math.ceil(maxResults / 3), 10);
+
+    const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc"];
+    const sources = args.sources?.length
+      ? args.sources.filter((s) => allSources.includes(s))
+      : allSources;
+
+    const promises = sources.map((source) =>
+      this.callSearchAPI(source, args.query, args.year, perApi).catch(() => ({ articles: [] }))
+    );
+    const results = await Promise.allSettled(promises);
+
+    const allArticles: any[] = [];
+    for (const result of results) {
+      if (result.status === "fulfilled" && result.value?.articles) {
+        allArticles.push(...result.value.articles);
+      }
+    }
+
+    const deduped = this.deduplicateArticles(allArticles);
+    const articles = deduped.slice(0, maxResults);
+
+    return {
+      total: deduped.length,
+      returned: articles.length,
+      sourcesSearched: sources.length,
+      articles,
+      note: `Searched ${sources.length} databases, ${allArticles.length} total results, ${deduped.length} after deduplication`,
+    };
   },
 
   // === Research & Discovery ===
