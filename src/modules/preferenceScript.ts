@@ -1,6 +1,6 @@
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
-import { getPref, setPref } from "../utils/prefs";
+import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../utils/prefs";
 
 import SoulManager from "../core/soul/SoulManager";
 import SkillManager from "../core/skill/SkillManager";
@@ -602,6 +602,15 @@ function bindButtonEvents() {
     } catch (e) {
     }
   });
+
+  // Skills: CORE API Key
+  const coreApiKeyInput = doc.getElementById(`${PREFIX}-apis-core-apiKey`) as HTMLInputElement | null;
+  if (coreApiKeyInput) {
+    coreApiKeyInput.value = getPrefDynamic("apis.core.apiKey") || "";
+    coreApiKeyInput.addEventListener("blur", () => {
+      setPrefDynamic("apis.core.apiKey", coreApiKeyInput.value);
+    });
+  }
 
   // Skills: Enable all
   const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
