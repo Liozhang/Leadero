@@ -62,7 +62,7 @@ export class GLMCodingProvider implements IAIProvider {
     try {
       // GLM Coding API 使用类似 Zhipu 的格式
       const body: any = {
-        model: this.model,
+        model: request.model || this.model,
         messages: this.convertMessages(request.messages),
         temperature: request.temperature ?? getPref("ai.temperature") ?? 0.3, // 代码生成建议使用较低温度
         max_tokens: request.maxTokens ?? getPref("ai.maxTokens") ?? 8192,
@@ -123,7 +123,7 @@ export class GLMCodingProvider implements IAIProvider {
     }
 
     const body: any = {
-      model: this.model,
+      model: request.model || this.model,
       messages: this.convertMessages(request.messages),
       temperature: request.temperature ?? getPref("ai.temperature") ?? 0.3,
       max_tokens: request.maxTokens ?? getPref("ai.maxTokens") ?? 8192,

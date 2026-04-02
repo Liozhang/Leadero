@@ -99,6 +99,7 @@ function switchProviderSettings(providerId: string, doc: Document) {
 
   const apiKeyInput = doc.getElementById(`${PREFIX}-ai-apikey`) as HTMLInputElement | null;
   const modelInput = doc.getElementById(`${PREFIX}-ai-model`) as HTMLInputElement | null;
+  const modelAgentInput = doc.getElementById(`${PREFIX}-ai-model-agent`) as HTMLInputElement | null;
   const baseUrlInput = doc.getElementById(`${PREFIX}-ai-baseurl`) as HTMLInputElement | null;
 
   // Show/hide API Key row based on provider
@@ -110,6 +111,10 @@ function switchProviderSettings(providerId: string, doc: Document) {
 
   if (modelInput) {
     modelInput.value = (getPref(`ai.${providerId}.model`) as string) || "";
+  }
+
+  if (modelAgentInput) {
+    modelAgentInput.value = (getPref(`ai.${providerId}.modelAgent`) as string) || "";
   }
 
   if (baseUrlInput) {
@@ -223,6 +228,17 @@ function updateSoulDescription(doc: Document, soulId: string) {
   }
 
   descDiv.innerHTML = html;
+
+  // Update system prompt textarea
+  const promptTextarea = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement | null;
+  const promptHint = doc.getElementById(`${PREFIX}-soul-prompt-hint`) as HTMLElement | null;
+  if (promptTextarea) {
+    promptTextarea.value = soul.systemPrompt || "";
+    promptTextarea.readOnly = !!soul.isPreset;
+  }
+  if (promptHint) {
+    promptHint.style.display = soul.isPreset ? "" : "none";
+  }
 }
 
 // ==================== Skills ====================
@@ -462,6 +478,30 @@ function bindPrefEvents() {
     updateSoulDescription(doc, value);
   });
 
+  // Soul system prompt textarea
+  const promptTextarea = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement | null;
+  promptTextarea?.addEventListener("input", () => {
+    const activeSoulId = SoulManager.getActiveSoulId();
+    const soul = SoulManager.getSoul(activeSoulId);
+    if (!soul) return;
+
+    // For preset souls, clone as custom on first edit
+    if (soul.isPreset) {
+      const customSoul: typeof soul = { ...soul, id: `${soul.id}-custom-${Date.now()}`, isPreset: false, systemPrompt: promptTextarea.value };
+      SoulManager.addCustomSoul(customSoul);
+      SoulManager.switchSoul(customSoul.id);
+      // Update the menulist to show the new custom soul
+      if (soulSelect) {
+        soulSelect.value = customSoul.id;
+      }
+      updateSoulDescription(doc, customSoul.id);
+      return;
+    }
+
+    soul.systemPrompt = promptTextarea.value;
+    SoulManager.updateSoul(activeSoulId, { systemPrompt: promptTextarea.value });
+  });
+
   // AI Provider change — trigger field sync
   const providerSelect = doc.getElementById(`${PREFIX}-ai-provider`) as any;
   providerSelect?.addEventListener("command", (e) => {
@@ -473,7 +513,19 @@ function bindPrefEvents() {
   // Provider field change handlers — save to per-provider prefs
   bindProviderField(doc, "ai-apikey", "apiKey");
   bindProviderField(doc, "ai-model", "model");
+  bindProviderField(doc, "ai-model-agent", "modelAgent");
   bindProviderField(doc, "ai-baseurl", "baseUrl");
+
+  // Thinking checkbox — toggle thinking model field visibility
+  const thinkingCheckbox = doc.getElementById(`${PREFIX}-ai-thinking`) as any;
+  const thinkingFields = doc.getElementById(`${PREFIX}-thinking-fields`) as HTMLElement | null;
+  if (thinkingCheckbox && thinkingFields) {
+    const updateThinkingVisibility = () => {
+      thinkingFields.setAttribute("hidden", String(!thinkingCheckbox.checked));
+    };
+    updateThinkingVisibility();
+    thinkingCheckbox.addEventListener("command", updateThinkingVisibility);
+  }
 }
 
 function bindProviderField(doc: Document, elementId: string, prefField: string) {

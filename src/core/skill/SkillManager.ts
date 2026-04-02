@@ -1153,6 +1153,15 @@ class SkillManager {
     );
   }
 
+  private static readonly WRITE_SKILL_IDS = new Set([
+    "update-note", "delete-note", "append-to-note",
+    "add-tags", "remove-tags", "set-tags", "batch-update-tags",
+    "create-collection", "delete-collection", "add-to-collection",
+    "remove-from-collection", "move-to-collection",
+    "update-item-field", "export-notes", "import-article-by-doi",
+    "synthesize-notes", "task-create", "task-update", "task-delete",
+  ]);
+
   /**
    * Convert enabled skills to AI tool definitions for function calling.
    * Disabled skills are filtered out.
@@ -1161,6 +1170,37 @@ class SkillManager {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     return Array.from(this.skills.values())
       .filter((s) => !disabled.includes(s.id))
+      .map((skill) => ({
+        type: "function" as const,
+        function: {
+          name: skill.id,
+          description: skill.description,
+          parameters: {
+            type: "object" as const,
+            properties: Object.fromEntries(
+              skill.parameters.map((p) => [
+                p.name,
+                {
+                  type: p.type,
+                  description: p.description,
+                  ...(p.enum ? { enum: p.enum } : {}),
+                },
+              ]),
+            ),
+            required: skill.parameters.filter((p) => p.required).map((p) => p.name),
+          },
+        },
+      }));
+  }
+
+  /**
+   * Convert enabled read-only skills to AI tool definitions.
+   * Excludes all write/modify skills — safe for chat mode.
+   */
+  toReadOnlyTools(): AITool[] {
+    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    return Array.from(this.skills.values())
+      .filter((s) => !disabled.includes(s.id) && !SkillManager.WRITE_SKILL_IDS.has(s.id))
       .map((skill) => ({
         type: "function" as const,
         function: {

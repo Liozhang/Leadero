@@ -175,6 +175,17 @@ class ChatHistoryStore {
     );
   }
 
+  async updateSessionContext(id: string, partial: Record<string, any>): Promise<void> {
+    const session = await this.getSession(id);
+    if (!session) return;
+    const updated = { ...(session.context || {}), ...partial };
+    const now = Date.now();
+    await Zotero.DB.queryAsync(
+      "UPDATE zotero_claw_chat_sessions SET context = ?, updated_at = ? WHERE id = ?",
+      [JSON.stringify(updated), now, id]
+    );
+  }
+
   async toggleSessionPin(id: string): Promise<boolean> {
     const session = await this.getSession(id);
     if (!session) return false;

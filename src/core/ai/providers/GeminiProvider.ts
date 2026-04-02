@@ -80,6 +80,7 @@ export class GeminiProvider implements IAIProvider {
     try {
       // Convert messages to Gemini format
       const contents = this.convertMessagesToGemini(request.messages);
+      const model = request.model || this.model;
 
       const body: any = {
         contents,
@@ -166,7 +167,8 @@ export class GeminiProvider implements IAIProvider {
       }
 
       // Gemini streaming endpoint: streamGenerateContent with alt=sse
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:streamGenerateContent?key=${this.apiKey}&alt=sse`;
+      const streamModel = request.model || this.model;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${streamModel}:streamGenerateContent?key=${this.apiKey}&alt=sse`;
 
       const stream = this.makeStreamingRequest("POST", url, {
         headers: { "Content-Type": "application/json" },

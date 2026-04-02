@@ -35,6 +35,7 @@ export interface AIRequest {
   maxTokens?: number;
   maxSteps?: number; // Maximum number of tool calling steps (for AI SDK)
   stream?: boolean;
+  model?: string; // Override provider's default model
 }
 
 export interface AIResponse {

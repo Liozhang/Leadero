@@ -114,7 +114,7 @@ export class ClaudeProvider implements IAIProvider {
     }
 
     const body: any = {
-      model: this.model,
+      model: request.model || this.model,
       messages: claudeMessages,
       max_tokens: request.maxTokens ?? getPref("ai.maxTokens"),
     };
@@ -275,7 +275,7 @@ export class ClaudeProvider implements IAIProvider {
     }
 
     const body: any = {
-      model: this.model,
+      model: request.model || this.model,
       messages: claudeMessages,
       max_tokens: request.maxTokens ?? getPref("ai.maxTokens"),
       stream: true,

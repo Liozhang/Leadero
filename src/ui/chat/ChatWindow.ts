@@ -25,6 +25,7 @@ import type { ChatMessage, ChatSession, SendOptions, ChatWindowState as WindowSt
 import type { AIStreamChunk, StreamChunkType } from "../../types/ai";
 import type { AgentOutput } from "../../types/agent";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
+import SkillManager from "../../core/skill/SkillManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 import { ProgressBar } from "./ProgressBar";
@@ -57,17 +58,15 @@ class ChatWindow {
   private sidebar: HTMLElement | null = null;
   private sidebarToggle: HTMLButtonElement | null = null;
   private searchInput: HTMLInputElement | null = null;
-  private providerSelect: HTMLElement | null = null;
-  private modelSelect: HTMLElement | null = null;
-  private paramsPanel: HTMLElement | null = null;
-  private temperatureSlider: HTMLInputElement | null = null;
-  private maxTokensSlider: HTMLInputElement | null = null;
+  // Skill selector
+  private skillSelect: HTMLElement | null = null;
 
   // Store iframe document reference for creating DOM elements in correct context
   private iframeDoc: Document | null = null;
 
   // Data
   private messages: ChatMessage[] = [];
+  private chatMode: "chat" | "agent" = "chat";
   private sessions: ChatSession[] = [];
   private sidebarVisible = false;
   private currentStreamingMessageId: string | null = null;
@@ -84,6 +83,14 @@ class ChatWindow {
 
   // Virtual list for messages
   private virtualList: VirtualList<ChatMessage> | null = null;
+
+  // Input history
+  private inputHistory: string[] = [];
+  private inputHistoryIndex: number = -1;
+  private inputDraft: string = "";
+
+  // Session-level custom instructions
+  private customInstructions: string = "";
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -156,6 +163,9 @@ class ChatWindow {
       // Bind events
       this.bindEvents();
 
+      // Load input history
+      this.loadInputHistory();
+
       // Initialize progress bar
       const progressContainer = this.boundHandlers.get("progress-container") as HTMLElement;
       if (progressContainer) {
@@ -177,6 +187,13 @@ class ChatWindow {
           dynamicHeight: true,
           renderItem: (item, index) => this.renderMessageItem(item, index),
           onItemHeightChange: (id, height) => {},
+          onNearBottomChange: (isNear) => {
+            if (!isNear && this.isStreaming) {
+              this.showScrollIndicator();
+            } else {
+              this.hideScrollIndicator();
+            }
+          },
         });
       }
 
@@ -189,8 +206,8 @@ class ChatWindow {
       // Update soul selector
       this.updateSoulSelector();
 
-      // Update provider/model selector
-      this.updateProviderSelector();
+      // Update skill selector
+      this.updateSkillSelector();
 
       // Set initial state
       this.updateState("idle");
@@ -246,6 +263,9 @@ class ChatWindow {
       SoulManager.switchSoul(this.soulId);
     }
 
+    // Load custom instructions
+    this.customInstructions = session.context?.customInstructions || "";
+
     // Load messages
     this.messages = await chatHistoryStore.getMessages(sessionId);
 
@@ -298,6 +318,72 @@ class ChatWindow {
     this.updateActiveSessionInSidebar();
   }
 
+  // ========================================================================
+  // Input History
+  // ========================================================================
+
+  private loadInputHistory(): void {
+    try {
+      const raw = getPrefDynamic("chat.input.history");
+      if (raw) {
+        this.inputHistory = JSON.parse(raw);
+      }
+    } catch {
+      this.inputHistory = [];
+    }
+    this.inputHistoryIndex = this.inputHistory.length;
+  }
+
+  private saveInputHistory(): void {
+    const trimmed = this.inputHistory
+      .filter(h => h.length > 0)
+      .slice(-50);
+    setPrefDynamic("chat.input.history", JSON.stringify(trimmed));
+  }
+
+  private addToInputHistory(msg: string): void {
+    const text = msg.slice(0, 500);
+    if (!text) return;
+    // Don't duplicate the last entry
+    if (this.inputHistory.length > 0 && this.inputHistory[this.inputHistory.length - 1] === text) {
+      return;
+    }
+    this.inputHistory.push(text);
+    if (this.inputHistory.length > 50) {
+      this.inputHistory = this.inputHistory.slice(-50);
+    }
+    this.saveInputHistory();
+    this.inputHistoryIndex = this.inputHistory.length;
+  }
+
+  private navigateInputHistory(dir: "up" | "down"): void {
+    if (!this.inputElement) return;
+
+    if (dir === "up") {
+      // Save current draft on first navigation
+      if (this.inputHistoryIndex === this.inputHistory.length) {
+        this.inputDraft = this.inputElement.value;
+      }
+      if (this.inputHistoryIndex > 0) {
+        this.inputHistoryIndex--;
+        this.inputElement.value = this.inputHistory[this.inputHistoryIndex];
+        this.inputElement.style.height = "auto";
+        this.inputElement.style.height = Math.min(this.inputElement.scrollHeight, 120) + "px";
+      }
+    } else {
+      if (this.inputHistoryIndex < this.inputHistory.length) {
+        this.inputHistoryIndex++;
+        if (this.inputHistoryIndex === this.inputHistory.length) {
+          this.inputElement.value = this.inputDraft;
+        } else {
+          this.inputElement.value = this.inputHistory[this.inputHistoryIndex];
+        }
+        this.inputElement.style.height = "auto";
+        this.inputElement.style.height = Math.min(this.inputElement.scrollHeight, 120) + "px";
+      }
+    }
+  }
+
   /**
    * Send a message
    */
@@ -322,6 +408,7 @@ class ChatWindow {
 
       // Clear input
       if (this.inputElement) {
+        this.addToInputHistory(content);
         this.inputElement.value = "";
       }
 
@@ -554,6 +641,11 @@ class ChatWindow {
       const result = await AgentEngine.execute({
         message: content,
         soulId: this.soulId,
+        mode: this.chatMode,
+        customInstructions: this.customInstructions || undefined,
+        conversationHistory: this.messages
+          .filter((m) => m.role === "user" || m.role === "assistant")
+          .map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         context: {
           sessionId: this.sessionId,
         },
@@ -657,7 +749,7 @@ class ChatWindow {
     // During streaming, show plain text (escaped) to avoid partial markdown rendering issues
     this.streamingContent = content;
     this.virtualList.updateStreamingElement(this.currentStreamingMessageId, content, true);
-    this.virtualList.scrollToBottom();
+    this.virtualList.scrollToBottomIfNeeded();
   }
 
   /**
@@ -719,9 +811,9 @@ class ChatWindow {
       };
       this.virtualList.appendItems([virtualItem]);
       this.virtualList.scrollToBottom();
+      this.hideScrollIndicator();
     }
-
-    // Trigger auto-title after 2 real messages (streaming assistant doesn't go through addMessage)
+    // Note: streaming assistant messages don't go through addMessage
     const chatMsgCount = this.messages.filter(m => m.role === "user" || m.role === "assistant").length;
     if (chatMsgCount === 2) {
       this.autoGenerateTitle();
@@ -1353,8 +1445,7 @@ class ChatWindow {
     this.sidebar = null;
     this.sidebarToggle = null;
     this.searchInput = null;
-    this.providerSelect = null;
-    this.modelSelect = null;
+    this.skillSelect = null;
     this.iframeDoc = null;
     this.nativeWindow = null;
   }
@@ -1448,39 +1539,32 @@ class ChatWindow {
               <span class="status-text">Ready</span>
             </div>
 
-            <!-- Provider/Model Bar -->
-            <div class="chat-provider-bar">
-              <div class="custom-select" id="claw-provider-select" data-value="">
+            <!-- Toolbar -->
+            <div class="chat-toolbar">
+              <div class="mode-selector">
+                <div class="mode-btn active" data-mode="chat" title="普通对话">Chat</div>
+                <div class="mode-btn" data-mode="agent" title="工具调用">Agent</div>
+              </div>
+              <div class="custom-select dropdown-up" id="claw-skill-select" data-value="">
                 <div class="custom-select-trigger">
-                  <span class="custom-select-text">Select Provider...</span>
+                  <span class="custom-select-text">Skills...</span>
                   <span class="custom-select-arrow">&#9662;</span>
                 </div>
                 <div class="custom-select-options"></div>
               </div>
-              <div class="custom-select" id="claw-model-select" data-value="">
-                <div class="custom-select-trigger">
-                  <span class="custom-select-text">Select Model...</span>
-                  <span class="custom-select-arrow">&#9662;</span>
-                </div>
-                <div class="custom-select-options"></div>
-              </div>
-              <div class="params-toggle-btn" data-action="toggleParams" title="Adjust parameters">
-                <span>&#9881;</span>
+              <div class="prompt-toggle-btn" data-action="togglePrompt" title="Custom instructions">
+                <span>&#9998;</span>
               </div>
             </div>
 
-            <!-- Parameter Panel (collapsible) -->
-            <div class="chat-params-panel" style="display:none;">
-              <div class="param-row">
-                <label class="param-label">Temperature</label>
-                <input type="range" class="param-slider temperature-slider" min="0" max="2" step="0.1" />
-                <span class="param-value temperature-value">0.7</span>
-              </div>
-              <div class="param-row">
-                <label class="param-label">Max Tokens</label>
-                <input type="range" class="param-slider max-tokens-slider" min="256" max="8192" step="256" />
-                <span class="param-value max-tokens-value">4096</span>
-              </div>
+            <!-- Custom Instructions Panel (collapsible) -->
+            <div class="chat-prompt-panel" style="display:none;">
+              <textarea class="custom-instructions-input" placeholder="Add custom instructions for this session (e.g., 'Reply in Chinese', 'Focus on methodology')..." rows="3"></textarea>
+            </div>
+
+            <!-- Scroll to bottom indicator -->
+            <div class="scroll-to-bottom-btn" style="display:none;" data-action="scrollToBottom">
+              <span>↓</span>
             </div>
 
             <!-- Input -->
@@ -1514,25 +1598,15 @@ class ChatWindow {
     // Progress container
     this.boundHandlers.set("progress-container", root.querySelector(".progress-container-wrapper"));
 
-    // Get provider and model selects
-    // Try ID selector first
-    let providerElem = root.querySelector("#claw-provider-select");
-    let modelElem = root.querySelector("#claw-model-select");
+    // Get skill select
+    let skillElem = root.querySelector("#claw-skill-select");
 
     // If not found in root, try in document (for iframe context)
-    if (!providerElem && 'document' in root) {
-      providerElem = (root as Document).getElementById("claw-provider-select");
-    }
-    if (!modelElem && 'document' in root) {
-      modelElem = (root as Document).getElementById("claw-model-select");
+    if (!skillElem && 'document' in root) {
+      skillElem = (root as Document).getElementById("claw-skill-select");
     }
 
-    this.providerSelect = providerElem as HTMLElement;
-    this.modelSelect = modelElem as HTMLElement;
-
-    this.paramsPanel = root.querySelector(".chat-params-panel");
-    this.temperatureSlider = root.querySelector(".temperature-slider");
-    this.maxTokensSlider = root.querySelector(".max-tokens-slider");
+    this.skillSelect = skillElem as HTMLElement;
   }
 
   /**
@@ -1564,11 +1638,41 @@ class ChatWindow {
     this.boundHandlers.set(".attachment-btn", handleAttach);
     attachBtn?.addEventListener("click", handleAttach as EventListener);
 
-    // Input: Enter to send, Shift+Enter for newline
+    // Mode selector (chat / agent)
+    const modeSelector = this.container.querySelector(".mode-selector");
+    modeSelector?.addEventListener("click", (e: Event) => {
+      const target = (e.target as HTMLElement).closest(".mode-btn");
+      if (!target) return;
+      const mode = target.getAttribute("data-mode") as "chat" | "agent";
+      if (!mode) return;
+      this.chatMode = mode;
+      modeSelector.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn === target);
+      });
+    });
+
+    // Input: Enter to send, Shift+Enter for newline, Up/Down for history
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         handleSend();
+        return;
+      }
+      if (e.key === "ArrowUp" && this.inputElement) {
+        const beforeCursor = this.inputElement.value.substring(0, this.inputElement.selectionStart);
+        if (beforeCursor.indexOf("\n") === -1) {
+          e.preventDefault();
+          this.navigateInputHistory("up");
+        }
+        return;
+      }
+      if (e.key === "ArrowDown" && this.inputElement) {
+        const afterCursor = this.inputElement.value.substring(this.inputElement.selectionEnd);
+        if (afterCursor.indexOf("\n") === -1) {
+          e.preventDefault();
+          this.navigateInputHistory("down");
+        }
+        return;
       }
     };
     this.boundHandlers.set("textarea", handleKeyDown);
@@ -1774,23 +1878,13 @@ class ChatWindow {
     // Handle edit action (from ChatMessageList callback)
     // The edit action is handled differently - it's triggered when user clicks save in edit mode
 
-    // Custom dropdown: Provider select toggle
-    const providerDropdown = this.container?.querySelector("#claw-provider-select") as HTMLElement;
-    if (providerDropdown) {
-      const trigger = providerDropdown.querySelector(".custom-select-trigger") as HTMLElement;
+    // Custom dropdown: Skill select toggle
+    const skillDropdown = this.container?.querySelector("#claw-skill-select") as HTMLElement;
+    if (skillDropdown) {
+      const trigger = skillDropdown.querySelector(".custom-select-trigger") as HTMLElement;
       trigger?.addEventListener("click", (e: Event) => {
         e.stopPropagation();
-        this.toggleDropdown(providerDropdown);
-      });
-    }
-
-    // Custom dropdown: Model select toggle
-    const modelDropdown = this.container?.querySelector("#claw-model-select") as HTMLElement;
-    if (modelDropdown) {
-      const trigger = modelDropdown.querySelector(".custom-select-trigger") as HTMLElement;
-      trigger?.addEventListener("click", (e: Event) => {
-        e.stopPropagation();
-        this.toggleDropdown(modelDropdown);
+        this.toggleDropdown(skillDropdown);
       });
     }
 
@@ -1799,25 +1893,22 @@ class ChatWindow {
       this.closeAllDropdowns();
     });
 
-    // Params toggle button
-    this.container?.querySelector("[data-action='toggleParams']")?.addEventListener("click", () => {
-      this.toggleParamsPanel();
+    // Custom instructions toggle
+    this.container?.querySelector("[data-action='togglePrompt']")?.addEventListener("click", () => {
+      this.togglePromptPanel();
     });
 
-    // Temperature slider
-    this.temperatureSlider?.addEventListener("input", (e: Event) => {
-      const value = (e.target as HTMLInputElement).value;
-      const display = this.container?.querySelector(".temperature-value");
-      if (display) display.textContent = value;
-      setPrefDynamic("ai.temperature", parseFloat(value));
+    // Custom instructions save on blur
+    const instructionsInput = this.container?.querySelector(".custom-instructions-input") as HTMLTextAreaElement | null;
+    instructionsInput?.addEventListener("blur", () => {
+      this.customInstructions = instructionsInput.value.trim();
+      chatHistoryStore.updateSessionContext(this.sessionId, { customInstructions: this.customInstructions || undefined });
     });
 
-    // Max tokens slider
-    this.maxTokensSlider?.addEventListener("input", (e: Event) => {
-      const value = (e.target as HTMLInputElement).value;
-      const display = this.container?.querySelector(".max-tokens-value");
-      if (display) display.textContent = value;
-      setPrefDynamic("ai.maxTokens", parseInt(value, 10));
+    // Scroll to bottom indicator
+    this.container?.querySelector("[data-action='scrollToBottom']")?.addEventListener("click", () => {
+      this.virtualList?.scrollToBottom();
+      this.hideScrollIndicator();
     });
   }
 
@@ -2087,174 +2178,97 @@ class ChatWindow {
   }
 
   /**
-   * Update provider selector with available providers
+   * Update skill selector with available skills
    */
-  updateProviderSelector(): void {
-    const selectEl = this.container?.querySelector("#claw-provider-select") as HTMLElement;
+  updateSkillSelector(): void {
+    const selectEl = this.container?.querySelector("#claw-skill-select") as HTMLElement;
     if (!selectEl) return;
 
-    const allProviders = AIProviderRegistry.listProviders();
-    const providers = allProviders.filter(p => p.configured);
-    const activeId = AIProviderRegistry.getActiveId() || getPref("ai.provider") as string;
-
-    // Clear existing options
+    const skills = SkillManager.listSkills().sort((a, b) => {
+      // Custom skills first, then preset
+      if (a.isPreset !== b.isPreset) return a.isPreset ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    });
     const optionsContainer = selectEl.querySelector(".custom-select-options") as HTMLElement;
     if (!optionsContainer) return;
     while (optionsContainer.firstChild) {
       optionsContainer.removeChild(optionsContainer.firstChild);
     }
 
-    // Add new options
     const doc = this.iframeDoc || selectEl.ownerDocument || document;
-    let selectedText = "Select Provider...";
 
-    for (const provider of providers) {
-      const option = doc.createElement("div");
-      option.className = "custom-select-option";
-      option.setAttribute("data-value", provider.id);
-      option.textContent = provider.name;
-      if (provider.id === activeId) {
-        option.classList.add("selected");
-        selectedText = provider.name;
-        selectEl.setAttribute("data-value", provider.id);
+    // Group by category
+    const grouped = new Map<string, typeof skills>();
+    for (const skill of skills) {
+      const cat = skill.category || "other";
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat)!.push(skill);
+    }
+
+    for (const [category, categorySkills] of grouped) {
+      // Category header
+      const header = doc.createElement("div");
+      header.className = "custom-select-option skill-category-header";
+      header.textContent = category;
+      header.style.fontWeight = "600";
+      header.style.fontSize = "11px";
+      header.style.color = "var(--chat-fg-muted, #999)";
+      header.style.textTransform = "uppercase";
+      header.style.cursor = "default";
+      header.style.pointerEvents = "none";
+      optionsContainer.appendChild(header);
+
+      for (const skill of categorySkills) {
+        const option = doc.createElement("div");
+        option.className = "custom-select-option";
+        option.setAttribute("data-value", skill.id);
+        option.textContent = skill.name;
+        option.title = skill.description || "";
+        option.addEventListener("click", (e: Event) => {
+          e.stopPropagation();
+          if (this.inputElement && skill.description) {
+            this.inputElement.value = skill.description;
+            this.inputElement.focus();
+            // Trigger auto-resize
+            this.inputElement.style.height = "auto";
+            this.inputElement.style.height = Math.min(this.inputElement.scrollHeight, 120) + "px";
+          }
+          this.closeAllDropdowns();
+        });
+        optionsContainer.appendChild(option);
       }
-      option.addEventListener("click", (e: Event) => {
-        e.stopPropagation();
-        const providerId = (e.currentTarget as HTMLElement).getAttribute("data-value") || "";
-        this.handleProviderChange(providerId);
-        this.closeAllDropdowns();
-      });
-      optionsContainer.appendChild(option);
     }
 
     // Update trigger text
     const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
-    if (textEl) textEl.textContent = selectedText;
-    selectEl.setAttribute("data-value", activeId);
-
-    this.updateModelSelector(activeId);
+    if (textEl) textEl.textContent = `Skills (${skills.length})`;
   }
 
   /**
-   * Update model selector for given provider
+   * Toggle the custom instructions panel
    */
-  updateModelSelector(providerId?: string): void {
-    const selectEl = this.container?.querySelector("#claw-model-select") as HTMLElement;
-    if (!selectEl) return;
+  private togglePromptPanel(): void {
+    const panel = this.container?.querySelector(".chat-prompt-panel") as HTMLElement;
+    if (!panel) return;
+    const isVisible = panel.style.display !== "none";
+    panel.style.display = isVisible ? "none" : "flex";
 
-    const models = AIProviderRegistry.listModels(providerId);
-    const activeProviderId = providerId || AIProviderRegistry.getActiveId();
-    const modelPref = `ai.${activeProviderId}.model`;
-    const activeModel = getPrefDynamic(modelPref) as string;
+    const btn = this.container?.querySelector(".prompt-toggle-btn");
+    btn?.classList.toggle("active", !isVisible);
 
-    // Clear existing options
-    const optionsContainer = selectEl.querySelector(".custom-select-options") as HTMLElement;
-    if (!optionsContainer) return;
-    while (optionsContainer.firstChild) {
-      optionsContainer.removeChild(optionsContainer.firstChild);
-    }
-
-    // Add new options
-    const doc = this.iframeDoc || selectEl.ownerDocument || document;
-    let selectedText = "Select Model...";
-
-    for (const model of models) {
-      const option = doc.createElement("div");
-      option.className = "custom-select-option";
-      option.setAttribute("data-value", model.id);
-      option.textContent = model.name;
-      if (model.id === activeModel) {
-        option.classList.add("selected");
-        selectedText = model.name;
-        selectEl.setAttribute("data-value", model.id);
-      }
-      option.addEventListener("click", (e: Event) => {
-        e.stopPropagation();
-        const modelId = (e.currentTarget as HTMLElement).getAttribute("data-value") || "";
-        this.handleModelChange(modelId);
-        this.closeAllDropdowns();
-      });
-      optionsContainer.appendChild(option);
-    }
-
-    // Update trigger text
-    const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
-    if (textEl) textEl.textContent = selectedText;
-    selectEl.setAttribute("data-value", activeModel || "");
-  }
-
-  /**
-   * Handle provider change
-   */
-  private handleProviderChange(providerId: string): void {
-    AIProviderRegistry.setActive(providerId);
-    setPrefDynamic("ai.provider", providerId);
-
-    // Update trigger text and selected state
-    const selectEl = this.container?.querySelector("#claw-provider-select") as HTMLElement;
-    if (selectEl) {
-      selectEl.setAttribute("data-value", providerId);
-      const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
-      selectEl.querySelectorAll(".custom-select-option").forEach(opt => {
-        opt.classList.remove("selected");
-        if (opt.getAttribute("data-value") === providerId) {
-          opt.classList.add("selected");
-          if (textEl) textEl.textContent = opt.textContent;
-        }
-      });
-    }
-
-    this.updateModelSelector(providerId);
-  }
-
-  /**
-   * Handle model change
-   */
-  private handleModelChange(modelId: string): void {
-    const providerId = AIProviderRegistry.getActiveId();
-    if (providerId) {
-      setPrefDynamic(`ai.${providerId}.model`, modelId);
-    }
-
-    // Update trigger text and selected state
-    const selectEl = this.container?.querySelector("#claw-model-select") as HTMLElement;
-    if (selectEl) {
-      selectEl.setAttribute("data-value", modelId);
-      const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
-      selectEl.querySelectorAll(".custom-select-option").forEach(opt => {
-        opt.classList.remove("selected");
-        if (opt.getAttribute("data-value") === modelId) {
-          opt.classList.add("selected");
-          if (textEl) textEl.textContent = opt.textContent;
-        }
-      });
-    }
-  }
-
-  /**
-   * Toggle the parameter adjustment panel
-   */
-  private toggleParamsPanel(): void {
-    if (!this.paramsPanel) return;
-
-    const isVisible = this.paramsPanel.style.display !== "none";
-    this.paramsPanel.style.display = isVisible ? "none" : "flex";
-
-    // Initialize slider values from prefs on first show
+    // Load current session instructions on first show
     if (!isVisible) {
-      const temp = (getPref("ai.temperature") as number) || 0.7;
-      const maxTokens = (getPref("ai.maxTokens") as number) || 4096;
+      this.loadCustomInstructions();
+    }
+  }
 
-      if (this.temperatureSlider) {
-        this.temperatureSlider.value = String(temp);
-        const display = this.container?.querySelector(".temperature-value");
-        if (display) display.textContent = String(temp);
-      }
-      if (this.maxTokensSlider) {
-        this.maxTokensSlider.value = String(maxTokens);
-        const display = this.container?.querySelector(".max-tokens-value");
-        if (display) display.textContent = String(maxTokens);
-      }
+  /**
+   * Load custom instructions into the textarea
+   */
+  private loadCustomInstructions(): void {
+    const input = this.container?.querySelector(".custom-instructions-input") as HTMLTextAreaElement | null;
+    if (input) {
+      input.value = this.customInstructions;
     }
   }
 
@@ -2474,6 +2488,16 @@ class ChatWindow {
     } else if (this.messagesContainer) {
       this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
     }
+  }
+
+  private showScrollIndicator(): void {
+    const indicator = this.container?.querySelector(".scroll-to-bottom-btn") as HTMLElement;
+    if (indicator) indicator.style.display = "flex";
+  }
+
+  private hideScrollIndicator(): void {
+    const indicator = this.container?.querySelector(".scroll-to-bottom-btn") as HTMLElement;
+    if (indicator) indicator.style.display = "none";
   }
 
   /**

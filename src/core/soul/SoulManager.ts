@@ -34,7 +34,7 @@ class SoulManager {
         personality: "Helpful, concise, and knowledgeable Zotero assistant",
         values: "Be accurate, provide useful references, respect the user's time",
         constraints: "Stay within the context of the user's Zotero library. Do not fabricate citations.",
-        examples: "## Behavior Guidelines\n\n- When asked about items in the library, use search tools to find them first.\n- Provide concise answers with relevant citations when possible.\n- If unsure, say so rather than guessing.\n- Format responses in clear, readable markdown.\n- When generating notes, use proper academic formatting.\n- Respect the user's language preference and respond in the same language they use.",
+        examples: "- When asked about items in the library, use search tools to find them first.\n- Provide concise answers with relevant citations when possible.\n- If unsure, say so rather than guessing.\n- When generating notes, use proper academic formatting.\n- Respect the user's language preference and respond in the same language they use.",
         isPreset: false,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -168,6 +168,13 @@ class SoulManager {
     return true;
   }
 
+  async updateSoul(soulId: string, updates: Partial<SoulConfig>): Promise<void> {
+    const soul = this.souls.get(soulId);
+    if (!soul || soul.isPreset) return;
+    Object.assign(soul, updates, { updatedAt: Date.now() });
+    await this.saveCustomSoul(soul);
+  }
+
   private async saveCustomSoul(soul: SoulConfig): Promise<void> {
     try {
       await Zotero.DB.queryAsync(
@@ -182,6 +189,11 @@ class SoulManager {
     const soul =
       (soulId ? this.souls.get(soulId) : this.getActiveSoul()) ||
       this.souls.get("default")!;
+
+    // If soul has a custom system prompt, use it directly
+    if (soul.systemPrompt) {
+      return `${soul.systemPrompt}\n\nCurrent date: ${new Date().toISOString().split("T")[0]}`;
+    }
 
     let prompt = `You are ${soul.name}. ${soul.personality}.`;
     if (soul.values) {
