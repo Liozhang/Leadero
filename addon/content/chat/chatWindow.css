@@ -766,21 +766,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   padding: 0;
   background: transparent;
   border: 1px solid var(--chat-border, #e0e0e0);
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
-  color: var(--chat-fg-secondary, #666666);
+  color: var(--chat-fg-muted, #999999);
   transition: background 0.15s, color 0.15s;
 }
 
 .attachment-btn:hover {
   background: var(--chat-hover-bg, #e8e8e8);
   color: var(--chat-fg-primary, #1a1a1a);
+}
+
+.attachment-preview-area {
+  padding: 4px 16px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+  font-size: 12px;
+  color: var(--chat-fg-secondary, #666);
 }
 
 .chat-input-container textarea {
@@ -1372,3 +1380,107 @@ div > .btn-fallback:first-child, button > .btn-fallback:first-child {
   font-weight: 600;
   background: var(--chat-bg-secondary, #f5f5f5);
 }
+
+/* ==================== Multi-Agent Follower Bar ==================== */
+
+.follower-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  background: var(--chat-bg-secondary, #f8f9fa);
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+  min-height: 28px;
+  font-size: 11px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.follower-bar-label {
+  font-weight: 600;
+  color: var(--chat-fg-secondary, #666);
+  flex-shrink: 0;
+}
+
+.follower-summary-container {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1;
+}
+
+.follower-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+}
+
+.follower-status:hover {
+  opacity: 0.8;
+}
+
+.follower-name {
+  font-weight: 500;
+  color: var(--chat-fg-primary, #1a1a1a);
+}
+
+.follower-abbr {
+  color: var(--chat-fg-secondary, #666);
+  font-style: italic;
+}
+
+.follower-state {
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.follower-progress {
+  color: var(--chat-fg-secondary, #666);
+  font-size: 10px;
+}
+
+/* Status colors */
+.follower-status-queued {
+  background: #d1ecf1;
+  color: #0c5460;
+}
+
+.follower-status-waiting {
+  background: #e2e3e5;
+  color: #383d41;
+}
+
+.follower-status-running {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.follower-status-completed {
+  background: #d4edda;
+  color: #155724;
+}
+
+.follower-status-failed {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.follower-status-timeout {
+  background: #f5c6cb;
+  color: #721c24;
+}
+
+.follower-status-cancelled {
+  background: #e2e3e5;
+  color: #383d41;
+}
+
