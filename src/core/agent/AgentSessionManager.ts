@@ -30,6 +30,9 @@ class AgentSessionManager {
   private sessions: Map<string, AgentSession> = new Map();
   private activeFollowers: Map<string, FollowerAgent> = new Map();
 
+  // 当前执行上下文（由 AgentEngine 在工具执行前设置）
+  private currentLeaderId: string | null = null;
+
   // 依赖图
   private dependencyGraph: DependencyGraph = new DependencyGraph();
 
@@ -46,6 +49,18 @@ class AgentSessionManager {
   }
 
   /**
+   * 设置/获取当前执行上下文的 leaderId（chat session ID）
+   * 由 AgentEngine 在工具执行前设置，用于事件路由
+   */
+  setCurrentLeaderId(id: string | null): void {
+    this.currentLeaderId = id;
+  }
+
+  getCurrentLeaderId(): string | null {
+    return this.currentLeaderId;
+  }
+
+  /**
    * 初始化
    */
   async initialize(): Promise<void> {
@@ -54,16 +69,34 @@ class AgentSessionManager {
     // 初始化数据库
     await AgentSessionStore.initialize();
 
-    // 加载活跃会话（用于 Zotero 重启恢复）
-    await this.loadActiveSessions();
+    // 清理数据库中残留的活跃 session
+    await this.cancelStaleSessions();
 
-    // 启动清理定时器（每小时清理一次）
+    // 启动清理定时器（每小时清理过期权限和旧 session）
     this.cleanupInterval = setInterval(() => {
       this.cleanupOldSessions();
       AgentSessionStore.cleanupExpiredPermissions();
     }, 60 * 60 * 1000);
 
     this.initialized = true;
+  }
+
+  /**
+   * 将数据库中残留的 queued/waiting/running 状态的 session 标记为 cancelled
+   * 直接操作 AgentSessionStore，不经过内存 map（session 未加载到内存）
+   */
+  private async cancelStaleSessions(): Promise<void> {
+    const staleStatuses: AgentSessionStatus[] = ["queued", "waiting", "running"];
+    for (const status of staleStatuses) {
+      const sessions = await AgentSessionStore.getSessionsByStatus(status);
+      for (const session of sessions) {
+        try {
+          await AgentSessionStore.updateSessionStatus(session.id, "cancelled");
+        } catch {
+          // Schema migration may fail on first run; ignore
+        }
+      }
+    }
   }
 
   /**
@@ -91,8 +124,6 @@ class AgentSessionManager {
       }
     }
 
-    // 重启后，running 状态的会话需要恢复执行（暂不自动恢复，等待用户手动）
-    console.log(`[AgentSessionManager] Loaded ${this.sessions.size} active sessions`);
   }
 
   /**
@@ -128,7 +159,7 @@ class AgentSessionManager {
 
         if (resolvedIds.length !== config.dependsOn.length) {
           const missing = config.dependsOn.filter(abbrev => !abbrevToId.has(abbrev));
-          console.warn(`[AgentSessionManager] Unresolved dependencies for ${session.abbreviation}: ${missing.join(", ")}`);
+          // Unresolved dependencies silently skipped
         }
 
         session.dependsOn = resolvedIds;
@@ -214,13 +245,13 @@ class AgentSessionManager {
   async assignFollower(sessionId: string): Promise<boolean> {
     const session = this.sessions.get(sessionId);
     if (!session) {
-      console.warn(`[AgentSessionManager] Session ${sessionId} not found`);
+      // Session not found in memory
       return false;
     }
 
     // 检查是否已经在运行
     if (session.status === "running") {
-      console.log(`[AgentSessionManager] Session ${sessionId} already running`);
+      // Session already running
       return false;
     }
 
@@ -255,7 +286,7 @@ class AgentSessionManager {
     ).length;
 
     if (leaderRunning >= 5) {
-      console.log(`[AgentSessionManager] Leader ${session.leaderSessionId} has max followers running`);
+      // Max followers reached
       return false;
     }
 
@@ -274,7 +305,7 @@ class AgentSessionManager {
 
     // 异步执行
     follower.run().catch((err) => {
-      console.error(`[AgentSessionManager] Follower ${session.id} crashed:`, err);
+      // Follower crashed
       this.handleError(session.id, { error: err.message, retryCount: 0 });
     });
 
@@ -344,7 +375,7 @@ class AgentSessionManager {
 
     // 重试逻辑
     if (shouldRetry) {
-      console.log(`[AgentSessionManager] Retrying session ${sessionId} (attempt ${errorInfo.retryCount + 1}/3)`);
+      // Retrying session
       setTimeout(() => {
         this.assignFollower(sessionId);
       }, this.calculateBackoff(errorInfo.retryCount));
@@ -489,7 +520,7 @@ class AgentSessionManager {
   async cleanupOldSessions(limit: number = 50): Promise<number> {
     const deleted = await AgentSessionStore.cleanupOldSessions(limit);
     if (deleted > 0) {
-      console.log(`[AgentSessionManager] Cleaned up ${deleted} old sessions`);
+      // Old sessions cleaned
     }
     return deleted;
   }

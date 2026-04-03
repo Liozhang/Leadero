@@ -2088,4 +2088,93 @@ export const executeSkill = {
       })),
     };
   },
+
+  // === Background Tasks (Follower) ===
+
+  async dispatchBackgroundTask(args: {
+    taskName: string;
+    taskPrompt: string;
+    maxIterations?: number;
+  }): Promise<any> {
+    const agentSessionManager = require("../../agent/AgentSessionManager").default;
+    const leaderId = agentSessionManager.getCurrentLeaderId();
+    if (!leaderId) {
+      return { success: false, error: "No active session context" };
+    }
+
+    const SoulManager = require("../../soul/SoulManager").default;
+    const soulId = SoulManager.getActiveSoulId();
+
+    const sessions = await agentSessionManager.spawnFollowers(leaderId, soulId, [
+      {
+        name: args.taskName,
+        abbreviation: args.taskName.substring(0, 6),
+        prompt: args.taskPrompt,
+      },
+    ]);
+
+    // Ensure TaskScheduler is running
+    const taskScheduler = require("../../agent/TaskScheduler").default;
+    if (!taskScheduler.getStatus().running) {
+      taskScheduler.start();
+    }
+
+    return {
+      success: true,
+      taskId: sessions[0].id,
+      taskName: args.taskName,
+      status: "queued",
+    };
+  },
+
+  async checkTaskStatus(args: { taskId: string }): Promise<any> {
+    const agentSessionManager = require("../../agent/AgentSessionManager").default;
+    const session = agentSessionManager.getSession(args.taskId);
+    if (!session) {
+      return { success: false, error: "Task not found" };
+    }
+
+    return {
+      success: true,
+      taskId: session.id,
+      taskName: session.name,
+      status: session.status,
+      currentIteration: session.currentIteration,
+      maxIterations: session.maxIterations,
+      result: session.result
+        ? {
+            success: session.result.success,
+            output: session.result.output,
+            iterations: session.result.iterations,
+          }
+        : undefined,
+      error: session.error
+        ? {
+            type: session.error.type,
+            message: session.error.message,
+            retryCount: session.error.retryCount,
+          }
+        : undefined,
+    };
+  },
+
+  async cancelTask(args: { taskId: string }): Promise<any> {
+    const agentSessionManager = require("../../agent/AgentSessionManager").default;
+    const session = agentSessionManager.getSession(args.taskId);
+    if (!session) {
+      return { success: false, error: "Task not found" };
+    }
+
+    if (session.status !== "queued" && session.status !== "waiting" && session.status !== "running") {
+      return { success: false, error: `Cannot cancel task in status: ${session.status}` };
+    }
+
+    agentSessionManager.cancelFollowers(session.leaderSessionId);
+    return {
+      success: true,
+      taskId: args.taskId,
+      taskName: session.name,
+      status: "cancelled",
+    };
+  },
 };

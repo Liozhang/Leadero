@@ -14,6 +14,8 @@ import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
 import { getPref, getPrefDynamic } from "../../utils/prefs";
 
+import agentSessionManager from "./AgentSessionManager";
+
 import progressTracker from "../progress/ProgressTracker";
 import appStateManager from "../state/AppStateManager";
 
@@ -511,12 +513,17 @@ class AgentEngine {
       currentIteration: 0,
     });
 
+    // Set leaderId context for follower event routing
+    const leaderId = input.context?.sessionId || null;
+    agentSessionManager.setCurrentLeaderId(leaderId);
+
     let totalUsage = {
       promptTokens: 0,
       completionTokens: 0,
       totalTokens: 0,
     };
 
+    try {
     for (let i = 0; i < maxIterations; i++) {
       if (this.cancelToken?.aborted) break;
       this.updateState({ currentIteration: i + 1 });
@@ -672,6 +679,9 @@ class AgentEngine {
       soulId,
       usage: totalUsage,
     };
+    } finally {
+      agentSessionManager.setCurrentLeaderId(null);
+    }
   }
 }
 
