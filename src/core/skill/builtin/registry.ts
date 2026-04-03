@@ -505,24 +505,32 @@ export const executeSkill = {
     source?: "semantic-scholar" | "crossref";
     year?: string;
     maxResults?: number;
+    author?: string;
+    journal?: string;
+    sort?: string;
   }): Promise<any> {
     const source = args.source || "semantic-scholar";
     const maxResults = Math.min(args.maxResults || 10, 20);
+    const filters = { author: args.author, journal: args.journal, sort: args.sort };
 
     try {
       if (source === "semantic-scholar") {
-        return await this.searchSemanticScholar(args.query, args.year, maxResults);
+        return await this.searchSemanticScholar(args.query, args.year, maxResults, filters);
       } else {
-        return await this.searchCrossRef(args.query, args.year, maxResults);
+        return await this.searchCrossRef(args.query, args.year, maxResults, filters);
       }
     } catch (e: any) {
       return { error: `Search failed: ${e.message}`, total: 0, articles: [] };
     }
   },
 
-  async searchSemanticScholar(query: string, year?: string, limit?: number): Promise<any> {
+  async searchSemanticScholar(query: string, year?: string, limit?: number, filters?: { author?: string; journal?: string; sort?: string }): Promise<any> {
     const maxResults = limit || 10;
-    let url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(query)}&limit=${maxResults}&fields=paperId,title,authors,year,abstract,externalIds,citationCount,url`;
+    let searchQuery = query;
+    if (filters?.author) {
+      searchQuery = `author:${filters.author} ${query}`;
+    }
+    let url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(searchQuery)}&limit=${maxResults}&fields=paperId,title,authors,year,abstract,externalIds,citationCount,url`;
 
     if (year) {
       url += `&year=${encodeURIComponent(year)}`;
@@ -558,16 +566,31 @@ export const executeSkill = {
     };
   },
 
-  async searchCrossRef(query: string, year?: string, limit?: number): Promise<any> {
+  async searchCrossRef(query: string, year?: string, limit?: number, filters?: { author?: string; journal?: string; sort?: string }): Promise<any> {
     const maxResults = limit || 10;
-    let url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${maxResults}&sort=relevance`;
 
+    // Build filter parts
+    const filterParts: string[] = [];
     if (year) {
-      // CrossRef filter: from-pub-date until-pub-date
       const yearNum = parseInt(year, 10);
       if (!isNaN(yearNum)) {
-        url += `&filter=from-pub-date:${yearNum},until-pub-date:${yearNum}`;
+        filterParts.push(`from-pub-date:${yearNum}`, `until-pub-date:${yearNum}`);
+      } else if (year.includes("-")) {
+        const [from, to] = year.split("-");
+        filterParts.push(`from-pub-date:${from.trim()}`, `until-pub-date:${to.trim()}`);
       }
+    }
+    if (filters?.journal) {
+      filterParts.push(`container-title:${filters.journal}`);
+    }
+
+    let url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${maxResults}&sort=${filters?.sort || "relevance"}`;
+
+    if (filterParts.length > 0) {
+      url += `&filter=${filterParts.join(",")}`;
+    }
+    if (filters?.author) {
+      url += `&query.author=${encodeURIComponent(filters.author)}`;
     }
 
     const response = await Zotero.HTTP.request("GET", url, {
@@ -638,20 +661,214 @@ export const executeSkill = {
     }
   },
 
+  async importArticleByArXiv(args: { arxivId: string; collectionId?: number }): Promise<any> {
+    const arxivId = args.arxivId.trim()
+      .replace(/^https?:\/\/arxiv\.org\/abs\//, "")
+      .replace(/^https?:\/\/arxiv\.org\//, "");
+
+    if (!arxivId) {
+      return { error: "No arXiv ID provided" };
+    }
+
+    try {
+      const metadata = await MetadataExtractor.extract("arxiv", arxivId);
+      if (!metadata.success) {
+        return { error: metadata.error || "Failed to extract metadata from arXiv" };
+      }
+
+      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
+      if (!itemId) {
+        return { error: "Failed to create Zotero item from metadata" };
+      }
+
+      const item = Zotero.Items.get(itemId);
+      return {
+        success: true,
+        itemId,
+        title: item?.getField("title") || metadata.title || "",
+        arxivId,
+        imported: true,
+      };
+    } catch (e: any) {
+      return { error: `Import failed: ${e.message}` };
+    }
+  },
+
+  async importArticleByTitle(args: { title: string; collectionId?: number }): Promise<any> {
+    const title = args.title.trim();
+    if (!title) {
+      return { error: "No title provided" };
+    }
+
+    try {
+      // Search CrossRef by exact title to find DOI
+      const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(title)}&rows=1&sort=relevance`;
+      const response = await Zotero.HTTP.request("GET", url, {
+        headers: { "Accept": "application/json" },
+      } as any);
+
+      if (response.status >= 400) {
+        return { error: `CrossRef API error: ${response.status}` };
+      }
+
+      const data = JSON.parse(response.responseText);
+      const items = data.message?.items || [];
+
+      if (items.length === 0 || !items[0].DOI) {
+        return { error: `No DOI found for title: "${title}"`, title };
+      }
+
+      const doi = items[0].DOI;
+      const matchedTitle = (items[0].title || [""])[0] || title;
+
+      const metadata = await MetadataExtractor.extract("doi", doi);
+      if (!metadata.success) {
+        return { error: metadata.error || "Failed to extract metadata from DOI" };
+      }
+
+      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
+      if (!itemId) {
+        return { error: "Failed to create Zotero item from metadata" };
+      }
+
+      const item = Zotero.Items.get(itemId);
+      return {
+        success: true,
+        itemId,
+        title: item?.getField("title") || matchedTitle,
+        doi,
+        imported: true,
+      };
+    } catch (e: any) {
+      return { error: `Import by title failed: ${e.message}` };
+    }
+  },
+
+  async importArticleByUrl(args: { url: string; collectionId?: number }): Promise<any> {
+    const url = args.url.trim();
+    if (!url) {
+      return { error: "No URL provided" };
+    }
+
+    try {
+      const metadata = await MetadataExtractor.extract("url", url);
+      if (!metadata.success) {
+        return { error: metadata.error || "Failed to extract metadata from URL" };
+      }
+
+      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
+      if (!itemId) {
+        return { error: "Failed to create Zotero item from metadata" };
+      }
+
+      const item = Zotero.Items.get(itemId);
+      return {
+        success: true,
+        itemId,
+        title: item?.getField("title") || metadata.title || "",
+        url,
+        imported: true,
+      };
+    } catch (e: any) {
+      return { error: `Import failed: ${e.message}` };
+    }
+  },
+
+  async importArticleByISBN(args: { isbn: string; collectionId?: number }): Promise<any> {
+    const isbn = args.isbn.trim().replace(/[^0-9X]/gi, "");
+    if (!isbn) {
+      return { error: "No ISBN provided" };
+    }
+
+    try {
+      const metadata = await MetadataExtractor.extract("isbn", isbn);
+      if (!metadata.success) {
+        return { error: metadata.error || "Failed to extract metadata from ISBN" };
+      }
+
+      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
+      if (!itemId) {
+        return { error: "Failed to create Zotero item from metadata" };
+      }
+
+      const item = Zotero.Items.get(itemId);
+      return {
+        success: true,
+        itemId,
+        title: item?.getField("title") || metadata.title || "",
+        isbn,
+        imported: true,
+      };
+    } catch (e: any) {
+      return { error: `Import failed: ${e.message}` };
+    }
+  },
+
+  async importArticleByPMID(args: { pmid: string; collectionId?: number }): Promise<any> {
+    const pmid = args.pmid.trim();
+    if (!pmid) {
+      return { error: "No PubMed ID provided" };
+    }
+
+    try {
+      const metadata = await MetadataExtractor.extract("pmid", pmid);
+      if (!metadata.success) {
+        return { error: metadata.error || "Failed to extract metadata from PubMed ID" };
+      }
+
+      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
+      if (!itemId) {
+        return { error: "Failed to create Zotero item from metadata" };
+      }
+
+      const item = Zotero.Items.get(itemId);
+      return {
+        success: true,
+        itemId,
+        title: item?.getField("title") || metadata.title || "",
+        pmid,
+        imported: true,
+      };
+    } catch (e: any) {
+      return { error: `Import failed: ${e.message}` };
+    }
+  },
+
   // === Extended Academic Search ===
 
-  async searchOpenAlex(args: { query: string; year?: string; maxResults?: number }): Promise<any> {
+  async searchOpenAlex(args: { query: string; year?: string; maxResults?: number; author?: string; journal?: string; sort?: string }): Promise<any> {
     const maxResults = Math.min(args.maxResults || 10, 25);
     try {
-      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access`;
-
+      // Build filter parts
+      const filterParts: string[] = [];
       if (args.year) {
         const yearNum = parseInt(args.year, 10);
         if (!isNaN(yearNum)) {
-          url += `&filter=publication_year:${yearNum}`;
+          filterParts.push(`publication_year:${yearNum}`);
         } else if (args.year.includes("-")) {
-          url += `&filter=publication_year:${args.year}`;
+          filterParts.push(`publication_year:${args.year}`);
         }
+      }
+      if (args.journal) {
+        filterParts.push(`primary_location.source.display_name:${args.journal}`);
+      }
+      if (args.author) {
+        filterParts.push(`authorships.author.display_name:${args.author}`);
+      }
+
+      const sortMap: Record<string, string> = {
+        relevance: "relevance_score:desc",
+        cited: "cited_by_count:desc",
+        published: "publication_date:desc",
+      };
+
+      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access`;
+
+      if (filterParts.length > 0) {
+        url += `&filter=${filterParts.join(",")}`;
+      }
+      if (args.sort && sortMap[args.sort]) {
+        url += `&sort=${sortMap[args.sort]}`;
       }
 
       const response = await Zotero.HTTP.request("GET", url, {
@@ -707,10 +924,15 @@ export const executeSkill = {
     }
   },
 
-  async searchArxiv(args: { query: string; maxResults?: number }): Promise<any> {
+  async searchArxiv(args: { query: string; maxResults?: number; author?: string; sort?: string }): Promise<any> {
     const maxResults = Math.min(args.maxResults || 10, 25);
     try {
-      const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(args.query)}&start=0&max_results=${maxResults}`;
+      let searchQuery = args.query;
+      if (args.author) {
+        searchQuery += ` au:${args.author}`;
+      }
+      const sortParam = args.sort === "submittedDate" ? "&sortBy=submittedDate&sortOrder=descending" : "&sortBy=relevance";
+      const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(searchQuery)}&start=0&max_results=${maxResults}${sortParam}`;
 
       const response = await Zotero.HTTP.request("GET", url, {
         headers: { "Accept": "application/atom+xml" },
@@ -937,12 +1159,12 @@ export const executeSkill = {
 
   // === Unified Academic Search ===
 
-  async callSearchAPI(source: string, query: string, year?: string, limit?: number): Promise<any> {
+  async callSearchAPI(source: string, query: string, year?: string, limit?: number, filters?: { author?: string; journal?: string; sort?: string }): Promise<any> {
     switch (source) {
-      case "openalex": return this.searchOpenAlex({ query, year, maxResults: limit });
-      case "semantic-scholar": return this.searchSemanticScholar(query, year, limit);
-      case "crossref": return this.searchCrossRef(query, year, limit);
-      case "arxiv": return this.searchArxiv({ query, maxResults: limit });
+      case "openalex": return this.searchOpenAlex({ query, year, maxResults: limit, author: filters?.author, journal: filters?.journal, sort: filters?.sort });
+      case "semantic-scholar": return this.searchSemanticScholar(query, year, limit, filters);
+      case "crossref": return this.searchCrossRef(query, year, limit, filters);
+      case "arxiv": return this.searchArxiv({ query, maxResults: limit, author: filters?.author, sort: filters?.sort });
       case "biorxiv": return this.searchBiorxiv({ query, maxResults: limit });
       case "core": return this.searchCORE({ query, maxResults: limit });
       case "europe-pmc": return this.searchEuropePMC({ query, maxResults: limit });
@@ -991,6 +1213,9 @@ export const executeSkill = {
     year?: string;
     maxResults?: number;
     sources?: string[];
+    author?: string;
+    journal?: string;
+    sort?: string;
   }): Promise<any> {
     const maxResults = Math.min(args.maxResults || 20, 50);
     const perApi = Math.min(Math.ceil(maxResults / 3), 10);
@@ -1000,8 +1225,10 @@ export const executeSkill = {
       ? args.sources.filter((s) => allSources.includes(s))
       : allSources;
 
+    const filters = { author: args.author, journal: args.journal, sort: args.sort };
+
     const promises = sources.map((source) =>
-      this.callSearchAPI(source, args.query, args.year, perApi).catch(() => ({ articles: [] as any[] }))
+      this.callSearchAPI(source, args.query, args.year, perApi, filters).catch(() => ({ articles: [] as any[] }))
     );
     const results = await Promise.allSettled(promises);
 
