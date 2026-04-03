@@ -26,6 +26,8 @@ class ChatSidebar {
   private selectedSessionId: string | null = null;
   private filterQuery: string = "";
   private groupBy: SessionGroupBy = "date";
+  // 正在编辑的会话ID（null表示无编辑）
+  private editingSessionId: string | null = null;
 
   private containerElement: HTMLElement | null = null;
   private searchInput: HTMLInputElement | null = null;
@@ -155,6 +157,7 @@ class ChatSidebar {
       for (const session of group.sessions) {
         const isActive = session.id === this.selectedSessionId;
         const isPinned = session.pinned;
+        const isEditing = session.id === this.editingSessionId;
         const timeLabel = this.formatSessionTime(session.updatedAt);
 
         html += `
@@ -163,21 +166,25 @@ class ChatSidebar {
                data-pinned="${isPinned}">
             <div class="session-icon">${isPinned ? "📌" : "💬"}</div>
             <div class="session-info">
-              <div class="session-title">${this.escapeHtml(session.title)}</div>
+              ${isEditing
+                ? `<div class="session-title-edit">
+                     <input type="text" class="session-title-input" value="${this.escapeHtml(session.title)}" data-session-id="${session.id}" />
+                   </div>`
+                : `<div class="session-title">${this.escapeHtml(session.title)}</div>`
+              }
               <div class="session-meta">
                 ${session.soulId} · ${session.messageCount} 条消息 · ${timeLabel}
               </div>
             </div>
             <div class="session-actions">
-              <div class="btn-export" title="导出" data-action="export">
-                📥
-              </div>
-              <div class="btn-pin" title="${isPinned ? "取消置顶" : "置顶"}" data-action="pin">
-                ${isPinned ? "📍" : "📌"}
-              </div>
-              <div class="btn-delete" title="删除" data-action="delete">
-                🗑️
-              </div>
+              ${isEditing
+                ? `<div class="btn-save" title="保存" data-action="save-edit" data-session-id="${session.id}">✅</div>
+                   <div class="btn-cancel" title="取消" data-action="cancel-edit" data-session-id="${session.id}">❌</div>`
+                : `<div class="btn-export" title="导出" data-action="export" data-session-id="${session.id}">📥</div>
+                   <div class="btn-edit" title="重命名" data-action="edit" data-session-id="${session.id}">✏️</div>
+                   <div class="btn-pin" title="${isPinned ? "取消置顶" : "置顶"}" data-action="pin" data-session-id="${session.id}">${isPinned ? "📍" : "📌"}</div>
+                   <div class="btn-delete" title="删除" data-action="delete" data-session-id="${session.id}">🗑️</div>`
+              }
             </div>
           </div>
         `;
@@ -320,6 +327,15 @@ class ChatSidebar {
           case "export":
             this.exportSession(sessionId);
             break;
+          case "edit":
+            this.startEdit(sessionId);
+            break;
+          case "save-edit":
+            this.saveEdit(sessionId);
+            break;
+          case "cancel-edit":
+            this.cancelEdit();
+            break;
           case "pin":
             this.pinSession(sessionId);
             break;
@@ -374,6 +390,92 @@ class ChatSidebar {
       })
       .catch((e) => {
       });
+  }
+
+  // 开始编辑会话标题
+  private startEdit(sessionId: string): void {
+    this.editingSessionId = sessionId;
+    this.renderSessionList();
+
+    // 聚焦到输入框
+    const input = this.sessionListElement?.querySelector(
+      `.session-title-input[data-session-id="${sessionId}"]`
+    ) as HTMLInputElement;
+    if (input) {
+      input.focus();
+      input.select();
+
+      // 绑定回车和失焦事件
+      const saveOnEnter = (e: KeyboardEvent) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          this.saveEdit(sessionId);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          this.cancelEdit();
+        }
+      };
+      const saveOnBlur = () => {
+        // 延迟保存，避免点击保存按钮时立即触发 blur
+        setTimeout(() => this.saveEdit(sessionId), 100);
+      };
+
+      input.addEventListener("keydown", saveOnEnter);
+      input.addEventListener("blur", saveOnBlur);
+
+      // 存储事件处理引用以便清理
+      (input as any)._saveOnEnter = saveOnEnter;
+      (input as any)._saveOnBlur = saveOnBlur;
+    }
+  }
+
+  // 保存编辑
+  private saveEdit(sessionId: string): void {
+    const input = this.sessionListElement?.querySelector(
+      `.session-title-input[data-session-id="${sessionId}"]`
+    ) as HTMLInputElement;
+
+    if (!input) {
+      this.editingSessionId = null;
+      this.renderSessionList();
+      return;
+    }
+
+    const newTitle = input.value.trim();
+    if (!newTitle) {
+      this.cancelEdit();
+      return;
+    }
+
+    // 清理输入框事件监听
+    const saveOnEnter = (input as any)._saveOnEnter;
+    const saveOnBlur = (input as any)._saveOnBlur;
+    if (saveOnEnter) input.removeEventListener("keydown", saveOnEnter);
+    if (saveOnBlur) input.removeEventListener("blur", saveOnBlur);
+
+    this.updateSessionTitle(sessionId, newTitle);
+    this.editingSessionId = null;
+    this.renderSessionList();
+  }
+
+  // 取消编辑
+  private cancelEdit(): void {
+    const sessionId = this.editingSessionId;
+    if (!sessionId) return;
+
+    const input = this.sessionListElement?.querySelector(
+      `.session-title-input[data-session-id="${sessionId}"]`
+    ) as HTMLInputElement;
+
+    if (input) {
+      const saveOnEnter = (input as any)._saveOnEnter;
+      const saveOnBlur = (input as any)._saveOnBlur;
+      if (saveOnEnter) input.removeEventListener("keydown", saveOnEnter);
+      if (saveOnBlur) input.removeEventListener("blur", saveOnBlur);
+    }
+
+    this.editingSessionId = null;
+    this.renderSessionList();
   }
 
   exportSession(sessionId: string): void {
@@ -454,6 +556,19 @@ class ChatSidebar {
   }
 
   destroy(): void {
+    // 清理可能的编辑状态
+    if (this.editingSessionId) {
+      const input = this.sessionListElement?.querySelector(
+        `.session-title-input[data-session-id="${this.editingSessionId}"]`
+      ) as HTMLInputElement;
+      if (input) {
+        const saveOnEnter = (input as any)._saveOnEnter;
+        const saveOnBlur = (input as any)._saveOnBlur;
+        if (saveOnEnter) input.removeEventListener("keydown", saveOnEnter);
+        if (saveOnBlur) input.removeEventListener("blur", saveOnBlur);
+      }
+    }
+
     if (this.searchInput && this.handleSearchBound) {
       this.searchInput.removeEventListener("input", this.handleSearchBound);
     }
@@ -485,6 +600,7 @@ class ChatSidebar {
     this.sessions = [];
     this.selectedSessionId = null;
     this.filterQuery = "";
+    this.editingSessionId = null;
 
     this.initialized = false;
   }

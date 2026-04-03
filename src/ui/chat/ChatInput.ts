@@ -751,6 +751,7 @@ class ChatInput {
           { value: "/new", label: "New chat" },
           { value: "/help", label: "Show help" },
           { value: "/export", label: "Export chat" },
+          { value: "/compact", label: "Compress conversation history (summarize older messages)" },
         ];
         options.push(...commands.filter((c) => c.value.toLowerCase().startsWith(q)));
         break;

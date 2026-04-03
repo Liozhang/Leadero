@@ -76,7 +76,10 @@ export class ChatMessageList {
   clear(): void {
     this.messages = [];
     if (this.container) {
-      this.container.innerHTML = "";
+      // XUL 安全沙箱要求：必须逐个移除子节点，不能使用 innerHTML = ""
+      while (this.container.firstChild) {
+        this.container.removeChild(this.container.firstChild);
+      }
     }
     this.messageElements.clear();
   }
