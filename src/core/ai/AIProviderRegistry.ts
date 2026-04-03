@@ -618,7 +618,8 @@ class AIProviderRegistry {
 
   setActive(id: string): void {
     if (!this.providers.has(id)) {
-      throw new Error(`Provider not found: ${id}`);
+      // Silently ignore invalid provider ID - keep current active provider
+      return;
     }
     this.activeProviderId = id;
   }
