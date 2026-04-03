@@ -20,7 +20,7 @@ import type {
   SerializedDependencies,
 } from "../../types/agentSession";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 class AgentSessionStore {
   private initialized = false;
@@ -39,6 +39,18 @@ class AgentSessionStore {
 
     if (currentVersion < SCHEMA_VERSION) {
       await this.createTables();
+
+      // Migrate v1 → v2: add updated_at column
+      if (currentVersion < 2) {
+        try {
+          await Zotero.DB.queryAsync(
+            "ALTER TABLE zotero_claw_agent_sessions ADD COLUMN updated_at INTEGER"
+          );
+        } catch {
+          // Column may already exist (e.g. manual fix), ignore
+        }
+      }
+
       Zotero.Prefs.set(
         "extensions.zotero.zoteroclaw.agentSchemaVersion",
         SCHEMA_VERSION,
@@ -82,7 +94,8 @@ class AgentSessionStore {
           started_at INTEGER,
           completed_at INTEGER,
           assigned_model TEXT,
-          metadata TEXT DEFAULT '{}'
+          metadata TEXT DEFAULT '{}',
+          updated_at INTEGER
         )
       `);
 

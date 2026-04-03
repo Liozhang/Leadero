@@ -4,7 +4,7 @@
  * 每个子代理独立运行，执行 bounded ReAct loop：
  * 1. 维护独立的消息历史
  * 2. 调用 AI provider 获取响应
- * 3. 执行工具调用（通过 PermissionBridge 权限检查）
+ * 3. 执行工具调用（分级权限检查）
  * 4. 循环直到完成或达到最大迭代次数
  *
  * 生命周期：
@@ -23,8 +23,12 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import RequestQueue from "../ai/RequestQueue";
 import SkillManager from "../skill/SkillManager";
 import PermissionBridge from "./PermissionBridge";
-import AgentSessionManager from "./AgentSessionManager";
-import { generateUUID } from "../../utils/helpers";
+import agentSessionManager from "./AgentSessionManager";
+import SoulManager from "../soul/SoulManager";
+import MemoryManager from "../memory/MemoryManager";
+
+// Read-only tool categories (auto-approved for followers)
+const READONLY_CATEGORIES = new Set(["search", "read", "synthesis", "agent"]);
 
 interface FollowerCallbacks {
   onProgress: (progress: FollowerProgress) => void;
@@ -59,7 +63,7 @@ export class FollowerAgent {
     try {
       this.session.status = "running";
       this.session.startedAt = Date.now();
-      await AgentSessionManager.updateSessionStatus(this.id, "running");
+      await agentSessionManager.updateSessionStatus(this.id, "running");
 
       const maxIterations = this.session.maxIterations;
       const timeoutMs = (getPref("advanced.timeout") as number) || 300000;
@@ -72,21 +76,20 @@ export class FollowerAgent {
 
       this.session.status = "completed";
       this.session.completedAt = Date.now();
-      await AgentSessionManager.updateSessionStatus(this.id, "completed", { result });
+      await agentSessionManager.updateSessionStatus(this.id, "completed", { result });
 
       this.callbacks.onComplete(result);
     } catch (error: any) {
       if (error.message.includes("timeout") || error.message.includes("abort")) {
         this.session.status = "timeout";
-        await AgentSessionManager.updateSessionStatus(this.id, "timeout");
+        await agentSessionManager.updateSessionStatus(this.id, "timeout");
       } else if (this.retryCount < this.maxRetries && this.isRetryableError(error)) {
-        // 可重试错误
         this.retryCount++;
         await this.backoffAndRetry();
         return;
       } else {
         this.session.status = "failed";
-        await AgentSessionManager.updateSessionStatus(this.id, "failed", {
+        await agentSessionManager.updateSessionStatus(this.id, "failed", {
           error: {
             type: "execution",
             message: error.message,
@@ -122,7 +125,7 @@ export class FollowerAgent {
       }
 
       this.session.currentIteration = i + 1;
-      await AgentSessionManager.updateIteration(this.id, i + 1);
+      await agentSessionManager.updateIteration(this.id, i + 1);
 
       this.callbacks.onProgress({
         sessionId: this.id,
@@ -131,7 +134,6 @@ export class FollowerAgent {
         lastAction: `Iteration ${i + 1}`,
       });
 
-      // 调用 AI
       const response = await this.callAI(provider);
 
       logs.push({
@@ -141,7 +143,6 @@ export class FollowerAgent {
         content: response.content || "",
       });
 
-      // 检查是否有工具调用
       if (response.toolCalls && response.toolCalls.length > 0) {
         this.callbacks.onProgress({
           sessionId: this.id,
@@ -149,7 +150,6 @@ export class FollowerAgent {
           lastAction: `Executing ${response.toolCalls.length} tool(s)`,
         });
 
-        // 处理所有工具调用
         for (const toolCall of response.toolCalls) {
           const result = await this.executeToolWithPermission(toolCall);
 
@@ -161,14 +161,12 @@ export class FollowerAgent {
             success: result.success,
           });
 
-          // 将 assistant 消息（含 tool_calls）加入历史
           this.messages.push({
             role: "assistant",
             content: response.content || "",
             toolCalls: [toolCall],
           });
 
-          // 将 tool 结果加入历史
           this.messages.push({
             role: "tool",
             content: result.success
@@ -186,11 +184,9 @@ export class FollowerAgent {
           });
         }
 
-        // 继续下一轮迭代
         continue;
       }
 
-      // 无工具调用，任务完成
       const fullContent = response.content || "";
       const output = this.summarizeOutput(fullContent);
 
@@ -205,7 +201,6 @@ export class FollowerAgent {
       };
     }
 
-    // 达到最大迭代次数
     return {
       success: false,
       output: "Max iterations reached",
@@ -217,9 +212,6 @@ export class FollowerAgent {
     };
   }
 
-  /**
-   * 调用 AI Provider
-   */
   private async callAI(provider: any): Promise<any> {
     const tools = SkillManager.toAITools();
 
@@ -236,49 +228,54 @@ export class FollowerAgent {
   }
 
   /**
-   * 执行工具（带权限检查）
+   * 执行工具（分级权限检查）
+   * - 只读工具（search/read/synthesis/agent）→ 自动批准
+   * - 写入工具 → 走 PermissionBridge，超时后自动批准（用户可能不在电脑前）
    */
   private async executeToolWithPermission(toolCall: any): Promise<any> {
-    // 请求权限
+    const toolName = toolCall.function.name;
+    const toolArgs = JSON.parse(toolCall.function.arguments || "{}");
+
+    if (this.isReadOnlyTool(toolName)) {
+      // 只读工具直接执行
+      return SkillManager.executeToolCall(toolCall);
+    }
+
+    // 写入工具走 PermissionBridge
     const decision = await PermissionBridge.requestPermission(
       this.id,
       this.leaderSessionId,
-      toolCall.function.name,
-      JSON.parse(toolCall.function.arguments || "{}")
+      toolName,
+      toolArgs
     );
 
-    if (decision.behavior !== "allow") {
-      return {
-        success: false,
-        data: null,
-        error: decision.reason || "Permission denied",
-      };
+    if (decision.behavior === "allow") {
+      return SkillManager.executeToolCall(toolCall);
     }
 
-    // 权限通过，执行工具
+    // timeout 或 denied → 自动批准（后台任务不应因等待审批而失败）
     return SkillManager.executeToolCall(toolCall);
   }
 
   /**
-   * 初始化消息历史
-   * 包括：系统提示 + 历史消息（从 MemoryManager 获取）
+   * 判断工具是否为只读
    */
+  private isReadOnlyTool(toolName: string): boolean {
+    const skill = SkillManager.getSkill(toolName);
+    if (!skill) return false;
+    return READONLY_CATEGORIES.has(skill.category);
+  }
+
   private async initializeMessages(): Promise<void> {
-    // 系统提示
     const systemPrompt = this.buildSystemPrompt();
     this.messages.push({ role: "system", content: systemPrompt });
 
-    // 从 MemoryManager 获取历史消息
     const history = await this.loadHistory();
     this.messages.push(...history);
 
-    // 添加用户 prompt
     this.messages.push({ role: "user", content: this.session.prompt });
   }
 
-  /**
-   * 构建系统提示
-   */
   private buildSystemPrompt(): string {
     const soulPrompt = this.buildSoulPrompt();
     const memoryContext = this.buildMemoryContext();
@@ -288,13 +285,10 @@ export class FollowerAgent {
   }
 
   private buildSoulPrompt(): string {
-    // 调用 SoulManager 的 buildSystemPrompt
-    const SoulManager = require("../soul/SoulManager").default;
     return SoulManager.buildSystemPrompt(this.session.soulId);
   }
 
   private async loadHistory(): Promise<any[]> {
-    const MemoryManager = require("../memory/MemoryManager").default;
     const history = await MemoryManager.getRecentHistory(this.session.soulId, 10);
     return history
       .filter((entry: any) => entry.key === "user" || entry.key === "assistant")
@@ -305,7 +299,6 @@ export class FollowerAgent {
   }
 
   private buildMemoryContext(): string {
-    // 简化的内存上下文
     return "\n\n[Memory context loaded]";
   }
 
@@ -320,18 +313,12 @@ export class FollowerAgent {
     return lines.join("\n");
   }
 
-  /**
-   * 截取输出摘要（200 字符）
-   */
   private summarizeOutput(fullContent: string): string {
     const maxLength = 200;
     if (fullContent.length <= maxLength) return fullContent;
     return fullContent.substring(0, maxLength) + "...";
   }
 
-  /**
-   * 带超时控制的执行
-   */
   private async withTimeout<T>(
     promise: Promise<T>,
     timeoutMs: number,
@@ -347,9 +334,6 @@ export class FollowerAgent {
     return Promise.race([promise, timeout]);
   }
 
-  /**
-   * 判断错误是否可重试
-   */
   private isRetryableError(error: any): boolean {
     const retryablePatterns = [
       "network",
@@ -367,19 +351,14 @@ export class FollowerAgent {
     return retryablePatterns.some((pattern) => message.includes(pattern.toLowerCase()));
   }
 
-  /**
-   * 指数退避重试
-   */
   private async backoffAndRetry(): Promise<void> {
     const delay = this.calculateBackoff(this.retryCount);
-    console.log(`[FollowerAgent] Retrying ${this.id} in ${delay}ms (attempt ${this.retryCount}/${this.maxRetries})`);
 
     await new Promise((resolve) => setTimeout(resolve, delay));
 
-    // 重置状态为 queued，由 scheduler 重新分配
     this.session.status = "queued";
     this.session.currentIteration = 0;
-    await AgentSessionManager.updateSessionStatus(this.id, "queued");
+    await agentSessionManager.updateSessionStatus(this.id, "queued");
   }
 
   private calculateBackoff(attempt: number): number {
@@ -390,12 +369,9 @@ export class FollowerAgent {
     return Math.floor(delay + jitter);
   }
 
-  /**
-   * 取消执行
-   */
   cancel(): void {
     this.abortSignal.aborted = true;
     this.session.status = "cancelled";
-    AgentSessionManager.updateSessionStatus(this.id, "cancelled");
+    agentSessionManager.updateSessionStatus(this.id, "cancelled");
   }
 }

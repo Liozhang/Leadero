@@ -1313,6 +1313,76 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      // === Background Tasks (Follower) ===
+      {
+        id: "dispatch_background_task",
+        name: "Dispatch Background Task",
+        description:
+          "将任务派发到后台独立执行，不阻塞当前对话。适用于耗时操作（批量处理、文献搜索、数据分析等）。返回任务 ID，后续可用 check_task_status 查询进度。注意：多个后台任务会排队执行，不会真正并行。",
+        category: "agent",
+        parameters: [
+          {
+            name: "taskName",
+            type: "string",
+            description: "任务简短名称（用于状态栏显示）",
+            required: true,
+          },
+          {
+            name: "taskPrompt",
+            type: "string",
+            description: "给后台代理的详细任务指令",
+            required: true,
+          },
+          {
+            name: "maxIterations",
+            type: "number",
+            description: "后台代理最大迭代次数 (1-10, 默认 5)",
+            required: false,
+          },
+        ],
+        handler: "dispatchBackgroundTask",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "check_task_status",
+        name: "Check Task Status",
+        description:
+          "查询后台任务的状态和结果。返回任务 ID、当前状态、执行进度和结果摘要。",
+        category: "agent",
+        parameters: [
+          {
+            name: "taskId",
+            type: "string",
+            description: "后台任务 ID（由 dispatch_background_task 返回）",
+            required: true,
+          },
+        ],
+        handler: "checkTaskStatus",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "cancel_task",
+        name: "Cancel Task",
+        description:
+          "取消正在运行或排队中的后台任务。",
+        category: "agent",
+        parameters: [
+          {
+            name: "taskId",
+            type: "string",
+            description: "后台任务 ID",
+            required: true,
+          },
+        ],
+        handler: "cancelTask",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
     ];
 
     for (const skill of builtinSkills) {
