@@ -245,6 +245,24 @@ export const executeSkill = {
     };
   },
 
+  async deleteItem(args: { itemId: number }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      throw new Error(`Item ${args.itemId} not found`);
+    }
+
+    const title = item.getField("title") || `Item ${args.itemId}`;
+
+    await item.eraseTx();
+
+    return {
+      id: args.itemId,
+      title,
+      success: true,
+      deleted: true,
+    };
+  },
+
   async appendToNote(args: { noteId: number; content: string }): Promise<any> {
     const note = await Zotero.Items.getAsync(args.noteId);
     if (!note) {

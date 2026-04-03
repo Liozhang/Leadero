@@ -352,7 +352,7 @@ class AgentEngine {
 
     try {
       // Use generateText with maxSteps - AI SDK handles the loop
-      const maxSteps = getPref("ai.maxIterations") || 10;
+      const maxSteps = getPref("ai.maxIterations") || 31;
 
       const result = await RequestQueue.enqueue(() =>
         provider.execute({
@@ -505,7 +505,7 @@ class AgentEngine {
     // agent mode: full multi-step loop for complex tool-based tasks
     const maxIterations = mode === "chat"
       ? 1
-      : (getPref("ai.maxIterations") || 10);
+      : (getPref("ai.maxIterations") || 31);
 
     const actions: AgentAction[] = [];
     this.updateState({
