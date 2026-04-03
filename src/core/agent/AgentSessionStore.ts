@@ -39,24 +39,23 @@ class AgentSessionStore {
 
     if (currentVersion < SCHEMA_VERSION) {
       await this.createTables();
-
-      // Migrate v1 → v2: add updated_at column
-      if (currentVersion < 2) {
-        try {
-          await Zotero.DB.queryAsync(
-            "ALTER TABLE zotero_claw_agent_sessions ADD COLUMN updated_at INTEGER"
-          );
-        } catch {
-          // Column may already exist (e.g. manual fix), ignore
-        }
-      }
-
-      Zotero.Prefs.set(
-        "extensions.zotero.zoteroclaw.agentSchemaVersion",
-        SCHEMA_VERSION,
-        true
-      );
     }
+
+    // Always attempt missing column migrations (idempotent: ALTER TABLE ADD COLUMN
+    // throws if column already exists, which we catch and ignore)
+    try {
+      await Zotero.DB.queryAsync(
+        "ALTER TABLE zotero_claw_agent_sessions ADD COLUMN updated_at INTEGER"
+      );
+    } catch {
+      // Column already exists, ignore
+    }
+
+    Zotero.Prefs.set(
+      "extensions.zotero.zoteroclaw.agentSchemaVersion",
+      SCHEMA_VERSION,
+      true
+    );
     this.initialized = true;
   }
 
