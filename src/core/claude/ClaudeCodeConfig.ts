@@ -9,7 +9,7 @@
 
 import fileManager from "../files/FileManager";
 
-export interface ClaudeCodeConfig {
+export interface IClaudeCodeConfig {
   apiKey?: string;
   apiUrl?: string;
   model?: string;
@@ -29,7 +29,7 @@ export interface ClaudeMarkdownConfig {
 export class ClaudeCodeConfig {
   private configPath: string;
   private claudeDir: string;
-  private config: ClaudeCodeConfig | null = null;
+  private config: IClaudeCodeConfig | null = null;
 
   constructor() {
     const homeDir = this.getHomeDirectory();
@@ -70,7 +70,7 @@ export class ClaudeCodeConfig {
     }
   }
 
-  async loadConfig(): Promise<ClaudeCodeConfig | null> {
+  async loadConfig(): Promise<IClaudeCodeConfig | null> {
     try {
       if (!fileManager.exists(this.configPath)) {
         return null;
@@ -94,7 +94,7 @@ export class ClaudeCodeConfig {
     return this.config?.apiKey || null;
   }
 
-  async getModel(): string | null {
+  async getModel(): Promise<string | null> {
     if (!this.config) {
       await this.loadConfig();
     }
@@ -102,7 +102,7 @@ export class ClaudeCodeConfig {
     return this.config?.model || null;
   }
 
-  async getApiUrl(): string | null {
+  async getApiUrl(): Promise<string | null> {
     if (!this.config) {
       await this.loadConfig();
     }
@@ -177,7 +177,7 @@ export class ClaudeCodeConfig {
       let value: any = trimmed.slice(colonIndex + 1).trim();
 
       if (value.startsWith("[") && value.endsWith("]")) {
-        value = value.slice(1, -1).split(",").map((v) => v.trim());
+        value = value.slice(1, -1).split(",").map((v: string) => v.trim());
       }
       else if (
         (value.startsWith('"') && value.endsWith('"')) ||
@@ -284,7 +284,7 @@ ${content}
     }
   }
 
-  getConfig(): ClaudeCodeConfig | null {
+  getConfig(): IClaudeCodeConfig | null {
     return this.config;
   }
 }

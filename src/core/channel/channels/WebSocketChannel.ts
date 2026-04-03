@@ -25,7 +25,7 @@ export abstract class WebSocketChannel extends BaseChannel {
    * Get the WebSocket configuration
    * Subclasses should return the URL and optional heartbeat/reconnect settings
    */
-  protected abstract getWebSocketConfig(): WebSocketConfig;
+  protected abstract getWebSocketConfig(): Promise<WebSocketConfig>;
 
   /**
    * Handle a WebSocket message
@@ -47,7 +47,7 @@ export abstract class WebSocketChannel extends BaseChannel {
     }
 
     try {
-      const config = this.getWebSocketConfig();
+      const config = await this.getWebSocketConfig();
       const callbacks: WebSocketCallbacks = {
         onMessage: (data) => this.handleWebSocketMessage(data),
         onConnect: () => {

@@ -12,7 +12,7 @@
  */
 
 import type { IChannel, ChannelMessage, ChannelType } from "../../../types/channel";
-import { getPref } from "../../../utils/prefs";
+import { getPrefDynamic } from "../../../utils/prefs";
 
 /**
  * Abstract base class for all Channel implementations
@@ -90,7 +90,7 @@ export abstract class BaseChannel implements IChannel {
    * // Reads from: channel.discord.botToken
    */
   protected getConfig<T = any>(key: string): T {
-    return getPref(`channel.${this.id}.${key}`) as T;
+    return getPrefDynamic(`channel.${this.id}.${key}`) as T;
   }
 
   /**

@@ -201,7 +201,7 @@ export class WebSocketManager {
       this.callbacks.onConnect?.();
     };
 
-    this.ws.onmessage = async (event: MessageEvent) => {
+    this.ws.onmessage = async (event: any) => {
       try {
         const data = JSON.parse(event.data);
         await this.callbacks.onMessage(data);
