@@ -43,6 +43,7 @@ export class ClaudeProvider implements IAIProvider {
   private apiKey = "";
   private baseUrl = "https://api.anthropic.com";
   private model = "claude-sonnet-4-20250514";
+  private currentXhr: XMLHttpRequest | null = null;
 
   configure(config: Record<string, string>): void {
     this.apiKey = config.apiKey || getPref("ai.claude.apiKey");
