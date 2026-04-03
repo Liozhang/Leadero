@@ -10,6 +10,16 @@ class Addon {
     locale?: {
       current: any;
     };
+    /** Optional dialog reference (set at runtime) */
+    dialog?: {
+      window?: any;
+    };
+    /** Preference window reference */
+    prefs?: {
+      window?: any;
+      columns?: any[];
+      rows?: any[];
+    };
   };
   public hooks: typeof hooks;
   public api: object;

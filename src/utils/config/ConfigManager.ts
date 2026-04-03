@@ -281,4 +281,3 @@ const ConfigManager = new ConfigManagerClass();
 
 export default ConfigManager;
 export { ConfigManagerClass };
-export type { ConfigValue, ClaudeCodeSettings };
