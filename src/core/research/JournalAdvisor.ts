@@ -97,7 +97,7 @@ class JournalAdvisor {
       const s = new (Zotero as any).Search();
       s.addCondition("publicationTitle", "contains", journalName);
       const ids = await s.search();
-      const items = Zotero.Items.get(ids).filter(Boolean);
+      const items = (Zotero.Items.get(ids as number[]) as Zotero.Item[]).filter(Boolean);
 
       const tags = new Map<string, number>();
       let minYear = "9999";
@@ -136,7 +136,7 @@ class JournalAdvisor {
       const s = new (Zotero as any).Search();
       s.addCondition("itemType", "is", "journalArticle");
       const ids = await s.search();
-      const items = Zotero.Items.get(ids).filter(Boolean);
+      const items = (Zotero.Items.get(ids as number[]) as Zotero.Item[]).filter(Boolean);
 
       const journalCounts = new Map<string, number>();
       for (const item of items) {

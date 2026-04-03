@@ -81,7 +81,7 @@ class MCPClient {
   private loadServerConfigs(): MCPClientConfig[] {
     const servers: MCPClientConfig[] = [];
 
-    const serverIds = getPref("mcp.client.servers") as string || "";
+    const serverIds = getPrefDynamic("mcp.client.servers") as string || "";
 
     if (!serverIds) {
       // Add some default popular MCP servers
@@ -231,7 +231,7 @@ class MCPClient {
   }
 
   private async connectViaRelay(config: MCPClientConfig): Promise<void> {
-    const relayUrl = getPref("mcp.client.relayUrl") as string;
+    const relayUrl = getPrefDynamic("mcp.client.relayUrl") as string;
 
     if (!relayUrl) {
       throw new Error(`Cannot connect to ${config.name} without relay server`);

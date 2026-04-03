@@ -19,15 +19,21 @@ export interface SkillMetadata {
 }
 
 export interface SkillRegistryEntry {
+  skillKey: string;  // Unique identifier
   name: string;
   version: string;
   tags: string[];
   rating: number;
+  author?: string;  // Optional author
+  description?: string;  // Short description
   homepage?: string;
+  url?: string;  // Direct download URL
+  downloads?: number;  // Download count
   updatedAt: number;
 }
 
 export interface SkillInstallResult {
+  success: boolean;  // Whether installation succeeded
   skillKey: string;
   /** Human-readable message */
   message: string;
@@ -48,4 +54,7 @@ export interface SkillScanResult {
 }
 
 export interface ClawHubIndex {
+  version: string;  // Hub index version
+  skills: SkillRegistryEntry[];  // List of available skills
   updatedAt: string;
+}

@@ -78,7 +78,7 @@ class TaskStore {
       const result = await Zotero.DB.queryAsync(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='tasks'",
         [], { db: dbPath.path }
-      ).catch(() => null);
+      ).catch((_e: any): any => null);
 
       if (!result) {
         await Zotero.DB.executeTransaction(async () => {
@@ -199,7 +199,7 @@ class TaskStore {
       "SELECT * FROM tasks WHERE id = ?",
       [id],
       { db: dbPath.path }
-    ).catch(() => null);
+    ).catch((_e: any): any => null);
 
     if (!row) return null;
 
@@ -207,7 +207,7 @@ class TaskStore {
       "SELECT tag FROM task_tags WHERE task_id = ?",
       [id],
       { db: dbPath.path }
-    ).catch(() => []);
+    ).catch((_e: any): any => []);
     const tags = tagRows.map((r: any) => r.tag);
 
     return this.rowToTask(row, tags);
@@ -379,7 +379,7 @@ class TaskStore {
 
     const sql = `SELECT * FROM tasks ${whereClause} ${orderBy} ${limitClause}`;
 
-    const rows = await Zotero.DB.queryAsync(sql, values, { db: dbPath.path }).catch(() => []);
+    const rows = await Zotero.DB.queryAsync(sql, values, { db: dbPath.path }).catch((_e: any): any => []);
 
     const tasks: TaskData[] = [];
     for (const row of rows) {
@@ -387,7 +387,7 @@ class TaskStore {
         "SELECT tag FROM task_tags WHERE task_id = ?",
         [row.id],
         { db: dbPath.path }
-      ).catch(() => []);
+      ).catch((_e: any): any => []);
       const tags = tagRows.map((r: any) => r.tag);
       tasks.push(this.rowToTask(row, tags));
     }

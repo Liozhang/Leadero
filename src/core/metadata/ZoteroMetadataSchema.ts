@@ -34,9 +34,7 @@ export const ZoteroMetadataSchema = z.object({
   // Journal/conference specific
   publicationTitle: z.string().optional().describe("Journal or conference name"),
   volume: z.string().optional().describe("Volume number"),
-  issue: z.string().optional().describe("Issue number"),
   pages: z.string().optional().describe("Page range"),
-  issue: z.string().optional().describe("Issue number"),
   series: z.string().optional().describe("Series title"),
   seriesTitle: z.string().optional().describe("Series title"),
 

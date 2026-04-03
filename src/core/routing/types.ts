@@ -5,7 +5,9 @@
  */
 
 export interface AgentConfig {
+  id: string;  // Unique agent identifier
   name: string;
+  description?: string;  // Optional description
   soulId: string;
   /** Whether this is the default agent */
   default?: boolean;
@@ -20,7 +22,9 @@ export interface AgentConfig {
  * Route binding (adapts OpenClaw bindings to Zotero contexts)
  */
 export interface RouteBinding {
+  id: string;  // Unique binding identifier
   agentId: string;
+  comment?: string;  // Optional user comment/note
   match: {
     /** Zotero UI context */
     context?: "library" | "reader" | "chat" | "command" | "collection";
@@ -48,3 +52,7 @@ export interface RouteInput {
  */
 export interface ResolvedRoute {
   agent: AgentConfig;
+  agentId?: string;  // Also include agentId for convenience
+  /** Which binding(s) matched this route - single label or array of binding IDs */
+  matchedBy?: string | string[];  // Match type label or binding IDs that matched
+}
