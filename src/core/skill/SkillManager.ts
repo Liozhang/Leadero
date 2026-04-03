@@ -301,6 +301,24 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
+        id: "delete-item",
+        name: "Delete Item",
+        description: "Permanently delete an item (article, book, etc.) from the Zotero library. This action cannot be undone — the item and all its child notes and attachments will be removed. IMPORTANT: You MUST confirm with the user before deleting — tell them the item title, then ask 'Are you sure?'",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Item ID to permanently delete",
+            required: true,
+          },
+        ],
+        handler: "deleteItem",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "append-to-note",
         name: "Append to Note",
         description: "Append content to an existing note.",
@@ -1604,7 +1622,7 @@ export class SkillManager {
   }
 
   private static readonly WRITE_SKILL_IDS = new Set([
-    "update-note", "delete-note", "append-to-note",
+    "update-note", "delete-note", "delete-item", "append-to-note",
     "add-tags", "remove-tags", "set-tags", "batch-update-tags",
     "create-collection", "delete-collection", "add-to-collection",
     "remove-from-collection", "move-to-collection",
