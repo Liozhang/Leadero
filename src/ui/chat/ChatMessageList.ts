@@ -362,7 +362,7 @@ export class ChatMessageList {
         textarea.style.height = Math.max(60, textarea.scrollHeight) + "px";
       });
 
-      textarea.addEventListener("keydown", (e) => {
+      textarea.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.key === "Enter" && e.ctrlKey) {
           e.preventDefault();
           this.saveEdit();
@@ -499,7 +499,7 @@ export class ChatMessageList {
     button.className = `message-action btn-${action}`;
     button.innerHTML = icon;
     button.title = title;
-    button.onclick = (e) => {
+    button.onclick = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
       onClick();

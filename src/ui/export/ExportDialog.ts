@@ -11,7 +11,7 @@ import type { ChatSession, ExportFormat } from "../../types/chat";
 import exportManager, { ExportProgressCallback } from "./ExportManager";
 import Icons, { IconName } from "../../utils/icons";
 
-interface ExportDialogConfig {
+export interface ExportDialogConfig {
   /** Pre-selected session ID (optional) */
   sessionId?: string;
   /** Soul ID to filter sessions (optional) */

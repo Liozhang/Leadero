@@ -135,7 +135,7 @@ export function registerToolsMenu(win: Window): void {
     }
     const menuitem = doc.createXULElement("menuitem");
     menuitem.id = `zoteroclaw-tools-${item.id}`;
-    menuitem.setAttribute("label", getString(item.l10n!) || item.id);
+    menuitem.setAttribute("label", getString(item.l10n as any) || item.id);
     menuitem.setAttribute(
       "oncommand",
       `Zotero.${config.addonInstance}.hooks.onShortcuts("${item.action}")`,
