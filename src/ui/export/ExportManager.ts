@@ -17,8 +17,8 @@ export interface ExportOptions {
   includeMetadata?: boolean;
   /** Include message timestamps */
   includeTimestamps?: boolean;
-  /** Format of export */
-  format: ExportFormat;
+  /** Format of export (optional, defaults to parameter) */
+  format?: ExportFormat;
 }
 
 /**

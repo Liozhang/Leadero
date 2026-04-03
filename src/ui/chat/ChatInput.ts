@@ -160,7 +160,7 @@ class ChatInput {
 
   attachFile(file: File): void {
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = (e: any) => {
       const content = e.target?.result as string;
       const attachment: Attachment = {
         type: file.type.startsWith("image/") ? "image" : "file",
@@ -201,7 +201,7 @@ class ChatInput {
     if (index >= 0 && index < this.attachments.length) {
       const removed = this.attachments.splice(index, 1)[0];
       this.renderAttachments();
-      this.config.onAttachmentRemove(removed);
+      this.config.onAttachmentRemove(index);
     }
   }
 
@@ -344,7 +344,7 @@ class ChatInput {
     }
 
     const toolbarButtons = this.container.querySelectorAll(".input-toolbar button");
-    toolbarButtons.forEach((btn) => {
+    toolbarButtons.forEach((btn: Element) => {
       const action = btn.getAttribute("data-action");
       if (action) {
         const handler = () => this.handleToolbarAction(action);
@@ -553,7 +553,7 @@ class ChatInput {
     const input = document.createElement("input");
     input.type = "file";
     input.multiple = true;
-    input.onchange = (e) => {
+    input.onchange = (e: Event) => {
       const files = (e.target as HTMLInputElement).files;
       if (files) {
         Array.from(files).forEach((file) => this.attachFile(file));
@@ -788,7 +788,7 @@ class ChatInput {
     if (newIndex < 0) newIndex = items.length - 1;
     if (newIndex >= items.length) newIndex = 0;
 
-    items.forEach((item, index) => {
+    items.forEach((item: Element, index: number) => {
       item.classList.toggle("selected", index === newIndex);
     });
 

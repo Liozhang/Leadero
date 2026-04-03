@@ -4,7 +4,7 @@
  */
 
 import { getString } from "../utils/locale";
-import type { ChatWindowOptions, ChatSessionContext } from "../../types/chat";
+import type { ChatWindowOptions, ChatSessionContext } from "../types/chat";
 import chatWindowManager from "./chat/ChatWindowManager";
 import SoulManager from "../core/soul/SoulManager";
 import { executeSkill } from "../core/skill/builtin/registry";
@@ -154,7 +154,7 @@ export function registerReaderListeners(): void {
             <div class="label">${getString("menuitem-ask-claw") || "问 Claw"}</div>
           `;
           menuItem.addEventListener("click", async () => {
-            const readerWindow = Zotero.Reader._readers.get(Zotero.Reader._selectedReader);
+            const readerWindow = (Zotero.Reader._readers as any).get(Zotero.Reader._selectedReader);
             const item = readerWindow?._item;
             if (item) {
               await openChatForText(item, selectedText);
@@ -217,7 +217,7 @@ function addQuickAction(
       : `将这段文字翻译成中文："${text.slice(0, 100)}..."`;
 
     // Get current item and open chat
-    const readerWindow = Zotero.Reader._readers.get(Zotero.Reader._selectedReader);
+    const readerWindow = (Zotero.Reader._readers as any).get(Zotero.Reader._selectedReader);
     if (readerWindow && readerWindow._item) {
       const item = readerWindow._item;
       const window = await chatWindowManager.openChat({

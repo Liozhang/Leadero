@@ -11,17 +11,24 @@ declare const window: Window & typeof globalThis;
 // Declare Components for nsIXPCComponents
 declare const Components: any;
 
-import chatWindowManager from "../chat/ChatWindowManager";import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import chatWindowManager from "../chat/ChatWindowManager";
+import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+
+function logError(...args: any[]) {
+  Zotero.debug(`[ZoteroClaw Shortcut] ${args.map(String).join(" ")}`, 1);
+}
 
 export type ShortcutContext = "global" | "chat" | "reader" | "library";
 
 type ShortcutAction = () => void | Promise<void>;
 
 export interface ShortcutConfig {
+  id: string;  // Unique identifier
+
   name: string;
 
-  /** Description for help display */
-  description: string;
+  /** Description for help display (optional) */
+  description?: string;
 
   /** Default key combination (e.g., "control,shift,c") */
   defaultKey: string;
@@ -46,6 +53,9 @@ export interface ShortcutConfig {
  * Registered shortcut
  */
 interface RegisteredShortcut extends ShortcutConfig {
+  /** Unique identifier */
+  id: string;
+
   /** Current key combination */
   currentKey: string;
 
@@ -320,7 +330,7 @@ class ShortcutManager {
 
       case "chat":
         // Check if chat window/panel is focused
-        const activeWindow = (globalThis.window as any)?.document.activeElement;
+        const activeWindow = (globalThis as any).window?.document.activeElement;
         return (
           activeWindow?.closest?.("#zoteroclaw-chat") !== null ||
           activeWindow?.closest?.(".zoteroclaw-chat") !== null

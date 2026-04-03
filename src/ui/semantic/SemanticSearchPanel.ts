@@ -16,8 +16,8 @@ interface PanelState {
   searchResults: Array<{
     itemID: number;
     similarity: number;
-    title: string;
-    type: string;
+    title?: string;
+    type?: string;
   }>;
   isSearching: boolean;
   activeTab: 'search' | 'similar' | 'duplicates';
@@ -293,7 +293,7 @@ export class SemanticSearchPanel {
     this.state.activeTab = tabId;
 
     const buttons = this.panel.querySelectorAll('[data-tab]');
-    buttons.forEach(btn => {
+    buttons.forEach((btn: Element) => {
       const btnTab = btn.getAttribute('data-tab');
       if (btnTab === tabId) {
         (btn as HTMLElement).setAttribute('style', 'font-weight: bold;');
