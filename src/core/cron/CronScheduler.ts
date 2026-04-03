@@ -9,6 +9,7 @@ import type { CronJob, CronJobCreate, CronJobPatch, CronRunResult } from "./type
 import * as CronStore from "./CronStore";
 import { getNextRun } from "./CronParser";
 import { getPref } from "../../utils/prefs";
+import { logError } from "../../utils/logger";
 
 class CronScheduler {
   private timer: number | null = null;

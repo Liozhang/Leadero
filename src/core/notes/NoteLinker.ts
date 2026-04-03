@@ -126,8 +126,8 @@ class NoteLinker {
         [noteId1, noteId2, note1.parentID || noteId1, note2.parentID || noteId2, relationType, Date.now()]
       );
 
-      const item1Title = Zotero.Items.get(note1.parentID)?.getField("title") || "Unknown";
-      const item2Title = Zotero.Items.get(note2.parentID)?.getField("title") || "Unknown";
+      const item1Title = note1.parentID ? Zotero.Items.get(note1.parentID)?.getField("title") || "Unknown" : "Unknown";
+      const item2Title = note2.parentID ? Zotero.Items.get(note2.parentID)?.getField("title") || "Unknown" : "Unknown";
 
       const link1 = `<p>Related note (${item2Title}): <a href="zotero://select/items/${note1.libraryID}_${note2.key}">link</a></p>`;
       const link2 = `<p>Related note (${item1Title}): <a href="zotero://select/items/${note2.libraryID}_${note1.key}">link</a></p>`;
@@ -173,7 +173,7 @@ class NoteLinker {
     const s = new (Zotero as any).Search();
     s.addCondition("itemType", "is", "note");
     const ids = await s.search();
-    return Zotero.Items.get(ids);
+    return Zotero.Items.get(ids as number[]) as Zotero.Item[];
   }
 
   private extractNoteText(note: Zotero.Item): string {

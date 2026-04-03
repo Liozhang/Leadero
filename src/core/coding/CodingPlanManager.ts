@@ -474,4 +474,4 @@ class CodingPlanManagerClass {
 const CodingPlanManager = new CodingPlanManagerClass();
 
 export default CodingPlanManager;
-export { CodingPlanManagerClass, PROVIDER_CONFIGS, type CodingPlanOptions, type CodingPlanResult };
+export { CodingPlanManagerClass, PROVIDER_CONFIGS };

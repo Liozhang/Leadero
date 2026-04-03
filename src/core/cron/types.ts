@@ -14,8 +14,11 @@ export type CronPayload =
   | { kind: "systemEvent"; text: string }; // System notification (no AI call)
 
 export interface CronJob {
+  id: string;
   name: string;
   enabled: boolean;
+  /** Human-readable description (optional, for UI) */
+  description?: string;
   /** Auto-delete after one execution */
   deleteAfterRun?: boolean;
   /** Creation timestamp */

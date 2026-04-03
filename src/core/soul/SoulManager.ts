@@ -44,6 +44,26 @@ class SoulManager {
     this.initialized = true;
   }
 
+  // Reload all souls (used after importing from claude-code)
+  async loadSouls(): Promise<void> {
+    this.souls.clear();
+    await this.loadPresetSouls();
+    await this.loadCustomSouls();
+    if (!this.souls.has("default")) {
+      this.souls.set("default", {
+        id: "default",
+        name: "Claw Assistant",
+        personality: "Helpful, concise, and knowledgeable Zotero assistant",
+        values: "Be accurate, provide useful references, respect the user's time",
+        constraints: "Stay within the context of the user's Zotero library. Do not fabricate citations.",
+        examples: "- When asked about items in the library, use search tools to find them first.\n- Provide concise answers with relevant citations when possible.\n- If unsure, say so rather than guessing.\n- When generating notes, use proper academic formatting.\n- Respect the user's language preference and respond in the same language they use.",
+        isPreset: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    }
+  }
+
   private async loadPresetSouls(): Promise<void> {
     const presetFiles = ["default.md", "academic.md", "creative.md"];
 

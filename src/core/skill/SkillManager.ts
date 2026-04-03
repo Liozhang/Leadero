@@ -37,7 +37,7 @@ export class SkillManager {
       const entries = dir.directoryEntries;
       let count = 0;
       while (entries.hasMoreElements()) {
-        const file = entries.getNext().QueryInterface(Components.interfaces.nsIFile);
+        const file = entries.getNext().QueryInterface(Components.interfaces.nsIFile) as any;
         if (file.isFile() && file.leafName.endsWith(".md")) {
           try {
             const filePath = file.path as string;

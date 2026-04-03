@@ -17,7 +17,8 @@
 import EmbeddingsManager from "../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../search/EmbeddingStore";
 import MetadataExtractor from "../../metadata/MetadataExtractor";
-import { getPrefDynamic } from "../../utils/prefs";
+import { getPrefDynamic } from "../../../utils/prefs";
+import type { TaskData } from "../../../types/task";
 
 export const executeSkill = {
   // === Search and Retrieval ===
@@ -725,9 +726,9 @@ export const executeSkill = {
       const doc = parser.parseFromString(response.responseText, "text/xml");
       const entries = doc.querySelectorAll("entry");
 
-      const articles = Array.from(entries).map((entry) => {
+      const articles = Array.from<Element>(entries).map((entry) => {
         const title = (entry.querySelector("title")?.textContent || "").replace(/\s+/g, " ").trim();
-        const authors = Array.from(entry.querySelectorAll("author > name"))
+        const authors = Array.from<Element>(entry.querySelectorAll("author > name"))
           .map(el => el.textContent?.trim() || "")
           .filter(Boolean)
           .join(", ");
@@ -1000,7 +1001,7 @@ export const executeSkill = {
       : allSources;
 
     const promises = sources.map((source) =>
-      this.callSearchAPI(source, args.query, args.year, perApi).catch(() => ({ articles: [] }))
+      this.callSearchAPI(source, args.query, args.year, perApi).catch(() => ({ articles: [] as any[] }))
     );
     const results = await Promise.allSettled(promises);
 
@@ -1956,7 +1957,7 @@ export const executeSkill = {
 
     return {
       total: tasks.length,
-      tasks: tasks.map((t) => ({
+      tasks: tasks.map((t: TaskData) => ({
         id: t.id,
         title: t.title,
         description: t.description,
@@ -2078,7 +2079,7 @@ export const executeSkill = {
 
     return {
       total: tasks.length,
-      tasks: tasks.map((t) => ({
+      tasks: tasks.map((t: TaskData) => ({
         id: t.id,
         title: t.title,
         status: t.status,

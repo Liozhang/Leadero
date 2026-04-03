@@ -20,15 +20,18 @@
 
 export type ProgressStatus = "pending" | "running" | "completed" | "failed";
 
-export type ProgressType = "tool" | "skill" | "agent" | "custom";
+export type ProgressType = "tool" | "skill" | "agent" | "custom" | "task";
 
 export interface ProgressData {
+  id: string;  // Unique progress identifier
   type: ProgressType;
+  name: string;  // Human-readable operation name
   status: ProgressStatus;
   /** Current progress value (optional) */
   current?: number;
   /** Total value (for progress bars) */
   total?: number;
+  message?: string;  // Status message
   startedAt: number;
   /** When the operation was last updated */
   updatedAt: number;
@@ -285,6 +288,3 @@ class ProgressTracker {
 // ============================================================================
 
 export default ProgressTracker.getInstance();
-
-// Re-export types
-export type { ProgressData, ProgressEvent, ProgressListener, ProgressStatus, ProgressType };

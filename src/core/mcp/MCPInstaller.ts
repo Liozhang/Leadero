@@ -285,7 +285,7 @@ class MCPInstaller {
 
   getInstalledServers(): Map<string, MCPServerStatus> {
     const servers = new Map<string, MCPServerStatus>();
-    const serverIds = getPref("mcp.client.servers") as string || "";
+    const serverIds = getPrefDynamic("mcp.client.servers") as string || "";
 
     if (!serverIds) return servers;
 
@@ -571,21 +571,21 @@ class MCPInstaller {
   }
 
   private async addServerToList(serverId: string): Promise<void> {
-    const servers = getPref("mcp.client.servers") as string || "";
+    const servers = getPrefDynamic("mcp.client.servers") as string || "";
     const ids = servers ? servers.split(",").map((s) => s.trim()) : [];
 
     if (!ids.includes(serverId)) {
       ids.push(serverId);
-      setPref("mcp.client.servers", ids.join(","));
+      setPrefDynamic("mcp.client.servers", ids.join(","));
     }
   }
 
   private async removeServerFromList(serverId: string): Promise<void> {
-    const servers = getPref("mcp.client.servers") as string || "";
+    const servers = getPrefDynamic("mcp.client.servers") as string || "";
     const ids = servers ? servers.split(",").map((s) => s.trim()) : [];
 
     const filtered = ids.filter((id) => id !== serverId);
-    setPref("mcp.client.servers", filtered.join(","));
+    setPrefDynamic("mcp.client.servers", filtered.join(","));
   }
 
   clearCache(): void {
