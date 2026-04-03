@@ -480,7 +480,7 @@ export class CodingPlanPanel {
     }
   }
 
-  private exportPlan(format: 'markdown' | 'json'): void {
+  private async exportPlan(format: 'markdown' | 'json'): Promise<void> {
     if (!this.state.currentPlan) {
       this.showError('No plan to export');
       return;
@@ -499,21 +499,21 @@ export class CodingPlanPanel {
       }
 
       // Save file using Zotero file picker
-      const filePicker = (window as any).showSaveFilePicker ||
-        (() => new Promise((resolve) => {
-          const nsIFilePicker = (Components.classes as any)['@mozilla.org/filepicker;1']
-            .getService((Components.interfaces as any).nsIFilePicker);
-          nsIFilePicker.init(window, 'Save Coding Plan', (Components.interfaces as any).nsIFilePicker.modeSave);
-          nsIFilePicker.appendFilters('nsIFilePicker', 'Markdown Files|*.md|JSON Files|*.json|All Files|*.*');
-          nsIFilePicker.defaultExtension = format === 'markdown' ? 'md' : 'json';
-
-          const res = nsIFilePicker.show();
-          if (res === (Components.interfaces as any).nsIFilePicker.returnOK || res === (Components.interfaces as any).nsIFilePicker.returnReplace) {
-            resolve(nsIFilePicker.file);
-          } else {
-            resolve(null);
-          }
-        }));
+      const { saveFile } = await import("../../utils/filePicker" as string) as typeof import("../../utils/filePicker");
+      const savedPath = await saveFile({
+        title: "Save Coding Plan",
+        defaultName: `coding-plan.${format === 'markdown' ? 'md' : 'json'}`,
+        filters: [
+          { name: "Markdown Files", extensions: ["md"] },
+          { name: "JSON Files", extensions: ["json"] },
+        ],
+      });
+      if (savedPath) {
+        const File = (Zotero as any).File;
+        if (File && File.putContentsAsync) {
+          await File.putContentsAsync(savedPath as string, content);
+        }
+      }
 
       // For simplicity, just copy to clipboard for now
       this.copyToClipboard();

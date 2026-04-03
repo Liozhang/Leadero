@@ -12,7 +12,7 @@ import ContextBuilder from "./ContextBuilder";
 import SkillManager from "../skill/SkillManager";
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
-import { getPref } from "../../utils/prefs";
+import { getPref, getPrefDynamic } from "../../utils/prefs";
 
 import progressTracker from "../progress/ProgressTracker";
 import appStateManager from "../state/AppStateManager";
@@ -25,6 +25,7 @@ class AgentEngine {
 
   private onStateChange?: (state: AgentState) => void;
   private cancelToken: { aborted: boolean } | null = null;
+  private cancelExecution: (() => void) | null = null;
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -39,31 +40,46 @@ class AgentEngine {
     return { ...this.state };
   }
 
-  private async withTimeout<T>(
-    promise: Promise<T>,
-    timeoutMs: number,
-    errorMessage: string = "Operation timeout",
-  ): Promise<T> {
-    const timeout = new Promise<never>((_, reject) => {
-      const timer = setTimeout(() => {
-        reject(new Error(errorMessage));
-      }, timeoutMs);
-      // Don't keep timer reference in memory after timeout
-      timer.unref?.();
-    });
-
-    return Promise.race([promise, timeout]);
-  }
-
   async execute(input: AgentInput): Promise<AgentOutput> {
-    // Get timeout preference (default 5 minutes)
-    const timeoutMs = (getPref("advanced.timeout") as number) || 300000;
+    // Idle timeout: reset after each progress step (AI response or tool execution)
+    // Only triggers if no progress is made for the configured duration
+    const idleTimeoutMs = (getPref("advanced.timeout") as number) || 120000;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    let executionAborted = false;
 
-    return this.withTimeout(
-      this.executeInternal(input),
-      timeoutMs,
-      `Agent execution timeout after ${timeoutMs}ms`,
-    );
+    const resetIdleTimer = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        executionAborted = true;
+        this.cancelToken = { aborted: true };
+      }, idleTimeoutMs);
+      if (idleTimer.unref) idleTimer.unref();
+    };
+
+    this.cancelExecution = () => {
+      executionAborted = true;
+      this.cancelToken = { aborted: true };
+    };
+
+    try {
+      resetIdleTimer();
+      const result = await this.executeInternal(input, resetIdleTimer);
+
+      if (executionAborted) {
+        return {
+          content: result.content + "\n\n*[Execution timed out due to inactivity. Results may be incomplete.]*",
+          actions: result.actions,
+          iterations: result.iterations,
+          soulId: result.soulId,
+          usage: result.usage,
+        };
+      }
+
+      return result;
+    } finally {
+      if (idleTimer) clearTimeout(idleTimer);
+      this.cancelExecution = null;
+    }
   }
 
   /**
@@ -420,17 +436,15 @@ class AgentEngine {
     }
   }
 
-  private async executeInternal(input: AgentInput): Promise<AgentOutput> {
+  private async executeInternal(input: AgentInput, onProgress?: () => void): Promise<AgentOutput> {
     const provider = AIProviderRegistry.getActive();
     if (!provider) {
       throw new Error("No AI provider configured");
     }
 
     const mode: AgentMode = input.mode || "chat";
-    const thinking = input.thinking ?? (getPref("ai.thinking.enabled") as boolean);
+    const thinking = input.thinking ?? (getPrefDynamic("ai.thinking.enabled") as boolean);
     const providerId = getPref("ai.provider") as string;
-    const maxContext = (getPref("ai.model.maxContext") as number) || 128000;
-    const compactThreshold = ((getPref("ai.compact.threshold") as number) || 90) / 100;
 
     const soulId = input.soulId || SoulManager.getActiveSoulId();
 
@@ -439,7 +453,7 @@ class AgentEngine {
     if (mode === "agent") {
       modelOverride = (getPref(`ai.${providerId}.modelAgent` as any) as string) || undefined;
     } else if (thinking) {
-      modelOverride = (getPref("ai.thinking.model") as string) || undefined;
+      modelOverride = (getPrefDynamic("ai.thinking.model") as string) || undefined;
     }
 
     // Select tools based on mode
@@ -449,7 +463,7 @@ class AgentEngine {
 
     // Build messages with mode-specific context
     const chatRounds = mode === "chat"
-      ? ((getPref("ai.chat.contextRounds") as number) || 5)
+      ? ((getPrefDynamic("ai.chat.contextRounds") as number) || 5)
       : undefined;
 
     const messages = await ContextBuilder.buildMessages(
@@ -484,8 +498,9 @@ class AgentEngine {
 
     await MemoryManager.addHistoryEntry(soulId, "user", input.message);
 
+    // Both chat and agent mode use the same multi-step tool loop.
     // chat mode: 1 iteration (AI can return content + tool_calls in one response)
-    // agent mode: full multi-step loop
+    // agent mode: full multi-step loop for complex tool-based tasks
     const maxIterations = mode === "chat"
       ? 1
       : (getPref("ai.maxIterations") || 10);
@@ -503,41 +518,13 @@ class AgentEngine {
     };
 
     for (let i = 0; i < maxIterations; i++) {
+      if (this.cancelToken?.aborted) break;
       this.updateState({ currentIteration: i + 1 });
-
-      // Auto-compact context when approaching token limit (agent mode only)
-      if (mode === "agent") {
-        const estimatedTokens = estimateTokens(messages);
-        if (estimatedTokens > maxContext * compactThreshold) {
-          const systemMessages = messages.filter((m) => m.role === "system");
-          const nonSystem = messages.filter((m) => m.role !== "system");
-          const targetTokens = maxContext * 0.7;
-
-          const kept: AIMessage[] = [];
-          let keptTokens = systemMessages.reduce(
-            (sum, m) => sum + Math.ceil((m.content || "").length / 3), 0,
-          );
-
-          for (let j = nonSystem.length - 1; j >= 0 && keptTokens < targetTokens; j--) {
-            kept.unshift(nonSystem[j]);
-            keptTokens += Math.ceil((nonSystem[j].content || "").length / 3);
-          }
-
-          if (nonSystem.length > kept.length) {
-            kept.unshift({
-              role: "system",
-              content: "[Earlier conversation was summarized to fit context. Some details may be omitted.]",
-            });
-          }
-
-          messages.length = 0;
-          messages.push(...systemMessages, ...kept);
-        }
-      }
 
       let response: AIResponse;
 
       try {
+        if (this.cancelToken?.aborted) break;
         response = await RequestQueue.enqueue(() =>
           provider.execute({
             messages: [...messages],
@@ -574,6 +561,9 @@ class AgentEngine {
         totalUsage.totalTokens += response.usage.totalTokens;
       }
 
+      // AI responded successfully — reset idle timer
+      onProgress?.();
+
       if (response.toolCalls && response.toolCalls.length > 0) {
         this.updateState({ status: "executing" });
 
@@ -596,6 +586,7 @@ class AgentEngine {
             const result = await SkillManager.executeToolCall(toolCall);
 
             progressTracker.complete(progressId);
+            onProgress?.();
 
             let parsedArgs;
             try {

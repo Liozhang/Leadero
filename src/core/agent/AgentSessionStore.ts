@@ -1,0 +1,624 @@
+/**
+ * AgentSessionStore - Persistent storage for multi-agent sessions
+ *
+ * 管理子代理会话的持久化存储，使用 Zotero 的 SQLite 数据库。
+ * 表结构：
+ * - agent_sessions: 存储子代理会话元数据
+ * - agent_permissions: 存储权限审批记录
+ *
+ * 数据库位置: Zotero 主数据库（与 chat_sessions 同库）
+ */
+
+import type {
+  AgentSession,
+  AgentSessionStatus,
+  AgentSessionError,
+  FollowerResult,
+  FollowerLogEntry,
+  AgentAction,
+  FollowerConfig,
+  SerializedDependencies,
+} from "../../types/agentSession";
+
+const SCHEMA_VERSION = 1;
+
+class AgentSessionStore {
+  private initialized = false;
+
+  /**
+   * 初始化数据库表结构
+   * 在插件启动时调用一次
+   */
+  async initialize(): Promise<void> {
+    if (this.initialized) return;
+
+    const currentVersion = (Zotero.Prefs.get(
+      "extensions.zotero.zoteroclaw.agentSchemaVersion",
+      true
+    ) as number) || 0;
+
+    if (currentVersion < SCHEMA_VERSION) {
+      await this.createTables();
+      Zotero.Prefs.set(
+        "extensions.zotero.zoteroclaw.agentSchemaVersion",
+        SCHEMA_VERSION,
+        true
+      );
+    }
+    this.initialized = true;
+  }
+
+  /**
+   * 创建数据库表和索引
+   */
+  private async createTables(): Promise<void> {
+    await Zotero.DB.executeTransaction(async () => {
+      // agent_sessions 表
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS zotero_claw_agent_sessions (
+          id TEXT PRIMARY KEY,
+          leader_session_id TEXT NOT NULL,
+          soul_id TEXT NOT NULL,
+          name TEXT NOT NULL,
+          abbreviation TEXT NOT NULL,
+          prompt TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'queued',
+          current_iteration INTEGER DEFAULT 0,
+          max_iterations INTEGER DEFAULT 10,
+          depends_on TEXT DEFAULT '[]',
+          depends_on_met TEXT DEFAULT '[]',
+          result_success BOOLEAN,
+          result_output TEXT,
+          result_full TEXT,
+          result_iterations INTEGER,
+          result_usage TEXT,
+          result_actions TEXT,
+          result_logs TEXT,
+          error_type TEXT,
+          error_message TEXT,
+          error_retry_count INTEGER DEFAULT 0,
+          error_last_at INTEGER,
+          created_at INTEGER NOT NULL,
+          started_at INTEGER,
+          completed_at INTEGER,
+          assigned_model TEXT,
+          metadata TEXT DEFAULT '{}'
+        )
+      `);
+
+      // agent_permissions 表
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS zotero_claw_agent_permissions (
+          id TEXT PRIMARY KEY,
+          session_id TEXT NOT NULL,
+          leader_session_id TEXT NOT NULL,
+          tool_name TEXT NOT NULL,
+          tool_arguments TEXT,
+          follower_id TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          approver_id TEXT,
+          decision_at INTEGER,
+          decision_note TEXT,
+          timeout_at INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      `);
+
+      // 索引
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_agent_sessions_leader
+        ON zotero_claw_agent_sessions(leader_session_id)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_agent_sessions_status
+        ON zotero_claw_agent_sessions(status)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_agent_sessions_created
+        ON zotero_claw_agent_sessions(created_at DESC)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_agent_sessions_soul
+        ON zotero_claw_agent_sessions(soul_id)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_agent_permissions_session
+        ON zotero_claw_agent_permissions(session_id)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_agent_permissions_status
+        ON zotero_claw_agent_permissions(status)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_agent_permissions_timeout
+        ON zotero_claw_agent_permissions(timeout_at)
+      `);
+
+      // 视图：活跃的子代理会话
+      await Zotero.DB.queryAsync(`
+        CREATE VIEW IF NOT EXISTS v_active_follower_sessions AS
+        SELECT
+          s.*,
+          l.name as leader_name
+        FROM zotero_claw_agent_sessions s
+        JOIN zotero_claw_agent_sessions l ON s.leader_session_id = l.id
+        WHERE s.status IN ('queued', 'waiting', 'running')
+      `);
+
+      // 视图：已完成的子代理统计
+      await Zotero.DB.queryAsync(`
+        CREATE VIEW IF NOT EXISTS v_completed_follower_stats AS
+        SELECT
+          leader_session_id,
+          name,
+          COUNT(*) as total_count,
+          SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_count,
+          SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed_count,
+          SUM(CASE WHEN status = 'timeout' THEN 1 ELSE 0 END) as timeout_count,
+          AVG(CASE WHEN result_iterations IS NOT NULL THEN result_iterations END) as avg_iterations,
+          SUM(CASE WHEN result_usage IS NOT NULL THEN json_extract(result_usage, '$.totalTokens') ELSE 0 END) as total_tokens
+        FROM zotero_claw_agent_sessions
+        WHERE status IN ('completed', 'failed', 'timeout')
+        GROUP BY leader_session_id, name
+      `);
+    });
+  }
+
+  // ==================== Session CRUD ====================
+
+  /**
+   * 创建新的子代理会话
+   */
+  async createSession(
+    leaderId: string,
+    soulId: string,
+    config: FollowerConfig
+  ): Promise<AgentSession> {
+    await this.ensureInitialized();
+
+    const id = this.generateUUID();
+    const now = Date.now();
+
+    const dependsOnMet: string[] = [];
+
+    await Zotero.DB.queryAsync(
+      `
+        INSERT INTO zotero_claw_agent_sessions
+          (id, leader_session_id, soul_id, name, abbreviation, prompt, status,
+           current_iteration, max_iterations, depends_on, depends_on_met,
+           created_at, assigned_model, metadata)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        id,
+        leaderId,
+        soulId,
+        config.name,
+        config.abbreviation,
+        config.prompt,
+        "queued",
+        0,
+        10,
+        JSON.stringify(config.dependsOn || []),
+        JSON.stringify(dependsOnMet),
+        now,
+        config.model || null,
+        JSON.stringify({}),
+      ]
+    );
+
+    return this.getSession(id)!;
+  }
+
+  /**
+   * 批量创建会话
+   */
+  async createSessions(
+    leaderId: string,
+    soulId: string,
+    configs: FollowerConfig[]
+  ): Promise<AgentSession[]> {
+    await this.ensureInitialized();
+    const sessions: AgentSession[] = [];
+
+    await Zotero.DB.executeTransaction(async () => {
+      for (const config of configs) {
+        const session = await this.createSession(leaderId, soulId, config);
+        sessions.push(session);
+      }
+    });
+
+    return sessions;
+  }
+
+  /**
+   * 获取单个会话
+   */
+  async getSession(id: string): Promise<AgentSession | null> {
+    await this.ensureInitialized();
+
+    const rows = (await Zotero.DB.queryAsync(
+      "SELECT * FROM zotero_claw_agent_sessions WHERE id = ?",
+      [id]
+    )) as any[];
+
+    if (!rows || rows.length === 0) return null;
+    return this.rowToSession(rows[0]);
+  }
+
+  /**
+   * 获取 Leader 的所有子代理会话
+   */
+  async getSessionsByLeader(
+    leaderId: string,
+    status?: AgentSessionStatus
+  ): Promise<AgentSession[]> {
+    await this.ensureInitialized();
+
+    let sql = "SELECT * FROM zotero_claw_agent_sessions WHERE leader_session_id = ?";
+    const params: any[] = [leaderId];
+
+    if (status) {
+      sql += " AND status = ?";
+      params.push(status);
+    }
+
+    sql += " ORDER BY created_at ASC";
+
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
+    return (rows || []).map((r) => this.rowToSession(r));
+  }
+
+  /**
+   * 获取指定状态的会话
+   */
+  async getSessionsByStatus(
+    status: AgentSessionStatus,
+    limit?: number
+  ): Promise<AgentSession[]> {
+    await this.ensureInitialized();
+
+    let sql = "SELECT * FROM zotero_claw_agent_sessions WHERE status = ?";
+    const params: any[] = [status];
+
+    if (limit) {
+      sql += " LIMIT ?";
+      params.push(limit);
+    }
+
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
+    return (rows || []).map((r) => this.rowToSession(r));
+  }
+
+  /**
+   * 更新会话状态
+   */
+  async updateSessionStatus(
+    id: string,
+    status: AgentSessionStatus,
+    updates: Partial<Pick<AgentSession, "currentIteration" | "error" | "result">> = {}
+  ): Promise<void> {
+    await this.ensureInitialized();
+
+    const setClauses: string[] = ["status = ?"];
+    const values: any[] = [status];
+
+    if (updates.currentIteration !== undefined) {
+      setClauses.push("current_iteration = ?");
+      values.push(updates.currentIteration);
+    }
+    if (updates.error) {
+      setClauses.push(
+        "error_type = ?",
+        "error_message = ?",
+        "error_retry_count = ?",
+        "error_last_at = ?"
+      );
+      values.push(
+        updates.error.type,
+        updates.error.message,
+        updates.error.retryCount,
+        updates.error.lastErrorAt || Date.now()
+      );
+    }
+    if (updates.result) {
+      setClauses.push(
+        "result_success = ?",
+        "result_output = ?",
+        "result_full = ?",
+        "result_iterations = ?",
+        "result_usage = ?",
+        "result_actions = ?",
+        "result_logs = ?"
+      );
+      values.push(
+        updates.result.success,
+        updates.result.output.substring(0, 500), // 截断摘要
+        updates.result.fullContent,
+        updates.result.iterations,
+        JSON.stringify(updates.result.usage),
+        JSON.stringify(updates.result.actions),
+        JSON.stringify(updates.result.logs)
+      );
+    }
+
+    if (status === "running") {
+      setClauses.push("started_at = ?");
+      values.push(Date.now());
+    }
+    if (status === "completed" || status === "failed" || status === "timeout" || status === "cancelled") {
+      setClauses.push("completed_at = ?");
+      values.push(Date.now());
+    }
+
+    setClauses.push("updated_at = ?");
+    values.push(Date.now());
+    values.push(id);
+
+    await Zotero.DB.queryAsync(
+      `UPDATE zotero_claw_agent_sessions SET ${setClauses.join(", ")} WHERE id = ?`,
+      values
+    );
+  }
+
+  /**
+   * 更新依赖满足状态
+   */
+  async updateDependsMet(id: string, met: Set<string>): Promise<void> {
+    await this.ensureInitialized();
+
+    await Zotero.DB.queryAsync(
+      "UPDATE zotero_claw_agent_sessions SET depends_on_met = ? WHERE id = ?",
+      [JSON.stringify(Array.from(met)), id]
+    );
+  }
+
+  /**
+   * 更新会话依赖列表（用于 follower 创建后解析缩写）
+   */
+  async updateSessionDependencies(sessionId: string, dependsOn: string[]): Promise<void> {
+    await this.ensureInitialized();
+
+    await Zotero.DB.queryAsync(
+      "UPDATE zotero_claw_agent_sessions SET depends_on = ? WHERE id = ?",
+      [JSON.stringify(dependsOn), sessionId]
+    );
+  }
+
+  /**
+   * 更新迭代次数
+   */
+  async updateIteration(id: string, iteration: number): Promise<void> {
+    await this.ensureInitialized();
+
+    await Zotero.DB.queryAsync(
+      "UPDATE zotero_claw_agent_sessions SET current_iteration = ? WHERE id = ?",
+      [iteration, id]
+    );
+  }
+
+  /**
+   * 删除会话
+   */
+  async deleteSession(id: string): Promise<void> {
+    await this.ensureInitialized();
+
+    await Zotero.DB.executeTransaction(async () => {
+      // 级联删除关联的权限记录
+      await Zotero.DB.queryAsync(
+        "DELETE FROM zotero_claw_agent_permissions WHERE session_id = ? OR follower_id = ?",
+        [id, id]
+      );
+
+      // 删除会话本身
+      await Zotero.DB.queryAsync(
+        "DELETE FROM zotero_claw_agent_sessions WHERE id = ?",
+        [id]
+      );
+    });
+  }
+
+  /**
+   * 清理旧会话（保留最近 N 个）
+   */
+  async cleanupOldSessions(keepCount: number = 50): Promise<number> {
+    await this.ensureInitialized();
+
+    const rows = (await Zotero.DB.queryAsync(`
+      SELECT id FROM zotero_claw_agent_sessions
+      WHERE status IN ('completed', 'failed', 'timeout', 'cancelled')
+      ORDER BY completed_at DESC
+      LIMIT -1 OFFSET ?
+    `, [keepCount])) as { id: string }[];
+
+    const toDelete = rows.map((r) => r.id);
+    if (toDelete.length === 0) return 0;
+
+    await Zotero.DB.executeTransaction(async () => {
+      for (const id of toDelete) {
+        await Zotero.DB.queryAsync(
+          "DELETE FROM zotero_claw_agent_permissions WHERE session_id = ? OR follower_id = ?",
+          [id, id]
+        );
+        await Zotero.DB.queryAsync(
+          "DELETE FROM zotero_claw_agent_sessions WHERE id = ?",
+          [id]
+        );
+      }
+    });
+
+    return toDelete.length;
+  }
+
+  // ==================== Permission CRUD ====================
+
+  /**
+   * 创建权限请求记录
+   */
+  async createPermissionRequest(
+    sessionId: string,
+    leaderSessionId: string,
+    followerId: string,
+    toolName: string,
+    toolArgs: Record<string, any>
+  ): Promise<string> {
+    await this.ensureInitialized();
+
+    const id = this.generateUUID();
+    const now = Date.now();
+    const timeoutAt = now + 60000; // 60 秒超时
+
+    await Zotero.DB.queryAsync(
+      `
+        INSERT INTO zotero_claw_agent_permissions
+          (id, session_id, leader_session_id, follower_id, tool_name, tool_arguments,
+           status, timeout_at, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        id,
+        sessionId,
+        leaderSessionId,
+        followerId,
+        toolName,
+        JSON.stringify(toolArgs),
+        "pending",
+        timeoutAt,
+        now,
+      ]
+    );
+
+    return id;
+  }
+
+  /**
+   * 更新权限审批结果
+   */
+  async updatePermissionDecision(
+    requestId: string,
+    status: "approved" | "denied" | "timeout",
+    approverId: string,
+    note?: string
+  ): Promise<void> {
+    await this.ensureInitialized();
+
+    await Zotero.DB.queryAsync(
+      `
+        UPDATE zotero_claw_agent_permissions
+        SET status = ?, approver_id = ?, decision_at = ?, decision_note = ?
+        WHERE id = ?
+      `,
+      [status, approverId, Date.now(), note || null, requestId]
+    );
+  }
+
+  /**
+   * 获取待审批的权限请求
+   */
+  async getPendingPermissions(leaderSessionId: string): Promise<any[]> {
+    await this.ensureInitialized();
+
+    const rows = (await Zotero.DB.queryAsync(
+      `
+        SELECT * FROM zotero_claw_agent_permissions
+        WHERE leader_session_id = ? AND status = 'pending' AND timeout_at > ?
+        ORDER BY created_at ASC
+      `,
+      [leaderSessionId, Date.now()]
+    )) as any[];
+
+    return rows || [];
+  }
+
+  /**
+   * 清理过期的权限请求
+   */
+  async cleanupExpiredPermissions(): Promise<number> {
+    await this.ensureInitialized();
+
+    const now = Date.now();
+    const rows = (await Zotero.DB.queryAsync(
+      "SELECT id FROM zotero_claw_agent_permissions WHERE status = 'pending' AND timeout_at < ?",
+      [now]
+    )) as { id: string }[];
+
+    const toExpire = rows.map((r) => r.id);
+    if (toExpire.length === 0) return 0;
+
+    await Zotero.DB.queryAsync(
+      "UPDATE zotero_claw_agent_permissions SET status = 'timeout' WHERE id IN (?)",
+      [toExpire.join(",")]
+    );
+
+    return toExpire.length;
+  }
+
+  // ==================== Helpers ====================
+
+  private async ensureInitialized(): Promise<void> {
+    if (!this.initialized) {
+      await this.initialize();
+    }
+  }
+
+  private generateUUID(): string {
+    return `agent_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  private rowToSession(row: any): AgentSession {
+    const dependsOn = JSON.parse(row.depends_on || "[]") as string[];
+    const dependsOnMet = new Set(JSON.parse(row.depends_on_met || "[]") as string[]);
+
+    const result: FollowerResult | undefined = row.result_success !== null
+      ? {
+          success: row.result_success === 1,
+          output: row.result_output || "",
+          fullContent: row.result_full || "",
+          iterations: row.result_iterations || 0,
+          usage: JSON.parse(row.result_usage || '{"promptTokens":0,"completionTokens":0,"totalTokens":0}'),
+          actions: JSON.parse(row.result_actions || "[]") as AgentAction[],
+          logs: JSON.parse(row.result_logs || "[]") as FollowerLogEntry[],
+        }
+      : undefined;
+
+    const error: AgentSessionError | undefined = row.error_type
+      ? {
+          type: row.error_type as AgentSessionError["type"],
+          message: row.error_message,
+          retryCount: row.error_retry_count || 0,
+          lastErrorAt: row.error_last_at,
+        }
+      : undefined;
+
+    return {
+      id: row.id,
+      leaderSessionId: row.leader_session_id,
+      soulId: row.soul_id,
+      name: row.name,
+      abbreviation: row.abbreviation,
+      prompt: row.prompt,
+      status: row.status as AgentSessionStatus,
+      currentIteration: row.current_iteration,
+      maxIterations: row.max_iterations,
+      dependsOn,
+      dependsOnMet,
+      result,
+      error,
+      createdAt: row.created_at,
+      startedAt: row.started_at,
+      completedAt: row.completed_at,
+      assignedModel: row.assigned_model || undefined,
+      metadata: JSON.parse(row.metadata || "{}"),
+    };
+  }
+}
+
+const agentSessionStore = new AgentSessionStore();
+export default agentSessionStore;
+export { AgentSessionStore };
