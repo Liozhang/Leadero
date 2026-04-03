@@ -4,6 +4,11 @@
  * Efficiently renders large lists by only displaying visible items.
  * Uses windowing technique to maintain performance with thousands of items.
  *
+ * Layout: normal document flow with spacer elements.
+ * - spacer-before: fills the space of items above the visible range
+ * - visible items: rendered in normal flow (no height estimation needed)
+ * - spacer-after: fills the space of items below the visible range
+ *
  * @module ui/chat/VirtualList
  */
 
@@ -21,6 +26,8 @@ export interface VirtualItem<T = any> {
   data: T;
   /** Estimated height (undefined = use default) */
   height?: number;
+  /** Convenience access for common data fields (optional) */
+  content?: string;
 }
 
 /**
@@ -29,7 +36,7 @@ export interface VirtualItem<T = any> {
 export interface VirtualListConfig<T = any> {
   /** Container element */
   container: HTMLElement;
-  /** Item height (fixed or average) */
+  /** Item height (fixed or average) — only used for non-visible items in spacers */
   itemHeight: number | ((item: VirtualItem<T>, index: number) => number);
   /** Number of extra items to render above/below viewport */
   overscan?: number;
@@ -89,7 +96,6 @@ export class VirtualList<T = any> {
   // State
   private scrollTop = 0;
   private viewportHeight = 0;
-  private totalHeight = 0;
   private isScrolling = false;
   private scrollTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -129,9 +135,6 @@ export class VirtualList<T = any> {
     this.itemCount = items.length;
     this.itemHeights.clear();
 
-    // Calculate total height
-    this.calculateTotalHeight();
-
     // Clear and re-render
     this.clearRenderedItems();
     this.updateViewport();
@@ -141,42 +144,27 @@ export class VirtualList<T = any> {
    * Append items to the list
    */
   appendItems(items: VirtualItem<T>[]): void {
-    const startIndex = this.items.length;
     this.items.push(...items);
     this.itemCount = this.items.length;
 
-    this.calculateTotalHeight();
     this.updateViewport();
   }
 
   /**
-   * Add a streaming element that participates in virtual scrolling
-   * The element is positioned at the bottom using absolute positioning
+   * Add a streaming element at the bottom of the visible content.
+   * The element is placed in normal flow (before spacer-after).
    */
   addStreamingElement(id: string, element: HTMLElement): void {
     this.streamingItems.set(id, element);
 
-    // Position at the bottom using absolute positioning
-    const offset = this.totalHeight;
-    element.style.position = "absolute";
-    element.style.top = `${offset}px`;
     element.style.width = "100%";
-    element.style.left = "0";
     element.style.boxSizing = "border-box";
-    // Ensure element is visible (not covered by spacerAfter)
-    element.style.zIndex = "1";
 
-    this.viewport.appendChild(element);
+    // Insert into flow before spacer-after
+    this.viewport.insertBefore(element, this.spacerAfter);
 
-    // Update total height with initial estimate
-    const estimatedHeight = 80;
-    this.totalHeight += estimatedHeight;
-
-    // Set initial height in itemHeights for tracking
-    this.itemHeights.set(id, estimatedHeight);
-
-    // Update spacer after to 0
-    this.spacerAfter.style.height = "0px";
+    // Initial height estimate for spacer calculations
+    this.itemHeights.set(id, 80);
   }
 
   /**
@@ -188,8 +176,6 @@ export class VirtualList<T = any> {
       element.remove();
       this.streamingItems.delete(id);
       this.itemHeights.delete(id);
-      // Recalculate total height and re-render
-      this.calculateTotalHeight();
       this.updateViewport();
     }
   }
@@ -213,7 +199,6 @@ export class VirtualList<T = any> {
 
     if (plainText) {
       // Streaming mode: use textContent (no sanitizer interference) + DOM br elements for line breaks
-      // Clear existing content
       while (contentDiv.firstChild) {
         contentDiv.removeChild(contentDiv.firstChild);
       }
@@ -230,12 +215,10 @@ export class VirtualList<T = any> {
       const parsedDoc = parser.parseFromString(`<div>${content}</div>`, "text/html");
       const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
 
-      // Clear existing content
       while (contentDiv.firstChild) {
         contentDiv.removeChild(contentDiv.firstChild);
       }
 
-      // Import and append new content
       if (sourceDiv) {
         const children = Array.from(sourceDiv.childNodes);
         for (const child of children) {
@@ -252,7 +235,6 @@ export class VirtualList<T = any> {
 
       if (newHeight !== oldHeight) {
         this.itemHeights.set(id, newHeight);
-        this.calculateTotalHeight();
         this.updateViewport();
       }
     });
@@ -265,14 +247,6 @@ export class VirtualList<T = any> {
     this.items.unshift(...items);
     this.itemCount = this.items.length;
 
-    // Shift height map
-    const newHeights = new Map<string, number>();
-    for (const [id, height] of this.itemHeights) {
-      newHeights.set(id, height);
-    }
-    this.itemHeights = newHeights;
-
-    this.calculateTotalHeight();
     this.updateViewport();
   }
 
@@ -283,7 +257,10 @@ export class VirtualList<T = any> {
     const index = this.items.findIndex(item => item.id === id);
     if (index === -1) return;
 
-    this.items[index] = { ...this.items[index], data };
+    this.items[index] = {
+      ...this.items[index],
+      data: { ...this.items[index].data, ...data }
+    };
 
     // Re-render if visible
     const state = this.getViewportState();
@@ -296,25 +273,27 @@ export class VirtualList<T = any> {
    * Scroll to an item
    */
   scrollToItem(id: string, alignment: "start" | "center" | "end" | "auto" = "auto"): void {
+    // If the item is currently in the DOM, use native scrollIntoView
+    const element = this.itemMap.get(id);
+    if (element) {
+      const block = alignment === "center" ? "center" : alignment === "end" ? "end" : "start";
+      element.scrollIntoView({ block, behavior: "auto" } as any);
+      this.scrollTop = this.viewport.scrollTop;
+      return;
+    }
+
+    // Item not in DOM — calculate scroll position from cached heights
     const index = this.items.findIndex(item => item.id === id);
     if (index === -1) return;
 
     let scrollTop = 0;
-
-    // Calculate offset to item
     for (let i = 0; i < index; i++) {
-      const item = this.items[i];
-      const height = this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
-      scrollTop += height;
+      scrollTop += this.itemHeights.get(this.items[i].id) ?? this.getItemHeight(this.items[i], i);
     }
 
     const itemHeight = this.itemHeights.get(this.items[index].id) ?? this.getItemHeight(this.items[index], index);
 
-    // Adjust based on alignment
     switch (alignment) {
-      case "start":
-        // Already at the item top
-        break;
       case "center":
         scrollTop -= (this.viewportHeight - itemHeight) / 2;
         break;
@@ -323,21 +302,16 @@ export class VirtualList<T = any> {
         break;
       case "auto":
         if (scrollTop < this.scrollTop) {
-          // Item is above viewport, scroll to top
-          // Already at item top
+          // Item is above viewport
         } else if (scrollTop + itemHeight > this.scrollTop + this.viewportHeight) {
-          // Item is below viewport, scroll to bottom
           scrollTop -= this.viewportHeight - itemHeight;
         } else {
-          // Item is already visible, don't scroll
-          return;
+          return; // Already visible
         }
         break;
     }
 
-    // Clamp to valid range
-    scrollTop = Math.max(0, Math.min(scrollTop, this.totalHeight - this.viewportHeight));
-
+    scrollTop = Math.max(0, scrollTop);
     this.viewport.scrollTop = scrollTop;
   }
 
@@ -345,14 +319,14 @@ export class VirtualList<T = any> {
    * Scroll to bottom
    */
   scrollToBottom(): void {
-    this.viewport.scrollTop = this.totalHeight;
+    this.viewport.scrollTop = this.viewport.scrollHeight;
   }
 
   /**
    * Check if user is near the bottom of the list (within threshold pixels)
    */
   isNearBottom(threshold: number = 100): boolean {
-    return this.totalHeight - this.scrollTop - this.viewportHeight <= threshold;
+    return this.viewport.scrollHeight - this.scrollTop - this.viewportHeight <= threshold;
   }
 
   /**
@@ -378,10 +352,6 @@ export class VirtualList<T = any> {
    * Refresh the view (re-calculate heights and re-render)
    */
   refresh(): void {
-    if (this.dynamicHeight) {
-      this.measureItemHeights();
-    }
-    this.calculateTotalHeight();
     this.updateViewport();
   }
 
@@ -411,20 +381,18 @@ export class VirtualList<T = any> {
   // ========================================================================
 
   /**
-   * Render the initial structure
+   * Render the initial structure.
+   * DOM order: spacerBefore → [visible items] → [streaming items] → spacerAfter
    */
   private render(): void {
-    // Create viewport
     this.viewport = this.doc.createElement("div");
     this.viewport.className = "virtual-list-viewport";
     this.viewport.style.cssText = `
       flex: 1;
       min-height: 0;
       overflow: auto;
-      position: relative;
     `;
 
-    // Create spacers
     this.spacerBefore = this.doc.createElement("div");
     this.spacerBefore.className = "virtual-list-spacer-before";
     this.spacerBefore.style.cssText = `
@@ -439,7 +407,6 @@ export class VirtualList<T = any> {
       pointer-events: none;
     `;
 
-    // Assemble
     this.viewport.appendChild(this.spacerBefore);
     this.viewport.appendChild(this.spacerAfter);
 
@@ -497,7 +464,9 @@ export class VirtualList<T = any> {
   };
 
   /**
-   * Setup ResizeObserver for dynamic heights
+   * Setup ResizeObserver for dynamic heights.
+   * Primarily used to detect height changes from window resizes
+   * and lazy-loaded content (images, etc.).
    */
   private setupResizeObserver(): void {
     if (typeof ResizeObserver === "undefined") {
@@ -515,7 +484,6 @@ export class VirtualList<T = any> {
           if (oldHeight !== newHeight) {
             this.itemHeights.set(id, newHeight);
             this.onItemHeightChange?.(id, newHeight);
-            this.calculateTotalHeight();
             this.updateViewport();
           }
         }
@@ -524,27 +492,8 @@ export class VirtualList<T = any> {
   }
 
   /**
-   * Calculate the total height of all items
-   */
-  private calculateTotalHeight(): void {
-    let total = 0;
-    for (let i = 0; i < this.items.length; i++) {
-      const item = this.items[i];
-      const height = this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
-      total += height;
-    }
-
-    // Add streaming elements height
-    for (const [id, element] of this.streamingItems) {
-      const height = this.itemHeights.get(id) ?? element.offsetHeight ?? 80;
-      total += height;
-    }
-
-    this.totalHeight = total;
-  }
-
-  /**
-   * Get the height of an item
+   * Get the height of an item.
+   * Uses cached height if available, otherwise falls back to estimation.
    */
   private getItemHeight(item: VirtualItem<T>, index: number): number {
     if (item.height !== undefined) {
@@ -563,24 +512,12 @@ export class VirtualList<T = any> {
   }
 
   /**
-   * Measure item heights (for dynamic sizing)
-   */
-  private measureItemHeights(): void {
-    for (const [id, element] of this.itemMap) {
-      const height = element.offsetHeight;
-      if (height > 0) {
-        this.itemHeights.set(id, height);
-      }
-    }
-  }
-
-  /**
-   * Get viewport state
+   * Get viewport state — determine which items are visible.
+   * Uses cached heights (from previous renders) for non-visible items.
    */
   private getViewportState(): ViewportState {
     this.viewportHeight = this.viewport.clientHeight;
 
-    // Find the range of visible items
     let startIndex = 0;
     let endIndex = 0;
     let offset = 0;
@@ -623,49 +560,36 @@ export class VirtualList<T = any> {
   }
 
   /**
-   * Update the viewport based on scroll position
+   * Update the viewport based on scroll position.
    */
   private updateViewport(): void {
     const state = this.getViewportState();
-
-    // Calculate offset before first item
-    let offsetBefore = 0;
-    for (let i = 0; i < state.startIndex; i++) {
-      const item = this.items[i];
-      offsetBefore += this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
-    }
-
-    // Update spacers
-    this.spacerBefore.style.height = `${offsetBefore}px`;
-
-    let offsetAfter = 0;
-    for (let i = state.endIndex + 1; i < this.items.length; i++) {
-      const item = this.items[i];
-      offsetAfter += this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
-    }
-    this.spacerAfter.style.height = `${offsetAfter}px`;
-
-    // Render visible items
     this.renderRange(state.startIndex, state.endIndex);
   }
 
   /**
-   * Render a range of items
+   * Render a range of items using normal document flow.
+   *
+   * Layout: spacerBefore → items[startIndex..endIndex] → streaming → spacerAfter
+   *
+   * Items are NOT absolutely positioned. The browser handles all layout
+   * naturally, so no height estimation is needed for visible items.
+   * Heights are measured synchronously after rendering and cached for
+   * spacer calculations when items scroll out of view.
    */
   private renderRange(startIndex: number, endIndex: number): void {
-    // Remove items outside the range, but keep streaming items
+    // Determine which items to keep in the DOM
     const idsToKeep = new Set<string>();
     for (let i = startIndex; i <= endIndex; i++) {
       if (this.items[i]) {
         idsToKeep.add(this.items[i].id);
       }
     }
-
-    // Add streaming item IDs to keep - prevent their removal during re-render
     for (const id of this.streamingItems.keys()) {
       idsToKeep.add(id);
     }
 
+    // Remove items outside the range
     for (const [id, element] of this.itemMap) {
       if (!idsToKeep.has(id)) {
         element.remove();
@@ -673,53 +597,91 @@ export class VirtualList<T = any> {
       }
     }
 
-    // Add items in the range
-    let currentOffset = 0;
-    for (let i = 0; i < startIndex; i++) {
-      const item = this.items[i];
-      currentOffset += this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
-    }
-
+    // Create or reuse items, ensuring correct DOM order.
+    // For each item, find the next sibling already in the DOM to use as reference.
     for (let i = startIndex; i <= endIndex; i++) {
       const item = this.items[i];
       if (!item) continue;
 
-      // Skip if already rendered
-      if (this.itemMap.has(item.id)) {
-        // Update position
-        const element = this.itemMap.get(item.id)!;
-        element.style.position = "absolute";
-        element.style.top = `${currentOffset}px`;
+      const isNew = !this.itemMap.has(item.id);
+      let element: HTMLElement;
+
+      if (isNew) {
+        element = this.renderItem(item, i);
+        element.dataset.virtualId = item.id;
         element.style.width = "100%";
         element.style.boxSizing = "border-box";
-        currentOffset += this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
-        continue;
+        this.itemMap.set(item.id, element);
+
+        if (this.resizeObserver) {
+          this.resizeObserver.observe(element);
+        }
+      } else {
+        element = this.itemMap.get(item.id)!;
       }
 
-      // Create element
-      const element = this.renderItem(item, i);
-      element.dataset.virtualId = item.id;
-      element.style.position = "absolute";
-      element.style.top = `${currentOffset}px`;
-      element.style.width = "100%";
-      element.style.boxSizing = "border-box";
-      element.style.left = "0";
-      element.style.right = "0";
-
-      this.viewport.appendChild(element);
-      this.itemMap.set(item.id, element);
-
-      // Observe for size changes
-      if (this.resizeObserver) {
-        this.resizeObserver.observe(element);
+      // Find reference node: the next item in range that's already in the DOM,
+      // or spacer-after if none.
+      let refNode: Node = this.spacerAfter;
+      for (let j = i + 1; j <= endIndex; j++) {
+        if (this.items[j] && this.itemMap.has(this.items[j].id)) {
+          refNode = this.itemMap.get(this.items[j].id)!;
+          break;
+        }
       }
 
-      currentOffset += this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
+      // Move element to correct position in the flow if needed
+      if (element.nextSibling !== refNode) {
+        this.viewport.insertBefore(element, refNode);
+      }
     }
+
+    // Ensure streaming elements are after all visible items, before spacer-after
+    for (const [id, element] of this.streamingItems) {
+      if (element.nextSibling !== this.spacerAfter) {
+        this.viewport.insertBefore(element, this.spacerAfter);
+      }
+    }
+
+    // Synchronously measure actual heights and cache them.
+    // offsetHeight forces a layout reflow, so values are immediately available.
+    for (let i = startIndex; i <= endIndex; i++) {
+      const item = this.items[i];
+      if (!item || !this.itemMap.has(item.id)) continue;
+      const el = this.itemMap.get(item.id)!;
+      const h = el.offsetHeight;
+      if (h > 0) {
+        this.itemHeights.set(item.id, h);
+      }
+    }
+
+    // Also measure streaming elements
+    for (const [id, element] of this.streamingItems) {
+      const h = element.offsetHeight;
+      if (h > 0) {
+        this.itemHeights.set(id, h);
+      }
+    }
+
+    // Calculate and set spacer heights based on cached/estimated heights
+    // of non-visible items.
+    let beforeH = 0;
+    for (let i = 0; i < startIndex; i++) {
+      const item = this.items[i];
+      beforeH += this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
+    }
+    this.spacerBefore.style.height = `${beforeH}px`;
+
+    let afterH = 0;
+    for (let i = endIndex + 1; i < this.items.length; i++) {
+      const item = this.items[i];
+      afterH += this.itemHeights.get(item.id) ?? this.getItemHeight(item, i);
+    }
+    this.spacerAfter.style.height = `${afterH}px`;
   }
 
   /**
-   * Render a specific item at index
+   * Render a specific item at index (replace in-place)
    */
   private renderItemAtIndex(index: number): void {
     const item = this.items[index];
@@ -728,23 +690,23 @@ export class VirtualList<T = any> {
     const oldElement = this.itemMap.get(item.id)!;
     const newElement = this.renderItem(item, index);
 
-    // Copy position
-    newElement.style.position = oldElement.style.position;
-    newElement.style.top = oldElement.style.top;
-    newElement.style.width = oldElement.style.width;
-    newElement.style.boxSizing = oldElement.style.boxSizing;
-    newElement.style.left = oldElement.style.left;
-    newElement.style.right = oldElement.style.right;
-
+    newElement.style.width = "100%";
+    newElement.style.boxSizing = "border-box";
     newElement.dataset.virtualId = item.id;
 
-    // Replace
+    // Replace in DOM
     oldElement.replaceWith(newElement);
     this.itemMap.set(item.id, newElement);
 
     // Observe for size changes
     if (this.resizeObserver) {
       this.resizeObserver.observe(newElement);
+    }
+
+    // Measure and cache new height
+    const h = newElement.offsetHeight;
+    if (h > 0) {
+      this.itemHeights.set(item.id, h);
     }
   }
 
