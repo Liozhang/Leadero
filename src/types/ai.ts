@@ -64,8 +64,8 @@ export interface AITool {
   function: {
     name: string;
     description: string;
-    parameters?: string;  // JSON string of parameters
-    inputSchema?: Record<string, unknown>;  // Zod schema or JSON schema
+    parameters?: Record<string, unknown> | string;  // JSON schema object or string
+    inputSchema?: Record<string, unknown>;  // JSON schema object (for Claude/Gemini)
   };
 }
 

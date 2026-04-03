@@ -24,6 +24,7 @@ export interface MetadataExtractionResult {
   isbn?: string;
   url?: string;
   tags?: string[];
+  pmid?: string;
   error?: string;
 }
 
@@ -85,78 +86,85 @@ class MetadataExtractor {
     return result;
   }
 
-  private async extractFromURL(url: string): Promise<MetadataExtractionResult> {
+  /**
+   * Run Zotero.Translate.Search with proper handler pattern (Zotero 8).
+   * Must call callback in select handler and await translate.translate().
+   */
+  private async runTranslateSearch(identifier: Record<string, string>): Promise<MetadataExtractionResult> {
     const Translate = (Zotero as any).Translate;
-
-    if (!Translate || !Translate.search) {
+    if (!Translate || !Translate.Search) {
       throw new Error("Translate API not available");
     }
 
+    const translate = new Translate.Search();
+    translate.setIdentifier(identifier);
 
-    const translators = await Translate.search(url);
-
+    const translators = await translate.getTranslators();
     if (!translators || translators.length === 0) {
-      return { success: false, error: "No translators found for URL" };
+      return { success: false, error: "No translators found" };
+    }
+    translate.setTranslator(translators);
+
+    // Zotero 8 handler pattern: select must call callback, translate() returns items
+    translate.setHandler("select", (trans: any, items: any[], callback: any) => {
+      for (const i in items) {
+        const obj: Record<string, any> = {};
+        obj[i] = items[i];
+        callback(obj);
+        return;
+      }
+    });
+
+    translate.setHandler("error", (trans: any, error: any) => {
+      throw new Error(typeof error === "string" ? error : error.message || String(error));
+    });
+
+    const newItems: any[] = await translate.translate({
+      saveAttachments: false,
+    });
+
+    if (!newItems || newItems.length === 0) {
+      return { success: false, error: "No items found" };
     }
 
-    const translator = translators[0];
-    const translate = new Translate.Web();
+    const item = newItems[0];
+    return {
+      success: true,
+      itemType: item.itemType,
+      title: item.title,
+      creators: item.creators,
+      abstract: item.abstractNote,
+      date: item.date,
+      publicationTitle: item.publicationTitle,
+      volume: item.volume,
+      issue: item.issue,
+      pages: item.pages,
+      doi: item.DOI,
+      isbn: item.ISBN,
+      url: item.url,
+      tags: item.tags?.map((t: any) => t.tag) || [],
+    };
+  }
 
-    return new Promise((resolve, reject) => {
-      translate.setHandler("select", (trans: any, items: any[], callback: () => void) => {
-        if (!items || items.length === 0) {
-          reject(new Error("No items found"));
-          return;
-        }
+  private async extractFromURL(url: string): Promise<MetadataExtractionResult> {
+    const doiMatch = url.match(/doi\.org\/(10\.\d{4,9}\/[^\s]+)/);
+    const arxivMatch = url.match(/arxiv\.org\/abs\/(\d+\.\d+)/);
 
-        const item = items[0];
-        resolve({
-          success: true,
-          itemType: item.itemType,
-          title: item.title,
-          creators: item.creators,
-          abstract: item.abstractNote,
-          date: item.date,
-          publicationTitle: item.publicationTitle,
-          volume: item.volume,
-          issue: item.issue,
-          pages: item.pages,
-          doi: item.DOI,
-          isbn: item.ISBN,
-          url: item.url,
-          tags: item.tags?.map((t: any) => t.tag) || [],
-        });
-      });
-
-      translate.setHandler("error", (trans: any, error: any) => {
-        reject(new Error(error));
-      });
-
-      translate.setHandler("translators", (trans: any, detected: any[]) => {
-        trans.setTranslator(translator);
-      });
-
-      translate.translate(url);
-    });
+    if (doiMatch) {
+      return await this.runTranslateSearch({ DOI: doiMatch[1] });
+    } else if (arxivMatch) {
+      return await this.runTranslateSearch({ arXiv: arxivMatch[1] });
+    }
+    return { success: false, error: "Could not detect DOI or arXiv ID from URL" };
   }
 
   private async extractFromDOI(doi: string): Promise<MetadataExtractionResult> {
-
-    const doiUrl = doi.startsWith("https://") || doi.startsWith("http://")
-      ? doi
-      : `https://doi.org/${doi}`;
-
-    return await this.extractFromURL(doiUrl);
+    const cleanDoi = doi.replace(/^https?:\/\/doi\.org\//, "");
+    return await this.runTranslateSearch({ DOI: cleanDoi });
   }
 
   private async extractFromISBN(isbn: string): Promise<MetadataExtractionResult> {
-
-    const Translate = (Zotero as any).Translate;
-    if (!Translate || !Translate.search) {
-      throw new Error("Translate API not available");
-    }
-
-    // Use Google Books API as fallback
+    // Use Google Books API
     try {
       const response = await Zotero.HTTP.request(
         "GET",
@@ -192,18 +200,55 @@ class MetadataExtractor {
   }
 
   private async extractFromPMID(pmid: string): Promise<MetadataExtractionResult> {
+    // Zotero Translate doesn't support PMID directly; use NCBI E-utilities API
+    try {
+      const url = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${encodeURIComponent(pmid)}&retmode=json`;
+      const response = await Zotero.HTTP.request("GET", url, {
+        headers: { "Accept": "application/json" },
+        timeout: 15000,
+      } as any);
 
-    const url = `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`;
-    return await this.extractFromURL(url);
+      if (response.status >= 400 || !response.responseText) {
+        return { success: false, error: `NCBI API error: ${response.status}` };
+      }
+
+      const data = JSON.parse(response.responseText);
+      const result = data.result?.[pmid];
+      if (!result) {
+        return { success: false, error: "No PubMed record found" };
+      }
+
+      const authors = (result.authors || []).map((a: any) => ({
+        firstName: (a.name || "").split(" ").slice(0, -1).join(" "),
+        lastName: (a.name || "").split(" ").pop() || "",
+        creatorType: "author",
+      }));
+
+      return {
+        success: true,
+        itemType: "journalArticle",
+        title: result.title || "",
+        creators: authors,
+        abstract: "",
+        date: result.pubdate?.substring(0, 4) || "",
+        publicationTitle: result.fulljournalname || result.source || "",
+        volume: result.volume || "",
+        pages: result.pages || "",
+        doi: result.elocationid?.replace("doi: ", "") || "",
+        url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+        tags: [],
+        pmid,
+      };
+    } catch (e: any) {
+      return { success: false, error: `PubMed lookup failed: ${e.message}` };
+    }
   }
 
   private async extractFromArXiv(arxivId: string): Promise<MetadataExtractionResult> {
-
-    const arxivUrl = arxivId.startsWith("http")
-      ? arxivId
-      : `https://arxiv.org/abs/${arxivId}`;
-
-    return await this.extractFromURL(arxivUrl);
+    const cleanId = arxivId
+      .replace(/^https?:\/\/arxiv\.org\/abs\//, "")
+      .replace(/^https?:\/\/arxiv\.org\//, "");
+    return await this.runTranslateSearch({ arXiv: cleanId });
   }
 
   private async extractManual(data: string): Promise<MetadataExtractionResult> {

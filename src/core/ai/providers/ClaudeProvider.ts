@@ -132,7 +132,7 @@ export class ClaudeProvider implements IAIProvider {
       body.tools = request.tools.map((t) => ({
         name: t.function.name,
         description: t.function.description,
-        input_schema: t.function.parameters,
+        input_schema: t.function.inputSchema || t.function.parameters,
       }));
     }
 
@@ -294,7 +294,7 @@ export class ClaudeProvider implements IAIProvider {
       body.tools = request.tools.map((t) => ({
         name: t.function.name,
         description: t.function.description,
-        input_schema: t.function.parameters,
+        input_schema: t.function.inputSchema || t.function.parameters,
       }));
     }
 

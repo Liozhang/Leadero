@@ -129,7 +129,7 @@ class PermissionBridge {
       [leaderSessionId, Date.now()]
     )) as any[];
 
-    return rows.map((row) => ({
+    return (rows || []).map((row) => ({
       id: row.id,
       followerId: row.follower_id,
       leaderSessionId: row.leader_session_id,
