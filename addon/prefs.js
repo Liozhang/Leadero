@@ -47,6 +47,15 @@ pref("ai.maxTokens", 4096);
 pref("ai.maxIterations", 10);
 pref("ai.streaming", true);
 
+// Thinking mode (extended reasoning)
+pref("ai.thinking.enabled", false);
+pref("ai.thinking.model", "");
+
+// Context management
+pref("ai.model.maxContext", 128000);
+pref("ai.compact.threshold", 90);
+pref("ai.chat.contextRounds", 5);
+
 // Soul settings
 pref("soul.active", "default");
 
@@ -138,7 +147,7 @@ pref("command.timeout", 30000);
 
 // Advanced settings
 pref("advanced.debugLog", false);
-pref("advanced.timeout", 30000);
+pref("advanced.timeout", 300000);
 
 // Chat window settings
 pref("chat.window.rememberPosition", true);
@@ -215,3 +224,25 @@ pref("skillhub.enabled", true);
 pref("skillhub.registryUrl", "https://raw.githubusercontent.com/openclaw/skills/main/index.json");
 pref("skillhub.cacheExpiry", 3600000);
 pref("skillhub.autoUpdate", false);
+
+// ==================== Multi-Agent System ====================
+// Follower agent limits
+pref("ai.agent.follower.max", 5);                    // Max concurrent followers
+pref("ai.agent.follower.maxIterations", 10);        // Max iterations per follower
+pref("ai.agent.follower.timeout", 300000);          // Follower timeout (ms)
+pref("ai.agent.follower.retry", 3);                 // Max retry count
+pref("ai.agent.follower.retryBackoff", 1000);       // Retry base delay (ms)
+
+// Scheduler
+pref("ai.agent.scheduler.enabled", true);           // Enable auto-scheduling
+
+// Session management
+pref("ai.agent.session.maxHistory", 150);           // Max messages per session
+
+// Permission bridge
+pref("ai.agent.permission.timeout", 60000);        // Permission approval timeout (ms)
+
+// UI settings
+pref("ai.agent.ui.showProgress", true);            // Show detailed progress
+pref("ai.agent.ui.compactMode", false);            // Compact UI mode
+
