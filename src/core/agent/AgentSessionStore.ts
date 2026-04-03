@@ -41,14 +41,17 @@ class AgentSessionStore {
       await this.createTables();
     }
 
-    // Always attempt missing column migrations (idempotent: ALTER TABLE ADD COLUMN
-    // throws if column already exists, which we catch and ignore)
-    try {
-      await Zotero.DB.queryAsync(
-        "ALTER TABLE zotero_claw_agent_sessions ADD COLUMN updated_at INTEGER"
-      );
-    } catch {
-      // Column already exists, ignore
+    // Add missing columns (safe against version check bypass)
+    const columns = (await Zotero.DB.queryAsync(
+      "PRAGMA table_info(zotero_claw_agent_sessions)"
+    )) as any[];
+    const columnNames = new Set(columns.map((c: any) => c.name));
+    if (!columnNames.has("updated_at")) {
+      await Zotero.DB.executeTransaction(async () => {
+        await Zotero.DB.queryAsync(
+          "ALTER TABLE zotero_claw_agent_sessions ADD COLUMN updated_at INTEGER"
+        );
+      });
     }
 
     Zotero.Prefs.set(
