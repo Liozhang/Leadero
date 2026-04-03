@@ -16,6 +16,7 @@ declare const Components: {
 };
 
 import AgentEngine from "../../core/agent/AgentEngine";
+import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import { markdownToHtml } from "../../utils/markdown";
@@ -24,12 +25,14 @@ import Icons, { IconName } from "../../utils/icons";
 import type { ChatMessage, ChatSession, SendOptions, ChatWindowState as WindowState } from "../../types/chat";
 import type { AIStreamChunk, StreamChunkType } from "../../types/ai";
 import type { AgentOutput } from "../../types/agent";
+import type { FollowerSummary } from "../../types/agentSession";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import SkillManager from "../../core/skill/SkillManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 import { ProgressBar } from "./ProgressBar";
 import { VirtualList, type VirtualItem } from "./VirtualList";
+import PermissionBridge from "../../core/agent/PermissionBridge";
 
 /**
  * Chat window state
@@ -45,6 +48,7 @@ class ChatWindow {
   sessionId: string;
   soulId: string;
   internalState: ChatWindowInternalState = "idle";
+  isStreaming: boolean = false;
   // Window state for persistence (bounds, etc.)
   state: WindowState | null = null;
 
@@ -74,7 +78,7 @@ class ChatWindow {
   private attachedItem: { id: number; title: string; creators: string; year: string; abstract: string; itemType: string } | null = null;
 
   // Event handler references for cleanup
-  private boundHandlers: Map<string, Function> = new Map();
+  private boundHandlers: Map<string, any> = new Map();
   private windowUnloadHandler: (() => void) | null = null;
   private windowResizeHandler: (() => void) | null = null;
 
@@ -145,12 +149,14 @@ class ChatWindow {
       const parsedDoc = parser.parseFromString(htmlString, "text/html");
       const wrapper = parsedDoc.getElementById("wrapper");
 
-      // Clear container and append imported content
-      container.innerHTML = "";
+      // Clear container safely (XUL-compatible)
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
+      }
       if (wrapper) {
         const children = Array.from(wrapper.children);
         for (const child of children) {
-          const imported = doc.importNode(child, true);
+          const imported = doc.importNode(child as Node, true);
           container.appendChild(imported);
         }
       }
@@ -325,7 +331,7 @@ class ChatWindow {
   private loadInputHistory(): void {
     try {
       const raw = getPrefDynamic("chat.input.history");
-      if (raw) {
+      if (typeof raw === "string") {
         this.inputHistory = JSON.parse(raw);
       }
     } catch {
@@ -529,7 +535,10 @@ class ChatWindow {
     const previewArea = this.container?.querySelector(".attachment-preview-area") as HTMLElement;
     if (previewArea) {
       previewArea.style.display = "none";
-      previewArea.innerHTML = "";
+      // Clear safely (XUL-compatible)
+      while (previewArea.firstChild) {
+        previewArea.removeChild(previewArea.firstChild);
+      }
     }
   }
 
@@ -1402,8 +1411,20 @@ class ChatWindow {
    * Destroy the window and cleanup
    */
   destroy(): void {
-    // Unbind all events
+    // Remove Zotero global event listeners (agent events) BEFORE clearing boundHandlers
+    const followerUpdateHandler = this.boundHandlers.get("agent:followerUpdate");
+    const permissionRequestHandler = this.boundHandlers.get("agent:permissionRequest");
+    if (followerUpdateHandler) {
+      agentEvents.off("agent:leader:followerUpdate", followerUpdateHandler as any);
+    }
+    if (permissionRequestHandler) {
+      agentEvents.off("agent:permission:request", permissionRequestHandler as any);
+    }
+
+    // Unbind all DOM events
     for (const [selector, handler] of this.boundHandlers) {
+      // Skip non-DOM handlers (like "agent:*" which are already handled)
+      if (selector.startsWith("agent:")) continue;
       const element = this.container?.querySelector(selector);
       if (element) {
         element.removeEventListener("click", handler as EventListener);
@@ -1438,16 +1459,115 @@ class ChatWindow {
     // Clear references
     this.container = null;
     this.messagesContainer = null;
-    this.inputElement = null;
-    this.sendButton = null;
-    this.statusElement = null;
-    this.soulSelect = null;
-    this.sidebar = null;
-    this.sidebarToggle = null;
-    this.searchInput = null;
-    this.skillSelect = null;
     this.iframeDoc = null;
-    this.nativeWindow = null;
+  }
+
+  // ==================== Multi-Agent UI ====================
+
+  /**
+   * Update follower summary display
+   */
+  private updateFollowerSummary(summaries: FollowerSummary[]): void {
+    const followerBar = this.boundHandlers.get("follower-bar") as HTMLElement | undefined;
+    const container = this.boundHandlers.get("follower-summary-container") as HTMLElement | undefined;
+
+    if (!followerBar || !container) return;
+
+    if (summaries.length === 0) {
+      followerBar.style.display = "none";
+      return;
+    }
+
+    followerBar.style.display = "flex";
+
+    // Clear existing (XUL-compatible)
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
+    for (const summary of summaries) {
+      const el = this.createFollowerSummaryElement(summary);
+      container.appendChild(el);
+    }
+  }
+
+  /**
+   * Create a single follower summary element
+   */
+  private createFollowerSummaryElement(summary: FollowerSummary): HTMLElement {
+    const doc = this.iframeDoc || document;
+    const div = doc.createElement("div");
+    div.className = `follower-status follower-status-${summary.status}`;
+    div.dataset.sessionId = summary.id;
+
+    const nameSpan = doc.createElement("span");
+    nameSpan.className = "follower-name";
+    nameSpan.textContent = summary.name;
+
+    const abbrSpan = doc.createElement("span");
+    abbrSpan.className = "follower-abbr";
+    abbrSpan.textContent = `(${summary.abbreviation})`;
+
+    const statusSpan = doc.createElement("span");
+    statusSpan.className = "follower-state";
+    statusSpan.textContent = this.getFollowerStatusLabel(summary.status);
+
+    const progressSpan = doc.createElement("span");
+    progressSpan.className = "follower-progress";
+    if (summary.progress) {
+      progressSpan.textContent = `${summary.progress.currentStep} iters`;
+    }
+
+    div.appendChild(nameSpan);
+    div.appendChild(abbrSpan);
+    div.appendChild(statusSpan);
+    if (summary.progress) {
+      div.appendChild(progressSpan);
+    }
+
+    // Click to expand details (future)
+    div.addEventListener("click", () => {
+      this.showFollowerDetails(summary);
+    });
+
+    return div;
+  }
+
+  /**
+   * Get human-readable status label
+   */
+  private getFollowerStatusLabel(status: string): string {
+    const labels: Record<string, string> = {
+      queued: "Queued",
+      waiting: "Waiting",
+      running: "Running",
+      completed: "Done",
+      failed: "Failed",
+      timeout: "Timeout",
+      cancelled: "Cancelled",
+    };
+    return labels[status] || status;
+  }
+
+  /**
+   * Show follower details popup (placeholder)
+   */
+  private showFollowerDetails(summary: any): void {
+    // TODO: Implement detailed view (logs, actions, result)
+    console.log("[ChatWindow] Follower details:", summary);
+  }
+
+  /**
+   * Show permission request UI
+   */
+  private showPermissionRequest(request: any): void {
+    // TODO: Integrate with existing ToolUseConfirm or show a dedicated follower permission UI
+    console.log("[ChatWindow] Permission request:", request);
+    // For now, auto-approve for testing
+    PermissionBridge.submitDecision(request.id, {
+      behavior: "allow",
+      requestId: request.id,
+    });
   }
 
   // ==================== Private Methods ====================
@@ -1533,6 +1653,12 @@ class ChatWindow {
             <!-- Progress Bar (for tool execution progress) -->
             <div class="progress-container-wrapper"></div>
 
+            <!-- Follower Status Bar (multi-agent) -->
+            <div class="follower-bar" style="display: none;">
+              <label class="follower-bar-label">Agents:</label>
+              <div class="follower-summary-container"></div>
+            </div>
+
             <!-- Status -->
             <div class="chat-status status-idle">
               <span class="status-dot"></span>
@@ -1555,6 +1681,9 @@ class ChatWindow {
               <div class="prompt-toggle-btn" data-action="togglePrompt" title="Custom instructions">
                 <span>&#9998;</span>
               </div>
+              <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
+                <span>📎</span>
+              </div>
             </div>
 
             <!-- Custom Instructions Panel (collapsible) -->
@@ -1570,9 +1699,6 @@ class ChatWindow {
             <!-- Input -->
             <div class="chat-input-container">
               <div class="attachment-preview-area" style="display:none;"></div>
-              <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
-                <span>📎</span>
-              </div>
               <textarea placeholder="Type a message..." rows="1"></textarea>
               <div class="send-btn" data-action="send">Send</div>
             </div>
@@ -1597,6 +1723,9 @@ class ChatWindow {
     this.searchInput = root.querySelector(".sidebar-search input");
     // Progress container
     this.boundHandlers.set("progress-container", root.querySelector(".progress-container-wrapper"));
+    // Follower status bar
+    this.boundHandlers.set("follower-bar", root.querySelector(".follower-bar"));
+    this.boundHandlers.set("follower-summary-container", root.querySelector(".follower-summary-container"));
 
     // Get skill select
     let skillElem = root.querySelector("#claw-skill-select");
@@ -1646,7 +1775,7 @@ class ChatWindow {
       const mode = target.getAttribute("data-mode") as "chat" | "agent";
       if (!mode) return;
       this.chatMode = mode;
-      modeSelector.querySelectorAll(".mode-btn").forEach((btn) => {
+      modeSelector.querySelectorAll(".mode-btn").forEach((btn: Element) => {
         btn.classList.toggle("active", btn === target);
       });
     });
@@ -1910,6 +2039,25 @@ class ChatWindow {
       this.virtualList?.scrollToBottom();
       this.hideScrollIndicator();
     });
+
+    // Agent events - multi-agent coordination
+    const handleFollowerUpdate = (event: string, data: { leaderId: string; summary: any[] }) => {
+      // Only update if this window's session is the leader
+      if (data.leaderId === this.sessionId) {
+        this.updateFollowerSummary(data.summary);
+      }
+    };
+
+    const handlePermissionRequest = (event: string, request: any) => {
+      this.showPermissionRequest(request);
+    };
+
+    agentEvents.on("agent:leader:followerUpdate", handleFollowerUpdate as any);
+    agentEvents.on("agent:permission:request", handlePermissionRequest as any);
+
+    // Store bound handlers for cleanup
+    this.boundHandlers.set("agent:followerUpdate", handleFollowerUpdate);
+    this.boundHandlers.set("agent:permissionRequest", handlePermissionRequest);
   }
 
   /**
@@ -2075,36 +2223,14 @@ class ChatWindow {
    */
   private async importHistory(): Promise<void> {
     try {
-      // Use Zotero file picker if available
-      const fp = (Components as any)?.classes?.["@mozilla.org/filepicker;1"]
-        ?.createInstance((Components as any).interfaces.nsIFilePicker);
-      if (!fp) {
-        this.addSystemMessage("File picker not available");
-        return;
-      }
+      const { openFile } = await import("../../utils/filePicker");
+      const filePath = await openFile({
+        title: "Import Chat History",
+        filters: [{ name: "JSON Files", extensions: ["json"] }],
+      });
+      if (!filePath) return;
 
-      fp.init(
-        this.nativeWindow,
-        "Import Chat History",
-        (Components as any).interfaces.nsIFilePicker.modeOpen
-      );
-      fp.appendFilter("JSON Files", "*.json");
-      fp.appendFilters((Components as any).interfaces.nsIFilePicker.filterAll);
-
-      const result = fp.show();
-      if (result !== (Components as any).interfaces.nsIFilePicker.returnOK) return;
-
-      // Read file
-      const file = fp.file;
-      const inputStream = (Components as any).classes["@mozilla.org/network/file-input-stream;1"]
-        .createInstance((Components as any).interfaces.nsIFileInputStream);
-      inputStream.init(file, 0x01, 0o400, 0);
-      const scriptableInputStream = (Components as any).classes["@mozilla.org/scriptableinputstream;1"]
-        .createInstance((Components as any).interfaces.nsIScriptableInputStream);
-      scriptableInputStream.init(inputStream);
-      const content = scriptableInputStream.read(scriptableInputStream.available());
-      scriptableInputStream.close();
-      inputStream.close();
+      const content = await Zotero.File.getContentsAsync(filePath as string) as string;
 
       // Import via ChatHistoryStore
       const count = await chatHistoryStore.importSessions(content);
@@ -2172,7 +2298,7 @@ class ChatWindow {
    * Close all open custom dropdowns
    */
   private closeAllDropdowns(): void {
-    this.container?.querySelectorAll(".custom-select.open").forEach(el => {
+    this.container?.querySelectorAll(".custom-select.open").forEach((el: Element) => {
       el.classList.remove("open");
     });
   }

@@ -3,7 +3,7 @@ import { getMCPTools } from "./MCPTools";
 import { executeSkill } from "../skill/builtin/registry";
 import AgentEngine from "../agent/AgentEngine";
 import SoulManager from "../soul/SoulManager";
-import { getPref } from "../../utils/prefs";
+import { getPrefDynamic } from "../../utils/prefs";
 
 /**
  * MCP (Model Context Protocol) Server.
@@ -18,7 +18,7 @@ class MCPServer {
   async start(): Promise<void> {
     if (this.running) return;
 
-    const port = getPref("mcp.port") || 45823;
+    const port = (getPrefDynamic("mcp.port") as number) || 45823;
 
     try {
       // Create TCP server using nsIServerSocket
@@ -59,7 +59,7 @@ class MCPServer {
   }
 
   async restart(newPort?: number): Promise<void> {
-    const port = newPort || getPref("mcp.port") || 45823;
+    const port = newPort || (getPrefDynamic("mcp.port") as number) || 45823;
     await this.stop();
     // Update preference if new port provided
     if (newPort) {
@@ -72,11 +72,17 @@ class MCPServer {
     if (!this.running) return false;
 
     try {
-      const port = getPref("mcp.port") || 45823;
-      const response = await fetch(`http://localhost:${port}/health`, {
-        method: "GET",
-        signal: AbortSignal.timeout(5000),
-      });
+      const port = (getPrefDynamic("mcp.port") as number) || 45823;
+      const controller = { aborted: false };
+      const timer = setTimeout(() => { controller.aborted = true; }, 5000);
+      let response: any;
+      try {
+        response = await fetch(`http://localhost:${port}/health`, {
+          method: "GET",
+        });
+      } finally {
+        clearTimeout(timer);
+      }
       return response.ok;
     } catch {
       return false;
@@ -86,7 +92,7 @@ class MCPServer {
   getStatus(): { running: boolean; port: number } {
     return {
       running: this.running,
-      port: getPref("mcp.port") || 45823,
+      port: (getPrefDynamic("mcp.port") as number) || 45823,
     };
   }
 

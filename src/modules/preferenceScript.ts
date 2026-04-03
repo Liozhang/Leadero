@@ -19,7 +19,7 @@ function log(...args: any[]) {
   Zotero.debug(`[ZoteroClaw Prefs] ${args.map(String).join(" ")}`);
 }
 function logError(...args: any[]) {
-  Zotero.debug(`[ZoteroClaw Prefs ERROR] ${args.map(String).join(" ")}`, true);
+  Zotero.debug(`[ZoteroClaw Prefs ERROR] ${args.map(String).join(" ")}`, 1);
 }
 
 function safeJsonParse<T>(json: string, fallback: T): T {
@@ -106,24 +106,24 @@ function switchProviderSettings(providerId: string, doc: Document) {
   if (apiKeyInput) {
     const container = apiKeyInput.parentElement;
     container?.setAttribute("hidden", String(!providerConfig.hasApiKey));
-    apiKeyInput.value = (getPref(`ai.${providerId}.apiKey`) as string) || "";
+    apiKeyInput.value = (getPrefDynamic(`ai.${providerId}.apiKey`) as string) || "";
   }
 
   if (modelInput) {
-    modelInput.value = (getPref(`ai.${providerId}.model`) as string) || "";
+    modelInput.value = (getPrefDynamic(`ai.${providerId}.model`) as string) || "";
   }
 
   if (modelAgentInput) {
-    modelAgentInput.value = (getPref(`ai.${providerId}.modelAgent`) as string) || "";
+    modelAgentInput.value = (getPrefDynamic(`ai.${providerId}.modelAgent`) as string) || "";
   }
 
   if (baseUrlInput) {
-    baseUrlInput.value = (getPref(`ai.${providerId}.baseUrl`) as string) || providerConfig.defaultBaseUrl;
+    baseUrlInput.value = (getPrefDynamic(`ai.${providerId}.baseUrl`) as string) || providerConfig.defaultBaseUrl;
   }
 }
 
 function saveProviderField(providerId: string, field: string, value: string) {
-  setPref(`ai.${providerId}.${field}` as any, value);
+  setPrefDynamic(`ai.${providerId}.${field}`, value);
 }
 
 // ==================== Soul ====================
@@ -293,7 +293,7 @@ function updateSkillsList(doc: Document) {
       const checkbox = doc.createElement("checkbox");
       checkbox.setAttribute("checked", String(!disabledSkills.includes(skill.id)));
       checkbox.addEventListener("command", () => {
-        toggleSkill(skill.id, checkbox.checked);
+        toggleSkill(skill.id, (checkbox as any).checked);
       });
 
       const nameEl = doc.createElement("label");
@@ -504,7 +504,7 @@ function bindPrefEvents() {
 
   // AI Provider change — trigger field sync
   const providerSelect = doc.getElementById(`${PREFIX}-ai-provider`) as any;
-  providerSelect?.addEventListener("command", (e) => {
+  providerSelect?.addEventListener("command", (e: any) => {
     const value = (e.target as any).value;
     setPref("ai.provider", value);
     switchProviderSettings(value, doc);
@@ -542,35 +542,25 @@ function bindButtonEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  // Import soul button (nsIFilePicker — needs JS handler)
+  // Import soul button
   const importBtn = doc.getElementById(`${PREFIX}-soul-import-btn`);
   importBtn?.addEventListener("click", async () => {
     try {
-      const fp = Components.classes["@mozilla.org/filepicker;1"]
-        .createInstance(Components.interfaces.nsIFilePicker);
-      fp.init(
-        Zotero.getMainWindow(),
-        "Select Soul File",
-        Components.interfaces.nsIFilePicker.modeOpen,
-      );
-      fp.appendFilter("Markdown", "*.md");
-      fp.appendFilters(Components.interfaces.nsIFilePicker.filterAll);
-
-      const result = await new Promise<number>((resolve) => {
-        fp.open((res: number) => resolve(res));
+      const { openFile } = await import("../utils/filePicker");
+      const filePath = await openFile({
+        title: "Select Soul File",
+        filters: [{ name: "Markdown", extensions: ["md"] }],
       });
+      if (!filePath) return;
 
-      if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
-        const file = fp.file;
-        const content = await Zotero.File.getContentsAsync(file.path);
-        try {
-          const parsed = parseSoulMarkdown(content);
-          const soul = soulFromParsed(parsed, false);
-          await SoulManager.addCustomSoul(soul);
-          await updateSoulUI(doc);
-        } catch (e) {
-          alert(`导入失败：无法解析 Soul 文件格式\n${(e as Error).message}`);
-        }
+      const content = await Zotero.File.getContentsAsync(filePath as string);
+      try {
+        const parsed = parseSoulMarkdown(content as string);
+        const soul = soulFromParsed(parsed, false);
+        await SoulManager.addCustomSoul(soul);
+        await updateSoulUI(doc);
+      } catch (e) {
+        alert(`导入失败：无法解析 Soul 文件格式\n${(e as Error).message}`);
       }
     } catch (e) {
     }
@@ -580,24 +570,14 @@ function bindButtonEvents() {
   const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
   browseDirBtn?.addEventListener("click", async () => {
     try {
-      const fp = Components.classes["@mozilla.org/filepicker;1"]
-        .createInstance(Components.interfaces.nsIFilePicker);
-      fp.init(
-        Zotero.getMainWindow(),
-        "Select Skills Directory",
-        Components.interfaces.nsIFilePicker.modeGetFolder,
-      );
+      const { selectFolder } = await import("../utils/filePicker");
+      const dirPath = await selectFolder("Select Skills Directory");
+      if (!dirPath) return;
 
-      const result = await new Promise<number>((resolve) => {
-        fp.open((res: number) => resolve(res));
-      });
-
-      if (result === Components.interfaces.nsIFilePicker.returnOK) {
-        const dirInput = doc.getElementById(`${PREFIX}-skills-custom-dir`) as HTMLInputElement | null;
-        if (dirInput) {
-          dirInput.value = fp.file.path;
-          setPref("skills.customDir", fp.file.path);
-        }
+      const dirInput = doc.getElementById(`${PREFIX}-skills-custom-dir`) as HTMLInputElement | null;
+      if (dirInput) {
+        dirInput.value = dirPath as string;
+        setPref("skills.customDir", dirPath as string);
       }
     } catch (e) {
     }
@@ -606,7 +586,7 @@ function bindButtonEvents() {
   // Skills: CORE API Key
   const coreApiKeyInput = doc.getElementById(`${PREFIX}-apis-core-apiKey`) as HTMLInputElement | null;
   if (coreApiKeyInput) {
-    coreApiKeyInput.value = getPrefDynamic("apis.core.apiKey") || "";
+    coreApiKeyInput.value = (getPrefDynamic("apis.core.apiKey") as string) || "";
     coreApiKeyInput.addEventListener("blur", () => {
       setPrefDynamic("apis.core.apiKey", coreApiKeyInput.value);
     });
@@ -631,43 +611,34 @@ function bindButtonEvents() {
   const importSkillBtn = doc.getElementById(`${PREFIX}-skills-import`);
   importSkillBtn?.addEventListener("click", async () => {
     try {
-      const fp = Components.classes["@mozilla.org/filepicker;1"]
-        .createInstance(Components.interfaces.nsIFilePicker);
-      fp.init(
-        Zotero.getMainWindow(),
-        "Select Skill File",
-        Components.interfaces.nsIFilePicker.modeOpen,
-      );
-      fp.appendFilter("Markdown", "*.md");
-      fp.appendFilters(Components.interfaces.nsIFilePicker.filterAll);
-
-      const result = await new Promise<number>((resolve) => {
-        fp.open((res: number) => resolve(res));
+      const { openFile } = await import("../utils/filePicker");
+      const filePath = await openFile({
+        title: "Select Skill File",
+        filters: [{ name: "Markdown", extensions: ["md"] }],
       });
+      if (!filePath) return;
 
-      if (result === Components.interfaces.nsIFilePicker.returnOK) {
-        const file = fp.file;
-        const content = await Zotero.File.getContentsAsync(file.path);
+      const content = await Zotero.File.getContentsAsync(filePath as string);
 
-        const customDir = getPref("skills.customDir") as string;
-        if (!customDir) {
-          alert("请先在上方设置自定义技能目录路径");
-          return;
+      const customDir = getPref("skills.customDir") as string;
+      if (!customDir) {
+        alert("请先在上方设置自定义技能目录路径");
+        return;
+      }
+
+      try {
+        const destDir = Zotero.File.pathToFile(customDir);
+        if (!destDir || !destDir.isDirectory()) {
+          destDir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
         }
-
-        try {
-          const destDir = Zotero.File.pathToFile(customDir);
-          if (!destDir || !destDir.isDirectory()) {
-            destDir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
-          }
-          const destFile = destDir.clone();
-          destFile.append(file.leafName);
-          await Zotero.File.putContentsAsync(destFile, content);
-          await SkillManager.reload();
-          updateSkillsList(doc);
-        } catch (e) {
-          alert(`导入失败：无法复制到技能目录\n${(e as Error).message}`);
-        }
+        const destFile = destDir.clone();
+        const fileName = (filePath as string).split(/[/\\]/).pop() || "skill.md";
+        destFile.append(fileName);
+        await Zotero.File.putContentsAsync(destFile, content as string);
+        await SkillManager.reload();
+        updateSkillsList(doc);
+      } catch (e) {
+        alert(`导入失败：无法复制到技能目录\n${(e as Error).message}`);
       }
     } catch (e) {
     }
@@ -725,6 +696,8 @@ function bindButtonEvents() {
         "Zotero Claw",
         "Enter new key combination (e.g., 'control,shift,c'):",
         input,
+        null,
+        null,
       );
       if (ok && input.value) {
         const success = shortcutManager.updateKey(shortcutId, input.value);

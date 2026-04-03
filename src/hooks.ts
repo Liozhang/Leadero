@@ -82,6 +82,10 @@ import ReaderIntegration from "./ui/ReaderIntegration";
 import RelationManager from "./core/relations/RelationManager";
 import FulltextSearch from "./core/search/FulltextSearch";
 import AutoAnalyzer from "./core/AutoAnalyzer";
+
+// Multi-Agent System
+import AgentSessionManager from "./core/agent/AgentSessionManager";
+import TaskScheduler from "./core/agent/TaskScheduler";
 import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
 
 import { createProgressQueue, updateProgress, completeQueue } from "./utils/progressQueue";
@@ -151,6 +155,16 @@ async function onStartup() {
 
     // 3.5. Task system
     await TaskManager.init();
+
+    // 3.6. Multi-Agent System (AgentSessionManager + TaskScheduler)
+    try {
+      await AgentSessionManager.initialize();
+      if (getPref("ai.agent.scheduler.enabled")) {
+        TaskScheduler.start();
+      }
+    } catch (e) {
+      // Agent system optional - continue if fails
+    }
 
     // 4. Skill system
     await SkillManager.initialize();
@@ -359,6 +373,10 @@ async function onShutdown(): Promise<void> {
 
   try { cronScheduler.destroy(); } catch (e) {}
 
+  try { TaskScheduler.stop(); } catch (e) {}
+
+  try { AgentSessionManager.destroy(); } catch (e) {}
+
   try { skillHub.destroy(); } catch (e) {}
 
   try { await ChannelManager.stopAll(); } catch (e) {}
@@ -431,15 +449,15 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "exportChatHistory":
       try {
+        const { saveFile } = await import("./utils/filePicker");
         const exported = await chatHistoryStore.exportAllSessions(undefined, "json");
-        const fp = Components.classes["@mozilla.org/filepicker;1"]
-          .createInstance(Components.interfaces.nsIFilePicker);
-        fp.init(window, "Export Chat History", Components.interfaces.nsIFilePicker.modeSave);
-        fp.appendFilter("JSON", "*.json");
-        fp.defaultString = `claw-chat-export-${new Date().toISOString().slice(0, 10)}.json`;
-        const result = await new Promise(resolve => fp.open(resolve));
-        if (result === Components.interfaces.nsIFilePicker.returnOK || result === Components.interfaces.nsIFilePicker.returnReplace) {
-          const output = Zotero.File.pathToFile(fp.file.path);
+        const filePath = await saveFile({
+          title: "Export Chat History",
+          defaultName: `claw-chat-export-${new Date().toISOString().slice(0, 10)}.json`,
+          filters: [{ name: "JSON", extensions: ["json"] }],
+        });
+        if (filePath) {
+          const output = Zotero.File.pathToFile(filePath as string);
           await Zotero.File.putContentsAsync(output, exported);
         }
       } catch (e) {
@@ -453,7 +471,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "clearCache":
       try {
-        const AICache = (await import("./core/ai/AICache")).default;
+        const AICache = (await import("./core/cache/AICache")).default;
         await AICache.clear();
       } catch (e) {
         // Ignore cache clear errors
