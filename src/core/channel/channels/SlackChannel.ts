@@ -20,7 +20,7 @@ export class SlackChannel extends WebSocketChannel {
 
   // ========== WebSocketChannel Abstract Methods ==========
 
-  protected getWebSocketConfig(): WebSocketConfig {
+  protected async getWebSocketConfig(): Promise<WebSocketConfig> {
     return {
       url: async () => {
         const botToken = this.getConfig<string>("botToken");

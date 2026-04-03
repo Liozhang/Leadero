@@ -9,5 +9,5 @@
 
 export { default as ClaudeCodeConfig } from './ClaudeCodeConfig';
 export { default as ClaudeCodeAdapter } from './ClaudeCodeAdapter';
-export type { ClaudeCodeConfig, ClaudeMarkdownConfig } from './ClaudeCodeConfig';
+export type { IClaudeCodeConfig, ClaudeMarkdownConfig } from './ClaudeCodeConfig';
 export type { ImportStatus } from './ClaudeCodeAdapter';
