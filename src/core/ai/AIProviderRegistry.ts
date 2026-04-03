@@ -349,7 +349,7 @@ class UnifiedAIProvider implements IAIProvider {
           const toolName = tool.function.name;
           tools[toolName] = {
             description: tool.function.description,
-            parameters: tool.function.inputSchema || JSON.parse(tool.function.parameters || '{}'),
+            parameters: tool.function.inputSchema || tool.function.parameters || {},
           };
         }
       }

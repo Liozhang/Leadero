@@ -29,7 +29,7 @@ export async function listAgents(): Promise<AgentConfig[]> {
   const rows = await (Zotero.DB as any).queryAsync(
     `SELECT data FROM ${AGENTS_TABLE} ORDER BY is_default DESC, updated_at DESC`,
   );
-  return rows.map((r: any) => JSON.parse(r.data)).filter(Boolean);
+  return (rows || []).map((r: any) => JSON.parse(r.data)).filter(Boolean);
 }
 
 export async function getAgent(id: string): Promise<AgentConfig | null> {
@@ -88,7 +88,7 @@ export async function listBindings(): Promise<RouteBinding[]> {
   const rows = await (Zotero.DB as any).queryAsync(
     `SELECT data FROM ${ROUTES_TABLE} ORDER BY priority DESC, updated_at DESC`,
   );
-  return rows.map((r: any) => JSON.parse(r.data)).filter(Boolean);
+  return (rows || []).map((r: any) => JSON.parse(r.data)).filter(Boolean);
 }
 
 export async function getBinding(id: string): Promise<RouteBinding | null> {

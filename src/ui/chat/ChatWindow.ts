@@ -70,9 +70,6 @@ class ChatWindow {
   private searchInput: HTMLInputElement | null = null;
   // Skill selector
   private skillSelect: HTMLElement | null = null;
-  // Temperature control
-  private tempSlider: HTMLInputElement | null = null;
-  private tempValue: HTMLElement | null = null;
   // Permission approval panel
   private permissionPanel: HTMLElement | null = null;
   private permissionRequestsContainer: HTMLElement | null = null;
@@ -185,8 +182,6 @@ class ChatWindow {
       // Bind events
       this.bindEvents();
 
-      // Initialize temperature control
-      this.initTemperatureControl();
 
       // Load input history
       this.loadInputHistory();
@@ -2004,12 +1999,6 @@ class ChatWindow {
               <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
                 <span>📎</span>
               </div>
-              <!-- Temperature control -->
-              <div class="temperature-control" title="AI Temperature">
-                <span class="temp-icon">🔥</span>
-                <input type="range" class="temp-slider" min="0" max="100" value="50" title="Temperature: 0.5">
-                <span class="temp-value">50%</span>
-              </div>
             </div>
 
             <!-- Custom Instructions Panel (collapsible) -->
@@ -2075,10 +2064,6 @@ class ChatWindow {
     }
 
     this.skillSelect = skillElem as HTMLElement;
-
-    // Temperature control
-    this.tempSlider = root.querySelector(".temp-slider") as HTMLInputElement | null;
-    this.tempValue = root.querySelector(".temp-value") as HTMLElement | null;
 
     // Permission panel
     this.permissionPanel = root.querySelector(".permission-panel") as HTMLElement | null;
@@ -2422,9 +2407,6 @@ class ChatWindow {
         setPrefDynamic("ai.temperature", normalized);
       }
     };
-    this.boundHandlers.set("temp-slider", handleTempChange);
-    this.tempSlider?.addEventListener("input", handleTempChange);
-
     // Permission panel: approve all / reject all buttons
     const handleApproveAll = () => {
       this.approveAll();
@@ -2436,19 +2418,6 @@ class ChatWindow {
     this.permissionApproveAllBtn?.addEventListener("click", handleApproveAll);
     this.boundHandlers.set(".permission-reject-all", handleRejectAll);
     this.permissionRejectAllBtn?.addEventListener("click", handleRejectAll);
-  }
-
-  /**
-   * Initialize temperature control UI state from current pref
-   */
-  private initTemperatureControl(): void {
-    if (this.tempSlider && this.tempValue) {
-      const temp = getPref("ai.temperature") as number;
-      const val = Math.round(temp * 100);
-      this.tempSlider.value = String(val);
-      this.tempValue.textContent = `${val}%`;
-      this.tempSlider.title = `Temperature: ${temp.toFixed(2)}`;
-    }
   }
 
   /**

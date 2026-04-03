@@ -69,8 +69,7 @@ export class GLMCodingProvider implements IAIProvider {
         top_p: 0.7,
       };
 
-      // GLM-Coding 支持工具调用
-      if (request.tools?.length && this.model === "glm-4-code") {
+      if (request.tools?.length) {
         body.tools = request.tools;
       }
 
@@ -130,7 +129,7 @@ export class GLMCodingProvider implements IAIProvider {
       stream: true,
     };
 
-    if (request.tools?.length && this.model === "glm-4-code") {
+    if (request.tools?.length) {
       body.tools = request.tools;
     }
 

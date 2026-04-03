@@ -1630,27 +1630,31 @@ export class SkillManager {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     return Array.from(this.skills.values())
       .filter((s) => !disabled.includes(s.id))
-      .map((skill) => ({
-        type: "function" as const,
-        function: {
-          name: skill.id,
-          description: skill.description,
-          inputSchema: {
-            type: "object" as const,
-            properties: Object.fromEntries(
-              skill.parameters.map((p) => [
-                p.name,
-                {
-                  type: p.type,
-                  description: p.description,
-                  ...(p.enum ? { enum: p.enum } : {}),
-                },
-              ]),
-            ),
-            required: skill.parameters.filter((p) => p.required).map((p) => p.name),
+      .map((skill) => {
+        const schema = {
+          type: "object" as const,
+          properties: Object.fromEntries(
+            skill.parameters.map((p) => [
+              p.name,
+              {
+                type: p.type,
+                description: p.description,
+                ...(p.enum ? { enum: p.enum } : {}),
+              },
+            ]),
+          ),
+          required: skill.parameters.filter((p) => p.required).map((p) => p.name),
+        };
+        return {
+          type: "function" as const,
+          function: {
+            name: skill.id,
+            description: skill.description,
+            parameters: schema,
+            inputSchema: schema,
           },
-        },
-      }));
+        };
+      });
   }
 
   /**
@@ -1661,27 +1665,31 @@ export class SkillManager {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     return Array.from(this.skills.values())
       .filter((s) => !disabled.includes(s.id) && !SkillManager.WRITE_SKILL_IDS.has(s.id))
-      .map((skill) => ({
-        type: "function" as const,
-        function: {
-          name: skill.id,
-          description: skill.description,
-          inputSchema: {
-            type: "object" as const,
-            properties: Object.fromEntries(
-              skill.parameters.map((p) => [
-                p.name,
-                {
-                  type: p.type,
-                  description: p.description,
-                  ...(p.enum ? { enum: p.enum } : {}),
-                },
-              ]),
-            ),
-            required: skill.parameters.filter((p) => p.required).map((p) => p.name),
+      .map((skill) => {
+        const schema = {
+          type: "object" as const,
+          properties: Object.fromEntries(
+            skill.parameters.map((p) => [
+              p.name,
+              {
+                type: p.type,
+                description: p.description,
+                ...(p.enum ? { enum: p.enum } : {}),
+              },
+            ]),
+          ),
+          required: skill.parameters.filter((p) => p.required).map((p) => p.name),
+        };
+        return {
+          type: "function" as const,
+          function: {
+            name: skill.id,
+            description: skill.description,
+            parameters: schema,
+            inputSchema: schema,
           },
-        },
-      }));
+        };
+      });
   }
 
   /**
