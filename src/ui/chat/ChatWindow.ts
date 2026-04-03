@@ -19,10 +19,17 @@ import AgentEngine from "../../core/agent/AgentEngine";
 import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
+import PermissionBridge from "../../core/agent/PermissionBridge";
+import type { PermissionRequest } from "../../types/agentSession";
 import { markdownToHtml } from "../../utils/markdown";
 import { getString } from "../../utils/locale";
 import Icons, { IconName } from "../../utils/icons";
-import type { ChatMessage, ChatSession, SendOptions, ChatWindowState as WindowState } from "../../types/chat";
+import type {
+  ChatMessage,
+  ChatSession,
+  SendOptions,
+  ChatWindowState as WindowState,
+} from "../../types/chat";
 import type { AIStreamChunk, StreamChunkType } from "../../types/ai";
 import type { AgentOutput } from "../../types/agent";
 import type { FollowerSummary } from "../../types/agentSession";
@@ -32,7 +39,6 @@ import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 import { ProgressBar } from "./ProgressBar";
 import { VirtualList, type VirtualItem } from "./VirtualList";
-import PermissionBridge from "../../core/agent/PermissionBridge";
 
 /**
  * Chat window state
@@ -64,6 +70,16 @@ class ChatWindow {
   private searchInput: HTMLInputElement | null = null;
   // Skill selector
   private skillSelect: HTMLElement | null = null;
+  // Temperature control
+  private tempSlider: HTMLInputElement | null = null;
+  private tempValue: HTMLElement | null = null;
+  // Permission approval panel
+  private permissionPanel: HTMLElement | null = null;
+  private permissionRequestsContainer: HTMLElement | null = null;
+  private permissionApproveAllBtn: HTMLElement | null = null;
+  private permissionRejectAllBtn: HTMLElement | null = null;
+  // Pending permission requests (in-memory cache mirroring PermissionBridge state)
+  private pendingPermissionRequests: Map<string, PermissionRequest> = new Map();
 
   // Store iframe document reference for creating DOM elements in correct context
   private iframeDoc: Document | null = null;
@@ -168,6 +184,9 @@ class ChatWindow {
 
       // Bind events
       this.bindEvents();
+
+      // Initialize temperature control
+      this.initTemperatureControl();
 
       // Load input history
       this.loadInputHistory();
@@ -404,6 +423,13 @@ class ChatWindow {
     }
 
     try {
+      // Check for slash commands
+      const command = content.trim().toLowerCase();
+      if (command === "/compact") {
+        await this.handleCompactCommand();
+        return;
+      }
+
       // Inject attached item context into message
       let finalContent = content;
       if (this.attachedItem) {
@@ -695,8 +721,85 @@ class ChatWindow {
   }
 
   /**
-   * Create streaming message element
+   * Handle /compact command - summarize older conversation history
+   * Strategy: Keep recent 5 rounds (user+assistant pairs), summarize rest into a single system message
    */
+  private async handleCompactCommand(): Promise<void> {
+    this.updateState("thinking");
+    this.addSystemMessage("正在压缩对话历史...");
+
+    try {
+      // 1. Fetch ALL messages for current session (use large limit to get all)
+      const allMessages = await chatHistoryStore.getMessages(this.sessionId, 999);
+
+      if (allMessages.length <= 10) {
+        this.addSystemMessage("对话历史较短，无需压缩。");
+        this.updateState("idle");
+        return;
+      }
+
+      // 2. Split: recent (last 5 user+assistant pairs) vs older
+      const recentCount = 10; // 5 rounds × 2 roles
+      const recentMessages = allMessages.slice(-recentCount);
+      const olderMessages = allMessages.slice(0, -recentCount);
+
+      // 3. Build summary prompt from older messages
+      const olderText = olderMessages
+        .map((m) => `[${m.role}]: ${m.content}`)
+        .join("\n\n");
+
+      const summaryPrompt = `请将以下对话历史压缩为一段简洁的摘要，保留所有关键信息、决策和上下文。摘要应作为系统消息插入，帮助 AI 理解之前的讨论。\n\n对话历史：\n${olderText}`;
+
+      // 4. Call AI to generate summary (use current soul, non-streaming)
+      const summaryResult = await AgentEngine.execute({
+        message: summaryPrompt,
+        soulId: this.soulId,
+        mode: "chat", // Use chat mode for summary
+      });
+
+      // 5. Insert summary as a system message into the database
+      const summaryMessage = await chatHistoryStore.addMessage(
+        this.sessionId,
+        this.soulId,
+        "system",
+        `[对话历史摘要]\n${summaryResult.content}`,
+        { compressed: true, originalCount: olderMessages.length }
+      );
+
+      // 6. Delete older messages from database (keep only recent + summary)
+      const messagesToKeep = [...recentMessages, summaryMessage];
+      const keepIds = messagesToKeep.map((m) => m.id);
+
+      // Delete all messages for this session that are not in keepIds
+      const placeholders = keepIds.map(() => "?").join(",");
+      await Zotero.DB.queryAsync(
+        `DELETE FROM zotero_claw_chat_messages
+         WHERE session_id = ? AND id NOT IN (${placeholders})`,
+        [this.sessionId, ...keepIds]
+      );
+
+      // Update session timestamp
+      await chatHistoryStore.updateSessionTimestamp(this.sessionId);
+
+      // 7. Reload and refresh UI
+      this.messages = await chatHistoryStore.getMessages(this.sessionId, 999);
+      if (this.virtualList) {
+        const virtualItems: VirtualItem<ChatMessage>[] = this.messages.map(msg => ({
+          id: msg.id,
+          data: msg,
+        }));
+        this.virtualList.setItems(virtualItems);
+      }
+      this.scrollToBottom();
+
+      this.addSystemMessage(`已压缩 ${olderMessages.length} 条历史消息为 1 条摘要。`);
+      this.updateState("idle");
+
+    } catch (e: any) {
+      this.addSystemMessage(`压缩失败: ${e.message || "未知错误"}`);
+      this.updateState("error");
+    }
+  }
   private createStreamingMessageElement(): HTMLElement | null {
     // CRITICAL: Must use iframe document to avoid XUL security removing buttons
     const doc = this.iframeDoc;
@@ -962,6 +1065,51 @@ class ChatWindow {
         this.addSystemMessage("Failed to copy");
       }
     }
+  }
+
+  /**
+   * Quote a message — inserts a blockquote into the input
+   */
+  private quoteMessage(messageId: string): void {
+    const message = this.messages.find((m) => m.id === messageId);
+    if (!message || !this.inputElement) return;
+
+    // Truncate long messages for quote
+    const maxQuoteLength = 300;
+    let quotedText = message.content;
+    if (quotedText.length > maxQuoteLength) {
+      quotedText = quotedText.substring(0, maxQuoteLength) + "...";
+    }
+
+    // Format as Markdown blockquote with role label
+    const roleLabel = message.role === "user" ? "User" : "Assistant";
+    const timestamp = new Date(message.timestamp).toLocaleTimeString("zh-CN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const quoteBlock = `[引用: ${roleLabel} ${timestamp}]\n> ${quotedText.replace(/\n/g, "\n> ")}\n`;
+
+    // Insert at cursor position
+    const textarea = this.inputElement;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const before = textarea.value.substring(0, start);
+    const after = textarea.value.substring(end);
+
+    textarea.value = before + quoteBlock + after;
+    textarea.selectionStart = textarea.selectionEnd = start + quoteBlock.length;
+    textarea.focus();
+    this.adjustHeightInput();
+  }
+
+  /**
+   * Adjust textarea height (called after programmatic value changes)
+   */
+  private adjustHeightInput(): void {
+    if (!this.inputElement) return;
+    this.inputElement.style.height = "auto";
+    const scrollHeight = this.inputElement.scrollHeight;
+    this.inputElement.style.height = Math.min(scrollHeight, 120) + "px";
   }
 
   /**
@@ -1560,14 +1708,186 @@ class ChatWindow {
   /**
    * Show permission request UI
    */
-  private showPermissionRequest(request: any): void {
-    // TODO: Integrate with existing ToolUseConfirm or show a dedicated follower permission UI
-    console.log("[ChatWindow] Permission request:", request);
-    // For now, auto-approve for testing
-    PermissionBridge.submitDecision(request.id, {
-      behavior: "allow",
-      requestId: request.id,
+  private showPermissionRequest(request: PermissionRequest): void {
+    // Store in memory cache
+    this.pendingPermissionRequests.set(request.id, request);
+
+    // Render the requests list
+    this.renderPermissionRequests();
+
+    // Show the permission panel
+    if (this.permissionPanel) {
+      this.permissionPanel.style.display = "block";
+    }
+  }
+
+  /**
+   * Render all pending permission requests
+   */
+  private renderPermissionRequests(): void {
+    if (!this.permissionRequestsContainer) return;
+
+    const requests = Array.from(this.pendingPermissionRequests.values());
+
+    const doc = this.iframeDoc || this.container?.ownerDocument;
+    if (!doc) return;
+
+    // Clear existing content using XUL-safe method
+    while (this.permissionRequestsContainer.firstChild) {
+      this.permissionRequestsContainer.removeChild(this.permissionRequestsContainer.firstChild);
+    }
+
+    if (requests.length === 0) {
+      const emptyDiv = doc.createElement("div");
+      emptyDiv.className = "permission-empty";
+      emptyDiv.textContent = "No pending requests";
+      this.permissionRequestsContainer.appendChild(emptyDiv);
+      return;
+    }
+
+    // Use DOMParser for XUL-safe construction
+    const parser = new doc.defaultView!.DOMParser();
+    const html = requests
+      .map((req) => {
+        const argsStr = JSON.stringify(req.arguments, null, 2);
+        const timeLeft = Math.max(0, Math.floor((req.timeoutAt - Date.now()) / 1000));
+        return `
+          <div class="permission-request-item" data-request-id="${req.id}">
+            <div class="permission-request-header">
+              <span class="permission-tool-name">🔧 ${this.escapeHtml(req.toolName)}</span>
+              <span class="permission-timeout">⏱️ ${timeLeft}s</span>
+            </div>
+            <div class="permission-request-args">
+              <pre>${this.escapeHtml(argsStr)}</pre>
+            </div>
+            <div class="permission-request-actions">
+              <div class="permission-btn-sm permission-approve" data-action="approve" data-request-id="${req.id}">✅ Approve</div>
+              <div class="permission-btn-sm permission-reject" data-action="reject" data-request-id="${req.id}">❌ Reject</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const parsedDoc = parser.parseFromString(`<div>${html}</div>`, "text/html");
+    const wrapper = parsedDoc.body.firstChild as HTMLElement;
+
+    if (wrapper) {
+      Array.from(wrapper.children).forEach((child) => {
+        this.permissionRequestsContainer!.appendChild(
+          doc.importNode(child, true)
+        );
+      });
+    }
+
+    // Bind per-request approve/reject buttons
+    this.bindPermissionButtons();
+  }
+
+  /**
+   * Bind click handlers for individual approve/reject buttons
+   */
+  private bindPermissionButtons(): void {
+    if (!this.container) return;
+
+    const approveButtons = this.container.querySelectorAll(".permission-approve");
+    const rejectButtons = this.container.querySelectorAll(".permission-reject");
+
+    approveButtons.forEach((btn: Element) => {
+      const requestId = btn.getAttribute("data-request-id");
+      if (requestId) {
+        const handler = () => this.approveRequest(requestId);
+        this.boundHandlers.set(`permission-approve-${requestId}`, handler);
+        btn.addEventListener("click", handler as EventListener);
+      }
     });
+
+    rejectButtons.forEach((btn: Element) => {
+      const requestId = btn.getAttribute("data-request-id");
+      if (requestId) {
+        const handler = () => this.rejectRequest(requestId);
+        this.boundHandlers.set(`permission-reject-${requestId}`, handler);
+        btn.addEventListener("click", handler as EventListener);
+      }
+    });
+  }
+
+  /**
+   * Approve a permission request
+   */
+  private approveRequest(requestId: string): void {
+    const request = this.pendingPermissionRequests.get(requestId);
+    if (request) {
+      PermissionBridge.submitDecision(requestId, {
+        behavior: "allow",
+        requestId,
+      });
+      this.pendingPermissionRequests.delete(requestId);
+      this.renderPermissionRequests();
+
+      if (this.pendingPermissionRequests.size === 0) {
+        this.hidePermissionPanel();
+      }
+    }
+  }
+
+  /**
+   * Reject a permission request
+   */
+  private rejectRequest(requestId: string): void {
+    const request = this.pendingPermissionRequests.get(requestId);
+    if (request) {
+      PermissionBridge.submitDecision(requestId, {
+        behavior: "deny",
+        reason: "User denied",
+        requestId,
+      });
+      this.pendingPermissionRequests.delete(requestId);
+      this.renderPermissionRequests();
+
+      if (this.pendingPermissionRequests.size === 0) {
+        this.hidePermissionPanel();
+      }
+    }
+  }
+
+  /**
+   * Hide the permission panel
+   */
+  private hidePermissionPanel(): void {
+    if (this.permissionPanel) {
+      this.permissionPanel.style.display = "none";
+    }
+  }
+
+  /**
+   * Approve all pending permission requests
+   */
+  private approveAll(): void {
+    for (const [requestId, request] of this.pendingPermissionRequests) {
+      PermissionBridge.submitDecision(requestId, {
+        behavior: "allow",
+        reason: "User approved all",
+        requestId,
+      });
+    }
+    this.pendingPermissionRequests.clear();
+    this.hidePermissionPanel();
+  }
+
+  /**
+   * Reject all pending permission requests
+   */
+  private rejectAll(): void {
+    for (const [requestId] of this.pendingPermissionRequests) {
+      PermissionBridge.submitDecision(requestId, {
+        behavior: "deny",
+        reason: "User denied all",
+        requestId,
+      });
+    }
+    this.pendingPermissionRequests.clear();
+    this.hidePermissionPanel();
   }
 
   // ==================== Private Methods ====================
@@ -1684,11 +2004,30 @@ class ChatWindow {
               <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
                 <span>📎</span>
               </div>
+              <!-- Temperature control -->
+              <div class="temperature-control" title="AI Temperature">
+                <span class="temp-icon">🔥</span>
+                <input type="range" class="temp-slider" min="0" max="100" value="50" title="Temperature: 0.5">
+                <span class="temp-value">50%</span>
+              </div>
             </div>
 
             <!-- Custom Instructions Panel (collapsible) -->
             <div class="chat-prompt-panel" style="display:none;">
               <textarea class="custom-instructions-input" placeholder="Add custom instructions for this session (e.g., 'Reply in Chinese', 'Focus on methodology')..." rows="3"></textarea>
+            </div>
+
+            <!-- Permission Approval Panel (for multi-agent tool execution) -->
+            <div class="permission-panel" style="display: none;">
+              <div class="permission-header">
+                <span class="permission-icon">🔐</span>
+                <span class="permission-title">Tool Execution Approval</span>
+              </div>
+              <div class="permission-requests"></div>
+              <div class="permission-actions">
+                <div class="permission-btn permission-approve-all">✅ Approve All</div>
+                <div class="permission-btn permission-reject-all">❌ Reject All</div>
+              </div>
             </div>
 
             <!-- Scroll to bottom indicator -->
@@ -1736,6 +2075,16 @@ class ChatWindow {
     }
 
     this.skillSelect = skillElem as HTMLElement;
+
+    // Temperature control
+    this.tempSlider = root.querySelector(".temp-slider") as HTMLInputElement | null;
+    this.tempValue = root.querySelector(".temp-value") as HTMLElement | null;
+
+    // Permission panel
+    this.permissionPanel = root.querySelector(".permission-panel") as HTMLElement | null;
+    this.permissionRequestsContainer = root.querySelector(".permission-requests") as HTMLElement | null;
+    this.permissionApproveAllBtn = root.querySelector(".permission-approve-all") as HTMLButtonElement | null;
+    this.permissionRejectAllBtn = root.querySelector(".permission-reject-all") as HTMLButtonElement | null;
   }
 
   /**
@@ -1987,6 +2336,9 @@ class ChatWindow {
             case "copy":
               this.copyMessage(messageId);
               break;
+            case "quote":
+              this.quoteMessage(messageId);
+              break;
             case "edit":
               this.startEditMessage(messageId);
               break;
@@ -2058,6 +2410,45 @@ class ChatWindow {
     // Store bound handlers for cleanup
     this.boundHandlers.set("agent:followerUpdate", handleFollowerUpdate);
     this.boundHandlers.set("agent:permissionRequest", handlePermissionRequest);
+
+    // Temperature control
+    const handleTempChange = () => {
+      if (this.tempSlider && this.tempValue) {
+        const val = parseInt(this.tempSlider.value, 10);
+        const normalized = val / 100;
+        this.tempValue.textContent = `${val}%`;
+        this.tempSlider.title = `Temperature: ${normalized.toFixed(2)}`;
+        // Save to dynamic pref
+        setPrefDynamic("ai.temperature", normalized);
+      }
+    };
+    this.boundHandlers.set("temp-slider", handleTempChange);
+    this.tempSlider?.addEventListener("input", handleTempChange);
+
+    // Permission panel: approve all / reject all buttons
+    const handleApproveAll = () => {
+      this.approveAll();
+    };
+    const handleRejectAll = () => {
+      this.rejectAll();
+    };
+    this.boundHandlers.set(".permission-approve-all", handleApproveAll);
+    this.permissionApproveAllBtn?.addEventListener("click", handleApproveAll);
+    this.boundHandlers.set(".permission-reject-all", handleRejectAll);
+    this.permissionRejectAllBtn?.addEventListener("click", handleRejectAll);
+  }
+
+  /**
+   * Initialize temperature control UI state from current pref
+   */
+  private initTemperatureControl(): void {
+    if (this.tempSlider && this.tempValue) {
+      const temp = getPref("ai.temperature") as number;
+      const val = Math.round(temp * 100);
+      this.tempSlider.value = String(val);
+      this.tempValue.textContent = `${val}%`;
+      this.tempSlider.title = `Temperature: ${temp.toFixed(2)}`;
+    }
   }
 
   /**
@@ -2519,6 +2910,9 @@ class ChatWindow {
       <div class="message-actions">
         <div class="action-btn" data-action="copy" title="Copy Markdown">
           ${Icons.get(IconName.Copy, { size: 12 })}
+        </div>
+        <div class="action-btn" data-action="quote" title="Quote this message">
+          ${Icons.get(IconName.Quote, { size: 12 })}
         </div>
         ${message.role === "user" ? `
           <div class="action-btn" data-action="edit" title="Edit">
