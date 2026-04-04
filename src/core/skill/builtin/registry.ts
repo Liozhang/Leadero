@@ -251,21 +251,29 @@ export const executeSkill = {
     };
   },
 
-  async deleteItem(args: { itemId: number }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
-
-    const title = item.getField("title") || `Item ${args.itemId}`;
-
-    await item.eraseTx();
-
+  async deleteItem(args: { itemIds: number[] }): Promise<any> {
+    const results: any[] = [];
+    await Zotero.DB.executeTransaction(async () => {
+      for (const itemId of args.itemIds) {
+        try {
+          const item = await Zotero.Items.getAsync(itemId);
+          if (!item) {
+            results.push({ itemId, success: false, error: "Item not found" });
+            continue;
+          }
+          const title = item.getField("title") || `Item ${itemId}`;
+          await item.eraseTx();
+          results.push({ itemId, title, success: true, deleted: true });
+        } catch (e: any) {
+          results.push({ itemId, success: false, error: e.message });
+        }
+      }
+    });
     return {
-      id: args.itemId,
-      title,
-      success: true,
-      deleted: true,
+      total: args.itemIds.length,
+      succeeded: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
     };
   },
 
@@ -377,27 +385,20 @@ export const executeSkill = {
     };
   },
 
-  async addToCollection(args: { itemId: number; collectionId: number }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
-
+  async addToCollection(args: { itemIds: number[]; collectionId: number }): Promise<any> {
     const collection = await Zotero.Collections.getAsync(args.collectionId);
     if (!collection) {
       throw new Error(`Collection ${args.collectionId} not found`);
     }
 
     await Zotero.DB.executeTransaction(async () => {
-      const currentCollections = item.getCollections();
-      if (!currentCollections.includes(args.collectionId)) {
-        collection.addItem(item.id);
-      }
+      await collection.addItems(args.itemIds);
     });
 
     return {
-      itemId: args.itemId,
+      itemIds: args.itemIds,
       collectionId: args.collectionId,
+      total: args.itemIds.length,
       success: true,
     };
   },
@@ -433,35 +434,20 @@ export const executeSkill = {
     };
   },
 
-  async removeFromCollection(args: { itemId: number; collectionId: number }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
-
+  async removeFromCollection(args: { itemIds: number[]; collectionId: number }): Promise<any> {
     const collection = await Zotero.Collections.getAsync(args.collectionId);
     if (!collection) {
       throw new Error(`Collection ${args.collectionId} not found`);
     }
 
-    const currentCollections = item.getCollections();
-
-    if (!currentCollections.includes(args.collectionId)) {
-      return {
-        itemId: args.itemId,
-        collectionId: args.collectionId,
-        success: false,
-        message: "Item was not in this collection",
-      };
-    }
-
     await Zotero.DB.executeTransaction(async () => {
-      collection.removeItem(item.id);
+      await collection.removeItems(args.itemIds);
     });
 
     return {
-      itemId: args.itemId,
+      itemIds: args.itemIds,
       collectionId: args.collectionId,
+      total: args.itemIds.length,
       success: true,
     };
   },
@@ -472,22 +458,19 @@ export const executeSkill = {
       throw new Error(`Target collection ${args.toCollectionId} not found`);
     }
 
-    let fromCollection: any = null;
     if (args.fromCollectionId) {
-      fromCollection = await Zotero.Collections.getAsync(args.fromCollectionId);
+      const fromCollection = await Zotero.Collections.getAsync(args.fromCollectionId);
       if (!fromCollection) {
         throw new Error(`Source collection ${args.fromCollectionId} not found`);
       }
     }
 
-    // Batch all operations in a single transaction to avoid locking
+    // Batch all operations in a single transaction
     await Zotero.DB.executeTransaction(async () => {
-      for (const itemId of args.itemIds) {
-        if (fromCollection) {
-          fromCollection.removeItem(itemId);
-        }
-        targetCollection.addItem(itemId);
+      if (args.fromCollectionId) {
+        await (fromCollection as any).removeItems(args.itemIds);
       }
+      await targetCollection.addItems(args.itemIds);
     });
 
     return {
@@ -648,39 +631,43 @@ export const executeSkill = {
     };
   },
 
-  async importArticleByDOI(args: { doi: string; collectionId?: number }): Promise<any> {
-    const doi = args.doi.trim().replace(/^https?:\/\/doi\.org\//, "");
-
-    if (!doi) {
-      return { error: "No DOI provided" };
-    }
-
-    try {
-      // Use MetadataExtractor to get metadata from DOI
-      const metadata = await MetadataExtractor.extract("doi", doi);
-
-      if (!metadata.success) {
-        return { error: metadata.error || "Failed to extract metadata from DOI" };
+  async importArticleByDOI(args: { dois: string[]; collectionId?: number }): Promise<any> {
+    const results: any[] = [];
+    for (const rawDoi of args.dois) {
+      const doi = rawDoi.trim().replace(/^https?:\/\/doi\.org\//, "");
+      if (!doi) {
+        results.push({ doi: rawDoi, success: false, error: "Empty DOI" });
+        continue;
       }
-
-      // Create Zotero item from metadata
-      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
-
-      if (!itemId) {
-        return { error: "Failed to create Zotero item from metadata" };
+      try {
+        const metadata = await MetadataExtractor.extract("doi", doi);
+        if (!metadata.success) {
+          results.push({ doi, success: false, error: metadata.error || "Failed to extract metadata" });
+          continue;
+        }
+        const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
+        if (!itemId) {
+          results.push({ doi, success: false, error: "Failed to create item" });
+          continue;
+        }
+        const item = Zotero.Items.get(itemId);
+        results.push({
+          success: true,
+          itemId,
+          title: item?.getField("title") || metadata.title || "",
+          doi,
+          imported: true,
+        });
+      } catch (e: any) {
+        results.push({ doi, success: false, error: e.message });
       }
-
-      const item = Zotero.Items.get(itemId);
-      return {
-        success: true,
-        itemId,
-        title: item?.getField("title") || metadata.title || "",
-        doi,
-        imported: true,
-      };
-    } catch (e: any) {
-      return { error: `Import failed: ${e.message}` };
     }
+    return {
+      total: args.dois.length,
+      succeeded: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
+    };
   },
 
   async importArticleByArXiv(args: { arxivId: string; collectionId?: number }): Promise<any> {
@@ -1819,8 +1806,43 @@ export const executeSkill = {
 
   // === Batch Operations ===
 
+  async batchUpdateItemFields(args: { updates: Array<{ itemId: number; field: string; value: string }> }): Promise<any> {
+    const validFields = [
+      "title", "abstractNote", "DOI", "url", "accessDate", "date",
+      "publicationTitle", "journalAbbreviation", "volume", "issue",
+      "pages", "series", "seriesTitle", "place", "publisher",
+    ];
+    const results: any[] = [];
+    await Zotero.DB.executeTransaction(async () => {
+      for (const update of args.updates) {
+        try {
+          if (!validFields.includes(update.field)) {
+            results.push({ itemId: update.itemId, field: update.field, success: false, error: `Invalid field: ${update.field}` });
+            continue;
+          }
+          const item = await Zotero.Items.getAsync(update.itemId);
+          if (!item) {
+            results.push({ itemId: update.itemId, field: update.field, success: false, error: "Item not found" });
+            continue;
+          }
+          item.setField(update.field, update.value);
+          await item.saveTx();
+          results.push({ itemId: update.itemId, field: update.field, value: update.value, success: true });
+        } catch (e: any) {
+          results.push({ itemId: update.itemId, field: update.field, success: false, error: e.message });
+        }
+      }
+    });
+    return {
+      total: args.updates.length,
+      succeeded: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
+    };
+  },
+
   async batchUpdateTags(args: { itemIds: number[]; action: "add" | "remove"; tags: string[] }): Promise<any> {
-    const results = [];
+    const results: any[] = [];
 
     await Zotero.DB.executeTransaction(async () => {
       for (const itemId of args.itemIds) {

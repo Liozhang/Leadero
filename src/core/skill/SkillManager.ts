@@ -303,13 +303,14 @@ export class SkillManager {
       {
         id: "delete-item",
         name: "Delete Item",
-        description: "Permanently delete an item (article, book, etc.) from the Zotero library. This action cannot be undone — the item and all its child notes and attachments will be removed. IMPORTANT: You MUST confirm with the user before deleting — tell them the item title, then ask 'Are you sure?'",
+        description: "Permanently delete one or more items from the Zotero library. This action cannot be undone. Supports batch operation. IMPORTANT: You MUST confirm with the user before deleting.",
         category: "write",
         parameters: [
           {
-            name: "itemId",
-            type: "number",
-            description: "Item ID to permanently delete",
+            name: "itemIds",
+            type: "array",
+            description: "Item IDs to permanently delete (supports batch)",
+            items: { type: "number" },
             required: true,
           },
         ],
@@ -445,19 +446,20 @@ export class SkillManager {
       {
         id: "add-to-collection",
         name: "Add to Collection",
-        description: "Add an item to a collection.",
+        description: "Add one or more items to a collection. Supports batch operation to avoid multiple calls.",
         category: "collections",
         parameters: [
           {
-            name: "itemId",
-            type: "number",
-            description: "Item ID to add",
+            name: "itemIds",
+            type: "array",
+            description: "Item IDs to add (supports batch)",
+            items: { type: "number" },
             required: true,
           },
           {
             name: "collectionId",
             type: "number",
-            description: "Collection ID to add item to",
+            description: "Collection ID to add items to",
             required: true,
           },
         ],
@@ -489,19 +491,20 @@ export class SkillManager {
       {
         id: "remove-from-collection",
         name: "Remove from Collection",
-        description: "Remove an item from a collection. The item itself is NOT deleted from the library. IMPORTANT: You MUST confirm with the user before executing this action — tell them which item and collection, then ask 'Proceed?'",
+        description: "Remove one or more items from a collection. The items themselves are NOT deleted from the library. Supports batch operation. IMPORTANT: You MUST confirm with the user before executing this action.",
         category: "collections",
         parameters: [
           {
-            name: "itemId",
-            type: "number",
-            description: "Item ID to remove from the collection",
+            name: "itemIds",
+            type: "array",
+            description: "Item IDs to remove (supports batch)",
+            items: { type: "number" },
             required: true,
           },
           {
             name: "collectionId",
             type: "number",
-            description: "Collection ID to remove the item from",
+            description: "Collection ID to remove items from",
             required: true,
           },
         ],
@@ -910,19 +913,20 @@ export class SkillManager {
         id: "import-article-by-doi",
         name: "Import Article by DOI",
         description:
-          "Import a research article into the Zotero library using its DOI. Creates a new library item with full metadata (title, authors, abstract, etc.). Optionally add to a collection. IMPORTANT: You MUST confirm with the user before importing — tell them the article title and DOI, then ask 'Import this article?'",
+          "Import one or more research articles into the Zotero library using their DOIs. Creates new library items with full metadata. Supports batch import. IMPORTANT: You MUST confirm with the user before importing.",
         category: "write",
         parameters: [
           {
-            name: "doi",
-            type: "string",
-            description: "DOI of the article (e.g. '10.1000/xyz123' or full URL)",
+            name: "dois",
+            type: "array",
+            description: "DOIs of the articles (e.g. ['10.1000/xyz123', '10.1000/abc456']). Supports batch.",
+            items: { type: "string" },
             required: true,
           },
           {
             name: "collectionId",
             type: "number",
-            description: "Optional collection ID to add the imported item to",
+            description: "Optional collection ID to add the imported items to",
             required: false,
           },
         ],
@@ -1052,6 +1056,123 @@ export class SkillManager {
           },
         ],
         handler: "importArticleByPMID",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === Feed Management ===
+      {
+        id: "rss-subscribe",
+        name: "Subscribe to RSS Feed",
+        description:
+          "Subscribe to a new RSS/Atom feed. New articles will be automatically added to your Zotero library.",
+        category: "feeds",
+        parameters: [
+          {
+            name: "url",
+            type: "string",
+            description: "RSS/Atom feed URL (must start with http:// or https://)",
+            required: true,
+          },
+          {
+            name: "name",
+            type: "string",
+            description: "Display name for this feed (default: use URL)",
+            required: false,
+          },
+          {
+            name: "refreshHours",
+            type: "number",
+            description: "Update interval in hours (1-168, default: 24)",
+            required: false,
+            default: 24,
+          },
+        ],
+        handler: "rssSubscribe",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "rss-list-feeds",
+        name: "List RSS Subscriptions",
+        description: "List all RSS feed subscriptions with item counts and last update info.",
+        category: "feeds",
+        parameters: [],
+        handler: "rssListFeeds",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "rss-update-feed",
+        name: "Update RSS Feed",
+        description:
+          "Manually update a specific RSS feed to fetch new articles immediately.",
+        category: "feeds",
+        parameters: [
+          {
+            name: "feedKey",
+            type: "string",
+            description: "Feed key (obtained from rss-list-feeds)",
+            required: true,
+          },
+        ],
+        handler: "rssUpdateFeed",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "rss-list-items",
+        name: "List RSS Feed Items",
+        description:
+          "List articles from RSS feeds. Can filter by unread status and limit results.",
+        category: "feeds",
+        parameters: [
+          {
+            name: "feedKey",
+            type: "string",
+            description: "Feed key (omit to list all feeds)",
+            required: false,
+          },
+          {
+            name: "unreadOnly",
+            type: "boolean",
+            description: "Only show unread items",
+            required: false,
+            default: false,
+          },
+          {
+            name: "limit",
+            type: "number",
+            description: "Maximum number of items to return (default 50)",
+            required: false,
+            default: 50,
+          },
+        ],
+        handler: "rssListItems",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "rss-discover-from-url",
+        name: "Discover RSS Feed from URL",
+        description:
+          "Discover RSS/Atom feed links from a webpage by parsing <link rel='alternate'> tags. " +
+          "Use this when you know the website URL but not the exact feed URL.",
+        category: "feeds",
+        parameters: [
+          {
+            name: "url",
+            type: "string",
+            description: "Webpage URL to scan for RSS/Atom feed links",
+            required: true,
+          },
+        ],
+        handler: "rssDiscoverFromUrl",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -1374,6 +1495,126 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
 
+      // === Maintenance & Quality ===
+      {
+        id: "duplicates-find",
+        name: "Find Duplicate Items",
+        description:
+          "Find potential duplicate items in the library based on DOI, ISBN, title similarity, and author matches. Returns groups of duplicate candidates for review.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "libraryID",
+            type: "number",
+            description: "Library ID (0 = personal library)",
+            required: false,
+            default: 0,
+          },
+          {
+            name: "limit",
+            type: "number",
+            description: "Maximum number of duplicate sets to return",
+            required: false,
+            default: 50,
+          },
+        ],
+        handler: "duplicatesFind",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "duplicates-merge",
+        name: "Merge Duplicate Items",
+        description:
+          "Merge two duplicate items into one. The primary item is kept; attachments, notes, tags, and collections from the secondary item are migrated. The secondary item is permanently deleted.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "primaryItemID",
+            type: "number",
+            description: "Item ID to keep (the primary entry)",
+            required: true,
+          },
+          {
+            name: "secondaryItemID",
+            type: "number",
+            description: "Item ID to merge and delete (the duplicate)",
+            required: true,
+          },
+          {
+            name: "mergeAttachments",
+            type: "boolean",
+            description: "Migrate attachments from secondary to primary",
+            required: false,
+            default: true,
+          },
+          {
+            name: "mergeNotes",
+            type: "boolean",
+            description: "Migrate notes from secondary to primary",
+            required: false,
+            default: true,
+          },
+          {
+            name: "mergeTags",
+            type: "boolean",
+            description: "Merge tags from secondary to primary (deduplicated)",
+            required: false,
+            default: true,
+          },
+        ],
+        handler: "duplicatesMerge",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "retractions-check",
+        name: "Check Item for Retraction",
+        description:
+          "Check if a specific item has been retracted by querying the Retraction Watch Database. Returns retraction status, reason, and source if applicable.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to check",
+            required: true,
+          },
+        ],
+        handler: "retractionsCheck",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "retractions-scan-library",
+        name: "Scan Library for Retracted Items",
+        description:
+          "Scan the entire library (or a specific collection) for retracted papers. Reports all items that appear in the Retraction Watch Database. This is a long-running operation.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "libraryID",
+            type: "number",
+            description: "Library ID to scan (0 = personal)",
+            required: false,
+            default: 0,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Optional: limit scan to a specific collection",
+            required: false,
+          },
+        ],
+        handler: "retractionsScanLibrary",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
       // === Field Modification ===
       {
         id: "update-item-field",
@@ -1408,6 +1649,33 @@ export class SkillManager {
       },
 
       // === Batch Operations ===
+      {
+        id: "batch-update-item-fields",
+        name: "Batch Update Item Fields",
+        description: "Update fields on multiple items in a single operation. Each update specifies an itemId, field name, and new value. All updates execute atomically in one transaction.",
+        category: "batch",
+        parameters: [
+          {
+            name: "updates",
+            type: "array",
+            description: "Array of updates: [{itemId, field, value}, ...]",
+            items: {
+              type: "object",
+              properties: {
+                itemId: { type: "number" },
+                field: { type: "string", description: "Field name (title, abstractNote, DOI, url, date, etc.)" },
+                value: { type: "string" },
+              },
+              required: ["itemId", "field", "value"],
+            },
+            required: true,
+          },
+        ],
+        handler: "batchUpdateItemFields",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
       {
         id: "batch-update-tags",
         name: "Batch Update Tags",
@@ -1687,7 +1955,7 @@ export class SkillManager {
         id: "dispatch_background_task",
         name: "Dispatch Background Task",
         description:
-          "将任务派发到后台独立执行，不阻塞当前对话。适用于耗时操作（批量处理、文献搜索、数据分析等）。返回任务 ID，后续可用 check_task_status 查询进度。注意：多个后台任务会排队执行，不会真正并行。",
+          "将任务派发到后台独立执行，不阻塞当前对话。适用于耗时操作（批量处理、文献搜索、数据分析等）。返回任务 ID。派发后无需反复 check_task_status，任务完成后结果会自动返回。",
         category: "agent",
         parameters: [
           {
@@ -1718,7 +1986,7 @@ export class SkillManager {
         id: "check_task_status",
         name: "Check Task Status",
         description:
-          "查询后台任务的状态和结果。返回任务 ID、当前状态、执行进度和结果摘要。",
+          "查询后台任务的状态和结果。返回任务 ID、当前状态、执行进度和结果摘要。注意：仅在需要向用户汇报进度时调用，不要频繁轮询。任务完成后会自动通知，无需主动检查。",
         category: "agent",
         parameters: [
           {
