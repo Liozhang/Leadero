@@ -584,13 +584,23 @@ function bindButtonEvents() {
   });
 
   // Skills: CORE API Key
-  const coreApiKeyInput = doc.getElementById(`${PREFIX}-apis-core-apiKey`) as HTMLInputElement | null;
-  if (coreApiKeyInput) {
-    coreApiKeyInput.value = (getPrefDynamic("apis.core.apiKey") as string) || "";
-    coreApiKeyInput.addEventListener("blur", () => {
-      setPrefDynamic("apis.core.apiKey", coreApiKeyInput.value);
-    });
+  function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
+    const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
+    if (!input) return;
+    input.value = (getPrefDynamic(prefKey) as string) || "";
+    input.addEventListener("blur", () => setPrefDynamic(prefKey, input.value));
   }
+
+  // API Keys
+  bindApiKeyField(doc, "search-web-serpapi", "search.web.serpapi.apiKey");
+  bindApiKeyField(doc, "search-web-brave", "search.web.brave.apiKey");
+  bindApiKeyField(doc, "search-web-tavily", "search.web.tavily.apiKey");
+  bindApiKeyField(doc, "search-web-google", "search.web.google.apiKey");
+  bindApiKeyField(doc, "search-web-google-cx", "search.web.google.cx");
+  bindApiKeyField(doc, "apis-core-apiKey", "apis.core.apiKey");
+  bindApiKeyField(doc, "apis-semanticscholar-apiKey", "apis.semanticScholar.apiKey");
+  bindApiKeyField(doc, "apis-openalex-apiKey", "apis.openalex.apiKey");
+  bindApiKeyField(doc, "apis-dimensions-apiKey", "apis.dimensions.apiKey");
 
   // Skills: Enable all
   const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
