@@ -19,8 +19,6 @@ import AgentEngine from "../../core/agent/AgentEngine";
 import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
-import PermissionBridge from "../../core/agent/PermissionBridge";
-import type { PermissionRequest } from "../../types/agentSession";
 import { markdownToHtml } from "../../utils/markdown";
 import { getString } from "../../utils/locale";
 import Icons, { IconName } from "../../utils/icons";
@@ -70,13 +68,6 @@ class ChatWindow {
   private searchInput: HTMLInputElement | null = null;
   // Skill selector
   private skillSelect: HTMLElement | null = null;
-  // Permission approval panel
-  private permissionPanel: HTMLElement | null = null;
-  private permissionRequestsContainer: HTMLElement | null = null;
-  private permissionApproveAllBtn: HTMLElement | null = null;
-  private permissionRejectAllBtn: HTMLElement | null = null;
-  // Pending permission requests (in-memory cache mirroring PermissionBridge state)
-  private pendingPermissionRequests: Map<string, PermissionRequest> = new Map();
 
   // Store iframe document reference for creating DOM elements in correct context
   private iframeDoc: Document | null = null;
@@ -1562,12 +1553,8 @@ class ChatWindow {
   destroy(): void {
     // Remove Zotero global event listeners (agent events) BEFORE clearing boundHandlers
     const followerUpdateHandler = this.boundHandlers.get("agent:followerUpdate");
-    const permissionRequestHandler = this.boundHandlers.get("agent:permissionRequest");
     if (followerUpdateHandler) {
       agentEvents.off("agent:leader:followerUpdate", followerUpdateHandler as any);
-    }
-    if (permissionRequestHandler) {
-      agentEvents.off("agent:permission:request", permissionRequestHandler as any);
     }
 
     // Unbind all DOM events
@@ -1706,191 +1693,6 @@ class ChatWindow {
     console.log("[ChatWindow] Follower details:", summary);
   }
 
-  /**
-   * Show permission request UI
-   */
-  private showPermissionRequest(request: PermissionRequest): void {
-    // Store in memory cache
-    this.pendingPermissionRequests.set(request.id, request);
-
-    // Render the requests list
-    this.renderPermissionRequests();
-
-    // Show the permission panel
-    if (this.permissionPanel) {
-      this.permissionPanel.style.display = "block";
-    }
-  }
-
-  /**
-   * Render all pending permission requests
-   */
-  private renderPermissionRequests(): void {
-    if (!this.permissionRequestsContainer) return;
-
-    const requests = Array.from(this.pendingPermissionRequests.values());
-
-    const doc = this.iframeDoc || this.container?.ownerDocument;
-    if (!doc) return;
-
-    // Clear existing content using XUL-safe method
-    while (this.permissionRequestsContainer.firstChild) {
-      this.permissionRequestsContainer.removeChild(this.permissionRequestsContainer.firstChild);
-    }
-
-    if (requests.length === 0) {
-      const emptyDiv = doc.createElement("div");
-      emptyDiv.className = "permission-empty";
-      emptyDiv.textContent = "No pending requests";
-      this.permissionRequestsContainer.appendChild(emptyDiv);
-      return;
-    }
-
-    // Use DOMParser for XUL-safe construction
-    const parser = new doc.defaultView!.DOMParser();
-    const html = requests
-      .map((req) => {
-        const argsStr = JSON.stringify(req.arguments, null, 2);
-        const timeLeft = Math.max(0, Math.floor((req.timeoutAt - Date.now()) / 1000));
-        return `
-          <div class="permission-request-item" data-request-id="${req.id}">
-            <div class="permission-request-header">
-              <span class="permission-tool-name">🔧 ${this.escapeHtml(req.toolName)}</span>
-              <span class="permission-timeout">⏱️ ${timeLeft}s</span>
-            </div>
-            <div class="permission-request-args">
-              <pre>${this.escapeHtml(argsStr)}</pre>
-            </div>
-            <div class="permission-request-actions">
-              <div class="permission-btn-sm permission-approve" data-action="approve" data-request-id="${req.id}">✅ Approve</div>
-              <div class="permission-btn-sm permission-reject" data-action="reject" data-request-id="${req.id}">❌ Reject</div>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-
-    const parsedDoc = parser.parseFromString(`<div>${html}</div>`, "text/html");
-    const wrapper = parsedDoc.body.firstChild as HTMLElement;
-
-    if (wrapper) {
-      Array.from(wrapper.children).forEach((child) => {
-        this.permissionRequestsContainer!.appendChild(
-          doc.importNode(child, true)
-        );
-      });
-    }
-
-    // Bind per-request approve/reject buttons
-    this.bindPermissionButtons();
-  }
-
-  /**
-   * Bind click handlers for individual approve/reject buttons
-   */
-  private bindPermissionButtons(): void {
-    if (!this.container) return;
-
-    const approveButtons = this.container.querySelectorAll(".permission-approve");
-    const rejectButtons = this.container.querySelectorAll(".permission-reject");
-
-    approveButtons.forEach((btn: Element) => {
-      const requestId = btn.getAttribute("data-request-id");
-      if (requestId) {
-        const handler = () => this.approveRequest(requestId);
-        this.boundHandlers.set(`permission-approve-${requestId}`, handler);
-        btn.addEventListener("click", handler as EventListener);
-      }
-    });
-
-    rejectButtons.forEach((btn: Element) => {
-      const requestId = btn.getAttribute("data-request-id");
-      if (requestId) {
-        const handler = () => this.rejectRequest(requestId);
-        this.boundHandlers.set(`permission-reject-${requestId}`, handler);
-        btn.addEventListener("click", handler as EventListener);
-      }
-    });
-  }
-
-  /**
-   * Approve a permission request
-   */
-  private approveRequest(requestId: string): void {
-    const request = this.pendingPermissionRequests.get(requestId);
-    if (request) {
-      PermissionBridge.submitDecision(requestId, {
-        behavior: "allow",
-        requestId,
-      });
-      this.pendingPermissionRequests.delete(requestId);
-      this.renderPermissionRequests();
-
-      if (this.pendingPermissionRequests.size === 0) {
-        this.hidePermissionPanel();
-      }
-    }
-  }
-
-  /**
-   * Reject a permission request
-   */
-  private rejectRequest(requestId: string): void {
-    const request = this.pendingPermissionRequests.get(requestId);
-    if (request) {
-      PermissionBridge.submitDecision(requestId, {
-        behavior: "deny",
-        reason: "User denied",
-        requestId,
-      });
-      this.pendingPermissionRequests.delete(requestId);
-      this.renderPermissionRequests();
-
-      if (this.pendingPermissionRequests.size === 0) {
-        this.hidePermissionPanel();
-      }
-    }
-  }
-
-  /**
-   * Hide the permission panel
-   */
-  private hidePermissionPanel(): void {
-    if (this.permissionPanel) {
-      this.permissionPanel.style.display = "none";
-    }
-  }
-
-  /**
-   * Approve all pending permission requests
-   */
-  private approveAll(): void {
-    for (const [requestId, request] of this.pendingPermissionRequests) {
-      PermissionBridge.submitDecision(requestId, {
-        behavior: "allow",
-        reason: "User approved all",
-        requestId,
-      });
-    }
-    this.pendingPermissionRequests.clear();
-    this.hidePermissionPanel();
-  }
-
-  /**
-   * Reject all pending permission requests
-   */
-  private rejectAll(): void {
-    for (const [requestId] of this.pendingPermissionRequests) {
-      PermissionBridge.submitDecision(requestId, {
-        behavior: "deny",
-        reason: "User denied all",
-        requestId,
-      });
-    }
-    this.pendingPermissionRequests.clear();
-    this.hidePermissionPanel();
-  }
-
   // ==================== Private Methods ====================
 
   /**
@@ -2012,19 +1814,6 @@ class ChatWindow {
               <textarea class="custom-instructions-input" placeholder="Add custom instructions for this session (e.g., 'Reply in Chinese', 'Focus on methodology')..." rows="3"></textarea>
             </div>
 
-            <!-- Permission Approval Panel (for multi-agent tool execution) -->
-            <div class="permission-panel" style="display: none;">
-              <div class="permission-header">
-                <span class="permission-icon">🔐</span>
-                <span class="permission-title">Tool Execution Approval</span>
-              </div>
-              <div class="permission-requests"></div>
-              <div class="permission-actions">
-                <div class="permission-btn permission-approve-all">✅ Approve All</div>
-                <div class="permission-btn permission-reject-all">❌ Reject All</div>
-              </div>
-            </div>
-
             <!-- Scroll to bottom indicator -->
             <div class="scroll-to-bottom-btn" style="display:none;" data-action="scrollToBottom">
               <span>↓</span>
@@ -2070,12 +1859,6 @@ class ChatWindow {
     }
 
     this.skillSelect = skillElem as HTMLElement;
-
-    // Permission panel
-    this.permissionPanel = root.querySelector(".permission-panel") as HTMLElement | null;
-    this.permissionRequestsContainer = root.querySelector(".permission-requests") as HTMLElement | null;
-    this.permissionApproveAllBtn = root.querySelector(".permission-approve-all") as HTMLButtonElement | null;
-    this.permissionRejectAllBtn = root.querySelector(".permission-reject-all") as HTMLButtonElement | null;
   }
 
   /**
@@ -2391,16 +2174,10 @@ class ChatWindow {
       }
     };
 
-    const handlePermissionRequest = (event: string, request: any) => {
-      this.showPermissionRequest(request);
-    };
-
     agentEvents.on("agent:leader:followerUpdate", handleFollowerUpdate as any);
-    agentEvents.on("agent:permission:request", handlePermissionRequest as any);
 
     // Store bound handlers for cleanup
     this.boundHandlers.set("agent:followerUpdate", handleFollowerUpdate);
-    this.boundHandlers.set("agent:permissionRequest", handlePermissionRequest);
 
     // Temperature control
     const handleTempChange = () => {
@@ -2413,17 +2190,6 @@ class ChatWindow {
         setPrefDynamic("ai.temperature", normalized);
       }
     };
-    // Permission panel: approve all / reject all buttons
-    const handleApproveAll = () => {
-      this.approveAll();
-    };
-    const handleRejectAll = () => {
-      this.rejectAll();
-    };
-    this.boundHandlers.set(".permission-approve-all", handleApproveAll);
-    this.permissionApproveAllBtn?.addEventListener("click", handleApproveAll);
-    this.boundHandlers.set(".permission-reject-all", handleRejectAll);
-    this.permissionRejectAllBtn?.addEventListener("click", handleRejectAll);
   }
 
   /**

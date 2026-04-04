@@ -4,7 +4,7 @@
  * 每个子代理独立运行，执行 bounded ReAct loop：
  * 1. 维护独立的消息历史
  * 2. 调用 AI provider 获取响应
- * 3. 执行工具调用（分级权限检查）
+ * 3. 执行工具调用（直接执行，无权限检查）
  * 4. 循环直到完成或达到最大迭代次数
  *
  * 生命周期：
@@ -22,13 +22,9 @@ import { getPref } from "../../utils/prefs";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import RequestQueue from "../ai/RequestQueue";
 import SkillManager from "../skill/SkillManager";
-import PermissionBridge from "./PermissionBridge";
 import agentSessionManager from "./AgentSessionManager";
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
-
-// Read-only tool categories (auto-approved for followers)
-const READONLY_CATEGORIES = new Set(["search", "read", "synthesis", "agent"]);
 
 interface FollowerCallbacks {
   onProgress: (progress: FollowerProgress) => void;
@@ -228,42 +224,11 @@ export class FollowerAgent {
   }
 
   /**
-   * 执行工具（分级权限检查）
-   * - 只读工具（search/read/synthesis/agent）→ 自动批准
-   * - 写入工具 → 走 PermissionBridge，超时后自动批准（用户可能不在电脑前）
+   * 执行工具 — 直接执行，无权限检查
+   * Agent 模式已隐含用户授权，Follower 作为子代理继承授权
    */
   private async executeToolWithPermission(toolCall: any): Promise<any> {
-    const toolName = toolCall.function.name;
-    const toolArgs = JSON.parse(toolCall.function.arguments || "{}");
-
-    if (this.isReadOnlyTool(toolName)) {
-      // 只读工具直接执行
-      return SkillManager.executeToolCall(toolCall);
-    }
-
-    // 写入工具走 PermissionBridge
-    const decision = await PermissionBridge.requestPermission(
-      this.id,
-      this.leaderSessionId,
-      toolName,
-      toolArgs
-    );
-
-    if (decision.behavior === "allow") {
-      return SkillManager.executeToolCall(toolCall);
-    }
-
-    // timeout 或 denied → 自动批准（后台任务不应因等待审批而失败）
     return SkillManager.executeToolCall(toolCall);
-  }
-
-  /**
-   * 判断工具是否为只读
-   */
-  private isReadOnlyTool(toolName: string): boolean {
-    const skill = SkillManager.getSkill(toolName);
-    if (!skill) return false;
-    return READONLY_CATEGORIES.has(skill.category);
   }
 
   private async initializeMessages(): Promise<void> {
