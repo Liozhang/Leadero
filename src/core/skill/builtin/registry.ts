@@ -21,6 +21,11 @@ import pdfFinder from "../../metadata/PDFFinder";
 import { getPrefDynamic } from "../../../utils/prefs";
 import type { TaskData } from "../../../types/task";
 
+// New skill modules
+import feedSkills from "./feedSkills";
+import duplicateSkills from "./duplicateSkills";
+import retractionSkills from "./retractionSkills";
+
 export const executeSkill = {
   // === Search and Retrieval ===
 
@@ -383,12 +388,12 @@ export const executeSkill = {
       throw new Error(`Collection ${args.collectionId} not found`);
     }
 
-    const currentCollections = item.getCollections();
-    if (!currentCollections.includes(args.collectionId)) {
-      currentCollections.push(args.collectionId);
-      item.setCollections(currentCollections);
-      await item.saveTx();
-    }
+    await Zotero.DB.executeTransaction(async () => {
+      const currentCollections = item.getCollections();
+      if (!currentCollections.includes(args.collectionId)) {
+        collection.addItem(item.id);
+      }
+    });
 
     return {
       itemId: args.itemId,
@@ -440,9 +445,8 @@ export const executeSkill = {
     }
 
     const currentCollections = item.getCollections();
-    const newCollections = currentCollections.filter((id: number) => id !== args.collectionId);
 
-    if (newCollections.length === currentCollections.length) {
+    if (!currentCollections.includes(args.collectionId)) {
       return {
         itemId: args.itemId,
         collectionId: args.collectionId,
@@ -451,8 +455,9 @@ export const executeSkill = {
       };
     }
 
-    item.setCollections(newCollections);
-    await item.saveTx();
+    await Zotero.DB.executeTransaction(async () => {
+      collection.removeItem(item.id);
+    });
 
     return {
       itemId: args.itemId,
@@ -467,49 +472,28 @@ export const executeSkill = {
       throw new Error(`Target collection ${args.toCollectionId} not found`);
     }
 
+    let fromCollection: any = null;
     if (args.fromCollectionId) {
-      const fromCollection = await Zotero.Collections.getAsync(args.fromCollectionId);
+      fromCollection = await Zotero.Collections.getAsync(args.fromCollectionId);
       if (!fromCollection) {
         throw new Error(`Source collection ${args.fromCollectionId} not found`);
       }
     }
 
-    const results = [];
-
-    for (const itemId of args.itemIds) {
-      try {
-        const item = await Zotero.Items.getAsync(itemId);
-        if (!item) {
-          results.push({ itemId, success: false, error: "Item not found" });
-          continue;
+    // Batch all operations in a single transaction to avoid locking
+    await Zotero.DB.executeTransaction(async () => {
+      for (const itemId of args.itemIds) {
+        if (fromCollection) {
+          fromCollection.removeItem(itemId);
         }
-
-        if (args.fromCollectionId) {
-          // Move: remove from source, add to target in one transaction
-          const currentCollections = item.getCollections();
-          const newCollections = currentCollections
-            .filter((id: number) => id !== args.fromCollectionId);
-          if (!newCollections.includes(args.toCollectionId)) {
-            newCollections.push(args.toCollectionId);
-          }
-          item.setCollections(newCollections);
-          await item.saveTx();
-        } else {
-          // Just add to target
-          await targetCollection.addItem(itemId);
-        }
-
-        results.push({ itemId, success: true });
-      } catch (e: any) {
-        results.push({ itemId, success: false, error: e.message });
+        targetCollection.addItem(itemId);
       }
-    }
+    });
 
     return {
       total: args.itemIds.length,
-      succeeded: results.filter((r) => r.success).length,
-      failed: results.filter((r) => !r.success).length,
-      results,
+      succeeded: args.itemIds.length,
+      failed: 0,
     };
   },
 
@@ -1838,23 +1822,31 @@ export const executeSkill = {
   async batchUpdateTags(args: { itemIds: number[]; action: "add" | "remove"; tags: string[] }): Promise<any> {
     const results = [];
 
-    for (const itemId of args.itemIds) {
-      try {
-        if (args.action === "add") {
-          await this.addTags({ itemId, tags: args.tags });
+    await Zotero.DB.executeTransaction(async () => {
+      for (const itemId of args.itemIds) {
+        try {
+          const item = await Zotero.Items.getAsync(itemId);
+          if (!item) {
+            results.push({ itemId, success: false, error: "Item not found" });
+            continue;
+          }
+
+          if (args.action === "add") {
+            for (const tag of args.tags) {
+              item.addTag(tag);
+            }
+          } else {
+            for (const tag of args.tags) {
+              item.removeTag(tag);
+            }
+          }
+          await item.saveTx();
           results.push({ itemId, success: true });
-        } else {
-          await this.removeTags({ itemId, tags: args.tags });
-          results.push({ itemId, success: true });
+        } catch (e: any) {
+          results.push({ itemId, success: false, error: e.message });
         }
-      } catch (e: any) {
-        results.push({
-          itemId,
-          success: false,
-          error: e.message,
-        });
       }
-    }
+    });
 
     return {
       total: args.itemIds.length,
@@ -2615,5 +2607,78 @@ export const executeSkill = {
       attachmentId: attachment?.id,
       url: args.url,
     };
+  },
+
+  // ============================================================
+  // Feed Management Skills
+  // ============================================================
+
+  async rssSubscribe(args: {
+    url: string;
+    name?: string;
+    refreshHours?: number;
+  }): Promise<any> {
+    return feedSkills["rss-subscribe"](args, null);
+  },
+
+  async rssListFeeds(_args: Record<string, never>): Promise<any> {
+    return feedSkills["rss-list-feeds"]({}, null);
+  },
+
+  async rssUpdateFeed(args: { feedKey: string }): Promise<any> {
+    return feedSkills["rss-update-feed"](args, null);
+  },
+
+  async rssListItems(args: {
+    feedKey?: string;
+    unreadOnly?: boolean;
+    limit?: number;
+  }): Promise<any> {
+    return feedSkills["rss-list-items"](args, null);
+  },
+
+  async rssDiscoverFromUrl(args: { url: string }): Promise<any> {
+    return feedSkills["rss-discover-from-url"](args, null);
+  },
+
+  // ============================================================
+  // Duplicate Detection & Management Skills
+  // ============================================================
+
+  async duplicatesFind(args: { libraryID?: number; limit?: number }): Promise<any> {
+    return duplicateSkills["duplicates-find"](args, null);
+  },
+
+  async duplicatesMerge(args: {
+    primaryItemID: number;
+    secondaryItemID: number;
+    mergeAttachments?: boolean;
+    mergeNotes?: boolean;
+    mergeTags?: boolean;
+  }): Promise<any> {
+    return duplicateSkills["duplicates-merge"](args, null);
+  },
+
+  async duplicatesGetForItem(args: { itemID: number }): Promise<any> {
+    return duplicateSkills["duplicates-get-for-item"](args, null);
+  },
+
+  // ============================================================
+  // Retraction Detection Skills
+  // ============================================================
+
+  async retractionsCheck(args: { itemId: number }): Promise<any> {
+    return retractionSkills["retractions-check"](args, null);
+  },
+
+  async retractionsScanLibrary(args: {
+    libraryID?: number;
+    collectionId?: number;
+  }): Promise<any> {
+    return retractionSkills["retractions-scan-library"](args, null);
+  },
+
+  async retractionsLookup(args: { identifier: string }): Promise<any> {
+    return retractionSkills["retractions-lookup"](args, null);
   },
 };

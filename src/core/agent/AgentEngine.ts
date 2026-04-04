@@ -352,7 +352,7 @@ class AgentEngine {
 
     try {
       // Use generateText with maxSteps - AI SDK handles the loop
-      const maxSteps = getPref("ai.maxIterations") || 31;
+      const maxSteps = getPref("ai.maxIterations") || 100;
 
       const result = await RequestQueue.enqueue(() =>
         provider.execute({
@@ -505,7 +505,7 @@ class AgentEngine {
     // agent mode: full multi-step loop for complex tool-based tasks
     const maxIterations = mode === "chat"
       ? 1
-      : (getPref("ai.maxIterations") || 31);
+      : (getPref("ai.maxIterations") || 100);
 
     const actions: AgentAction[] = [];
     this.updateState({
@@ -673,10 +673,11 @@ class AgentEngine {
     return {
       content:
         lastContent +
-        "\n\n*[Reached maximum iteration limit. Some tasks may be incomplete.]*",
+        "\n\n已达到最大迭代次数，任务可能尚未完成。如需继续，请发送指令。",
       actions,
       iterations: maxIterations,
       soulId,
+      needsMore: true,
       usage: totalUsage,
     };
     } finally {
