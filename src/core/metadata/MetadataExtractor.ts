@@ -26,6 +26,8 @@ export interface MetadataExtractionResult {
   tags?: string[];
   pmid?: string;
   error?: string;
+  /** Zotero item ID if Translate API already created the item */
+  zoteroItemId?: number;
 }
 
 export type TranslationSource =
@@ -130,6 +132,7 @@ class MetadataExtractor {
     const item = newItems[0];
     return {
       success: true,
+      zoteroItemId: item.id,
       itemType: item.itemType,
       title: item.title,
       creators: item.creators,
@@ -318,12 +321,28 @@ class MetadataExtractor {
     metadata: MetadataExtractionResult,
     collectionID?: number
   ): Promise<number | null> {
-    if (!metadata.success || !metadata.itemType) {
+    if (!metadata.success) {
       return null;
     }
 
     try {
-      // Create new item with type validation
+      // If Translate API already created the item, just add to collection
+      if (metadata.zoteroItemId) {
+        if (collectionID !== undefined) {
+          const item = Zotero.Items.get(metadata.zoteroItemId);
+          if (item) {
+            const collections = item.getCollections();
+            if (!collections.includes(collectionID)) {
+              collections.push(collectionID);
+              item.setCollections(collections);
+              await item.saveTx();
+            }
+          }
+        }
+        return metadata.zoteroItemId;
+      }
+
+      // Create new item manually (for non-Translate sources like ISBN/PMID)
       const itemType = metadata.itemType as any || "book";
       const item = new Zotero.Item(itemType);
       item.setField("title", metadata.title || "");

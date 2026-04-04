@@ -17,6 +17,7 @@
 import EmbeddingsManager from "../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../search/EmbeddingStore";
 import MetadataExtractor from "../../metadata/MetadataExtractor";
+import pdfFinder from "../../metadata/PDFFinder";
 import { getPrefDynamic } from "../../../utils/prefs";
 import type { TaskData } from "../../../types/task";
 
@@ -372,12 +373,22 @@ export const executeSkill = {
   },
 
   async addToCollection(args: { itemId: number; collectionId: number }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      throw new Error(`Item ${args.itemId} not found`);
+    }
+
     const collection = await Zotero.Collections.getAsync(args.collectionId);
     if (!collection) {
       throw new Error(`Collection ${args.collectionId} not found`);
     }
 
-    await collection.addItem(args.itemId);
+    const currentCollections = item.getCollections();
+    if (!currentCollections.includes(args.collectionId)) {
+      currentCollections.push(args.collectionId);
+      item.setCollections(currentCollections);
+      await item.saveTx();
+    }
 
     return {
       itemId: args.itemId,
@@ -473,14 +484,19 @@ export const executeSkill = {
           continue;
         }
 
-        await targetCollection.addItem(itemId);
-
-        // Remove from source collection if specified
         if (args.fromCollectionId) {
+          // Move: remove from source, add to target in one transaction
           const currentCollections = item.getCollections();
-          const newCollections = currentCollections.filter((id: number) => id !== args.fromCollectionId);
+          const newCollections = currentCollections
+            .filter((id: number) => id !== args.fromCollectionId);
+          if (!newCollections.includes(args.toCollectionId)) {
+            newCollections.push(args.toCollectionId);
+          }
           item.setCollections(newCollections);
           await item.saveTx();
+        } else {
+          // Just add to target
+          await targetCollection.addItem(itemId);
         }
 
         results.push({ itemId, success: true });
@@ -554,8 +570,12 @@ export const executeSkill = {
       url += `&year=${encodeURIComponent(year)}`;
     }
 
+    const headers: Record<string, string> = { "Accept": "application/json" };
+    const ssKey = getPrefDynamic("apis.semanticScholar.apiKey") as string;
+    if (ssKey) headers["x-api-key"] = ssKey;
+
     const response = await Zotero.HTTP.request("GET", url, {
-      headers: { "Accept": "application/json" },
+      headers,
     } as any);
 
     if (response.status >= 400) {
@@ -889,6 +909,12 @@ export const executeSkill = {
         url += `&sort=${sortMap[args.sort]}`;
       }
 
+      // Polite pool access via email
+      const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
+      if (openalexKey) {
+        url += `&mailto=${encodeURIComponent(openalexKey)}`;
+      }
+
       const response = await Zotero.HTTP.request("GET", url, {
         headers: { "Accept": "application/json" },
         timeout: 30000,
@@ -1175,6 +1201,63 @@ export const executeSkill = {
     }
   },
 
+  async searchDimensions(args: { query: string; maxResults?: number }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 10, 25);
+    try {
+      const apiKey = getPrefDynamic("apis.dimensions.apiKey") as string;
+      if (!apiKey) {
+        return { error: "Dimensions API requires an API key. Set it in preferences.", total: 0, articles: [], source: "dimensions" };
+      }
+
+      const dsl = JSON.stringify({
+        type: "documents",
+        include_fields: ["title", "authors", "year", "abstract", "doi", "link", "times_cited"],
+        limit: maxResults,
+        search_documents: args.query,
+      });
+
+      const resp = await Zotero.HTTP.request("POST", "https://api.dimensions.ai/dsl/v2", {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+        },
+        body: dsl,
+        timeout: 30000,
+      } as any);
+
+      if (resp.status >= 400) {
+        return { error: `Dimensions API error: ${resp.status}`, total: 0, articles: [], source: "dimensions" };
+      }
+
+      const data = JSON.parse(resp.responseText);
+      const docs = data.documents || [];
+
+      const articles = docs.map((doc: any) => ({
+        title: doc.title || "",
+        authors: (doc.authors || [])
+          .map((a: any) => a.first_name ? `${a.first_name} ${a.last_name}` : a.full_name)
+          .filter(Boolean)
+          .join(", "),
+        year: doc.year || "",
+        abstract: doc.abstract || "",
+        doi: doc.doi || "",
+        url: doc.link || "",
+        citationCount: doc.times_cited || 0,
+        source: "dimensions" as const,
+      }));
+
+      return { total: docs.length, returned: articles.length, source: "dimensions", articles };
+    } catch (e: any) {
+      return { error: `Dimensions search failed: ${e.message}`, total: 0, articles: [], source: "dimensions" };
+    }
+  },
+
+  async searchWeb(args: { query: string; provider?: string; maxResults?: number }): Promise<any> {
+    // Dynamic import to avoid issues at load time
+    const webSearch = (await import("../../search/WebSearchProvider")).default;
+    return webSearch.search(args);
+  },
+
   // === Unified Academic Search ===
 
   async callSearchAPI(source: string, query: string, year?: string, limit?: number, filters?: { author?: string; journal?: string; sort?: string }): Promise<any> {
@@ -1186,6 +1269,7 @@ export const executeSkill = {
       case "biorxiv": return this.searchBiorxiv({ query, maxResults: limit });
       case "core": return this.searchCORE({ query, maxResults: limit });
       case "europe-pmc": return this.searchEuropePMC({ query, maxResults: limit });
+      case "dimensions": return this.searchDimensions({ query, maxResults: limit });
       default: return { articles: [] };
     }
   },
@@ -1238,7 +1322,7 @@ export const executeSkill = {
     const maxResults = Math.min(args.maxResults || 20, 50);
     const perApi = Math.min(Math.ceil(maxResults / 3), 10);
 
-    const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc"];
+    const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions"];
     const sources = args.sources?.length
       ? args.sources.filter((s) => allSources.includes(s))
       : allSources;
@@ -2420,6 +2504,116 @@ export const executeSkill = {
       taskId: args.taskId,
       taskName: session.name,
       status: "cancelled",
+    };
+  },
+
+  // === PDF & Attachment Management ===
+
+  async findAndAttachPDF(args: {
+    itemId: number;
+    force?: boolean;
+    includeSciHub?: boolean;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    // Check existing PDF
+    if (!args.force && pdfFinder.itemHasPDF(args.itemId)) {
+      return {
+        success: false,
+        reason: "Item already has a PDF attachment",
+        itemId: args.itemId,
+      };
+    }
+
+    // Extract DOI and arXiv ID
+    const doi = (item.getField("DOI") || "").replace(/^https?:\/\/doi\.org\//, "");
+    const url = item.getField("url") || "";
+    let arxivId = pdfFinder.extractArxivIdFromDoi(doi) || pdfFinder.extractArxivIdFromUrl(url);
+
+    if (!doi && !arxivId) {
+      return {
+        success: false,
+        reason: "Item has no DOI or arXiv ID — cannot search for PDF",
+        itemId: args.itemId,
+      };
+    }
+
+    // Search all sources
+    const result = await pdfFinder.findPDF({
+      doi: doi || undefined,
+      arxivId: arxivId || undefined,
+      includeSciHub: args.includeSciHub ?? true,
+    });
+
+    if (!result) {
+      return {
+        success: false,
+        reason: "No free PDF found from any source",
+        itemId: args.itemId,
+        doi,
+      };
+    }
+
+    // Download and attach
+    const attachment = await (Zotero as any).Attachments.importFromURL({
+      url: result.url,
+      parentItemID: args.itemId,
+      contentType: "application/pdf",
+    });
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      attachmentId: attachment?.id,
+      source: result.source,
+      pdfUrl: result.url,
+    };
+  },
+
+  async downloadPdfFromUrl(args: {
+    itemId: number;
+    url: string;
+    title?: string;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const attachment = await (Zotero as any).Attachments.importFromURL({
+      url: args.url,
+      parentItemID: args.itemId,
+      contentType: "application/pdf",
+      title: args.title,
+    });
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      attachmentId: attachment?.id,
+      url: args.url,
+    };
+  },
+
+  async attachWebSnapshot(args: {
+    itemId: number;
+    url: string;
+    title?: string;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const attachment = await (Zotero as any).Attachments.importFromURL({
+      url: args.url,
+      parentItemID: args.itemId,
+      contentType: "text/html",
+      title: args.title,
+    });
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      attachmentId: attachment?.id,
+      url: args.url,
     };
   },
 };

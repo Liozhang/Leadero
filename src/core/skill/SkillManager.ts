@@ -651,7 +651,7 @@ export class SkillManager {
             type: "array",
             description: "Which APIs to include. Omit for all.",
             required: false,
-            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc"],
+            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions"],
           },
           {
             name: "author",
@@ -850,6 +850,63 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
+        id: "search-web",
+        name: "Search Web",
+        description:
+          "Search the web using a web search engine (DuckDuckGo, Brave, Tavily, SerpAPI/Google, Google Custom Search). Returns titles, URLs, and snippets. Use this for general web searches, finding non-academic resources, or getting current information.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search query",
+            required: true,
+          },
+          {
+            name: "provider",
+            type: "string",
+            description: "Search engine to use (default: configured in preferences)",
+            required: false,
+            enum: ["duckduckgo", "brave", "tavily", "serpapi", "google"],
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results (1-20)",
+            required: false,
+          },
+        ],
+        handler: "searchWeb",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "search-dimensions",
+        name: "Search Dimensions",
+        description:
+          "Search Dimensions database for academic publications, grants, patents, and clinical trials. Requires API key configured in preferences.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Search keywords",
+            required: true,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Max results (1-25)",
+            required: false,
+          },
+        ],
+        handler: "searchDimensions",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "import-article-by-doi",
         name: "Import Article by DOI",
         description:
@@ -995,6 +1052,101 @@ export class SkillManager {
           },
         ],
         handler: "importArticleByPMID",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === PDF & Attachment Management ===
+      {
+        id: "find-and-attach-pdf",
+        name: "Find and Attach PDF",
+        description:
+          "Automatically find and download an open-access PDF for a library item. Queries Unpaywall, OpenAlex, Semantic Scholar, arXiv, bioRxiv, and Sci-Hub. Skips if the item already has a PDF attachment (unless force=true).",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to find PDF for",
+            required: true,
+          },
+          {
+            name: "force",
+            type: "boolean",
+            description: "Download even if a PDF already exists",
+            required: false,
+          },
+          {
+            name: "includeSciHub",
+            type: "boolean",
+            description: "Include Sci-Hub in search sources (default: true)",
+            required: false,
+          },
+        ],
+        handler: "findAndAttachPDF",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "download-pdf-from-url",
+        name: "Download PDF from URL",
+        description:
+          "Download a PDF file from a known URL and attach it to a Zotero item.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to attach the PDF to",
+            required: true,
+          },
+          {
+            name: "url",
+            type: "string",
+            description: "Direct URL to the PDF file",
+            required: true,
+          },
+          {
+            name: "title",
+            type: "string",
+            description: "Title for the attachment (default: auto-generated from URL)",
+            required: false,
+          },
+        ],
+        handler: "downloadPdfFromUrl",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "attach-web-snapshot",
+        name: "Attach Web Snapshot",
+        description:
+          "Save a web page snapshot (HTML) as an attachment to a Zotero item.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to attach the snapshot to",
+            required: true,
+          },
+          {
+            name: "url",
+            type: "string",
+            description: "URL of the web page to snapshot",
+            required: true,
+          },
+          {
+            name: "title",
+            type: "string",
+            description: "Title for the attachment (default: auto-generated)",
+            required: false,
+          },
+        ],
+        handler: "attachWebSnapshot",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -1629,6 +1781,7 @@ export class SkillManager {
     "update-item-field", "export-notes", "import-article-by-doi",
     "import-article-by-arxiv", "import-article-by-title", "import-article-by-url",
     "import-article-by-isbn", "import-article-by-pmid",
+    "find-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
     "synthesize-notes", "task-create", "task-update", "task-delete",
   ]);
 
