@@ -25,6 +25,7 @@ export interface AgentOutput {
   iterations: number;
   soulId: string;
   error?: string;  // Optional error message
+  needsMore?: boolean;  // Agent reached iteration limit, awaiting user prompt to continue
   usage?: {
     promptTokens: number;
     completionTokens: number;

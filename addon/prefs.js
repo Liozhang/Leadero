@@ -44,7 +44,7 @@ pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/coding/paas/v4");
 // Common settings
 pref("ai.temperature", 0.7);
 pref("ai.maxTokens", 4096);
-pref("ai.maxIterations", 10);
+pref("ai.maxIterations", 100);
 pref("ai.streaming", true);
 
 // Thinking mode (extended reasoning)

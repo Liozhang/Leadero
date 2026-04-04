@@ -700,6 +700,12 @@ class ChatWindow {
       );
 
       this.addMessage(assistantMessage);
+
+      // Agent reached iteration limit — prompt user to continue
+      if (result.needsMore) {
+        this.addSystemMessage("已达到最大迭代次数。如需继续当前任务，请发送下一步指令。");
+      }
+
       this.updateState("idle");
 
     } catch (e: any) {
