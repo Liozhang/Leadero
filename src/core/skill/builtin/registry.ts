@@ -262,7 +262,8 @@ export const executeSkill = {
             continue;
           }
           const title = item.getField("title") || `Item ${itemId}`;
-          await item.eraseTx();
+          // Use erase() not eraseTx() — we're already inside executeTransaction
+          await item.erase();
           results.push({ itemId, title, success: true, deleted: true });
         } catch (e: any) {
           results.push({ itemId, success: false, error: e.message });
@@ -1826,7 +1827,8 @@ export const executeSkill = {
             continue;
           }
           item.setField(update.field, update.value);
-          await item.saveTx();
+          // Use save() not saveTx() — we're already inside executeTransaction
+          await item.save();
           results.push({ itemId: update.itemId, field: update.field, value: update.value, success: true });
         } catch (e: any) {
           results.push({ itemId: update.itemId, field: update.field, success: false, error: e.message });
@@ -1862,7 +1864,8 @@ export const executeSkill = {
               item.removeTag(tag);
             }
           }
-          await item.saveTx();
+          // Use save() not saveTx() — we're already inside executeTransaction
+          await item.save();
           results.push({ itemId, success: true });
         } catch (e: any) {
           results.push({ itemId, success: false, error: e.message });
@@ -2683,6 +2686,14 @@ export const executeSkill = {
 
   async duplicatesGetForItem(args: { itemID: number }): Promise<any> {
     return duplicateSkills["duplicates-get-for-item"](args, null);
+  },
+
+  async duplicatesMergeSet(args: {
+    primaryItemID: number;
+    secondaryItemIDs: number[];
+  }): Promise<any> {
+    const DuplicateAdapter = (await import("../../zotero/duplicateAdapter")).default;
+    return DuplicateAdapter.mergeSet(args.primaryItemID, args.secondaryItemIDs);
   },
 
   // ============================================================
