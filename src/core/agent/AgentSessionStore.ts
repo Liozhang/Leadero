@@ -449,10 +449,10 @@ class AgentSessionStore {
       SELECT id FROM zotero_claw_agent_sessions
       WHERE status IN ('completed', 'failed', 'timeout', 'cancelled')
       ORDER BY completed_at DESC
+      LIMIT -1 OFFSET ?
     `, [keepCount])) as { id: string }[];
 
     const toDelete = (rows || []).map((r) => r.id);
-    if (toDelete.length === 0) return 0;
     if (toDelete.length === 0) return 0;
 
     await Zotero.DB.executeTransaction(async () => {
@@ -566,10 +566,13 @@ class AgentSessionStore {
     const toExpire = (rows || []).map((r) => r.id);
     if (toExpire.length === 0) return 0;
 
-    await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_agent_permissions SET status = 'timeout' WHERE id IN (?)",
-      [toExpire.join(",")]
-    );
+    if (toExpire.length > 0) {
+      const placeholders = toExpire.map(() => "?").join(",");
+      await Zotero.DB.queryAsync(
+        "UPDATE zotero_claw_agent_permissions SET status = 'timeout' WHERE id IN (" + placeholders + ")",
+        toExpire
+      );
+    }
 
     return toExpire.length;
   }

@@ -20,6 +20,9 @@ import MetadataExtractor from "../../metadata/MetadataExtractor";
 import pdfFinder from "../../metadata/PDFFinder";
 import { getPrefDynamic } from "../../../utils/prefs";
 import type { TaskData } from "../../../types/task";
+import AIProviderRegistry from "../../ai/AIProviderRegistry";
+import RequestQueue from "../../ai/RequestQueue";
+import skillManager from "../SkillManager";
 
 // New skill modules
 import feedSkills from "./feedSkills";
@@ -2442,85 +2445,84 @@ export const executeSkill = {
     taskPrompt: string;
     maxIterations?: number;
   }): Promise<any> {
-    const agentSessionManager = require("../../agent/AgentSessionManager").default;
-    const leaderId = agentSessionManager.getCurrentLeaderId();
-    if (!leaderId) {
-      return { success: false, error: "No active session context" };
+    const maxIter = Math.min(Math.max(args.maxIterations || 5, 1), 50);
+
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      return { success: false, error: "No AI provider configured" };
     }
 
     const SoulManager = require("../../soul/SoulManager").default;
     const soulId = SoulManager.getActiveSoulId();
+    const systemPrompt = SoulManager.buildSystemPrompt(soulId);
 
-    const sessions = await agentSessionManager.spawnFollowers(leaderId, soulId, [
-      {
-        name: args.taskName,
-        abbreviation: args.taskName.substring(0, 6),
-        prompt: args.taskPrompt,
-      },
-    ]);
+    // Filter out dispatch_background_task to prevent recursion
+    const allTools = skillManager.toAITools();
+    const tools = allTools.filter((t) => t.function.name !== "dispatch_background_task");
 
-    // Ensure TaskScheduler is running
-    const taskScheduler = require("../../agent/TaskScheduler").default;
-    if (!taskScheduler.getStatus().running) {
-      taskScheduler.start();
+    const innerMessages: any[] = [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: args.taskPrompt },
+    ];
+
+    const actions: any[] = [];
+
+    for (let i = 0; i < maxIter; i++) {
+      const response = await RequestQueue.enqueue(() =>
+        provider.execute({
+          messages: innerMessages,
+          tools: tools.length > 0 ? tools : undefined,
+          temperature: getPrefDynamic("ai.temperature") as number,
+          maxTokens: getPrefDynamic("ai.maxTokens") as number,
+        }),
+      );
+
+      if (response.toolCalls && response.toolCalls.length > 0) {
+        innerMessages.push({
+          role: "assistant",
+          content: response.content || "",
+          toolCalls: response.toolCalls,
+        });
+
+        for (const toolCall of response.toolCalls) {
+          const result = await skillManager.executeToolCall(toolCall);
+
+          actions.push({
+            toolName: toolCall.function.name,
+            success: result.success,
+          });
+
+          innerMessages.push({
+            role: "tool",
+            content: result.success
+              ? typeof result.data === "string"
+                ? result.data
+                : JSON.stringify(result.data)
+              : `Error: ${result.error}`,
+            toolCallId: toolCall.id,
+            name: toolCall.function.name,
+          });
+        }
+        continue;
+      }
+
+      return {
+        success: true,
+        taskName: args.taskName,
+        status: "completed",
+        iterations: i + 1,
+        output: response.content || "",
+        actions,
+      };
     }
 
     return {
-      success: true,
-      taskId: sessions[0].id,
+      success: false,
       taskName: args.taskName,
-      status: "queued",
-    };
-  },
-
-  async checkTaskStatus(args: { taskId: string }): Promise<any> {
-    const agentSessionManager = require("../../agent/AgentSessionManager").default;
-    const session = agentSessionManager.getSession(args.taskId);
-    if (!session) {
-      return { success: false, error: "Task not found" };
-    }
-
-    return {
-      success: true,
-      taskId: session.id,
-      taskName: session.name,
-      status: session.status,
-      currentIteration: session.currentIteration,
-      maxIterations: session.maxIterations,
-      result: session.result
-        ? {
-            success: session.result.success,
-            output: session.result.output,
-            iterations: session.result.iterations,
-          }
-        : undefined,
-      error: session.error
-        ? {
-            type: session.error.type,
-            message: session.error.message,
-            retryCount: session.error.retryCount,
-          }
-        : undefined,
-    };
-  },
-
-  async cancelTask(args: { taskId: string }): Promise<any> {
-    const agentSessionManager = require("../../agent/AgentSessionManager").default;
-    const session = agentSessionManager.getSession(args.taskId);
-    if (!session) {
-      return { success: false, error: "Task not found" };
-    }
-
-    if (session.status !== "queued" && session.status !== "waiting" && session.status !== "running") {
-      return { success: false, error: `Cannot cancel task in status: ${session.status}` };
-    }
-
-    agentSessionManager.cancelFollowers(session.leaderSessionId);
-    return {
-      success: true,
-      taskId: args.taskId,
-      taskName: session.name,
-      status: "cancelled",
+      status: "max_iterations_reached",
+      iterations: maxIter,
+      output: "",
+      actions,
     };
   },
 
