@@ -1570,6 +1570,32 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
+        id: "duplicates-merge-set",
+        name: "Merge Duplicate Set",
+        description:
+          "Merge an entire duplicate set into a single item. Keeps the primaryItemID, migrates all attachments/notes/tags/collections from other items in the set, then deletes them. Use this instead of calling duplicates-merge multiple times — one call handles the whole set.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "primaryItemID",
+            type: "number",
+            description: "Item ID to keep (the best/most complete entry)",
+            required: true,
+          },
+          {
+            name: "secondaryItemIDs",
+            type: "array",
+            description: "Item IDs to merge into primary and delete",
+            items: { type: "number" },
+            required: true,
+          },
+        ],
+        handler: "duplicatesMergeSet",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "retractions-check",
         name: "Check Item for Retraction",
         description:
@@ -1950,72 +1976,38 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
-      // === Background Tasks (Follower) ===
+      // === Subtask Execution ===
       {
         id: "dispatch_background_task",
-        name: "Dispatch Background Task",
+        name: "Execute Subtask",
         description:
-          "将任务派发到后台独立执行，不阻塞当前对话。适用于耗时操作（批量处理、文献搜索、数据分析等）。返回任务 ID。派发后无需反复 check_task_status，任务完成后结果会自动返回。",
+          "Execute a subtask synchronously with its own bounded tool loop. " +
+          "The subtask runs independently (up to maxIterations steps) and returns the result directly. " +
+          "Useful for multi-step operations like batch processing, multi-source search, or data analysis " +
+          "where you want the AI to autonomously use tools before reporting back. " +
+          "The result will be returned as this tool's output -- you will see it immediately.",
         category: "agent",
         parameters: [
           {
             name: "taskName",
             type: "string",
-            description: "任务简短名称（用于状态栏显示）",
+            description: "Short name for the subtask",
             required: true,
           },
           {
             name: "taskPrompt",
             type: "string",
-            description: "给后台代理的详细任务指令",
+            description: "Detailed instructions for the subtask. The subtask AI will use available tools to complete this.",
             required: true,
           },
           {
             name: "maxIterations",
             type: "number",
-            description: "后台代理最大迭代次数 (1-10, 默认 5)",
+            description: "Maximum tool-loop iterations for the subtask (1-50, default 5)",
             required: false,
           },
         ],
         handler: "dispatchBackgroundTask",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "check_task_status",
-        name: "Check Task Status",
-        description:
-          "查询后台任务的状态和结果。返回任务 ID、当前状态、执行进度和结果摘要。注意：仅在需要向用户汇报进度时调用，不要频繁轮询。任务完成后会自动通知，无需主动检查。",
-        category: "agent",
-        parameters: [
-          {
-            name: "taskId",
-            type: "string",
-            description: "后台任务 ID（由 dispatch_background_task 返回）",
-            required: true,
-          },
-        ],
-        handler: "checkTaskStatus",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "cancel_task",
-        name: "Cancel Task",
-        description:
-          "取消正在运行或排队中的后台任务。",
-        category: "agent",
-        parameters: [
-          {
-            name: "taskId",
-            type: "string",
-            description: "后台任务 ID",
-            required: true,
-          },
-        ],
-        handler: "cancelTask",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
