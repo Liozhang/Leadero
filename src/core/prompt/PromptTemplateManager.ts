@@ -12,6 +12,7 @@
 import type { PromptTemplate } from "../../types/promptTemplate";
 import { parseSkillMarkdown } from "../skill/SkillParser";
 import { getPrefDynamic } from "../../utils/prefs";
+import { getString } from "../../utils/locale";
 
 const BUILTIN_FILES = [
   // Reading & Analysis
@@ -72,10 +73,14 @@ class PromptTemplateManager {
         const content = response.response as string;
         const parsed = parseSkillMarkdown(content);
         if (parsed.frontmatter.id) {
-          this.templates.set(parsed.frontmatter.id, {
-            id: parsed.frontmatter.id,
-            name: parsed.frontmatter.name,
-            description: parsed.frontmatter.description,
+          const id = parsed.frontmatter.id;
+          // Apply i18n: localized name/desc with fallback to frontmatter (Chinese)
+          const name = getString(`prompt-${id}-name` as any, { fallback: parsed.frontmatter.name });
+          const description = getString(`prompt-${id}-desc` as any, { fallback: parsed.frontmatter.description });
+          this.templates.set(id, {
+            id,
+            name,
+            description,
             category: parsed.frontmatter.category || "general",
             content: parsed.body,
             source: "builtin",

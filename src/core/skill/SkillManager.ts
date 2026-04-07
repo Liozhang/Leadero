@@ -11,6 +11,7 @@ import progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { AIFeature } from "../../types/config";
+import { getString } from "../../utils/locale";
 
 export class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
@@ -21,8 +22,11 @@ export class SkillManager {
 
     // Preset skills (addon/content/skills/*.md) are deprecated.
     // They are superseded by builtin skills (registerBuiltinSkills) with identical IDs.
-    // The preset markdown files (containing body/prompt templates) are kept in docs/skill-templates/ for reference.
+    // The preset markdown files have been moved to docs/skill-templates/ for reference.
     // await this.loadPresetSkills();
+
+    // Register builtin skills (must be called explicitly now that loadPresetSkills is disabled)
+    this.registerBuiltinSkills();
 
     // Load custom skills from user-configured directory
     const customDir = getPref("skills.customDir") as string;
@@ -50,6 +54,14 @@ export class SkillManager {
             const content = await Zotero.File.getContentsAsync(filePath);
             const parsed = parseSkillMarkdown(content as string);
             if (parsed.frontmatter.id) {
+              const skillId = parsed.frontmatter.id;
+
+              // 【ID 冲突检测】禁止自定义技能 ID 与已存在的技能（内置/预设）冲突
+              if (this.skills.has(skillId)) {
+                Zotero.debug?.(`[Claw] Custom skill ID "${skillId}" conflicts with existing skill, skipping`);
+                continue;
+              }
+
               const skill = skillFromParsed(parsed, false);
               // Mark as custom (not preset, not builtin)
               skill.isPreset = false;
@@ -122,8 +134,8 @@ export class SkillManager {
       }
     }
 
-    // Register builtin skills (those with handler functions)
-    this.registerBuiltinSkills();
+    // Preset skills are deprecated; builtin skills are registered directly from initialize()
+    // this.registerBuiltinSkills();
   }
 
   private registerBuiltinSkills(): void {
@@ -1818,6 +1830,9 @@ export class SkillManager {
     ];
 
     for (const skill of builtinSkills) {
+      // Apply i18n: use localized name/desc with fallback to English originals
+      skill.name = getString(`skill-${skill.id}-name` as any, { fallback: skill.name });
+      skill.description = getString(`skill-${skill.id}-desc` as any, { fallback: skill.description });
       this.skills.set(skill.id, skill);
     }
   }

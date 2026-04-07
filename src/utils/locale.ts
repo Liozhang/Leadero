@@ -18,7 +18,7 @@ function getString(localString: FluentMessageId): string;
 function getString(localString: FluentMessageId, branch: string): string;
 function getString(
   localeString: FluentMessageId,
-  options: { branch?: string | undefined; args?: Record<string, unknown> },
+  options: { branch?: string | undefined; args?: Record<string, unknown>; fallback?: string },
 ): string;
 function getString(...inputs: any[]) {
   if (inputs.length === 1) {
@@ -36,25 +36,30 @@ function getString(...inputs: any[]) {
 
 function _getString(
   localeString: FluentMessageId,
-  options: { branch?: string | undefined; args?: Record<string, unknown> } = {},
+  options: { branch?: string | undefined; args?: Record<string, unknown>; fallback?: string } = {},
 ): string {
   const localStringWithPrefix = `${config.addonRef}-${localeString}`;
-  const { branch, args } = options;
+  const { branch, args, fallback } = options;
   const pattern = addon.data.locale?.current.formatMessagesSync([
     { id: localStringWithPrefix, args },
   ])[0];
+
+  // No translation found or empty pattern
   if (!pattern) {
-    return localStringWithPrefix;
+    return fallback || localStringWithPrefix;
   }
+
   if (branch && pattern.attributes) {
     for (const attr of pattern.attributes) {
       if (attr.name === branch) {
         return attr.value;
       }
     }
-    return pattern.attributes[branch] || localStringWithPrefix;
+    return pattern.attributes[branch] || fallback || localStringWithPrefix;
   } else {
-    return pattern.value || localStringWithPrefix;
+    // pattern.value can be empty string for multi-line FTL values; treat as missing if so
+    const value = pattern.value;
+    return value ? value : fallback || localStringWithPrefix;
   }
 }
 
