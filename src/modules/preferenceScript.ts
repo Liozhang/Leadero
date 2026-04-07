@@ -7,6 +7,7 @@ import SkillManager from "../core/skill/SkillManager";
 import promptTemplateManager from "../core/prompt/PromptTemplateManager";
 import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
+import ConfigManager from "../utils/config/ConfigManager";
 // import MCPServer from "../core/mcp/MCPServer";
 
 // Global declarations for browser APIs
@@ -79,6 +80,7 @@ async function updatePrefsUI() {
   updateSkillsList(doc);
   updatePromptsList(doc);
   syncTemperatureScale(doc);
+  injectFeatureAssignmentUI(doc);
 }
 
 // ==================== AI Provider ====================
@@ -515,6 +517,64 @@ function syncTemperatureScale(doc: Document) {
     });
   }
 }
+
+// ==================== Feature Assignment ====================
+
+/**
+ * Inject custom providers into the feature assignment dropdowns.
+ * Each feature (chat, agent, vision, synthesize, embedding) has a menulist
+ * with built-in providers hardcoded in XHTML. Custom providers are added
+ * dynamically as additional menuitems.
+ *
+ * This function runs on prefs load and ensures custom providers appear
+ * in all feature selection dropdowns.
+ */
+function injectFeatureAssignmentUI(doc: Document) {
+  const featureSelectIds = [
+    'chat', 'agent', 'vision', 'synthesize', 'embedding'
+  ];
+
+  // Get all custom providers from ConfigManager
+  const allProviders = ConfigManager.getAllProviders();
+  const customProviders = allProviders.filter(p => p.type === 'custom' && p.enabled);
+
+  if (customProviders.length === 0) {
+    return; // No custom providers to inject
+  }
+
+  for (const feature of featureSelectIds) {
+    const selectId = `${PREFIX}-ai-feature-${feature}`;
+    const select = doc.getElementById(selectId) as any;
+    if (!select) continue;
+
+    // Get or create menupopup
+    let popup = select.menupopup;
+    if (!popup) {
+      popup = select.querySelector('menupopup');
+    }
+    if (!popup) continue;
+
+    // Check if separator already exists to avoid duplicates
+    if (!popup.querySelector('.custom-provider-separator')) {
+      const sep = doc.createElement('menuseparator');
+      sep.setAttribute('class', 'custom-provider-separator');
+      popup.appendChild(sep);
+    }
+
+    // Add each custom provider as a menuitem
+    for (const provider of customProviders) {
+      // Check if this provider already exists in the popup
+      const existing = popup.querySelector(`[value="${provider.id}"]`);
+      if (existing) continue;
+
+      const item = doc.createElement('menuitem');
+      item.setAttribute('label', `${provider.name} (Custom)`);
+      item.setAttribute('value', provider.id);
+      popup.appendChild(item);
+    }
+  }
+}
+
 
 // ==================== Event Binding ====================
 

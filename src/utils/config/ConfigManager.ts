@@ -9,7 +9,9 @@
  * @module utils/config/ConfigManager
  */
 
-import { getPref } from '../../utils/prefs';
+import { getPref, getPrefDynamic, setPrefDynamic } from '../../utils/prefs';
+import type { CustomProvider, AIFeature } from '../../types/config';
+import { DEFAULT_FEATURE_PROVIDER } from '../../types/config';
 
 export enum ConfigSource {
   PREFS = 'prefs',
@@ -36,9 +38,33 @@ class ConfigManagerClass {
   private claudeCodeSettings: ClaudeCodeSettings | null = null;
   private claudeCodeSettingsLoaded = false;
   private environmentVars: Record<string, string> = {};
+  /** 自定义供应商列表（运行时缓存） */
+  private customProviders: CustomProvider[] = [];
+  /** 是否已从 prefs 加载 */
+  private prefsLoaded = false;
+
+  // 内置 provider 配置缓存（同步读取用）
+  private openaiApiKey = "";
+  private openaiBaseUrl = "";
+  private openaiModel = "";
+  private claudeApiKey = "";
+  private claudeBaseUrl = "";
+  private claudeModel = "";
+  private geminiApiKey = "";
+  private geminiBaseUrl = "";
+  private geminiModel = "";
+  private zhipuApiKey = "";
+  private zhipuBaseUrl = "";
+  private zhipuModel = "";
+  private glmcodingApiKey = "";
+  private glmcodingBaseUrl = "";
+  private glmcodingModel = "";
+  private localBaseUrl = "";
+  private localModel = "";
 
   constructor() {
     this.loadEnvironmentVars();
+    // loadFromPrefs() 改为懒加载，避免在 Zotero 未就绪时提前访问
   }
 
   private loadEnvironmentVars(): void {
@@ -105,6 +131,61 @@ class ConfigManagerClass {
   async reloadClaudeCodeSettings(): Promise<void> {
     this.claudeCodeSettingsLoaded = false;
     await this.loadClaudeCodeSettings();
+  }
+
+  /** 确保 prefs 已加载（懒加载） */
+  private ensurePrefsLoaded(): void {
+    if (!this.prefsLoaded) {
+      try {
+        this.loadFromPrefs();
+        this.prefsLoaded = true;
+      } catch {
+        // Zotero prefs not ready yet, will retry on next access
+      }
+    }
+  }
+
+  /** 从 Zotero prefs 加载自定义供应商配置 */
+  private loadFromPrefs(): void {
+    // 加载自定义供应商
+    try {
+      const raw = String(getPrefDynamic("ai.customProviders") || "[]");
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        this.customProviders = parsed.filter((p): p is CustomProvider => {
+          if (!p || typeof p !== "object") return false;
+          return (
+            typeof p.id === "string" &&
+            typeof p.name === "string" &&
+            typeof p.baseUrl === "string" &&
+            typeof p.apiKey === "string" &&
+            typeof p.defaultModel === "string" &&
+            typeof p.enabled === "boolean"
+          );
+        });
+      }
+    } catch {
+      this.customProviders = [];
+    }
+
+    // 缓存内置 provider 配置（用于同步访问）
+    this.openaiApiKey = this.getFromPrefs("ai.openai.apiKey") || "";
+    this.openaiBaseUrl = this.getFromPrefs("ai.openai.baseUrl") || "";
+    this.openaiModel = this.getFromPrefs("ai.openai.model") || "";
+    this.claudeApiKey = this.getFromPrefs("ai.claude.apiKey") || "";
+    this.claudeBaseUrl = this.getFromPrefs("ai.claude.baseUrl") || "";
+    this.claudeModel = this.getFromPrefs("ai.claude.model") || "";
+    this.geminiApiKey = this.getFromPrefs("ai.gemini.apiKey") || "";
+    this.geminiBaseUrl = this.getFromPrefs("ai.gemini.baseUrl") || "";
+    this.geminiModel = this.getFromPrefs("ai.gemini.model") || "";
+    this.zhipuApiKey = this.getFromPrefs("ai.zhipu.apiKey") || "";
+    this.zhipuBaseUrl = this.getFromPrefs("ai.zhipu.baseUrl") || "";
+    this.zhipuModel = this.getFromPrefs("ai.zhipu.model") || "";
+    this.glmcodingApiKey = this.getFromPrefs("ai.glmcoding.apiKey") || "";
+    this.glmcodingBaseUrl = this.getFromPrefs("ai.glmcoding.baseUrl") || "";
+    this.glmcodingModel = this.getFromPrefs("ai.glmcoding.model") || "";
+    this.localBaseUrl = this.getFromPrefs("ai.local.baseUrl") || "";
+    this.localModel = this.getFromPrefs("ai.local.model") || "";
   }
 
   /**
@@ -274,6 +355,124 @@ class ConfigManagerClass {
     }
 
     return result;
+  }
+
+  // ==================== Multi-Provider Feature Selection APIs ====================
+
+  /** 获取所有可用供应商列表（内置 + 自定义） */
+  getAllProviders(): Array<{ id: string; name: string; type: "builtin" | "custom" }> {
+    this.ensurePrefsLoaded();
+    const builtin = [
+      { id: "openai", name: "OpenAI", type: "builtin" as const },
+      { id: "claude", name: "Claude", type: "builtin" as const },
+      { id: "gemini", name: "Gemini", type: "builtin" as const },
+      { id: "zhipu", name: "Zhipu GLM", type: "builtin" as const },
+      { id: "glmcoding", name: "GLM Coding", type: "builtin" as const },
+      { id: "local", name: "Local (Ollama/LM Studio)", type: "builtin" as const },
+    ];
+
+    const custom = this.customProviders
+      .filter(p => p.enabled)
+      .map(p => ({ id: p.id, name: p.name, type: "custom" as const }));
+
+    return [...builtin, ...custom];
+  }
+
+  /** 获取指定功能当前选定的供应商 ID（动态 pref，带默认回退） */
+  getProviderForFeature(feature: AIFeature): string {
+    this.ensurePrefsLoaded();
+    const prefKey = `ai.selection.${feature}`;
+    const selectedId = String(getPrefDynamic(prefKey) || DEFAULT_FEATURE_PROVIDER[feature]);
+
+    // 验证 selectedId 是否存在（内置 ID 或启用的自定义 ID）
+    const allIds = ["openai", "claude", "gemini", "zhipu", "glmcoding", "local", ...this.customProviders.filter(p => p.enabled).map(p => p.id)];
+    if (allIds.includes(selectedId)) {
+      return selectedId;
+    }
+
+    // 无效选择，回退到默认
+    return DEFAULT_FEATURE_PROVIDER[feature];
+  }
+
+  /** 设置指定功能的供应商 */
+  setProviderForFeature(feature: AIFeature, providerId: string): void {
+    this.ensurePrefsLoaded();
+    const allIds = ["openai", "claude", "gemini", "zhipu", "glmcoding", "local", ...this.customProviders.filter(p => p.enabled).map(p => p.id)];
+    if (!allIds.includes(providerId)) {
+      throw new Error(`Invalid provider ID: ${providerId}`);
+    }
+    const prefKey = `ai.selection.${feature}`;
+    setPrefDynamic(prefKey, providerId);
+  }
+
+  /** 获取所有自定义供应商（含禁用状态） */
+  getCustomProviders(): CustomProvider[] {
+    this.ensurePrefsLoaded();
+    return [...this.customProviders];
+  }
+
+  /** 添加/更新自定义供应商 */
+  updateCustomProvider(provider: CustomProvider): void {
+    this.ensurePrefsLoaded();
+    const idx = this.customProviders.findIndex(p => p.id === provider.id);
+    if (idx >= 0) {
+      this.customProviders[idx] = provider;
+    } else {
+      this.customProviders.push(provider);
+    }
+    this.saveCustomProvidersToPrefs();
+    // 通知 AIProviderRegistry 清除该 provider 的缓存
+    const api = (_globalThis as any).addon?.api;
+    api?.aiProviderRegistry?.invalidateProvider(provider.id);
+  }
+
+  /** 删除自定义供应商 */
+  removeCustomProvider(providerId: string): void {
+    this.ensurePrefsLoaded();
+    this.customProviders = this.customProviders.filter(p => p.id !== providerId);
+    this.saveCustomProvidersToPrefs();
+    // 清除缓存
+    const api = (_globalThis as any).addon?.api;
+    api?.aiProviderRegistry?.invalidateProvider(providerId);
+  }
+
+  /** 持久化 customProviders 到 prefs */
+  private saveCustomProvidersToPrefs(): void {
+    setPrefDynamic("ai.customProviders", JSON.stringify(this.customProviders));
+  }
+
+  /** 获取供应商配置对象（供 AIProviderRegistry 使用，同步读取 prefs） */
+  getProviderConfig(providerId: string): { baseUrl?: string; apiKey?: string; model?: string } | null {
+    this.ensurePrefsLoaded();
+    // 直接读取 prefs（同步，避免缓存不一致）
+    const get = (key: string) => this.getFromPrefs(key) || "";
+
+    if (providerId === "openai") {
+      return { apiKey: get("ai.openai.apiKey"), baseUrl: get("ai.openai.baseUrl"), model: get("ai.openai.model") };
+    }
+    if (providerId === "claude" || providerId === "anthropic") {
+      return { apiKey: get("ai.claude.apiKey"), baseUrl: get("ai.claude.baseUrl"), model: get("ai.claude.model") };
+    }
+    if (providerId === "gemini") {
+      return { apiKey: get("ai.gemini.apiKey"), baseUrl: get("ai.gemini.baseUrl"), model: get("ai.gemini.model") };
+    }
+    if (providerId === "zhipu") {
+      return { apiKey: get("ai.zhipu.apiKey"), baseUrl: get("ai.zhipu.baseUrl"), model: get("ai.zhipu.model") };
+    }
+    if (providerId === "glmcoding") {
+      return { apiKey: get("ai.glmcoding.apiKey"), baseUrl: get("ai.glmcoding.baseUrl"), model: get("ai.glmcoding.model") };
+    }
+    if (providerId === "local") {
+      return { baseUrl: get("ai.local.baseUrl"), model: get("ai.local.model") };
+    }
+
+    // 自定义 provider（从 customProviders 数组读取）
+    const custom = this.customProviders.find(p => p.id === providerId && p.enabled);
+    if (custom) {
+      return { apiKey: custom.apiKey, baseUrl: custom.baseUrl, model: custom.defaultModel };
+    }
+
+    return null;
   }
 }
 

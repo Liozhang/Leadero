@@ -25,6 +25,7 @@ import type {
   AIUsage,
 } from "../../types/ai";
 import { StreamChunkType } from "../../types/ai";
+import type { AIFeature } from "../../types/config";
 
 /**
  * Zotero-compatible fetch implementation
@@ -609,6 +610,12 @@ class AIProviderRegistry {
     if (this.activeProviderId) {
       return this.providers.get(this.activeProviderId);
     }
+    // Fallback: use provider for "chat" feature
+    const chatProvider = this.getProviderForFeature("chat");
+    if (chatProvider) {
+      this.activeProviderId = ConfigManager.getProviderForFeature("chat");
+      return chatProvider;
+    }
     return undefined;
   }
 
@@ -642,6 +649,122 @@ class AIProviderRegistry {
       models.push(...provider.supportedModels);
     }
     return models;
+  }
+
+  // ==================== Multi-Provider Extensions ====================
+
+  /**
+   * 获取指定 ID 的 provider（动态创建，带缓存）
+   * @param providerId 内置 ID 或自定义 ID
+   * @returns IAIProvider 实例（可能为 null）
+   */
+  getProvider(providerId: string): IAIProvider | null {
+    // 缓存命中
+    if (this.providers.has(providerId)) {
+      return this.providers.get(providerId)!;
+    }
+
+    // 获取配置
+    const config = ConfigManager.getProviderConfig(providerId);
+    if (!config || !config.apiKey) {
+      console.error(`[AIProviderRegistry] No config for provider: ${providerId}`);
+      return null;
+    }
+
+    // 推断 providerType
+    let providerType: 'openai' | 'anthropic' | 'google' | 'custom';
+    if (providerId === 'openai' || providerId === 'local' || (config.baseUrl?.includes('openai') || config.baseUrl?.includes('ollama'))) {
+      providerType = 'openai';
+    } else if (providerId === 'claude' || providerId === 'anthropic') {
+      providerType = 'anthropic';
+    } else if (providerId === 'gemini') {
+      providerType = 'google';
+    } else {
+      providerType = 'custom';
+    }
+
+    // 创建 UnifiedAIProvider
+    try {
+      const provider = new UnifiedAIProvider({
+        id: providerId,
+        name: providerId,
+        providerType,
+        models: [], // 动态加载 models 由 provider 自己填充（通过 configure）
+        defaultBaseUrl: config.baseUrl,
+      });
+
+      // 同步配置（使用空 config，实际值会从 ConfigManager 读取）
+      // 这里直接调用 synchronous configureSync 避免 async 复杂性
+      provider.configureSync({
+        apiKey: config.apiKey!,
+        baseUrl: config.baseUrl,
+        model: config.model,
+      });
+
+      this.providers.set(providerId, provider);
+      return provider;
+    } catch (e) {
+      console.error(`[AIProviderRegistry] Failed to create provider ${providerId}:`, e);
+      return null;
+    }
+  }
+
+  /**
+   * 根据 Feature 获取对应的 provider
+   * @param feature AIFeature
+   * @returns IAIProvider 实例（可能为 null）
+   */
+  getProviderForFeature(feature: AIFeature): IAIProvider | null {
+    const providerId = ConfigManager.getProviderForFeature(feature);
+    return this.getProvider(providerId);
+  }
+
+  /**
+   * 设置全局活跃 provider（供 UI 或 SkillManager 临时切换使用）
+   * @param providerId provider ID，null 表示恢复默认
+   */
+  setActiveProvider(providerId: string | null): void {
+    if (providerId && !this.providers.has(providerId)) {
+      console.warn(`[AIProviderRegistry] Provider not loaded yet: ${providerId}`);
+    }
+    this.activeProviderId = providerId;
+  }
+
+  /**
+   * 使指定 provider 缓存失效（配置更新时调用）
+   * @param providerId provider ID
+   */
+  invalidateProvider(providerId: string): void {
+    const provider = this.providers.get(providerId);
+    if (provider) {
+      // 尝试调用 destroy 清理资源
+      try {
+        if (typeof (provider as any).destroy === "function") {
+          (provider as any).destroy();
+        }
+      } catch {}
+      this.providers.delete(providerId);
+    }
+
+    // 如果清除的是当前活跃 provider，重置
+    if (this.activeProviderId === providerId) {
+      this.activeProviderId = null;
+    }
+  }
+
+  /**
+   * 清空所有 provider 缓存（用于退出时清理）
+   */
+  clearAll(): void {
+    for (const [id, provider] of this.providers) {
+      try {
+        if (typeof (provider as any).destroy === "function") {
+          (provider as any).destroy();
+        }
+      } catch {}
+    }
+    this.providers.clear();
+    this.activeProviderId = null;
   }
 }
 
