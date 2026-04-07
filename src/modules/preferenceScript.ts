@@ -5,6 +5,7 @@ import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../utils/prefs
 import SoulManager from "../core/soul/SoulManager";
 import SkillManager from "../core/skill/SkillManager";
 import promptTemplateManager from "../core/prompt/PromptTemplateManager";
+import { writeClipboard } from "../core/utils/ClipboardManager";
 import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
 import ConfigManager from "../utils/config/ConfigManager";
@@ -377,9 +378,64 @@ function updatePromptsList(doc: Document) {
 
     hbox.appendChild(nameEl);
     hbox.appendChild(sourceTag);
+
+    // Add Edit and Refresh buttons for custom templates only
+    if (tpl.source === "custom" && tpl.filePath) {
+      const editButton = doc.createElement("button");
+      editButton.setAttribute("label", "Edit");
+      editButton.setAttribute("style", "margin-left: 8px; min-width: 50px;");
+      editButton.addEventListener("command", () => handlePromptEdit(tpl.id));
+
+      const refreshButton = doc.createElement("button");
+      refreshButton.setAttribute("label", "Refresh");
+      refreshButton.setAttribute("style", "margin-left: 4px; min-width: 50px;");
+      refreshButton.addEventListener("command", async () => {
+        try {
+          await promptTemplateManager.reload();
+          updatePromptsList(doc);
+        } catch (error: any) {
+          alert(`刷新模板失败：${error.message}`);
+        }
+      });
+
+      hbox.appendChild(editButton);
+      hbox.appendChild(refreshButton);
+    }
+
     item.appendChild(hbox);
     promptsList.appendChild(item);
   }
+}
+
+// ==================== Prompt Template Actions ====================
+
+/**
+ * Handle "Edit" button click for a custom prompt template.
+ * Copies the file path to clipboard and shows instructions to user.
+ */
+async function handlePromptEdit(templateId: string): Promise<void> {
+  const templates = promptTemplateManager.listTemplates();
+  const template = templates.find(t => t.id === templateId);
+
+  if (!template?.filePath) {
+    alert("无法编辑：此模板为内置模板，或文件路径未知。");
+    return;
+  }
+
+  // Copy file path to clipboard using ClipboardManager (handles Zotero/XPCOM/Web APIs)
+  const success = await writeClipboard(template.filePath);
+  if (!success) {
+    alert(`无法复制到剪贴板。请手动打开文件：\n\n${template.filePath}`);
+    return;
+  }
+
+  alert(
+    `模板文件路径已复制到剪贴板：\n\n${template.filePath}\n\n` +
+    `请按以下步骤操作：\n` +
+    `1. 在文件管理器或编辑器中粘贴路径打开文件\n` +
+    `2. 编辑并保存文件\n` +
+    `3. 返回此窗口点击 "刷新列表" 按钮重新加载`
+  );
 }
 
 // ==================== Shortcuts ====================

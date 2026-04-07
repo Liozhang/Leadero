@@ -500,6 +500,23 @@
     </hbox>
   </groupbox>
 
+  <!-- ==================== Sci-Hub ==================== -->
+  <groupbox aria-label="Sci-Hub">
+    <label><html:h2>Sci-Hub 设置</html:h2></label>
+    <description style="font-size: 12px; color: #666; margin-bottom: 8px;">
+      配置 Sci-Hub 镜像列表。多个镜像用逗号分隔，按顺序尝试。留空使用内置默认列表。
+    </description>
+
+    <html:div class="form-grid">
+      <label>镜像列表</label>
+      <html:input type="text"
+        id="zotero-prefpane-__addonRef__-scihub-mirrors"
+        preference="scihub.mirrors"
+        style="flex: 1;"
+        placeholder="如：sci-hub.se,sci-hub.st,sci-hub.ru（留空使用默认）" />
+    </html:div>
+  </groupbox>
+
   <separator />
 
   <!-- ==================== API Keys ==================== -->

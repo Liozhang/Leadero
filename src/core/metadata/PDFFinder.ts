@@ -212,7 +212,22 @@ class PDFFinder {
    * Parses HTML for embed/iframe/download patterns.
    */
   async querySciHub(doi: string): Promise<PDFFinderResult | null> {
-    const mirrors = ["sci-hub.se", "sci-hub.st", "sci-hub.ru"];
+    // Default mirrors (priority order)
+    const DEFAULT_MIRRORS = ["sci-hub.se", "sci-hub.st", "sci-hub.ru"];
+
+    // Read user configuration (CSV → string[])
+    const mirrorsStr = getPrefDynamic("scihub.mirrors") as string;
+    let mirrors: string[];
+    if (mirrorsStr.trim()) {
+      mirrors = mirrorsStr.split(",")
+                          .map(s => s.trim())
+                          .map(s => s.replace(/^https?:\/\//, ""))  // strip protocol prefix
+                          .filter(Boolean);
+      // If user input resulted in empty list (e.g., only "https://"), fall back
+      if (mirrors.length === 0) mirrors = DEFAULT_MIRRORS;
+    } else {
+      mirrors = DEFAULT_MIRRORS;
+    }
 
     for (const mirror of mirrors) {
       try {
