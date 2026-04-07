@@ -4,6 +4,7 @@ import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../utils/prefs
 
 import SoulManager from "../core/soul/SoulManager";
 import SkillManager from "../core/skill/SkillManager";
+import promptTemplateManager from "../core/prompt/PromptTemplateManager";
 import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
 // import MCPServer from "../core/mcp/MCPServer";
@@ -76,6 +77,7 @@ async function updatePrefsUI() {
   updateShortcutsUI(doc);
   // updateMCPUI(doc);
   updateSkillsList(doc);
+  updatePromptsList(doc);
   syncTemperatureScale(doc);
 }
 
@@ -327,6 +329,55 @@ function toggleSkill(skillId: string, enabled: boolean) {
     if (!disabled.includes(skillId)) disabled.push(skillId);
   }
   setPref("skills.disabled", JSON.stringify(disabled));
+}
+
+// ==================== Prompt Templates ====================
+
+function updatePromptsList(doc: Document) {
+  const promptsList = doc.getElementById(`${PREFIX}-prompts-list`);
+  if (!promptsList) return;
+
+  while (promptsList.firstChild) {
+    promptsList.removeChild(promptsList.firstChild);
+  }
+
+  const templates = promptTemplateManager.listTemplates();
+  if (templates.length === 0) {
+    const emptyItem = doc.createElement("richlistitem");
+    emptyItem.setAttribute("disabled", "true");
+    const emptyLabel = doc.createElement("label");
+    emptyLabel.setAttribute("value", "No prompt templates loaded");
+    emptyItem.appendChild(emptyLabel);
+    promptsList.appendChild(emptyItem);
+    return;
+  }
+
+  for (const tpl of templates) {
+    const item = doc.createElement("richlistitem");
+    (item as any).value = tpl.id;
+
+    const hbox = doc.createElement("hbox");
+    hbox.setAttribute("flex", "1");
+    hbox.setAttribute("align", "center");
+
+    const nameEl = doc.createElement("label");
+    nameEl.setAttribute("value", `${tpl.name} — ${tpl.description}`);
+    nameEl.setAttribute("flex", "1");
+
+    const sourceTag = doc.createElement("label");
+    if (tpl.source === "builtin") {
+      sourceTag.setAttribute("value", "[内置]");
+      sourceTag.setAttribute("style", "color: #2196f3; font-size: smaller; margin-right: 6px;");
+    } else {
+      sourceTag.setAttribute("value", "[自定义]");
+      sourceTag.setAttribute("style", "color: #4caf50; font-size: smaller; margin-right: 6px;");
+    }
+
+    hbox.appendChild(nameEl);
+    hbox.appendChild(sourceTag);
+    item.appendChild(hbox);
+    promptsList.appendChild(item);
+  }
 }
 
 // ==================== Shortcuts ====================
@@ -659,6 +710,29 @@ function bindButtonEvents() {
   refreshBtn?.addEventListener("click", async () => {
     await SkillManager.reload();
     updateSkillsList(doc);
+  });
+
+  // ==================== Prompt Templates ====================
+
+  // Prompts: Browse directory
+  const browsePromptsDirBtn = doc.getElementById(`${PREFIX}-prompts-browse-dir`);
+  browsePromptsDirBtn?.addEventListener("click", async () => {
+    try {
+      const { selectFolder } = await import("../utils/filePicker");
+      const dirPath = await selectFolder("Select Prompt Templates Directory");
+      if (!dirPath) return;
+      setPrefDynamic("prompts.customDir", dirPath as string);
+      await promptTemplateManager.reload();
+      updatePromptsList(doc);
+    } catch (e) {
+    }
+  });
+
+  // Prompts: Refresh
+  const refreshPromptsBtn = doc.getElementById(`${PREFIX}-prompts-refresh`);
+  refreshPromptsBtn?.addEventListener("click", async () => {
+    await promptTemplateManager.reload();
+    updatePromptsList(doc);
   });
 
   // MCP: Test connection - temporarily disabled
