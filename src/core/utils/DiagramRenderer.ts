@@ -54,7 +54,7 @@ export class DiagramRenderer {
         mermaid.initialize({
           startOnLoad: false,
           theme: "default",
-          securityLevel: "antiscript",
+          securityLevel: "loose",
         });
       } catch {
         // initialize() may fail; render() might still work

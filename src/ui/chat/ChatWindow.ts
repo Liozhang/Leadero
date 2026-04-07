@@ -1025,7 +1025,12 @@ class ChatWindow {
       this.virtualList.scrollToBottom();
       this.hideScrollIndicator();
     }
-    // Note: streaming assistant messages don't go through addMessage
+
+    // Render mermaid diagrams in the final message
+    if (this.diagramRenderer && (getPrefDynamic("diagram.enabled") ?? true)) {
+      this.updateDiagramForMessage(message.id);
+    }
+
     const chatMsgCount = this.messages.filter(m => m.role === "user" || m.role === "assistant").length;
     if (chatMsgCount === 2) {
       this.autoGenerateTitle();
