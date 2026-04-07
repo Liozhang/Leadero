@@ -203,6 +203,22 @@ pref("command.history", "[]");
 pref("skills.customDir", "");          // 自定义技能目录路径
 pref("skills.disabled", "[]");         // 已禁用的技能 ID 列表 (JSON array)
 
+// Translation settings (独立翻译模型配置)
+pref("translate.enabled", true);
+pref("translate.defaultTarget", "zh-CN");
+pref("translate.defaultModel", "glm-4.5-flash");  // 默认智谱 GLM-4.5-Flash
+pref("translate.showOriginal", false);
+pref("translate.maxChars", 10000);
+
+// Clipboard settings
+pref("clipboard.enabled", true);
+
+// LaTeX rendering settings (P0-3)
+pref("latex.enabled", true);
+
+// Mermaid diagram rendering settings
+pref("diagram.enabled", true);
+
 // Missing prefs found during audit
 pref("chat.sidebar.groupBy", "none");
 pref("syncMonitor.enabled", true);

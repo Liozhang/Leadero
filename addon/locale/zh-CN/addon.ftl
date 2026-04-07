@@ -53,3 +53,34 @@ menu-compare-papers = 对比论文
 reader-copilot-name = 阅读副驾驶
 synthesis-agent-name = 跨论文分析师
 digest-agent-name = 标注合成器
+
+# 剪贴板 (P0-1)
+btn-clipboard = 从剪贴板粘贴
+clipboard-read = 读取剪贴板
+clipboard-read-desc = 从系统剪贴板读取文本
+clipboard-empty = 剪贴板为空或不包含文本
+clipboard-permission-denied = 剪贴板访问被拒绝。请在浏览器/Zotero 设置中授予权限。
+clipboard-error = 无法访问剪贴板
+
+# 翻译 (P0-2)
+translate-text = 翻译文本
+translating = 翻译中...
+translate-complete = 翻译完成
+translate-error = 翻译失败
+translate-quota-error = AI API 配额不足。请检查您的 API key 或账单状态。
+translate-ai-not-configured = AI provider 未配置。请在 Preferences → AI 中设置 API key。
+translate-invalid-model = 模型 '{model}' 无效或当前 provider 不支持。
+language-auto = 自动检测
+
+# Translation & Clipboard preferences
+pref-tab-translation = 翻译与剪贴板
+pref-translate-enabled = 启用翻译功能
+pref-clipboard-enabled = 启用剪贴板读取
+pref-translate-target = 翻译目标语言
+pref-translate-model = 翻译模型
+pref-translate-maxchars = 最大字符数
+pref-translate-show-original = 翻译时显示原文对照
+pref-latex-enabled = 启用 LaTeX 公式渲染
+pref-latex-checkbox = 在聊天中渲染 LaTeX 公式（首次加载需要网络连接下载 KaTeX）
+pref-diagram-enabled = 启用 Mermaid 图表渲染
+pref-diagram-checkbox = 在聊天中渲染 Mermaid 图表（首次加载需要网络连接下载 Mermaid）

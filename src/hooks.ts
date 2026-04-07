@@ -75,6 +75,7 @@ import { GLMCodingProvider } from "./core/ai/providers/GLMCodingProvider";
 import AgentEngine from "./core/agent/AgentEngine";
 import SoulManager from "./core/soul/SoulManager";
 import SkillManager from "./core/skill/SkillManager";
+import promptTemplateManager from "./core/prompt/PromptTemplateManager";
 import TaskManager from "./core/task/TaskManager";
 import MemoryManager from "./core/memory/MemoryManager";
 import ChannelManager from "./core/channel/ChannelManager";
@@ -169,6 +170,9 @@ async function onStartup() {
     // 4. Skill system
     await SkillManager.initialize();
 
+    // 4.1 Prompt templates
+    await promptTemplateManager.initialize();
+
     // 5. Channels
     await ChannelManager.initialize();
 
@@ -256,6 +260,31 @@ async function onStartup() {
       }
 
     } catch (e) {
+    }
+
+    // 6.9 Initialize P0 utilities (Clipboard + MathRenderer + DiagramRenderer)
+    // These are lazy-loaded on first use, but we pre-load to catch errors early
+    // ClipboardManager: loaded on demand in ChatWindow/ReaderIntegration
+    // MathRenderer: loaded on demand in ChatWindow, skip if latex.enabled=false
+    if (getPrefDynamic("latex.enabled")) {
+      try {
+        const { MathRenderer } = await import("./core/utils/MathRenderer");
+        const renderer = MathRenderer.getInstance();
+        await renderer.initialize();
+      } catch (e) {
+        // MathRenderer will lazy-load on first use if needed
+      }
+    }
+
+    // DiagramRenderer: loaded on demand in ChatWindow, skip if diagram.enabled=false
+    if (getPrefDynamic("diagram.enabled")) {
+      try {
+        const { DiagramRenderer } = await import("./core/utils/DiagramRenderer");
+        const diagramRenderer = DiagramRenderer.getInstance();
+        await diagramRenderer.initialize();
+      } catch (e) {
+        // DiagramRenderer will lazy-load on first use if needed
+      }
     }
 
     // 6.10 Initialize Agent Router (after SoulManager)
@@ -370,6 +399,27 @@ async function onShutdown(): Promise<void> {
   chatWindowManager.saveWindowState();
   chatWindowManager.closeAll();
   shortcutManager.destroy();
+
+  // Destroy P0 utility singletons (if initialized)
+  try {
+    const { ClipboardManager } = await import("./core/utils/ClipboardManager");
+    const cm = ClipboardManager.getInstance();
+    if (cm && typeof cm.destroy === "function") {
+      cm.destroy();
+    }
+  } catch (e) {
+    // Ignore if not loaded
+  }
+
+  try {
+    const { MathRenderer } = await import("./core/utils/MathRenderer");
+    const mr = MathRenderer.getInstance();
+    if (mr && typeof mr.destroy === "function") {
+      mr.destroy();
+    }
+  } catch (e) {
+    // Ignore if not loaded
+  }
 
   try { cronScheduler.destroy(); } catch (e) {}
 
