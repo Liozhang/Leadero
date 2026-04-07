@@ -144,6 +144,14 @@ declare namespace _ZoteroTypes {
       "command.history": string;
       "skills.customDir": string;
       "skills.disabled": string;
+      "translate.enabled": boolean;
+      "translate.defaultTarget": string;
+      "translate.defaultModel": string;
+      "translate.showOriginal": boolean;
+      "translate.maxChars": number;
+      "clipboard.enabled": boolean;
+      "latex.enabled": boolean;
+      "diagram.enabled": boolean;
       "chat.sidebar.groupBy": string;
       "syncMonitor.enabled": boolean;
       "syncMonitor.analyzeAfterSync": boolean;

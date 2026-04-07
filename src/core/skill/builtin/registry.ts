@@ -15,19 +15,33 @@
  */
 
 import EmbeddingsManager from "../../ai/EmbeddingsManager";
+import AIProviderRegistry from "../../ai/AIProviderRegistry";
 import EmbeddingStore from "../../search/EmbeddingStore";
 import MetadataExtractor from "../../metadata/MetadataExtractor";
 import pdfFinder from "../../metadata/PDFFinder";
-import { getPrefDynamic } from "../../../utils/prefs";
+import { getPref, getPrefDynamic } from "../../../utils/prefs";
+import { getString } from "../../../utils/locale";
 import type { TaskData } from "../../../types/task";
-import AIProviderRegistry from "../../ai/AIProviderRegistry";
-import RequestQueue from "../../ai/RequestQueue";
-import skillManager from "../SkillManager";
 
 // New skill modules
 import feedSkills from "./feedSkills";
 import duplicateSkills from "./duplicateSkills";
 import retractionSkills from "./retractionSkills";
+
+// Utility modules
+import { ClipboardManager } from "../../utils/ClipboardManager";
+
+/** Auto-detect identifier type from string pattern */
+function detectIdentifierType(id: string): "doi" | "arxiv" | "pmid" | "isbn" | "url" | "title" {
+  if (/^10\.\d{4,}\/.+/.test(id)) return "doi";
+  if (/^https?:\/\/doi\.org\//i.test(id)) return "doi";
+  if (/^\d{4}\.\d{4,5}(v\d+)?$/.test(id)) return "arxiv";
+  if (/^https?:\/\/arxiv\.org\//i.test(id)) return "arxiv";
+  if (/^\d{1,8}$/.test(id) && id.length <= 8) return "pmid";
+  if (/^(?:\d{9}[\dXx]|\d{13})$/.test(id.replace(/[-\s]/g, ""))) return "isbn";
+  if (/^https?:\/\//i.test(id)) return "url";
+  return "title";
+}
 
 export const executeSkill = {
   // === Search and Retrieval ===
@@ -303,67 +317,58 @@ export const executeSkill = {
 
   // === Tag Management ===
 
-  async addTags(args: { itemId: number; tags: string[] }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
+  async updateTags(args: { itemIds: number[]; action: "add" | "remove" | "set"; tags: string[] }): Promise<any> {
+    const results: any[] = [];
+    const isSingle = args.itemIds.length === 1;
 
-    for (const tag of args.tags) {
-      item.addTag(tag);
-    }
+    await Zotero.DB.executeTransaction(async () => {
+      for (const itemId of args.itemIds) {
+        try {
+          const item = await Zotero.Items.getAsync(itemId);
+          if (!item) {
+            results.push({ itemId, success: false, error: "Item not found" });
+            continue;
+          }
 
-    await item.saveTx();
+          if (args.action === "set") {
+            const existingTags = item.getTags();
+            for (const tagObj of existingTags) {
+              item.removeTag(tagObj.tag);
+            }
+            for (const tag of args.tags) {
+              item.addTag(tag);
+            }
+          } else if (args.action === "add") {
+            for (const tag of args.tags) {
+              item.addTag(tag);
+            }
+          } else {
+            for (const tag of args.tags) {
+              item.removeTag(tag);
+            }
+          }
+
+          await item.save();
+          results.push({
+            itemId,
+            success: true,
+            allTags: item.getTags().map((t) => t.tag),
+          });
+        } catch (e: any) {
+          results.push({ itemId, success: false, error: e.message });
+        }
+      }
+    });
+
+    if (isSingle && results.length === 1 && results[0].success) {
+      return { id: args.itemIds[0], success: true, ...results[0] };
+    }
 
     return {
-      id: item.id,
-      success: true,
-      addedTags: args.tags,
-      allTags: item.getTags().map((t) => t.tag),
-    };
-  },
-
-  async removeTags(args: { itemId: number; tags: string[] }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
-
-    for (const tag of args.tags) {
-      item.removeTag(tag);
-    }
-
-    await item.saveTx();
-
-    return {
-      id: item.id,
-      success: true,
-      removedTags: args.tags,
-      allTags: item.getTags().map((t) => t.tag),
-    };
-  },
-
-  async setTags(args: { itemId: number; tags: string[] }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
-
-    const existingTags = item.getTags();
-    for (const tagObj of existingTags) {
-      item.removeTag(tagObj.tag);
-    }
-
-    for (const tag of args.tags) {
-      item.addTag(tag);
-    }
-
-    await item.saveTx();
-
-    return {
-      id: item.id,
-      success: true,
-      allTags: item.getTags().map((t) => t.tag),
+      total: args.itemIds.length,
+      succeeded: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
     };
   },
 
@@ -503,32 +508,6 @@ export const executeSkill = {
     };
   },
 
-  // === External Academic Search ===
-
-  async searchExternalArticles(args: {
-    query: string;
-    source?: "semantic-scholar" | "crossref";
-    year?: string;
-    maxResults?: number;
-    author?: string;
-    journal?: string;
-    sort?: string;
-  }): Promise<any> {
-    const source = args.source || "semantic-scholar";
-    const maxResults = Math.min(args.maxResults || 10, 20);
-    const filters = { author: args.author, journal: args.journal, sort: args.sort };
-
-    try {
-      if (source === "semantic-scholar") {
-        return await this.searchSemanticScholar(args.query, args.year, maxResults, filters);
-      } else {
-        return await this.searchCrossRef(args.query, args.year, maxResults, filters);
-      }
-    } catch (e: any) {
-      return { error: `Search failed: ${e.message}`, total: 0, articles: [] };
-    }
-  },
-
   async searchSemanticScholar(query: string, year?: string, limit?: number, filters?: { author?: string; journal?: string; sort?: string }): Promise<any> {
     const maxResults = limit || 10;
     let searchQuery = query;
@@ -635,219 +614,90 @@ export const executeSkill = {
     };
   },
 
-  async importArticleByDOI(args: { dois: string[]; collectionId?: number }): Promise<any> {
+  async importArticle(args: {
+    identifiers: string[];
+    type?: "doi" | "arxiv" | "pmid" | "isbn" | "url" | "title";
+    collectionId?: number;
+  }): Promise<any> {
     const results: any[] = [];
-    for (const rawDoi of args.dois) {
-      const doi = rawDoi.trim().replace(/^https?:\/\/doi\.org\//, "");
-      if (!doi) {
-        results.push({ doi: rawDoi, success: false, error: "Empty DOI" });
+
+    for (const rawId of args.identifiers) {
+      const id = rawId.trim();
+      if (!id) {
+        results.push({ identifier: rawId, success: false, error: "Empty identifier" });
         continue;
       }
+
       try {
-        const metadata = await MetadataExtractor.extract("doi", doi);
+        // Determine type: explicit or auto-detect
+        let type = args.type;
+        if (!type) {
+          type = detectIdentifierType(id);
+        }
+
+        let extractedId = id;
+        // Normalize identifiers
+        if (type === "doi") {
+          extractedId = id.replace(/^https?:\/\/doi\.org\//, "");
+        } else if (type === "arxiv") {
+          extractedId = id
+            .replace(/^https?:\/\/arxiv\.org\/abs\//, "")
+            .replace(/^https?:\/\/arxiv\.org\//, "");
+        } else if (type === "isbn") {
+          extractedId = id.replace(/[^0-9X]/gi, "");
+        }
+
+        // Title: search CrossRef first to find DOI
+        if (type === "title") {
+          const cxUrl = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(id)}&rows=1&sort=relevance`;
+          const cxResp = await Zotero.HTTP.request("GET", cxUrl, {
+            headers: { "Accept": "application/json" },
+          } as any);
+          const cxData = JSON.parse(cxResp.responseText);
+          const cxItems = cxData.message?.items || [];
+          if (cxItems.length === 0 || !cxItems[0].DOI) {
+            results.push({ identifier: id, success: false, error: `No DOI found for title: "${id}"` });
+            continue;
+          }
+          extractedId = cxItems[0].DOI;
+          type = "doi";
+        }
+
+        const metadata = await MetadataExtractor.extract(type, extractedId);
         if (!metadata.success) {
-          results.push({ doi, success: false, error: metadata.error || "Failed to extract metadata" });
+          results.push({ identifier: id, success: false, error: metadata.error || "Failed to extract metadata" });
           continue;
         }
+
         const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
         if (!itemId) {
-          results.push({ doi, success: false, error: "Failed to create item" });
+          results.push({ identifier: id, success: false, error: "Failed to create item" });
           continue;
         }
+
         const item = Zotero.Items.get(itemId);
         results.push({
           success: true,
           itemId,
           title: item?.getField("title") || metadata.title || "",
-          doi,
+          identifier: id,
+          type,
           imported: true,
         });
       } catch (e: any) {
-        results.push({ doi, success: false, error: e.message });
+        results.push({ identifier: id, success: false, error: e.message });
       }
     }
+
     return {
-      total: args.dois.length,
+      total: args.identifiers.length,
       succeeded: results.filter((r) => r.success).length,
       failed: results.filter((r) => !r.success).length,
       results,
     };
   },
 
-  async importArticleByArXiv(args: { arxivId: string; collectionId?: number }): Promise<any> {
-    const arxivId = args.arxivId.trim()
-      .replace(/^https?:\/\/arxiv\.org\/abs\//, "")
-      .replace(/^https?:\/\/arxiv\.org\//, "");
-
-    if (!arxivId) {
-      return { error: "No arXiv ID provided" };
-    }
-
-    try {
-      const metadata = await MetadataExtractor.extract("arxiv", arxivId);
-      if (!metadata.success) {
-        return { error: metadata.error || "Failed to extract metadata from arXiv" };
-      }
-
-      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
-      if (!itemId) {
-        return { error: "Failed to create Zotero item from metadata" };
-      }
-
-      const item = Zotero.Items.get(itemId);
-      return {
-        success: true,
-        itemId,
-        title: item?.getField("title") || metadata.title || "",
-        arxivId,
-        imported: true,
-      };
-    } catch (e: any) {
-      return { error: `Import failed: ${e.message}` };
-    }
-  },
-
-  async importArticleByTitle(args: { title: string; collectionId?: number }): Promise<any> {
-    const title = args.title.trim();
-    if (!title) {
-      return { error: "No title provided" };
-    }
-
-    try {
-      // Search CrossRef by exact title to find DOI
-      const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(title)}&rows=1&sort=relevance`;
-      const response = await Zotero.HTTP.request("GET", url, {
-        headers: { "Accept": "application/json" },
-      } as any);
-
-      if (response.status >= 400) {
-        return { error: `CrossRef API error: ${response.status}` };
-      }
-
-      const data = JSON.parse(response.responseText);
-      const items = data.message?.items || [];
-
-      if (items.length === 0 || !items[0].DOI) {
-        return { error: `No DOI found for title: "${title}"`, title };
-      }
-
-      const doi = items[0].DOI;
-      const matchedTitle = (items[0].title || [""])[0] || title;
-
-      const metadata = await MetadataExtractor.extract("doi", doi);
-      if (!metadata.success) {
-        return { error: metadata.error || "Failed to extract metadata from DOI" };
-      }
-
-      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
-      if (!itemId) {
-        return { error: "Failed to create Zotero item from metadata" };
-      }
-
-      const item = Zotero.Items.get(itemId);
-      return {
-        success: true,
-        itemId,
-        title: item?.getField("title") || matchedTitle,
-        doi,
-        imported: true,
-      };
-    } catch (e: any) {
-      return { error: `Import by title failed: ${e.message}` };
-    }
-  },
-
-  async importArticleByUrl(args: { url: string; collectionId?: number }): Promise<any> {
-    const url = args.url.trim();
-    if (!url) {
-      return { error: "No URL provided" };
-    }
-
-    try {
-      const metadata = await MetadataExtractor.extract("url", url);
-      if (!metadata.success) {
-        return { error: metadata.error || "Failed to extract metadata from URL" };
-      }
-
-      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
-      if (!itemId) {
-        return { error: "Failed to create Zotero item from metadata" };
-      }
-
-      const item = Zotero.Items.get(itemId);
-      return {
-        success: true,
-        itemId,
-        title: item?.getField("title") || metadata.title || "",
-        url,
-        imported: true,
-      };
-    } catch (e: any) {
-      return { error: `Import failed: ${e.message}` };
-    }
-  },
-
-  async importArticleByISBN(args: { isbn: string; collectionId?: number }): Promise<any> {
-    const isbn = args.isbn.trim().replace(/[^0-9X]/gi, "");
-    if (!isbn) {
-      return { error: "No ISBN provided" };
-    }
-
-    try {
-      const metadata = await MetadataExtractor.extract("isbn", isbn);
-      if (!metadata.success) {
-        return { error: metadata.error || "Failed to extract metadata from ISBN" };
-      }
-
-      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
-      if (!itemId) {
-        return { error: "Failed to create Zotero item from metadata" };
-      }
-
-      const item = Zotero.Items.get(itemId);
-      return {
-        success: true,
-        itemId,
-        title: item?.getField("title") || metadata.title || "",
-        isbn,
-        imported: true,
-      };
-    } catch (e: any) {
-      return { error: `Import failed: ${e.message}` };
-    }
-  },
-
-  async importArticleByPMID(args: { pmid: string; collectionId?: number }): Promise<any> {
-    const pmid = args.pmid.trim();
-    if (!pmid) {
-      return { error: "No PubMed ID provided" };
-    }
-
-    try {
-      const metadata = await MetadataExtractor.extract("pmid", pmid);
-      if (!metadata.success) {
-        return { error: metadata.error || "Failed to extract metadata from PubMed ID" };
-      }
-
-      const itemId = await MetadataExtractor.createItemFromMetadata(metadata, args.collectionId);
-      if (!itemId) {
-        return { error: "Failed to create Zotero item from metadata" };
-      }
-
-      const item = Zotero.Items.get(itemId);
-      return {
-        success: true,
-        itemId,
-        title: item?.getField("title") || metadata.title || "",
-        pmid,
-        imported: true,
-      };
-    } catch (e: any) {
-      return { error: `Import failed: ${e.message}` };
-    }
-  },
-
-  // === Extended Academic Search ===
+  // === Academic Search API implementations (called by searchAcademicLiterature) ===
 
   async searchOpenAlex(args: { query: string; year?: string; maxResults?: number; author?: string; journal?: string; sort?: string }): Promise<any> {
     const maxResults = Math.min(args.maxResults || 10, 25);
@@ -1846,44 +1696,6 @@ export const executeSkill = {
     };
   },
 
-  async batchUpdateTags(args: { itemIds: number[]; action: "add" | "remove"; tags: string[] }): Promise<any> {
-    const results: any[] = [];
-
-    await Zotero.DB.executeTransaction(async () => {
-      for (const itemId of args.itemIds) {
-        try {
-          const item = await Zotero.Items.getAsync(itemId);
-          if (!item) {
-            results.push({ itemId, success: false, error: "Item not found" });
-            continue;
-          }
-
-          if (args.action === "add") {
-            for (const tag of args.tags) {
-              item.addTag(tag);
-            }
-          } else {
-            for (const tag of args.tags) {
-              item.removeTag(tag);
-            }
-          }
-          // Use save() not saveTx() — we're already inside executeTransaction
-          await item.save();
-          results.push({ itemId, success: true });
-        } catch (e: any) {
-          results.push({ itemId, success: false, error: e.message });
-        }
-      }
-    });
-
-    return {
-      total: args.itemIds.length,
-      succeeded: results.filter((r) => r.success).length,
-      failed: results.filter((r) => !r.success).length,
-      results,
-    };
-  },
-
   // === Export Functions ===
 
   async exportNotes(args: { itemId?: number; format?: "markdown" | "json" }): Promise<any> {
@@ -2438,94 +2250,6 @@ export const executeSkill = {
     };
   },
 
-  // === Background Tasks (Follower) ===
-
-  async dispatchBackgroundTask(args: {
-    taskName: string;
-    taskPrompt: string;
-    maxIterations?: number;
-  }): Promise<any> {
-    const maxIter = Math.min(Math.max(args.maxIterations || 5, 1), 50);
-
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      return { success: false, error: "No AI provider configured" };
-    }
-
-    const SoulManager = require("../../soul/SoulManager").default;
-    const soulId = SoulManager.getActiveSoulId();
-    const systemPrompt = SoulManager.buildSystemPrompt(soulId);
-
-    // Filter out dispatch_background_task to prevent recursion
-    const allTools = skillManager.toAITools();
-    const tools = allTools.filter((t) => t.function.name !== "dispatch_background_task");
-
-    const innerMessages: any[] = [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: args.taskPrompt },
-    ];
-
-    const actions: any[] = [];
-
-    for (let i = 0; i < maxIter; i++) {
-      const response = await RequestQueue.enqueue(() =>
-        provider.execute({
-          messages: innerMessages,
-          tools: tools.length > 0 ? tools : undefined,
-          temperature: getPrefDynamic("ai.temperature") as number,
-          maxTokens: getPrefDynamic("ai.maxTokens") as number,
-        }),
-      );
-
-      if (response.toolCalls && response.toolCalls.length > 0) {
-        innerMessages.push({
-          role: "assistant",
-          content: response.content || "",
-          toolCalls: response.toolCalls,
-        });
-
-        for (const toolCall of response.toolCalls) {
-          const result = await skillManager.executeToolCall(toolCall);
-
-          actions.push({
-            toolName: toolCall.function.name,
-            success: result.success,
-          });
-
-          innerMessages.push({
-            role: "tool",
-            content: result.success
-              ? typeof result.data === "string"
-                ? result.data
-                : JSON.stringify(result.data)
-              : `Error: ${result.error}`,
-            toolCallId: toolCall.id,
-            name: toolCall.function.name,
-          });
-        }
-        continue;
-      }
-
-      return {
-        success: true,
-        taskName: args.taskName,
-        status: "completed",
-        iterations: i + 1,
-        output: response.content || "",
-        actions,
-      };
-    }
-
-    return {
-      success: false,
-      taskName: args.taskName,
-      status: "max_iterations_reached",
-      iterations: maxIter,
-      output: "",
-      actions,
-    };
-  },
-
   // === PDF & Attachment Management ===
 
   async findAndAttachPDF(args: {
@@ -2715,5 +2439,186 @@ export const executeSkill = {
 
   async retractionsLookup(args: { identifier: string }): Promise<any> {
     return retractionSkills["retractions-lookup"](args, null);
+  },
+
+  // ============================================================
+  // Utility Skills
+  // ============================================================
+
+  async clipboardRead(args: { format?: "plain" | "html" }): Promise<any> {
+    const clipboard = ClipboardManager.getInstance();
+
+    if (!clipboard?.isReady()) {
+      // Lazy initialization if not ready
+      try {
+        await clipboard.initialize();
+      } catch (error) {
+        return {
+          success: false,
+          error: "clipboard-init-failed",
+          message: getString("clipboard-error") || "Failed to initialize clipboard access",
+        };
+      }
+    }
+
+    try {
+      const text = await clipboard.readText();
+
+      if (!text) {
+        return {
+          success: false,
+          error: "clipboard-empty",
+          message: getString("clipboard-empty") || "Clipboard is empty",
+        };
+      }
+
+      return {
+        success: true,
+        text: text,
+        length: text.length,
+        preview: text.substring(0, 100) + (text.length > 100 ? "..." : ""),
+      };
+    } catch (error: any) {
+      if (error.message === "clipboard-permission-denied") {
+        return {
+          success: false,
+          error: "clipboard-permission-denied",
+          message:
+            getString("clipboard-permission-denied") ||
+            "Clipboard access denied. Please grant permission in your browser/Zotero settings.",
+        };
+      }
+
+      throw error;
+    }
+  },
+
+  /**
+   * Translate text using AI (P0-2)
+   * Supports independent model configuration via translate.defaultModel pref
+   */
+  async translateText(args: {
+    text: string;
+    targetLanguage: string;
+    sourceLanguage?: string;
+    model?: string;
+  }): Promise<any> {
+    const { text, targetLanguage, sourceLanguage, model: requestedModel } = args;
+
+    if (!text || text.trim().length === 0) {
+      return {
+        success: false,
+        error: "empty-text",
+        message: getString("translate-error") || "Text to translate is empty",
+      };
+    }
+
+    // 从 pref 读取配置（支持技能参数覆盖 pref）
+    const maxChars = (getPrefDynamic("translate.maxChars") as number) ?? 10000;
+    const defaultModel = (getPrefDynamic("translate.defaultModel") ?? "glm-4.5-flash") as string;
+    const model = requestedModel || defaultModel;  // 参数优先，否则用 pref
+
+    // 截断过长文本（防止 token 超限）
+    let truncated = false;
+    let processingText = text;
+    if (maxChars > 0 && text.length > maxChars) {
+      processingText = text.substring(0, maxChars) + "...[truncated]";
+      truncated = true;
+    }
+
+    // 构建翻译 prompt
+    const sourceLangDesc = sourceLanguage
+      ? (getString(`language-${sourceLanguage}` as any) || sourceLanguage)
+      : (getString("language-auto") || "auto-detected");
+
+    const targetLangDesc = this.getLanguageName(targetLanguage);
+
+    const systemPrompt = `You are a professional academic translator.
+Translate the following text from ${sourceLangDesc} to ${targetLangDesc}.
+
+Guidelines:
+1. Preserve academic terminology and proper nouns
+2. Maintain the original tone and style
+3. Keep mathematical formulas and citations unchanged
+4. If the text contains mixed languages, translate only the target portions
+5. Output ONLY the translated text, no explanations`;
+
+    try {
+      // 获取 AI Provider
+      const provider = AIProviderRegistry.getActive();
+      if (!provider) {
+        return {
+          success: false,
+          error: "ai-not-configured",
+          message: getString("translate-ai-not-configured") || "AI provider not configured. Please set up your API key in Preferences → AI.",
+        };
+      }
+
+      // 调用 AI (使用 provider.execute，支持 model 覆盖)
+      const result = await provider.execute({
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: processingText },
+        ],
+        model: model,
+        maxTokens: Math.min(processingText.length * 2, 4000),
+      });
+
+      return {
+        success: true,
+        translatedText: result.content,
+        truncated,
+        originalLength: text.length,
+        translatedLength: result.content.length,
+        modelUsed: model,
+      };
+    } catch (error: any) {
+      // 特定错误映射
+      if (error.message?.includes("quota") || error.message?.includes("rate limit") || error.message?.includes("billing")) {
+        return {
+          success: false,
+          error: "ai-quota-exceeded",
+          message: getString("translate-quota-error") || "AI API quota exceeded. Please check your API key or billing.",
+        };
+      }
+
+      if (error.message?.includes("not configured") || error.message?.includes("api key")) {
+        return {
+          success: false,
+          error: "ai-not-configured",
+          message: getString("translate-ai-not-configured") || "AI provider not configured. Please set up your API key in Preferences → AI.",
+        };
+      }
+
+      if (error.message?.includes("model") || error.message?.includes("invalid") || error.message?.includes("not support")) {
+        return {
+          success: false,
+          error: "invalid-model",
+          message:
+            getString("translate-invalid-model") ||
+            `Model '${model || defaultModel}' is invalid or not supported by the current provider.`,
+        };
+      }
+
+      throw error;
+    }
+  },
+
+  /**
+   * 辅助: 语言代码转名称
+   */
+  getLanguageName(code: string): string {
+    const languages: Record<string, string> = {
+      "zh-CN": "Simplified Chinese",
+      "zh-TW": "Traditional Chinese",
+      "en-US": "English",
+      "ja-JP": "Japanese",
+      "ko-KR": "Korean",
+      "fr-FR": "French",
+      "de-DE": "German",
+      "es-ES": "Spanish",
+      "ru-RU": "Russian",
+    };
+    return languages[code] || code;
   },
 };

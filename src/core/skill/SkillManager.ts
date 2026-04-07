@@ -89,10 +89,6 @@ export class SkillManager {
   private async loadPresetSkills(): Promise<void> {
     const presetFiles = [
       "search-items.md",
-      "summarize-pdf.md",
-      "generate-notes.md",
-      "manage-citations.md",
-      "analyze-paper.md",
       "explain-text.md",
       "summarize-section.md",
       "cross-paper-qa.md",
@@ -346,73 +342,34 @@ export class SkillManager {
 
       // === Tag Management ===
       {
-        id: "add-tags",
-        name: "Add Tags",
-        description: "Add one or more tags to an item.",
+        id: "update-tags",
+        name: "Update Tags",
+        description:
+          "Add, remove, or replace tags on one or more items. Supports batch operation. 'add' appends tags, 'remove' deletes specified tags, 'set' replaces all existing tags.",
         category: "tags",
         parameters: [
           {
-            name: "itemId",
-            type: "number",
-            description: "Item ID to add tags to",
+            name: "itemIds",
+            type: "array",
+            description: "Item ID(s) to update tags on (supports batch)",
+            items: { type: "number" },
             required: true,
+          },
+          {
+            name: "action",
+            type: "string",
+            description: "Tag operation: 'add' appends, 'remove' deletes, 'set' replaces all",
+            required: true,
+            enum: ["add", "remove", "set"],
           },
           {
             name: "tags",
             type: "array",
-            description: "Array of tag strings to add",
+            description: "Array of tag strings",
             required: true,
           },
         ],
-        handler: "addTags",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "remove-tags",
-        name: "Remove Tags",
-        description: "Remove one or more tags from an item.",
-        category: "tags",
-        parameters: [
-          {
-            name: "itemId",
-            type: "number",
-            description: "Item ID to remove tags from",
-            required: true,
-          },
-          {
-            name: "tags",
-            type: "array",
-            description: "Array of tag strings to remove",
-            required: true,
-          },
-        ],
-        handler: "removeTags",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "set-tags",
-        name: "Set Tags",
-        description: "Replace all tags on an item with new tags.",
-        category: "tags",
-        parameters: [
-          {
-            name: "itemId",
-            type: "number",
-            description: "Item ID to set tags on",
-            required: true,
-          },
-          {
-            name: "tags",
-            type: "array",
-            description: "Array of tag strings to set (replaces existing)",
-            required: true,
-          },
-        ],
-        handler: "setTags",
+        handler: "updateTags",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -562,67 +519,7 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
 
-      // === External Academic Search ===
-      {
-        id: "search-external-articles",
-        name: "Search External Articles",
-        description:
-          "Search external academic databases (Semantic Scholar, CrossRef) for research articles by keyword. Returns titles, authors, abstracts, DOIs, and citation counts. Use this to discover new papers not yet in the library.",
-        category: "search",
-        parameters: [
-          {
-            name: "query",
-            type: "string",
-            description: "Search keywords or phrase",
-            required: true,
-          },
-          {
-            name: "source",
-            type: "string",
-            description: "Which academic database to search",
-            required: false,
-            enum: ["semantic-scholar", "crossref"],
-            default: "semantic-scholar",
-          },
-          {
-            name: "year",
-            type: "string",
-            description: "Year filter, e.g. '2023' or '2022-2024' (Semantic Scholar only)",
-            required: false,
-          },
-          {
-            name: "maxResults",
-            type: "number",
-            description: "Maximum number of results to return (1-20)",
-            required: false,
-            default: 10,
-          },
-          {
-            name: "author",
-            type: "string",
-            description: "Filter by author name (CrossRef only)",
-            required: false,
-          },
-          {
-            name: "journal",
-            type: "string",
-            description: "Filter by journal name (CrossRef only)",
-            required: false,
-          },
-          {
-            name: "sort",
-            type: "string",
-            description: "Sort order",
-            required: false,
-            enum: ["relevance", "published", "cited"],
-            default: "relevance",
-          },
-        ],
-        handler: "searchExternalArticles",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
+      // === Academic Search ===
       {
         id: "search-academic-literature",
         name: "Search Academic Literature",
@@ -683,176 +580,6 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
-        id: "search-openalex",
-        name: "Search OpenAlex",
-        description:
-          "Search OpenAlex (250M+ works) for academic papers across all disciplines. Returns metadata, OA links, and citation counts. No API key required.",
-        category: "search",
-        parameters: [
-          {
-            name: "query",
-            type: "string",
-            description: "Search keywords",
-            required: true,
-          },
-          {
-            name: "year",
-            type: "string",
-            description: "Year filter, e.g. '2023' or '2022-2024'",
-            required: false,
-          },
-          {
-            name: "maxResults",
-            type: "number",
-            description: "Max results (1-25)",
-            required: false,
-            default: 10,
-          },
-          {
-            name: "author",
-            type: "string",
-            description: "Filter by author name",
-            required: false,
-          },
-          {
-            name: "journal",
-            type: "string",
-            description: "Filter by journal name",
-            required: false,
-          },
-          {
-            name: "sort",
-            type: "string",
-            description: "Sort order",
-            required: false,
-            enum: ["relevance", "cited", "published"],
-            default: "relevance",
-          },
-        ],
-        handler: "searchOpenAlex",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "search-arxiv",
-        name: "Search arXiv",
-        description:
-          "Search arXiv preprints. Returns metadata and PDF download links. Best for physics, math, CS, and related fields.",
-        category: "search",
-        parameters: [
-          {
-            name: "query",
-            type: "string",
-            description: "Search keywords",
-            required: true,
-          },
-          {
-            name: "maxResults",
-            type: "number",
-            description: "Max results (1-25)",
-            required: false,
-            default: 10,
-          },
-          {
-            name: "author",
-            type: "string",
-            description: "Filter by author name",
-            required: false,
-          },
-          {
-            name: "sort",
-            type: "string",
-            description: "Sort order",
-            required: false,
-            enum: ["relevance", "submittedDate"],
-            default: "relevance",
-          },
-        ],
-        handler: "searchArxiv",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "search-biorxiv",
-        name: "Search bioRxiv",
-        description:
-          "Search bioRxiv preprints in biology and life sciences. Returns metadata and PDF download links.",
-        category: "search",
-        parameters: [
-          {
-            name: "query",
-            type: "string",
-            description: "Search keywords",
-            required: true,
-          },
-          {
-            name: "maxResults",
-            type: "number",
-            description: "Max results (1-25)",
-            required: false,
-            default: 10,
-          },
-        ],
-        handler: "searchBiorxiv",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "search-core",
-        name: "Search CORE",
-        description:
-          "Search CORE for open access papers. Returns metadata and full-text download URLs when available.",
-        category: "search",
-        parameters: [
-          {
-            name: "query",
-            type: "string",
-            description: "Search keywords",
-            required: true,
-          },
-          {
-            name: "maxResults",
-            type: "number",
-            description: "Max results (1-20)",
-            required: false,
-            default: 10,
-          },
-        ],
-        handler: "searchCORE",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "search-europe-pmc",
-        name: "Search Europe PMC",
-        description:
-          "Search Europe PMC for biomedical and life science literature. Returns metadata, open access status, and full-text links.",
-        category: "search",
-        parameters: [
-          {
-            name: "query",
-            type: "string",
-            description: "Search keywords or MeSH terms",
-            required: true,
-          },
-          {
-            name: "maxResults",
-            type: "number",
-            description: "Max results (1-25)",
-            required: false,
-            default: 10,
-          },
-        ],
-        handler: "searchEuropePMC",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
         id: "search-web",
         name: "Search Web",
         description:
@@ -885,43 +612,25 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
-        id: "search-dimensions",
-        name: "Search Dimensions",
+        id: "import-article",
+        name: "Import Article",
         description:
-          "Search Dimensions database for academic publications, grants, patents, and clinical trials. Requires API key configured in preferences.",
-        category: "search",
-        parameters: [
-          {
-            name: "query",
-            type: "string",
-            description: "Search keywords",
-            required: true,
-          },
-          {
-            name: "maxResults",
-            type: "number",
-            description: "Max results (1-25)",
-            required: false,
-          },
-        ],
-        handler: "searchDimensions",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "import-article-by-doi",
-        name: "Import Article by DOI",
-        description:
-          "Import one or more research articles into the Zotero library using their DOIs. Creates new library items with full metadata. Supports batch import. IMPORTANT: You MUST confirm with the user before importing.",
+          "Import a research article or book into the Zotero library. Supports DOI, arXiv ID, PubMed ID, ISBN, URL, or title (searches CrossRef). Supports batch import via identifiers array. Creates new library items with full metadata. IMPORTANT: You MUST confirm with the user before importing.",
         category: "write",
         parameters: [
           {
-            name: "dois",
+            name: "identifiers",
             type: "array",
-            description: "DOIs of the articles (e.g. ['10.1000/xyz123', '10.1000/abc456']). Supports batch.",
+            description: "One or more identifiers (DOIs, arXiv IDs, PMIDs, ISBNs, or URLs). For single title import, use 'type: title' and put the title in identifiers[0].",
             items: { type: "string" },
             required: true,
+          },
+          {
+            name: "type",
+            type: "string",
+            description: "Identifier type. Auto-detected if omitted. Options: 'doi', 'arxiv', 'pmid', 'isbn', 'url', 'title'",
+            required: false,
+            enum: ["doi", "arxiv", "pmid", "isbn", "url", "title"],
           },
           {
             name: "collectionId",
@@ -930,132 +639,7 @@ export class SkillManager {
             required: false,
           },
         ],
-        handler: "importArticleByDOI",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "import-article-by-arxiv",
-        name: "Import Article by arXiv ID",
-        description:
-          "Import an arXiv preprint into the Zotero library using its arXiv ID. Creates a new library item with full metadata. Optionally add to a collection. IMPORTANT: You MUST confirm with the user before importing — tell them the article title and arXiv ID, then ask 'Import this article?'",
-        category: "write",
-        parameters: [
-          {
-            name: "arxivId",
-            type: "string",
-            description: "arXiv ID (e.g. '2301.00001' or full URL like 'https://arxiv.org/abs/2301.00001')",
-            required: true,
-          },
-          {
-            name: "collectionId",
-            type: "number",
-            description: "Optional collection ID to add the imported item to",
-            required: false,
-          },
-        ],
-        handler: "importArticleByArXiv",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "import-article-by-title",
-        name: "Import Article by Title",
-        description:
-          "Import a research article into the Zotero library by searching for its title. Searches CrossRef to find the DOI, then imports with full metadata. Best for known papers where you have the exact title. IMPORTANT: You MUST confirm with the user before importing — tell them the matched article title and DOI, then ask 'Import this article?'",
-        category: "write",
-        parameters: [
-          {
-            name: "title",
-            type: "string",
-            description: "Exact or approximate title of the article",
-            required: true,
-          },
-          {
-            name: "collectionId",
-            type: "number",
-            description: "Optional collection ID to add the imported item to",
-            required: false,
-          },
-        ],
-        handler: "importArticleByTitle",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "import-article-by-url",
-        name: "Import Article by URL",
-        description:
-          "Import a research article from a URL into the Zotero library. Uses Zotero's translator system to extract metadata from publisher pages, academic databases, etc. IMPORTANT: You MUST confirm with the user before importing — tell them the article title and source, then ask 'Import this article?'",
-        category: "write",
-        parameters: [
-          {
-            name: "url",
-            type: "string",
-            description: "URL of the article page",
-            required: true,
-          },
-          {
-            name: "collectionId",
-            type: "number",
-            description: "Optional collection ID to add the imported item to",
-            required: false,
-          },
-        ],
-        handler: "importArticleByUrl",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "import-article-by-isbn",
-        name: "Import Book by ISBN",
-        description:
-          "Import a book into the Zotero library using its ISBN. Tries Google Books API first, falls back to WorldCat. Creates a new library item with full metadata. IMPORTANT: You MUST confirm with the user before importing — tell them the book title and ISBN, then ask 'Import this book?'",
-        category: "write",
-        parameters: [
-          {
-            name: "isbn",
-            type: "string",
-            description: "ISBN (10 or 13 digits)",
-            required: true,
-          },
-          {
-            name: "collectionId",
-            type: "number",
-            description: "Optional collection ID to add the imported item to",
-            required: false,
-          },
-        ],
-        handler: "importArticleByISBN",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "import-article-by-pmid",
-        name: "Import Article by PubMed ID",
-        description:
-          "Import a biomedical article into the Zotero library using its PubMed ID (PMID). Creates a new library item with full metadata. IMPORTANT: You MUST confirm with the user before importing — tell them the article title and PMID, then ask 'Import this article?'",
-        category: "write",
-        parameters: [
-          {
-            name: "pmid",
-            type: "string",
-            description: "PubMed ID (e.g. '12345678')",
-            required: true,
-          },
-          {
-            name: "collectionId",
-            type: "number",
-            description: "Optional collection ID to add the imported item to",
-            required: false,
-          },
-        ],
-        handler: "importArticleByPMID",
+        handler: "importArticle",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -1702,38 +1286,6 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
-      {
-        id: "batch-update-tags",
-        name: "Batch Update Tags",
-        description: "Add or remove tags from multiple items at once.",
-        category: "batch",
-        parameters: [
-          {
-            name: "itemIds",
-            type: "array",
-            description: "Array of item IDs to update",
-            required: true,
-          },
-          {
-            name: "action",
-            type: "string",
-            description: "Whether to add or remove tags",
-            required: true,
-            enum: ["add", "remove"],
-          },
-          {
-            name: "tags",
-            type: "array",
-            description: "Array of tag strings to add or remove",
-            required: true,
-          },
-        ],
-        handler: "batchUpdateTags",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-
       // === Export Functions ===
       {
         id: "export-notes",
@@ -1976,38 +1528,23 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
-      // === Subtask Execution ===
+
+      // === Utilities ===
       {
-        id: "dispatch_background_task",
-        name: "Execute Subtask",
-        description:
-          "Execute a subtask synchronously with its own bounded tool loop. " +
-          "The subtask runs independently (up to maxIterations steps) and returns the result directly. " +
-          "Useful for multi-step operations like batch processing, multi-source search, or data analysis " +
-          "where you want the AI to autonomously use tools before reporting back. " +
-          "The result will be returned as this tool's output -- you will see it immediately.",
-        category: "agent",
+        id: "clipboard-read",
+        name: "Read Clipboard",
+        description: "Read text from the system clipboard.",
+        category: "utility",
         parameters: [
           {
-            name: "taskName",
+            name: "format",
             type: "string",
-            description: "Short name for the subtask",
-            required: true,
-          },
-          {
-            name: "taskPrompt",
-            type: "string",
-            description: "Detailed instructions for the subtask. The subtask AI will use available tools to complete this.",
-            required: true,
-          },
-          {
-            name: "maxIterations",
-            type: "number",
-            description: "Maximum tool-loop iterations for the subtask (1-50, default 5)",
+            description: "Clipboard format (plain or html)",
             required: false,
+            enum: ["plain", "html"],
           },
         ],
-        handler: "dispatchBackgroundTask",
+        handler: "clipboardRead",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -2035,12 +1572,10 @@ export class SkillManager {
 
   private static readonly WRITE_SKILL_IDS = new Set([
     "update-note", "delete-note", "delete-item", "append-to-note",
-    "add-tags", "remove-tags", "set-tags", "batch-update-tags",
+    "update-tags",
     "create-collection", "delete-collection", "add-to-collection",
     "remove-from-collection", "move-to-collection",
-    "update-item-field", "export-notes", "import-article-by-doi",
-    "import-article-by-arxiv", "import-article-by-title", "import-article-by-url",
-    "import-article-by-isbn", "import-article-by-pmid",
+    "update-item-field", "export-notes", "import-article",
     "find-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
     "synthesize-notes", "task-create", "task-update", "task-delete",
   ]);

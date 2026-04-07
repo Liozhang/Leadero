@@ -5,6 +5,10 @@
  */
 
 import chatWindowManager from "./chat/ChatWindowManager";
+import ProgressTracker from "../core/progress/ProgressTracker";
+import { getPref, getPrefDynamic } from "../utils/prefs";
+import { getString } from "../utils/locale";
+import { executeSkill } from "../core/skill/builtin/registry";
 
 type ReaderEventType =
   | "renderTextSelectionPopup"
@@ -194,12 +198,67 @@ class ReaderIntegrationManager {
     });
   }
 
+  /**
+   * Translate selected text (P0-2)
+   * Uses translate-text skill with independent model configuration
+   */
+  /**
+   * Translate selected text (P0-2)
+   * Uses translate-text skill with independent model configuration
+   */
   private async translateText(text: string, itemID: number): Promise<void> {
+    let progressId: string | undefined;
+    try {
+      // 从 pref 读取配置
+      const targetLanguage = (getPrefDynamic("translate.defaultTarget") ?? "zh-CN") as string;
+      const model = (getPrefDynamic("translate.defaultModel") ?? "") as string;
 
-    chatWindowManager.openChat({
-      context: { itemId: itemID, selectedText: text },
-      initialPrompt: `Translate this text to Chinese: "${text}"`,
-    });
+      // 显示进度
+      progressId = ProgressTracker.start({
+        type: "skill",
+        name: getString("translating") || "Translating...",
+      });
+
+      // 调用 translate-text 技能
+      const result = await executeSkill.translateText({
+        text: text,
+        targetLanguage: targetLanguage,
+        model: model || undefined,  // 空字符串传 undefined 使用回退逻辑
+      });
+
+      ProgressTracker.complete(progressId);
+
+      if (result.success) {
+        const translated = result.translatedText;
+
+        // 根据偏好决定是否显示原文对照
+        const showOriginal = getPrefDynamic("translate.showOriginal") ?? false;
+        const displayText = showOriginal
+          ? `【Original】\n${text}\n\n【Translation】\n${translated}`
+          : translated;
+
+        // 复制到剪贴板
+        const { ClipboardManager } = await import("../core/utils/ClipboardManager");
+        await ClipboardManager.getInstance().writeText(displayText);
+
+        // 显示通知
+        (Zotero as any).showAlertDialog(
+          getString("translate-complete") || "Translation complete! Copied to clipboard.",
+          showOriginal ? displayText : translated
+        );
+      } else {
+        // 错误处理
+        const errorMsg = result.message || getString("translate-error") || "Translation failed";
+        if (progressId) ProgressTracker.fail(progressId, errorMsg);
+        (Zotero as any).showAlertDialog(errorMsg);
+      }
+    } catch (error: any) {
+      const errorMsg = getString("translate-error") || "Translation error: " + error.message;
+      if (progressId) {
+        ProgressTracker.fail(progressId, errorMsg);
+      }
+      (Zotero as any).showAlertDialog(errorMsg);
+    }
   }
 
   private async summarizeText(text: string, itemID: number): Promise<void> {
