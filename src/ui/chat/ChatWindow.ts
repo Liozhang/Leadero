@@ -67,8 +67,6 @@ class ChatWindow {
   private sidebar: HTMLElement | null = null;
   private sidebarToggle: HTMLButtonElement | null = null;
   private searchInput: HTMLInputElement | null = null;
-  // Clipboard button (P0-1)
-  private clipboardBtn: HTMLElement | null = null;
   // Math renderer (P0-3)
   private mathRenderer: any = null;  // Lazy-loaded MathRenderer instance
   // Diagram renderer (mermaid)
@@ -511,46 +509,6 @@ class ChatWindow {
       this.renderAttachmentPreview();
     } catch (e: any) {
       await this.addSystemMessage(`Failed to attach: ${e.message || "Unknown error"}`);
-    }
-  }
-
-  /**
-   * Paste clipboard content into input (P0-1)
-   */
-  private async handleClipboardPaste(): Promise<void> {
-    try {
-      const { ClipboardManager } = await import("../../core/utils/ClipboardManager");
-
-      if (!this.inputElement) {
-        return;
-      }
-
-      const text = await ClipboardManager.getInstance().readText();
-
-      if (!text) {
-        await this.addSystemMessage(getString("clipboard-empty") || "Clipboard is empty");
-        return;
-      }
-
-      // Insert at cursor position or append
-      const start = this.inputElement.selectionStart || 0;
-      const end = this.inputElement.selectionEnd || 0;
-      const currentValue = this.inputElement.value;
-
-      this.inputElement.value = currentValue.substring(0, start) + text + currentValue.substring(end);
-      this.inputElement.selectionStart = this.inputElement.selectionEnd = start + text.length;
-      this.inputElement.focus();
-
-      // Trigger input event to update character count etc.
-      this.inputElement.dispatchEvent(new Event("input", { bubbles: true }));
-    } catch (error: any) {
-      if (error.message === "clipboard-permission-denied") {
-        await this.addSystemMessage(
-          getString("clipboard-permission-denied") || "Clipboard access denied. Please grant permission."
-        );
-      } else {
-        await this.addSystemMessage(getString("clipboard-error") || "Failed to read clipboard: " + error.message);
-      }
     }
   }
 
@@ -1719,7 +1677,6 @@ class ChatWindow {
     this.container = null;
     this.messagesContainer = null;
     this.iframeDoc = null;
-    this.clipboardBtn = null;
     this.inputElement = null;
     this.sendButton = null;
     this.statusElement = null;
@@ -1982,10 +1939,6 @@ class ChatWindow {
               <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
                 <span>📎</span>
               </div>
-              <!-- Clipboard button (P0-1) -->
-              <div class="clipboard-btn" data-action="pasteFromClipboard" title="Paste from clipboard" ${(getPrefDynamic("clipboard.enabled") ?? true) ? "" : "hidden"}>
-                <span>📋</span>
-              </div>
             </div>
 
             <!-- Custom Instructions Panel (collapsible) -->
@@ -2023,8 +1976,6 @@ class ChatWindow {
     this.sidebar = root.querySelector(".chat-sidebar");
     this.sidebarToggle = root.querySelector(".sidebar-toggle-btn");
     this.searchInput = root.querySelector(".sidebar-search input");
-    // Clipboard button
-    this.clipboardBtn = root.querySelector(".clipboard-btn");
     // Progress container
     this.boundHandlers.set("progress-container", root.querySelector(".progress-container-wrapper"));
     // Follower status bar
@@ -2070,14 +2021,6 @@ class ChatWindow {
     };
     this.boundHandlers.set(".attachment-btn", handleAttach);
     attachBtn?.addEventListener("click", handleAttach as EventListener);
-
-    // Clipboard button (P0-1)
-    const clipboardBtn = this.container.querySelector(".clipboard-btn");
-    const handleClipboard = () => {
-      this.handleClipboardPaste();
-    };
-    this.boundHandlers.set(".clipboard-btn", handleClipboard);
-    clipboardBtn?.addEventListener("click", handleClipboard as EventListener);
 
     // Mode selector (chat / agent)
     const modeSelector = this.container.querySelector(".mode-selector");
