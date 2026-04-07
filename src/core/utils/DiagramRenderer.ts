@@ -4,17 +4,10 @@
  * 支持 ```mermaid 代码块的图表渲染
  * 基于 Mermaid.js 实现，支持流程图、序列图、甘特图等多种图表类型
  *
- * 设计考虑:
- * 1. 延迟初始化，避免模块顶层执行问题
- * 2. 缓存机制，避免重复渲染
- * 3. 容错处理，单个图表错误不影响整体渲染
- * 4. 暗色模式适配（mermaid 自动检测 prefers-color-scheme）
- * 5. 内存泄漏防护：单例 + destroy 清理
- * 6. XUL 安全：输出为纯 SVG，通过 DOMParser 安全注入
- *
- * 生命周期:
- * - initialize(): 在 onStartup() 中调用一次
- * - destroy(): 在 onShutdown() 中调用
+ * 关键设计：mermaid.js 需要 HTML document 才能渲染（创建临时 DOM 元素）。
+ * Zotero 沙箱的 document 是 XUL document，不能直接使用。
+ * 解决方案：渲染前临时将 globalThis.document 替换为 iframe 的 HTML document，
+ * 渲染完成后恢复。
  *
  * @since 2026-04-07
  */
@@ -26,9 +19,9 @@ export class DiagramRenderer {
   private cache: Map<string, string> = new Map();
   private idCounter = 0;
 
-  /**
-   * 获取单例实例
-   */
+  /** HTML document to use for mermaid rendering (typically iframe doc) */
+  private htmlDocument: Document | null = null;
+
   static getInstance(): DiagramRenderer {
     if (!DiagramRenderer.instance) {
       DiagramRenderer.instance = new DiagramRenderer();
@@ -37,65 +30,93 @@ export class DiagramRenderer {
   }
 
   /**
-   * 初始化 Mermaid（延迟加载）
-   * 支持两种模式：打包内嵌 或 CDN 动态加载
+   * Set the HTML document for rendering.
+   * Must be called before initialize() or renderDiagram().
+   */
+  setHtmlDocument(doc: Document): void {
+    this.htmlDocument = doc;
+  }
+
+  /**
+   * Initialize Mermaid (lazy load).
+   * Import is done in main scope; initialize/render use the HTML document.
    */
   async initialize(): Promise<void> {
     if (this.isInitialized) return;
 
     try {
       this.mermaid = await import("mermaid");
-      this.mermaid.initialize({
-        startOnLoad: false,
-        theme: "default",
-        securityLevel: "loose",
-      });
-      this.isInitialized = true;
-    } catch (error) {
-      await this.loadFromCDN();
-      this.isInitialized = true;
+    } catch {
+      try {
+        await this.loadFromCDN();
+      } catch {
+        return; // Cannot load mermaid at all
+      }
     }
+
+    // Initialize mermaid in the HTML document context
+    if (this.htmlDocument) {
+      const origDoc = (globalThis as any).document;
+      (globalThis as any).document = this.htmlDocument;
+      try {
+        this.mermaid.initialize({
+          startOnLoad: false,
+          theme: "default",
+          securityLevel: "loose",
+        });
+      } catch {
+        // initialize() may fail in some environments; render() might still work
+      } finally {
+        (globalThis as any).document = origDoc;
+      }
+    }
+
+    this.isInitialized = true;
   }
 
   /**
-   * 从 CDN 加载 Mermaid（备用方案）
+   * Load Mermaid from CDN (fallback).
+   * Only works if running in an HTML document context.
    */
   private async loadFromCDN(): Promise<void> {
+    const doc = this.htmlDocument || document;
     return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
+      const script = doc.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js";
       script.onload = () => {
         // @ts-ignore
-        this.mermaid = window.mermaid;
+        this.mermaid = (this.htmlDocument?.defaultView || window).mermaid;
         try {
           this.mermaid.initialize({
             startOnLoad: false,
             theme: "default",
             securityLevel: "loose",
           });
-        } catch (e) {
-          // ignore init errors
+        } catch {
+          // ignore
         }
         resolve();
       };
       script.onerror = () => reject(new Error("Mermaid CDN load failed"));
-      document.head.appendChild(script);
+      doc.head.appendChild(script);
     });
   }
 
   /**
-   * 渲染单个 Mermaid 图表
-   * @param code Mermaid 语法代码（不含 ```mermaid 标记）
-   * @returns 渲染后的 SVG HTML 字符串，失败返回空字符串
+   * Render a single Mermaid diagram.
+   * Temporarily switches global document to HTML document for rendering.
    */
   async renderDiagram(code: string): Promise<string> {
-    if (!this.mermaid) {
-      return "";
-    }
+    if (!this.mermaid) return "";
 
     const cacheKey = code.trim();
     if (this.cache.has(cacheKey)) {
       return this.cache.get(cacheKey)!;
+    }
+
+    const origDoc = (globalThis as any).document;
+    if (this.htmlDocument) {
+      (globalThis as any).document = this.htmlDocument;
     }
 
     try {
@@ -108,14 +129,12 @@ export class DiagramRenderer {
       }
       return "";
     } catch (error: any) {
-      // Return error marker so caller can display diagnostics
       return `__MERMAID_ERROR__:${error?.message || String(error)}`;
+    } finally {
+      (globalThis as any).document = origDoc;
     }
   }
 
-  /**
-   * HTML 转义（用于错误显示）
-   */
   private escapeHtml(text: string): string {
     return text
       .replace(/&/g, "&amp;")
@@ -126,23 +145,17 @@ export class DiagramRenderer {
   }
 
   /**
-   * 异步渲染文本中的 Mermaid 图表
-   * @param text 包含 Mermaid 代码块的文本
-   * @returns Promise<渲染后的 HTML>
+   * Async render all Mermaid blocks in text.
    */
   async renderTextAsync(text: string): Promise<string> {
-    if (!text.includes("```mermaid")) {
-      return text;
-    }
+    if (!text.includes("```mermaid")) return text;
 
     let result = text;
-
     const matches = text.matchAll(/```mermaid\n([\s\S]*?)\n```/g);
 
     for (const match of matches) {
       const fullBlock = match[0];
       const code = match[1].trim();
-
       if (!code) continue;
 
       if (this.cache.has(code)) {
@@ -168,26 +181,17 @@ export class DiagramRenderer {
     return result;
   }
 
-  /**
-   * 检查是否已初始化
-   */
   isReady(): boolean {
     return this.isInitialized && this.mermaid !== null;
   }
 
-  /**
-   * 清空缓存
-   */
   clearCache(): void {
     this.cache.clear();
   }
 
-  /**
-   * 销毁（符合内存泄漏防护）
-   * 清空引用，便于垃圾回收
-   */
   destroy(): void {
     this.mermaid = null;
+    this.htmlDocument = null;
     this.cache.clear();
     this.isInitialized = false;
     DiagramRenderer.instance = null;

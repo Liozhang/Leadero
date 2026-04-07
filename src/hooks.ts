@@ -272,16 +272,7 @@ async function onStartup() {
       }
     }
 
-    // DiagramRenderer: loaded on demand in ChatWindow, skip if diagram.enabled=false
-    if (getPrefDynamic("diagram.enabled")) {
-      try {
-        const { DiagramRenderer } = await import("./core/utils/DiagramRenderer");
-        const diagramRenderer = DiagramRenderer.getInstance();
-        await diagramRenderer.initialize();
-      } catch (e) {
-        // DiagramRenderer will lazy-load on first use if needed
-      }
-    }
+    // DiagramRenderer: loaded on demand in ChatWindow (needs iframe HTML document)
 
     // 6.10 Initialize Agent Router (after SoulManager)
     try {
