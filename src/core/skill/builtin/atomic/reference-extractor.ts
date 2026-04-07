@@ -1,0 +1,250 @@
+/**
+ * Reference/Bibliography Extractor Atomic Capability
+ *
+ * Extract citations and references from academic paper text.
+ * Uses regex heuristics to detect bibliography sections.
+ *
+ * Architecture: Atomic Capability → Used by skill handlers
+ */
+
+export interface ExtractedReference {
+  /** Raw reference text as it appears */
+  text: string;
+  /** Detected DOI if present */
+  doi?: string;
+  /** Detected title (best effort) */
+  title?: string;
+  /** Authors (extracted) */
+  authors?: string;
+  /** Year (extracted) */
+  year?: string;
+  /** Source journal/conference */
+  source?: string;
+  /** Position/reference number */
+  index: number;
+}
+
+/**
+ * Patterns to detect bibliography section boundaries.
+ */
+const BIBLIOGRAPHY_MARKERS = [
+  /^\s*References?\s*$/i,
+  /^\s*Bibliography\s*$/i,
+  /^\s*Works?\s+Cited\s*$/i,
+  /^\s*Literature\s+Cited\s*$/i,
+  /^\s*References\s+and\s+Notes\s*$/i,
+];
+
+/**
+ * Patterns to split reference entries.
+ * Common formats: [1], 1., (1), [Smith2020], etc.
+ */
+const REFERENCE_ENTRY_PATTERNS = [
+  /^\s*\[\d+\]/,      // [1], [2], ...
+  /^\s*\d+\.\s/,       // 1. 2. ...
+  /^\s*\(\d+\)\s/,     // (1), (2), ...
+  /^\s*\[\w+\d{4}\]/, // [Smith2020], [Author2021]
+];
+
+/**
+ * DOI pattern: 10.prefix/suffix
+ */
+const DOI_PATTERN = /10\.\d{4,9}\/[\w\.\-\/\(\)\[\]%]+/gi;
+
+/**
+ * Year pattern: 4-digit year in parentheses or after author
+ */
+const YEAR_PATTERN = /(?:19|20)\d{2}/g;
+
+/**
+ * Check if a line looks like a bibliography section header.
+ */
+function isBibliographyHeader(line: string): boolean {
+  const trimmed = line.trim();
+  return BIBLIOGRAPHY_MARKERS.some(p => p.test(trimmed));
+}
+
+/**
+ * Check if a line looks like a reference entry start.
+ */
+function isReferenceEntryStart(line: string): boolean {
+  const trimmed = line.trim();
+  return REFERENCE_ENTRY_PATTERNS.some(p => p.test(trimmed));
+}
+
+/**
+ * Split text into lines and find the bibliography section.
+ *
+ * @param fullText - Complete paper text
+ * @returns Start line index of bibliography, or -1 if not found
+ */
+function findBibliographyStart(lines: string[]): number {
+  // Look for bibliography header (usually at end of paper)
+  for (let i = lines.length - 1; i >= Math.max(0, lines.length - 200); i--) {
+    if (isBibliographyHeader(lines[i])) {
+      return i + 1; // Content starts after header
+    }
+  }
+
+  // Fallback: detect reference entry density
+  // Bibliography typically has many consecutive entries starting with [1], [2], etc.
+  for (let i = Math.max(0, lines.length - 300); i < lines.length - 10; i++) {
+    let entryCount = 0;
+    for (let j = i; j < Math.min(i + 20, lines.length); j++) {
+      if (isReferenceEntryStart(lines[j])) entryCount++;
+    }
+    if (entryCount >= 10) {
+      return i;
+    }
+  }
+
+  return -1;
+}
+
+/**
+ * Extract DOI from text string.
+ */
+function extractDOI(text: string): string | undefined {
+  const match = text.match(DOI_PATTERN);
+  return match ? match[0] : undefined;
+}
+
+/**
+ * Extract year from reference text.
+ */
+function extractYear(text: string): string | undefined {
+  const match = text.match(YEAR_PATTERN);
+  // Usually the first 4-digit year in range 19xx-20xx is the publication year
+  if (match) {
+    const year = match[0];
+    if (/^(19|20)\d{2}$/.test(year)) {
+      return year;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Extract potential title from reference.
+ * Usually between authors and year/source.
+ */
+function extractTitle(text: string): string | undefined {
+  // Remove leading reference number
+  let cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
+                    .replace(/^\s*\d+\.\s*/, "");
+
+  // Try to extract title between authors and year
+  // Pattern: "Author, A., & Author, B. (Year). Title. Source."
+  const titleMatch = cleaned.match(/(?:\(\d{4}\)|\d{4}[\.\s])\.?\s*([^.]+?)\./);
+  if (titleMatch) {
+    return titleMatch[1].trim();
+  }
+
+  // Or: "Author A, Author B. Year. Title..."
+  const altMatch = cleaned.match(/[\.\s]\s*(\d{4})[\.\s](.+?)(?:\.|$)/);
+  if (altMatch) {
+    return altMatch[2].trim();
+  }
+
+  return undefined;
+}
+
+/**
+ * Extract all references from a paper's full text.
+ *
+ * @param fullText - Complete paper text (all pages concatenated)
+ * @param pageSeparator - String that separates pages (default: "\n\n--- PAGE ---\n\n")
+ * @returns Array of extracted references
+ */
+export function extractReferences(
+  fullText: string,
+  pageSeparator: string = "\n\n--- PAGE ---\n\n"
+): ExtractedReference[] {
+  const lines = fullText.split("\n");
+  const bibStart = findBibliographyStart(lines);
+
+  if (bibStart === -1) {
+    return [];
+  }
+
+  const references: ExtractedReference[] = [];
+
+  // Collect reference entry lines
+  let currentEntry: string[] = [];
+  for (let i = bibStart; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    // Skip empty lines between entries
+    if (!line && currentEntry.length > 0) {
+      if (currentEntry.join(" ").length > 30) {
+        const raw = currentEntry.join(" ");
+        references.push({
+          text: raw,
+          doi: extractDOI(raw),
+          year: extractYear(raw),
+          title: extractTitle(raw),
+          index: references.length + 1,
+        });
+      }
+      currentEntry = [];
+      continue;
+    }
+
+    if (isReferenceEntryStart(line) && currentEntry.length > 0) {
+      // Save previous entry
+      const raw = currentEntry.join(" ");
+      if (raw.length > 30) {
+        references.push({
+          text: raw,
+          doi: extractDOI(raw),
+          year: extractYear(raw),
+          title: extractTitle(raw),
+          index: references.length + 1,
+        });
+      }
+      currentEntry = [line];
+    } else {
+      currentEntry.push(line);
+    }
+  }
+
+  // Don't forget last entry
+  if (currentEntry.length > 0) {
+    const raw = currentEntry.join(" ");
+    if (raw.length > 30) {
+      references.push({
+        text: raw,
+        doi: extractDOI(raw),
+        year: extractYear(raw),
+        title: extractTitle(raw),
+        index: references.length + 1,
+      });
+    }
+  }
+
+  return references;
+}
+
+/**
+ * Check if the paper has a references section.
+ * Quick check without full parsing.
+ */
+export function hasReferencesSection(fullText: string): boolean {
+  const lines = fullText.split("\n");
+  return findBibliographyStart(lines) !== -1;
+}
+
+/**
+ * Count the number of references (quick estimate).
+ */
+export function countReferences(fullText: string): number {
+  const lines = fullText.split("\n");
+  const bibStart = findBibliographyStart(lines);
+  if (bibStart === -1) return 0;
+
+  let count = 0;
+  for (let i = bibStart; i < lines.length; i++) {
+    if (isReferenceEntryStart(lines[i])) count++;
+  }
+  return count;
+}
