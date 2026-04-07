@@ -54,6 +54,7 @@ class ChatWindow {
   soulId: string;
   internalState: ChatWindowInternalState = "idle";
   isStreaming: boolean = false;
+  userCancelled = false;
   // Window state for persistence (bounds, etc.)
   state: WindowState | null = null;
 
@@ -712,6 +713,7 @@ class ChatWindow {
   private async sendMessageNonStream(content: string, options: SendOptions): Promise<void> {
     // Set thinking state
     this.updateState("thinking");
+    this.userCancelled = false;
 
     try {
       // Execute via AgentEngine
@@ -737,6 +739,13 @@ class ChatWindow {
           sessionId: this.sessionId,
         },
       });
+
+      // User cancelled — skip adding message
+      if (this.userCancelled) {
+        this.userCancelled = false;
+        this.updateState("idle");
+        return;
+      }
 
       // Add assistant message
       const assistantMessage = await chatHistoryStore.addMessage(
@@ -766,6 +775,11 @@ class ChatWindow {
       this.updateState("idle");
 
     } catch (e: any) {
+      if (this.userCancelled) {
+        this.userCancelled = false;
+        this.updateState("idle");
+        return;
+      }
       const errorMessage = await chatHistoryStore.addMessage(
         this.sessionId,
         this.soulId,
@@ -877,11 +891,6 @@ class ChatWindow {
           <span class="streaming-indicator">●</span>
         </div>
         <div class="message-content streaming-content"></div>
-        <div class="message-actions">
-          <div class="action-btn" data-action="stopStream" title="Stop">
-            ${Icons.get(IconName.Square, { size: 12 })}
-          </div>
-        </div>
       </div>
     `;
 
@@ -894,16 +903,6 @@ class ChatWindow {
         const imported = doc.importNode(child, true);
         messageDiv.appendChild(imported);
       }
-    }
-
-    // Bind stop button
-    const stopBtn = messageDiv.querySelector("[data-action='stopStream']");
-    if (stopBtn) {
-      stopBtn.addEventListener("click", () => {
-        AgentEngine.cancelStream();
-        this.finalizeStreamingMessage(null);
-        this.updateState("idle");
-      });
     }
 
     return messageDiv;
@@ -1955,7 +1954,7 @@ class ChatWindow {
             <div class="chat-input-container">
               <div class="attachment-preview-area" style="display:none;"></div>
               <textarea placeholder="Type a message..." rows="1"></textarea>
-              <div class="send-btn" data-action="send">Send</div>
+              <div class="send-btn" data-action="send" title="Send">${Icons.get(IconName.Send, { size: 18 })}</div>
             </div>
           </div>
         </div>
@@ -2001,17 +2000,25 @@ class ChatWindow {
       return;
     }
 
-    // Send button
-    const handleSend = () => {
-      if (this.inputElement) {
+    // Send/Stop button (unified handler)
+    const handleSendOrStop = () => {
+      const action = this.sendButton?.getAttribute("data-action");
+      if (action === "stop") {
+        this.userCancelled = true;
+        AgentEngine.cancelStream();
+        if (this.currentStreamingMessageId) {
+          this.finalizeStreamingMessage(null);
+        }
+        this.updateState("idle");
+      } else if (this.inputElement) {
         this.sendMessage(this.inputElement.value);
       }
     };
-    this.boundHandlers.set(".send-btn", handleSend);
+    this.boundHandlers.set(".send-btn", handleSendOrStop);
     if (!this.sendButton) {
       // sendButton not found - will be checked at runtime
     } else {
-      this.sendButton.addEventListener("click", handleSend as EventListener);
+      this.sendButton.addEventListener("click", handleSendOrStop as EventListener);
     }
 
     // Attachment button - attach Zotero item
@@ -2039,7 +2046,7 @@ class ChatWindow {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        handleSend();
+        handleSendOrStop();
         return;
       }
       if (e.key === "ArrowUp" && this.inputElement) {
@@ -2950,6 +2957,21 @@ class ChatWindow {
    */
   updateState(state: ChatWindowInternalState): void {
     this.internalState = state;
+
+    // Update send/stop button appearance
+    if (this.sendButton) {
+      if (state === "thinking" || state === "streaming") {
+        this.sendButton.setAttribute("data-action", "stop");
+        this.sendButton.title = "Stop";
+        this.sendButton.classList.add("stop-btn");
+        this.sendButton.innerHTML = Icons.get(IconName.Square, { size: 14 });
+      } else {
+        this.sendButton.setAttribute("data-action", "send");
+        this.sendButton.title = "Send";
+        this.sendButton.classList.remove("stop-btn");
+        this.sendButton.innerHTML = Icons.get(IconName.Send, { size: 18 });
+      }
+    }
 
     if (!this.statusElement) return;
 

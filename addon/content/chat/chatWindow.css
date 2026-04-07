@@ -816,24 +816,37 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 8px;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
   background: var(--chat-primary, #0066cc);
   color: white;
   border: none;
-  border-radius: 6px;
+  border-radius: 50%;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, transform 0.1s;
 }
 
 .send-btn:hover {
   background: var(--chat-primary-hover, #0052a3);
+  transform: scale(1.05);
+}
+
+.send-btn:active {
+  transform: scale(0.95);
 }
 
 .send-btn:disabled {
   background: var(--chat-bg-disabled, #cccccc);
   cursor: not-allowed;
+}
+
+.send-btn.stop-btn {
+  background: #d32f2f;
+}
+
+.send-btn.stop-btn:hover {
+  background: #b71c1c;
 }
 
 /* ==================== Dark Mode ==================== */
