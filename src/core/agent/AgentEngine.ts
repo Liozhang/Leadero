@@ -7,6 +7,8 @@ import type {
 } from "../../types/agent";
 import type { AIMessage, AIResponse, AIStreamChunk, StreamChunkType } from "../../types/ai";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
+import ConfigManager from "../../utils/config/ConfigManager";
+import type { AIFeature } from "../../types/config";
 import RequestQueue from "../ai/RequestQueue";
 import ContextBuilder from "./ContextBuilder";
 import SkillManager from "../skill/SkillManager";
@@ -65,19 +67,34 @@ class AgentEngine {
 
     try {
       resetIdleTimer();
-      const result = await this.executeInternal(input, resetIdleTimer);
 
-      if (executionAborted) {
-        return {
-          content: result.content + "\n\n*[Execution timed out due to inactivity. Results may be incomplete.]*",
-          actions: result.actions,
-          iterations: result.iterations,
-          soulId: result.soulId,
-          usage: result.usage,
-        };
+      // === Feature-based provider selection ===
+      const mode: AgentMode = input.mode || "chat";
+      const feature: AIFeature = mode === "agent" ? "agent" : "chat";
+      const providerId = ConfigManager.getProviderForFeature(feature);
+      const registry = AIProviderRegistry;
+      const previousProviderId = registry.getActiveId();
+
+      registry.setActiveProvider(providerId);
+
+      try {
+        const result = await this.executeInternal(input, resetIdleTimer);
+
+        if (executionAborted) {
+          return {
+            content: result.content + "\n\n*[Execution timed out due to inactivity. Results may be incomplete.]*",
+            actions: result.actions,
+            iterations: result.iterations,
+            soulId: result.soulId,
+            usage: result.usage,
+          };
+        }
+
+        return result;
+      } finally {
+        // Restore previous provider
+        registry.setActiveProvider(previousProviderId);
       }
-
-      return result;
     } finally {
       if (idleTimer) clearTimeout(idleTimer);
       this.cancelExecution = null;
@@ -100,7 +117,11 @@ class AgentEngine {
     const token = { aborted: false };
     this.cancelToken = token;
 
-    const provider = AIProviderRegistry.getActive();
+    // === Feature-based provider selection ===
+    const mode: AgentMode = input.mode || "chat";
+    const feature: AIFeature = mode === "agent" ? "agent" : "chat";
+    const registry = AIProviderRegistry;
+    const provider = registry.getProviderForFeature(feature);
     if (!provider) {
       const error = new Error("No AI provider configured");
       callbacks?.onError?.(error);
@@ -108,191 +129,195 @@ class AgentEngine {
       throw error;
     }
 
-    // Check if provider supports streaming
-    if (!provider.streamExecute) {
-      // Fall back to non-streaming execute
-      const output = await this.execute(input);
-      callbacks?.onComplete?.(output);
-      return output;
-    }
-
-    const soulId = input.soulId || SoulManager.getActiveSoulId();
-
-    const messages = await ContextBuilder.buildMessages(soulId);
-
-    let userContent = input.message;
-
-    if (input.context) {
-      const contextParts: string[] = [];
-      if (input.context.itemId) {
-        contextParts.push(`Current item ID: ${input.context.itemId}`);
-      }
-      if (input.context.selectedText) {
-        contextParts.push(
-          `Selected text: "${input.context.selectedText}"`,
-        );
-      }
-      if (input.context.collectionId) {
-        contextParts.push(
-          `Current collection ID: ${input.context.collectionId}`,
-        );
-      }
-      if (contextParts.length > 0) {
-        userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
-      }
-    }
-
-    messages.push({ role: "user", content: userContent });
-
-    await MemoryManager.addHistoryEntry(soulId, "user", input.message);
-
-    const tools = SkillManager.toAITools();
-
-    this.updateState({
-      status: "thinking",
-      currentIteration: 0,
-    });
-
-    let fullContent = "";
-    let currentToolCalls: Map<number, any> = new Map();
-    const actions: AgentAction[] = [];
+    // Set active for downstream calls (SkillManager etc.)
+    const previousProviderId = registry.getActiveId();
+    registry.setActiveProvider(ConfigManager.getProviderForFeature(feature));
 
     try {
-      const stream = provider.streamExecute!({
-        messages,
-        tools: tools.length > 0 ? tools : undefined,
-        temperature: getPref("ai.temperature"),
-        maxTokens: getPref("ai.maxTokens"),
-      });
+      // Check if provider supports streaming
+      if (!provider.streamExecute) {
+        // Fall back to non-streaming execute
+        const output = await this.execute(input);
+        callbacks?.onComplete?.(output);
+        return output;
+      }
 
-      for await (const chunk of stream) {
-        if (token.aborted) {
-          break;
+      const soulId = input.soulId || SoulManager.getActiveSoulId();
+
+      const messages = await ContextBuilder.buildMessages(soulId);
+
+      let userContent = input.message;
+
+      if (input.context) {
+        const contextParts: string[] = [];
+        if (input.context.itemId) {
+          contextParts.push(`Current item ID: ${input.context.itemId}`);
         }
-
-        if (callbacks?.onChunk) {
-          callbacks.onChunk(chunk);
+        if (input.context.selectedText) {
+          contextParts.push(
+            `Selected text: "${input.context.selectedText}"`,
+          );
         }
-
-        yield chunk;
-
-        switch (chunk.type) {
-          case "content":
-            if (chunk.content) {
-              fullContent += chunk.content;
-            }
-            break;
-
-          case "tool_call":
-            if (chunk.toolCall) {
-              const { index, id, name, arguments: args } = chunk.toolCall;
-
-              if (!currentToolCalls.has(index!)) {
-                currentToolCalls.set(index!, {
-                  id: id || "",
-                  name: name || "",
-                  arguments: args || "",
-                });
-              } else {
-                const existing = currentToolCalls.get(index!)!;
-                if (id) existing.id = id;
-                if (name) existing.name = name;
-                if (args) existing.arguments += args;
-              }
-            }
-            break;
-
-          case "done":
-            if (currentToolCalls.size > 0) {
-              for (const [index, toolCall] of currentToolCalls) {
-
-                const progressId = progressTracker.start({
-                  type: "tool",
-                  name: toolCall.name,
-                  message: `正在执行 ${toolCall.name}...`,
-                });
-
-                try {
-                  const result = await SkillManager.executeToolCall({
-                    id: toolCall.id,
-                    type: "function",
-                    function: {
-                      name: toolCall.name,
-                      arguments: toolCall.arguments,
-                    },
-                  });
-
-                  const parsedArgs = JSON.parse(toolCall.arguments);
-
-                  progressTracker.complete(progressId, result.success ? "完成" : undefined);
-
-                  actions.push({
-                    toolCallId: toolCall.id,
-                    toolName: toolCall.name,
-                    arguments: parsedArgs,
-                    result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
-                    success: result.success,
-                  });
-                } catch (e: any) {
-
-                  progressTracker.fail(progressId, String(e));
-
-                  actions.push({
-                    toolCallId: toolCall.id,
-                    toolName: toolCall.name,
-                    arguments: {},
-                    result: `Error: ${e.message}`,
-                    success: false,
-                  });
-                }
-              }
-
-              // Clear tool calls for next iteration
-              currentToolCalls.clear();
-            }
-            break;
-
-          case "error":
-            const error = new Error(chunk.error || "Stream error");
-            callbacks?.onError?.(error);
-            throw error;
+        if (input.context.collectionId) {
+          contextParts.push(
+            `Current collection ID: ${input.context.collectionId}`,
+          );
+        }
+        if (contextParts.length > 0) {
+          userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
         }
       }
 
-      // Store assistant response in memory
-      await MemoryManager.addHistoryEntry(soulId, "assistant", fullContent);
+      messages.push({ role: "user", content: userContent });
 
-      this.updateState({ status: "idle" });
+      await MemoryManager.addHistoryEntry(soulId, "user", input.message);
 
-      const output: AgentOutput = {
-        content: fullContent,
-        actions,
-        iterations: 1,
-        soulId,
-        usage: undefined, // Usage not available in streaming mode
-      };
+      const tools = SkillManager.toAITools();
 
-      callbacks?.onComplete?.(output);
-      return output;
-
-    } catch (error: any) {
       this.updateState({
-        status: "error",
-        lastError: error.message || String(error),
+        status: "thinking",
+        currentIteration: 0,
       });
 
-      const output: AgentOutput = {
-        content: fullContent || `Error: ${error.message || "Unknown error"}`,
-        actions,
-        iterations: 1,
-        soulId,
-        usage: undefined,
-      };
+      let fullContent = "";
+      let currentToolCalls: Map<number, any> = new Map();
+      const actions: AgentAction[] = [];
 
-      callbacks?.onError?.(error);
-      return output;
+      try {
+        const stream = provider.streamExecute!({
+          messages,
+          tools: tools.length > 0 ? tools : undefined,
+          temperature: getPref("ai.temperature"),
+          maxTokens: getPref("ai.maxTokens"),
+        });
+
+        for await (const chunk of stream) {
+          if (token.aborted) {
+            break;
+          }
+
+          if (callbacks?.onChunk) {
+            callbacks.onChunk(chunk);
+          }
+
+          yield chunk;
+
+          switch (chunk.type) {
+            case "content":
+              if (chunk.content) {
+                fullContent += chunk.content;
+              }
+              break;
+
+            case "tool_call":
+              if (chunk.toolCall) {
+                const { index, id, name, arguments: args } = chunk.toolCall;
+
+                if (!currentToolCalls.has(index!)) {
+                  currentToolCalls.set(index!, {
+                    id: id || "",
+                    name: name || "",
+                    arguments: args || "",
+                  });
+                } else {
+                  const existing = currentToolCalls.get(index!)!;
+                  if (id) existing.id = id;
+                  if (name) existing.name = name;
+                  if (args) existing.arguments += args;
+                }
+              }
+              break;
+
+            case "done":
+              if (currentToolCalls.size > 0) {
+                for (const [index, toolCall] of currentToolCalls) {
+                  const progressId = progressTracker.start({
+                    type: "tool",
+                    name: toolCall.name,
+                    message: `正在执行 ${toolCall.name}...`,
+                  });
+
+                  try {
+                    const result = await SkillManager.executeToolCall({
+                      id: toolCall.id,
+                      type: "function",
+                      function: {
+                        name: toolCall.name,
+                        arguments: toolCall.arguments,
+                      },
+                    });
+
+                    const parsedArgs = JSON.parse(toolCall.arguments);
+
+                    progressTracker.complete(progressId, result.success ? "完成" : undefined);
+
+                    actions.push({
+                      toolCallId: toolCall.id,
+                      toolName: toolCall.name,
+                      arguments: parsedArgs,
+                      result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+                      success: result.success,
+                    });
+                  } catch (e: any) {
+                    progressTracker.fail(progressId, String(e));
+
+                    actions.push({
+                      toolCallId: toolCall.id,
+                      toolName: toolCall.name,
+                      arguments: {},
+                      result: `Error: ${e.message}`,
+                      success: false,
+                    });
+                  }
+                }
+
+                currentToolCalls.clear();
+              }
+              break;
+
+            case "error":
+              const error = new Error(chunk.error || "Stream error");
+              callbacks?.onError?.(error);
+              throw error;
+          }
+        }
+
+        await MemoryManager.addHistoryEntry(soulId, "assistant", fullContent);
+
+        this.updateState({ status: "idle" });
+
+        const output: AgentOutput = {
+          content: fullContent,
+          actions,
+          iterations: 1,
+          soulId,
+          usage: undefined,
+        };
+
+        callbacks?.onComplete?.(output);
+        return output;
+      } catch (error: any) {
+        this.updateState({
+          status: "error",
+          lastError: error.message || String(error),
+        });
+
+        const output: AgentOutput = {
+          content: fullContent || `Error: ${error.message || "Unknown error"}`,
+          actions,
+          iterations: 1,
+          soulId,
+          usage: undefined,
+        };
+
+        callbacks?.onError?.(error);
+        return output;
+      } finally {
+        this.cancelToken = null;
+      }
     } finally {
-      this.cancelToken = null;
+      // Restore previous provider
+      registry.setActiveProvider(previousProviderId);
     }
   }
 
@@ -310,131 +335,143 @@ class AgentEngine {
    * This is a simplified version that uses Vercel AI SDK's built-in maxSteps
    */
   async executeWithMaxSteps(input: AgentInput): Promise<AgentOutput> {
-    const provider = AIProviderRegistry.getActive();
+    // === Feature-based provider selection ===
+    const mode: AgentMode = input.mode || "agent"; // executeWithMaxSteps always agent mode
+    const feature: AIFeature = "agent"; // This method is specifically for agent tasks
+    const registry = AIProviderRegistry;
+    const provider = registry.getProviderForFeature(feature);
     if (!provider) {
-      return this.execute(input);
+      return this.execute(input); // fallback
     }
 
-    const soulId = input.soulId || SoulManager.getActiveSoulId();
-
-    const messages = await ContextBuilder.buildMessages(soulId, undefined, { customInstructions: input.customInstructions });
-
-    let userContent = input.message;
-
-    if (input.context) {
-      const contextParts: string[] = [];
-      if (input.context.itemId) {
-        contextParts.push(`Current item ID: ${input.context.itemId}`);
-      }
-      if (input.context.selectedText) {
-        contextParts.push(`Selected text: "${input.context.selectedText}"`);
-      }
-      if (input.context.collectionId) {
-        contextParts.push(`Current collection ID: ${input.context.collectionId}`);
-      }
-      if (contextParts.length > 0) {
-        userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
-      }
-    }
-
-    messages.push({ role: "user", content: userContent });
-
-    await MemoryManager.addHistoryEntry(soulId, "user", input.message);
-
-    const tools = SkillManager.toAITools();
-
-    this.updateState({
-      status: "thinking",
-      currentIteration: 0,
-    });
-
-    const actions: AgentAction[] = [];
+    const previousProviderId = registry.getActiveId();
+    registry.setActiveProvider(ConfigManager.getProviderForFeature(feature));
 
     try {
-      // Use generateText with maxSteps - AI SDK handles the loop
-      const maxSteps = getPref("ai.maxIterations") || 100;
+      const soulId = input.soulId || SoulManager.getActiveSoulId();
 
-      const result = await RequestQueue.enqueue(() =>
-        provider.execute({
-          messages: [...messages],
-          tools: tools.length > 0 ? tools : undefined,
-          temperature: getPref("ai.temperature"),
-          maxTokens: getPref("ai.maxTokens"),
-          // Note: maxSteps is handled internally by AI SDK when available
-          // For providers that support it, this enables automatic multi-step tool calling
-        })
-      );
+      const messages = await ContextBuilder.buildMessages(soulId, undefined, { customInstructions: input.customInstructions });
 
-      // Process tool calls from the result
-      if (result.toolCalls && result.toolCalls.length > 0) {
-        for (const toolCall of result.toolCalls) {
-          const progressId = progressTracker.start({
-            type: "tool",
-            name: toolCall.function.name,
-            message: `正在执行 ${toolCall.function.name}...`,
-          });
+      let userContent = input.message;
 
-          try {
-            const skillResult = await SkillManager.executeToolCall(toolCall);
-
-            progressTracker.complete(progressId);
-
-            let parsedArgs;
-            try {
-              parsedArgs = JSON.parse(toolCall.function.arguments);
-            } catch {
-              parsedArgs = { raw: toolCall.function.arguments };
-            }
-
-            actions.push({
-              toolCallId: toolCall.id,
-              toolName: toolCall.function.name,
-              arguments: parsedArgs,
-              result: typeof skillResult.data === "string"
-                ? skillResult.data
-                : JSON.stringify(skillResult.data),
-              success: skillResult.success,
-            });
-          } catch (e: any) {
-            progressTracker.fail(progressId, String(e));
-
-            actions.push({
-              toolCallId: toolCall.id,
-              toolName: toolCall.function.name,
-              arguments: {},
-              result: `Error: ${e.message || String(e)}`,
-              success: false,
-            });
-          }
+      if (input.context) {
+        const contextParts: string[] = [];
+        if (input.context.itemId) {
+          contextParts.push(`Current item ID: ${input.context.itemId}`);
+        }
+        if (input.context.selectedText) {
+          contextParts.push(`Selected text: "${input.context.selectedText}"`);
+        }
+        if (input.context.collectionId) {
+          contextParts.push(`Current collection ID: ${input.context.collectionId}`);
+        }
+        if (contextParts.length > 0) {
+          userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
         }
       }
 
-      // Store assistant response in memory
-      await MemoryManager.addHistoryEntry(soulId, "assistant", result.content || "");
+      messages.push({ role: "user", content: userContent });
 
-      this.updateState({ status: "idle" });
+      await MemoryManager.addHistoryEntry(soulId, "user", input.message);
 
-      return {
-        content: result.content || "",
-        actions,
-        iterations: 1, // With maxSteps, iterations are handled internally
-        soulId,
-        usage: result.usage,
-      };
+      const tools = SkillManager.toAITools();
 
-    } catch (error: any) {
       this.updateState({
-        status: "error",
-        lastError: error.message || String(error),
+        status: "thinking",
+        currentIteration: 0,
       });
 
-      return {
-        content: `Error: ${error.message || "Unknown error occurred"}`,
-        actions,
-        iterations: 1,
-        soulId,
-        usage: undefined,
-      };
+      const actions: AgentAction[] = [];
+
+      try {
+        // Use generateText with maxSteps - AI SDK handles the loop
+        const maxSteps = getPref("ai.maxIterations") || 100;
+
+        const result = await RequestQueue.enqueue(() =>
+          provider.execute({
+            messages: [...messages],
+            tools: tools.length > 0 ? tools : undefined,
+            temperature: getPref("ai.temperature"),
+            maxTokens: getPref("ai.maxTokens"),
+            // Note: maxSteps is handled internally by AI SDK when available
+            // For providers that support it, this enables automatic multi-step tool calling
+          })
+        );
+
+        // Process tool calls from the result
+        if (result.toolCalls && result.toolCalls.length > 0) {
+          for (const toolCall of result.toolCalls) {
+            const progressId = progressTracker.start({
+              type: "tool",
+              name: toolCall.function.name,
+              message: `正在执行 ${toolCall.function.name}...`,
+            });
+
+            try {
+              const skillResult = await SkillManager.executeToolCall(toolCall);
+
+              progressTracker.complete(progressId);
+
+              let parsedArgs;
+              try {
+                parsedArgs = JSON.parse(toolCall.function.arguments);
+              } catch {
+                parsedArgs = { raw: toolCall.function.arguments };
+              }
+
+              actions.push({
+                toolCallId: toolCall.id,
+                toolName: toolCall.function.name,
+                arguments: parsedArgs,
+                result: typeof skillResult.data === "string"
+                  ? skillResult.data
+                  : JSON.stringify(skillResult.data),
+                success: skillResult.success,
+              });
+            } catch (e: any) {
+              progressTracker.fail(progressId, String(e));
+
+              actions.push({
+                toolCallId: toolCall.id,
+                toolName: toolCall.function.name,
+                arguments: {},
+                result: `Error: ${e.message || String(e)}`,
+                success: false,
+              });
+            }
+          }
+        }
+
+        // Store assistant response in memory
+        await MemoryManager.addHistoryEntry(soulId, "assistant", result.content || "");
+
+        this.updateState({ status: "idle" });
+
+        return {
+          content: result.content || "",
+          actions,
+          iterations: 1, // With maxSteps, iterations are handled internally
+          soulId,
+          usage: result.usage,
+        };
+
+      } catch (error: any) {
+        this.updateState({
+          status: "error",
+          lastError: error.message || String(error),
+        });
+
+        return {
+          content: `Error: ${error.message || "Unknown error occurred"}`,
+          actions,
+          iterations: 1,
+          soulId,
+          usage: undefined,
+        };
+      }
+    } finally {
+      // Restore previous provider
+      registry.setActiveProvider(previousProviderId);
     }
   }
 
@@ -446,15 +483,12 @@ class AgentEngine {
 
     const mode: AgentMode = input.mode || "chat";
     const thinking = input.thinking ?? (getPrefDynamic("ai.thinking.enabled") as boolean);
-    const providerId = getPref("ai.provider") as string;
 
     const soulId = input.soulId || SoulManager.getActiveSoulId();
 
-    // Select model based on mode/thinking
+    // Select model based on thinking mode (if enabled)
     let modelOverride: string | undefined;
-    if (mode === "agent") {
-      modelOverride = (getPref(`ai.${providerId}.modelAgent` as any) as string) || undefined;
-    } else if (thinking) {
+    if (thinking) {
       modelOverride = (getPrefDynamic("ai.thinking.model") as string) || undefined;
     }
 

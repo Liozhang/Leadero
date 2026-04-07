@@ -5,9 +5,12 @@ import type {
 import type { AITool, AIToolCall } from "../../types/ai";
 import { parseSkillMarkdown, skillFromParsed } from "./SkillParser";
 
-import { executeSkill } from "./builtin/registry";
+import { executeSkill, SKILL_FEATURE_MAP } from "./builtin/registry";
 import { getPref, setPref } from "../../utils/prefs";
 import progressTracker from "../progress/ProgressTracker";
+import ConfigManager from "../../utils/config/ConfigManager";
+import AIProviderRegistry from "../ai/AIProviderRegistry";
+import type { AIFeature } from "../../types/config";
 
 export class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
@@ -1885,6 +1888,11 @@ export class SkillManager {
    * calling this method. If more granular progress is needed within a skill
    * (e.g., for multi-step operations), the skill handler can use ProgressTracker
    * directly to create sub-progress entries.
+   *
+   * Provider switching: This method temporarily switches the active AI provider
+   * based on SKILL_FEATURE_MAP before executing the skill, then restores the
+   * previous provider. This ensures each skill uses the correct provider without
+   * modifying skill implementations.
    */
   async executeToolCall(
     toolCall: AIToolCall,
@@ -1902,8 +1910,23 @@ export class SkillManager {
       const args = JSON.parse(toolCall.function.arguments);
 
       if (skill.handler && (executeSkill as any)[skill.handler]) {
-        const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);
-        return { success: true, data: result };
+        // === Feature-based provider switching ===
+        // Determine which AI feature this skill belongs to
+        const feature: AIFeature = SKILL_FEATURE_MAP[skill.id] || "chat";
+        const providerId = ConfigManager.getProviderForFeature(feature);
+        const registry = AIProviderRegistry;
+        const previousProviderId = registry.getActiveId();
+
+        // Temporarily switch to the appropriate provider
+        registry.setActiveProvider(providerId);
+
+        try {
+          const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);
+          return { success: true, data: result };
+        } finally {
+          // Restore previous provider
+          registry.setActiveProvider(previousProviderId);
+        }
       }
 
       return {

@@ -8,6 +8,7 @@
  */
 
 import AIProviderRegistry from '../ai/AIProviderRegistry';
+import type { IAIProvider } from '../../types/ai';
 
 import { getPref } from '../../utils/prefs';
 
@@ -41,41 +42,39 @@ export interface ImageAnalysisOptions {
  */
 export class ImageAnalyzer {
   private enabled = false;
+  private provider: IAIProvider | null = null;
+  private initPromise: Promise<void> | null = null;
 
   constructor() {
-    this.checkAvailability();
+    // Read vision.enabled pref; provider check deferred to ensureProvider()
+    this.enabled = (getPref('vision.enabled') as boolean) || false;
   }
 
-  private checkAvailability(): void {
-    this.enabled = getPref('vision.enabled') as boolean || false;
+  private async ensureProvider(): Promise<void> {
+    if (this.provider) return;
 
-    if (!this.enabled) {
-      return;
-    }
+    this.initPromise ??= (async () => {
+      if (!this.enabled) {
+        throw new Error('Vision features are disabled in preferences');
+      }
+      const provider = AIProviderRegistry.getProviderForFeature("vision");
+      if (!provider) {
+        this.enabled = false;
+        throw new Error('No vision-capable provider configured. Please set ai.selection.vision in preferences.');
+      }
+      this.provider = provider;
+    })();
 
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      this.enabled = false;
-      return;
-    }
-
-    const caps = provider.getCapabilities?.();
-    if (!caps?.vision) {
-      this.enabled = false;
-    }
+    await this.initPromise;
   }
 
   async analyzeImage(
     imageData: string,
     options: ImageAnalysisOptions = {},
   ): Promise<ImageAnalysisResult> {
-    if (!this.enabled) {
-      throw new Error('Vision features are disabled or no vision-capable provider is active');
-    }
-
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      throw new Error('No active AI provider');
+    await this.ensureProvider();
+    if (!this.provider) {
+      throw new Error('No vision provider available');
     }
 
     const {
@@ -88,7 +87,7 @@ export class ImageAnalyzer {
     const prompt = this.buildAnalysisPrompt({ includeOCR, detectObjects, extractText, maxDetail });
 
     try {
-      const response = await provider.execute({
+      const response = await this.provider.execute({
         messages: [
           {
             role: 'user',
@@ -106,17 +105,13 @@ export class ImageAnalyzer {
   }
 
   async extractText(imageData: string): Promise<string> {
-    if (!this.enabled) {
-      throw new Error('Vision features are disabled');
-    }
-
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      throw new Error('No active AI provider');
+    await this.ensureProvider();
+    if (!this.provider) {
+      throw new Error('No vision provider available');
     }
 
     try {
-      const response = await provider.execute({
+      const response = await this.provider.execute({
         messages: [
           {
             role: 'user',
@@ -135,8 +130,9 @@ export class ImageAnalyzer {
   }
 
   async analyzePDFAnnotations(itemID: number): Promise<AnnotationImageResult[]> {
-    if (!this.enabled) {
-      throw new Error('Vision features are disabled');
+    await this.ensureProvider();
+    if (!this.provider) {
+      throw new Error('No vision provider available');
     }
 
     const item = Zotero.Items.get(itemID);
@@ -187,17 +183,13 @@ export class ImageAnalyzer {
     dataPoints?: Array<{ label: string; value: number }>;
     description: string;
   }> {
-    if (!this.enabled) {
-      throw new Error('Vision features are disabled');
-    }
-
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      throw new Error('No active AI provider');
+    await this.ensureProvider();
+    if (!this.provider) {
+      throw new Error('No vision provider available');
     }
 
     try {
-      const response = await provider.execute({
+      const response = await this.provider.execute({
         messages: [
           {
             role: 'user',
@@ -234,19 +226,15 @@ export class ImageAnalyzer {
     similarity: number;
     differences: string[];
   }> {
-    if (!this.enabled) {
-      throw new Error('Vision features are disabled');
-    }
-
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      throw new Error('No active AI provider');
+    await this.ensureProvider();
+    if (!this.provider) {
+      throw new Error('No vision provider available');
     }
 
     try {
       // Analyze each image separately, then compare descriptions
       const [desc1, desc2] = await Promise.all([
-        provider.execute({
+        this.provider.execute({
           messages: [
             {
               role: 'user',
@@ -256,7 +244,7 @@ export class ImageAnalyzer {
           ],
           temperature: 0.3,
         }),
-        provider.execute({
+        this.provider.execute({
           messages: [
             {
               role: 'user',
@@ -269,7 +257,7 @@ export class ImageAnalyzer {
       ]);
 
       // Ask AI to compare the two descriptions
-      const compareResponse = await provider.execute({
+      const compareResponse = await this.provider.execute({
         messages: [
           {
             role: 'user',
@@ -385,9 +373,7 @@ export class ImageAnalyzer {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    if (enabled) {
-      this.checkAvailability();
-    }
+    // Note: provider resolution is lazy via ensureProvider(), no immediate check needed
   }
 }
 

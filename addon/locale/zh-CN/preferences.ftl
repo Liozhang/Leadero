@@ -150,3 +150,17 @@ soul-constraints = 约束
 
 # 渠道
 channel-no-config = 暂无额外配置
+
+# ========== 多供应商功能分配 (新增) ==========
+pref-ai-feature-section = AI 功能分配
+pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
+pref-ai-feature-chat-label = 聊天 (Chat)
+pref-ai-feature-chat-desc = 简单文本任务：翻译、解释、总结
+pref-ai-feature-agent-label = 智能体 (Agent)
+pref-ai-feature-agent-desc = 规划任务（复杂工作流分解）
+pref-ai-feature-vision-label = 视觉 (Vision)
+pref-ai-feature-vision-desc = 图像分析和 OCR
+pref-ai-feature-synthesize-label = 综合 (Synthesize)
+pref-ai-feature-synthesize-desc = 多论文分析和跨论文问答
+pref-ai-feature-embedding-label = 嵌入 (Embedding)
+pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）

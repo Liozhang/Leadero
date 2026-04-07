@@ -100,9 +100,9 @@ export class IntentAnalyzer {
     // accessing Zotero APIs at module load time
   }
 
-  private ensureProvider(): boolean {
+  private async ensureProvider(): Promise<boolean> {
     if (!this.provider) {
-      this.provider = AIProviderRegistry.getActive();
+      this.provider = AIProviderRegistry.getProviderForFeature("chat");
     }
     return !!this.provider;
   }
@@ -122,7 +122,7 @@ export class IntentAnalyzer {
       recentQueries?: string[];
     }
   ): Promise<IntentAnalysis> {
-    if (!this.ensureProvider()) {
+    if (!(await this.ensureProvider())) {
       // Fallback to simple keyword matching
       return this.fallbackAnalysis(userInput);
     }

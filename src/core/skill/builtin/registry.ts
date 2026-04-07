@@ -22,6 +22,7 @@ import pdfFinder from "../../metadata/PDFFinder";
 import { getPref, getPrefDynamic } from "../../../utils/prefs";
 import { getString } from "../../../utils/locale";
 import type { TaskData } from "../../../types/task";
+import type { AIFeature } from "../../../types/config";
 
 // New skill modules
 import feedSkills from "./feedSkills";
@@ -30,6 +31,50 @@ import retractionSkills from "./retractionSkills";
 
 // Utility modules
 import { ClipboardManager } from "../../utils/ClipboardManager";
+
+/**
+ * Feature assignment mapping for each skill.
+ * Determines which AI feature (and thus provider) should handle each skill.
+ *
+ * Philosophy:
+ * - Chat: Simple text tasks (translate, explain, summarize, keywords) - single-turn, low-context
+ * - Synthesize: Multi-paper understanding (analyze, score, compare, cross-paper QA) - needs large context
+ * - Vision: Image analysis (figures, charts, OCR)
+ * - Agent: Planning tasks via ExecutionPlanner - structured output + reasoning for complex workflows
+ */
+export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
+  // === Chat Feature ===
+  translateText: "chat",
+  explainText: "chat",
+  summarizeText: "chat",
+  extractKeywords: "chat",
+  generateBibliography: "chat",
+  formatCitation: "chat",
+
+  // === Synthesize Feature ===
+  analyzeItem: "synthesize",
+  scorePaper: "synthesize",
+  compareItems: "synthesize",
+  synthesizeNotes: "synthesize",
+  crossPaperQA: "synthesize",
+  findRelated: "synthesize",
+  literatureReview: "synthesize",
+
+  // === Vision Feature ===
+  analyzePaperFigures: "vision",
+
+  // === Agent Feature ===
+  // (ExecutionPlanner handles planning tasks; not in executeSkill registry)
+
+  // === Other (non-AI or special handling) ===
+  // searchItems: Uses Zotero search, no AI
+  // getItem: Direct DB fetch, no AI
+  // createCollection: Direct DB write, no AI
+  // addToCollection: Direct DB write, no AI
+  // createNote: Direct DB write, no AI
+  // scanDuplicates: Algorithmic, no AI
+  // exportBibliography: Formatting only, no AI
+};
 
 /** Auto-detect identifier type from string pattern */
 function detectIdentifierType(id: string): "doi" | "arxiv" | "pmid" | "isbn" | "url" | "title" {

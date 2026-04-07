@@ -150,3 +150,17 @@ soul-constraints = Constraints
 
 # Channels
 channel-no-config = No additional configuration
+
+# ========== Multi-Provider Feature Assignment (新增) ==========
+pref-ai-feature-section = AI Feature Assignment
+pref-ai-feature-desc = Assign AI providers to different features. Each feature can use a different provider.
+pref-ai-feature-chat-label = Chat
+pref-ai-feature-chat-desc = Simple text tasks: translate, explain, summarize
+pref-ai-feature-agent-label = Agent
+pref-ai-feature-agent-desc = Planning tasks (complex workflow decomposition)
+pref-ai-feature-vision-label = Vision
+pref-ai-feature-vision-desc = Image analysis and OCR
+pref-ai-feature-synthesize-label = Synthesize
+pref-ai-feature-synthesize-desc = Multi-paper analysis and cross-paper Q&A
+pref-ai-feature-embedding-label = Embedding
+pref-ai-feature-embedding-desc = Semantic search (reserved for future)

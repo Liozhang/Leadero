@@ -41,6 +41,17 @@ pref("ai.glmcoding.apiKey", "");
 pref("ai.glmcoding.model", "glm-coding");
 pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/coding/paas/v4");
 
+// ========== Multi-Provider Feature Selection (新增) ==========
+// 自定义供应商列表（JSON 数组）
+pref("ai.customProviders", "[]");
+
+// Feature-based provider selection
+pref("ai.selection.chat", "openai");
+pref("ai.selection.agent", "glmcoding");
+pref("ai.selection.vision", "openai");
+pref("ai.selection.synthesize", "claude");
+pref("ai.selection.embedding", "openai");
+
 // Common settings
 pref("ai.temperature", 0.7);
 pref("ai.maxTokens", 4096);

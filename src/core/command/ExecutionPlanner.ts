@@ -81,11 +81,12 @@ export class ExecutionPlanner {
   }
 
   private getProvider(): any {
-    this.provider = AIProviderRegistry.getActive();
-    if (!this.provider) {
-      throw new Error('AI provider not configured. Please set an AI provider in Claw settings.');
+    const provider = AIProviderRegistry.getProviderForFeature("agent");
+    if (!provider) {
+      throw new Error('AI provider not configured for agent/planning feature. Please set ai.selection.agent in preferences.');
     }
-    return this.provider;
+    this.provider = provider;
+    return provider;
   }
 
   /**

@@ -8,6 +8,7 @@
  */
 
 import AIProviderRegistry from '../ai/AIProviderRegistry';
+import type { IAIProvider } from '../../types/ai';
 import { z } from 'zod';
 import {
   ZoteroMetadataSchema,
@@ -48,16 +49,26 @@ export interface ReferenceExtractionResult {
  */
 export class AIMetadataExtractor {
   private enabled = true;
+  private provider: IAIProvider | null = null;
+  private initPromise: Promise<void> | null = null;
 
   constructor() {
-    this.checkAvailability();
+    // Provider availability checked lazily via ensureProvider()
   }
 
-  private checkAvailability(): void {
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      this.enabled = false;
-    }
+  private async ensureProvider(): Promise<void> {
+    if (this.provider) return;
+
+    this.initPromise ??= (async () => {
+      const provider = AIProviderRegistry.getProviderForFeature("synthesize");
+      if (!provider) {
+        this.enabled = false;
+        throw new Error("No provider configured for paper analysis (synthesize feature)");
+      }
+      this.provider = provider;
+    })();
+
+    await this.initPromise;
   }
 
   /**
@@ -71,7 +82,8 @@ export class AIMetadataExtractor {
     input: string,
     schema: 'full' | 'quick' = 'quick'
   ): Promise<AIMetadataExtractionResult> {
-    if (!this.enabled) {
+    await this.ensureProvider();
+    if (!this.provider || !this.enabled) {
       return {
         success: false,
         error: 'AI provider not configured',
@@ -85,18 +97,10 @@ export class AIMetadataExtractor {
       };
     }
 
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      return {
-        success: false,
-        error: 'No active AI provider',
-      };
-    }
-
     try {
       const selectedSchema = schema === 'full' ? ZoteroMetadataSchema : QuickMetadataSchema;
 
-      const result = await provider.generateObject(
+      const result = await this.provider.generateObject(
         {
           messages: [
             {
@@ -135,23 +139,16 @@ export class AIMetadataExtractor {
    * @returns Extracted references
    */
   async extractReferences(text: string): Promise<ReferenceExtractionResult> {
-    if (!this.enabled) {
+    await this.ensureProvider();
+    if (!this.provider || !this.enabled) {
       return {
         success: false,
         error: 'AI provider not configured',
       };
     }
 
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
-      return {
-        success: false,
-        error: 'No active AI provider',
-      };
-    }
-
     try {
-      const result = await provider.generateObject(
+      const result = await this.provider.generateObject(
         {
           messages: [
             {
@@ -233,13 +230,13 @@ export class AIMetadataExtractor {
    * @returns Suggested tags
    */
   async suggestTags(itemID: number, count = 5): Promise<string[]> {
-    const item = Zotero.Items.get(itemID);
-    if (!item) {
+    await this.ensureProvider();
+    if (!this.provider || !this.enabled) {
       return [];
     }
 
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
+    const item = Zotero.Items.get(itemID);
+    if (!item) {
       return [];
     }
 
@@ -252,7 +249,7 @@ export class AIMetadataExtractor {
 
       // Use TagSuggestionSchema (would need to be defined in ZoteroMetadataSchema)
       // For now, use simple text extraction
-      const result = await provider.generateObject(
+      const result = await this.provider.generateObject(
         {
           messages: [
             {
@@ -290,13 +287,13 @@ export class AIMetadataExtractor {
     itemID: number,
     candidateIDs: number[]
   ): Promise<Array<{ candidateID: number; similarity: number; reason: string }>> {
-    const item = Zotero.Items.get(itemID);
-    if (!item) {
+    await this.ensureProvider();
+    if (!this.provider || !this.enabled) {
       return [];
     }
 
-    const provider = AIProviderRegistry.getActive();
-    if (!provider) {
+    const item = Zotero.Items.get(itemID);
+    if (!item) {
       return [];
     }
 
@@ -310,7 +307,7 @@ export class AIMetadataExtractor {
       const candidateTitle = candidate.getDisplayName();
 
       try {
-        const result = await provider.generateObject(
+        const result = await this.provider.generateObject(
           {
             messages: [
               {
@@ -404,7 +401,7 @@ Your task is to extract individual references from bibliography text.
   }
 
   isEnabled(): boolean {
-    return this.enabled && AIProviderRegistry.getActive() !== undefined;
+    return this.enabled && AIProviderRegistry.getProviderForFeature("synthesize") !== null;
   }
 
   setEnabled(enabled: boolean): void {

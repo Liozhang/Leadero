@@ -59,6 +59,7 @@ import agentRouter from "./core/routing/AgentRouter";
 import skillHub from "./core/skillhub/SkillHub";
 
 import AIProviderRegistry from "./core/ai/AIProviderRegistry";
+import ConfigManager from "./utils/config/ConfigManager";
 import { OpenAIProvider } from "./core/ai/providers/OpenAIProvider";
 import { ClaudeProvider } from "./core/ai/providers/ClaudeProvider";
 import { ZhipuProvider } from "./core/ai/providers/ZhipuProvider";
@@ -345,6 +346,10 @@ async function onStartup() {
   );
 
   _globalThis.addon.data.initialized = true;
+
+  // Expose singletons via addon.api for cross-module access (avoid circular imports)
+  (_globalThis as any).addon.api.configManager = ConfigManager;
+  (_globalThis as any).addon.api.aiProviderRegistry = AIProviderRegistry;
 }
 
 async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {

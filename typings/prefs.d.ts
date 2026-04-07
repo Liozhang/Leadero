@@ -40,6 +40,12 @@ declare namespace _ZoteroTypes {
       "ai.glmcoding.apiKey": string;
       "ai.glmcoding.model": string;
       "ai.glmcoding.baseUrl": string;
+      "ai.customProviders": string;
+      "ai.selection.chat": string;
+      "ai.selection.agent": string;
+      "ai.selection.vision": string;
+      "ai.selection.synthesize": string;
+      "ai.selection.embedding": string;
       "ai.temperature": number;
       "ai.maxTokens": number;
       "ai.maxIterations": number;

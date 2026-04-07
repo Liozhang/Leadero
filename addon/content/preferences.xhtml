@@ -122,6 +122,103 @@
     </html:div>
   </groupbox>
 
+  <!-- ==================== AI Feature Assignment ==================== -->
+  <groupbox aria-label="AI Feature Assignment">
+    <label><html:h2 data-l10n-id="pref-ai-feature-section">AI Feature Assignment</html:h2></label>
+
+    <label data-l10n-id="pref-ai-feature-desc" class="form-description">
+      Assign AI providers to different features. Each feature can use a different provider.
+    </label>
+
+    <!-- Chat feature -->
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-ai-feature-chat-label">Chat</label>
+      <menulist id="zotero-prefpane-__addonRef__-ai-feature-chat"
+        preference="ai.selection.chat" native="true">
+        <menupopup>
+          <menuitem label="OpenAI" value="openai" />
+          <menuitem label="Claude (Anthropic)" value="claude" />
+          <menuitem label="Gemini (Google)" value="gemini" />
+          <menuitem label="Zhipu GLM" value="zhipu" />
+          <menuitem label="GLM Coding" value="glmcoding" />
+          <menuitem label="Local (Ollama/LM Studio)" value="local" />
+        </menupopup>
+      </menulist>
+      <label class="form-help" data-l10n-id="pref-ai-feature-chat-desc">
+        Simple text tasks: translate, explain, summarize
+      </label>
+    </html:div>
+
+    <!-- Agent feature -->
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-ai-feature-agent-label">Agent</label>
+      <menulist id="zotero-prefpane-__addonRef__-ai-feature-agent"
+        preference="ai.selection.agent" native="true">
+        <menupopup>
+          <menuitem label="OpenAI" value="openai" />
+          <menuitem label="Claude (Anthropic)" value="claude" />
+          <menuitem label="Gemini (Google)" value="gemini" />
+          <menuitem label="Zhipu GLM" value="zhipu" />
+          <menuitem label="GLM Coding" value="glmcoding" />
+          <menuitem label="Local (Ollama/LM Studio)" value="local" />
+        </menupopup>
+      </menulist>
+      <label class="form-help" data-l10n-id="pref-ai-feature-agent-desc">
+        Planning & coding tasks
+      </label>
+    </html:div>
+
+    <!-- Vision feature -->
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-ai-feature-vision-label">Vision</label>
+      <menulist id="zotero-prefpane-__addonRef__-ai-feature-vision"
+        preference="ai.selection.vision" native="true">
+        <menupopup>
+          <menuitem label="OpenAI" value="openai" />
+          <menuitem label="Claude (Anthropic)" value="claude" />
+          <menuitem label="Gemini (Google)" value="gemini" />
+          <menuitem label="Local (Ollama/LM Studio)" value="local" />
+        </menupopup>
+      </menulist>
+      <label class="form-help" data-l10n-id="pref-ai-feature-vision-desc">
+        Image analysis and OCR
+      </label>
+    </html:div>
+
+    <!-- Synthesize feature -->
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-ai-feature-synthesize-label">Synthesize</label>
+      <menulist id="zotero-prefpane-__addonRef__-ai-feature-synthesize"
+        preference="ai.selection.synthesize" native="true">
+        <menupopup>
+          <menuitem label="Claude (Anthropic)" value="claude" />
+          <menuitem label="OpenAI" value="openai" />
+          <menuitem label="Gemini (Google)" value="gemini" />
+          <menuitem label="Local (Ollama/LM Studio)" value="local" />
+        </menupopup>
+      </menulist>
+      <label class="form-help" data-l10n-id="pref-ai-feature-synthesize-desc">
+        Multi-paper analysis and cross-paper Q&A
+      </label>
+    </html:div>
+
+    <!-- Embedding feature -->
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-ai-feature-embedding-label">Embedding</label>
+      <menulist id="zotero-prefpane-__addonRef__-ai-feature-embedding"
+        preference="ai.selection.embedding" native="true">
+        <menupopup>
+          <menuitem label="OpenAI" value="openai" />
+          <menuitem label="Local (Ollama/LM Studio)" value="local" />
+        </menupopup>
+      </menulist>
+      <label class="form-help" data-l10n-id="pref-ai-feature-embedding-desc">
+        Semantic search (reserved for future)
+      </label>
+    </html:div>
+
+  </groupbox>
+
   <!-- ==================== Chat ==================== -->
   <groupbox aria-label="Chat">
     <label><html:h2 data-l10n-id="pref-tab-chat">聊天设置</html:h2></label>
@@ -541,13 +638,14 @@
   <separator />
 
   <!-- ==================== MCP Server ==================== -->
-  <groupbox aria-label="MCP Server">
-    <label><html:h2 data-l10n-id="pref-tab-mcp">MCP 服务器</html:h2></label>
+  <groupbox aria-label="MCP Server" disabled="true">
+    <label><html:h2 data-l10n-id="pref-tab-mcp">MCP 服务器（预留功能）</html:h2></label>
 
     <checkbox id="zotero-prefpane-__addonRef__-mcp-enabled"
       preference="mcp.enabled" native="true"
       label="启用 MCP 服务器"
-      oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('mcpToggle', { window })" />
+      oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('mcpToggle', { window })"
+      disabled="true" />
 
     <html:div class="form-grid">
       <label>端口</label>
@@ -573,12 +671,13 @@
   <separator />
 
   <!-- ==================== MCP Client ==================== -->
-  <groupbox aria-label="MCP Client">
-    <label><html:h2 data-l10n-id="pref-mcp-client">MCP 客户端</html:h2></label>
+  <groupbox aria-label="MCP Client" disabled="true">
+    <label><html:h2 data-l10n-id="pref-mcp-client">MCP 客户端（预留功能）</html:h2></label>
 
     <checkbox id="zotero-prefpane-__addonRef__-mcp-client-enabled"
       preference="mcp.client.enabled" native="true"
-      label="启用 MCP 客户端" />
+      label="启用 MCP 客户端"
+      disabled="true" />
 
     <html:div class="form-grid">
       <label data-l10n-id="pref-mcp-servers">服务器配置 (JSON)</label>
