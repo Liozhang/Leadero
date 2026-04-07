@@ -1061,6 +1061,15 @@ class ChatWindow {
       }));
       this.virtualList.setItems(virtualItems);
       this.virtualList.scrollToBottom();
+
+      // Diagram rendering for all existing messages
+      if (this.diagramRenderer && (getPrefDynamic("diagram.enabled") ?? true)) {
+        for (const msg of this.messages) {
+          if (msg.role === "assistant" && msg.content.includes("```mermaid")) {
+            this.updateDiagramForMessage(msg.id);
+          }
+        }
+      }
     } else if (this.virtualList) {
       const virtualItem: VirtualItem<ChatMessage> = {
         id: message.id,
@@ -1733,43 +1742,23 @@ class ChatWindow {
    * Called after message is rendered to DOM (virtual list path)
    */
   private async updateDiagramForMessage(messageId: string): Promise<void> {
-    if (!this.diagramRenderer || !this.diagramRenderer.isReady()) return;
+    if (!this.diagramRenderer?.isReady()) return;
 
-    const doc = this.iframeDoc;
-    if (!doc) return;
+    const message = this.messages.find(m => m.id === messageId);
+    if (!message) return;
 
-    const messageEl = doc.querySelector(
-      `[data-message-id="${messageId}"]`
-    ) as HTMLElement | null;
+    if (!message.content.includes("```mermaid")) return;
 
-    if (!messageEl) return;
-
-    const contentDiv = messageEl.querySelector(".message-content") as HTMLElement | null;
-    if (!contentDiv) return;
-
-    // Find mermaid code blocks in the rendered HTML (marked converts ```mermaid to <pre><code class="language-mermaid">)
-    const codeBlocks = contentDiv.querySelectorAll('code[class*="language-mermaid"]');
-    if (codeBlocks.length === 0) return;
-
-    for (const codeEl of codeBlocks) {
-      const code = codeEl.textContent?.trim();
-      if (!code) continue;
-
-      try {
-        const svg = await this.diagramRenderer.renderDiagram(code);
-        if (svg) {
-          // Replace <pre><code> with <div> containing SVG
-          const wrapper = doc.createElement("div");
-          wrapper.className = "mermaid";
-          wrapper.innerHTML = svg;
-          const preEl = codeEl.parentElement;
-          if (preEl) {
-            preEl.replaceWith(wrapper);
-          }
-        }
-      } catch {
-        // Silently fail - diagram will remain as code block
+    try {
+      const rendered = await this.diagramRenderer.renderTextAsync(message.content);
+      if (rendered !== message.content) {
+        // Update message content in-place (survives VirtualList scroll re-renders)
+        message.content = rendered;
+        // Trigger VirtualList re-render with updated content
+        this.virtualList?.updateItem(messageId, { content: rendered });
       }
+    } catch {
+      // Silently fail - diagram will remain as code block
     }
   }
 
