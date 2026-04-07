@@ -12,9 +12,10 @@
  * @since 2026-04-07
  */
 
+import mermaid from "mermaid";
+
 export class DiagramRenderer {
   private static instance: DiagramRenderer | null = null;
-  private mermaid: any = null;
   private isInitialized = false;
   private cache: Map<string, string> = new Map();
   private idCounter = 0;
@@ -38,35 +39,25 @@ export class DiagramRenderer {
   }
 
   /**
-   * Initialize Mermaid (lazy load).
-   * Import is done in main scope; initialize/render use the HTML document.
+   * Initialize Mermaid.
+   * Static import ensures esbuild handles default export correctly.
+   * initialize/render use the HTML document context.
    */
   async initialize(): Promise<void> {
     if (this.isInitialized) return;
-
-    try {
-      const mod = await import("mermaid");
-      this.mermaid = mod.default || mod;
-    } catch {
-      try {
-        await this.loadFromCDN();
-      } catch {
-        return; // Cannot load mermaid at all
-      }
-    }
 
     // Initialize mermaid in the HTML document context
     if (this.htmlDocument) {
       const origDoc = (globalThis as any).document;
       (globalThis as any).document = this.htmlDocument;
       try {
-        this.mermaid.initialize({
+        mermaid.initialize({
           startOnLoad: false,
           theme: "default",
           securityLevel: "loose",
         });
       } catch {
-        // initialize() may fail in some environments; render() might still work
+        // initialize() may fail; render() might still work
       } finally {
         (globalThis as any).document = origDoc;
       }
@@ -76,40 +67,10 @@ export class DiagramRenderer {
   }
 
   /**
-   * Load Mermaid from CDN (fallback).
-   * Only works if running in an HTML document context.
-   */
-  private async loadFromCDN(): Promise<void> {
-    const doc = this.htmlDocument || document;
-    return new Promise((resolve, reject) => {
-      const script = doc.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js";
-      script.onload = () => {
-        // @ts-ignore
-        this.mermaid = (this.htmlDocument?.defaultView || window).mermaid;
-        try {
-          this.mermaid.initialize({
-            startOnLoad: false,
-            theme: "default",
-            securityLevel: "loose",
-          });
-        } catch {
-          // ignore
-        }
-        resolve();
-      };
-      script.onerror = () => reject(new Error("Mermaid CDN load failed"));
-      doc.head.appendChild(script);
-    });
-  }
-
-  /**
    * Render a single Mermaid diagram.
    * Temporarily switches global document to HTML document for rendering.
    */
   async renderDiagram(code: string): Promise<string> {
-    if (!this.mermaid) return "";
-
     const cacheKey = code.trim();
     if (this.cache.has(cacheKey)) {
       return this.cache.get(cacheKey)!;
@@ -122,7 +83,7 @@ export class DiagramRenderer {
 
     try {
       const id = `mermaid-${++this.idCounter}`;
-      const { svg } = await this.mermaid.render(id, code);
+      const { svg } = await mermaid.render(id, code);
 
       if (svg && svg.length > 0) {
         this.cache.set(cacheKey, svg);
@@ -165,7 +126,7 @@ export class DiagramRenderer {
         continue;
       }
 
-      if (this.isInitialized && this.mermaid) {
+      if (this.isInitialized) {
         const svg = await this.renderDiagram(code);
         if (svg && !svg.startsWith("__MERMAID_ERROR__")) {
           result = result.replace(fullBlock, `<div class="mermaid">${svg}</div>`);
@@ -183,7 +144,7 @@ export class DiagramRenderer {
   }
 
   isReady(): boolean {
-    return this.isInitialized && this.mermaid !== null;
+    return this.isInitialized;
   }
 
   clearCache(): void {
@@ -191,7 +152,6 @@ export class DiagramRenderer {
   }
 
   destroy(): void {
-    this.mermaid = null;
     this.htmlDocument = null;
     this.cache.clear();
     this.isInitialized = false;
