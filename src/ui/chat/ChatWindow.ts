@@ -1733,10 +1733,12 @@ class ChatWindow {
    * Called after message is rendered to DOM (virtual list path)
    */
   private async updateDiagramForMessage(messageId: string): Promise<void> {
-    if (!this.messagesContainer || !this.diagramRenderer) return;
+    if (!this.diagramRenderer || !this.diagramRenderer.isReady()) return;
 
-    // Find message element by data-message-id
-    const messageEl = this.messagesContainer.querySelector(
+    const doc = this.iframeDoc;
+    if (!doc) return;
+
+    const messageEl = doc.querySelector(
       `[data-message-id="${messageId}"]`
     ) as HTMLElement | null;
 
@@ -1745,38 +1747,29 @@ class ChatWindow {
     const contentDiv = messageEl.querySelector(".message-content") as HTMLElement | null;
     if (!contentDiv) return;
 
-    const originalHtml = contentDiv.innerHTML;
-    const htmlStr = String(originalHtml);
-    // Check if already contains rendered mermaid or no mermaid blocks
-    if (htmlStr.includes('class="mermaid"') || !htmlStr.includes("```mermaid")) {
-      return;
-    }
+    // Find mermaid code blocks in the rendered HTML (marked converts ```mermaid to <pre><code class="language-mermaid">)
+    const codeBlocks = contentDiv.querySelectorAll('code[class*="language-mermaid"]');
+    if (codeBlocks.length === 0) return;
 
-    try {
-      const rendered = await this.diagramRenderer.renderTextAsync(htmlStr);
-      if (rendered !== htmlStr) {
-        // XUL-safe replacement
-        const doc = this.iframeDoc;
-        if (doc) {
-          const parser = new doc.defaultView!.DOMParser();
-          const parsedDoc = parser.parseFromString(`<div>${rendered}</div>`, "text/html");
-          const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
-          if (sourceDiv) {
-            while (contentDiv.firstChild) {
-              contentDiv.removeChild(contentDiv.firstChild);
-            }
-            const children = Array.from(sourceDiv.childNodes);
-            for (const child of children) {
-              const imported = doc.importNode(child, true);
-              contentDiv.appendChild(imported);
-            }
+    for (const codeEl of codeBlocks) {
+      const code = codeEl.textContent?.trim();
+      if (!code) continue;
+
+      try {
+        const svg = await this.diagramRenderer.renderDiagram(code);
+        if (svg) {
+          // Replace <pre><code> with <div> containing SVG
+          const wrapper = doc.createElement("div");
+          wrapper.className = "mermaid";
+          wrapper.innerHTML = svg;
+          const preEl = codeEl.parentElement;
+          if (preEl) {
+            preEl.replaceWith(wrapper);
           }
-        } else {
-          contentDiv.innerHTML = rendered;
         }
+      } catch {
+        // Silently fail - diagram will remain as code block
       }
-    } catch (error) {
-      // Silently fail - diagram will remain as code block
     }
   }
 

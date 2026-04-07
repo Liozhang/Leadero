@@ -86,7 +86,6 @@ import AutoAnalyzer from "./core/AutoAnalyzer";
 
 // Multi-Agent System
 import AgentSessionManager from "./core/agent/AgentSessionManager";
-import TaskScheduler from "./core/agent/TaskScheduler";
 import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
 
 import { createProgressQueue, updateProgress, completeQueue } from "./utils/progressQueue";
@@ -157,12 +156,9 @@ async function onStartup() {
     // 3.5. Task system
     await TaskManager.init();
 
-    // 3.6. Multi-Agent System (AgentSessionManager + TaskScheduler)
+    // 3.6. Multi-Agent System (AgentSessionManager)
     try {
       await AgentSessionManager.initialize();
-      if (getPref("ai.agent.scheduler.enabled")) {
-        TaskScheduler.start();
-      }
     } catch (e) {
       // Agent system optional - continue if fails
     }
@@ -422,8 +418,6 @@ async function onShutdown(): Promise<void> {
   }
 
   try { cronScheduler.destroy(); } catch (e) {}
-
-  try { TaskScheduler.stop(); } catch (e) {}
 
   try { AgentSessionManager.destroy(); } catch (e) {}
 
