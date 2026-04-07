@@ -1698,6 +1698,26 @@ export const executeSkill = {
 
   // === Export Functions ===
 
+  async exportDocx(args: { content: string; filename?: string }): Promise<any> {
+    try {
+      const { MarkdownToDocConverter } = await import("../../export/MarkdownToDocConverter");
+      const { exportBinaryToFile } = await import("../../../utils/filePicker");
+
+      const uint8array = await MarkdownToDocConverter.convert(args.content);
+      const filePath = await exportBinaryToFile(
+        uint8array,
+        `${args.filename || "document"}.docx`,
+      );
+
+      if (!filePath) {
+        return { success: false, error: "User cancelled save dialog" };
+      }
+      return { success: true, filePath };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Failed to generate DOCX" };
+    }
+  },
+
   async exportNotes(args: { itemId?: number; format?: "markdown" | "json" }): Promise<any> {
     const notes = await this.getNotes(args);
 

@@ -310,3 +310,27 @@ export function isImageFile(filePath: string): boolean {
   const ext = filePath.split(".").pop()?.toLowerCase() || "";
   return ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"].includes(ext);
 }
+
+/**
+ * Save binary data (Uint8Array) to a file via file picker.
+ * Uses IOUtils.write() for binary file writing.
+ */
+export async function exportBinaryToFile(
+  content: Uint8Array,
+  defaultName: string,
+  filters: FileFilter[] = [FileFilters.Word],
+): Promise<string | null> {
+  const filePath = await saveFile({
+    title: "Save Document",
+    defaultName,
+    filters,
+  });
+  if (!filePath) return null;
+
+  const IOUtils = (globalThis as any).IOUtils;
+  if (IOUtils && IOUtils.write) {
+    await IOUtils.write(filePath, content);
+    return filePath;
+  }
+  throw new Error("IOUtils.write not available");
+}

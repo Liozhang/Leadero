@@ -82,6 +82,24 @@ if (typeof console === 'undefined') {
 }
 // Global console reference
 var console = this.console;
+// Polyfill Buffer for jszip (used by docx library) in Zotero SpiderMonkey environment
+if (typeof Buffer === "undefined") {
+  this.Buffer = {
+    from: function(d, e) {
+      if (typeof d === "string") return new TextEncoder().encode(e || "utf-8");
+      if (d instanceof Uint8Array || d instanceof ArrayBuffer) return new Uint8Array(d);
+      return d;
+    },
+    isBuffer: function() { return false; },
+    alloc: function(s) { return new Uint8Array(s); },
+    concat: function(a, b) {
+      var r = new Uint8Array(a.length + b.length);
+      r.set(a);
+      r.set(b, a.length);
+      return r;
+    },
+  };
+}
 `,
         },
         // Drop code that tries to use Zotero's internal React (which causes errors)
