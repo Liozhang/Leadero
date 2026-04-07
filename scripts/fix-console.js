@@ -7,7 +7,7 @@ console.log('Fixing console calls and removing problematic code in zoteroclaw.js
 
 let content = fs.readFileSync(buildFile, 'utf8');
 
-// Replace problematic console calls from zotero-plugin-toolkit
+// Replace problematic console calls
 // These cause "console is not defined" errors in Zotero's SpiderMonkey
 
 // Pattern 1: window$1.console.log(e) -> Zotero.debug(String(e))
@@ -25,7 +25,7 @@ content = content.replace(/\.console\.error\(/g, '.Zotero.logError(');
 // Pattern 5: Any remaining console.warn -> Zotero.debug
 content = content.replace(/\.console\.warn\(/g, '.Zotero.debug(');
 
-// Remove problematic React/ReactDOM require calls from zotero-plugin-toolkit
+// Remove problematic React/ReactDOM require calls
 // These try to use Zotero's internal React which doesn't exist in our context
 content = content.replace(/this\.React\s*=\s*_require\("react"\);?\s*/g, '');
 content = content.replace(/this\.ReactDOM\s*=\s*_require\("react-dom"\);?\s*/g, '');

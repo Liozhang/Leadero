@@ -83,7 +83,7 @@ export class DiagramRenderer {
    * @param code Mermaid 语法代码（不含 ```mermaid 标记）
    * @returns 渲染后的 SVG HTML 字符串，失败返回空字符串
    */
-  private async renderDiagram(code: string): Promise<string> {
+  async renderDiagram(code: string): Promise<string> {
     if (!this.mermaid) {
       return "";
     }

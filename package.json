@@ -42,8 +42,7 @@
     "marked": "^17.0.5",
     "mermaid": "^10.9.1",
     "pdf-lib": "^1.17.1",
-    "zod": "^3.22.4",
-    "zotero-plugin-toolkit": "^5.1.2"
+    "zod": "^3.22.4"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",
