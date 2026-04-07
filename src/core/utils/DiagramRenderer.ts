@@ -45,7 +45,8 @@ export class DiagramRenderer {
     if (this.isInitialized) return;
 
     try {
-      this.mermaid = await import("mermaid");
+      const mod = await import("mermaid");
+      this.mermaid = mod.default || mod;
     } catch {
       try {
         await this.loadFromCDN();
