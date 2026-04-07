@@ -1771,6 +1771,42 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "translate-text",
+        name: "Translate Text",
+        description: "Translate text to a target language using AI. Supports independent model configuration.",
+        category: "utility",
+        parameters: [
+          {
+            name: "text",
+            type: "string",
+            description: "Text to translate",
+            required: true,
+          },
+          {
+            name: "targetLanguage",
+            type: "string",
+            description: "Target language code (e.g., zh-CN, en-US, ja-JP). Default: zh-CN",
+            required: false,
+          },
+          {
+            name: "sourceLanguage",
+            type: "string",
+            description: "Source language code (optional, auto-detect if omitted)",
+            required: false,
+          },
+          {
+            name: "model",
+            type: "string",
+            description: "Translation model name (optional, uses translate.defaultModel pref if not specified)",
+            required: false,
+          },
+        ],
+        handler: "translateText",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
     ];
 
     for (const skill of builtinSkills) {
