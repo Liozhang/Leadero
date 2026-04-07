@@ -245,8 +245,10 @@ npm run release
 - **`src/core/`**：核心系统实现
 - **`src/ui/`**：用户界面组件
 - **`src/modules/`**：Zotero 集成模块
-- **`addon/content/skills/`**：技能定义（Markdown）
-- **`addon/content/souls/`**：人格定义（Markdown）
+- **`addon/content/skills/`**：内置技能的 handler 注册（由 `SkillManager.registerBuiltinSkills()` 硬编码加载）
+  - 注意：`addon/content/skills/` 下的 markdown 文件（RSS、重复项、撤回等）仅作为功能说明文档，不直接加载为技能定义
+- **`addon/content/souls/`**：预设人格定义（Markdown）
+- **`docs/skill-templates/`**：历史预设技能模板参考（已废弃，供创建自定义技能时参考）
 
 ---
 

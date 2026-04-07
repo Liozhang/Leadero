@@ -92,6 +92,10 @@ export class Icons {
     // that innerHTML doesn't render correctly in chrome HTML windows
     let result = svg;
 
+    // Remove xmlns for HTML context — unnecessary in HTML5 (parsers recognize <svg> by tag name)
+    // and triggers "Removed unsafe attribute" warnings in Zotero's security layer
+    result = result.replace(/\s+xmlns="[^"]*"/, '');
+
     // Apply size - replace width/height attributes via regex
     if (options.size) {
       result = result.replace(

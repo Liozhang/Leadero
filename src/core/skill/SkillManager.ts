@@ -19,7 +19,10 @@ export class SkillManager {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    await this.loadPresetSkills();
+    // Preset skills (addon/content/skills/*.md) are deprecated.
+    // They are superseded by builtin skills (registerBuiltinSkills) with identical IDs.
+    // The preset markdown files (containing body/prompt templates) are kept in docs/skill-templates/ for reference.
+    // await this.loadPresetSkills();
 
     // Load custom skills from user-configured directory
     const customDir = getPref("skills.customDir") as string;
@@ -89,6 +92,11 @@ export class SkillManager {
     setPref("skills.disabled", JSON.stringify(disabled));
   }
 
+  /**
+   * @deprecated Preset skills are superseded by builtin skills.
+   * The markdown files have been moved to docs/skill-templates/ for reference.
+   * This method is no longer called during initialization.
+   */
   private async loadPresetSkills(): Promise<void> {
     const presetFiles = [
       "search-items.md",
