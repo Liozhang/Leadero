@@ -7,6 +7,15 @@ console.log('Fixing console calls and removing problematic code in zoteroclaw.js
 
 let content = fs.readFileSync(buildFile, 'utf8');
 
+// Polyfill structuredClone for Zotero's SpiderMonkey sandbox (mermaid needs it)
+// JSON round-trip handles plain objects/configs used by mermaid internally
+if (!content.includes('if (typeof structuredClone ===')) {
+  content = 'if (typeof structuredClone === "undefined") { globalThis.structuredClone = (v) => JSON.parse(JSON.stringify(v)); }\n' + content;
+  console.log('✓ structuredClone polyfill added');
+} else {
+  console.log('⚠ structuredClone polyfill already exists');
+}
+
 // Replace problematic console calls
 // These cause "console is not defined" errors in Zotero's SpiderMonkey
 
@@ -32,6 +41,17 @@ content = content.replace(/this\.ReactDOM\s*=\s*_require\("react-dom"\);?\s*/g, 
 content = content.replace(/this\.VirtualizedTable\s*=\s*_require\("components\/virtualized-table"\);?\s*/g, '');
 content = content.replace(/this\.IntlProvider\s*=\s*_require\("react-intl"\)\.IntlProvider;?\s*/g, '');
 content = content.replace(/const\s+_require\s*=\s*win\.require;?\s*/g, '');
+
+// Fix DOMPurify v3 / mermaid v10.9.1 API incompatibility
+// DOMPurify v3's createDOMPurify() returns a function directly, but mermaid calls purify.sanitize()
+// Patch: after `purify = createDOMPurify()`, add `purify.sanitize = purify;`
+const purifyPattern = /purify = createDOMPurify\(\);/;
+if (purifyPattern.test(content)) {
+  content = content.replace(purifyPattern, 'purify = createDOMPurify(); purify.sanitize = purify;');
+  console.log('✓ DOMPurify v3/mermaid compatibility patched');
+} else {
+  console.log('⚠ DOMPurify patch pattern not found (mermaid may not be bundled)');
+}
 
 fs.writeFileSync(buildFile, content, 'utf8');
 
