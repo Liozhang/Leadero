@@ -45,6 +45,11 @@ export class DiagramRenderer {
 
     try {
       this.mermaid = await import("mermaid");
+      this.mermaid.initialize({
+        startOnLoad: false,
+        theme: "default",
+        securityLevel: "loose",
+      });
       this.isInitialized = true;
     } catch (error) {
       await this.loadFromCDN();
@@ -102,8 +107,9 @@ export class DiagramRenderer {
         return svg;
       }
       return "";
-    } catch (error) {
-      return "";
+    } catch (error: any) {
+      // Return error marker so caller can display diagnostics
+      return `__MERMAID_ERROR__:${error?.message || String(error)}`;
     }
   }
 
@@ -147,12 +153,13 @@ export class DiagramRenderer {
 
       if (this.isInitialized && this.mermaid) {
         const svg = await this.renderDiagram(code);
-        if (svg) {
+        if (svg && !svg.startsWith("__MERMAID_ERROR__")) {
           result = result.replace(fullBlock, `<div class="mermaid">${svg}</div>`);
         } else {
+          const errMsg = svg?.replace("__MERMAID_ERROR__:", "") || "unknown error";
           result = result.replace(
             fullBlock,
-            `<pre class="mermaid-error"><code>${this.escapeHtml(code)}</code></pre>`
+            `<pre class="mermaid-error"><code>${this.escapeHtml(code)}</code></pre><div class="mermaid-error" style="font-size:11px;color:#e55;padding:4px 8px;">Mermaid error: ${this.escapeHtml(errMsg)}</div>`
           );
         }
       }
