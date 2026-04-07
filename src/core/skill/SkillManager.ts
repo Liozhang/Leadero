@@ -1313,6 +1313,31 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "export-docx",
+        name: "Export to DOCX",
+        description:
+          "Convert markdown content to a Word document (.docx) and save to file.",
+        category: "export",
+        parameters: [
+          {
+            name: "content",
+            type: "string",
+            description: "Markdown content to convert to DOCX",
+            required: true,
+          },
+          {
+            name: "filename",
+            type: "string",
+            description: "Output filename without extension",
+            required: false,
+          },
+        ],
+        handler: "exportDocx",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 
       // === Reader Copilot ===
       {
@@ -1575,7 +1600,7 @@ export class SkillManager {
     "update-tags",
     "create-collection", "delete-collection", "add-to-collection",
     "remove-from-collection", "move-to-collection",
-    "update-item-field", "export-notes", "import-article",
+    "update-item-field", "export-notes", "export-docx", "import-article",
     "find-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
     "synthesize-notes", "task-create", "task-update", "task-delete",
   ]);

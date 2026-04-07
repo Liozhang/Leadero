@@ -21,6 +21,7 @@ const BUILTIN_FILES = [
   "manage-citations.md",
   "cross-paper-compare.md",
   "annotation-synthesis.md",
+  "grandma-explainer.md",
   // Research
   "literature-review.md",
   "research-gap.md",
