@@ -116,6 +116,7 @@ class PromptTemplateManager {
                 category: parsed.frontmatter.category || "custom",
                 content: parsed.body,
                 source: "custom",
+                filePath: filePath,  // Store file path for external editing
               });
             }
           } catch (e) {

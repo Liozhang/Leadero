@@ -158,6 +158,8 @@ declare namespace _ZoteroTypes {
       "command.history": string;
       "skills.customDir": string;
       "skills.disabled": string;
+      "prompts.customDir": string;
+      "scihub.mirrors": string;
       "translate.enabled": boolean;
       "translate.defaultTarget": string;
       "translate.defaultModel": string;

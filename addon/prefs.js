@@ -224,6 +224,12 @@ pref("command.history", "[]");
 pref("skills.customDir", "");          // 自定义技能目录路径
 pref("skills.disabled", "[]");         // 已禁用的技能 ID 列表 (JSON array)
 
+// Prompt templates settings
+pref("prompts.customDir", "");         // 自定义提示词模板目录路径
+
+// Sci-Hub settings
+pref("scihub.mirrors", "");            // Sci-Hub 镜像列表（CSV 格式），留空使用内置默认值
+
 // Translation settings (独立翻译模型配置)
 pref("translate.enabled", true);
 pref("translate.defaultTarget", "zh-CN");
