@@ -2415,9 +2415,12 @@ class ChatWindow {
       return;
     }
 
+    if (!this.iframeDoc) return;
+
     try {
       const { DiagramRenderer } = await import("../../core/utils/DiagramRenderer");
       this.diagramRenderer = DiagramRenderer.getInstance();
+      this.diagramRenderer.setHtmlDocument(this.iframeDoc);
       await this.diagramRenderer.initialize();
     } catch (error) {
       this.diagramRenderer = null;
