@@ -33,6 +33,7 @@ import type { AgentOutput } from "../../types/agent";
 import type { FollowerSummary } from "../../types/agentSession";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import SkillManager from "../../core/skill/SkillManager";
+import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 import { ProgressBar } from "./ProgressBar";
@@ -66,6 +67,12 @@ class ChatWindow {
   private sidebar: HTMLElement | null = null;
   private sidebarToggle: HTMLButtonElement | null = null;
   private searchInput: HTMLInputElement | null = null;
+  // Clipboard button (P0-1)
+  private clipboardBtn: HTMLElement | null = null;
+  // Math renderer (P0-3)
+  private mathRenderer: any = null;  // Lazy-loaded MathRenderer instance
+  // Diagram renderer (mermaid)
+  private diagramRenderer: any = null;  // Lazy-loaded DiagramRenderer instance
   // Skill selector
   private skillSelect: HTMLElement | null = null;
 
@@ -219,6 +226,13 @@ class ChatWindow {
 
       // Update skill selector
       this.updateSkillSelector();
+      this.updatePromptSelector();
+
+      // Initialize MathRenderer (P0-3) - lazy load
+      this.initMathRenderer();
+
+      // Initialize DiagramRenderer (mermaid) - lazy load
+      this.initDiagramRenderer();
 
       // Set initial state
       this.updateState("idle");
@@ -263,7 +277,7 @@ class ChatWindow {
       // Don't create a new session automatically - just set the sessionId
       // The session will be created when the first message is sent
       if (this.messagesContainer) {
-        this.addSystemMessage("Session not found. A new session will be created when you send a message.");
+        await this.addSystemMessage("Session not found. A new session will be created when you send a message.");
       }
       return;
     }
@@ -404,7 +418,7 @@ class ChatWindow {
     }
 
     if (this.internalState === "thinking" || this.internalState === "streaming") {
-      this.addSystemMessage("Please wait for the current response to complete.");
+      await this.addSystemMessage("Please wait for the current response to complete.");
       return;
     }
 
@@ -439,43 +453,43 @@ class ChatWindow {
         options.attachments
       );
 
-      this.addMessage(userMessage);
+      await this.addMessage(userMessage);
 
       // Check if provider is configured
       const provider = AIProviderRegistry.getActive();
 
       if (!provider) {
-        this.addSystemMessage("No AI provider configured. Please configure an AI provider in Zotero Claw preferences.");
+        await this.addSystemMessage("No AI provider configured. Please configure an AI provider in Zotero Claw preferences.");
         return;
       }
 
       // Force non-streaming mode until streaming is fixed
       await this.sendMessageNonStream(finalContent, options);
     } catch (e: any) {
-      this.addSystemMessage(`Error: ${e.message || "Failed to send message"}`);
+      await this.addSystemMessage(`Error: ${e.message || "Failed to send message"}`);
     }
   }
 
   /**
    * Attach the currently selected Zotero item to the next message
    */
-  private attachSelectedItem(): void {
+  private async attachSelectedItem(): Promise<void> {
     try {
       const pane = (Zotero as any).getActiveZoteroPane?.();
       if (!pane) {
-        this.addSystemMessage("Zotero pane not available");
+        await this.addSystemMessage("Zotero pane not available");
         return;
       }
 
       const items = pane.getSelectedItems?.();
       if (!items || items.length === 0) {
-        this.addSystemMessage("No item selected. Select an item in Zotero first.");
+        await this.addSystemMessage("No item selected. Select an item in Zotero first.");
         return;
       }
 
       const item = items[0];
       if (!item || item.isNote() || item.isAttachment()) {
-        this.addSystemMessage("Please select a library item (not a note or attachment).");
+        await this.addSystemMessage("Please select a library item (not a note or attachment).");
         return;
       }
 
@@ -496,7 +510,47 @@ class ChatWindow {
 
       this.renderAttachmentPreview();
     } catch (e: any) {
-      this.addSystemMessage(`Failed to attach: ${e.message || "Unknown error"}`);
+      await this.addSystemMessage(`Failed to attach: ${e.message || "Unknown error"}`);
+    }
+  }
+
+  /**
+   * Paste clipboard content into input (P0-1)
+   */
+  private async handleClipboardPaste(): Promise<void> {
+    try {
+      const { ClipboardManager } = await import("../../core/utils/ClipboardManager");
+
+      if (!this.inputElement) {
+        return;
+      }
+
+      const text = await ClipboardManager.getInstance().readText();
+
+      if (!text) {
+        await this.addSystemMessage(getString("clipboard-empty") || "Clipboard is empty");
+        return;
+      }
+
+      // Insert at cursor position or append
+      const start = this.inputElement.selectionStart || 0;
+      const end = this.inputElement.selectionEnd || 0;
+      const currentValue = this.inputElement.value;
+
+      this.inputElement.value = currentValue.substring(0, start) + text + currentValue.substring(end);
+      this.inputElement.selectionStart = this.inputElement.selectionEnd = start + text.length;
+      this.inputElement.focus();
+
+      // Trigger input event to update character count etc.
+      this.inputElement.dispatchEvent(new Event("input", { bubbles: true }));
+    } catch (error: any) {
+      if (error.message === "clipboard-permission-denied") {
+        await this.addSystemMessage(
+          getString("clipboard-permission-denied") || "Clipboard access denied. Please grant permission."
+        );
+      } else {
+        await this.addSystemMessage(getString("clipboard-error") || "Failed to read clipboard: " + error.message);
+      }
     }
   }
 
@@ -651,6 +705,50 @@ class ChatWindow {
   }
 
   /**
+   * Build a compact summary of tool calls from assistant message metadata.
+   * Used to preserve agent context when continuing after max iterations.
+   */
+  private buildToolCallSummary(message: ChatMessage): string {
+    const toolCalls = message.metadata?.toolCalls;
+    if (!toolCalls || toolCalls.length === 0) return "";
+
+    const maxShow = 20;
+    const maxResultLen = 200;
+    const maxTotalLen = 5000;
+
+    const total = toolCalls.length;
+    const recent = toolCalls.slice(-maxShow);
+    const omitted = total - recent.length;
+
+    const lines: string[] = [];
+    let totalChars = 0;
+
+    for (const tc of recent) {
+      let resultStr = "";
+      if (typeof tc.result === "string") {
+        resultStr = tc.result.length > maxResultLen
+          ? tc.result.substring(0, maxResultLen) + "..."
+          : tc.result;
+      } else if (tc.result !== undefined) {
+        const json = JSON.stringify(tc.result);
+        resultStr = json.length > maxResultLen
+          ? json.substring(0, maxResultLen) + "..."
+          : json;
+      }
+      const line = `- ${tc.name}: ${resultStr}`;
+      totalChars += line.length;
+      if (totalChars > maxTotalLen) break;
+      lines.push(line);
+    }
+
+    let header = `[Previous round: ${total} tool calls executed`;
+    if (omitted > 0) header += `, showing last ${lines.length}`;
+    header += "]";
+
+    return header + "\n" + lines.join("\n");
+  }
+
+  /**
    * Send message without streaming
    */
   private async sendMessageNonStream(content: string, options: SendOptions): Promise<void> {
@@ -666,7 +764,17 @@ class ChatWindow {
         customInstructions: this.customInstructions || undefined,
         conversationHistory: this.messages
           .filter((m) => m.role === "user" || m.role === "assistant")
-          .map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+          .map((m) => {
+            const base = { role: m.role as "user" | "assistant", content: m.content };
+            // Agent mode: inject tool call summary for context continuity
+            if (this.chatMode === "agent" && m.role === "assistant" && m.metadata?.toolCalls?.length) {
+              const summary = this.buildToolCallSummary(m);
+              if (summary) {
+                base.content = summary + "\n\n" + m.content;
+              }
+            }
+            return base;
+          }),
         context: {
           sessionId: this.sessionId,
         },
@@ -690,11 +798,11 @@ class ChatWindow {
         }
       );
 
-      this.addMessage(assistantMessage);
+      await this.addMessage(assistantMessage);
 
       // Agent reached iteration limit — prompt user to continue
       if (result.needsMore) {
-        this.addSystemMessage("已达到最大迭代次数。如需继续当前任务，请发送下一步指令。");
+        await this.addSystemMessage("已达到最大迭代次数。如需继续当前任务，请发送下一步指令。");
       }
 
       this.updateState("idle");
@@ -707,7 +815,7 @@ class ChatWindow {
         `Error: ${e.message || "Failed to get response"}`
       );
 
-      this.addMessage(errorMessage);
+      await this.addMessage(errorMessage);
       this.updateState("error");
     }
   }
@@ -718,14 +826,14 @@ class ChatWindow {
    */
   private async handleCompactCommand(): Promise<void> {
     this.updateState("thinking");
-    this.addSystemMessage("正在压缩对话历史...");
+    await this.addSystemMessage("正在压缩对话历史...");
 
     try {
       // 1. Fetch ALL messages for current session (use large limit to get all)
       const allMessages = await chatHistoryStore.getMessages(this.sessionId, 999);
 
       if (allMessages.length <= 10) {
-        this.addSystemMessage("对话历史较短，无需压缩。");
+        await this.addSystemMessage("对话历史较短，无需压缩。");
         this.updateState("idle");
         return;
       }
@@ -784,11 +892,11 @@ class ChatWindow {
       }
       this.scrollToBottom();
 
-      this.addSystemMessage(`已压缩 ${olderMessages.length} 条历史消息为 1 条摘要。`);
+      await this.addSystemMessage(`已压缩 ${olderMessages.length} 条历史消息为 1 条摘要。`);
       this.updateState("idle");
 
     } catch (e: any) {
-      this.addSystemMessage(`压缩失败: ${e.message || "未知错误"}`);
+      await this.addSystemMessage(`压缩失败: ${e.message || "未知错误"}`);
       this.updateState("error");
     }
   }
@@ -927,7 +1035,7 @@ class ChatWindow {
   /**
    * Add a message to the display
    */
-  addMessage(message: ChatMessage): void {
+  async addMessage(message: ChatMessage): Promise<void> {
     this.messages.push(message);
     this.hideEmptyState();
 
@@ -960,9 +1068,15 @@ class ChatWindow {
       };
       this.virtualList.appendItems([virtualItem]);
       this.virtualList.scrollToBottom();
+
+      // Async diagram rendering for virtual list path
+      if (this.diagramRenderer && (getPrefDynamic("diagram.enabled") ?? true)) {
+        // Use microtask to avoid blocking UI
+        queueMicrotask(() => this.updateDiagramForMessage(message.id));
+      }
     } else {
       // Fallback to legacy rendering
-      this.renderMessage(message);
+      await this.renderMessage(message);
       this.scrollToBottom();
     }
 
@@ -1029,7 +1143,7 @@ class ChatWindow {
   /**
    * Copy message content to clipboard
    */
-  copyMessage(messageId: string): void {
+  async copyMessage(messageId: string): Promise<void> {
     const message = this.messages.find((m) => m.id === messageId);
     if (message) {
       try {
@@ -1038,7 +1152,7 @@ class ChatWindow {
         if (Zotero?.Clipboard) {
           Zotero.Clipboard.copy(message.content);
         } else if (this.nativeWindow?.navigator?.clipboard) {
-          this.nativeWindow.navigator.clipboard.writeText(message.content).catch(() => {});
+          await this.nativeWindow.navigator.clipboard.writeText(message.content);
         } else {
           // Fallback: use hidden textarea
           const doc = this.nativeWindow?.document;
@@ -1052,9 +1166,9 @@ class ChatWindow {
             ta.remove();
           }
         }
-        this.addSystemMessage("Copied to clipboard");
+        await this.addSystemMessage("Copied to clipboard");
       } catch (e: any) {
-        this.addSystemMessage("Failed to copy");
+        await this.addSystemMessage(`Failed to copy: ${e.message || "Unknown error"}`);
       }
     }
   }
@@ -1113,7 +1227,7 @@ class ChatWindow {
       // Update in database
       const updatedMessage = await chatHistoryStore.updateMessage(messageId, newContent);
       if (!updatedMessage) {
-        this.addSystemMessage("Error: Message not found.");
+        await this.addSystemMessage("Error: Message not found.");
         return;
       }
 
@@ -1167,16 +1281,16 @@ class ChatWindow {
         }
       }
 
-      this.addSystemMessage("Message edited");
+      await this.addSystemMessage("Message edited");
     } catch (e: any) {
-      this.addSystemMessage(`Error editing message: ${e.message || "Unknown error"}`);
+      await this.addSystemMessage(`Error editing message: ${e.message || "Unknown error"}`);
     }
   }
 
   /**
    * Add a system message
    */
-  addSystemMessage(content: string): void {
+  async addSystemMessage(content: string): Promise<void> {
     const systemMessage: ChatMessage = {
       id: `sys_${Date.now()}`,
       sessionId: this.sessionId,
@@ -1185,7 +1299,7 @@ class ChatWindow {
       content,
       timestamp: Date.now(),
     };
-    this.addMessage(systemMessage);
+    await this.addMessage(systemMessage);
   }
 
   /**
@@ -1220,7 +1334,7 @@ class ChatWindow {
       }
     }
 
-    this.addSystemMessage("Chat cleared");
+    await this.addSystemMessage("Chat cleared");
   }
 
   /**
@@ -1231,7 +1345,7 @@ class ChatWindow {
   async regenerateMessage(messageId: string): Promise<void> {
     // Prevent regeneration if already busy
     if (this.internalState === "thinking" || this.internalState === "streaming") {
-      this.addSystemMessage("Please wait for the current response to complete before regenerating.");
+      await this.addSystemMessage("Please wait for the current response to complete before regenerating.");
       return;
     }
 
@@ -1239,13 +1353,13 @@ class ChatWindow {
       // Get the message to regenerate
       const targetMessage = await chatHistoryStore.getMessage(messageId);
       if (!targetMessage) {
-        this.addSystemMessage("Error: Message not found.");
+        await this.addSystemMessage("Error: Message not found.");
         return;
       }
 
       // Verify it's an assistant message
       if (targetMessage.role !== "assistant") {
-        this.addSystemMessage("Error: Only assistant messages can be regenerated.");
+        await this.addSystemMessage("Error: Only assistant messages can be regenerated.");
         return;
       }
 
@@ -1254,12 +1368,11 @@ class ChatWindow {
       const targetIndex = allMessages.findIndex((m) => m.id === messageId);
 
       if (targetIndex === -1) {
-        this.addSystemMessage("Error: Message not found in current session.");
+        await this.addSystemMessage("Error: Message not found in current session.");
         return;
       }
 
       // Find the user prompt that triggered this response
-      // It should be the message immediately before the assistant message
       let userPrompt: ChatMessage | null = null;
       for (let i = targetIndex - 1; i >= 0; i--) {
         if (allMessages[i].role === "user") {
@@ -1269,14 +1382,14 @@ class ChatWindow {
       }
 
       if (!userPrompt) {
-        this.addSystemMessage("Error: Could not find the user prompt for this response.");
+        await this.addSystemMessage("Error: Could not find the user prompt for this response.");
         return;
       }
 
       // Delete the target message and all subsequent messages
       await chatHistoryStore.deleteMessagesFrom(this.sessionId, messageId);
 
-      // Reload messages from database to get the updated state
+      // Reload messages from database
       this.messages = await chatHistoryStore.getMessages(this.sessionId);
 
       // Update virtual list
@@ -1288,16 +1401,13 @@ class ChatWindow {
         this.virtualList.setItems(virtualItems);
       }
 
-      // Scroll to bottom
       this.scrollToBottom();
 
-      // Re-send the user prompt (non-streaming)
-      // Note: We don't add the user message again since it's already in the history
-      const userMessageContent = userPrompt.content;
-      await this.sendMessageNonStream(userMessageContent, {});
+      // Re-send the user prompt
+      await this.sendMessageNonStream(userPrompt.content, {});
 
     } catch (e: any) {
-      this.addSystemMessage(`Error regenerating message: ${e.message || "Unknown error"}`);
+      await this.addSystemMessage(`Error regenerating message: ${e.message || "Unknown error"}`);
     }
   }
 
@@ -1409,9 +1519,9 @@ class ChatWindow {
       }
 
       await note.saveTx();
-      this.addSystemMessage(`Saved as Zotero note (ID: ${note.id})`);
+      await this.addSystemMessage(`Saved as Zotero note (ID: ${note.id})`);
     } catch (e: any) {
-      this.addSystemMessage(`Failed to save: ${e.message || "Unknown error"}`);
+      await this.addSystemMessage(`Failed to save: ${e.message || "Unknown error"}`);
     }
   }
 
@@ -1473,7 +1583,7 @@ class ChatWindow {
       sessionId: this.sessionId,
       soulId: this.soulId,
       onExportComplete: (filename) => {
-        this.addSystemMessage(`Exported to ${filename}`);
+        void this.addSystemMessage(`Exported to ${filename}`);
       },
     });
   }
@@ -1485,7 +1595,7 @@ class ChatWindow {
     const newSession = await chatHistoryStore.createSession(this.soulId);
     await this.loadSessions();
     await this.loadSession(newSession.id);
-    this.addSystemMessage("New session created");
+    await this.addSystemMessage("New session created");
   }
 
   /**
@@ -1500,7 +1610,7 @@ class ChatWindow {
     await this.loadSessions();
     await this.loadSession(newSession.id);
 
-    this.addSystemMessage(`Switched to soul: ${soulId}`);
+    await this.addSystemMessage(`Switched to soul: ${soulId}`);
   }
 
   /**
@@ -1596,6 +1706,79 @@ class ChatWindow {
     this.container = null;
     this.messagesContainer = null;
     this.iframeDoc = null;
+    this.clipboardBtn = null;
+    this.inputElement = null;
+    this.sendButton = null;
+    this.statusElement = null;
+    this.soulSelect = null;
+    this.sidebar = null;
+    this.sidebarToggle = null;
+    this.searchInput = null;
+    this.skillSelect = null;
+
+    // Destroy math renderer (P0-3)
+    if (this.mathRenderer) {
+      this.mathRenderer.destroy();
+      this.mathRenderer = null;
+    }
+
+    // Destroy diagram renderer (mermaid)
+    if (this.diagramRenderer) {
+      this.diagramRenderer.destroy();
+      this.diagramRenderer = null;
+    }
+  }
+
+  /**
+   * Asynchronously update diagrams in a specific message element
+   * Called after message is rendered to DOM (virtual list path)
+   */
+  private async updateDiagramForMessage(messageId: string): Promise<void> {
+    if (!this.messagesContainer || !this.diagramRenderer) return;
+
+    // Find message element by data-message-id
+    const messageEl = this.messagesContainer.querySelector(
+      `[data-message-id="${messageId}"]`
+    ) as HTMLElement | null;
+
+    if (!messageEl) return;
+
+    const contentDiv = messageEl.querySelector(".message-content") as HTMLElement | null;
+    if (!contentDiv) return;
+
+    const originalHtml = contentDiv.innerHTML;
+    const htmlStr = String(originalHtml);
+    // Check if already contains rendered mermaid or no mermaid blocks
+    if (htmlStr.includes('class="mermaid"') || !htmlStr.includes("```mermaid")) {
+      return;
+    }
+
+    try {
+      const rendered = await this.diagramRenderer.renderTextAsync(htmlStr);
+      if (rendered !== htmlStr) {
+        // XUL-safe replacement
+        const doc = this.iframeDoc;
+        if (doc) {
+          const parser = new doc.defaultView!.DOMParser();
+          const parsedDoc = parser.parseFromString(`<div>${rendered}</div>`, "text/html");
+          const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+          if (sourceDiv) {
+            while (contentDiv.firstChild) {
+              contentDiv.removeChild(contentDiv.firstChild);
+            }
+            const children = Array.from(sourceDiv.childNodes);
+            for (const child of children) {
+              const imported = doc.importNode(child, true);
+              contentDiv.appendChild(imported);
+            }
+          }
+        } else {
+          contentDiv.innerHTML = rendered;
+        }
+      }
+    } catch (error) {
+      // Silently fail - diagram will remain as code block
+    }
   }
 
   // ==================== Multi-Agent UI ====================
@@ -1690,7 +1873,6 @@ class ChatWindow {
    */
   private showFollowerDetails(summary: any): void {
     // TODO: Implement detailed view (logs, actions, result)
-    console.log("[ChatWindow] Follower details:", summary);
   }
 
   // ==================== Private Methods ====================
@@ -1801,11 +1983,22 @@ class ChatWindow {
                 </div>
                 <div class="custom-select-options"></div>
               </div>
+              <div class="custom-select dropdown-up" id="claw-prompt-select" data-value="">
+                <div class="custom-select-trigger">
+                  <span class="custom-select-text">Prompts...</span>
+                  <span class="custom-select-arrow">&#9662;</span>
+                </div>
+                <div class="custom-select-options"></div>
+              </div>
               <div class="prompt-toggle-btn" data-action="togglePrompt" title="Custom instructions">
                 <span>&#9998;</span>
               </div>
               <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
                 <span>📎</span>
+              </div>
+              <!-- Clipboard button (P0-1) -->
+              <div class="clipboard-btn" data-action="pasteFromClipboard" title="Paste from clipboard" ${(getPrefDynamic("clipboard.enabled") ?? true) ? "" : "hidden"}>
+                <span>📋</span>
               </div>
             </div>
 
@@ -1844,6 +2037,8 @@ class ChatWindow {
     this.sidebar = root.querySelector(".chat-sidebar");
     this.sidebarToggle = root.querySelector(".sidebar-toggle-btn");
     this.searchInput = root.querySelector(".sidebar-search input");
+    // Clipboard button
+    this.clipboardBtn = root.querySelector(".clipboard-btn");
     // Progress container
     this.boundHandlers.set("progress-container", root.querySelector(".progress-container-wrapper"));
     // Follower status bar
@@ -1889,6 +2084,14 @@ class ChatWindow {
     };
     this.boundHandlers.set(".attachment-btn", handleAttach);
     attachBtn?.addEventListener("click", handleAttach as EventListener);
+
+    // Clipboard button (P0-1)
+    const clipboardBtn = this.container.querySelector(".clipboard-btn");
+    const handleClipboard = () => {
+      this.handleClipboardPaste();
+    };
+    this.boundHandlers.set(".clipboard-btn", handleClipboard);
+    clipboardBtn?.addEventListener("click", handleClipboard as EventListener);
 
     // Mode selector (chat / agent)
     const modeSelector = this.container.querySelector(".mode-selector");
@@ -2143,6 +2346,16 @@ class ChatWindow {
       });
     }
 
+    // Prompt template dropdown
+    const promptDropdown = this.container?.querySelector("#claw-prompt-select") as HTMLElement;
+    if (promptDropdown) {
+      const promptTrigger = promptDropdown.querySelector(".custom-select-trigger") as HTMLElement;
+      promptTrigger?.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        this.toggleDropdown(promptDropdown);
+      });
+    }
+
     // Close dropdowns when clicking outside
     this.nativeWindow?.document.addEventListener("click", () => {
       this.closeAllDropdowns();
@@ -2190,6 +2403,44 @@ class ChatWindow {
         setPrefDynamic("ai.temperature", normalized);
       }
     };
+  }
+
+  /**
+   * Initialize MathRenderer (P0-3)
+   * Lazy-load KaTeX and enable LaTeX rendering in messages
+   */
+  private async initMathRenderer(): Promise<void> {
+    // Check if LaTeX rendering is enabled
+    if (!(getPrefDynamic("latex.enabled") ?? true)) {
+      return;
+    }
+
+    try {
+      const { MathRenderer } = await import("../../core/utils/MathRenderer");
+      this.mathRenderer = MathRenderer.getInstance();
+      await this.mathRenderer.initialize();
+    } catch (error) {
+      this.mathRenderer = null;
+    }
+  }
+
+  /**
+   * Initialize DiagramRenderer (mermaid)
+   * Lazy-load Mermaid and enable diagram rendering in messages
+   */
+  private async initDiagramRenderer(): Promise<void> {
+    // Check if diagram rendering is enabled
+    if (!(getPrefDynamic("diagram.enabled") ?? true)) {
+      return;
+    }
+
+    try {
+      const { DiagramRenderer } = await import("../../core/utils/DiagramRenderer");
+      this.diagramRenderer = DiagramRenderer.getInstance();
+      await this.diagramRenderer.initialize();
+    } catch (error) {
+      this.diagramRenderer = null;
+    }
   }
 
   /**
@@ -2282,7 +2533,7 @@ class ChatWindow {
         await this.createNewSession();
       }
     } catch (e: any) {
-      this.addSystemMessage(`Error deleting session: ${e.message || "Unknown error"}`);
+      await this.addSystemMessage(`Error deleting session: ${e.message || "Unknown error"}`);
     }
   }
 
@@ -2367,9 +2618,9 @@ class ChatWindow {
       // Import via ChatHistoryStore
       const count = await chatHistoryStore.importSessions(content);
       await this.loadSessions();
-      this.addSystemMessage(`Imported ${count} session(s)`);
+      await this.addSystemMessage(`Imported ${count} session(s)`);
     } catch (e: any) {
-      this.addSystemMessage(`Import error: ${e.message || "Unknown error"}`);
+      await this.addSystemMessage(`Import error: ${e.message || "Unknown error"}`);
     }
   }
 
@@ -2503,6 +2754,87 @@ class ChatWindow {
   }
 
   /**
+   * Update prompt template selector with available templates
+   */
+  updatePromptSelector(): void {
+    const selectEl = this.container?.querySelector("#claw-prompt-select") as HTMLElement;
+    if (!selectEl) return;
+
+    const templates = promptTemplateManager.listTemplates().sort((a, b) => {
+      if (a.source !== b.source) return a.source === "builtin" ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    const optionsContainer = selectEl.querySelector(".custom-select-options") as HTMLElement;
+    if (!optionsContainer) return;
+    while (optionsContainer.firstChild) {
+      optionsContainer.removeChild(optionsContainer.firstChild);
+    }
+
+    const doc = this.iframeDoc || selectEl.ownerDocument || document;
+
+    // "None" option to clear selection
+    const noneOption = doc.createElement("div");
+    noneOption.className = "custom-select-option";
+    noneOption.setAttribute("data-value", "");
+    noneOption.textContent = "(none)";
+    noneOption.addEventListener("click", (e: Event) => {
+      e.stopPropagation();
+      this.customInstructions = "";
+      const instructionsInput = this.container?.querySelector(".custom-instructions-input") as HTMLTextAreaElement | null;
+      if (instructionsInput) instructionsInput.value = "";
+      chatHistoryStore.updateSessionContext(this.sessionId, { customInstructions: undefined });
+      this.closeAllDropdowns();
+    });
+    optionsContainer.appendChild(noneOption);
+
+    // Group by category
+    const grouped = new Map<string, typeof templates>();
+    for (const tpl of templates) {
+      const cat = tpl.category || "general";
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat)!.push(tpl);
+    }
+
+    for (const [category, categoryTemplates] of grouped) {
+      const header = doc.createElement("div");
+      header.className = "custom-select-option skill-category-header";
+      header.textContent = category;
+      header.style.fontWeight = "600";
+      header.style.fontSize = "11px";
+      header.style.color = "var(--chat-fg-muted, #999)";
+      header.style.textTransform = "uppercase";
+      header.style.cursor = "default";
+      header.style.pointerEvents = "none";
+      optionsContainer.appendChild(header);
+
+      for (const tpl of categoryTemplates) {
+        const option = doc.createElement("div");
+        option.className = "custom-select-option";
+        option.setAttribute("data-value", tpl.id);
+        option.textContent = tpl.name;
+        option.title = tpl.description || "";
+        option.addEventListener("click", (e: Event) => {
+          e.stopPropagation();
+          // Inject template content into customInstructions
+          this.customInstructions = tpl.content;
+          const instructionsInput = this.container?.querySelector(".custom-instructions-input") as HTMLTextAreaElement | null;
+          if (instructionsInput) instructionsInput.value = tpl.content;
+          chatHistoryStore.updateSessionContext(this.sessionId, { customInstructions: tpl.content });
+          // Update trigger text
+          const textSpan = selectEl.querySelector(".custom-select-text") as HTMLElement;
+          if (textSpan) textSpan.textContent = tpl.name;
+          this.closeAllDropdowns();
+        });
+        optionsContainer.appendChild(option);
+      }
+    }
+
+    // Update trigger text
+    const textEl = selectEl.querySelector(".custom-select-text") as HTMLElement;
+    if (textEl) textEl.textContent = `Prompts (${templates.length})`;
+  }
+
+  /**
    * Toggle the custom instructions panel
    */
   private togglePromptPanel(): void {
@@ -2589,9 +2921,15 @@ class ChatWindow {
     messageEl.className = `chat-message message-${message.role}`;
     messageEl.dataset.messageId = message.id;
 
-    const contentHtml = message.role === "assistant"
+    // Markdown rendering for assistant, escape for user
+    let contentHtml = message.role === "assistant"
       ? markdownToHtml(message.content)
       : this.escapeHtml(message.content);
+
+    // LaTeX rendering (P0-3) - apply after markdown
+    if (this.mathRenderer && (getPrefDynamic("latex.enabled") ?? true)) {
+      contentHtml = this.mathRenderer.renderText(contentHtml);
+    }
 
     const tokenFooter = message.metadata?.tokens ? `
       <div class="message-footer">
@@ -2630,7 +2968,7 @@ class ChatWindow {
   /**
    * Render a single message (legacy - for non-virtual list operations)
    */
-  private renderMessage(message: ChatMessage): void {
+  private async renderMessage(message: ChatMessage): Promise<void> {
     if (!this.messagesContainer) return;
 
     // CRITICAL: Must use iframe document to avoid XUL security removing buttons

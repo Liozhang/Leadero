@@ -229,6 +229,73 @@
 
   <separator />
 
+  <!-- ==================== Translation & Clipboard ==================== -->
+  <groupbox aria-label="Translation & Clipboard">
+    <label><html:h2 data-l10n-id="pref-tab-translation">翻译与剪贴板</html:h2></label>
+
+    <checkbox id="zotero-prefpane-__addonRef__-translate-enabled"
+      preference="translate.enabled" native="true"
+      data-l10n-id="pref-translate-enabled"
+      label="启用翻译功能" />
+
+    <checkbox id="zotero-prefpane-__addonRef__-clipboard-enabled"
+      preference="clipboard.enabled" native="true"
+      data-l10n-id="pref-clipboard-enabled"
+      label="启用剪贴板读取" />
+
+    <separator class="thin" />
+
+    <html:div class="form-grid">
+      <label data-l10n-id="pref-translate-target">翻译目标语言</label>
+      <menulist id="zotero-prefpane-__addonRef__-translate-target"
+        preference="translate.defaultTarget" native="true">
+        <menupopup>
+          <menuitem label="中文 (简体)" value="zh-CN" />
+          <menuitem label="中文 (繁体)" value="zh-TW" />
+          <menuitem label="English" value="en" />
+          <menuitem label="日本語" value="ja" />
+          <menuitem label="한국어" value="ko" />
+          <menuitem label="Français" value="fr" />
+          <menuitem label="Deutsch" value="de" />
+          <menuitem label="Español" value="es" />
+        </menupopup>
+      </menulist>
+
+      <label data-l10n-id="pref-translate-model">翻译模型</label>
+      <html:input type="text"
+        id="zotero-prefpane-__addonRef__-translate-model"
+        preference="translate.defaultModel"
+        placeholder="glm-4.5-flash"
+        style="width: 200px;" />
+
+      <label data-l10n-id="pref-translate-maxchars">最大字符数</label>
+      <html:input type="number"
+        id="zotero-prefpane-__addonRef__-translate-maxchars"
+        preference="translate.maxChars" min="100" max="50000" step="100" value="10000"
+        style="width: 100px;" />
+    </html:div>
+
+    <checkbox id="zotero-prefpane-__addonRef__-translate-show-original"
+      preference="translate.showOriginal" native="true"
+      data-l10n-id="pref-translate-show-original"
+      label="翻译时显示原文对照" />
+
+    <separator class="thin" />
+
+    <label data-l10n-id="pref-latex-enabled">LaTeX 公式渲染</label>
+    <checkbox id="zotero-prefpane-__addonRef__-latex-enabled"
+      preference="latex.enabled" native="true"
+      data-l10n-id="pref-latex-checkbox"
+      label="在聊天中渲染 LaTeX 公式（需要网络连接首次加载 KaTeX）" />
+
+    <checkbox id="zotero-prefpane-__addonRef__-diagram-enabled"
+      preference="diagram.enabled" native="true"
+      data-l10n-id="pref-diagram-checkbox"
+      label="在聊天中渲染 Mermaid 图表（需要网络连接首次加载 Mermaid）" />
+  </groupbox>
+
+  <separator />
+
   <!-- ==================== Soul ==================== -->
   <groupbox aria-label="Soul">
     <label><html:h2 data-l10n-id="pref-tab-soul">Soul 人格</html:h2></label>
@@ -303,6 +370,36 @@
       <button label="全部禁用" id="zotero-prefpane-__addonRef__-skills-disable-all" />
       <button label="导入技能..." id="zotero-prefpane-__addonRef__-skills-import" />
       <button label="刷新列表" id="zotero-prefpane-__addonRef__-skills-refresh" />
+    </hbox>
+  </groupbox>
+
+  <separator />
+
+  <!-- ==================== Prompt Templates ==================== -->
+  <groupbox aria-label="Prompt Templates">
+    <label><html:h2>提示词模板</html:h2></label>
+    <description style="font-size: 12px; color: #666; margin-bottom: 8px;">
+      配置自定义提示词模板目录。目录中的 .md 文件将作为可选模板加载到 Chat 的 Prompts 下拉菜单中。
+    </description>
+
+    <html:div class="form-grid">
+      <label>自定义模板目录</label>
+      <hbox>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-prompts-custom-dir"
+          preference="prompts.customDir"
+          style="flex: 1;"
+          placeholder="留空只使用内置模板" />
+        <button label="浏览..." id="zotero-prefpane-__addonRef__-prompts-browse-dir" />
+      </hbox>
+    </html:div>
+
+    <richlistbox id="zotero-prefpane-__addonRef__-prompts-list"
+      style="height: 150px;">
+    </richlistbox>
+
+    <hbox pack="end">
+      <button label="刷新列表" id="zotero-prefpane-__addonRef__-prompts-refresh" />
     </hbox>
   </groupbox>
 

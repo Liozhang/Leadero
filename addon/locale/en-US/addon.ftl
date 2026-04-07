@@ -52,3 +52,34 @@ menu-compare-papers = Compare Papers
 reader-copilot-name = Reader Copilot
 synthesis-agent-name = Cross-Paper Analyst
 digest-agent-name = Annotation Synthesizer
+
+# Clipboard (P0-1)
+btn-clipboard = Paste from clipboard
+clipboard-read = Read Clipboard
+clipboard-read-desc = Read text from system clipboard
+clipboard-empty = Clipboard is empty or contains no text
+clipboard-permission-denied = Clipboard access denied. Please grant permission in your browser/Zotero settings.
+clipboard-error = Failed to access clipboard
+
+# Translation (P0-2)
+translate-text = Translate Text
+translating = Translating...
+translate-complete = Translation complete
+translate-error = Translation failed
+translate-quota-error = AI API quota exceeded. Please check your API key or billing.
+translate-ai-not-configured = AI provider not configured. Please set up your API key in Preferences → AI.
+translate-invalid-model = Model '{model}' is invalid or not supported by the current provider.
+language-auto = Auto-detect
+
+# Translation & Clipboard preferences
+pref-tab-translation = Translation & Clipboard
+pref-translate-enabled = Enable Translation
+pref-clipboard-enabled = Enable Clipboard Reading
+pref-translate-target = Target Language
+pref-translate-model = Translation Model
+pref-translate-maxchars = Max Characters
+pref-translate-show-original = Show Original Text with Translation
+pref-latex-enabled = Enable LaTeX Rendering
+pref-latex-checkbox = Render LaTeX formulas in chat (requires internet for first-time KaTeX load)
+pref-diagram-enabled = Enable Mermaid Diagrams
+pref-diagram-checkbox = Render mermaid diagrams in chat (requires internet for first-time Mermaid load)
