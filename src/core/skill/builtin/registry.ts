@@ -120,6 +120,69 @@ export const executeSkill = {
     };
   },
 
+  async listItemsWithoutPDF(args: {
+    collectionId?: number;
+    fromYear?: number;
+    toYear?: number;
+    itemType?: string;
+    maxResults?: number;
+  }): Promise<any> {
+    const maxResults = args.maxResults || 50;
+    let itemIds: number[] = [];
+
+    if (args.collectionId) {
+      const collection = await Zotero.Collections.getAsync(args.collectionId);
+      if (!collection) throw new Error(`Collection ${args.collectionId} not found`);
+      itemIds = collection.getChildItems()
+        .map((item: any) => item.id || item)
+        .filter((id: number) => {
+          const item = Zotero.Items.get(id);
+          return item && !item.isNote() && !item.isAttachment();
+        });
+    } else {
+      const s = new Zotero.Search();
+      s.addCondition("itemType", "isNot", "attachment");
+      s.addCondition("itemType", "isNot", "note");
+      if (args.itemType) {
+        s.addCondition("itemType", "is", args.itemType);
+      }
+      itemIds = await s.search();
+    }
+
+    const results: any[] = [];
+    for (const id of itemIds) {
+      if (results.length >= maxResults) break;
+
+      if (pdfFinder.itemHasPDF(id)) continue;
+
+      const item = Zotero.Items.get(id);
+      if (!item || item.isNote() || item.isAttachment()) continue;
+
+      const dateStr = item.getField("date") || "";
+      const yearMatch = dateStr.match(/\b(19|20)\d{2}\b/);
+      const year = yearMatch ? parseInt(yearMatch[0]) : null;
+
+      if (args.fromYear && (year === null || year < args.fromYear)) continue;
+      if (args.toYear && (year === null || year > args.toYear)) continue;
+
+      results.push({
+        id: item.id,
+        title: item.getField("title"),
+        firstCreator: item.getField("firstCreator"),
+        date: dateStr,
+        year,
+        itemType: item.itemType,
+        doi: (item.getField("DOI") || "").replace(/^https?:\/\/doi\.org\//, ""),
+      });
+    }
+
+    return {
+      total: results.length,
+      scanned: itemIds.length,
+      items: results,
+    };
+  },
+
   async getItem(args: { itemId: number }): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) {
