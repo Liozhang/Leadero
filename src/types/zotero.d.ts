@@ -14,26 +14,343 @@ declare namespace Zotero {
     getGlobal?(key: string): any;
   }
 
-  const notify: (event: string, data?: any) => void;
-  const on: (event: string, callback: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void) => void;
-  const off: (event: string, callback: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void) => void;
-  const getGlobal: (key: string) => any;
-  const getSelectedCollection: () => any;
+  // Core module namespaces (XPCOM)
+  namespace Feeds {
+    /**
+     * Get all feeds
+     * @returns Promise<Feed[]>
+     */
+    function getAll(): Promise<Feed[]>;
 
-  // Augment Item instance type with getDisplayName method
+    /**
+     * Get a feed by its key
+     * @param key - Feed key
+     * @returns Promise<Feed | null>
+     */
+    function getByKey(key: string): Promise<Feed | null>;
+
+    /**
+     * Get a feed by its URL
+     * @param url - Feed URL
+     * @returns Promise<Feed | null>
+     */
+    function getByURL(url: string): Promise<Feed | null>;
+
+    /**
+     * Check if a feed with this URL exists
+     * @param url - Feed URL
+     * @returns Promise<boolean>
+     */
+    function existsByURL(url: string): Promise<boolean>;
+
+    /**
+     * Subscribe to a new RSS/Atom feed
+     * @param url - Feed URL
+     * @param name - Display name
+     * @param refreshInterval - Hours between updates
+     * @returns Promise<{ feed: Feed }>
+     */
+    function subscribe(
+      url: string,
+      name?: string,
+      refreshInterval?: number
+    ): Promise<{ feed: Feed }>;
+
+    /**
+     * List items from feeds
+     * @param feedKey - null for all feeds, or specific feed key
+     * @param options - { unreadOnly?: boolean, limit?: number }
+     * @returns Promise<{ items: FeedItem[], total: number, feed?: { key: string; name: string } }>
+     */
+    function listItems(
+      feedKey: string | null,
+      options?: { unreadOnly?: boolean; limit?: number }
+    ): Promise<{ items: FeedItem[]; total: number; feed?: { key: string; name: string } }>;
+
+    /**
+     * Delete a feed
+     * @param feedKey - Feed key
+     * @returns Promise<boolean>
+     */
+    function deleteFeed(feedKey: string): Promise<boolean>;
+  }
+
+  namespace FeedItems {
+    /**
+     * Mark items as read/unread
+     * @param ids - Array of item IDs
+     * @param isRead - Desired read state
+     * @returns Promise<void>
+     */
+    function toggleReadByID(ids: number[], isRead: boolean): Promise<void>;
+  }
+
+  namespace Duplicates {
+    /**
+     * Create a Duplicates helper for finding duplicates
+     */
+    class Duplicates {
+      constructor();
+      /**
+       * Get a Search object that returns duplicate set info
+       * @param libraryID - Library to search
+       * @returns Search with temporary table { duplicateSetID, itemID }
+       */
+      getSearchObject(libraryID?: number): Search;
+      /**
+       * Get the duplicate set ID for an item
+       * @param itemID - Item ID
+       * @returns setID or null
+       */
+      getItemSetID(itemID: number): Promise<number | null>;
+      /**
+       * Get all item IDs in the same duplicate set as this item
+       * @param itemID - Item ID
+       * @returns Array of item IDs
+       */
+      getSetItemsByItemID(itemID: number): Promise<number[]>;
+    }
+  }
+
+  namespace Retractions {
+    /**
+     * Initialize the retraction database (downloads from server)
+     * @returns Promise<void>
+     */
+    function init(): Promise<void>;
+
+    /**
+     * Whether the retractions module is initialized
+     */
+    let initialized: boolean;
+
+    /**
+     * Check if an item is retracted
+     * @param item - Zotero.Item object
+     * @returns boolean
+     */
+    function isRetracted(item: Item): boolean;
+
+    /**
+     * Get retraction reason for an item
+     * @param item - Zotero.Item object
+     * @returns string or null
+     */
+    function getRetractionReason(item: Item): string | null;
+
+    /**
+     * Get retraction source for an item
+     * @param item - Zotero.Item object
+     * @returns string or null
+     */
+    function getRetractionSource(item: Item): string | null;
+
+    /**
+     * Check retraction by identifier (DOI/PMID)
+     * @param identifier - DOI or PMID string
+     * @returns boolean
+     */
+    function isRetractedByIdentifier(identifier: string): boolean;
+  }
+
+  // Feed class (extends Library)
+  interface Feed {
+    id: number;
+    key: string;
+    url: string;
+    name: string;
+    libraryID: number;
+    refreshInterval: number;
+    cleanupReadAfter: number;
+    cleanupUnreadAfter: number;
+    lastUpdate: number;
+    lastError: string;
+    dateAdded: number;
+    dateModified: number;
+
+    /**
+     * Update feed from remote source
+     * @returns AsyncGenerator<FeedItem, void, unknown>
+     */
+    updateFeed(): AsyncGenerator<FeedItem>;
+
+    /**
+     * Get all items from this feed
+     * @returns Promise<FeedItem[]>
+     */
+    getItems(): Promise<FeedItem[]>;
+
+    /**
+     * Save to database
+     * @returns Promise<void>
+     */
+    saveTx(): Promise<void>;
+
+    /**
+     * Delete this feed
+     * @returns Promise<void>
+     */
+    eraseTx(): Promise<void>;
+
+    /**
+     * Clean up old items based on cleanup settings
+     * @returns Promise<number> count deleted
+     */
+    cleanupOldItems(): Promise<number>;
+  }
+
+  // FeedItem class (extends Item)
+  interface FeedItem extends Item {
+    feedID: number;
+    guid: string;
+    title: string;
+    url: string;
+    abstractNote: string;
+    creators: Array<{ name: string; firstName?: string; lastName?: string; field?: string }>;
+    isRead: boolean;
+    isTranslated: boolean;
+  }
+
+  // Notifier
+  namespace Notifier {
+    /**
+     * Register observer for events
+     * @param observer - callback function
+     * @param types - array of event types or null for all
+     * @param id - observer identifier
+     * @param priority - priority number
+     */
+    function registerObserver(
+      observer: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void,
+      types: string[] | null,
+      id?: string,
+      priority?: number
+    ): void;
+
+    /**
+     * Unregister observer
+     * @param observer - callback function
+     * @param types - array of event types
+     * @param id - observer identifier
+     */
+    function unregisterObserver(
+      observer: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void,
+      types: string[],
+      id?: string
+    ): void;
+
+    /**
+     * Trigger an event
+     */
+    function trigger(event: string, type?: string, ids?: (string | number)[], extraData?: { [key: string]: any }): void;
+  }
+
+  // Augment Item instance type with common getters
   interface Item {
-    getDisplayName(): string;
-  }
-}
+    id: number;
+    key: string;
+    title: string;
+    date: string;
+    DOI?: string;
+    ISBN?: string;
+    PMID?: string;
+    URL?: string;
+    abstractNote?: string;
+    creators?: Array<{ name: string; firstName?: string; lastName?: string; field?: string }>;
+    itemType: string;
+    dateAdded: number;
+    dateModified: number;
 
-// Augment _ZoteroTypes.FullText interface to add getItemText method
-declare namespace _ZoteroTypes {
-  interface FullText {
-    getItemText(attachment: any): Promise<string>;
+    getField(field: string): any;
+    setField(field: string, value: any): void;
+    getTags(): { tag: string }[];
+    addTag(tag: string | { tag: string }): Promise<void>;
+    getCollections(): Collection[];
+    saveTx(): Promise<void>;
+    eraseTx(): Promise<void>;
+    isNote(): boolean;
+    isAttachment(): boolean;
   }
+
+  // Collection class
+  interface Collection {
+    id: number;
+    key: string;
+    name: string;
+    libraryID: number;
+
+    addItem(item: Item): Promise<boolean>;
+    getItems(): Promise<Item[]>;
+    saveTx(): Promise<void>;
+    eraseTx(): Promise<void>;
+  }
+
+  // Search class
+  class Search {
+    constructor();
+    addCondition(field: string, operator: string, value: any): void;
+    search(): Promise<number[]>;
+  }
+
+  // Attachments
+  namespace Attachments {
+    function getByItem(itemID: number): Promise<Attachment[]>;
+  }
+
+  interface Attachment extends Item {
+    itemID: number;
+    url: string;
+    contentType: string;
+  }
+
+  // Notes
+  namespace Notes {
+    function getByItem(itemID: number): Promise<Note[]>;
+  }
+
+  interface Note extends Item {
+    note: string;
+    getNote(): string;
+    setNote(note: string): void;
+  }
+
+  // DB
+  namespace DB {
+    function executeTransaction<T>(fn: () => Promise<T>): Promise<T>;
+  }
+
+  // HTTP
+  namespace HTTP {
+    function request(
+      method: string,
+      url: string,
+      options?: {
+        body?: string;
+        responseType?: string;
+        headers?: Record<string, string>;
+        timeout?: number;
+      }
+    ): Promise<{ status: number; response: any; statusText?: string; responseText?: string }>;
+  }
+
+  // File
+  namespace File {
+    function pathToFile(path: string): any;
+    function getContentsAsync(path: string): Promise<string>;
+    function putContentsAsync(path: string, content: string): Promise<void>;
+    function exists(path: string): boolean;
+    function createDirectory(path: string): void;
+  }
+
+  // Utilities
+  function debug(message: string, ...args: any[]): void;
 }
 
 // ZoteroPane global (window.ZoteroPane)
 declare const ZoteroPane: {
   getSelectedCollection?(): any;
 };
+
+// Notifier observer type
+type NotifierObserver = (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void;
+

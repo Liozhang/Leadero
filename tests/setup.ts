@@ -61,6 +61,10 @@ const prefStore: Record<string, any> = {
   initializationPromise: Promise.resolve(),
   unlockPromise: Promise.resolve(),
   uiReadyPromise: Promise.resolve(),
+  // Mark Feeds as ready to avoid observer/timeout in unit tests
+  Feeds: {
+    _cache: {},
+  },
   getProfileDirectory: (): any => {
     // Return a mock nsIFile-like object
     const file: any = {
@@ -517,7 +521,7 @@ constraints: Maintain clarity even while being creative
     commitTransaction: () => {},
     rollbackTransaction: () => {},
     executeTransaction: async (fn: Function) => {
-      await fn();
+      return await fn();
     },
   },
   Search: class {
@@ -735,6 +739,27 @@ const mockInterfaces = {
 // Mock DOMParser
 (globalThis as any).DOMParser = class DOMParser {
   parseFromString(str: string, type: string): any {
+    // Parse <link rel="alternate" ...> tags for feed discovery tests
+    const feedLinks: any[] = [];
+    const linkRegex = /<link[^>]+rel=["']alternate["'][^>]*>/gi;
+    let match;
+    while ((match = linkRegex.exec(str)) !== null) {
+      const linkTag = match[0];
+      const hrefMatch = linkTag.match(/href=["']([^"']+)["']/i);
+      const titleMatch = linkTag.match(/title=["']([^"']*)["']/i);
+      const typeMatch = linkTag.match(/type=["']([^"']+)["']/i);
+      if (hrefMatch) {
+        feedLinks.push({
+          getAttribute: (attr: string) => {
+            if (attr === 'href') return hrefMatch[1];
+            if (attr === 'title') return titleMatch ? titleMatch[1] : '';
+            if (attr === 'type') return typeMatch ? typeMatch[1] : '';
+            return null;
+          },
+        });
+      }
+    }
+
     return {
       getElementById: (id: string): any => {
         if (id === "wrapper") {
@@ -744,6 +769,12 @@ const mockInterfaces = {
           };
         }
         return null;
+      },
+      querySelectorAll: (selector: string): any[] => {
+        if (selector.includes('link[rel="alternate"]')) {
+          return feedLinks;
+        }
+        return [];
       },
     };
   }

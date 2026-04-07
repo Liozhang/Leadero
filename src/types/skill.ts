@@ -18,6 +18,7 @@ export interface SkillParameter {
   required: boolean;
   enum?: string[];
   default?: any;
+  items?: Record<string, any>;
 }
 
 export interface SkillFrontmatter {
