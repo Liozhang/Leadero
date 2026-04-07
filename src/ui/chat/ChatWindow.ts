@@ -1069,10 +1069,9 @@ class ChatWindow {
       this.virtualList.appendItems([virtualItem]);
       this.virtualList.scrollToBottom();
 
-      // Async diagram rendering for virtual list path
+      // Diagram rendering for virtual list path
       if (this.diagramRenderer && (getPrefDynamic("diagram.enabled") ?? true)) {
-        // Use microtask to avoid blocking UI
-        queueMicrotask(() => this.updateDiagramForMessage(message.id));
+        this.updateDiagramForMessage(message.id);
       }
     } else {
       // Fallback to legacy rendering

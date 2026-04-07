@@ -1373,6 +1373,200 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
 
+      // === Deep Paper Analysis ===
+      {
+        id: "analyze-paper-figures",
+        name: "Analyze Paper Figures",
+        description:
+          "Extract and analyze all figures from a paper's PDF using vision AI. Returns each image with AI-generated descriptions, labels, and interpretations. Useful for understanding methodology and results visualizations.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID of the paper", required: true },
+          {
+            name: "maxImages",
+            type: "number",
+            description: "Maximum images to analyze (default: 10, for cost control)",
+            required: false,
+            default: 10,
+          },
+          {
+            name: "includeCaptions",
+            type: "boolean",
+            description: "Also extract figure captions from text (default: true)",
+            required: false,
+            default: true,
+          },
+          {
+            name: "visionModel",
+            type: "string",
+            description: "Vision model to use (default: configured AI provider)",
+            required: false,
+          },
+        ],
+        handler: "analyzePaperFigures",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "extract-paper-images",
+        name: "Extract Paper Images",
+        description:
+          "Extract all images from a paper's PDF attachment and return them as base64 data URLs. Use this before analyzing figures or when you need raw image data.",
+        category: "read",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "maxImages",
+            type: "number",
+            description: "Maximum images to extract (default: 20)",
+            required: false,
+            default: 20,
+          },
+        ],
+        handler: "extractPaperImages",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "extract-paper-keywords",
+        name: "Extract Paper Keywords",
+        description:
+          "Extract key terms and phrases from a paper's title, abstract, and text. Uses statistical n-gram analysis (zero-cost) or AI for enhanced extraction.",
+        category: "read",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "maxKeywords",
+            type: "number",
+            description: "Maximum keywords to return (default: 8)",
+            required: false,
+            default: 8,
+          },
+          {
+            name: "useAI",
+            type: "boolean",
+            description: "Use AI for keyword extraction (higher quality, costs API call)",
+            required: false,
+            default: false,
+          },
+        ],
+        handler: "extractPaperKeywords",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "extract-paper-references",
+        name: "Extract Paper References",
+        description:
+          "Extract bibliography/references from a paper's reference section. Returns author, title, year, DOI where detectable.",
+        category: "read",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "limit",
+            type: "number",
+            description: "Maximum references to return (default: 50)",
+            required: false,
+            default: 50,
+          },
+        ],
+        handler: "extractPaperReferences",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "score-paper",
+        name: "Score Paper Quality",
+        description:
+          "Evaluate a paper's quality, impact, and relevance using heuristic metrics (citation count, recency, venue) or AI assessment.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "dimensions",
+            type: "array",
+            description: "Which scoring dimensions to evaluate (default: all)",
+            items: { type: "string", enum: ["overall", "quality", "impact", "novelty", "relevance"] },
+            required: false,
+          },
+          {
+            name: "useAI",
+            type: "boolean",
+            description: "Use AI for scoring (more accurate but costs API call)",
+            required: false,
+            default: false,
+          },
+          {
+            name: "againstQuery",
+            type: "string",
+            description: "Optional: score relevance to a specific research question/topic",
+            required: false,
+          },
+        ],
+        handler: "scorePaper",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "translate-title",
+        name: "Translate Paper Title",
+        description:
+          "Translate a paper's title to the target language. Convenience wrapper around translate-text for paper metadata.",
+        category: "read",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "targetLanguage",
+            type: "string",
+            description: "Target language code (e.g., zh-CN, en-US, ja-JP)",
+            required: false,
+            default: "zh-CN",
+          },
+          {
+            name: "sourceLanguage",
+            type: "string",
+            description: "Source language (auto-detected if omitted)",
+            required: false,
+          },
+        ],
+        handler: "translateTitle",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "translate-abstract",
+        name: "Translate Paper Abstract",
+        description:
+          "Translate a paper's abstract to the target language. Convenience wrapper around translate-text for paper abstracts.",
+        category: "read",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "targetLanguage",
+            type: "string",
+            description: "Target language code (e.g., zh-CN, en-US, ja-JP)",
+            required: false,
+            default: "zh-CN",
+          },
+          {
+            name: "sourceLanguage",
+            type: "string",
+            description: "Source language (auto-detected if omitted)",
+            required: false,
+          },
+        ],
+        handler: "translateAbstract",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
       // === Cross-Paper Synthesis ===
       {
         id: "cross-paper-qa",
@@ -1708,7 +1902,7 @@ export class SkillManager {
       const args = JSON.parse(toolCall.function.arguments);
 
       if (skill.handler && (executeSkill as any)[skill.handler]) {
-        const result = await (executeSkill as any)[skill.handler](args);
+        const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);
         return { success: true, data: result };
       }
 

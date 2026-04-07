@@ -195,6 +195,16 @@ pref("semantic.duplicate.threshold", 0.90);
 
 // Vision settings
 pref("vision.enabled", false);
+pref("vision.maxImages", 10);                    // Max images per analysis (cost control)
+pref("vision.maxImageSizeKB", 5120);            // Max image size in KB (5MB default)
+pref("vision.defaultModel", "");                // Empty = use provider's default vision model
+pref("vision.autoResize", true);                // Auto-resize large images
+pref("vision.maxDimension", 1024);              // Max width/height for resized images
+
+// Paper analysis defaults
+pref("paper.defaultLanguage", "zh-CN");         // Default translation target
+pref("paper.extractKeywords", true);            // Auto-extract keywords on paper view
+pref("paper.autoScore", false);                 // Auto-score new papers
 
 // Command history settings
 pref("command.history", "[]");

@@ -2624,6 +2624,402 @@ Guidelines:
     }
   },
 
+  // ==================== Deep Paper Analysis ====================
+
+  /**
+   * Extract all images from a paper's PDF.
+   * Returns base64 data URLs ready for vision analysis.
+   */
+  async extractPaperImages(args: { itemId: number; maxImages?: number }): Promise<any> {
+    const maxImages = args.maxImages || 20;
+    const result = await (await import("./atomic/pdf-image-extractor")).extractImagesFromPdf(args.itemId, maxImages);
+
+    if (!result.success) {
+      return { error: result.error, itemId: args.itemId, images: [] };
+    }
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      totalImages: result.totalImages,
+      images: result.images.map(img => ({
+        dataUrl: img.dataUrl,
+        format: img.format,
+        pageNumber: img.pageNumber,
+        size: img.size,
+      })),
+    };
+  },
+
+  /**
+   * Analyze paper figures using vision AI.
+   * Extracts images and generates descriptions for each.
+   */
+  async analyzePaperFigures(args: {
+    itemId: number;
+    maxImages?: number;
+    includeCaptions?: boolean;
+    visionModel?: string;
+  }): Promise<any> {
+    const maxImages = args.maxImages || 10;
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId, analyses: [] };
+    }
+
+    // Step 1: Extract images
+    const imageResult = await (await import("./atomic/pdf-image-extractor")).extractImagesFromPdf(args.itemId, maxImages);
+    if (!imageResult.success || imageResult.images.length === 0) {
+      return { error: imageResult.error || "No images found in PDF", itemId: args.itemId, analyses: [] };
+    }
+
+    // Step 2: Extract captions (optional)
+    let captions: Array<{ label: string; caption: string; pageNumber: number }> = [];
+    if (args.includeCaptions !== false) {
+      try {
+        const { extractPdfTextByPage } = await import("./atomic/pdf-text-extractor");
+        const textResult = await extractPdfTextByPage(args.itemId);
+        if (textResult.success) {
+          const { extractAllCaptions, cleanCaption } = await import("./atomic/figure-caption-extractor");
+          const pageTexts = textResult.pages.map(p => p.text);
+          const rawCaptions = extractAllCaptions(pageTexts);
+          captions = rawCaptions.map(c => ({
+            label: c.label,
+            caption: cleanCaption(c.caption),
+            pageNumber: c.pageNumber,
+          }));
+        }
+      } catch {
+        // Non-critical: captions are supplementary
+      }
+    }
+
+    // Step 3: Analyze each image with vision AI
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) {
+      return {
+        error: "No AI provider configured. Please set up your API key in Preferences → AI.",
+        itemId: args.itemId,
+        images: imageResult.images.length,
+      };
+    }
+
+    // Check if provider supports vision (images field in messages)
+    // GLMCodingProvider does not support vision
+    const providerName = (provider as any).name || "";
+    const VISION_UNSUPPORTED = ["GLMCoding"];
+    if (VISION_UNSUPPORTED.some(n => providerName.includes(n))) {
+      return {
+        error: `Current AI provider (${providerName}) does not support vision/image analysis. Please switch to a vision-capable provider (e.g., OpenAI, Claude, Gemini).`,
+        itemId: args.itemId,
+        images: imageResult.images.length,
+      };
+    }
+
+    const analyses: Array<{
+      imageIndex: number;
+      pageNumber: number;
+      format: string;
+      caption?: string;
+      description: string;
+      elements?: string[];
+      error?: string;
+    }> = [];
+
+    const paperContext = `Paper: ${item.getField("title") || "Untitled"}\nAbstract: ${item.getField("abstractNote") || "N/A"}`;
+
+    for (let i = 0; i < imageResult.images.length; i++) {
+      const img = imageResult.images[i];
+      const matchingCaption = captions.find(c => c.pageNumber === img.pageNumber);
+
+      try {
+        const result = await provider.execute({
+          messages: [
+            {
+              role: "user",
+              content: `Analyze this figure from an academic paper. ${paperContext}`,
+              images: [{ type: "image_url", dataUrl: img.dataUrl }],
+            },
+          ],
+          model: args.visionModel,
+          maxTokens: 500,
+        });
+
+        // Parse description from AI response
+        const description = result.content.trim();
+
+        // Try to extract key elements (methodology, results, etc.)
+        const elements = description
+          .toLowerCase()
+          .split(/[,\n]/)
+          .map(s => s.trim())
+          .filter(s => s.length > 0 && s.length < 100)
+          .slice(0, 5);
+
+        analyses.push({
+          imageIndex: i + 1,
+          pageNumber: img.pageNumber,
+          format: img.format,
+          caption: matchingCaption?.caption,
+          description,
+          elements,
+        });
+      } catch (err: any) {
+        analyses.push({
+          imageIndex: i + 1,
+          pageNumber: img.pageNumber,
+          format: img.format,
+          caption: matchingCaption?.caption,
+          description: "Analysis failed",
+          error: err.message || "Vision API error",
+        });
+      }
+    }
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      totalImages: imageResult.images.length,
+      analyzedCount: analyses.length,
+      paperTitle: item.getField("title"),
+      analyses,
+    };
+  },
+
+  /**
+   * Extract keywords from a paper using statistical n-gram analysis.
+   * Zero-cost - no API calls needed.
+   */
+  async extractPaperKeywords(args: { itemId: number; maxKeywords?: number; useAI?: boolean }): Promise<any> {
+    const maxKeywords = args.maxKeywords || 8;
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId, keywords: [] };
+    }
+
+    const title = item.getField("title") || "";
+    const abstract = item.getField("abstractNote") || "";
+
+    if (args.useAI) {
+      // AI-based keyword extraction
+      try {
+        const provider = AIProviderRegistry.getActive();
+        if (!provider) {
+          return { error: "AI provider not configured", itemId: args.itemId, keywords: [], method: "fallback-heuristic" };
+        }
+
+        const prompt = `Extract ${maxKeywords} most important keywords or keyphrases from this academic paper title and abstract.
+
+Title: ${title}
+Abstract: ${abstract.slice(0, 2000)}
+
+Output only a JSON array: ["keyword1", "keyword2", ...]`;
+
+        const result = await provider.execute({
+          messages: [{ role: "system", content: prompt }],
+          maxTokens: 200,
+        });
+
+        const jsonMatch = result.content.match(/\[.*\]/s);
+        if (jsonMatch) {
+          const keywords = JSON.parse(jsonMatch[0]);
+          return {
+            success: true,
+            itemId: args.itemId,
+            keywords: keywords.map((k: string) => ({ keyword: k, score: 1.0, source: "ai" })),
+            method: "ai",
+          };
+        }
+      } catch {
+        // Fall through to heuristic
+      }
+    }
+
+    // Heuristic-based extraction (default)
+    const { extractPaperKeywords: heuristicExtract } = await import("./atomic/keyword-extractor");
+    const keywords = heuristicExtract(title, abstract, undefined, maxKeywords);
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      keywords: keywords.map(k => ({ ...k, source: "heuristic" })),
+      method: "heuristic",
+    };
+  },
+
+  /**
+   * Extract bibliography/references from a paper.
+   */
+  async extractPaperReferences(args: { itemId: number; limit?: number }): Promise<any> {
+    const limit = args.limit || 50;
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId, references: [] };
+    }
+
+    // Get full text for reference extraction
+    const { extractPdfTextByPage } = await import("./atomic/pdf-text-extractor");
+    const textResult = await extractPdfTextByPage(args.itemId);
+    if (!textResult.success) {
+      return { error: "Failed to extract text. Ensure PDF is full-text indexed.", itemId: args.itemId, references: [] };
+    }
+
+    const fullText = textResult.pages.map(p => p.text).join("\n");
+    const { extractReferences, countReferences } = await import("./atomic/reference-extractor");
+
+    // Quick count check
+    const count = countReferences(fullText);
+    if (count === 0) {
+      return { success: true, itemId: args.itemId, references: [], total: 0, note: "No references section detected" };
+    }
+
+    const references = extractReferences(fullText).slice(0, limit);
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      total: count,
+      returned: references.length,
+      references: references.map(r => ({
+        index: r.index,
+        text: r.text,
+        doi: r.doi,
+        title: r.title,
+        authors: r.authors,
+        year: r.year,
+        source: r.source,
+      })),
+    };
+  },
+
+  /**
+   * Score paper quality/impact using heuristics or AI.
+   */
+  async scorePaper(args: {
+    itemId: number;
+    dimensions?: string[];
+    useAI?: boolean;
+    againstQuery?: string;
+  }): Promise<any> {
+    const itemId = args.itemId;
+    const item = await Zotero.Items.getAsync(itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found` };
+    }
+
+    const dimensions = args.dimensions || ["overall", "quality", "impact", "novelty"];
+
+    if (args.useAI) {
+      // AI-based scoring
+      try {
+        const { aiScorePaper } = await import("./atomic/paper-scorer");
+        const result = await aiScorePaper(itemId, dimensions as any);
+        return {
+          ...result,
+          title: item.getField("title"),
+          method: "ai",
+        };
+      } catch (err: any) {
+        // Fallback to heuristic
+        const { heuristicScorePaper } = await import("./atomic/paper-scorer");
+        const result = await heuristicScorePaper(itemId);
+        return { ...result, method: "heuristic-fallback", fallbackReason: err.message };
+      }
+    }
+
+    // Heuristic scoring
+    const { heuristicScorePaper, scoreRelevance } = await import("./atomic/paper-scorer");
+    const result = await heuristicScorePaper(itemId);
+
+    // Add relevance scoring if query provided
+    if (args.againstQuery) {
+      const relevance = await scoreRelevance(itemId, args.againstQuery);
+      result.dimensions = { ...result.dimensions, relevance: relevance.score };
+      result.factors.push({
+        name: "Relevance to Query",
+        score: relevance.score,
+        weight: 0.20,
+        contribution: relevance.score * 0.20,
+        note: `Method: ${relevance.method}`,
+      });
+      // Recalculate overall including relevance
+      result.overall = Math.round(result.factors.reduce((sum, f) => sum + f.contribution, 0));
+    }
+
+    return {
+      ...result,
+      title: item.getField("title"),
+      method: "heuristic",
+    };
+  },
+
+  /**
+   * Translate a paper's title.
+   */
+  async translateTitle(args: { itemId: number; targetLanguage?: string; sourceLanguage?: string }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found` };
+    }
+
+    const title = item.getField("title") || "";
+    if (!title) {
+      return { error: "Item has no title", itemId: args.itemId };
+    }
+
+    const result = await this.translateText({
+      text: title,
+      targetLanguage: args.targetLanguage || "zh-CN",
+      sourceLanguage: args.sourceLanguage,
+    });
+
+    if (!result.success) {
+      return { error: result.error, itemId: args.itemId };
+    }
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      title,
+      translatedTitle: result.translatedText,
+      targetLanguage: args.targetLanguage || "zh-CN",
+    };
+  },
+
+  /**
+   * Translate a paper's abstract.
+   */
+  async translateAbstract(args: { itemId: number; targetLanguage?: string; sourceLanguage?: string }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found` };
+    }
+
+    const abstract = item.getField("abstractNote") || "";
+    if (!abstract) {
+      return { error: "Item has no abstract", itemId: args.itemId };
+    }
+
+    const result = await this.translateText({
+      text: abstract,
+      targetLanguage: args.targetLanguage || "zh-CN",
+      sourceLanguage: args.sourceLanguage,
+    });
+
+    if (!result.success) {
+      return { error: result.error, itemId: args.itemId };
+    }
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      abstractLength: abstract.length,
+      translatedAbstract: result.translatedText,
+      targetLanguage: args.targetLanguage || "zh-CN",
+      truncated: result.truncated,
+    };
+  },
+
   /**
    * 辅助: 语言代码转名称
    */

@@ -141,6 +141,14 @@ declare namespace _ZoteroTypes {
       "semantic.search.threshold": number;
       "semantic.duplicate.threshold": number;
       "vision.enabled": boolean;
+      "vision.maxImages": number;
+      "vision.maxImageSizeKB": number;
+      "vision.defaultModel": string;
+      "vision.autoResize": boolean;
+      "vision.maxDimension": number;
+      "paper.defaultLanguage": string;
+      "paper.extractKeywords": boolean;
+      "paper.autoScore": boolean;
       "command.history": string;
       "skills.customDir": string;
       "skills.disabled": string;
