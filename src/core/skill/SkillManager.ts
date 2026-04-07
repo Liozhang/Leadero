@@ -168,6 +168,49 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
+        id: "list-items-without-pdf",
+        name: "List Items Without PDF",
+        description:
+          "List library items that do not have a PDF attachment. Supports filtering by collection, year range, and item type. Use before find-and-attach-pdf to identify papers needing PDF downloads.",
+        category: "search",
+        parameters: [
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID to scope the search (omit for entire library)",
+            required: false,
+          },
+          {
+            name: "fromYear",
+            type: "number",
+            description: "Only include items from this year or later (e.g., 2020)",
+            required: false,
+          },
+          {
+            name: "toYear",
+            type: "number",
+            description: "Only include items from this year or earlier (e.g., 2024)",
+            required: false,
+          },
+          {
+            name: "itemType",
+            type: "string",
+            description: "Filter by Zotero item type (e.g., journalArticle, bookChapter)",
+            required: false,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Maximum items to return (default: 50)",
+            required: false,
+          },
+        ],
+        handler: "listItemsWithoutPDF",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "get-item",
         name: "Get Item Details",
         description:
