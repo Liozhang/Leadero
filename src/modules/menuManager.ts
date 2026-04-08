@@ -66,6 +66,128 @@ export function registerMenus(): void {
               icon: "chrome://zotero/skin/16/universal/search.svg",
               onCommand: () => handleMenuAction("findRelated"),
             },
+            {
+              menuType: "separator",
+            },
+            {
+              menuType: "submenu",
+              l10nID: "menuitem-batch-operations",
+              menus: [
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-batch-normalize",
+                  onCommand: () => handleMenuAction("batchNormalize"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-batch-format-creators",
+                  onCommand: () => handleMenuAction("batchFormatCreators"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-batch-rename-attachments",
+                  onCommand: () => handleMenuAction("batchRenameAttachments"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-batch-check-attachments",
+                  onCommand: () => handleMenuAction("batchCheckAttachments"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-merge-duplicates",
+                  onCommand: () => handleMenuAction("mergeDuplicates"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-batch-replace-field",
+                  onCommand: () => handleMenuAction("batchReplaceField"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-batch-move-attachments",
+                  onCommand: () => handleMenuAction("batchMoveAttachments"),
+                },
+              ],
+            },
+            {
+              menuType: "separator",
+            },
+            {
+              menuType: "submenu",
+              l10nID: "menuitem-analysis-operations",
+              menus: [
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-suggest-tags",
+                  onCommand: () => handleMenuAction("suggestTags"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-find-backlinks",
+                  onCommand: () => handleMenuAction("findBacklinks"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-research-trends",
+                  onCommand: () => handleMenuAction("researchTrends"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-smart-recommend",
+                  onCommand: () => handleMenuAction("smartRecommend"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-smart-summary",
+                  onCommand: () => handleMenuAction("smartSummary"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-build-graph",
+                  onCommand: () => handleMenuAction("buildGraph"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-fulltext-qa",
+                  onCommand: () => handleMenuAction("fulltextQA"),
+                },
+              ],
+            },
+            {
+              menuType: "separator",
+            },
+            {
+              menuType: "submenu",
+              l10nID: "menuitem-annotation-operations",
+              menus: [
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-sync-annotation-tags",
+                  onCommand: () => handleMenuAction("syncAnnotationTags"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-export-annotations-grouped",
+                  onCommand: () => handleMenuAction("exportAnnotationsGrouped"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-export-annotations-structured",
+                  onCommand: () => handleMenuAction("exportAnnotationsStructured"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-export-image-annotations",
+                  onCommand: () => handleMenuAction("exportImageAnnotations"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-detect-external-annotations",
+                  onCommand: () => handleMenuAction("detectExternalAnnotations"),
+                },
+              ],
+            },
           ],
         },
       ],
@@ -115,10 +237,9 @@ export function registerToolsMenu(win: Window): void {
   const menupopup = doc.createXULElement("menupopup");
   menupopup.id = `${TOOLS_MENU_ID}-popup`;
 
+  // 已清理: 移除 command-mode (Command Mode) 和 ask-claw (Ask Claw)
   const items: ToolsMenuItemDef[] = [
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
-    { id: "command-mode", l10n: "tools-command-mode", action: "commandMode" },
-    { id: "ask-claw", l10n: "menuitem-ask-claw", action: "askClaw" },
     { id: "sep-1", type: "separator" },
     { id: "summarize", l10n: "menuitem-summarize", action: "summarize" },
     { id: "generate-notes", l10n: "menuitem-generate-notes", action: "generateNotes" },
@@ -150,7 +271,6 @@ export function registerToolsMenu(win: Window): void {
     doc.getElementById("menu_Tools_ris") || toolsPopup.lastChild;
   toolsPopup.insertBefore(separator, insertBefore);
   toolsPopup.insertBefore(menu, insertBefore);
-
 }
 
 export function unregisterToolsMenu(win: Window): void {
