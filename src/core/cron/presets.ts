@@ -7,7 +7,8 @@
 import type { CronJobCreate } from "./types";
 import { getString } from "../../utils/locale";
 
-export const CRON_PRESETS: Array<CronJobCreate & { id: string }> = [
+export function getCronPresets(): Array<CronJobCreate & { id: string }> {
+  return [
   {
     id: "preset-daily-summary",
     name: getString("cron-preset-daily-summary-name"),
@@ -70,3 +71,4 @@ export const CRON_PRESETS: Array<CronJobCreate & { id: string }> = [
     soulId: "creative",
   },
 ];
+}

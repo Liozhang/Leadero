@@ -1,0 +1,197 @@
+pref-title = Zotero Claw 设置
+pref-help = { $name } v{ $version } 构建于 { $time }
+
+# 分区标题
+pref-tab-ai = AI 提供商
+pref-tab-soul = Soul 人格
+pref-tab-chat = 聊天设置
+pref-tab-channels = 通讯渠道
+pref-tab-shortcuts = 快捷键
+pref-tab-mcp = MCP 服务器
+pref-tab-advanced = 高级设置
+
+# AI 提供商
+pref-ai-provider-label = AI 提供商
+pref-ai-apikey-label = API 密钥
+pref-ai-model-label = 模型
+pref-ai-baseurl-label = Base URL
+pref-ai-temperature-label = 温度
+pref-ai-maxtokens-label = 最大 Token 数
+pref-enable-streaming =
+  .label = 启用流式响应（如果支持）
+pref-test-connection = 测试连接
+pref-test-connection-testing = 测试中...
+pref-test-connection-success = ✓ 连接成功
+pref-test-connection-error = ✗ 连接失败
+pref-ai-model-agent-label = Agent 模型
+pref-chat-rounds-label = Chat 对话轮次
+pref-chat-max-context-label = 模型最大上下文 (tokens)
+pref-chat-compact-threshold-label = Compact 阈值 (%)
+pref-thinking-enabled-label =
+  .label = 启用深度思考（Chat 模式）
+pref-thinking-model-label = 思考模型
+pref-soul-select-hint = 选择一个灵魂以查看其描述
+pref-soul-system-prompt-label = 系统提示词
+pref-soul-preset-edit-hint = 当前为预设 Soul，编辑将自动创建副本
+pref-soul-import-btn = 选择 .md 文件...
+pref-prompts-title = 提示词模板
+pref-prompts-description = 配置自定义提示词模板目录。目录中的 .md 文件将作为可选模板加载到 Chat 的 Prompts 下拉菜单中。
+pref-prompts-custom-dir-label = 自定义模板目录
+pref-prompts-custom-dir-placeholder =
+    .placeholder = 留空只使用内置模板
+pref-prompts-browse = 浏览...
+pref-prompts-refresh = 刷新列表
+pref-scihub-title = Sci-Hub 设置
+pref-scihub-description = 配置 Sci-Hub 镜像列表。多个镜像用逗号分隔，按顺序尝试。留空使用内置默认列表。
+pref-scihub-mirrors-label = 镜像列表
+pref-api-keys-title = API 密钥
+pref-api-keys-description = 配置搜索服务的 API 密钥（留空则使用无密钥模式或跳过该服务）
+pref-api-keys-web-search = 网页搜索
+pref-api-keys-academic-search = 学术搜索
+pref-mcp-port-label = 端口
+pref-mcp-status-unknown = 状态：未知
+pref-shortcuts-reset = 恢复默认
+pref-shortcuts-edit = 编辑选中
+pref-skills-custom-dir-placeholder =
+    .placeholder = 留空使用默认目录
+
+# 聊天
+pref-chat-remember-position =
+  .label = 记住聊天窗口位置和大小
+pref-chat-show-sidebar =
+  .label = 默认显示侧边栏
+pref-chat-auto-focus =
+  .label = 打开聊天时自动聚焦输入框
+pref-chat-display = 消息显示
+pref-chat-markdown =
+  .label = 启用 Markdown 渲染
+pref-chat-code-highlight =
+  .label = 启用代码语法高亮
+pref-chat-history = 最大保留会话数
+pref-chat-max-messages = 每会话最大消息数
+pref-chat-auto-cleanup =
+  .label = 自动清理过期会话
+
+# 聊天窗口快捷键
+pref-chat-shortcuts = 聊天窗口快捷键
+pref-chat-shortcut-open = 打开聊天
+pref-chat-shortcut-new-session = 新建会话
+pref-chat-shortcut-search = 搜索
+pref-chat-shortcut-clear = 清空输入
+pref-chat-shortcut-export = 导出会话
+pref-chat-shortcut-toggle-sidebar = 切换侧边栏
+pref-chat-shortcut-focus-input = 聚焦输入框
+pref-chat-shortcut-switch-soul = 切换 Soul
+
+# Soul
+pref-soul-active-label = 当前灵魂
+pref-soul-import = 导入自定义 Soul
+
+# Skills
+pref-tab-skills = 技能管理
+pref-skills-custom-dir = 自定义技能目录
+pref-skills-browse = 浏览...
+pref-skills-enable-all = 全部启用
+pref-skills-disable-all = 全部禁用
+pref-skills-import = 导入技能...
+pref-skills-refresh = 刷新列表
+pref-skills-builtin = 内置
+pref-skills-preset = 预设
+pref-skills-custom-tag = 自定义
+
+# MCP
+pref-mcp-label = MCP 服务器
+pref-mcp-tools = MCP 工具
+pref-mcp-client = MCP 客户端
+pref-mcp-servers = 服务器配置
+pref-mcp-relay-url = Relay URL
+pref-mcp-auto-update =
+  .label = 自动更新 MCP 安装器
+
+# 自动分析
+pref-tab-auto-analysis = 自动分析
+pref-auto-new =
+  .label = 新建条目时自动分析
+pref-auto-tag =
+  .label = 标签变更时重新分析
+pref-auto-annotation =
+  .label = 添加标注时分析
+pref-auto-delay = 分析延迟 (ms)
+
+# 命令模式
+pref-tab-command = 命令模式
+pref-command-enabled =
+  .label = 启用命令模式
+pref-command-auto-confirm =
+  .label = 自动确认执行
+pref-command-show-thinking =
+  .label = 显示思考过程
+pref-command-concurrent = 最大并发步骤
+pref-command-timeout = 命令超时 (ms)
+
+# 语义搜索 & 视觉
+pref-tab-semantic = 语义搜索 & 视觉
+pref-embedding-model = Embedding 模型
+pref-search-threshold = 搜索相似度阈值
+pref-duplicate-threshold = 去重相似度阈值
+pref-vision-enabled =
+  .label = 启用视觉分析（图像输入）
+
+# Claude Code
+pref-tab-claude-code = Claude Code 集成
+pref-cc-enabled =
+  .label = 启用 Claude Code 集成
+pref-cc-import-config =
+  .label = 导入 API 配置
+pref-cc-import-skills =
+  .label = 导入 Skills
+pref-cc-import-soul =
+  .label = 导入 CLAUDE.md 作为 Soul
+pref-cc-import = 导入
+pref-cc-status = 检查状态
+
+# 高级
+pref-advanced-label = 高级设置
+pref-enable-debug =
+  .label = 启用调试日志
+pref-timeout-label = 请求超时（毫秒）
+pref-max-retries = 最大重试次数
+pref-queue-concurrency = 并发请求数
+
+# 快捷键
+pref-shortcuts-desc = 自定义 Zotero Claw 操作的键盘快捷键
+
+# 数据管理
+pref-data-management = 数据管理
+pref-clear-cache = 清除 AI 缓存
+pref-export-data = 导出数据
+pref-import-data = 导入数据
+
+# 关于
+pref-about = 关于
+
+# 聊天历史操作
+pref-chat-clear-history = 清除聊天历史
+pref-chat-export-history = 导出聊天历史
+
+# Soul 描述
+soul-personality = 性格
+soul-values = 价值观
+soul-constraints = 约束
+
+# 渠道
+channel-no-config = 暂无额外配置
+
+# ========== 多供应商功能分配 (新增) ==========
+pref-ai-feature-section = AI 功能分配
+pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
+pref-ai-feature-chat-label = 聊天 (Chat)
+pref-ai-feature-chat-desc = 简单文本任务：翻译、解释、总结
+pref-ai-feature-agent-label = 智能体 (Agent)
+pref-ai-feature-agent-desc = 规划任务（复杂工作流分解）
+pref-ai-feature-vision-label = 视觉 (Vision)
+pref-ai-feature-vision-desc = 图像分析和 OCR
+pref-ai-feature-synthesize-label = 综合 (Synthesize)
+pref-ai-feature-synthesize-desc = 多论文分析和跨论文问答
+pref-ai-feature-embedding-label = 嵌入 (Embedding)
+pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）

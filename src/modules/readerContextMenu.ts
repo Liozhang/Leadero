@@ -25,7 +25,8 @@ interface ReaderActionContext {
   readerInstance?: any;
 }
 
-const BUILTIN_ACTIONS: ReaderAction[] = [
+function getBuiltinActions(): ReaderAction[] {
+  return [
   {
     id: "ai-explain-selection",
     label: getString("reader-action-explain"),
@@ -72,8 +73,10 @@ const BUILTIN_ACTIONS: ReaderAction[] = [
     },
   },
 ];
+}
 
-const ANNOTATION_ACTIONS: ReaderAction[] = [
+function getAnnotationActions(): ReaderAction[] {
+  return [
   {
     id: "ai-explain-annotation",
     label: getString("reader-action-explain-annotation"),
@@ -102,6 +105,7 @@ const ANNOTATION_ACTIONS: ReaderAction[] = [
     },
   },
 ];
+}
 
 const customActions: Map<string, ReaderAction> = new Map();
 
@@ -122,7 +126,7 @@ export async function registerReaderContextMenu(): Promise<void> {
         showTools: true,
 
         customActions: [
-          ...BUILTIN_ACTIONS.map(action => ({
+          ...getBuiltinActions().map(action => ({
             id: action.id,
             label: action.label,
             icon: action.icon,
@@ -133,19 +137,19 @@ export async function registerReaderContextMenu(): Promise<void> {
         ],
 
         // Configure when actions are shown
-        selectionActions: BUILTIN_ACTIONS.map(a => a.id),
-        annotationActions: ANNOTATION_ACTIONS.map(a => a.id),
+        selectionActions: getBuiltinActions().map(a => a.id),
+        annotationActions: getAnnotationActions().map(a => a.id),
 
         actionGroups: [
           {
             id: "ai-actions",
             label: getString("reader-group-actions"),
-            actions: BUILTIN_ACTIONS.map(a => a.id),
+            actions: getBuiltinActions().map(a => a.id),
           },
           {
             id: "ai-annotation-actions",
             label: getString("reader-group-analysis"),
-            actions: ANNOTATION_ACTIONS.map(a => a.id),
+            actions: getAnnotationActions().map(a => a.id),
           },
         ],
       });
@@ -155,7 +159,7 @@ export async function registerReaderContextMenu(): Promise<void> {
       registerFallbackContextMenu(Reader);
     }
 
-    for (const action of [...BUILTIN_ACTIONS, ...ANNOTATION_ACTIONS]) {
+    for (const action of [...getBuiltinActions(), ...getAnnotationActions()]) {
       customActions.set(action.id, action);
     }
   } catch (e) {

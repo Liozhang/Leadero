@@ -1,0 +1,643 @@
+/**
+ * CodingPlanPanel - UI for AI Coding Plan generation and display
+ *
+ * Provides a user interface for:
+ * - Generating coding plans with various AI providers
+ * - Displaying plan steps with dependencies
+ * - Exporting plans to different formats
+ * - Comparing plans from multiple providers
+ *
+ * @module ui/coding/CodingPlanPanel
+ */
+
+import CodingPlanManager, { CodingPlan, CodingPlanOptions } from '../../core/coding/CodingPlanManager';
+
+import { getPref } from '../../utils/prefs';
+
+interface PanelState {
+  currentPlan: CodingPlan | null;
+  isGenerating: boolean;
+  selectedProvider: string;
+  taskDescription: string;
+  planHistory: Array<{
+    plan: CodingPlan;
+    provider: string;
+    timestamp: number;
+  }>;
+}
+
+export class CodingPlanPanel {
+  private panel: any = null;
+  private state: PanelState = {
+    currentPlan: null,
+    isGenerating: false,
+    selectedProvider: 'openai',
+    taskDescription: '',
+    planHistory: [],
+  };
+
+  initialize(window: Window): void {
+    this.panel = window.document;
+    this.setupUI();
+    this.bindEvents();
+  }
+
+  private setupUI(): void {
+    if (this.panel.getElementById('zoteroclaw-coding-plan-panel')) {
+      return;
+    }
+
+    const panel = this.panel.createElement('vbox');
+    panel.id = 'zoteroclaw-coding-plan-panel';
+    panel.setAttribute('style', 'padding: 15px; max-width: 900px;');
+
+    const header = this.createHeaderSection();
+    panel.appendChild(header);
+
+    const inputSection = this.createInputSection();
+    panel.appendChild(inputSection);
+
+    const optionsSection = this.createOptionsSection();
+    panel.appendChild(optionsSection);
+
+    const buttonSection = this.createButtonSection();
+    panel.appendChild(buttonSection);
+
+    const progressSection = this.createProgressSection();
+    panel.appendChild(progressSection);
+
+    const resultsSection = this.createResultsSection();
+    panel.appendChild(resultsSection);
+
+    const actionsSection = this.createActionsSection();
+    panel.appendChild(actionsSection);
+
+    const zoteroPane = this.panel.getElementById('zotero-pane');
+    if (zoteroPane) {
+      zoteroPane.appendChild(panel);
+    }
+
+  }
+
+  private createHeaderSection(): any {
+    const hbox = this.panel.createElement('hbox');
+    hbox.setAttribute('align', 'center');
+    hbox.setAttribute('style', 'margin-bottom: 15px;');
+
+    const title = this.panel.createElement('label');
+    title.setAttribute('value', 'AI Coding Plan Generator');
+    title.setAttribute('style', 'font-size: 16px; font-weight: bold;');
+
+    const infoBtn = this.panel.createElement('button');
+    infoBtn.setAttribute('label', 'ℹ️');
+    infoBtn.setAttribute('style', 'margin-left: 10px;');
+    infoBtn.addEventListener('click', () => this.showInfo());
+
+    hbox.appendChild(title);
+    hbox.appendChild(infoBtn);
+
+    return hbox;
+  }
+
+  private createInputSection(): any {
+    const groupbox = this.panel.createElement('groupbox');
+
+    const caption = this.panel.createElement('caption');
+    caption.setAttribute('label', 'Task Description');
+    groupbox.appendChild(caption);
+
+    const vbox = this.panel.createElement('vbox');
+    vbox.setAttribute('flex', '1');
+
+    const textarea = this.panel.createElement('textarea');
+    textarea.id = 'zoteroclaw-cp-task-input';
+    textarea.setAttribute('flex', '1');
+    textarea.setAttribute('rows', '6');
+    textarea.setAttribute('placeholder', 'Describe the coding task you want to plan...\n\nExample: "Add a new feature to allow users to export citations in BibTeX format with a custom template."');
+    textarea.addEventListener('input', (e: Event) => {
+      this.state.taskDescription = (e.target as HTMLTextAreaElement).value;
+    });
+
+    vbox.appendChild(textarea);
+    groupbox.appendChild(vbox);
+
+    return groupbox;
+  }
+
+  private createOptionsSection(): any {
+    const groupbox = this.panel.createElement('groupbox');
+    groupbox.setAttribute('style', 'margin-top: 10px;');
+
+    const caption = this.panel.createElement('caption');
+    caption.setAttribute('label', 'Options');
+    groupbox.appendChild(caption);
+
+    const vbox = this.panel.createElement('vbox');
+
+    const providerHbox = this.panel.createElement('hbox');
+    providerHbox.setAttribute('align', 'center');
+    providerHbox.setAttribute('style', 'padding: 5px;');
+
+    const providerLabel = this.panel.createElement('label');
+    providerLabel.setAttribute('value', 'AI Provider:');
+    providerLabel.setAttribute('style', 'width: 120px;');
+
+    const providerList = this.panel.createElement('menulist');
+    providerList.id = 'zoteroclaw-cp-provider';
+    providerList.setAttribute('style', 'flex: 1;');
+
+    const providers = CodingPlanManager.getSupportedProviders();
+    const providerPopup = this.panel.createElement('menupopup');
+
+    const o1Providers = ['openai'];
+    const claudeProviders = ['claude', 'anthropic'];
+    const geminiProviders = ['gemini'];
+    const zhipuProviders = ['zhipu', 'glmcoding'];
+    const otherProviders = ['deepseek', 'moonshot', 'groq', 'together'];
+
+    const addMenuItems = (providerIds: string[], groupName: string) => {
+      if (providerIds.length === 0) return;
+      if (groupName) {
+        const item = this.panel.createElement('menuitem');
+        item.setAttribute('label', groupName);
+        item.setAttribute('disabled', 'true');
+        providerPopup.appendChild(item);
+      }
+      providerIds.forEach(id => {
+        const config = CodingPlanManager.getProviderConfig(id);
+        const item = this.panel.createElement('menuitem');
+        item.setAttribute('label', `${id.toUpperCase()} - ${config?.defaultModel || 'default'}`);
+        item.setAttribute('value', id);
+        providerPopup.appendChild(item);
+      });
+    };
+
+    addMenuItems(o1Providers, 'OpenAI (o1 reasoning)');
+    addMenuItems(claudeProviders, 'Anthropic Claude');
+    addMenuItems(geminiProviders, 'Google Gemini');
+    addMenuItems(zhipuProviders, 'Zhipu GLM Coding');
+    addMenuItems(otherProviders, 'Other Providers');
+
+    providerList.appendChild(providerPopup);
+    providerList.addEventListener('command', (e: Event) => {
+      this.state.selectedProvider = (e.target as any).value;
+    });
+
+    providerHbox.appendChild(providerLabel);
+    providerHbox.appendChild(providerList);
+    vbox.appendChild(providerHbox);
+
+    const includeCodeHbox = this.panel.createElement('hbox');
+    includeCodeHbox.setAttribute('align', 'center');
+    includeCodeHbox.setAttribute('style', 'padding: 5px;');
+
+    const includeCodeCheck = this.panel.createElement('checkbox');
+    includeCodeCheck.id = 'zoteroclaw-cp-include-code';
+    includeCodeCheck.setAttribute('label', 'Include code in plan steps');
+    includeCodeCheck.setAttribute('checked', 'false');
+
+    includeCodeHbox.appendChild(includeCodeCheck);
+    vbox.appendChild(includeCodeHbox);
+
+    groupbox.appendChild(vbox);
+
+    return groupbox;
+  }
+
+  private createButtonSection(): any {
+    const hbox = this.panel.createElement('hbox');
+    hbox.setAttribute('align', 'center');
+    hbox.setAttribute('style', 'margin-top: 15px;');
+    hbox.setAttribute('pack', 'center');
+
+    const generateBtn = this.panel.createElement('button');
+    generateBtn.id = 'zoteroclaw-cp-generate';
+    generateBtn.setAttribute('label', 'Generate Plan');
+    generateBtn.setAttribute('style', 'min-width: 150px; padding: 8px 20px;');
+    generateBtn.addEventListener('click', () => this.generatePlan());
+
+    hbox.appendChild(generateBtn);
+
+    return hbox;
+  }
+
+  private createProgressSection(): any {
+    const hbox = this.panel.createElement('hbox');
+    hbox.id = 'zoteroclaw-cp-progress-section';
+    hbox.setAttribute('hidden', 'true');
+    hbox.setAttribute('align', 'center');
+    hbox.setAttribute('style', 'margin-top: 15px;');
+
+    const progressLabel = this.panel.createElement('label');
+    progressLabel.id = 'zoteroclaw-cp-progress-label';
+    progressLabel.setAttribute('value', 'Generating plan...');
+    progressLabel.setAttribute('style', 'color: #1976d2;');
+
+    hbox.appendChild(progressLabel);
+
+    return hbox;
+  }
+
+  private createResultsSection(): any {
+    const groupbox = this.panel.createElement('groupbox');
+    groupbox.id = 'zoteroclaw-cp-results';
+    groupbox.setAttribute('hidden', 'true');
+    groupbox.setAttribute('style', 'margin-top: 15px;');
+
+    const caption = this.panel.createElement('caption');
+    caption.setAttribute('label', 'Generated Plan');
+    groupbox.appendChild(caption);
+
+    const vbox = this.panel.createElement('vbox');
+
+    const summaryLabel = this.panel.createElement('label');
+    summaryLabel.id = 'zoteroclaw-cp-summary';
+    summaryLabel.setAttribute('style', 'font-weight: bold; font-size: 14px; margin: 10px 0;');
+    vbox.appendChild(summaryLabel);
+
+    const tabbox = this.panel.createElement('tabbox');
+    tabbox.setAttribute('flex', '1');
+
+    const tabs = this.panel.createElement('tabs');
+    tabbox.appendChild(tabs);
+
+    const tabpanels = this.panel.createElement('tabpanels');
+    tabbox.appendChild(tabpanels);
+
+    const stepsTab = this.panel.createElement('tab');
+    stepsTab.setAttribute('label', 'Steps');
+    tabs.appendChild(stepsTab);
+
+    const stepsPanel = this.panel.createElement('tabpanel');
+    const stepsList = this.panel.createElement('richlistbox');
+    stepsList.id = 'zoteroclaw-cp-steps-list';
+    stepsList.setAttribute('flex', '1');
+    stepsList.setAttribute('style', 'min-height: 300px;');
+    stepsPanel.appendChild(stepsList);
+    tabpanels.appendChild(stepsPanel);
+
+    const approachesTab = this.panel.createElement('tab');
+    approachesTab.setAttribute('label', 'Approach');
+    tabs.appendChild(approachesTab);
+
+    const approachesPanel = this.panel.createElement('tabpanel');
+    const approachesText = this.panel.createElement('textarea');
+    approachesText.id = 'zoteroclaw-cp-approach';
+    approachesText.setAttribute('readonly', 'true');
+    approachesText.setAttribute('flex', '1');
+    approachesText.setAttribute('style', 'min-height: 300px;');
+    approachesPanel.appendChild(approachesText);
+    tabpanels.appendChild(approachesPanel);
+
+    const metadataTab = this.panel.createElement('tab');
+    metadataTab.setAttribute('label', 'Metadata');
+    tabs.appendChild(metadataTab);
+
+    const metadataPanel = this.panel.createElement('tabpanel');
+    const metadataText = this.panel.createElement('textarea');
+    metadataText.id = 'zoteroclaw-cp-metadata';
+    metadataText.setAttribute('readonly', 'true');
+    metadataText.setAttribute('flex', '1');
+    metadataText.setAttribute('style', 'min-height: 300px; font-family: monospace;');
+    metadataPanel.appendChild(metadataText);
+    tabpanels.appendChild(metadataPanel);
+
+    vbox.appendChild(tabbox);
+    groupbox.appendChild(vbox);
+
+    return groupbox;
+  }
+
+  private createActionsSection(): any {
+    const hbox = this.panel.createElement('hbox');
+    hbox.id = 'zoteroclaw-cp-actions';
+    hbox.setAttribute('hidden', 'true');
+    hbox.setAttribute('align', 'center');
+    hbox.setAttribute('style', 'margin-top: 10px;');
+    hbox.setAttribute('pack', 'center');
+
+    const exportBtn = this.panel.createElement('button');
+    exportBtn.setAttribute('label', 'Export to Markdown');
+    exportBtn.addEventListener('click', () => this.exportPlan('markdown'));
+
+    const exportJSONBtn = this.panel.createElement('button');
+    exportJSONBtn.setAttribute('label', 'Export to JSON');
+    exportJSONBtn.addEventListener('click', () => this.exportPlan('json'));
+
+    const compareBtn = this.panel.createElement('button');
+    compareBtn.setAttribute('label', 'Compare Providers');
+    compareBtn.addEventListener('click', () => this.compareProviders());
+
+    const copyBtn = this.panel.createElement('button');
+    copyBtn.setAttribute('label', 'Copy to Clipboard');
+    copyBtn.addEventListener('click', () => this.copyToClipboard());
+
+    hbox.appendChild(exportBtn);
+    hbox.appendChild(exportJSONBtn);
+    hbox.appendChild(compareBtn);
+    hbox.appendChild(copyBtn);
+
+    return hbox;
+  }
+
+  private bindEvents(): void {
+    // Enter key in textarea triggers generation with Ctrl+Enter
+    const textarea = this.panel.getElementById('zoteroclaw-cp-task-input');
+    if (textarea) {
+      textarea.addEventListener('keypress', (e: KeyboardEvent) => {
+        if (e.key === 'Enter' && e.ctrlKey) {
+          this.generatePlan();
+        }
+      });
+    }
+  }
+
+  private async generatePlan(): Promise<void> {
+    const taskDescription = this.state.taskDescription.trim();
+
+    if (!taskDescription) {
+      this.showError('Please enter a task description');
+      return;
+    }
+
+    this.state.isGenerating = true;
+    this.updateUIState();
+
+    try {
+      const includeCode = (this.panel.getElementById('zoteroclaw-cp-include-code') as any).checked;
+
+      const options: CodingPlanOptions = {
+        provider: this.state.selectedProvider,
+        includeCode,
+        context: {
+          currentFile: this.getCurrentFileName(),
+          selectedCode: this.getSelectedCode(),
+        },
+      };
+
+      const result = await CodingPlanManager.generatePlan(taskDescription, options);
+
+      this.state.currentPlan = result.plan;
+      this.state.planHistory.push({
+        plan: result.plan,
+        provider: result.provider,
+        timestamp: Date.now(),
+      });
+
+      this.displayPlan(result);
+
+    } catch (error: any) {
+      this.showError(`Failed to generate plan: ${error.message}`);
+    } finally {
+      this.state.isGenerating = false;
+      this.updateUIState();
+    }
+  }
+
+  private displayPlan(result: any): void {
+    const resultsGroup = this.panel.getElementById('zoteroclaw-cp-results');
+    const actionsHbox = this.panel.getElementById('zoteroclaw-cp-actions');
+
+    resultsGroup.setAttribute('hidden', 'false');
+    actionsHbox.setAttribute('hidden', 'false');
+
+    const summaryLabel = this.panel.getElementById('zoteroclaw-cp-summary');
+    summaryLabel.setAttribute('value', `${result.plan.summary} (${result.provider}, ${result.duration}ms)`);
+
+    const stepsList = this.panel.getElementById('zoteroclaw-cp-steps-list');
+    while (stepsList.firstChild) {
+      stepsList.removeChild(stepsList.firstChild);
+    }
+
+    result.plan.steps.forEach((step: any, index: number) => {
+      const item = this.panel.createElement('richlistitem');
+
+      const vbox = this.panel.createElement('vbox');
+
+      const headerHbox = this.panel.createElement('hbox');
+      const stepLabel = this.panel.createElement('label');
+      stepLabel.setAttribute('value', `Step ${index + 1}: ${step.description}`);
+      stepLabel.setAttribute('style', 'font-weight: bold;');
+      headerHbox.appendChild(stepLabel);
+
+      if (step.estimatedTime) {
+        const timeLabel = this.panel.createElement('label');
+        timeLabel.setAttribute('value', `⏱ ${step.estimatedTime} min`);
+        timeLabel.setAttribute('style', 'color: gray; margin-left: 10px;');
+        headerHbox.appendChild(timeLabel);
+      }
+
+      vbox.appendChild(headerHbox);
+
+      if (step.reasoning) {
+        const reasoningLabel = this.panel.createElement('label');
+        reasoningLabel.setAttribute('value', `Reasoning: ${step.reasoning}`);
+        reasoningLabel.setAttribute('style', 'color: #666; margin: 5px 0;');
+        vbox.appendChild(reasoningLabel);
+      }
+
+      if (step.filePath) {
+        const fileLabel = this.panel.createElement('label');
+        fileLabel.setAttribute('value', `📄 ${step.filePath}`);
+        fileLabel.setAttribute('style', 'color: #1976d2; margin: 5px 0;');
+        vbox.appendChild(fileLabel);
+      }
+
+      if (step.code) {
+        const codeBox = this.panel.createElement('textbox');
+        codeBox.setAttribute('readonly', 'true');
+        codeBox.setAttribute('multiline', 'true');
+        codeBox.setAttribute('rows', '4');
+        codeBox.setAttribute('value', step.code);
+        codeBox.setAttribute('style', 'font-family: monospace; font-size: 12px; margin: 5px 0;');
+        vbox.appendChild(codeBox);
+      }
+
+      item.appendChild(vbox);
+      stepsList.appendChild(item);
+    });
+
+    const approachText = this.panel.getElementById('zoteroclaw-cp-approach');
+    approachText.setAttribute('value', result.plan.approach);
+
+    const metadataText = this.panel.getElementById('zoteroclaw-cp-metadata');
+    metadataText.setAttribute('value', JSON.stringify(result, null, 2));
+  }
+
+  private updateUIState(): void {
+    const generateBtn = this.panel.getElementById('zoteroclaw-cp-generate');
+    const progressSection = this.panel.getElementById('zoteroclaw-cp-progress-section');
+    const progressLabel = this.panel.getElementById('zoteroclaw-cp-progress-label');
+
+    if (this.state.isGenerating) {
+      generateBtn.setAttribute('disabled', 'true');
+      generateBtn.setAttribute('label', 'Generating...');
+      progressSection.setAttribute('hidden', 'false');
+    } else {
+      generateBtn.removeAttribute('disabled');
+      generateBtn.setAttribute('label', 'Generate Plan');
+      progressSection.setAttribute('hidden', 'true');
+    }
+  }
+
+  private async exportPlan(format: 'markdown' | 'json'): Promise<void> {
+    if (!this.state.currentPlan) {
+      this.showError('No plan to export');
+      return;
+    }
+
+    try {
+      let content: string;
+      let mimeType: string;
+
+      if (format === 'markdown') {
+        content = CodingPlanManager.exportToMarkdown(this.state.currentPlan);
+        mimeType = 'text/markdown';
+      } else {
+        content = CodingPlanManager.exportToJSON(this.state.currentPlan);
+        mimeType = 'application/json';
+      }
+
+      // Save file using Zotero file picker
+      const { saveFile } = await import("../../utils/filePicker" as string) as typeof import("../../utils/filePicker");
+      const savedPath = await saveFile({
+        title: "Save Coding Plan",
+        defaultName: `coding-plan.${format === 'markdown' ? 'md' : 'json'}`,
+        filters: [
+          { name: "Markdown Files", extensions: ["md"] },
+          { name: "JSON Files", extensions: ["json"] },
+        ],
+      });
+      if (savedPath) {
+        const File = (Zotero as any).File;
+        if (File && File.putContentsAsync) {
+          await File.putContentsAsync(savedPath as string, content);
+        }
+      }
+
+      // For simplicity, just copy to clipboard for now
+      this.copyToClipboard();
+
+    } catch (error: any) {
+      this.showError(`Export failed: ${error.message}`);
+    }
+  }
+
+  private copyToClipboard(): void {
+    if (!this.state.currentPlan) {
+      return;
+    }
+
+    const markdown = CodingPlanManager.exportToMarkdown(this.state.currentPlan);
+
+    try {
+      (window as any).Zotero.Clipboard.copy(markdown);
+    } catch (error) {
+    }
+  }
+
+  private async compareProviders(): Promise<void> {
+    if (!this.state.taskDescription) {
+      this.showError('No task description to compare');
+      return;
+    }
+
+    const providersToCompare = ['openai', 'claude', 'zhipu'];
+    const plans: any[] = [];
+
+    for (const provider of providersToCompare) {
+      try {
+        const result = await CodingPlanManager.generatePlan(
+          this.state.taskDescription,
+          { provider }
+        );
+        plans.push(result);
+      } catch (error) {
+      }
+    }
+
+    if (plans.length < 2) {
+      this.showError('Need at least 2 successful plans to compare');
+      return;
+    }
+
+    this.showComparison(plans);
+  }
+
+  private showComparison(plans: any[]): void {
+    const features = 'chrome,modal,centerscreen,resizable';
+    const dialogArgs = {
+      plans,
+    };
+
+    // Open dialog (implementation depends on Zotero version)
+    window.openDialog(
+      'chrome://zoteroclaw/content/coding/comparison.xhtml',
+      'CodingPlanComparison',
+      features,
+      dialogArgs
+    );
+  }
+
+  private showInfo(): void {
+    const info = `
+AI Coding Plan Generator
+
+Supported Providers:
+- OpenAI (o1): Advanced reasoning for complex plans
+- Anthropic Claude: Strong structured output
+- Google Gemini: Fast plan generation
+- Zhipu GLM Coding: Dedicated coding API
+- DeepSeek, Moonshot, Groq, Together: OpenAI-compatible
+
+Features:
+- Generate step-by-step implementation plans
+- Include actual code (optional)
+- Estimate time for each step
+- Identify dependencies between steps
+- Export to Markdown or JSON
+- Compare plans from multiple providers
+
+Keyboard Shortcuts:
+- Ctrl+Enter: Generate plan
+    `;
+
+    alert(info);
+  }
+
+  private showError(message: string): void {
+    alert(`Error: ${message}`);
+  }
+
+  private getCurrentFileName(): string | undefined {
+    try {
+      const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+      if (zoteroPane?.getSelectedObject?.()) {
+        // This would get the current file in a code editor context
+        // For Zotero, we might get the currently selected item
+        return undefined;
+      }
+    } catch (error) {
+    }
+    return undefined;
+  }
+
+  private getSelectedCode(): string | undefined {
+    try {
+      // Get selected text from clipboard or current selection
+      return (window as any).getSelection()?.toString() || undefined;
+    } catch (error) {
+      return undefined;
+    }
+  }
+
+  toggle(): void {
+    const panel = this.panel.getElementById('zoteroclaw-coding-plan-panel');
+    if (panel) {
+      const isHidden = panel.getAttribute('hidden') === 'true';
+      panel.setAttribute('hidden', String(!isHidden));
+    }
+  }
+}
+
+export default new CodingPlanPanel();
