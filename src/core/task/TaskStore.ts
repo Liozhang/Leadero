@@ -65,19 +65,22 @@ class TaskStore {
   private db: any;
   private initialized = false;
 
+  private getDbPath(): string {
+    const Zotero = (globalThis as any).Zotero;
+    return PathUtils.join(Zotero.Profile.dir, "claw_tasks.sqlite");
+  }
+
   async init(): Promise<void> {
     if (this.initialized) return;
 
     try {
       const Zotero = (globalThis as any).Zotero;
       this.db = await Zotero.DB.queryAsync("PRAGMA database_list");
-      // Check if claw_tasks database exists
-      const dbPath = Zotero.getProfileDirectory();
-      dbPath.append("claw_tasks.sqlite");
+      const dbPath = this.getDbPath();
 
       const result = await Zotero.DB.queryAsync(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='tasks'",
-        [], { db: dbPath.path }
+        [], { db: dbPath }
       ).catch((_e: any): any => null);
 
       if (!result) {
@@ -85,7 +88,7 @@ class TaskStore {
           const statements = SCHEMA.split(";").filter(s => s.trim());
           for (const stmt of statements) {
             if (stmt.trim()) {
-              await Zotero.DB.queryAsync(stmt, [], { db: dbPath.path });
+              await Zotero.DB.queryAsync(stmt, [], { db: dbPath });
             }
           }
         });
@@ -139,7 +142,7 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = Zotero.getProfileDirectory().append("claw_tasks.sqlite");
+    const dbPath = this.getDbPath();
 
     const id = this.generateId();
     const now = Date.now();
@@ -168,7 +171,7 @@ class TaskStore {
         options.estimatedMinutes || null,
         options.metadata ? JSON.stringify(options.metadata) : null,
       ],
-      { db: dbPath.path }
+      { db: dbPath }
     );
 
     if (options.tags && options.tags.length > 0) {
@@ -176,7 +179,7 @@ class TaskStore {
         await Zotero.DB.queryAsync(
           "INSERT INTO task_tags (task_id, tag) VALUES (?, ?)",
           [id, tag],
-          { db: dbPath.path }
+          { db: dbPath }
         );
       }
     }
@@ -193,12 +196,12 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = Zotero.getProfileDirectory().append("claw_tasks.sqlite");
+    const dbPath = this.getDbPath();
 
     const row = await Zotero.DB.queryAsync(
       "SELECT * FROM tasks WHERE id = ?",
       [id],
-      { db: dbPath.path }
+      { db: dbPath }
     ).catch((_e: any): any => null);
 
     if (!row) return null;
@@ -206,7 +209,7 @@ class TaskStore {
     const tagRows = await Zotero.DB.queryAsync(
       "SELECT tag FROM task_tags WHERE task_id = ?",
       [id],
-      { db: dbPath.path }
+      { db: dbPath }
     ).catch((_e: any): any => []);
     const tags = tagRows.map((r: any) => r.tag);
 
@@ -217,7 +220,7 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = Zotero.getProfileDirectory().append("claw_tasks.sqlite");
+    const dbPath = this.getDbPath();
 
     const existing = await this.getById(id);
     if (!existing) return null;
@@ -272,7 +275,7 @@ class TaskStore {
       await Zotero.DB.queryAsync(
         `UPDATE tasks SET ${updates.join(", ")} WHERE id = ?`,
         values,
-        { db: dbPath.path }
+        { db: dbPath }
       );
     }
 
@@ -280,13 +283,13 @@ class TaskStore {
       await Zotero.DB.queryAsync(
         "DELETE FROM task_tags WHERE task_id = ?",
         [id],
-        { db: dbPath.path }
+        { db: dbPath }
       );
       for (const tag of options.tags) {
         await Zotero.DB.queryAsync(
           "INSERT INTO task_tags (task_id, tag) VALUES (?, ?)",
           [id, tag],
-          { db: dbPath.path }
+          { db: dbPath }
         );
       }
     }
@@ -298,12 +301,12 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = Zotero.getProfileDirectory().append("claw_tasks.sqlite");
+    const dbPath = this.getDbPath();
 
     await Zotero.DB.queryAsync(
       "DELETE FROM tasks WHERE id = ?",
       [id],
-      { db: dbPath.path }
+      { db: dbPath }
     );
 
     return true;
@@ -313,7 +316,7 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = Zotero.getProfileDirectory().append("claw_tasks.sqlite");
+    const dbPath = this.getDbPath();
 
     const conditions: string[] = [];
     const values: any[] = [];
@@ -379,14 +382,14 @@ class TaskStore {
 
     const sql = `SELECT * FROM tasks ${whereClause} ${orderBy} ${limitClause}`;
 
-    const rows = await Zotero.DB.queryAsync(sql, values, { db: dbPath.path }).catch((_e: any): any => []);
+    const rows = await Zotero.DB.queryAsync(sql, values, { db: dbPath }).catch((_e: any): any => []);
 
     const tasks: TaskData[] = [];
     for (const row of rows) {
       const tagRows = await Zotero.DB.queryAsync(
         "SELECT tag FROM task_tags WHERE task_id = ?",
         [row.id],
-        { db: dbPath.path }
+        { db: dbPath }
       ).catch((_e: any): any => []);
       const tags = tagRows.map((r: any) => r.tag);
       tasks.push(this.rowToTask(row, tags));
@@ -406,7 +409,7 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = Zotero.getProfileDirectory().append("claw_tasks.sqlite");
+    const dbPath = this.getDbPath();
 
     const now = Date.now();
     const todayEnd = new Date();
@@ -418,14 +421,14 @@ class TaskStore {
     const totalResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ?",
       [soulId],
-      { db: dbPath.path }
+      { db: dbPath }
     );
     const total = totalResult.count;
 
     const statusResult = await Zotero.DB.queryAsync(
       "SELECT status, COUNT(*) as count FROM tasks WHERE soul_id = ? GROUP BY status",
       [soulId],
-      { db: dbPath.path }
+      { db: dbPath }
     );
     const byStatus: Record<TaskStatus, number> = {
       pending: 0,
@@ -441,7 +444,7 @@ class TaskStore {
     const priorityResult = await Zotero.DB.queryAsync(
       "SELECT priority, COUNT(*) as count FROM tasks WHERE soul_id = ? GROUP BY priority",
       [soulId],
-      { db: dbPath.path }
+      { db: dbPath }
     );
     const byPriority: Record<TaskPriority, number> = {
       low: 0,
@@ -456,21 +459,21 @@ class TaskStore {
     const overdueResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND due_date < ? AND status != 'completed'",
       [soulId, now],
-      { db: dbPath.path }
+      { db: dbPath }
     );
     const overdue = overdueResult.count;
 
     const dueTodayResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND due_date >= ? AND due_date <= ? AND status != 'completed'",
       [soulId, todayStart.getTime(), todayEnd.getTime()],
-      { db: dbPath.path }
+      { db: dbPath }
     );
     const dueToday = dueTodayResult.count;
 
     const completedRecentlyResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND status = 'completed' AND completed_at >= ?",
       [soulId, weekAgo],
-      { db: dbPath.path }
+      { db: dbPath }
     );
     const completedRecently = completedRecentlyResult.count;
 
@@ -488,12 +491,12 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = Zotero.getProfileDirectory().append("claw_tasks.sqlite");
+    const dbPath = this.getDbPath();
 
     await Zotero.DB.queryAsync(
       "DELETE FROM tasks WHERE soul_id = ?",
       [soulId],
-      { db: dbPath.path }
+      { db: dbPath }
     );
   }
 }
