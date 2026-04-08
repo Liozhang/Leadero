@@ -7,6 +7,7 @@
  */
 
 import type { IntentAnalysis } from '../../core/command';
+import { getString } from '../../utils/locale';
 
 export interface DisplayOptions {
   showReasoning?: boolean;
@@ -43,7 +44,7 @@ export class IntentDisplay {
       if (entitiesHTML) {
         parts.push(`
           <div style="margin-bottom: 10px;">
-            <div style="font-weight: bold; margin-bottom: 5px; color: #666;">📋 Details</div>
+            <div style="font-weight: bold; margin-bottom: 5px; color: #666;">${getString("intent-display-details")}</div>
             ${entitiesHTML}
           </div>
         `);
@@ -53,7 +54,7 @@ export class IntentDisplay {
     if (showSkills && analysis.suggestedSkills.length > 0) {
       parts.push(`
         <div style="margin-bottom: 10px;">
-          <div style="font-weight: bold; margin-bottom: 5px; color: #666;">🔧 Suggested Skills</div>
+          <div style="font-weight: bold; margin-bottom: 5px; color: #666;">${getString("intent-display-suggested-skills")}</div>
           <div style="display: flex; flex-wrap: wrap; gap: 5px;">
             ${analysis.suggestedSkills.map(skill => `
               <span style="background: #e3f2fd; color: #1976d2; padding: 4px 10px; border-radius: 4px; font-size: 13px;">${skill}</span>
@@ -66,7 +67,7 @@ export class IntentDisplay {
     if (showReasoning && analysis.reasoning) {
       parts.push(`
         <div style="margin-bottom: 10px;">
-          <div style="font-weight: bold; margin-bottom: 5px; color: #666;">💭 Analysis</div>
+          <div style="font-weight: bold; margin-bottom: 5px; color: #666;">${getString("intent-display-analysis")}</div>
           <div style="background: #fff9c4; padding: 10px; border-radius: 5px; border-left: 3px solid #fbc02d;">
             ${analysis.reasoning}
           </div>
@@ -89,23 +90,23 @@ export class IntentDisplay {
     const parts: string[] = [];
 
     if (entities.query) {
-      parts.push(`<div><strong>Search:</strong> "${entities.query}"</div>`);
+      parts.push(`<div><strong>${getString("intent-entity-search")}:</strong> "${entities.query}"</div>`);
     }
 
     if (entities.tags && entities.tags.length > 0) {
-      parts.push(`<div><strong>Tags:</strong> ${entities.tags.join(', ')}</div>`);
+      parts.push(`<div><strong>${getString("intent-entity-tags")}:</strong> ${entities.tags.join(', ')}</div>`);
     }
 
     if (entities.outputFormat) {
-      parts.push(`<div><strong>Format:</strong> ${entities.outputFormat}</div>`);
+      parts.push(`<div><strong>${getString("intent-entity-format")}:</strong> ${entities.outputFormat}</div>`);
     }
 
     if (entities.targetItems && entities.targetItems.length > 0) {
-      parts.push(`<div><strong>Items:</strong> ${entities.targetItems.length} selected</div>`);
+      parts.push(`<div><strong>${getString("intent-entity-items")}:</strong> ${entities.targetItems.length} ${getString("intent-entity-selected")}</div>`);
     }
 
     if (entities.itemCount) {
-      parts.push(`<div><strong>Limit:</strong> ${entities.itemCount} items</div>`);
+      parts.push(`<div><strong>${getString("intent-entity-limit")}:</strong> ${entities.itemCount} ${getString("intent-entity-items").toLowerCase()}</div>`);
     }
 
     return parts.join('');

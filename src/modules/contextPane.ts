@@ -20,11 +20,11 @@ export function registerContextPane(): void {
       paneID: "zoteroclaw-analysis",
       pluginID: addon.data.config.addonID,
       header: {
-        label: "AI Analysis",
+        label: getString("context-pane-analysis-label"),
         icon: "chrome://zotero/skin/16/universal/chat.svg",
       },
       sidenav: {
-        tooltip: "Show AI analysis",
+        tooltip: getString("context-pane-analysis-tooltip"),
         icon: "chrome://zotero/skin/20/universal/chat.svg",
       },
       onItemChange: ({ item, setEnabled }: any) => {
@@ -45,11 +45,11 @@ export function registerContextPane(): void {
       paneID: "zoteroclaw-related",
       pluginID: addon.data.config.addonID,
       header: {
-        label: "AI Related",
+        label: getString("context-pane-related-label"),
         icon: "chrome://zotero/skin/16/universal/link.svg",
       },
       sidenav: {
-        tooltip: "Show AI-suggested related items",
+        tooltip: getString("context-pane-related-tooltip"),
         icon: "chrome://zotero/skin/20/universal/link.svg",
       },
       onItemChange: ({ item, setEnabled }: any) => {
@@ -82,19 +82,19 @@ async function renderAIAnalysis(body: HTMLElement, item: Zotero.Item): Promise<v
 }
 
 function renderAnalyzedContent(item: Zotero.Item, aiData: any): string {
-  const summary = aiData.summary || "No summary available";
+  const summary = aiData.summary || getString("context-pane-no-summary");
   const keywords = aiData.keywords || [];
 
   return `
     <div class="zoteroclaw-analyzed">
       <div class="zoteroclaw-summary-section">
-        <h4>AI Summary</h4>
+        <h4>${getString("context-pane-summary-heading")}</h4>
         <p class="zoteroclaw-summary-text">${summary}</p>
       </div>
 
       ${keywords.length > 0 ? `
         <div class="zoteroclaw-keywords-section">
-          <h4>Keywords</h4>
+          <h4>${getString("context-pane-keywords-heading")}</h4>
           <div class="zoteroclaw-keywords-list">
             ${keywords.map((kw: string) => `
               <span class="zoteroclaw-keyword-chip">${escapeHtml(kw)}</span>
@@ -105,10 +105,10 @@ function renderAnalyzedContent(item: Zotero.Item, aiData: any): string {
 
       <div class="zoteroclast-actions-section">
         <div class="zoteroclaw-action-btn" data-action="reanalyze">
-          Re-analyze
+          ${getString("context-pane-reanalyze")}
         </div>
         <div class="zoteroclaw-action-btn" data-action="copy">
-          Copy Summary
+          ${getString("context-pane-copy-summary")}
         </div>
       </div>
     </div>
@@ -124,19 +124,19 @@ function renderNotAnalyzedContent(item: Zotero.Item): string {
       <div class="zoteroclaw-placeholder">
         <div class="zoteroclaw-placeholder-icon">🤖</div>
         <p class="zoteroclaw-placeholder-text">
-          Get AI-powered insights about this item
+          ${getString("context-pane-placeholder-text")}
         </p>
       </div>
 
       ${hasAbstract ? `
         <div class="zoteroclaw-preview-section">
-          <h4>Abstract Preview</h4>
+          <h4>${getString("context-pane-abstract-heading")}</h4>
           <p class="zoteroclaw-preview-text">${escapeHtml(abstract.substring(0, 300))}${abstract.length > 300 ? "..." : ""}</p>
         </div>
       ` : ""}
 
       <div class="zoteroclaw-analyze-btn">
-        Analyze with AI
+        ${getString("context-pane-analyze-btn")}
       </div>
     </div>
   `;
@@ -149,14 +149,14 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
   if (relatedItems.length === 0) {
     body.innerHTML = `
       <div class="zoteroclaw-no-related">
-        <p class="zoteroclaw-empty-text">No related items found</p>
-        <div class="zoteroclaw-find-related-btn">Find Related with AI</div>
+        <p class="zoteroclaw-empty-text">${getString("context-pane-no-related")}</p>
+        <div class="zoteroclaw-find-related-btn">${getString("context-pane-find-related")}</div>
       </div>
     `;
   } else {
     body.innerHTML = `
       <div class="zoteroclaw-related-list">
-        <h4>${relatedItems.length} Related Items</h4>
+        <h4>${getString("context-pane-related-heading", { args: { count: relatedItems.length } })}</h4>
         <ul class="zoteroclaw-related-items">
           ${relatedItems.slice(0, 5).map((related: Zotero.Item) => {
             const title = related.getField("title") || "Untitled";
@@ -173,7 +173,7 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
           }).join("")}
         </ul>
         ${relatedItems.length > 5 ? `
-          <div class="zoteroclaw-show-all-btn">Show all ${relatedItems.length}</div>
+          <div class="zoteroclaw-show-all-btn">${getString("context-pane-show-all", { args: { count: relatedItems.length } })}</div>
         ` : ""}
       </div>
     `;
@@ -183,7 +183,7 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
   const findRelatedBtn = body.querySelector(".zoteroclaw-find-related-btn");
   if (findRelatedBtn) {
     findRelatedBtn.addEventListener("click", async () => {
-      findRelatedBtn.textContent = "Searching...";
+      findRelatedBtn.textContent = getString("context-pane-searching");
       try {
         const AgentEngine = (await import("../core/agent/AgentEngine")).default;
         const title = item.getField("title") || "";
@@ -193,7 +193,7 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
         });
         updateContextPane(item.id);
       } catch (e) {
-        findRelatedBtn.textContent = "Find Related with AI";
+        findRelatedBtn.textContent = getString("context-pane-find-related");
       }
     });
   }

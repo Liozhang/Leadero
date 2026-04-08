@@ -9,6 +9,7 @@
 
 import progressTracker from "../../core/progress/ProgressTracker";
 import type { ProgressData, ProgressEvent } from "../../core/progress/ProgressTracker";
+import { getString } from "../../utils/locale";
 
 export class ProgressBar {
   private container: HTMLElement;
@@ -51,11 +52,11 @@ export class ProgressBar {
 
     const label = doc.createElement("span");
     label.className = "progress-label";
-    label.textContent = "AI 正在工作...";
+    label.textContent = getString("progress-working");
 
     const closeBtn = doc.createElement("div");
     closeBtn.className = "progress-close";
-    closeBtn.title = "隐藏";
+    closeBtn.title = getString("progress-hide");
     closeBtn.textContent = "×";
     closeBtn.addEventListener("click", () => {
       this.hide();
@@ -125,7 +126,7 @@ export class ProgressBar {
 
       case "error":
         if (this.activeOperations.has(event.data.id)) {
-          this.showError(event.data.error || "执行失败");
+          this.showError(event.data.error || getString("progress-failed"));
           this.activeOperations.delete(event.data.id);
           // Delay hiding if no more active operations
           setTimeout(() => {
@@ -167,7 +168,7 @@ export class ProgressBar {
   }
 
   private showError(error: string): void {
-    this.progressMessage.textContent = `错误: ${error}`;
+    this.progressMessage.textContent = getString("progress-error-prefix", { args: { message: error } });
     this.progressMessage.style.color = "#F44336";
     this.progressBar.classList.add("error");
     this.progressBar.style.backgroundColor = "#F44336";

@@ -10,6 +10,7 @@ import ClaudeCodeAdapter from '../../core/claude/ClaudeCodeAdapter';
 import ConfigManager, { ConfigSource } from '../../utils/config/ConfigManager';
 
 import { getPref, setPref } from '../../utils/prefs';
+import { getString } from '../../utils/locale';
 
 export class ClaudeCodeSettings {
   private doc: Document | null = null;
@@ -33,7 +34,7 @@ export class ClaudeCodeSettings {
     section.setAttribute('style', 'padding: 15px;');
 
     const header = this.doc.createElement('label');
-    header.setAttribute('value', 'Claude Code Integration');
+    header.setAttribute('value', getString("claudecode-section-title"));
     header.setAttribute('style', 'font-size: 14px; font-weight: bold; margin-bottom: 10px;');
     section.appendChild(header);
 
@@ -64,7 +65,7 @@ export class ClaudeCodeSettings {
     groupbox.setAttribute('style', 'margin-bottom: 10px;');
 
     const caption = this.doc.createElement('caption');
-    caption.setAttribute('label', 'Connection Status');
+    caption.setAttribute('label', getString("claudecode-connection-status"));
     groupbox.appendChild(caption);
 
     const hbox = this.doc.createElement('hbox');
@@ -77,7 +78,7 @@ export class ClaudeCodeSettings {
 
     const statusLabel = this.doc.createElement('label');
     statusLabel.id = 'zoteroclaw-cc-status-label';
-    statusLabel.setAttribute('value', 'Checking...');
+    statusLabel.setAttribute('value', getString("claudecode-checking"));
 
     const pathLabel = this.doc.createElement('label');
     pathLabel.id = 'zoteroclaw-cc-path-label';
@@ -89,7 +90,7 @@ export class ClaudeCodeSettings {
     groupbox.appendChild(hbox);
 
     const refreshBtn = this.doc.createElement('button');
-    refreshBtn.setAttribute('label', 'Check Status');
+    refreshBtn.setAttribute('label', getString("claudecode-check-status"));
     refreshBtn.id = 'zoteroclaw-cc-refresh';
     refreshBtn.addEventListener('click', () => this.checkStatus());
     groupbox.appendChild(refreshBtn);
@@ -106,7 +107,7 @@ export class ClaudeCodeSettings {
     groupbox.setAttribute('style', 'margin-bottom: 10px;');
 
     const caption = this.doc.createElement('caption');
-    caption.setAttribute('label', 'API Configuration Sources');
+    caption.setAttribute('label', getString("claudecode-api-sources"));
     groupbox.appendChild(caption);
 
     const vbox = this.doc.createElement('vbox');
@@ -114,12 +115,12 @@ export class ClaudeCodeSettings {
     vbox.setAttribute('style', 'padding: 10px;');
 
     const header = this.doc.createElement('label');
-    header.setAttribute('value', 'Priority: Zotero Prefs → Claude Code → Environment Variables');
+    header.setAttribute('value', getString("claudecode-priority-hint"));
     header.setAttribute('style', 'font-style: italic; color: gray; margin-bottom: 10px;');
     vbox.appendChild(header);
 
     const reloadBtn = this.doc.createElement('button');
-    reloadBtn.setAttribute('label', 'Reload Configuration');
+    reloadBtn.setAttribute('label', getString("claudecode-reload-config"));
     reloadBtn.setAttribute('style', 'margin-bottom: 10px;');
     reloadBtn.addEventListener('click', () => this.reloadConfig());
     vbox.appendChild(reloadBtn);
@@ -138,7 +139,7 @@ export class ClaudeCodeSettings {
     groupbox.setAttribute('style', 'margin-bottom: 10px;');
 
     const caption = this.doc.createElement('caption');
-    caption.setAttribute('label', 'Import Settings');
+    caption.setAttribute('label', getString("claudecode-import-settings"));
     groupbox.appendChild(caption);
 
     const vbox = this.doc.createElement('vbox');
@@ -146,7 +147,7 @@ export class ClaudeCodeSettings {
     // Checkbox: Enable integration
     const enableCheck = this.createCheckbox(
       'zoteroclaw-cc-enabled',
-      'Enable Claude Code integration',
+      getString("claudecode-enable-integration"),
       getPref('claudeCode.enabled') || false
     );
     enableCheck.addEventListener('command', (e: Event) => {
@@ -157,7 +158,7 @@ export class ClaudeCodeSettings {
     // Checkbox: Import config
     const configCheck = this.createCheckbox(
       'zoteroclaw-cc-import-config',
-      'Import API configuration (API key, model, etc.)',
+      getString("claudecode-import-config"),
       getPref('claudeCode.importConfig') || true
     );
     configCheck.addEventListener('command', (e: Event) => {
@@ -168,7 +169,7 @@ export class ClaudeCodeSettings {
     // Checkbox: Import skills
     const skillsCheck = this.createCheckbox(
       'zoteroclaw-cc-import-skills',
-      'Import skills from ~/.claude/skills/',
+      getString("claudecode-import-skills"),
       getPref('claudeCode.importSkills') || true
     );
     skillsCheck.addEventListener('command', (e: Event) => {
@@ -179,7 +180,7 @@ export class ClaudeCodeSettings {
     // Checkbox: Import soul
     const soulCheck = this.createCheckbox(
       'zoteroclaw-cc-import-soul',
-      'Import CLAUDE.md as a Soul',
+      getString("claudecode-import-soul"),
       getPref('claudeCode.importSoul') || false
     );
     soulCheck.addEventListener('command', (e: Event) => {
@@ -196,7 +197,7 @@ export class ClaudeCodeSettings {
     groupbox.setAttribute('style', 'margin-bottom: 10px;');
 
     const caption = this.doc.createElement('caption');
-    caption.setAttribute('label', 'Actions');
+    caption.setAttribute('label', getString("claudecode-actions"));
     groupbox.appendChild(caption);
 
     const hbox = this.doc.createElement('hbox');
@@ -204,13 +205,13 @@ export class ClaudeCodeSettings {
     hbox.setAttribute('style', 'padding: 5px;');
 
     const importBtn = this.doc.createElement('button');
-    importBtn.setAttribute('label', 'Import from Claude Code');
+    importBtn.setAttribute('label', getString("claudecode-import-btn"));
     importBtn.id = 'zoteroclaw-cc-import';
     importBtn.addEventListener('click', () => this.performImport());
     hbox.appendChild(importBtn);
 
     const testBtn = this.doc.createElement('button');
-    testBtn.setAttribute('label', 'Test Connection');
+    testBtn.setAttribute('label', getString("claudecode-test-connection"));
     testBtn.id = 'zoteroclaw-cc-test';
     testBtn.addEventListener('click', () => this.testConnection());
     hbox.appendChild(testBtn);
@@ -234,7 +235,7 @@ export class ClaudeCodeSettings {
     const groupbox = this.doc.createElement('groupbox');
 
     const caption = this.doc.createElement('caption');
-    caption.setAttribute('label', 'Imported Skills');
+    caption.setAttribute('label', getString("claudecode-imported-skills"));
     groupbox.appendChild(caption);
 
     const listbox = this.doc.createElement('richlistbox');
@@ -244,7 +245,7 @@ export class ClaudeCodeSettings {
     const emptyItem = this.doc.createElement('richlistitem');
     emptyItem.setAttribute('disabled', 'true');
     const emptyLabel = this.doc.createElement('label');
-    emptyLabel.setAttribute('value', 'No skills imported yet. Click "Import from Claude Code" to start.');
+    emptyLabel.setAttribute('value', getString("claudecode-no-skills-yet"));
     emptyLabel.setAttribute('style', 'color: gray; text-align: center;');
     emptyItem.appendChild(emptyLabel);
     listbox.appendChild(emptyItem);
@@ -286,7 +287,7 @@ export class ClaudeCodeSettings {
         const status = await ClaudeCodeAdapter.getStatus();
 
         statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/check.png');
-        statusLabel.setAttribute('value', 'Claude Code detected');
+        statusLabel.setAttribute('value', getString("claudecode-detected"));
         statusLabel.setAttribute('style', 'color: green; font-weight: bold;');
         pathLabel.setAttribute('value', `Config: ${status.configPath}`);
         pathLabel.setAttribute('style', 'color: gray;');
@@ -298,14 +299,14 @@ export class ClaudeCodeSettings {
 
       } else {
         statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/warning.png');
-        statusLabel.setAttribute('value', 'Claude Code not found');
+        statusLabel.setAttribute('value', getString("claudecode-not-found"));
         statusLabel.setAttribute('style', 'color: orange;');
         pathLabel.setAttribute('value', '~/.claude/ not accessible');
         pathLabel.setAttribute('style', 'color: gray;');
       }
     } catch (error: any) {
       statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/error.png');
-      statusLabel.setAttribute('value', 'Status check failed');
+      statusLabel.setAttribute('value', getString("claudecode-status-failed"));
       statusLabel.setAttribute('style', 'color: red;');
       pathLabel.setAttribute('value', '');
     }
@@ -315,7 +316,7 @@ export class ClaudeCodeSettings {
     if (!this.doc) return;
 
     const resultLabel = this.doc.getElementById('zoteroclaw-cc-result') as HTMLLabelElement;
-    resultLabel.setAttribute('value', 'Reloading configuration...');
+    resultLabel.setAttribute('value', getString("claudecode-reloading"));
     resultLabel.setAttribute('style', 'color: #1976d2;');
 
     try {
@@ -323,11 +324,11 @@ export class ClaudeCodeSettings {
 
       await this.updateSourcesDisplay();
 
-      resultLabel.setAttribute('value', 'Configuration reloaded successfully');
+      resultLabel.setAttribute('value', getString("claudecode-reload-success"));
       resultLabel.setAttribute('style', 'color: green;');
 
     } catch (error: any) {
-      resultLabel.setAttribute('value', 'Failed to reload configuration');
+      resultLabel.setAttribute('value', getString("claudecode-reload-failed"));
       resultLabel.setAttribute('style', 'color: red;');
     }
   }
@@ -348,7 +349,7 @@ export class ClaudeCodeSettings {
     if (Object.keys(apiKeys).length === 0) {
       const emptyItem = this.doc.createElement('richlistitem');
       const emptyLabel = this.doc.createElement('label');
-      emptyLabel.setAttribute('value', 'No API keys configured (set in Zotero Prefs, Claude Code, or env vars)');
+      emptyLabel.setAttribute('value', getString("claudecode-no-api-keys"));
       emptyLabel.setAttribute('style', 'color: gray; font-style: italic;');
       emptyItem.appendChild(emptyLabel);
       sourcesList.appendChild(emptyItem);
@@ -427,7 +428,7 @@ export class ClaudeCodeSettings {
     if (!this.doc) return;
 
     const resultLabel = this.doc.getElementById('zoteroclaw-cc-result') as HTMLLabelElement;
-    resultLabel.setAttribute('value', 'Importing...');
+    resultLabel.setAttribute('value', getString("claudecode-importing"));
     resultLabel.setAttribute('style', 'color: #1976d2;');
 
     try {
@@ -453,7 +454,7 @@ ${status.errors.length > 0 ? '错误:\n' + status.errors.join('\n') : ''}
       await this.checkStatus();
 
     } catch (error: any) {
-      resultLabel.setAttribute('value', 'Import failed: ' + error.message);
+      resultLabel.setAttribute('value', getString("claudecode-import-failed", { args: { error: error.message } }));
       resultLabel.setAttribute('style', 'color: red;');
     }
   }
@@ -462,21 +463,21 @@ ${status.errors.length > 0 ? '错误:\n' + status.errors.join('\n') : ''}
     if (!this.doc) return;
 
     const resultLabel = this.doc.getElementById('zoteroclaw-cc-result') as HTMLLabelElement;
-    resultLabel.setAttribute('value', 'Testing connection...');
+    resultLabel.setAttribute('value', getString("claudecode-testing-connection"));
 
     try {
       const isAvailable = await ClaudeCodeAdapter.isAvailable();
 
       if (isAvailable) {
         const status = await ClaudeCodeAdapter.getStatus();
-        resultLabel.setAttribute('value', `Connected! Found ${status.skillsCount} skills, config: ${status.hasConfig}`);
+        resultLabel.setAttribute('value', getString("claudecode-connected", { args: { skillsCount: status.skillsCount, hasConfig: String(status.hasConfig) } }));
         resultLabel.setAttribute('style', 'color: green;');
       } else {
-        resultLabel.setAttribute('value', 'Connection failed: Claude Code not found');
+        resultLabel.setAttribute('value', getString("claudecode-connection-failed"));
         resultLabel.setAttribute('style', 'color: orange;');
       }
     } catch (error: any) {
-      resultLabel.setAttribute('value', 'Connection test failed: ' + error.message);
+      resultLabel.setAttribute('value', getString("claudecode-test-failed", { args: { error: error.message } }));
       resultLabel.setAttribute('style', 'color: red;');
     }
   }
@@ -493,7 +494,7 @@ ${status.errors.length > 0 ? '错误:\n' + status.errors.join('\n') : ''}
 
     const countItem = this.doc.createElement('richlistitem');
     const countLabel = this.doc.createElement('label');
-    countLabel.setAttribute('value', `${count} skills available from Claude Code`);
+    countLabel.setAttribute('value', getString("claudecode-skills-available", { args: { count } }));
     countLabel.setAttribute('style', 'color: green; font-weight: bold;');
     countItem.appendChild(countLabel);
     skillsList.appendChild(countItem);

@@ -44,7 +44,7 @@
         id="zotero-prefpane-__addonRef__-ai-model"
         placeholder="gpt-4o" />
 
-      <label>Agent 模型</label>
+      <label data-l10n-id="pref-ai-model-agent-label">Agent 模型</label>
       <html:input type="text"
         id="zotero-prefpane-__addonRef__-ai-model-agent"
         placeholder="gpt-4o（留空则使用上方模型）" />
@@ -88,19 +88,19 @@
     <separator class="thin" />
 
     <html:div class="form-grid">
-      <label>Chat 对话轮次</label>
+      <label data-l10n-id="pref-chat-rounds-label">Chat 对话轮次</label>
       <html:input type="number"
         id="zotero-prefpane-__addonRef__-ai-chat-rounds"
         preference="ai.chat.contextRounds" min="1" max="50" step="1" value="5"
         style="width: 120px;" />
 
-      <label>模型最大上下文 (tokens)</label>
+      <label data-l10n-id="pref-chat-max-context-label">模型最大上下文 (tokens)</label>
       <html:input type="number"
         id="zotero-prefpane-__addonRef__-ai-max-context"
         preference="ai.model.maxContext" min="1000" max="2000000" step="1000" value="128000"
         style="width: 120px;" />
 
-      <label>Compact 阈值 (%)</label>
+      <label data-l10n-id="pref-chat-compact-threshold-label">Compact 阈值 (%)</label>
       <html:input type="number"
         id="zotero-prefpane-__addonRef__-ai-compact-threshold"
         preference="ai.compact.threshold" min="50" max="99" step="5" value="90"
@@ -111,10 +111,11 @@
 
     <checkbox id="zotero-prefpane-__addonRef__-ai-thinking"
       preference="ai.thinking.enabled" native="true"
+      data-l10n-id="pref-thinking-enabled-label"
       label="启用深度思考（Chat 模式）" />
 
     <html:div class="form-grid" id="zotero-prefpane-__addonRef__-thinking-fields">
-      <label>思考模型</label>
+      <label data-l10n-id="pref-thinking-model-label">思考模型</label>
       <html:input type="text"
         id="zotero-prefpane-__addonRef__-ai-thinking-model"
         preference="ai.thinking.model"
@@ -408,19 +409,21 @@
     </html:div>
 
     <html:div id="zotero-prefpane-__addonRef__-soul-description"
-      class="soul-description">
+      class="soul-description"
+      data-l10n-id="pref-soul-select-hint">
       选择一个灵魂以查看其描述
     </html:div>
 
     <separator class="thin" />
 
     <html:div class="form-grid" style="align-items: start;">
-      <label style="padding-top: 4px;">系统提示词</label>
+      <label style="padding-top: 4px;" data-l10n-id="pref-soul-system-prompt-label">系统提示词</label>
       <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
         rows="6" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;"
         placeholder="留空使用默认模板，填写则完全替换默认系统提示词"></html:textarea>
     </html:div>
-    <label id="zotero-prefpane-__addonRef__-soul-prompt-hint" style="font-size: 11px; color: #888; display: none;">
+    <label id="zotero-prefpane-__addonRef__-soul-prompt-hint" style="font-size: 11px; color: #888; display: none;"
+      data-l10n-id="pref-soul-preset-edit-hint">
       当前为预设 Soul，编辑将自动创建副本
     </label>
 
@@ -428,7 +431,7 @@
 
     <label data-l10n-id="pref-soul-import">导入自定义 Soul</label>
     <hbox>
-      <button id="zotero-prefpane-__addonRef__-soul-import-btn" label="选择 .md 文件..." />
+      <button id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn" label="选择 .md 文件..." />
     </hbox>
 
     <separator class="thin" />
@@ -452,8 +455,8 @@
           id="zotero-prefpane-__addonRef__-skills-custom-dir"
           preference="skills.customDir"
           style="flex: 1;"
-          placeholder="留空使用默认目录" />
-        <button label="浏览..." id="zotero-prefpane-__addonRef__-skills-browse-dir" />
+          placeholder="留空使用默认目录" data-l10n-id="pref-skills-custom-dir-placeholder" />
+        <button label="浏览..." id="zotero-prefpane-__addonRef__-skills-browse-dir" data-l10n-id="pref-skills-browse" />
       </hbox>
     </html:div>
 
@@ -463,10 +466,10 @@
     </richlistbox>
 
     <hbox pack="end">
-      <button label="全部启用" id="zotero-prefpane-__addonRef__-skills-enable-all" />
-      <button label="全部禁用" id="zotero-prefpane-__addonRef__-skills-disable-all" />
-      <button label="导入技能..." id="zotero-prefpane-__addonRef__-skills-import" />
-      <button label="刷新列表" id="zotero-prefpane-__addonRef__-skills-refresh" />
+      <button label="全部启用" id="zotero-prefpane-__addonRef__-skills-enable-all" data-l10n-id="pref-skills-enable-all" />
+      <button label="全部禁用" id="zotero-prefpane-__addonRef__-skills-disable-all" data-l10n-id="pref-skills-disable-all" />
+      <button label="导入技能..." id="zotero-prefpane-__addonRef__-skills-import" data-l10n-id="pref-skills-import" />
+      <button label="刷新列表" id="zotero-prefpane-__addonRef__-skills-refresh" data-l10n-id="pref-skills-refresh" />
     </hbox>
   </groupbox>
 
@@ -474,20 +477,20 @@
 
   <!-- ==================== Prompt Templates ==================== -->
   <groupbox aria-label="Prompt Templates">
-    <label><html:h2>提示词模板</html:h2></label>
-    <description style="font-size: 12px; color: #666; margin-bottom: 8px;">
+    <label><html:h2 data-l10n-id="pref-prompts-title">提示词模板</html:h2></label>
+    <description style="font-size: 12px; color: #666; margin-bottom: 8px;" data-l10n-id="pref-prompts-description">
       配置自定义提示词模板目录。目录中的 .md 文件将作为可选模板加载到 Chat 的 Prompts 下拉菜单中。
     </description>
 
     <html:div class="form-grid">
-      <label>自定义模板目录</label>
+      <label data-l10n-id="pref-prompts-custom-dir-label">自定义模板目录</label>
       <hbox>
         <html:input type="text"
           id="zotero-prefpane-__addonRef__-prompts-custom-dir"
           preference="prompts.customDir"
           style="flex: 1;"
-          placeholder="留空只使用内置模板" />
-        <button label="浏览..." id="zotero-prefpane-__addonRef__-prompts-browse-dir" />
+          placeholder="留空只使用内置模板" data-l10n-id="pref-prompts-custom-dir-placeholder" />
+        <button label="浏览..." id="zotero-prefpane-__addonRef__-prompts-browse-dir" data-l10n-id="pref-prompts-browse" />
       </hbox>
     </html:div>
 
@@ -496,19 +499,19 @@
     </richlistbox>
 
     <hbox pack="end">
-      <button label="刷新列表" id="zotero-prefpane-__addonRef__-prompts-refresh" />
+      <button label="刷新列表" id="zotero-prefpane-__addonRef__-prompts-refresh" data-l10n-id="pref-prompts-refresh" />
     </hbox>
   </groupbox>
 
   <!-- ==================== Sci-Hub ==================== -->
   <groupbox aria-label="Sci-Hub">
-    <label><html:h2>Sci-Hub 设置</html:h2></label>
-    <description style="font-size: 12px; color: #666; margin-bottom: 8px;">
+    <label><html:h2 data-l10n-id="pref-scihub-title">Sci-Hub 设置</html:h2></label>
+    <description style="font-size: 12px; color: #666; margin-bottom: 8px;" data-l10n-id="pref-scihub-description">
       配置 Sci-Hub 镜像列表。多个镜像用逗号分隔，按顺序尝试。留空使用内置默认列表。
     </description>
 
     <html:div class="form-grid">
-      <label>镜像列表</label>
+      <label data-l10n-id="pref-scihub-mirrors-label">镜像列表</label>
       <html:input type="text"
         id="zotero-prefpane-__addonRef__-scihub-mirrors"
         preference="scihub.mirrors"
@@ -521,13 +524,13 @@
 
   <!-- ==================== API Keys ==================== -->
   <groupbox aria-label="API Keys">
-    <label><html:h2>API 密钥</html:h2></label>
-    <description style="font-size: 12px; color: #666; margin-bottom: 8px;">
+    <label><html:h2 data-l10n-id="pref-api-keys-title">API 密钥</html:h2></label>
+    <description style="font-size: 12px; color: #666; margin-bottom: 8px;" data-l10n-id="pref-api-keys-description">
       配置搜索服务的 API 密钥（留空则使用无密钥模式或跳过该服务）
     </description>
 
     <html:div class="form-grid">
-      <label style="font-weight: bold;">网页搜索</label>
+      <label style="font-weight: bold;" data-l10n-id="pref-api-keys-web-search">网页搜索</label>
       <html:span></html:span>
 
       <label>默认搜索引擎</label>
@@ -571,7 +574,7 @@
     <separator class="thin" />
 
     <html:div class="form-grid">
-      <label style="font-weight: bold;">学术搜索</label>
+      <label style="font-weight: bold;" data-l10n-id="pref-api-keys-academic-search">学术搜索</label>
       <html:span></html:span>
 
       <label>CORE API Key（可选）</label>
@@ -665,15 +668,15 @@
       disabled="true" />
 
     <html:div class="form-grid">
-      <label>端口</label>
+      <label data-l10n-id="pref-mcp-port-label">端口</label>
       <hbox align="center">
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-mcp-port"
           preference="mcp.port" min="1024" max="65535" value="45823"
           style="width: 100px;" />
-        <button id="zotero-prefpane-__addonRef__-mcp-test" label="测试连接" />
+        <button id="zotero-prefpane-__addonRef__-mcp-test" data-l10n-id="pref-test-connection" label="测试连接" />
         <html:span id="zotero-prefpane-__addonRef__-mcp-status"
-          style="margin-left: 8px;">状态：未知</html:span>
+          style="margin-left: 8px;" data-l10n-id="pref-mcp-status-unknown">状态：未知</html:span>
       </hbox>
     </html:div>
 
@@ -888,8 +891,8 @@
     </richlistbox>
 
     <hbox pack="end">
-      <button id="zotero-prefpane-__addonRef__-shortcuts-reset" label="恢复默认" />
-      <button id="zotero-prefpane-__addonRef__-shortcuts-edit" label="编辑选中" />
+      <button id="zotero-prefpane-__addonRef__-shortcuts-reset" data-l10n-id="pref-shortcuts-reset" label="恢复默认" />
+      <button id="zotero-prefpane-__addonRef__-shortcuts-edit" data-l10n-id="pref-shortcuts-edit" label="编辑选中" />
     </hbox>
   </groupbox>
 

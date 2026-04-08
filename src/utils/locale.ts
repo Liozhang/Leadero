@@ -1,7 +1,7 @@
 import { config } from "../../package.json";
 import { FluentMessageId } from "../../typings/i10n";
 
-export { initLocale, getString, getLocaleID };
+export { initLocale, getString, getLocaleID, formatRelativeTime };
 
 function initLocale() {
   const l10n = new (
@@ -65,4 +65,16 @@ function _getString(
 
 function getLocaleID(id: FluentMessageId) {
   return `${config.addonRef}-${id}`;
+}
+
+function formatRelativeTime(timestamp: number): string {
+  const diff = Date.now() - timestamp;
+  const minutes = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+  if (minutes < 1) return getString("time-just-now");
+  if (minutes < 60) return getString("time-minutes-ago", { args: { count: minutes } });
+  if (hours < 24) return getString("time-hours-ago", { args: { count: hours } });
+  if (days < 7) return getString("time-days-ago", { args: { count: days } });
+  return new Date(timestamp).toLocaleDateString();
 }

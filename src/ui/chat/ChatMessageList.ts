@@ -4,6 +4,7 @@
  */
 
 import { markdownToHtml } from "../../utils/markdown";
+import { getString, formatRelativeTime } from "../../utils/locale";
 
 import type { ChatMessage, ChatMessageMetadata } from "../../types/chat";
 import type { StreamChunkType } from "../../types/ai";
@@ -183,13 +184,13 @@ export class ChatMessageList {
       <div class="message-content">
         <div class="message-header">
           <span class="message-role">Claw</span>
-          <span class="message-time">生成中...</span>
+          <span class="message-time">${getString("chat-msg-generating")}</span>
           <span class="streaming-indicator">●</span>
         </div>
         <div class="message-body streaming-body"></div>
       </div>
       <div class="message-actions streaming-actions">
-        <div class="message-action btn-stop" title="停止生成">⏹</div>
+        <div class="message-action btn-stop" title="${getString("chat-msg-stop-generation")}">⏹</div>
       </div>
     `;
 
@@ -225,12 +226,12 @@ export class ChatMessageList {
       case "streaming":
         indicator.textContent = "●";
         indicator.className = "streaming-indicator active";
-        timeLabel.textContent = "生成中...";
+        timeLabel.textContent = getString("chat-msg-generating");
         break;
       case "error":
         indicator.textContent = "✕";
         indicator.className = "streaming-indicator error";
-        timeLabel.textContent = "生成失败";
+        timeLabel.textContent = getString("chat-msg-generation-failed");
         break;
       case "done":
         indicator.textContent = "✓";
@@ -452,24 +453,24 @@ export class ChatMessageList {
 
     if (isEditing) {
       // Show save and cancel buttons in edit mode
-      const saveBtn = this.createActionButton("save", "💾", "保存", () => {
+      const saveBtn = this.createActionButton("save", "💾", getString("chat-msg-action-save"), () => {
         this.handleAction(message.id, "save");
       });
       actions.appendChild(saveBtn);
 
-      const cancelBtn = this.createActionButton("cancel", "✕", "取消", () => {
+      const cancelBtn = this.createActionButton("cancel", "✕", getString("chat-msg-action-cancel"), () => {
         this.handleAction(message.id, "cancel");
       });
       actions.appendChild(cancelBtn);
     } else {
-      const copyBtn = this.createActionButton("copy", "📋", "复制", () => {
+      const copyBtn = this.createActionButton("copy", "📋", getString("chat-msg-action-copy"), () => {
         this.copyToClipboard(message.content);
       });
       actions.appendChild(copyBtn);
 
       // Edit button (for user messages only)
       if (message.role === "user") {
-        const editBtn = this.createActionButton("edit", "✏️", "编辑", () => {
+        const editBtn = this.createActionButton("edit", "✏️", getString("chat-msg-action-edit"), () => {
           this.startEdit(message);
         });
         actions.appendChild(editBtn);
@@ -477,13 +478,13 @@ export class ChatMessageList {
 
       // Regenerate button (for assistant messages)
       if (message.role === "assistant") {
-        const regenerateBtn = this.createActionButton("regenerate", "🔄", "重新生成", () => {
+        const regenerateBtn = this.createActionButton("regenerate", "🔄", getString("chat-msg-action-regenerate"), () => {
           this.handleAction(message.id, "regenerate");
         });
         actions.appendChild(regenerateBtn);
       }
 
-      const deleteBtn = this.createActionButton("delete", "🗑️", "删除", () => {
+      const deleteBtn = this.createActionButton("delete", "🗑️", getString("chat-msg-action-delete"), () => {
         this.handleAction(message.id, "delete");
       });
       actions.appendChild(deleteBtn);
@@ -626,28 +627,16 @@ export class ChatMessageList {
 
   private getRoleLabel(role: string): string {
     const labels: Record<string, string> = {
-      user: "你",
-      assistant: "Claw",
-      system: "系统",
-      error: "错误",
+      user: getString("chat-msg-role-user"),
+      assistant: getString("chat-msg-role-assistant"),
+      system: getString("chat-msg-role-system"),
+      error: getString("chat-msg-role-error"),
     };
     return labels[role] || role;
   }
 
   private formatTime(timestamp: number): string {
-    const now = Date.now();
-    const diff = now - timestamp;
-
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
-
-    if (minutes < 1) return "刚刚";
-    if (minutes < 60) return `${minutes} 分钟前`;
-    if (hours < 24) return `${hours} 小时前`;
-    if (days < 7) return `${days} 天前`;
-
-    return new Date(timestamp).toLocaleDateString();
+    return formatRelativeTime(timestamp);
   }
 
   private getToolIcon(toolName: string): string {

@@ -19,6 +19,7 @@ import { getPref, getPrefDynamic } from "../../utils/prefs";
 import agentSessionManager from "./AgentSessionManager";
 
 import progressTracker from "../progress/ProgressTracker";
+import { getString } from "../../utils/locale";
 import appStateManager from "../state/AppStateManager";
 
 class AgentEngine {
@@ -234,7 +235,7 @@ class AgentEngine {
                   const progressId = progressTracker.start({
                     type: "tool",
                     name: toolCall.name,
-                    message: `正在执行 ${toolCall.name}...`,
+                    message: getString("agent-executing", { args: { name: toolCall.name } }),
                   });
 
                   try {
@@ -249,7 +250,7 @@ class AgentEngine {
 
                     const parsedArgs = JSON.parse(toolCall.arguments);
 
-                    progressTracker.complete(progressId, result.success ? "完成" : undefined);
+                    progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
 
                     actions.push({
                       toolCallId: toolCall.id,
@@ -404,7 +405,7 @@ class AgentEngine {
             const progressId = progressTracker.start({
               type: "tool",
               name: toolCall.function.name,
-              message: `正在执行 ${toolCall.function.name}...`,
+              message: getString("agent-executing", { args: { name: toolCall.function.name } }),
             });
 
             try {
@@ -707,7 +708,7 @@ class AgentEngine {
     return {
       content:
         lastContent +
-        "\n\n已达到最大迭代次数，任务可能尚未完成。如需继续，请发送指令。",
+        "\n\n" + getString("agent-max-iterations-reached"),
       actions,
       iterations: maxIterations,
       soulId,

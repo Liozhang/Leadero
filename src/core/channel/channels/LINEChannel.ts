@@ -19,6 +19,7 @@
 import type { ChannelMessage, ChannelType } from "../../../types/channel";
 import { BaseChannel } from "./BaseChannel";
 import { HTTPClient } from "../utils/HTTPClient";
+import { getString } from "../../../utils/locale";
 
 interface LINEMessage {
   type: string;
@@ -192,7 +193,7 @@ export class LINEChannel extends BaseChannel {
    * In production, this would call the AgentEngine
    */
   private generateAutoReply(userMessage: string): string {
-    return `收到你的消息: "${userMessage}"`;
+    return getString("line-auto-reply", { args: { message: userMessage } });
   }
 
   private async replyToEvent(replyToken: string, message: string): Promise<void> {

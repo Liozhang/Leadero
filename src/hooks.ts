@@ -12,7 +12,7 @@ import {
   registerToolbarButton,
   unregisterToolbarButton,
 } from "./modules/ui";
-import { registerMenus, unregisterMenus, getSelectedItemIds } from "./modules/menuManager";
+import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu, getSelectedItemIds } from "./modules/menuManager";
 import { executeSkill } from "./core/skill/builtin/registry";
 import { registerReaderListeners, registerCollectionMenu } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
@@ -360,6 +360,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 
   registerStyleSheet(win);
   registerToolbarButton(win);
+  registerToolsMenu(win);
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
@@ -381,6 +382,7 @@ async function onMainWindowUnload(win: Window): Promise<void> {
   SemanticSearchPanel.destroy();
   unregisterToolbarButton(win);
   unregisterStyleSheet(win);
+  unregisterToolsMenu(win);
   ReaderIntegration.unregisterAll();
   _globalThis.addon.data.dialog?.window?.close();
 }

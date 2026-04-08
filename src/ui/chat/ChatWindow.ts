@@ -20,7 +20,7 @@ import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import { markdownToHtml } from "../../utils/markdown";
-import { getString } from "../../utils/locale";
+import { getString, formatRelativeTime } from "../../utils/locale";
 import Icons, { IconName } from "../../utils/icons";
 import type {
   ChatMessage,
@@ -769,7 +769,7 @@ class ChatWindow {
 
       // Agent reached iteration limit — prompt user to continue
       if (result.needsMore) {
-        await this.addSystemMessage("已达到最大迭代次数。如需继续当前任务，请发送下一步指令。");
+        await this.addSystemMessage(getString("chat-agent-max-iterations"));
       }
 
       this.updateState("idle");
@@ -798,14 +798,14 @@ class ChatWindow {
    */
   private async handleCompactCommand(): Promise<void> {
     this.updateState("thinking");
-    await this.addSystemMessage("正在压缩对话历史...");
+    await this.addSystemMessage(getString("chat-compact-starting"));
 
     try {
       // 1. Fetch ALL messages for current session (use large limit to get all)
       const allMessages = await chatHistoryStore.getMessages(this.sessionId, 999);
 
       if (allMessages.length <= 10) {
-        await this.addSystemMessage("对话历史较短，无需压缩。");
+        await this.addSystemMessage(getString("chat-compact-too-short"));
         this.updateState("idle");
         return;
       }
@@ -834,7 +834,7 @@ class ChatWindow {
         this.sessionId,
         this.soulId,
         "system",
-        `[对话历史摘要]\n${summaryResult.content}`,
+        `[${getString("chat-compact-summary-label")}]\n${summaryResult.content}`,
         { compressed: true, originalCount: olderMessages.length }
       );
 
@@ -864,11 +864,11 @@ class ChatWindow {
       }
       this.scrollToBottom();
 
-      await this.addSystemMessage(`已压缩 ${olderMessages.length} 条历史消息为 1 条摘要。`);
+      await this.addSystemMessage(getString("chat-compact-done", { args: { count: olderMessages.length } }));
       this.updateState("idle");
 
     } catch (e: any) {
-      await this.addSystemMessage(`压缩失败: ${e.message || "未知错误"}`);
+      await this.addSystemMessage(getString("chat-compact-failed", { args: { error: e.message || "unknown" } }));
       this.updateState("error");
     }
   }
@@ -940,7 +940,7 @@ class ChatWindow {
       indicator.className = "streaming-indicator error";
     }
     if (timeLabel) {
-      timeLabel.textContent = "Error";
+      timeLabel.textContent = getString("chat-msg-generation-failed");
     }
     if (contentDiv) {
       const errorSpan = this.iframeDoc?.createElement("span");
@@ -1158,12 +1158,12 @@ class ChatWindow {
     }
 
     // Format as Markdown blockquote with role label
-    const roleLabel = message.role === "user" ? "User" : "Assistant";
-    const timestamp = new Date(message.timestamp).toLocaleTimeString("zh-CN", {
+    const roleLabel = message.role === "user" ? getString("chat-msg-role-user") : getString("chat-msg-role-assistant");
+    const timestamp = new Date(message.timestamp).toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
-    const quoteBlock = `[引用: ${roleLabel} ${timestamp}]\n> ${quotedText.replace(/\n/g, "\n> ")}\n`;
+    const quoteBlock = getString("chat-quote-block", { args: { role: roleLabel, time: timestamp } }) + `\n> ${quotedText.replace(/\n/g, "\n> ")}\n`;
 
     // Insert at cursor position
     const textarea = this.inputElement;
@@ -1915,8 +1915,8 @@ class ChatWindow {
             <!-- Toolbar -->
             <div class="chat-toolbar">
               <div class="mode-selector">
-                <div class="mode-btn active" data-mode="chat" title="普通对话">Chat</div>
-                <div class="mode-btn" data-mode="agent" title="工具调用">Agent</div>
+                <div class="mode-btn active" data-mode="chat" title="${getString("chat-mode-chat")}">Chat</div>
+                <div class="mode-btn" data-mode="agent" title="${getString("chat-mode-agent")}">Agent</div>
               </div>
               <div class="custom-select dropdown-up" id="claw-skill-select" data-value="">
                 <div class="custom-select-trigger">
@@ -1932,17 +1932,17 @@ class ChatWindow {
                 </div>
                 <div class="custom-select-options"></div>
               </div>
-              <div class="prompt-toggle-btn" data-action="togglePrompt" title="Custom instructions">
+              <div class="prompt-toggle-btn" data-action="togglePrompt" title="${getString("chat-prompt-toggle")}">
                 <span>&#9998;</span>
               </div>
-              <div class="attachment-btn" data-action="attachItem" title="Attach Zotero item">
+              <div class="attachment-btn" data-action="attachItem" title="${getString("chat-attach-item")}">
                 <span>📎</span>
               </div>
             </div>
 
             <!-- Custom Instructions Panel (collapsible) -->
             <div class="chat-prompt-panel" style="display:none;">
-              <textarea class="custom-instructions-input" placeholder="Add custom instructions for this session (e.g., 'Reply in Chinese', 'Focus on methodology')..." rows="3"></textarea>
+              <textarea class="custom-instructions-input" placeholder="${getString("chat-custom-instructions-placeholder")}" rows="3"></textarea>
             </div>
 
             <!-- Scroll to bottom indicator -->
@@ -1953,8 +1953,8 @@ class ChatWindow {
             <!-- Input -->
             <div class="chat-input-container">
               <div class="attachment-preview-area" style="display:none;"></div>
-              <textarea placeholder="Type a message..." rows="1"></textarea>
-              <div class="send-btn" data-action="send" title="Send">${Icons.get(IconName.Send, { size: 18 })}</div>
+              <textarea placeholder="${getString("chat-placeholder")}" rows="1"></textarea>
+              <div class="send-btn" data-action="send" title="${getString("chat-action-send")}">${Icons.get(IconName.Send, { size: 18 })}</div>
             </div>
           </div>
         </div>
@@ -2926,25 +2926,25 @@ class ChatWindow {
 
     return `
       <div class="message-actions">
-        <div class="action-btn" data-action="copy" title="Copy Markdown">
+        <div class="action-btn" data-action="copy" title="${getString("chat-action-copy-markdown")}">
           ${Icons.get(IconName.Copy, { size: 12 })}
         </div>
-        <div class="action-btn" data-action="quote" title="Quote this message">
+        <div class="action-btn" data-action="quote" title="${getString("chat-action-quote")}">
           ${Icons.get(IconName.Quote, { size: 12 })}
         </div>
         ${message.role === "user" ? `
-          <div class="action-btn" data-action="edit" title="Edit">
+          <div class="action-btn" data-action="edit" title="${getString("chat-action-edit")}">
             ${Icons.get(IconName.Pencil, { size: 12 })}
           </div>
         ` : ""}
         ${message.role === "assistant" ? `
-          <div class="action-btn" data-action="regenerate" title="Regenerate">
+          <div class="action-btn" data-action="regenerate" title="${getString("chat-action-regenerate")}">
             ${Icons.get(IconName.Refresh, { size: 12 })}
           </div>
-          <div class="action-btn" data-action="saveAsNote" title="Save as Note">
+          <div class="action-btn" data-action="saveAsNote" title="${getString("chat-action-save-as-note")}">
             ${Icons.get(IconName.Note, { size: 12 })}
           </div>
-          <div class="action-btn" data-action="toggleSource" title="View Source">
+          <div class="action-btn" data-action="toggleSource" title="${getString("chat-action-view-source")}">
             ${Icons.get(IconName.Code, { size: 12 })}
           </div>
         ` : ""}
@@ -2962,12 +2962,12 @@ class ChatWindow {
     if (this.sendButton) {
       if (state === "thinking" || state === "streaming") {
         this.sendButton.setAttribute("data-action", "stop");
-        this.sendButton.title = "Stop";
+        this.sendButton.title = getString("chat-action-stop");
         this.sendButton.classList.add("stop-btn");
         this.sendButton.innerHTML = Icons.get(IconName.Square, { size: 14 });
       } else {
         this.sendButton.setAttribute("data-action", "send");
-        this.sendButton.title = "Send";
+        this.sendButton.title = getString("chat-action-send");
         this.sendButton.classList.remove("stop-btn");
         this.sendButton.innerHTML = Icons.get(IconName.Send, { size: 18 });
       }
@@ -2983,19 +2983,19 @@ class ChatWindow {
     switch (state) {
       case "idle":
         this.statusElement.classList.add("status-idle");
-        if (statusText) statusText.textContent = "Ready";
+        if (statusText) statusText.textContent = getString("chat-status-ready");
         break;
       case "thinking":
         this.statusElement.classList.add("status-thinking");
-        if (statusText) statusText.textContent = "Thinking...";
+        if (statusText) statusText.textContent = getString("chat-status-thinking");
         break;
       case "error":
         this.statusElement.classList.add("status-error");
-        if (statusText) statusText.textContent = "Error";
+        if (statusText) statusText.textContent = getString("chat-status-error");
         break;
       case "streaming":
         this.statusElement.classList.add("status-streaming");
-        if (statusText) statusText.textContent = "Streaming...";
+        if (statusText) statusText.textContent = getString("chat-status-streaming");
         break;
     }
   }
@@ -3075,13 +3075,13 @@ class ChatWindow {
   private getRoleName(role: string): string {
     switch (role) {
       case "user":
-        return "You";
+        return getString("chat-msg-role-user");
       case "assistant":
-        return "Claw";
+        return getString("chat-msg-role-assistant");
       case "system":
-        return "System";
+        return getString("chat-msg-role-system");
       case "error":
-        return "Error";
+        return getString("chat-msg-role-error");
       default:
         return role;
     }

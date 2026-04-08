@@ -4,6 +4,8 @@
  * Adds custom columns to item tree for AI status display
  */
 
+import { getString } from "../utils/locale";
+
 export type AIStatus = "none" | "analyzing" | "analyzed" | "error";
 
 const itemAIData: Map<number, {
@@ -23,7 +25,7 @@ export function registerItemTreeColumns(): void {
   try {
     ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-ai-status",
-      label: "AI Status",
+      label: getString("itemtree-status-label"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
       dataProvider: (item: Zotero.Item, data: Record<string, any>) => {
@@ -55,17 +57,17 @@ export function registerItemTreeColumns(): void {
         switch (aiData.status) {
           case "analyzing":
             cell.textContent = "🔄";
-            cell.title = "AI analyzing...";
+            cell.title = getString("itemtree-analyzing");
             cell.classList.add("zoteroclaw-analyzing");
             break;
           case "analyzed":
             cell.textContent = "✓";
-            cell.title = `Analyzed: ${(aiData.summary || "").substring(0, 50) || "No summary"}`;
+            cell.title = `${getString("itemtree-status-analyzed")}: ${(aiData.summary || "").substring(0, 50) || getString("context-pane-no-summary")}`;
             cell.classList.add("zoteroclaw-analyzed");
             break;
           case "error":
             cell.textContent = "⚠";
-            cell.title = "Analysis failed";
+            cell.title = getString("itemtree-analysis-failed");
             cell.classList.add("zoteroclaw-error");
             break;
         }
@@ -76,7 +78,7 @@ export function registerItemTreeColumns(): void {
 
     ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-keywords",
-      label: "AI Keywords",
+      label: getString("itemtree-keywords-label"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
       dataProvider: (item: Zotero.Item) => {
@@ -118,7 +120,7 @@ export function registerItemTreeColumns(): void {
 
     ItemTreeManager.registerColumn({
       dataKey: "zoteroclaw-related-count",
-      label: "Related",
+      label: getString("itemtree-related-items"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
       dataProvider: (item: Zotero.Item) => {
@@ -135,7 +137,7 @@ export function registerItemTreeColumns(): void {
         }
 
         cell.textContent = String(relatedCount);
-        cell.title = `${relatedCount} related items`;
+        cell.title = `${relatedCount} ${getString("itemtree-items-count", { args: { count: relatedCount } })}`;
         cell.classList.add("zoteroclaw-has-related");
       },
     });
