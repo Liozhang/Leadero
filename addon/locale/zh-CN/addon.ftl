@@ -637,3 +637,19 @@ claudecode-skills-available = 从 Claude Code 导入 { $count } 个技能
 
 # LINE Channel
 line-auto-reply = 收到你的消息："{ $message }"
+
+# Profile Memory System
+skill-update-user-profile-name = 更新用户画像
+skill-update-user-profile-desc = 记录关于用户偏好、研究兴趣、情绪状态或理解水平的观察。
+profile-extracting = 正在提取用户画像...
+profile-extracted = 用户画像已更新
+profile-empty = 暂无画像数据。画像会在对话过程中逐步积累。
+profile-section-title = 用户画像
+profile-preferences = 偏好
+profile-interests = 研究兴趣
+profile-emotions = 情绪模式
+profile-comprehension = 理解水平
+profile-sources = 基于与用户的 { $count } 次对话
+profile-cleared = 用户画像已清除
+profile-clear-confirm = 确定清除所有已学习的用户画像数据？
+profile-no-new-insights = 本次会话未发现新的用户特征。

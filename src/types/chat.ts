@@ -75,6 +75,9 @@ export interface ChatSessionContext {
 
   /** Session-level custom instructions */
   customInstructions?: string;
+
+  /** Whether user profile has been extracted from this session */
+  profileExtracted?: boolean;
 }
 
 /**

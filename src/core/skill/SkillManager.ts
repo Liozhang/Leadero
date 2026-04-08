@@ -2173,6 +2173,31 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "update-user-profile",
+        name: "Update User Profile",
+        description: "Record an observation about the user's preferences, interests, emotional state, or comprehension level.",
+        category: "memory",
+        parameters: [
+          {
+            name: "dimension",
+            type: "string",
+            description: "One of: preferences, interests, emotions, comprehension",
+            required: true,
+            enum: ["preferences", "interests", "emotions", "comprehension"],
+          },
+          {
+            name: "observation",
+            type: "string",
+            description: "A single concise observation sentence",
+            required: true,
+          },
+        ],
+        handler: "updateUserProfile",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
     ];
 
     for (const skill of builtinSkills) {

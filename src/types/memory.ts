@@ -1,8 +1,28 @@
 
+export type MemoryTier = "facts" | "history" | "profile";
+
+export type ProfileDimension = "preferences" | "interests" | "emotions" | "comprehension";
+
+export interface ProfileData {
+  observations: string[];
+  sourceCount: number;
+  lastObserved: number;
+  summary?: string;
+}
+
+export interface UserProfile {
+  soulId: string;
+  preferences: ProfileData;
+  interests: ProfileData;
+  emotions: ProfileData;
+  comprehension: ProfileData;
+  updatedAt: number;
+}
+
 export interface MemoryEntry {
   id: string;
   soulId: string;
-  tier: "facts" | "history";
+  tier: MemoryTier;
   key: string;
   content: string;
   timestamp: number;
@@ -11,7 +31,7 @@ export interface MemoryEntry {
 
 export interface MemoryQuery {
   soulId: string;
-  tier?: "facts" | "history";
+  tier?: MemoryTier;
   key?: string;
   limit?: number;
   offset?: number;
@@ -20,5 +40,6 @@ export interface MemoryQuery {
 export interface MemoryStats {
   totalFacts: number;
   totalHistory: number;
-  bySoul: Record<string, { facts: number; history: number }>;
+  totalProfile: number;
+  bySoul: Record<string, { facts: number; history: number; profile: number }>;
 }

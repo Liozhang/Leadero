@@ -649,3 +649,19 @@ claudecode-skills-available = { $count } skills available from Claude Code
 
 # LINE Channel
 line-auto-reply = Received your message: "{ $message }"
+
+# Profile Memory System
+skill-update-user-profile-name = Update User Profile
+skill-update-user-profile-desc = Record an observation about the user's preferences, interests, emotional state, or comprehension level.
+profile-extracting = Extracting user profile...
+profile-extracted = User profile updated
+profile-empty = No profile data yet. Profile is built from conversations over time.
+profile-section-title = User Profile
+profile-preferences = Preferences
+profile-interests = Research Interests
+profile-emotions = Emotional Patterns
+profile-comprehension = Comprehension Level
+profile-sources = Based on { $count } conversations
+profile-cleared = User profile cleared
+profile-clear-confirm = Clear all learned user profile data?
+profile-no-new-insights = No new insights found in this session.

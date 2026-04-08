@@ -30,6 +30,7 @@ import duplicateSkills from "./duplicateSkills";
 import retractionSkills from "./retractionSkills";
 import DuplicateAdapter from "../../zotero/duplicateAdapter";
 import FulltextSearch from "../../search/FulltextSearch";
+import SoulManager from "../../soul/SoulManager";
 
 // Utility modules
 import { ClipboardManager } from "../../utils/ClipboardManager";
@@ -4782,5 +4783,26 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     }
 
     return { total: items.length, items };
+  },
+
+  async updateUserProfile(args: {
+    dimension: string;
+    observation: string;
+  }): Promise<{ success: boolean }> {
+    const validDimensions = ["preferences", "interests", "emotions", "comprehension"];
+    if (!validDimensions.includes(args.dimension)) {
+      return { success: false };
+    }
+    try {
+      const { addObservation } = await import("./atomic/profile-observer");
+      await addObservation(
+        SoulManager.getActiveSoulId(),
+        args.dimension as import("../../../types/memory").ProfileDimension,
+        args.observation,
+      );
+      return { success: true };
+    } catch {
+      return { success: false };
+    }
   },
 };

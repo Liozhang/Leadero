@@ -19,6 +19,7 @@ import AgentEngine from "../../core/agent/AgentEngine";
 import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
+import ProfileManager from "../../core/memory/ProfileManager";
 import { markdownToHtml } from "../../utils/markdown";
 import { getString, formatRelativeTime } from "../../utils/locale";
 import Icons, { IconName } from "../../utils/icons";
@@ -269,6 +270,12 @@ class ChatWindow {
    * Load a chat session
    */
   async loadSession(sessionId: string): Promise<void> {
+    // Extract profile from previous session before switching (fire-and-forget)
+    const prevSessionId = this.sessionId;
+    if (prevSessionId && prevSessionId !== sessionId && this.soulId) {
+      ProfileManager.extractFromSession(prevSessionId, this.soulId);
+    }
+
     this.sessionId = sessionId;
 
     const session = await chatHistoryStore.getSession(sessionId);
@@ -426,6 +433,11 @@ class ChatWindow {
       const command = content.trim().toLowerCase();
       if (command === "/compact") {
         await this.handleCompactCommand();
+        return;
+      }
+
+      if (command === "/profile") {
+        await this.handleProfileCommand();
         return;
       }
 
@@ -872,6 +884,40 @@ class ChatWindow {
       this.updateState("error");
     }
   }
+
+  /**
+   * Handle /profile command - display user profile summary
+   */
+  private async handleProfileCommand(): Promise<void> {
+    if (!this.soulId) return;
+
+    const profile = await ProfileManager.getProfile(this.soulId);
+    if (!profile) {
+      await this.addSystemMessage(getString("profile-empty" as any));
+      return;
+    }
+
+    const dims: Array<{ label: string; data: { observations: string[]; sourceCount: number; summary?: string } }> = [
+      { label: getString("profile-preferences" as any), data: profile.preferences },
+      { label: getString("profile-interests" as any), data: profile.interests },
+      { label: getString("profile-emotions" as any), data: profile.emotions },
+      { label: getString("profile-comprehension" as any), data: profile.comprehension },
+    ];
+
+    const parts: string[] = [getString("profile-section-title" as any)];
+    const totalObs = dims.reduce((sum, d) => sum + d.data.observations.length, 0);
+    const totalSessions = Math.max(...dims.map(d => d.data.sourceCount));
+    parts.push(getString("profile-sources" as any, { args: { $count: totalSessions } }));
+
+    for (const dim of dims) {
+      if (dim.data.observations.length === 0) continue;
+      const items = dim.data.observations.map(o => `- ${o}`).join("\n");
+      parts.push(`**${dim.label}**\n${items}`);
+    }
+
+    await this.addSystemMessage(parts.join("\n\n"));
+  }
+
   private createStreamingMessageElement(): HTMLElement | null {
     // CRITICAL: Must use iframe document to avoid XUL security removing buttons
     const doc = this.iframeDoc;
