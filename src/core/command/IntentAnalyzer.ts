@@ -22,6 +22,7 @@ export type IntentType =
   | 'batch-tag'        // Batch add tags
   | 'summarize'        // Summarize items or notes
   | 'duplicate-check'  // Check for duplicates
+  | 'deep-research'    // Conduct in-depth autonomous research
   | 'cite'             // Generate citations
   | 'download'         // Download attachments
   | 'unknown';         // Unknown intent
@@ -63,6 +64,7 @@ const IntentAnalysisSchema = z.object({
     'duplicate-check',
     'cite',
     'download',
+    'deep-research',
     'unknown',
   ]).describe("The user's primary intent type"),
   confidence: z.number().min(0).max(1).describe("Confidence score 0-1"),
@@ -182,6 +184,7 @@ export class IntentAnalyzer {
 - duplicate-check: Check for duplicate items (e.g., "find duplicates", "check for overlap")
 - cite: Generate citations (e.g., "cite this paper", "generate bibliography")
 - download: Download attachments or full-text PDFs (e.g., "download PDFs for these")
+- deep-research: Conduct in-depth autonomous research (e.g., "deep research on...", "investigate...", "survey the field of...")
 - unknown: When the intent is unclear
 
 **Entity Extraction:**
@@ -260,6 +263,16 @@ Provide a clear reasoning for your analysis.`;
     } else if (input.includes('download') || input.includes('pdf')) {
       intentType = 'download';
       suggestedSkills.push('/download');
+    } else if (
+      input.includes('深入研究') ||
+      input.includes('调研') ||
+      input.includes('deep research') ||
+      input.includes('investigate') ||
+      input.includes('survey') ||
+      input.includes('综述')
+    ) {
+      intentType = 'deep-research';
+      suggestedSkills.push('/research');
     } else if (input.includes('note')) {
       intentType = 'create-note';
       suggestedSkills.push('/note');
