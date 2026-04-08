@@ -10,6 +10,7 @@
 import IntentAnalyzer from '../../core/command/IntentAnalyzer';
 import CommandModeEngine from '../../core/command/CommandModeEngine';
 import AgentEngine from '../../core/agent/AgentEngine';
+import ResearchOrchestrator from '../../core/research/ResearchOrchestrator';
 
 import { getPref, setPref } from '../../utils/prefs';
 
@@ -482,7 +483,34 @@ export class CommandInput {
 
       // Execute via CommandModeEngine (analyze → plan → execute)
       let result: { content?: string; success?: boolean; error?: string };
-      try {
+
+      // Check for /research command or deep-research intent
+      const trimmedInput = userInput.trim();
+      const isResearchCommand = trimmedInput.startsWith('/research ');
+      const question = isResearchCommand ? trimmedInput.slice(10).trim() : trimmedInput;
+
+      if (isResearchCommand) {
+        try {
+          const researchResult = await ResearchOrchestrator.getInstance().startResearch({
+            question,
+            selectedItems: selectedItemIDs,
+          });
+          result = {
+            content: researchResult.cancelled
+              ? '研究已取消，进度已保存。使用 /research-resume 可恢复。'
+              : researchResult.report
+                ? `研究报告已生成并保存为 Zotero 笔记。\n\n${researchResult.report.summary}`
+                : '研究未能生成有效报告。',
+            success: !researchResult.cancelled && !!researchResult.report,
+          };
+        } catch (researchError: any) {
+          result = {
+            content: `研究失败: ${researchError.message}`,
+            success: false,
+            error: researchError.message,
+          };
+        }
+      } else try {
         result = await CommandModeEngine.processCommand(userInput, {
           selectedItems: selectedItemIDs,
         });

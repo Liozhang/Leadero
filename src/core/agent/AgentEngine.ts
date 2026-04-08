@@ -739,3 +739,4 @@ function estimateTokens(messages: AIMessage[]): number {
 }
 
 export default new AgentEngine();
+export { AgentEngine };

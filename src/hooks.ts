@@ -171,6 +171,14 @@ async function onStartup() {
     // 4.1 Prompt templates
     await promptTemplateManager.initialize();
 
+    // 4.2 Research system (AutoDeepResearch)
+    try {
+      const ResearchOrchestratorModule = await import("./core/research/ResearchOrchestrator");
+      await ResearchOrchestratorModule.default.getInstance().initialize();
+    } catch (e) {
+      // Research system optional - continue if fails
+    }
+
     // 5. Channels
     await ChannelManager.initialize();
 
