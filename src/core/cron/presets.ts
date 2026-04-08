@@ -5,12 +5,13 @@
  */
 
 import type { CronJobCreate } from "./types";
+import { getString } from "../../utils/locale";
 
 export const CRON_PRESETS: Array<CronJobCreate & { id: string }> = [
   {
     id: "preset-daily-summary",
-    name: "每日阅读总结",
-    description: "每天早上总结昨天添加到库中的文献，给出每篇的核心要点",
+    name: getString("cron-preset-daily-summary-name"),
+    description: getString("cron-preset-daily-summary-desc"),
     enabled: false,
     schedule: { kind: "cron", expr: "0 9 * * *" },
     payload: {
@@ -22,8 +23,8 @@ export const CRON_PRESETS: Array<CronJobCreate & { id: string }> = [
   },
   {
     id: "preset-weekly-duplicates",
-    name: "每周重复检查",
-    description: "每周一检查库中可能的重复文献条目",
+    name: getString("cron-preset-weekly-duplicates-name"),
+    description: getString("cron-preset-weekly-duplicates-desc"),
     enabled: false,
     schedule: { kind: "cron", expr: "0 10 * * 1" },
     payload: {
@@ -33,8 +34,8 @@ export const CRON_PRESETS: Array<CronJobCreate & { id: string }> = [
   },
   {
     id: "preset-weekly-summary",
-    name: "每周研究进展",
-    description: "每周五生成本周研究进展摘要",
+    name: getString("cron-preset-weekly-summary-name"),
+    description: getString("cron-preset-weekly-summary-desc"),
     enabled: false,
     schedule: { kind: "cron", expr: "0 17 * * 5" },
     payload: {
@@ -46,8 +47,8 @@ export const CRON_PRESETS: Array<CronJobCreate & { id: string }> = [
   },
   {
     id: "preset-monthly-cleanup",
-    name: "每月库整理",
-    description: "每月1号检查未分类文献和空笔记",
+    name: getString("cron-preset-monthly-cleanup-name"),
+    description: getString("cron-preset-monthly-cleanup-desc"),
     enabled: false,
     schedule: { kind: "cron", expr: "0 9 1 * *" },
     payload: {
@@ -57,8 +58,8 @@ export const CRON_PRESETS: Array<CronJobCreate & { id: string }> = [
   },
   {
     id: "preset-daily-note-review",
-    name: "每日笔记回顾",
-    description: "每天早上回顾最近的笔记，生成知识连接",
+    name: getString("cron-preset-daily-note-review-name"),
+    description: getString("cron-preset-daily-note-review-desc"),
     enabled: false,
     schedule: { kind: "cron", expr: "30 8 * * *" },
     payload: {

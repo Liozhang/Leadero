@@ -4,6 +4,8 @@
  * Manages long-running task progress using Z8's ProgressQueue API
  */
 
+import { getString } from "./locale";
+
 interface ProgressEntry {
   id: string;
   queue: any;
@@ -175,9 +177,9 @@ export function formatDuration(ms: number): string {
   const remainingSeconds = seconds % 60;
 
   if (minutes > 0) {
-    return `${minutes}分${remainingSeconds}秒`;
+    return getString("progress-duration", { args: { minutes, seconds: remainingSeconds } });
   }
-  return `${seconds}秒`;
+  return getString("progress-duration-seconds", { args: { seconds } });
 }
 
 function createFallbackQueue(title: string, totalSteps: number): string {

@@ -18,6 +18,8 @@
 // ============================================================================
 // ============================================================================
 
+import { getString } from "../../utils/locale";
+
 export type ProgressStatus = "pending" | "running" | "completed" | "failed";
 
 export type ProgressType = "tool" | "skill" | "agent" | "custom" | "task";
@@ -105,7 +107,7 @@ class ProgressTracker {
       status: "running",
       current: 0,
       total: params.total,
-      message: params.message || `正在执行 ${params.name}...`,
+      message: params.message || getString("progress-executing", { args: { name: params.name } }),
       startedAt: Date.now(),
       updatedAt: Date.now(),
       metadata: params.metadata,
@@ -167,7 +169,7 @@ class ProgressTracker {
 
     data.status = "completed";
     data.current = data.total || data.current;
-    data.message = result || `${data.name} 完成`;
+    data.message = result || getString("progress-complete", { args: { name: data.name } });
     data.completedAt = Date.now();
 
     this.emit({ type: "complete", data });
@@ -188,7 +190,7 @@ class ProgressTracker {
 
     data.status = "failed";
     data.error = error;
-    data.message = `${data.name} 失败: ${error}`;
+    data.message = getString("progress-failed-with-name", { args: { name: data.name, error: String(error) } });
     data.completedAt = Date.now();
 
     this.emit({ type: "error", data: { ...data, error } });

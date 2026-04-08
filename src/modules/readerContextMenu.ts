@@ -5,6 +5,7 @@
  */
 
 import chatWindowManager from "../ui/chat/ChatWindowManager";
+import { getString } from "../utils/locale";
 
 interface ReaderAction {
   id: string;
@@ -27,45 +28,45 @@ interface ReaderActionContext {
 const BUILTIN_ACTIONS: ReaderAction[] = [
   {
     id: "ai-explain-selection",
-    label: "Explain with AI",
+    label: getString("reader-action-explain"),
     icon: "sparkle",
-    tooltip: "Get AI explanation for selected text",
+    tooltip: getString("reader-action-explain-tooltip"),
     handler: async (context) => {
       await handleExplainSelection(context);
     },
   },
   {
     id: "ai-translate-selection",
-    label: "Translate with AI",
+    label: getString("reader-action-translate"),
     icon: "globe",
-    tooltip: "Translate selected text using AI",
+    tooltip: getString("reader-action-translate-tooltip"),
     handler: async (context) => {
       await handleTranslateSelection(context);
     },
   },
   {
     id: "ai-summarize-selection",
-    label: "Summarize with AI",
+    label: getString("reader-action-summarize"),
     icon: "file-text",
-    tooltip: "Get AI summary for selected text",
+    tooltip: getString("reader-action-summarize-tooltip"),
     handler: async (context) => {
       await handleSummarizeSelection(context);
     },
   },
   {
     id: "ai-ask-selection",
-    label: "Ask AI About This",
+    label: getString("reader-action-ask"),
     icon: "message-circle",
-    tooltip: "Ask a question about selected text",
+    tooltip: getString("reader-action-ask-tooltip"),
     handler: async (context) => {
       await handleAskAboutSelection(context);
     },
   },
   {
     id: "ai-add-to-notes",
-    label: "Add to AI Notes",
+    label: getString("reader-action-add-to-notes"),
     icon: "plus",
-    tooltip: "Add selected text to AI-generated notes",
+    tooltip: getString("reader-action-add-to-notes-tooltip"),
     handler: async (context) => {
       await handleAddToNotes(context);
     },
@@ -75,27 +76,27 @@ const BUILTIN_ACTIONS: ReaderAction[] = [
 const ANNOTATION_ACTIONS: ReaderAction[] = [
   {
     id: "ai-explain-annotation",
-    label: "Explain Annotation",
+    label: getString("reader-action-explain-annotation"),
     icon: "sparkle",
-    tooltip: "Get AI explanation for this annotation",
+    tooltip: getString("reader-action-explain-annotation-tooltip"),
     handler: async (context) => {
       await handleExplainAnnotation(context);
     },
   },
   {
     id: "ai-connect-annotation",
-    label: "Find Related",
+    label: getString("reader-action-find-related"),
     icon: "link",
-    tooltip: "Find related items based on annotation",
+    tooltip: getString("reader-action-find-related-tooltip"),
     handler: async (context) => {
       await handleFindRelated(context);
     },
   },
   {
     id: "ai-cite-annotation",
-    label: "Generate Citation",
+    label: getString("reader-action-generate-citation"),
     icon: "quote",
-    tooltip: "Generate citation for this section",
+    tooltip: getString("reader-action-generate-citation-tooltip"),
     handler: async (context) => {
       await handleGenerateCitation(context);
     },
@@ -138,12 +139,12 @@ export async function registerReaderContextMenu(): Promise<void> {
         actionGroups: [
           {
             id: "ai-actions",
-            label: "AI Actions",
+            label: getString("reader-group-actions"),
             actions: BUILTIN_ACTIONS.map(a => a.id),
           },
           {
             id: "ai-annotation-actions",
-            label: "AI Analysis",
+            label: getString("reader-group-analysis"),
             actions: ANNOTATION_ACTIONS.map(a => a.id),
           },
         ],
@@ -364,7 +365,7 @@ async function handleAddToNotes(context: ReaderActionContext): Promise<void> {
       await note.saveTx();
     }
 
-    showNotification("Excerpt added to notes");
+    showNotification(getString("reader-notification-excerpt-added"));
   } catch (e) {
   }
 }
@@ -408,7 +409,7 @@ async function handleFindRelated(context: ReaderActionContext): Promise<void> {
       related.map(r => ({ relatedItemID: r.itemID, confidence: r.similarity }))
     );
 
-    showNotification(`Found ${related.length} related items`);
+    showNotification(getString("reader-notification-related-found", { args: { count: related.length } }));
   } catch (e) {
   }
 }
@@ -435,7 +436,7 @@ async function handleGenerateCitation(context: ReaderActionContext): Promise<voi
     const clipboard = Zotero.getMainWindow()?.navigator.clipboard;
     if (clipboard) {
       await clipboard.writeText(citationText);
-      showNotification("Citation copied to clipboard");
+      showNotification(getString("reader-notification-citation-copied"));
     }
   } catch (e) {
   }
@@ -457,7 +458,7 @@ function openChatPanelWithContext(itemID: number | undefined, text: string): voi
       itemId: itemID,
       selectedText: text,
     },
-    initialPrompt: `关于这段文字："${text.slice(0, 200)}${text.length > 200 ? "..." : ""}"，请帮我分析：`,
+    initialPrompt: getString("reader-ask-about-prompt", { args: { text: text.slice(0, 200) + (text.length > 200 ? "..." : "") } }),
   });
 }
 

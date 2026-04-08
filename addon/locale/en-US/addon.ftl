@@ -21,6 +21,203 @@ chat-idle = Idle
 chat-thinking = Thinking...
 chat-error = Error
 error-no-selection = Please select an item first
+
+# Relative time
+time-just-now = Just now
+time-minutes-ago = { $count ->
+    [one] 1 minute ago
+    *[other] { $count } minutes ago
+}
+time-hours-ago = { $count ->
+    [one] 1 hour ago
+    *[other] { $count } hours ago
+}
+time-days-ago = { $count ->
+    [one] 1 day ago
+    *[other] { $count } days ago
+}
+time-yesterday = Yesterday
+
+# Chat Sidebar
+chat-sidebar-search-placeholder = Search conversations...
+chat-sidebar-group-date = By Date
+chat-sidebar-group-soul = By Soul
+chat-sidebar-group-all = All
+chat-sidebar-new-session = + New Chat
+chat-sidebar-messages-count = { $count } message{ $count ->
+    [one]
+    *[other] s
+}
+chat-sidebar-action-save = Save
+chat-sidebar-action-cancel = Cancel
+chat-sidebar-action-export = Export
+chat-sidebar-action-rename = Rename
+chat-sidebar-action-pin = Pin to top
+chat-sidebar-action-unpin = Unpin
+chat-sidebar-action-delete = Delete
+chat-sidebar-no-results = No matching conversations found
+chat-sidebar-empty = No conversations yet
+chat-sidebar-delete-confirm = Are you sure you want to delete this conversation? This cannot be undone.
+chat-sidebar-group-today = Today
+chat-sidebar-group-yesterday = Yesterday
+chat-sidebar-group-this-week = This Week
+chat-sidebar-group-this-month = This Month
+chat-sidebar-group-earlier = Earlier
+
+# Chat Message List
+chat-msg-generating = Generating...
+chat-msg-stop-generation = Stop generation
+chat-msg-generation-failed = Generation failed
+chat-msg-action-save = Save
+chat-msg-action-cancel = Cancel
+chat-msg-action-copy = Copy
+chat-msg-action-edit = Edit
+chat-msg-action-regenerate = Regenerate
+chat-msg-action-delete = Delete
+chat-msg-role-user = You
+chat-msg-role-assistant = Claw
+chat-msg-role-system = System
+chat-msg-role-error = Error
+
+# Chat Window - System Messages
+chat-agent-max-iterations = Maximum iterations reached. Send a next instruction to continue.
+chat-compact-starting = Compressing conversation history...
+chat-compact-too-short = Conversation is too short, no compression needed.
+chat-compact-summary-label = [Conversation Summary]
+chat-compact-done = Compressed { $count } messages into 1 summary.
+chat-compact-failed = Compression failed: { $error }
+
+# Chat Window - Toolbar & Status
+chat-mode-chat = Normal Chat
+chat-mode-agent = Agent (Tool Use)
+chat-placeholder = Type a message...
+chat-custom-instructions-placeholder = Add custom instructions for this session (e.g., 'Reply in Chinese', 'Focus on methodology')...
+chat-prompt-toggle = Custom instructions
+chat-attach-item = Attach Zotero item
+chat-action-copy-markdown = Copy Markdown
+chat-action-quote = Quote this message
+chat-action-edit = Edit
+chat-action-regenerate = Regenerate
+chat-action-save-as-note = Save as Note
+chat-action-view-source = View Source
+chat-action-stop = Stop
+chat-action-send = Send
+chat-status-ready = Ready
+chat-status-thinking = Thinking...
+chat-status-error = Error
+chat-status-streaming = Streaming...
+chat-quote-block = [Quote: { $role } { $time }]
+
+# Chat Input
+chat-input-placeholder = Type a message... (Enter to send, Shift+Enter for new line)
+chat-input-attach-file = Attach file
+chat-input-attach-zotero-item = Attach Zotero item
+chat-input-clear = Clear
+chat-input-send = Send (Enter)
+
+# Progress Bar
+progress-working = AI is working...
+progress-hide = Hide
+progress-failed = Execution failed
+progress-error-prefix = Error: { $message }
+
+# Export Dialog
+export-title = Export Chat
+export-close = Close
+export-select-session = Select Session
+export-all-sessions = All Sessions ({ $count })
+export-messages-count = { $count } messages
+export-no-sessions = No sessions available
+export-format = Export Format
+export-format-json = JSON (Full data with metadata)
+export-format-markdown = Markdown (Formatted text)
+export-format-txt = Plain Text
+export-format-html = HTML (Styled document)
+export-options = Options
+export-include-metadata = Include session metadata
+export-include-timestamps = Include timestamps
+export-preparing = Preparing export...
+export-complete = Export complete!
+export-exporting = Exporting...
+export-cancel = Cancel
+export-export-btn = Export
+export-no-sessions-error = No sessions to export
+export-load-failed = Failed to load sessions. Please try again.
+export-failed = Export failed. Please try again.
+export-close-confirm = Export is in progress. Close anyway?
+
+# Agent & Progress
+agent-executing = Executing { $name }...
+agent-complete = Done
+agent-max-iterations-reached = Maximum iterations reached. The task may not be complete. Send a command to continue.
+progress-executing = Executing { $name }...
+progress-complete = { $name } complete
+progress-failed-with-name = { $name } failed: { $error }
+progress-duration = { $minutes }m { $seconds }s
+progress-duration-seconds = { $seconds }s
+
+# Cron Presets
+cron-preset-daily-summary-name = Daily Reading Summary
+cron-preset-daily-summary-desc = Summarize yesterday's new library additions every morning
+cron-preset-weekly-duplicates-name = Weekly Duplicate Check
+cron-preset-weekly-duplicates-desc = Check for duplicate items in the library every Monday
+cron-preset-weekly-summary-name = Weekly Research Progress
+cron-preset-weekly-summary-desc = Generate weekly research progress summary every Friday
+cron-preset-monthly-cleanup-name = Monthly Library Cleanup
+cron-preset-monthly-cleanup-desc = Check for uncategorized items and empty notes on the 1st of each month
+cron-preset-daily-note-review-name = Daily Note Review
+cron-preset-daily-note-review-desc = Review recent notes every morning to find knowledge connections
+
+# Context Pane
+context-pane-analysis-label = AI Analysis
+context-pane-analysis-tooltip = Show AI analysis
+context-pane-related-label = AI Related
+context-pane-related-tooltip = Show AI-suggested related items
+context-pane-no-summary = No summary available
+context-pane-summary-heading = AI Summary
+context-pane-keywords-heading = Keywords
+context-pane-reanalyze = Re-analyze
+context-pane-copy-summary = Copy Summary
+context-pane-placeholder-text = Get AI-powered insights about this item
+context-pane-abstract-heading = Abstract Preview
+context-pane-analyze-btn = Analyze with AI
+context-pane-no-related = No related items found
+context-pane-find-related = Find Related with AI
+context-pane-related-heading = { $count } Related Items
+context-pane-show-all = Show all { $count}
+context-pane-searching = Searching...
+
+# Item Tree
+itemtree-status-label = AI Status
+itemtree-keywords-label = AI Keywords
+itemtree-analyzing = AI analyzing...
+itemtree-analysis-failed = Analysis failed
+itemtree-copy-summary = Copy Summary
+itemtree-re-analyze = Re-analyze
+itemtree-view-details = View Details
+itemtree-analyze-btn = Analyze
+itemtree-open-pdf = Open PDF
+itemtree-add-note = Add Note
+itemtree-find-related = Find Related
+itemtree-show-all = Show All
+itemtree-status-pending = Pending
+itemtree-status-analyzed = Analyzed
+itemtree-status-unknown = Unknown
+itemtree-reading-progress = Reading Progress
+itemtree-reading-stats = { $annotations } annotation{ $annotations ->
+    [one]
+    *[other] s
+}, { $notes } note{ $notes ->
+    [one]
+    *[other] s
+}
+itemtree-related-items = Related Items
+itemtree-items-count = { $count ->
+    [one] item
+    *[other] items
+}
+itemtree-more = more
+itemtree-no-related = No related items
 tools-open-chat = Open Claw Chat
 tools-command-mode = Command Mode
 tools-open-prefs = Claw Preferences
@@ -350,3 +547,106 @@ prompt-tag-cleanup-desc = Analyze and organize Zotero tag system, identify issue
 
 prompt-writing-assistant-name = Writing Assistant
 prompt-writing-assistant-desc = Provide improvement suggestions on academic paper structure, logic, language, and citations.
+
+# ============================================================
+# Preferences Script - i18n entries
+# ============================================================
+
+prefs-soul-not-found = Soul not found
+prefs-no-skills-loaded = No skills loaded
+prefs-no-prompts-loaded = No prompt templates loaded
+prefs-skill-tag-preset = [preset]
+prefs-skill-tag-builtin = [builtin]
+prefs-prompt-tag-builtin = [builtin]
+prefs-prompt-tag-custom = [custom]
+prefs-refresh-templates-failed = Failed to refresh templates: { $error }
+prefs-cannot-edit-builtin = Cannot edit: this is a built-in template or file path is unknown.
+prefs-copy-path-failed = Failed to copy to clipboard. Please open the file manually:\n\n{ $path }
+prefs-path-copied = Template file path copied to clipboard:\n\n{ $path }\n\nSteps:\n1. Paste the path in file manager or editor to open the file\n2. Edit and save the file\n3. Return here and click "Refresh List" to reload
+prefs-soul-import-failed = Import failed: unable to parse Soul file format\n{ $error }
+prefs-skills-dir-required = Please set a custom skills directory path above first.
+prefs-skills-import-failed = Import failed: unable to copy to skills directory\n{ $error }
+prefs-apikey-required = Please configure an API key first.
+prefs-model-required = Please configure a model first.
+prefs-testing = Testing...
+prefs-connection-success = Connected! Model is available.
+prefs-connection-failed = Connection failed: { $error }
+prefs-select-soul-file = Select Soul File
+prefs-select-skill-file = Select Skill File
+prefs-select-skills-dir = Select Skills Directory
+prefs-select-prompt-dir = Select Prompt Templates Directory
+prefs-shortcuts-reset-confirm = Reset all shortcuts to default values?
+prefs-shortcut-enter = Enter new key combination (e.g., 'control,shift,c'):
+prefs-shortcut-update-failed = Failed to update shortcut. Check if it's customizable.
+prefs-shortcut-select-required = Please select a shortcut first.
+
+# IntentDisplay
+intent-display-details = Details
+intent-display-suggested-skills = Suggested Skills
+intent-display-analysis = Analysis
+intent-entity-search = Search
+intent-entity-tags = Tags
+intent-entity-format = Format
+intent-entity-items = Items
+intent-entity-selected = selected
+intent-entity-limit = Limit
+
+# Reader Context Menu
+reader-action-explain = Explain with AI
+reader-action-explain-tooltip = Get AI explanation for selected text
+reader-action-translate = Translate with AI
+reader-action-translate-tooltip = Translate selected text using AI
+reader-action-summarize = Summarize with AI
+reader-action-summarize-tooltip = Get AI summary for selected text
+reader-action-ask = Ask AI About This
+reader-action-ask-tooltip = Ask a question about selected text
+reader-action-add-to-notes = Add to AI Notes
+reader-action-add-to-notes-tooltip = Add selected text to AI-generated notes
+reader-action-explain-annotation = Explain Annotation
+reader-action-explain-annotation-tooltip = Get AI explanation for this annotation
+reader-action-find-related = Find Related
+reader-action-find-related-tooltip = Find related items based on annotation
+reader-action-generate-citation = Generate Citation
+reader-action-generate-citation-tooltip = Generate citation for this section
+reader-group-actions = AI Actions
+reader-group-analysis = AI Analysis
+reader-notification-excerpt-added = Excerpt added to notes
+reader-notification-related-found = Found { $count } related items
+reader-notification-citation-copied = Citation copied to clipboard
+reader-ask-about-prompt = About this text: "{ $text }", please analyze:
+
+# Claude Code Settings
+claudecode-section-title = Claude Code Integration
+claudecode-connection-status = Connection Status
+claudecode-checking = Checking...
+claudecode-check-status = Check Status
+claudecode-api-sources = API Configuration Sources
+claudecode-priority-hint = Priority: Zotero Prefs > Claude Code > Environment Variables
+claudecode-reload-config = Reload Configuration
+claudecode-import-settings = Import Settings
+claudecode-enable-integration = Enable Claude Code integration
+claudecode-import-config = Import API configuration (API key, model, etc.)
+claudecode-import-skills = Import skills from ~/.claude/skills/
+claudecode-import-soul = Import CLAUDE.md as a Soul
+claudecode-actions = Actions
+claudecode-import-btn = Import from Claude Code
+claudecode-test-connection = Test Connection
+claudecode-imported-skills = Imported Skills
+claudecode-no-skills-yet = No skills imported yet. Click "Import from Claude Code" to start.
+claudecode-detected = Claude Code detected
+claudecode-not-found = Claude Code not found
+claudecode-status-failed = Status check failed
+claudecode-reloading = Reloading configuration...
+claudecode-reload-success = Configuration reloaded successfully
+claudecode-reload-failed = Failed to reload configuration
+claudecode-no-api-keys = No API keys configured (set in Zotero Prefs, Claude Code, or env vars)
+claudecode-importing = Importing...
+claudecode-import-failed = Import failed: { $error }
+claudecode-testing-connection = Testing connection...
+claudecode-connected = Connected! Found { $skillsCount } skills, config: { $hasConfig }
+claudecode-connection-failed = Connection failed: Claude Code not found
+claudecode-test-failed = Connection test failed: { $error }
+claudecode-skills-available = { $count } skills available from Claude Code
+
+# LINE Channel
+line-auto-reply = Received your message: "{ $message }"

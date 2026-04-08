@@ -217,7 +217,7 @@ function updateSoulDescription(doc: Document, soulId: string) {
 
   const soul = SoulManager.getSoul(soulId);
   if (!soul) {
-    descDiv.textContent = "Soul not found";
+    descDiv.textContent = getString("prefs-soul-not-found");
     return;
   }
 
@@ -261,7 +261,7 @@ function updateSkillsList(doc: Document) {
     const emptyItem = doc.createElement("richlistitem");
     emptyItem.setAttribute("disabled", "true");
     const emptyLabel = doc.createElement("label");
-    emptyLabel.setAttribute("value", "No skills loaded");
+    emptyLabel.setAttribute("value", getString("prefs-no-skills-loaded"));
     emptyItem.appendChild(emptyLabel);
     skillsList.appendChild(emptyItem);
     return;
@@ -307,10 +307,10 @@ function updateSkillsList(doc: Document) {
 
       const typeTag = doc.createElement("label");
       if (skill.isPreset) {
-        typeTag.setAttribute("value", "[preset]");
+        typeTag.setAttribute("value", getString("prefs-skill-tag-preset"));
         typeTag.setAttribute("style", "color: #2196f3; font-size: smaller; margin-right: 6px;");
       } else {
-        typeTag.setAttribute("value", "[builtin]");
+        typeTag.setAttribute("value", getString("prefs-skill-tag-builtin"));
         typeTag.setAttribute("style", "color: gray; font-size: smaller; margin-right: 6px;");
       }
 
@@ -349,7 +349,7 @@ function updatePromptsList(doc: Document) {
     const emptyItem = doc.createElement("richlistitem");
     emptyItem.setAttribute("disabled", "true");
     const emptyLabel = doc.createElement("label");
-    emptyLabel.setAttribute("value", "No prompt templates loaded");
+    emptyLabel.setAttribute("value", getString("prefs-no-prompts-loaded"));
     emptyItem.appendChild(emptyLabel);
     promptsList.appendChild(emptyItem);
     return;
@@ -369,10 +369,10 @@ function updatePromptsList(doc: Document) {
 
     const sourceTag = doc.createElement("label");
     if (tpl.source === "builtin") {
-      sourceTag.setAttribute("value", "[内置]");
+      sourceTag.setAttribute("value", getString("prefs-prompt-tag-builtin"));
       sourceTag.setAttribute("style", "color: #2196f3; font-size: smaller; margin-right: 6px;");
     } else {
-      sourceTag.setAttribute("value", "[自定义]");
+      sourceTag.setAttribute("value", getString("prefs-prompt-tag-custom"));
       sourceTag.setAttribute("style", "color: #4caf50; font-size: smaller; margin-right: 6px;");
     }
 
@@ -394,7 +394,7 @@ function updatePromptsList(doc: Document) {
           await promptTemplateManager.reload();
           updatePromptsList(doc);
         } catch (error: any) {
-          alert(`刷新模板失败：${error.message}`);
+          alert(getString("prefs-refresh-templates-failed", { args: { error: error.message } }));
         }
       });
 
@@ -418,24 +418,18 @@ async function handlePromptEdit(templateId: string): Promise<void> {
   const template = templates.find(t => t.id === templateId);
 
   if (!template?.filePath) {
-    alert("无法编辑：此模板为内置模板，或文件路径未知。");
+    alert(getString("prefs-cannot-edit-builtin"));
     return;
   }
 
   // Copy file path to clipboard using ClipboardManager (handles Zotero/XPCOM/Web APIs)
   const success = await writeClipboard(template.filePath);
   if (!success) {
-    alert(`无法复制到剪贴板。请手动打开文件：\n\n${template.filePath}`);
+    alert(getString("prefs-copy-path-failed", { args: { path: template.filePath } }));
     return;
   }
 
-  alert(
-    `模板文件路径已复制到剪贴板：\n\n${template.filePath}\n\n` +
-    `请按以下步骤操作：\n` +
-    `1. 在文件管理器或编辑器中粘贴路径打开文件\n` +
-    `2. 编辑并保存文件\n` +
-    `3. 返回此窗口点击 "刷新列表" 按钮重新加载`
-  );
+  alert(getString("prefs-path-copied", { args: { path: template.filePath } }));
 }
 
 // ==================== Shortcuts ====================
@@ -715,7 +709,7 @@ function bindButtonEvents() {
     try {
       const { openFile } = await import("../utils/filePicker");
       const filePath = await openFile({
-        title: "Select Soul File",
+        title: getString("prefs-select-soul-file"),
         filters: [{ name: "Markdown", extensions: ["md"] }],
       });
       if (!filePath) return;
@@ -727,7 +721,7 @@ function bindButtonEvents() {
         await SoulManager.addCustomSoul(soul);
         await updateSoulUI(doc);
       } catch (e) {
-        alert(`导入失败：无法解析 Soul 文件格式\n${(e as Error).message}`);
+        alert(getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
     }
@@ -738,7 +732,7 @@ function bindButtonEvents() {
   browseDirBtn?.addEventListener("click", async () => {
     try {
       const { selectFolder } = await import("../utils/filePicker");
-      const dirPath = await selectFolder("Select Skills Directory");
+      const dirPath = await selectFolder(getString("prefs-select-skills-dir"));
       if (!dirPath) return;
 
       const dirInput = doc.getElementById(`${PREFIX}-skills-custom-dir`) as HTMLInputElement | null;
@@ -790,7 +784,7 @@ function bindButtonEvents() {
     try {
       const { openFile } = await import("../utils/filePicker");
       const filePath = await openFile({
-        title: "Select Skill File",
+        title: getString("prefs-select-skill-file"),
         filters: [{ name: "Markdown", extensions: ["md"] }],
       });
       if (!filePath) return;
@@ -799,7 +793,7 @@ function bindButtonEvents() {
 
       const customDir = getPref("skills.customDir") as string;
       if (!customDir) {
-        alert("请先在上方设置自定义技能目录路径");
+        alert(getString("prefs-skills-dir-required"));
         return;
       }
 
@@ -815,7 +809,7 @@ function bindButtonEvents() {
         await SkillManager.reload();
         updateSkillsList(doc);
       } catch (e) {
-        alert(`导入失败：无法复制到技能目录\n${(e as Error).message}`);
+        alert(getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
     }
@@ -835,7 +829,7 @@ function bindButtonEvents() {
   browsePromptsDirBtn?.addEventListener("click", async () => {
     try {
       const { selectFolder } = await import("../utils/filePicker");
-      const dirPath = await selectFolder("Select Prompt Templates Directory");
+      const dirPath = await selectFolder(getString("prefs-select-prompt-dir"));
       if (!dirPath) return;
       setPrefDynamic("prompts.customDir", dirPath as string);
       await promptTemplateManager.reload();
@@ -876,7 +870,7 @@ function bindButtonEvents() {
     const confirmed = Services.prompt.confirm(
       null,
       "Zotero Claw",
-      "Reset all shortcuts to default values?",
+      getString("prefs-shortcuts-reset-confirm"),
     );
     if (confirmed) {
       shortcutManager.resetAllToDefaults();
@@ -894,7 +888,7 @@ function bindButtonEvents() {
       const ok = Services.prompt.prompt(
         null,
         "Zotero Claw",
-        "Enter new key combination (e.g., 'control,shift,c'):",
+        getString("prefs-shortcut-enter"),
         input,
         null,
         null,
@@ -904,11 +898,11 @@ function bindButtonEvents() {
         if (success) {
           updateShortcutsUI(doc);
         } else {
-          alert("Failed to update shortcut. Check if it's customizable.");
+          alert(getString("prefs-shortcut-update-failed"));
         }
       }
     } else {
-      alert("Please select a shortcut first.");
+      alert(getString("prefs-shortcut-select-required"));
     }
   });
 
@@ -937,18 +931,18 @@ async function testConnection(doc: Document) {
   const model = getPref(`ai.${providerId}.model` as any) as string;
 
   if (!apiKey) {
-    showConnectionResult(doc, false, "请先配置 API 密钥");
+    showConnectionResult(doc, false, getString("prefs-apikey-required"));
     return;
   }
 
   if (!model) {
-    showConnectionResult(doc, false, "请先配置模型");
+    showConnectionResult(doc, false, getString("prefs-model-required"));
     return;
   }
 
   statusEl.textContent = "⏳";
   statusEl.className = "connection-status testing";
-  messageEl.textContent = "测试中...";
+  messageEl.textContent = getString("prefs-testing");
   messageEl.className = "connection-message";
 
 
@@ -1014,11 +1008,11 @@ async function testConnection(doc: Document) {
     }
 
     // Success!
-    showConnectionResult(doc, true, "连接成功！模型可用");
+    showConnectionResult(doc, true, getString("prefs-connection-success"));
 
   } catch (error: any) {
     const errorMsg = error?.message || String(error);
-    showConnectionResult(doc, false, `连接失败: ${errorMsg}`);
+    showConnectionResult(doc, false, getString("prefs-connection-failed", { args: { error: errorMsg } }));
   }
 }
 

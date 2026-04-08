@@ -14,6 +14,7 @@
  */
 
 import Icons, { IconName } from "../../utils/icons";
+import { getString } from "../../utils/locale";
 
 export type AttachmentType = "file" | "image" | "zotero-item";
 
@@ -66,7 +67,7 @@ class ChatInput {
   private config: Required<ChatInputConfig> = {
     maxHeight: 200,
     maxLength: 4000,
-    placeholder: "输入消息... (Enter 发送, Shift+Enter 换行)",
+    placeholder: getString("chat-input-placeholder"),
     onSubmit: async () => {},
     onAttachmentAdd: () => {},
     onAttachmentRemove: () => {},
@@ -281,18 +282,18 @@ class ChatInput {
         maxlength="${this.config.maxLength}"
       ></textarea>
       <div class="input-toolbar">
-        <div class="btn-attach" data-action="attach" title="附加文件">
+        <div class="btn-attach" data-action="attach" title="${getString("chat-input-attach-file")}">
           ${Icons.get(IconName.Paperclip, { size: 16 })}
         </div>
-        <div class="btn-zotero" data-action="zotero" title="附加 Zotero 条目">
+        <div class="btn-zotero" data-action="zotero" title="${getString("chat-input-attach-zotero-item")}">
           ${Icons.get(IconName.Bot, { size: 16 })}
         </div>
-        <div class="btn-clear" data-action="clear" title="清空">
+        <div class="btn-clear" data-action="clear" title="${getString("chat-input-clear")}">
           ${Icons.get(IconName.Trash, { size: 16 })}
         </div>
         <div class="spacer"></div>
         <span class="char-count">0/${this.config.maxLength}</span>
-        <div class="btn-send" data-action="send" title="发送 (Enter)">
+        <div class="btn-send" data-action="send" title="${getString("chat-input-send")}">
           ${Icons.get(IconName.Send, { size: 16 })}
         </div>
       </div>

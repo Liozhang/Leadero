@@ -5,6 +5,7 @@
  */
 
 import { getItemAIData } from "./itemTree";
+import { getString } from "../utils/locale";
 
 export type AIStatus = "pending" | "analyzing" | "analyzed" | "error";
 
@@ -60,13 +61,13 @@ export function registerCustomRow(): void {
               ` : ""}
 
               <div class="row-actions">
-                <div class="row-action-btn" data-action="copy-summary" title="Copy Summary">
+                <div class="row-action-btn" data-action="copy-summary" title="${getString("itemtree-copy-summary")}">
                   ${getIcon("copy")}
                 </div>
-                <div class="row-action-btn" data-action="refresh" title="Re-analyze">
+                <div class="row-action-btn" data-action="refresh" title="${getString("itemtree-re-analyze")}">
                   ${getIcon("refresh")}
                 </div>
-                <div class="row-action-btn" data-action="view-details" title="View Details">
+                <div class="row-action-btn" data-action="view-details" title="${getString("itemtree-view-details")}">
                   ${getIcon("eye")}
                 </div>
               </div>
@@ -75,15 +76,15 @@ export function registerCustomRow(): void {
             ${status === "analyzing" ? `
               <div class="analyzing-indicator">
                 <div class="spinner"></div>
-                <span class="analyzing-text">Analyzing...</span>
+                <span class="analyzing-text">${getString("itemtree-analyzing")}</span>
               </div>
             ` : ""}
 
             ${status === "error" ? `
               <div class="error-indicator">
                 <span class="error-icon">${getIcon("alert")}</span>
-                <span class="error-text">Analysis failed</span>
-                <div class="row-action-btn" data-action="retry" title="Retry">
+                <span class="error-text">${getString("itemtree-analysis-failed")}</span>
+                <div class="row-action-btn" data-action="retry" title="${getString("itemtree-re-analyze")}">
                   ${getIcon("refresh")}
                 </div>
               </div>
@@ -92,7 +93,7 @@ export function registerCustomRow(): void {
             ${status === "pending" ? `
               <div class="pending-indicator">
                 <div class="analyze-btn-row" data-action="analyze">
-                  ${getIcon("bolt")} Analyze
+                  ${getIcon("bolt")} ${getString("itemtree-analyze-btn")}
                 </div>
               </div>
             ` : ""}
@@ -160,8 +161,8 @@ export function registerCustomRow(): void {
             </div>
 
             <div class="reading-info">
-              <span class="reading-label">Reading Progress:</span>
-              <span class="reading-stats">${progress.annotationCount} annotations, ${progress.noteCount} notes</span>
+              <span class="reading-label">${getString("itemtree-reading-progress")}:</span>
+              <span class="reading-stats">${getString("itemtree-reading-stats", { args: { annotations: progress.annotationCount, notes: progress.noteCount } })}</span>
             </div>
 
             <div class="progress-bar-container">
@@ -172,10 +173,10 @@ export function registerCustomRow(): void {
             </div>
 
             <div class="reading-actions">
-              <div class="row-action-btn" data-action="open-pdf" title="Open PDF">
+              <div class="row-action-btn" data-action="open-pdf" title="${getString("itemtree-open-pdf")}">
                 ${getIcon("external-link")}
               </div>
-              <div class="row-action-btn" data-action="add-note" title="Add Note">
+              <div class="row-action-btn" data-action="add-note" title="${getString("itemtree-add-note")}">
                 ${getIcon("plus")}
               </div>
             </div>
@@ -216,8 +217,8 @@ export function registerCustomRow(): void {
             </div>
 
             <div class="related-info">
-              <span class="related-label">Related Items:</span>
-              <span class="related-count">${relatedItems.length} item${relatedItems.length !== 1 ? "s" : ""}</span>
+              <span class="related-label">${getString("itemtree-related-items")}:</span>
+              <span class="related-count">${relatedItems.length} ${getString("itemtree-items-count", { args: { count: relatedItems.length } })}</span>
             </div>
 
             ${hasRelated ? `
@@ -226,20 +227,20 @@ export function registerCustomRow(): void {
                   const title = related.getField("title") || "Untitled";
                   return `<span class="related-item-mini" title="${escapeHtml(title)}">${escapeHtml(title.substring(0, 30))}${title.length > 30 ? "..." : ""}</span>`;
                 }).join("")}
-                ${relatedItems.length > 2 ? `<span class="more-related">+${relatedItems.length - 2} more</span>` : ""}
+                ${relatedItems.length > 2 ? `<span class="more-related">+${relatedItems.length - 2} ${getString("itemtree-more")}</span>` : ""}
               </div>
             ` : `
               <div class="no-related">
-                <span class="no-related-text">No related items</span>
+                <span class="no-related-text">${getString("itemtree-no-related")}</span>
               </div>
             `}
 
             <div class="related-actions">
-              <div class="row-action-btn" data-action="find-related" title="Find Related">
+              <div class="row-action-btn" data-action="find-related" title="${getString("itemtree-find-related")}">
                 ${getIcon("search")}
               </div>
               ${hasRelated ? `
-                <div class="row-action-btn" data-action="show-all-related" title="Show All">
+                <div class="row-action-btn" data-action="show-all-related" title="${getString("itemtree-show-all")}">
                   ${getIcon("list")}
                 </div>
               ` : ""}
@@ -431,12 +432,12 @@ function getReadingProgress(itemID: number): {
 
 function getStatusText(status: AIStatus): string {
   const statusTexts: Record<AIStatus, string> = {
-    pending: "Pending",
-    analyzing: "Analyzing",
-    analyzed: "Analyzed",
-    error: "Error",
+    pending: getString("itemtree-status-pending"),
+    analyzing: getString("itemtree-analyzing"),
+    analyzed: getString("itemtree-status-analyzed"),
+    error: getString("itemtree-analysis-failed"),
   };
-  return statusTexts[status] || "Unknown";
+  return statusTexts[status] || getString("itemtree-status-unknown");
 }
 
 function getIcon(name: string): string {

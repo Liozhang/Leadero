@@ -10,6 +10,7 @@
 import type { ChatSession, ExportFormat } from "../../types/chat";
 import exportManager, { ExportProgressCallback } from "./ExportManager";
 import Icons, { IconName } from "../../utils/icons";
+import { getString } from "../../utils/locale";
 
 export interface ExportDialogConfig {
   /** Pre-selected session ID (optional) */
@@ -49,13 +50,13 @@ class ExportDialog {
       this.bindEvents();
 
     } catch (error) {
-      this.showError("Failed to load sessions. Please try again.");
+      this.showError(getString("export-load-failed"));
     }
   }
 
   hide(): void {
     if (this.isExporting) {
-      if (!confirm("Export is in progress. Close anyway?")) {
+      if (!confirm(getString("export-close-confirm"))) {
         return;
       }
     }
@@ -72,8 +73,8 @@ class ExportDialog {
       <div class="export-dialog-container">
         <div class="export-dialog">
           <div class="export-dialog-header">
-            <h2 class="export-dialog-title">Export Chat</h2>
-            <div class="export-dialog-close" data-action="close" title="Close">
+            <h2 class="export-dialog-title">${getString("export-title")}</h2>
+            <div class="export-dialog-close" data-action="close" title="${getString("export-close")}">
               ${Icons.get(IconName.X, { size: 20 })}
             </div>
           </div>
@@ -81,39 +82,39 @@ class ExportDialog {
           <div class="export-dialog-body">
             <!-- Session Selection -->
             <div class="export-dialog-section">
-              <label class="export-dialog-label">Select Session</label>
+              <label class="export-dialog-label">${getString("export-select-session")}</label>
               <select class="export-dialog-select" id="export-session-select">
-                <option value="all">All Sessions (${this.sessions.length})</option>
+                <option value="all">${getString("export-all-sessions", { args: { count: this.sessions.length } })}</option>
                 ${this.sessions.map(session => `
                   <option value="${session.id}" ${this.config.sessionId === session.id ? 'selected' : ''}>
-                    ${this.escapeHtml(session.title)} (${session.messageCount} messages)
+                    ${this.escapeHtml(session.title)} (${getString("export-messages-count", { args: { count: session.messageCount } })})
                   </option>
                 `).join('')}
               </select>
-              ${this.sessions.length === 0 ? '<p class="export-dialog-hint">No sessions available</p>' : ''}
+              ${this.sessions.length === 0 ? `<p class="export-dialog-hint">${getString("export-no-sessions")}</p>` : ''}
             </div>
 
             <!-- Format Selection -->
             <div class="export-dialog-section">
-              <label class="export-dialog-label">Export Format</label>
+              <label class="export-dialog-label">${getString("export-format")}</label>
               <select class="export-dialog-select" id="export-format-select">
-                <option value="json">JSON (Full data with metadata)</option>
-                <option value="markdown" selected>Markdown (Formatted text)</option>
-                <option value="txt">Plain Text</option>
-                <option value="html">HTML (Styled document)</option>
+                <option value="json">${getString("export-format-json")}</option>
+                <option value="markdown" selected>${getString("export-format-markdown")}</option>
+                <option value="txt">${getString("export-format-txt")}</option>
+                <option value="html">${getString("export-format-html")}</option>
               </select>
             </div>
 
             <!-- Options -->
             <div class="export-dialog-section">
-              <label class="export-dialog-label">Options</label>
+              <label class="export-dialog-label">${getString("export-options")}</label>
               <label class="export-dialog-checkbox">
                 <input type="checkbox" id="export-include-metadata" checked />
-                Include session metadata
+                ${getString("export-include-metadata")}
               </label>
               <label class="export-dialog-checkbox">
                 <input type="checkbox" id="export-include-timestamps" checked />
-                Include timestamps
+                ${getString("export-include-timestamps")}
               </label>
             </div>
 
@@ -122,16 +123,16 @@ class ExportDialog {
               <div class="progress-bar-container">
                 <div class="progress-bar" id="export-progress-bar"></div>
               </div>
-              <div class="progress-text" id="export-progress-text">Preparing export...</div>
+              <div class="progress-text" id="export-progress-text">${getString("export-preparing")}</div>
             </div>
           </div>
 
           <div class="export-dialog-footer">
             <div class="export-dialog-btn export-dialog-btn-secondary" id="export-cancel-btn">
-              Cancel
+              ${getString("export-cancel")}
             </div>
             <div class="export-dialog-btn export-dialog-btn-primary" id="export-export-btn">
-              ${Icons.get(IconName.Settings, { size: 16 })} Export
+              ${Icons.get(IconName.Settings, { size: 16 })} ${getString("export-export-btn")}
             </div>
           </div>
         </div>
@@ -187,7 +188,7 @@ class ExportDialog {
     const includeTimestamps = (this.overlay?.querySelector("#export-include-timestamps") as HTMLInputElement)?.checked ?? true;
 
     if (this.sessions.length === 0 && sessionId === "all") {
-      this.showError("No sessions to export");
+      this.showError(getString("export-no-sessions-error"));
       return;
     }
 
@@ -222,7 +223,7 @@ class ExportDialog {
       const mimeType = exportManager.getMimeType(format);
       exportManager.downloadFile(content, filename, mimeType);
 
-      this.updateProgress(100, 100, "Export complete!");
+      this.updateProgress(100, 100, getString("export-complete"));
 
       this.config.onExportComplete?.(filename);
 
@@ -231,7 +232,7 @@ class ExportDialog {
       }, 1500);
 
     } catch (error) {
-      this.showError(error instanceof Error ? error.message : "Export failed. Please try again.");
+      this.showError(error instanceof Error ? error.message : getString("export-failed"));
       this.setExporting(false);
     }
   }
@@ -241,11 +242,11 @@ class ExportDialog {
 
     if (this.exportButton) {
       this.exportButton.disabled = isExporting;
-      this.exportButton.textContent = isExporting ? "Exporting..." : `${Icons.get(IconName.Settings, { size: 16 })} Export`;
+      this.exportButton.textContent = isExporting ? getString("export-exporting") : `${Icons.get(IconName.Settings, { size: 16 })} ${getString("export-export-btn")}`;
     }
 
     if (this.cancelButton) {
-      this.cancelButton.textContent = isExporting ? "Close" : "Cancel";
+      this.cancelButton.textContent = isExporting ? getString("export-close") : getString("export-cancel");
     }
 
     if (this.sessionSelect) {

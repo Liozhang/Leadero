@@ -12,6 +12,7 @@
 import type { ChatSession, SessionGroupBy } from "../../types/chat";
 
 import { getPref } from "../../utils/prefs";
+import { getString, formatRelativeTime } from "../../utils/locale";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import SoulManager from "../../core/soul/SoulManager";
 import exportDialog from "../export/ExportDialog";
@@ -100,15 +101,15 @@ class ChatSidebar {
         <div class="sidebar-header">
           <div class="sidebar-search">
             <span class="search-icon">🔍</span>
-            <input type="text" class="search-input" placeholder="搜索对话..." />
+            <input type="text" class="search-input" placeholder="${getString("chat-sidebar-search-placeholder")}" />
           </div>
         </div>
 
         <div class="sidebar-actions">
           <select class="group-select">
-            <option value="date" ${this.groupBy === "date" ? "selected" : ""}>按日期</option>
-            <option value="soul" ${this.groupBy === "soul" ? "selected" : ""}>按 Soul</option>
-            <option value="none" ${this.groupBy === "none" ? "selected" : ""}>全部</option>
+            <option value="date" ${this.groupBy === "date" ? "selected" : ""}>${getString("chat-sidebar-group-date")}</option>
+            <option value="soul" ${this.groupBy === "soul" ? "selected" : ""}>${getString("chat-sidebar-group-soul")}</option>
+            <option value="none" ${this.groupBy === "none" ? "selected" : ""}>${getString("chat-sidebar-group-all")}</option>
           </select>
         </div>
 
@@ -117,7 +118,7 @@ class ChatSidebar {
         </div>
 
         <div class="sidebar-footer">
-          <div class="new-session-btn">+ 新对话</div>
+          <div class="new-session-btn">${getString("chat-sidebar-new-session")}</div>
         </div>
       </div>
     `;
@@ -173,17 +174,17 @@ class ChatSidebar {
                 : `<div class="session-title">${this.escapeHtml(session.title)}</div>`
               }
               <div class="session-meta">
-                ${session.soulId} · ${session.messageCount} 条消息 · ${timeLabel}
+                ${session.soulId} · ${getString("chat-sidebar-messages-count", { args: { count: session.messageCount } })} · ${timeLabel}
               </div>
             </div>
             <div class="session-actions">
               ${isEditing
-                ? `<div class="btn-save" title="保存" data-action="save-edit" data-session-id="${session.id}">✅</div>
-                   <div class="btn-cancel" title="取消" data-action="cancel-edit" data-session-id="${session.id}">❌</div>`
-                : `<div class="btn-export" title="导出" data-action="export" data-session-id="${session.id}">📥</div>
-                   <div class="btn-edit" title="重命名" data-action="edit" data-session-id="${session.id}">✏️</div>
-                   <div class="btn-pin" title="${isPinned ? "取消置顶" : "置顶"}" data-action="pin" data-session-id="${session.id}">${isPinned ? "📍" : "📌"}</div>
-                   <div class="btn-delete" title="删除" data-action="delete" data-session-id="${session.id}">🗑️</div>`
+                ? `<div class="btn-save" title="${getString("chat-sidebar-action-save")}" data-action="save-edit" data-session-id="${session.id}">✅</div>
+                   <div class="btn-cancel" title="${getString("chat-sidebar-action-cancel")}" data-action="cancel-edit" data-session-id="${session.id}">❌</div>`
+                : `<div class="btn-export" title="${getString("chat-sidebar-action-export")}" data-action="export" data-session-id="${session.id}">📥</div>
+                   <div class="btn-edit" title="${getString("chat-sidebar-action-rename")}" data-action="edit" data-session-id="${session.id}">✏️</div>
+                   <div class="btn-pin" title="${isPinned ? getString("chat-sidebar-action-unpin") : getString("chat-sidebar-action-pin")}" data-action="pin" data-session-id="${session.id}">${isPinned ? "📍" : "📌"}</div>
+                   <div class="btn-delete" title="${getString("chat-sidebar-action-delete")}" data-action="delete" data-session-id="${session.id}">🗑️</div>`
               }
             </div>
           </div>
@@ -196,7 +197,7 @@ class ChatSidebar {
         <div class="session-empty">
           <div class="empty-icon">💭</div>
           <div class="empty-text">
-            ${this.filterQuery ? "没有找到匹配的对话" : "暂无对话记录"}
+            ${this.filterQuery ? getString("chat-sidebar-no-results") : getString("chat-sidebar-empty")}
           </div>
         </div>
       `;
@@ -243,15 +244,15 @@ class ChatSidebar {
       let groupLabel: string;
 
       if (daysDiff === 0) {
-        groupLabel = "今天";
+        groupLabel = getString("chat-sidebar-group-today");
       } else if (daysDiff === 1) {
-        groupLabel = "昨天";
+        groupLabel = getString("chat-sidebar-group-yesterday");
       } else if (daysDiff < 7) {
-        groupLabel = "本周";
+        groupLabel = getString("chat-sidebar-group-this-week");
       } else if (daysDiff < 30) {
-        groupLabel = "本月";
+        groupLabel = getString("chat-sidebar-group-this-month");
       } else {
-        groupLabel = "更早";
+        groupLabel = getString("chat-sidebar-group-earlier");
       }
 
       if (!groupsMap.has(groupLabel)) {
@@ -272,22 +273,7 @@ class ChatSidebar {
   }
 
   private formatSessionTime(timestamp: number): string {
-    const now = Date.now();
-    const diff = now - timestamp;
-    const oneDay = 24 * 60 * 60 * 1000;
-
-    if (diff < oneDay) {
-      const date = new Date(timestamp);
-      return date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
-    } else if (diff < 2 * oneDay) {
-      return "昨天";
-    } else if (diff < 7 * oneDay) {
-      const days = Math.floor(diff / oneDay);
-      return `${days} 天前`;
-    } else {
-      const date = new Date(timestamp);
-      return date.toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
-    }
+    return formatRelativeTime(timestamp);
   }
 
   private bindEvents(): void {
@@ -372,7 +358,7 @@ class ChatSidebar {
   }
 
   deleteSession(sessionId: string): void {
-    if (!confirm("确定要删除这个对话吗？此操作无法撤销。")) {
+    if (!confirm(getString("chat-sidebar-delete-confirm"))) {
       return;
     }
 
