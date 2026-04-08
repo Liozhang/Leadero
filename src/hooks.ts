@@ -12,7 +12,8 @@ import {
   registerToolbarButton,
   unregisterToolbarButton,
 } from "./modules/ui";
-import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu } from "./modules/menuManager";
+import { registerMenus, unregisterMenus, getSelectedItemIds } from "./modules/menuManager";
+import { executeSkill } from "./core/skill/builtin/registry";
 import { registerReaderListeners, registerCollectionMenu } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerContextPane } from "./modules/contextPane";
@@ -359,7 +360,6 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 
   registerStyleSheet(win);
   registerToolbarButton(win);
-  registerToolsMenu(win);
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
@@ -381,7 +381,6 @@ async function onMainWindowUnload(win: Window): Promise<void> {
   SemanticSearchPanel.destroy();
   unregisterToolbarButton(win);
   unregisterStyleSheet(win);
-  unregisterToolsMenu(win);
   ReaderIntegration.unregisterAll();
   _globalThis.addon.data.dialog?.window?.close();
 }
@@ -526,6 +525,25 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 // ==================== Shortcuts Handler ====================
 
 /**
+ * Show batch operation result in chat window
+ */
+async function showBatchResult(title: string, result: any): Promise<void> {
+  const chatWin = await chatWindowManager.openChat();
+  if (!chatWin) return;
+  await new Promise(r => setTimeout(r, 500));
+  const failed = result.results?.filter((r: any) => !r.success).length || 0;
+  const changed = result.results?.filter((r: any) => r.changed || r.renamed || r.wasConverted).length || 0;
+  await chatWin.addSystemMessage(
+    `**${title}**\n\n` +
+    `Total: ${result.total} | Succeeded: ${result.succeeded} | Failed: ${result.failed}` +
+    (changed > 0 ? ` | Changed: ${changed}` : "") +
+    (failed > 0
+      ? `\n\nErrors:\n${result.results.filter((r: any) => !r.success).slice(0, 5).map((r: any) => `- [${r.itemId}] ${r.error}`).join("\n")}`
+      : "\n\nAll operations completed successfully.")
+  );
+}
+
+/**
  * Handle keyboard shortcuts and toolbar button actions
  */
 async function onShortcuts(type: string) {
@@ -533,6 +551,314 @@ async function onShortcuts(type: string) {
     case "openChat":
       await chatWindowManager.openChat();
       break;
+
+    // === Batch Operations (no AI, direct execution) ===
+    case "batchNormalize": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.batchNormalizeMetadata({ itemIds: ids });
+      await showBatchResult("Normalize Metadata", result);
+      break;
+    }
+    case "batchCheckAttachments": {
+      const result = await executeSkill.batchCheckAttachments({ maxResults: 200 });
+      const cw1 = await chatWindowManager.openChat();
+      if (!cw1) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw1.addSystemMessage(
+        `**Attachment Check Results**\n\n` +
+        `Scanned: ${result.scanned} items\n` +
+        `Issues found: ${result.problemItems.length}\n` +
+        `  - Missing files: ${result.issues.missing}\n` +
+        `  - Empty content type: ${result.issues.emptyType}\n\n` +
+        (result.problemItems.length > 0
+          ? result.problemItems.slice(0, 20).map((p: any) =>
+              `- [${p.parentId}] ${p.parentTitle}: ${p.attachmentTitle} (${p.issues.join(", ")})`
+            ).join("\n")
+          : "No issues found.")
+      );
+      break;
+    }
+    case "batchRenameAttachments": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.batchRenameAttachments({ itemIds: ids });
+      await showBatchResult("Rename Attachments", result);
+      break;
+    }
+    case "mergeDuplicates": {
+      const result = await executeSkill.mergeAllDuplicates({ dryRun: true });
+      const cw2 = await chatWindowManager.openChat();
+      if (!cw2) break;
+      await new Promise(r => setTimeout(r, 500));
+      if (result.sets && result.sets.length > 0) {
+        const list = result.sets.map((s: any) =>
+          `Set ${s.setID}: ${s.items.map((i: any) => `[${i.id}] ${i.title} (${i.year || "N/A"})`).join(" / ")}`
+        ).join("\n");
+        await cw2.addSystemMessage(
+          `**Duplicate Detection** (dry-run)\n\nFound ${result.total} duplicate sets:\n\n${list}\n\nTo merge, use: merge-all-duplicates with dryRun=false`
+        );
+      } else {
+        await cw2.addSystemMessage("**Duplicate Detection**: No duplicates found.");
+      }
+      break;
+    }
+    case "batchFormatCreators": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const Services = (globalThis as any).Services || (Zotero as any).Services;
+      const prompts = Services.getStringBundle("chrome://zotero/locale/zotero.properties");
+      const format = prompts?.GetStringFromName ? "1" :
+        (Services as any)?.prompt?.confirm ? "0" : "0";
+      const choices = [
+        { key: "0", format: "last-first" as const, label: "LastName, FirstName (e.g. Smith, John)" },
+        { key: "1", format: "first-last" as const, label: "FirstName LastName (e.g. John Smith)" },
+        { key: "2", format: "initial-last" as const, label: "F. LastName (e.g. J. Smith)" },
+      ];
+      const selected = choices.find(c => c.key === format) || choices[0];
+      const result = await executeSkill.batchFormatCreators({ itemIds: ids, format: selected.format });
+      await showBatchResult("Format Creators", result);
+      break;
+    }
+    case "batchReplaceField": {
+      const cw4 = await chatWindowManager.openChat();
+      if (!cw4) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw4.addSystemMessage(
+        "**Batch Replace Field**\n\nPlease use the AI to perform field replacement:\n" +
+        "Example: \"Replace 'old text' with 'new text' in the title field of selected items\""
+      );
+      break;
+    }
+    case "batchMoveAttachments": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw5 = await chatWindowManager.openChat();
+      if (!cw5) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw5.addSystemMessage(
+        "**Batch Move Attachments**\n\nPlease use the AI to move attachments:\n" +
+        "Modes: linked-to-embedded, embedded-to-linked, relink\n" +
+        "Example: \"Convert all selected items' attachments from embedded to linked\""
+      );
+      break;
+    }
+
+    // === Analysis & Recommendation (no AI, direct execution) ===
+    case "suggestTags": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const results: any[] = [];
+      for (const id of ids.slice(0, 20)) {
+        try {
+          const r = await executeSkill.suggestTags({ itemId: id });
+          results.push(r);
+        } catch (e: any) {
+          results.push({ itemId: id, error: e.message });
+        }
+      }
+      const cw6 = await chatWindowManager.openChat();
+      if (!cw6) break;
+      await new Promise(r => setTimeout(r, 500));
+      const lines = results.map((r: any) => {
+        const item = Zotero.Items.get(r.itemId);
+        const title = item ? item.getField("title") : `Item ${r.itemId}`;
+        if (r.error) return `- **${title}**: Error - ${r.error}`;
+        const tags = r.suggestions.map((s: any) => `${s.tag} (${(s.score * 100).toFixed(0)}%)`).join(", ");
+        return `- **${title}**: ${tags || "No suggestions"}`;
+      }).join("\n");
+      await cw6.addSystemMessage(`**Tag Suggestions**\n\n${lines}`);
+      break;
+    }
+    case "findBacklinks": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const results: any[] = [];
+      for (const id of ids.slice(0, 5)) {
+        try {
+          const r = await executeSkill.findBacklinks({ itemId: id, includeTransitive: false });
+          results.push(r);
+        } catch (e: any) {
+          results.push({ itemId: id, error: e.message });
+        }
+      }
+      const cw7 = await chatWindowManager.openChat();
+      if (!cw7) break;
+      await new Promise(r => setTimeout(r, 500));
+      const lines = results.map((r: any) => {
+        const item = Zotero.Items.get(r.itemId);
+        const title = item ? item.getField("title") : `Item ${r.itemId}`;
+        if (r.error) return `- **${title}**: Error - ${r.error}`;
+        if (r.backlinks.length === 0) return `- **${title}**: No backlinks found`;
+        const bl = r.backlinks.map((b: any) => `  - [${b.itemId}] ${b.title} (${b.relationType})`).join("\n");
+        return `- **${title}** (${r.total} backlinks):\n${bl}`;
+      }).join("\n");
+      await cw7.addSystemMessage(`**Backlinks**\n\n${lines}`);
+      break;
+    }
+    case "researchTrends": {
+      const result = await executeSkill.researchTrends({});
+      const cw8 = await chatWindowManager.openChat();
+      if (!cw8) break;
+      await new Promise(r => setTimeout(r, 500));
+      let report = `**Research Trends** (${result.totalItems} items)\n\n`;
+      if (result.yearDistribution) {
+        report += "**Publication Years:**\n" + result.yearDistribution.map((y: any) => `${y.year}: ${y.count}`).join(" | ") + "\n\n";
+      }
+      if (result.typeDistribution) {
+        report += "**Item Types:**\n" + result.typeDistribution.map((t: any) => `${t.type}: ${t.count}`).join(" | ") + "\n\n";
+      }
+      if (result.topAuthors) {
+        report += "**Top Authors:**\n" + result.topAuthors.map((a: any) => `${a.name} (${a.count})`).join(", ") + "\n\n";
+      }
+      if (result.topTags) {
+        report += "**Top Tags:**\n" + result.topTags.slice(0, 15).map((t: any) => `${t.tag} (${t.count})`).join(", ") + "\n";
+      }
+      await cw8.addSystemMessage(report);
+      break;
+    }
+    case "smartRecommend": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.smartRecommend({ itemId: ids[0], strategy: "hybrid" });
+      const cw9 = await chatWindowManager.openChat();
+      if (!cw9) break;
+      await new Promise(r => setTimeout(r, 500));
+      if (result.recommendations.length === 0) {
+        await cw9.addSystemMessage("**Smart Recommend**: No similar papers found.");
+      } else {
+        const list = result.recommendations.map((r: any) => `- [${r.itemId}] ${r.title} (${r.firstCreator}) [${r.matchedBy}]`).join("\n");
+        await cw9.addSystemMessage(`**Recommended Papers** (for: ${ids[0]})\n\n${list}`);
+      }
+      break;
+    }
+    case "smartSummary": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw10 = await chatWindowManager.openChat();
+      if (!cw10) break;
+      await new Promise(r => setTimeout(r, 500));
+      for (const id of ids.slice(0, 3)) {
+        const r = await executeSkill.smartSummary({ itemId: id, mode: "extractive" });
+        await cw10.addSystemMessage(
+          `**${r.title}** (${r.firstCreator}, ${r.date})\n\n${r.summary}`
+        );
+      }
+      break;
+    }
+    case "buildGraph": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.buildRelationshipGraph({ seedItemIds: ids, depth: 1, maxNodes: 30 });
+      const cw11 = await chatWindowManager.openChat();
+      if (!cw11) break;
+      await new Promise(r => setTimeout(r, 500));
+      let graphMsg = `**Relationship Graph** (${result.totalNodes} nodes, ${result.totalEdges} edges)\n\n`;
+      // Generate Mermaid diagram
+      const typeColors: Record<string, string> = { item: "", author: "((...))", tag: "{{...}}", journal: "[[...]]", publisher: "[...]" };
+      const typeStyles: Record<string, string> = {
+        item: "", author: "fill:#bbf,stroke:#333,stroke-width:1px",
+        tag: "fill:#f9f,stroke:#333,stroke-width:1px",
+        journal: "fill:#fdb,stroke:#333,stroke-width:1px",
+        publisher: "fill:#bfb,stroke:#333,stroke-width:1px",
+      };
+      graphMsg += "```mermaid\ngraph LR\n";
+      const edgeTypes = new Set<string>();
+      for (const e of result.edges.slice(0, 60)) {
+        const src = result.nodes.find((n: any) => n.id === e.source);
+        const tgt = result.nodes.find((n: any) => n.id === e.target);
+        if (src && tgt) {
+          const srcLabel = src.title.length > 25 ? src.title.substring(0, 22) + "..." : src.title;
+          const tgtLabel = tgt.title.length > 25 ? tgt.title.substring(0, 22) + "..." : tgt.title;
+          const srcId = src.id.replace(/[^a-zA-Z0-9]/g, "_");
+          const tgtId = tgt.id.replace(/[^a-zA-Z0-9]/g, "_");
+          graphMsg += `  ${srcId}["${srcLabel}"] -->|${e.type}| ${tgtId}["${tgtLabel}"]\n`;
+          edgeTypes.add(e.type);
+        }
+      }
+      graphMsg += "```\n";
+      await cw11.addSystemMessage(graphMsg);
+      break;
+    }
+    case "fulltextQA": {
+      const cw12 = await chatWindowManager.openChat();
+      if (!cw12) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw12.addSystemMessage(
+        "**Full-text Q&A**\n\nPlease ask your question in the chat.\n" +
+        "The AI will search within your PDF full-text index to find relevant passages."
+      );
+      break;
+    }
+
+    // === Annotation Management (no AI, direct execution) ===
+    case "syncAnnotationTags": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.syncAnnotationTagsToParent({ itemIds: ids, mode: "add" });
+      const cw13 = await chatWindowManager.openChat();
+      if (!cw13) break;
+      await new Promise(r => setTimeout(r, 500));
+      const lines = result.results.filter((r: any) => !r.error).map((r: any) => {
+        const item = Zotero.Items.get(r.itemId);
+        const title = item ? item.getField("title") : `Item ${r.itemId}`;
+        const tags = r.newTags ? r.newTags.join(", ") : "";
+        return tags ? `- **${title}**: +${tags}` : `- **${title}**: No new tags`;
+      }).join("\n");
+      await cw13.addSystemMessage(`**Sync Annotation Tags to Parent**\n\n${lines || "No changes needed."}`);
+      break;
+    }
+    case "exportAnnotationsGrouped": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.exportAnnotationsGrouped({ itemIds: ids, groupBy: "color", format: "markdown" });
+      const cw14 = await chatWindowManager.openChat();
+      if (!cw14) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw14.addSystemMessage(`**Grouped Annotations** (by color, ${result.total} annotations)\n\n${result.content}`);
+      break;
+    }
+    case "exportAnnotationsStructured": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.exportAnnotationsStructured({ itemIds: ids, format: "csv" });
+      const cw15 = await chatWindowManager.openChat();
+      if (!cw15) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw15.addSystemMessage(
+        `**Structured Export** (${result.total} annotations)\n\nCSV preview (first 5 rows):\n${result.content.split("\n").slice(0, 6).join("\n")}\n\nFull export saved. Use the AI to export in other formats (markdown, json, tsv).`
+      );
+      break;
+    }
+    case "exportImageAnnotations": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const result = await executeSkill.exportImageAnnotations({ itemIds: ids });
+      const cw16 = await chatWindowManager.openChat();
+      if (!cw16) break;
+      await new Promise(r => setTimeout(r, 500));
+      const lines = result.results.map((r: any) => {
+        if (r.error) return `- Item ${r.itemId}: Error - ${r.error}`;
+        return `- Item ${r.itemId}: ${r.exported} image notes created`;
+      }).join("\n");
+      await cw16.addSystemMessage(`**Export Image Annotations**\n\n${lines}`);
+      break;
+    }
+    case "detectExternalAnnotations": {
+      const result = await executeSkill.detectExternalAnnotations({});
+      const cw17 = await chatWindowManager.openChat();
+      if (!cw17) break;
+      await new Promise(r => setTimeout(r, 500));
+      if (result.items.length === 0) {
+        await cw17.addSystemMessage("**External Annotations**: No external annotations found in the 50 most recently modified items.");
+      } else {
+        const lines = result.items.map((i: any) =>
+          `- **${i.title}**: ${i.externalCount} external annotation(s) by "${i.authorName}"`
+        ).join("\n");
+        await cw17.addSystemMessage(`**External Annotations Detected** (${result.total} items)\n\n${lines}`);
+      }
+      break;
+    }
     default:
       // Unknown action type - ignore
   }
