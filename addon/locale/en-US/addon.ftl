@@ -14,7 +14,6 @@ item-section-reader-head-text =
     .label = Claw Reader
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Claw Reader Assistant
-chat-placeholder = Ask Claw anything...
 chat-send = Send
 reader-hint = Select text in the reader to interact with Claw.
 chat-idle = Idle
