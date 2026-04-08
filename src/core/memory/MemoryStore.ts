@@ -157,16 +157,20 @@ class MemoryStore {
     const stats: MemoryStats = {
       totalFacts: 0,
       totalHistory: 0,
+      totalProfile: 0,
       bySoul: {},
     };
 
     for (const row of rows || []) {
       if (!stats.bySoul[row.soul_id]) {
-        stats.bySoul[row.soul_id] = { facts: 0, history: 0 };
+        stats.bySoul[row.soul_id] = { facts: 0, history: 0, profile: 0 };
       }
       if (row.tier === "facts") {
         stats.totalFacts += row.count;
         stats.bySoul[row.soul_id].facts = row.count;
+      } else if (row.tier === "profile") {
+        stats.totalProfile += row.count;
+        stats.bySoul[row.soul_id].profile = row.count;
       } else {
         stats.totalHistory += row.count;
         stats.bySoul[row.soul_id].history = row.count;

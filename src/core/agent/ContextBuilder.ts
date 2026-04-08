@@ -1,5 +1,6 @@
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
+import ProfileManager from "../memory/ProfileManager";
 import skillManager from "../skill/SkillManager";
 import { SkillManager } from "../skill/SkillManager";
 
@@ -15,12 +16,12 @@ class ContextBuilder {
    */
   async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
-    const memoryContext = await MemoryManager.buildMemoryContext(
-      soulId || SoulManager.getActiveSoulId(),
-    );
+    const activeSoulId = soulId || SoulManager.getActiveSoulId();
+    const memoryContext = await MemoryManager.buildMemoryContext(activeSoulId);
+    const profileContext = await ProfileManager.buildProfileContext(activeSoulId);
     const skillSummary = this.buildSkillSummary(mode || "chat");
 
-    let prompt = `${soulPrompt}${memoryContext}\n\n${skillSummary}`;
+    let prompt = `${soulPrompt}${memoryContext}${profileContext}\n\n${skillSummary}`;
 
     if (customInstructions) {
       prompt += `\n\n## Additional Instructions\n${customInstructions}`;

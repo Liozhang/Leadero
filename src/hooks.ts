@@ -396,6 +396,17 @@ async function onMainWindowUnload(win: Window): Promise<void> {
 }
 
 async function onShutdown(): Promise<void> {
+  // Extract profile from active chat sessions before closing
+  try {
+    const ProfileManager = await import("./core/memory/ProfileManager").then(m => m.default);
+    const states = chatWindowManager.getAllWindowStates();
+    for (const state of states) {
+      if (state.sessionId && state.soulId) {
+        await ProfileManager.extractFromSession(state.sessionId, state.soulId);
+      }
+    }
+  } catch (e) {}
+
   // Save chat window states and close all windows
   chatWindowManager.saveWindowState();
   chatWindowManager.closeAll();
