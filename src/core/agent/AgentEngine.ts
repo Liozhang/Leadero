@@ -562,9 +562,12 @@ class AgentEngine {
     };
 
     try {
-    for (let i = 0; i < maxIterations; i++) {
+    let callsAvailable = maxIterations;
+    while (callsAvailable > 0) {
+      callsAvailable--;
+      const currentIteration = maxIterations - callsAvailable;
       if (this.cancelToken?.aborted) break;
-      this.updateState({ currentIteration: i + 1 });
+      this.updateState({ currentIteration });
 
       let response: AIResponse;
 
@@ -594,7 +597,7 @@ class AgentEngine {
         return {
           content: `Error: ${e.message || "Unknown error occurred"}`,
           actions,
-          iterations: i + 1,
+          iterations: currentIteration,
           soulId,
           usage: totalUsage,
         };
@@ -685,7 +688,7 @@ class AgentEngine {
           const contextLimit = 128000;
 
           // Tongyi WebResummer: compress at 90% context limit
-          if (input.enableContextCompression && estimatedTokens >= contextLimit * 0.9 && i < maxIterations - 2) {
+          if (input.enableContextCompression && estimatedTokens >= contextLimit * 0.9 && callsAvailable > 1) {
             const summary = await this.summarizeConversation(input.message, messages.slice(1));
             if (summary) {
               messages = [
@@ -727,7 +730,7 @@ class AgentEngine {
             return {
               content: finalContent,
               actions,
-              iterations: i + 1,
+              iterations: currentIteration,
               soulId,
               usage: totalUsage,
             };
@@ -735,14 +738,14 @@ class AgentEngine {
         }
 
         // Notify iteration callback
-        input.onIteration?.(i + 1, { status: "executing" });
+        input.onIteration?.(currentIteration, { status: "executing" });
 
         // Continue the loop to let the LLM process tool results
         continue;
       }
 
       // No tool calls - this is the final response
-      input.onIteration?.(i + 1, { status: "responding" });
+      input.onIteration?.(currentIteration, { status: "responding" });
       const finalContent = response.content || "";
 
       // Store assistant response in memory
@@ -753,7 +756,7 @@ class AgentEngine {
       return {
         content: finalContent,
         actions,
-        iterations: i + 1,
+        iterations: currentIteration,
         soulId,
         usage: totalUsage,
       };

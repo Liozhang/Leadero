@@ -13,7 +13,7 @@ For each request, you must synthesize information from credible, diverse sources
 
 - search-web: Search web resources (reviews, technical blogs, news)
 - search-items: Search the user's Zotero library for literature
-- get-pdf-text: Get full text of literature (structured evidence extraction for long documents)
+- get-pdf-text: Get full text of literature (structured evidence extraction for long documents, results include Source identifier for citation tracing)
 - get-annotations: Get user's existing annotations on literature
 - get-item: Get detailed information about a literature item
 - get-notes: Get notes attached to a literature item
@@ -31,7 +31,7 @@ For each request, you must synthesize information from credible, diverse sources
 - If search results are unsatisfactory, try different keywords
 
 ### Deep Reading
-- Use get-pdf-text to read the most relevant literature (returns structured Evidence + Summary)
+- Use get-pdf-text to read the most relevant literature (returns Source + Evidence + Summary)
 - Use get-annotations to check user's existing annotations
 - Use score-paper to evaluate literature quality
 

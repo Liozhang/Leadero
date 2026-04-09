@@ -296,6 +296,10 @@ export const executeSkill = {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
+    // Source identifier for evidence traceability (Tongyi rational field)
+    const doi = (item.getField("DOI") || "").replace(/^https?:\/\/doi\.org\//, "");
+    const sourceId = doi || `Zotero-${args.itemId}`;
+
     const attachmentIds = item.getAttachments().filter((id) => {
       const att = Zotero.Items.get(id);
       return att && att.isPDFAttachment();
@@ -329,7 +333,7 @@ export const executeSkill = {
         // Short text: return directly (abstracts, short papers)
         if (rawText.length <= 3000) {
           return {
-            text: rawText,
+            text: `Source: ${sourceId}\n\n${rawText}`,
             source: "fulltext-cache",
             totalChars: rawText.length,
           };
@@ -354,7 +358,7 @@ export const executeSkill = {
             );
 
             return {
-              text: `Evidence in document:\n${result.object.evidence}\n\nSummary:\n${result.object.summary}`,
+              text: `Source: ${sourceId}\n\nEvidence in document:\n${result.object.evidence}\n\nSummary:\n${result.object.summary}`,
               source: "extracted",
               totalChars: rawText.length,
             };
@@ -362,7 +366,7 @@ export const executeSkill = {
             // Tongyi progressive truncation: try 70%, then cap at 8000
             const truncated = rawText.slice(0, Math.floor(rawText.length * 0.7));
             return {
-              text: truncated.slice(0, 8000),
+              text: `Source: ${sourceId}\n\n${truncated.slice(0, 8000)}`,
               source: "truncated",
               totalChars: rawText.length,
             };
@@ -371,7 +375,7 @@ export const executeSkill = {
 
         // No provider available: simple truncation fallback
         return {
-          text: rawText.slice(0, 8000),
+          text: `Source: ${sourceId}\n\n${rawText.slice(0, 8000)}`,
           source: "fulltext-cache",
           totalChars: rawText.length,
         };

@@ -12,7 +12,7 @@ category: research
 
 - **search-web**: 搜索网络资源（综述、技术博客、新闻）
 - **search-items**: 搜索用户 Zotero 库中的文献
-- **get-pdf-text**: 获取文献全文（长文档会自动提取结构化证据）
+- **get-pdf-text**: 获取文献全文（长文档会自动提取结构化 Evidence + Summary，结果包含 Source 标识便于引用追溯）
 - **get-annotations**: 获取用户已有的文献批注
 - **get-item**: 获取文献详细信息
 - **get-notes**: 获取文献笔记
@@ -30,7 +30,7 @@ category: research
 - 如果搜索结果不理想，换关键词重试
 
 ### 深度阅读
-- 使用 get-pdf-text 阅读最相关的文献（返回结构化 Evidence + Summary）
+- 使用 get-pdf-text 阅读最相关的文献（返回 Source + Evidence + Summary）
 - 使用 get-annotations 查看用户已有的批注
 - 使用 score-paper 评估文献质量
 
