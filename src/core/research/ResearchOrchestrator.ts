@@ -235,6 +235,7 @@ class ResearchOrchestrator {
       sections: [],
       bibliography: itemIds.map(id => ({ itemId: id, citation: `[Item ${id}](zotero://select?itemId=${id})` })),
       summary: (content || '').slice(0, 500),
+      fullContent: content || '',
       confidence: 0,
       generatedAt: Date.now(),
     };

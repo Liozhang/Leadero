@@ -27,6 +27,7 @@ export interface ResearchReport {
   sections: ReportSection[];
   bibliography: BibliographyEntry[];
   summary: string;
+  fullContent: string;
   confidence: number;
   generatedAt: number;
 }
