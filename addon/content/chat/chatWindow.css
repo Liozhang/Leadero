@@ -465,6 +465,16 @@
   border-radius: 12px;
 }
 
+/* System messages with rich content (tables, headings) — reset to normal layout */
+.message-system .message-content:has(table, h1, h2, h3) {
+  font-style: normal;
+  color: var(--chat-fg-primary, #1a1a1a);
+  text-align: left;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+
 /* Error messages */
 .message-error .message-content {
   color: #d32f2f;

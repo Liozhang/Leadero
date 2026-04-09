@@ -449,6 +449,25 @@ class ChatWindow {
     try {
       // Check for slash commands
       const command = content.trim().toLowerCase();
+      if (command === "/help" || command === "/？") {
+        const helpText = [
+          "## 可用命令",
+          "",
+          "| 命令 | 说明 |",
+          "|------|------|",
+          "| `/research <问题>` | 启动深度研究，AI 自主搜索文献并生成综合报告 |",
+          "| `/compact` | 压缩对话历史，保留关键信息 |",
+          "| `/profile` | 查看当前用户画像 |",
+          "| `/clear` | 清空当前对话 |",
+          "| `/new` | 创建新会话 |",
+          "| `/export` | 导出对话记录 |",
+          "",
+          "直接输入文字即可与 AI 对话，支持引用选中文本和当前文献。",
+        ].join("\n");
+        await this.addSystemMessage(helpText);
+        return;
+      }
+
       if (command === "/compact") {
         await this.handleCompactCommand();
         return;
@@ -3310,8 +3329,8 @@ class ChatWindow {
     messageEl.className = `chat-message message-${message.role}`;
     messageEl.dataset.messageId = message.id;
 
-    // Markdown rendering for assistant, escape for user
-    let contentHtml = message.role === "assistant"
+    // Markdown rendering for assistant and system, escape for user
+    let contentHtml = (message.role === "assistant" || message.role === "system")
       ? markdownToHtml(message.content)
       : this.escapeHtml(message.content);
 
