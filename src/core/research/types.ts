@@ -1,72 +1,11 @@
 /**
- * AutoDeepResearch - Type Definitions
+ * Deep Research - Type Definitions
  *
- * Data structures for the autonomous deep research mode.
+ * Data structures for the autonomous deep research mode (Tongyi DeepResearch architecture).
  */
 
-/** Search strategy for a sub-question */
-export type SearchStrategy = 'academic-first' | 'web-augmented' | 'citation-tracing' | 'library-first';
-
-/** Status of a sub-question */
-export type SubQuestionStatus = 'pending' | 'searching' | 'reading' | 'extracting' | 'completed' | 'failed';
-
 /** Status of a research session */
-export type ResearchStatus = 'planning' | 'executing' | 'critiquing' | 'synthesizing' | 'completed' | 'failed' | 'cancelled';
-
-/** A single sub-question in the research plan */
-export interface SubQuestion {
-  id: string;
-  question: string;
-  searchQueries: string[];
-  strategy: SearchStrategy;
-  dependsOn: string[];
-}
-
-/** Structured research plan output by Stage 1 */
-export interface ResearchPlan {
-  question: string;
-  subQuestions: SubQuestion[];
-  suggestedMaxPapers: number;
-  requireWebSearch: boolean;
-  rationale: string;
-}
-
-/** Result of executing a single sub-question */
-export interface SubQuestionResult {
-  subQuestionId: string;
-  answer: string;
-  papersUsed: number[];
-  webSourcesUsed: string[];
-  status: SubQuestionStatus;
-}
-
-/** Evidence strength assessment */
-export type EvidenceStrength = 'weak' | 'moderate' | 'good' | 'strong';
-
-/** A gap identified by the critic */
-export interface ResearchGap {
-  subQuestionId: string;
-  reason: string;
-  suggestion: string;
-}
-
-/** A conflict between sources */
-export interface ResearchConflict {
-  claim: string;
-  sources: number[];
-  contrast: string;
-}
-
-/** Critique report from Stage 3 */
-export interface CritiqueReport {
-  coverageScore: number;
-  evidenceStrength: EvidenceStrength;
-  gaps: ResearchGap[];
-  conflicts: ResearchConflict[];
-  needsMoreResearch: boolean;
-  suggestedFollowUps: SubQuestion[];
-  summary: string;
-}
+export type ResearchStatus = 'executing' | 'completed' | 'failed' | 'cancelled';
 
 /** A section in the final report */
 export interface ReportSection {
@@ -100,7 +39,6 @@ export interface ResearchSession {
   createdAt: number;
   updatedAt: number;
   completedAt?: number;
-  plan?: ResearchPlan;
   config?: ResearchConfig;
   error?: string;
 }
@@ -108,17 +46,28 @@ export interface ResearchSession {
 /** Configuration for starting a research session */
 export interface ResearchConfig {
   question: string;
+  /** Refined research scope from shallow research phase */
+  scope?: string;
+  /** User-specified constraints from shallow research phase */
+  constraints?: string;
   collectionId?: number;
   selectedItems?: number[];
   maxPapers?: number;
   timeoutMinutes?: number;
-  maxSubQuestions?: number;
 }
 
 /** Result returned by ResearchOrchestrator */
 export interface ResearchResult {
   sessionId: string;
   report: ResearchReport | null;
-  critique: CritiqueReport | null;
+  critique: null;
   cancelled?: boolean;
+}
+
+/** Progress event from deep research */
+export interface ResearchProgressEvent {
+  stage: "researching" | "summarizing" | "done" | "error";
+  type: "detail" | "iteration" | "stage";
+  detail: string;
+  iteration?: number;
 }

@@ -16,7 +16,16 @@ export interface AgentInput {
     collectionId?: number;
     channelId?: string;
     sessionId?: string;
+    selectedItems?: number[];
   };
+  /** Override default maxIterations for this execution */
+  maxIterations?: number;
+  /** Enable context compression (Tongyi WebResummer) — compress history at 90% context limit */
+  enableContextCompression?: boolean;
+  /** Enable force answer (Tongyi) — inject forced synthesis at 95% context limit */
+  enableForceAnswer?: boolean;
+  /** Callback invoked after each agent iteration */
+  onIteration?: (iteration: number, info: { status: string }) => void;
 }
 
 export interface AgentOutput {

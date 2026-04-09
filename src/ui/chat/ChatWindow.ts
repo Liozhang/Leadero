@@ -39,6 +39,8 @@ import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 import { ProgressBar } from "./ProgressBar";
 import { VirtualList, type VirtualItem } from "./VirtualList";
+import type { ResearchConfig, ResearchProgressEvent } from "../../core/research/types";
+import ResearchOrchestrator from "../../core/research/ResearchOrchestrator";
 
 /**
  * Chat window state
@@ -106,6 +108,22 @@ class ChatWindow {
 
   // Session-level custom instructions
   private customInstructions: string = "";
+
+  // Research state
+  private researchState: {
+    phase: "idle" | "awaiting-answer" | "confirming" | "executing";
+    originalQuestion: string;
+    clarificationQuestions: Array<{
+      id: string;
+      question: string;
+      category: "essential" | "optional" | "suggestion";
+      rationale: string;
+      defaultOptions?: string[];
+    }>;
+    userAnswers: Map<string, string>;
+    researchConfig: ResearchConfig | null;
+    progressMessageId: string | null;
+  } | null = null;
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -438,6 +456,23 @@ class ChatWindow {
 
       if (command === "/profile") {
         await this.handleProfileCommand();
+        return;
+      }
+
+      // /research <question> — start deep research
+      if (command.startsWith("/research")) {
+        const question = content.trim().slice("/research".length).trim();
+        if (!question) {
+          await this.addSystemMessage(this.rs("research-usage"));
+          return;
+        }
+        await this.handleResearchCommand(question);
+        return;
+      }
+
+      // Intercept user answers during shallow research phase
+      if (this.researchState?.phase === "awaiting-answer") {
+        await this.handleResearchAnswer(content.trim());
         return;
       }
 
@@ -917,6 +952,354 @@ class ChatWindow {
     }
 
     await this.addSystemMessage(parts.join("\n\n"));
+  }
+
+  // === Deep Research ===
+
+  /** Shorthand for research i18n strings (keys added in i18n step) */
+  private rs(key: string, args?: any): string {
+    return getString(key as any, args);
+  }
+
+  /**
+   * Handle /research command — start shallow research phase
+   */
+  private async handleResearchCommand(question: string): Promise<void> {
+    const provider = AIProviderRegistry.getProviderForFeature("agent");
+    if (!provider) {
+      await this.addSystemMessage(this.rs("research-no-provider"));
+      return;
+    }
+
+    this.updateState("thinking");
+    await this.addSystemMessage(this.rs("research-scoping"));
+
+    try {
+      const { z } = await import("zod");
+      const { FALLBACK_CLARIFICATION_PROMPT } = await import("../../core/research/prompts");
+
+      const template = promptTemplateManager.getTemplate("research-clarification");
+      const systemPrompt = template?.content || FALLBACK_CLARIFICATION_PROMPT;
+
+      const result = await provider.generateObject(
+        {
+          messages: [
+            { role: "system" as const, content: systemPrompt },
+            { role: "user" as const, content: question },
+          ],
+        },
+        z.object({
+          questions: z.array(z.object({
+            id: z.string(),
+            question: z.string(),
+            category: z.enum(["essential", "optional", "suggestion"]),
+            rationale: z.string(),
+            defaultOptions: z.array(z.string()).optional(),
+          })),
+        }),
+      );
+
+      type ClarificationQ = { id: string; question: string; category: "essential" | "optional" | "suggestion"; rationale: string; defaultOptions?: string[] };
+      const questions = (result.object.questions || []) as ClarificationQ[];
+      if (!questions || questions.length === 0) {
+        // No clarification needed — go straight to deep research
+        await this.startDeepResearch({ question });
+        return;
+      }
+
+      this.researchState = {
+        phase: "awaiting-answer",
+        originalQuestion: question,
+        clarificationQuestions: questions,
+        userAnswers: new Map(),
+        researchConfig: null,
+        progressMessageId: null,
+      };
+
+      // Render clarification questions card
+      await this.renderClarificationCard(questions);
+      this.updateState("idle");
+    } catch (e: any) {
+      await this.addSystemMessage(`Error generating clarification questions: ${e.message}`);
+      this.updateState("idle");
+    }
+  }
+
+  /**
+   * Render the clarification questions card as a system message
+   */
+  private async renderClarificationCard(questions: Array<{
+    id: string; question: string; category: "essential" | "optional" | "suggestion";
+    rationale: string; defaultOptions?: string[];
+  }>): Promise<void> {
+    const doc = this.iframeDoc;
+    if (!doc) return;
+
+    const categories = {
+      essential: { label: this.rs("research-cat-essential"), cls: "research-cat-essential" },
+      optional: { label: this.rs("research-cat-optional"), cls: "research-cat-optional" },
+      suggestion: { label: this.rs("research-cat-suggestion"), cls: "research-cat-suggestion" },
+    };
+
+    const grouped = {
+      essential: questions.filter(q => q.category === "essential"),
+      optional: questions.filter(q => q.category === "optional"),
+      suggestion: questions.filter(q => q.category === "suggestion"),
+    };
+
+    let html = '<div class="research-card">';
+
+    // Title
+    html += `<div class="research-card-title">${this.rs("research-clarification-title")}</div>`;
+
+    for (const [cat, qs] of Object.entries(grouped)) {
+      if (qs.length === 0) continue;
+      const info = categories[cat as keyof typeof categories];
+      html += `<div class="research-section ${info.cls}">`;
+      html += `<div class="research-section-header">${info.label}</div>`;
+
+      for (const q of qs) {
+        html += `<div class="research-question" data-qid="${q.id}">`;
+        html += `<div class="research-q-text">${this.escapeHtml(q.question)}</div>`;
+        html += `<div class="research-q-rationale">${this.escapeHtml(q.rationale)}</div>`;
+
+        // Default option tags
+        if (q.defaultOptions && q.defaultOptions.length > 0) {
+          html += `<div class="research-q-options">`;
+          for (const opt of q.defaultOptions) {
+            html += `<span class="research-tag" data-qid="${q.id}" data-value="${this.escapeHtml(opt)}">${this.escapeHtml(opt)}</span>`;
+          }
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+
+    // Action buttons
+    html += `<div class="research-card-actions">`;
+    html += `<div class="action-btn research-skip-btn" data-action="skip">${this.rs("research-skip-clarification")}</div>`;
+    html += `<div class="action-btn research-confirm-btn" data-action="confirm">${this.rs("research-confirm-direction")}</div>`;
+    html += `</div>`;
+    html += `</div>`;
+
+    const systemMsg: ChatMessage = {
+      id: `sys_research_${Date.now()}`,
+      sessionId: this.sessionId,
+      soulId: this.soulId,
+      role: "system",
+      content: html,
+      timestamp: Date.now(),
+      isHtml: true,
+    };
+    await this.addMessage(systemMsg);
+  }
+
+  /**
+   * Handle user's answer during shallow research phase
+   */
+  private async handleResearchAnswer(answer: string): Promise<void> {
+    if (!this.researchState) return;
+
+    // Simple: store the last answer. User can answer multiple questions
+    // by referencing the question or just typing freely.
+    const userMsg = await chatHistoryStore.addMessage(
+      this.sessionId, this.soulId, "user", answer,
+    );
+    await this.addMessage(userMsg);
+
+    // For simplicity, treat each user message as answering all questions.
+    // The AI will synthesize all answers in the confirmation step.
+    this.researchState.userAnswers.set(`answer_${this.researchState.userAnswers.size}`, answer);
+
+    // Auto-advance to confirmation after user responds
+    await this.handleResearchConfirm();
+  }
+
+  /**
+   * Synthesize user answers into refined research config and show confirmation
+   */
+  private async handleResearchConfirm(): Promise<void> {
+    if (!this.researchState) return;
+
+    this.updateState("thinking");
+    this.researchState.phase = "confirming";
+
+    try {
+      const provider = AIProviderRegistry.getProviderForFeature("agent");
+      if (!provider) {
+        await this.startDeepResearch({ question: this.researchState.originalQuestion });
+        return;
+      }
+
+      const { z } = await import("zod");
+      const { FALLBACK_BRIEF_PROMPT } = await import("../../core/research/prompts");
+
+      const answersStr = Array.from(this.researchState.userAnswers.entries())
+        .map(([, v]) => v).join("\n");
+
+      const result = await provider.generateObject(
+        {
+          messages: [
+            { role: "system" as const, content: FALLBACK_BRIEF_PROMPT },
+            { role: "user" as const, content: [
+              `Original question: ${this.researchState.originalQuestion}`,
+              `User's answers:\n${answersStr || "(no answers provided)"}`,
+            ].join("\n") },
+          ],
+        },
+        z.object({
+          refinedQuestion: z.string(),
+          scope: z.string(),
+          constraints: z.string(),
+        }),
+      );
+
+      const config: ResearchConfig = {
+        question: result.object.refinedQuestion,
+        scope: result.object.scope,
+        constraints: result.object.constraints,
+      };
+
+      this.researchState.researchConfig = config;
+
+      // Show confirmation card
+      let html = '<div class="research-card">';
+      html += `<div class="research-card-title">${this.rs("research-confirm-title")}</div>`;
+      html += `<div class="research-brief">`;
+      html += `<div class="research-brief-label">${this.rs("research-refined-question")}</div>`;
+      html += `<div class="research-brief-text">${this.escapeHtml(config.question)}</div>`;
+      if (config.scope) {
+        html += `<div class="research-brief-label">${this.rs("research-scope")}</div>`;
+        html += `<div class="research-brief-text">${this.escapeHtml(config.scope)}</div>`;
+      }
+      if (config.constraints) {
+        html += `<div class="research-brief-label">${this.rs("research-constraints")}</div>`;
+        html += `<div class="research-brief-text">${this.escapeHtml(config.constraints)}</div>`;
+      }
+      html += `</div>`;
+      html += `<div class="research-card-actions">`;
+      html += `<div class="action-btn research-edit-btn" data-action="research-edit">${this.rs("research-edit")}</div>`;
+      html += `<div class="action-btn research-start-btn" data-action="start">${this.rs("research-start")}</div>`;
+      html += `</div>`;
+      html += `</div>`;
+
+      const confirmMsg: ChatMessage = {
+        id: `sys_confirm_${Date.now()}`,
+        sessionId: this.sessionId,
+        soulId: this.soulId,
+        role: "system",
+        content: html,
+        timestamp: Date.now(),
+        isHtml: true,
+      };
+      await this.addMessage(confirmMsg);
+      this.updateState("idle");
+    } catch {
+      // Fallback: start research with original question
+      await this.startDeepResearch({ question: this.researchState.originalQuestion });
+    }
+  }
+
+  /**
+   * Start deep research execution via ResearchOrchestrator
+   */
+  private async startDeepResearch(config: ResearchConfig): Promise<void> {
+    this.researchState = {
+      phase: "executing",
+      originalQuestion: config.question,
+      clarificationQuestions: [],
+      userAnswers: new Map(),
+      researchConfig: config,
+      progressMessageId: `sys_progress_${Date.now()}`,
+    };
+
+    this.updateState("thinking");
+
+    const progressMsg: ChatMessage = {
+      id: this.researchState.progressMessageId,
+      sessionId: this.sessionId,
+      soulId: this.soulId,
+      role: "system",
+      content: this.rs("research-starting"),
+      timestamp: Date.now(),
+      isHtml: true,
+    };
+    await this.addMessage(progressMsg);
+
+    try {
+      const orchestrator = ResearchOrchestrator.getInstance();
+
+      const result = await orchestrator.startResearch(config, (event: ResearchProgressEvent) => {
+        this.updateResearchProgress(event);
+      });
+
+      if (result.cancelled) {
+        await this.addSystemMessage(this.rs("research-cancelled"));
+      } else if (result.report) {
+        // Display final report as assistant message
+        const assistantMsg = await chatHistoryStore.addMessage(
+          this.sessionId, this.soulId, "assistant",
+          result.report.summary || result.report.title || this.rs("research-complete"),
+        );
+        await this.addMessage(assistantMsg);
+      }
+    } catch (e: any) {
+      await this.addSystemMessage(`Research failed: ${e.message}`);
+    } finally {
+      this.researchState = null;
+      this.updateState("idle");
+    }
+  }
+
+  /**
+   * Update research progress message in-place
+   */
+  private updateResearchProgress(event: ResearchProgressEvent): Promise<void> {
+    if (!this.researchState?.progressMessageId) return Promise.resolve();
+
+    const msgEl = this.iframeDoc?.querySelector(
+      `[data-message-id="${this.researchState.progressMessageId}"] .message-content`,
+    );
+    if (msgEl) {
+      const text = event.iteration
+        ? `${event.detail} (iter ${event.iteration})`
+        : event.detail;
+      msgEl.textContent = text;
+    }
+
+    return Promise.resolve();
+  }
+
+  /**
+   * Handle research card button clicks (delegated from event handler)
+   */
+  private async handleResearchAction(action: string): Promise<void> {
+    if (!this.researchState) return;
+
+    switch (action) {
+      case "skip":
+        // Skip clarification, start research with original question
+        await this.startDeepResearch({ question: this.researchState.originalQuestion });
+        break;
+      case "confirm":
+        await this.handleResearchConfirm();
+        break;
+      case "start":
+        if (this.researchState.researchConfig) {
+          await this.startDeepResearch(this.researchState.researchConfig);
+        }
+        break;
+      case "research-edit":
+        // Allow user to edit by clearing input and setting phase back
+        this.researchState.phase = "awaiting-answer";
+        await this.addSystemMessage(this.rs("research-edit-hint"));
+        if (this.inputElement) {
+          this.inputElement.focus();
+        }
+        break;
+    }
   }
 
   private createStreamingMessageElement(): HTMLElement | null {
@@ -2056,6 +2439,10 @@ class ChatWindow {
         if (this.currentStreamingMessageId) {
           this.finalizeStreamingMessage(null);
         }
+        // Cancel active research if running
+        if (this.researchState?.phase === "executing") {
+          ResearchOrchestrator.getInstance().cancel();
+        }
         this.updateState("idle");
       } else if (this.inputElement) {
         this.sendMessage(this.inputElement.value);
@@ -2311,8 +2698,24 @@ class ChatWindow {
             case "toggleSource":
               this.toggleMessageSource(messageId);
               break;
+            case "skip":
+            case "confirm":
+            case "start":
+            case "research-edit":
+              this.handleResearchAction(action);
+              break;
           }
         }
+      }
+
+      // Research tag clicks (quick-fill answers)
+      const tag = target.closest(".research-tag") as HTMLElement;
+      if (tag && this.researchState?.phase === "awaiting-answer" && this.inputElement) {
+        e.preventDefault();
+        e.stopPropagation();
+        const value = tag.dataset.value || tag.textContent || "";
+        this.inputElement.value += (this.inputElement.value ? " " : "") + value;
+        this.inputElement.focus();
       }
     });
 

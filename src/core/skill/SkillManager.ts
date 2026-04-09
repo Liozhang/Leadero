@@ -312,6 +312,12 @@ export class SkillManager {
             required: false,
             default: 20,
           },
+          {
+            name: "goal",
+            type: "string",
+            description: "Research goal to guide evidence extraction (e.g., 'find methodology', 'compare results')",
+            required: false,
+          },
         ],
         handler: "getPdfText",
         isPreset: true,

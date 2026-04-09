@@ -503,7 +503,7 @@ class AgentEngine {
       ? ((getPrefDynamic("ai.chat.contextRounds") as number) || 5)
       : undefined;
 
-    const messages = await ContextBuilder.buildMessages(
+    let messages = await ContextBuilder.buildMessages(
       soulId,
       input.conversationHistory,
       { maxRounds: chatRounds, mode, customInstructions: input.customInstructions },
@@ -526,6 +526,9 @@ class AgentEngine {
           `Current collection ID: ${input.context.collectionId}`,
         );
       }
+      if (input.context.selectedItems?.length) {
+        contextParts.push(`Selected item IDs: [${input.context.selectedItems.join(", ")}]`);
+      }
       if (contextParts.length > 0) {
         userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
       }
@@ -538,9 +541,9 @@ class AgentEngine {
     // Both chat and agent mode use the same multi-step tool loop.
     // chat mode: 1 iteration (AI can return content + tool_calls in one response)
     // agent mode: full multi-step loop for complex tool-based tasks
-    const maxIterations = mode === "chat"
+    const maxIterations = input.maxIterations ?? (mode === "chat"
       ? 1
-      : (getPref("ai.maxIterations") || 100);
+      : (getPref("ai.maxIterations") || 100));
 
     const actions: AgentAction[] = [];
     this.updateState({
@@ -676,11 +679,70 @@ class AgentEngine {
           }
         }
 
+        // === Tongyi context management (only when enabled) ===
+        if (input.enableContextCompression || input.enableForceAnswer) {
+          const estimatedTokens = estimateTokens(messages);
+          const contextLimit = 128000;
+
+          // Tongyi WebResummer: compress at 90% context limit
+          if (input.enableContextCompression && estimatedTokens >= contextLimit * 0.9 && i < maxIterations - 2) {
+            const summary = await this.summarizeConversation(input.message, messages.slice(1));
+            if (summary) {
+              messages = [
+                messages[0], // keep system prompt
+                {
+                  role: "user" as const,
+                  content: [
+                    `Question: ${input.message}`,
+                    "Below is a summary of the previous conversation. This summary condenses key information from earlier steps, so please consider it carefully. Assess whether the summary provides enough information to answer the question and use it as the basis for further reasoning and information gathering.",
+                    `Summary: ${summary}`,
+                  ].join("\n"),
+                },
+              ];
+              onProgress?.();
+              continue;
+            }
+          }
+
+          // Tongyi force answer: at 95% context limit, force synthesis without tools
+          if (input.enableForceAnswer && estimatedTokens >= contextLimit * 0.95) {
+            messages.push({
+              role: "user" as const,
+              content: "You have now reached the maximum context length you can handle. " +
+                "You should stop making tool calls and, based on all the information above, " +
+                "provide your final comprehensive answer. Do not call any more tools.",
+            });
+
+            const finalResponse = await provider.execute({
+              messages,
+              tools: undefined, // no tools — force synthesis
+              temperature: getPref("ai.temperature"),
+              maxTokens: getPref("ai.maxTokens"),
+            });
+
+            const finalContent = finalResponse.content || "";
+            await MemoryManager.addHistoryEntry(soulId, "assistant", finalContent);
+            this.updateState({ status: "idle" });
+
+            return {
+              content: finalContent,
+              actions,
+              iterations: i + 1,
+              soulId,
+              usage: totalUsage,
+            };
+          }
+        }
+
+        // Notify iteration callback
+        input.onIteration?.(i + 1, { status: "executing" });
+
         // Continue the loop to let the LLM process tool results
         continue;
       }
 
       // No tool calls - this is the final response
+      input.onIteration?.(i + 1, { status: "responding" });
       const finalContent = response.content || "";
 
       // Store assistant response in memory
@@ -717,6 +779,45 @@ class AgentEngine {
     };
     } finally {
       agentSessionManager.setCurrentLeaderId(null);
+    }
+  }
+
+  /**
+   * Tongyi WebResummer: compress conversation history into structured summary.
+   * Resets messages to [system, user_with_summary] so the agent can continue working.
+   */
+  private async summarizeConversation(question: string, history: AIMessage[]): Promise<string> {
+    const provider = AIProviderRegistry.getActive();
+    if (!provider) return "";
+
+    const recentHistory = history.slice(-20);
+    const historyStr = recentHistory
+      .map(m => {
+        if (m.role === "tool") return `[Tool: ${m.name}] ${(m.content || "").slice(0, 300)}`;
+        return `${m.role}: ${(m.content || "").slice(0, 500)}`;
+      })
+      .join("\n");
+
+    try {
+      const { z } = await import("zod");
+      const result = await provider.generateObject(
+        { messages: [{ role: "user" as const, content: `Compress the following research conversation into a structured summary.\n\nQuestion: ${question}\n\nConversation:\n${historyStr}` }] },
+        z.object({
+          keyFindings: z.array(z.string()),
+          sourcesVisited: z.array(z.string()),
+          pendingQuestions: z.array(z.string()),
+          summary: z.string(),
+        }),
+      );
+
+      return [
+        `Key Findings: ${result.object.keyFindings.join("; ")}`,
+        `Sources: ${result.object.sourcesVisited.join("; ")}`,
+        `Pending: ${result.object.pendingQuestions.join("; ")}`,
+        `Summary: ${result.object.summary}`,
+      ].join("\n");
+    } catch {
+      return "";
     }
   }
 }
