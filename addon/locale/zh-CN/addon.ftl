@@ -649,3 +649,24 @@ profile-sources = 基于与用户的 { $count } 次对话
 profile-cleared = 用户画像已清除
 profile-clear-confirm = 确定清除所有已学习的用户画像数据？
 profile-no-new-insights = 本次会话未发现新的用户特征。
+
+# 深度研究
+research-usage = 用法: /research &lt;问题&gt; — 开始深度研究
+research-no-provider = 未配置 agent 模式的 AI 提供商。请在偏好设置中设置 API Key。
+research-scoping = 正在分析研究问题并生成澄清问题...
+research-cat-essential = 必答
+research-cat-optional = 选答
+research-cat-suggestion = AI 建议
+research-clarification-title = 研究方向确认
+research-skip-clarification = 跳过 — 直接开始
+research-confirm-direction = 确认方向
+research-confirm-title = 研究简报
+research-refined-question = 精炼问题
+research-scope = 研究范围
+research-constraints = 约束条件
+research-edit = 编辑
+research-start = 开始研究
+research-starting = 正在启动深度研究...
+research-cancelled = 研究已取消。
+research-complete = 研究完成 — 报告已保存。
+research-edit-hint = 请输入修改内容后按 Enter 确认。

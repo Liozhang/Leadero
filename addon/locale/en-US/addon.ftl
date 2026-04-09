@@ -661,3 +661,24 @@ profile-sources = Based on { $count } conversations
 profile-cleared = User profile cleared
 profile-clear-confirm = Clear all learned user profile data?
 profile-no-new-insights = No new insights found in this session.
+
+# Deep Research
+research-usage = Usage: /research &lt;question&gt; — Start a deep research session
+research-no-provider = No AI provider configured for agent mode. Please set an API key in preferences.
+research-scoping = Analyzing research question and generating clarification questions...
+research-cat-essential = Essential
+research-cat-optional = Optional
+research-cat-suggestion = AI Suggestions
+research-clarification-title = Research Direction Clarification
+research-skip-clarification = Skip — Start directly
+research-confirm-direction = Confirm direction
+research-confirm-title = Research Brief
+research-refined-question = Refined Question
+research-scope = Research Scope
+research-constraints = Constraints
+research-edit = Edit
+research-start = Start Research
+research-starting = Starting deep research...
+research-cancelled = Research cancelled.
+research-complete = Research complete — report saved.
+research-edit-hint = Please type your modifications and press Enter to confirm.

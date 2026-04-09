@@ -44,6 +44,9 @@ export interface ChatMessage {
   /** Unix timestamp in milliseconds */
   timestamp: number;
 
+  /** Whether content is raw HTML (skip markdown rendering) */
+  isHtml?: boolean;
+
   /** Optional metadata */
   metadata?: ChatMessageMetadata;
 }

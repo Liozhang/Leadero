@@ -1,16 +1,19 @@
 /**
- * ResearchOrchestrator - Coordinates the 4-stage deep research pipeline
+ * ResearchOrchestrator - Deep research using Tongyi DeepResearch architecture
  *
- * Stage 1: Planning   - AI decomposes question into sub-questions
- * Stage 2: Execution  - Per-sub-question agent loops (parallel, max 3)
- * Stage 3: Critique   - Evaluate completeness, optionally补充 research
- * Stage 4: Synthesis  - Generate final structured report
+ * Single continuous agent loop (up to 100 iterations) where the model autonomously
+ * decides what to search, read, and when to synthesize. No pre-decomposition of
+ * sub-questions — the agent drives the entire research process.
+ *
+ * Key mechanisms (implemented in AgentEngine):
+ * - Context compression (WebResummer): compress history at 90% context limit
+ * - Force answer: inject forced synthesis at 95% context limit
+ * - Structured evidence extraction: two-stage PDF text processing
  *
  * Session state persisted via MemoryStore (soulId='research-sessions').
  * Progress tracked via ProgressQueue.
  */
 
-import AIProviderRegistry from '../ai/AIProviderRegistry';
 import MemoryStore from '../memory/MemoryStore';
 import promptTemplateManager from '../prompt/PromptTemplateManager';
 import {
@@ -20,36 +23,16 @@ import {
   failQueue,
 } from '../../utils/progressQueue';
 
-import researchCritic from './ResearchCritic';
-import { FALLBACK_PLANNING_PROMPT, FALLBACK_SYNTHESIS_PROMPT } from './prompts';
+import { FALLBACK_RESEARCH_SYSTEM_PROMPT } from './prompts';
 
 import type {
   ResearchConfig,
-  ResearchPlan,
   ResearchResult,
   ResearchSession,
-  SubQuestion,
-  SubQuestionResult,
+  ResearchProgressEvent,
+  ResearchReport,
 } from './types';
-import { z } from 'zod';
-
-// --- Zod Schemas ---
-
-const SubQuestionSchema = z.object({
-  id: z.string(),
-  question: z.string(),
-  searchQueries: z.array(z.string()),
-  strategy: z.enum(['academic-first', 'web-augmented', 'citation-tracing', 'library-first']),
-  dependsOn: z.array(z.string()).default([]),
-});
-
-const ResearchPlanSchema = z.object({
-  question: z.string(),
-  subQuestions: z.array(SubQuestionSchema).min(2).max(7),
-  suggestedMaxPapers: z.number().default(50),
-  requireWebSearch: z.boolean().default(true),
-  rationale: z.string(),
-});
+import type { AgentAction } from '../../types/agent';
 
 // --- Orchestrator ---
 
@@ -75,7 +58,7 @@ class ResearchOrchestrator {
 
   async startResearch(
     config: ResearchConfig,
-    onProgress?: (stage: string, detail: string) => void,
+    onProgress?: (event: ResearchProgressEvent) => void,
   ): Promise<ResearchResult> {
     const sessionId = `research-${Date.now()}`;
     this.activeSessionId = sessionId;
@@ -84,7 +67,7 @@ class ResearchOrchestrator {
     await this.saveSession(sessionId, {
       sessionId,
       question: config.question,
-      status: 'planning',
+      status: 'executing',
       createdAt: Date.now(),
       updatedAt: Date.now(),
       config,
@@ -92,65 +75,45 @@ class ResearchOrchestrator {
 
     const queueId = createProgressQueue(
       `深度研究: ${config.question.slice(0, 30)}...`,
-      4,
+      1,
       'chrome://zotero/skin/16/universal/process.svg',
     );
 
-    const report = (detail: string) => {
-      onProgress?.('progress', detail);
+    const report = (detail: string, iteration?: number) => {
+      onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+      updateProgress(queueId, 1, detail);
     };
 
     try {
-      // === Stage 1: Planning ===
       this.checkCancel();
-      report('分解研究问题...');
-      const plan = await this.planResearch(config, sessionId);
-      updateProgress(queueId, 1, `规划完成: ${plan.subQuestions.length} 个子问题`);
-      report(`分解为 ${plan.subQuestions.length} 个子问题`);
+      report('正在启动深度研究 agent...');
 
-      // === Stage 2: Execution ===
-      this.checkCancel();
-      const results = await this.executeSubQuestions(
-        plan.subQuestions,
-        config,
-        sessionId,
-        queueId,
-        report,
-      );
+      // Load a fresh AgentEngine instance for this research session
+      const AgentModule = await import('../agent/AgentEngine');
+      const SubAgent = (AgentModule as any).AgentEngine;
+      const agent = SubAgent ? new SubAgent() : (AgentModule as any).default;
 
-      // === Stage 3: Critique ===
-      this.checkCancel();
-      report('评估研究质量...');
-      updateProgress(queueId, 3, '质量评估中...');
-      const critique = await researchCritic.evaluate(
-        config.question,
-        plan.subQuestions,
-        results,
-      );
+      const maxIterations = 100;
 
-      // Supplementary research if needed (max 1 round)
-      if (critique.needsMoreResearch && critique.suggestedFollowUps.length > 0) {
-        report(`补充研究: ${critique.suggestedFollowUps.length} 个新子问题`);
-        const gapResults = await this.executeSubQuestions(
-          critique.suggestedFollowUps,
-          config,
-          sessionId,
-          queueId,
-          report,
-        );
-        results.push(...gapResults);
-      }
+      const result = await agent.execute({
+        message: this.buildResearchMessage(config),
+        mode: 'agent',
+        soulId: `research-${sessionId}`,
+        customInstructions: this.getResearchSystemPrompt(),
+        maxIterations,
+        enableContextCompression: true,
+        enableForceAnswer: true,
+        onIteration: (iteration: number, info: { status: string }) => {
+          report(`迭代 ${iteration}: ${info.status}...`, iteration);
+        },
+        context: {
+          collectionId: config.collectionId,
+          selectedItems: config.selectedItems,
+        },
+      });
 
-      // === Stage 4: Synthesis ===
-      this.checkCancel();
-      report('生成最终报告...');
-      updateProgress(queueId, 4, '生成报告...');
-      const finalReport = await this.synthesizeReport(
-        config.question,
-        plan,
-        results,
-        sessionId,
-      );
+      // Build report from result
+      const report_data = this.buildReport(sessionId, config.question, result.content, result.actions || []);
 
       await this.saveSession(sessionId, {
         status: 'completed',
@@ -158,9 +121,9 @@ class ResearchOrchestrator {
         updatedAt: Date.now(),
       });
       completeQueue(queueId, '研究完成');
-      report('研究完成');
+      onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成' });
 
-      return { sessionId, report: finalReport, critique };
+      return { sessionId, report: report_data, critique: null };
     } catch (error: any) {
       if (error.message === 'cancelled') {
         await this.saveSession(sessionId, {
@@ -168,7 +131,7 @@ class ResearchOrchestrator {
           updatedAt: Date.now(),
         });
         failQueue(queueId, '研究已取消');
-        report('研究已取消');
+        onProgress?.({ stage: 'error', type: 'stage', detail: '研究已取消' });
         return { sessionId, report: null, critique: null, cancelled: true };
       }
 
@@ -178,7 +141,7 @@ class ResearchOrchestrator {
         updatedAt: Date.now(),
       });
       failQueue(queueId, `研究失败: ${error.message}`);
-      report(`研究失败: ${error.message}`);
+      onProgress?.({ stage: 'error', type: 'stage', detail: `研究失败: ${error.message}` });
       throw error;
     } finally {
       this.activeSessionId = null;
@@ -222,285 +185,56 @@ class ResearchOrchestrator {
     }
   }
 
-  // --- Stage 1: Planning ---
+  // --- Research Message & Prompt ---
 
-  private async planResearch(
-    config: ResearchConfig,
-    sessionId: string,
-  ): Promise<ResearchPlan> {
-    const provider = AIProviderRegistry.getProviderForFeature('agent');
-    if (!provider) {
-      throw new Error('No AI provider configured for agent mode. Set an API key in preferences.');
+  private buildResearchMessage(config: ResearchConfig): string {
+    const parts = [
+      `## 研究问题\n${config.question}`,
+    ];
+
+    if (config.scope) {
+      parts.push(`\n## 研究范围\n${config.scope}`);
     }
-
-    const template = promptTemplateManager.getTemplate('research-planning');
-    const systemPrompt = template?.content || FALLBACK_PLANNING_PROMPT;
-
-    const collectionContext = config.collectionId
-      ? `\n限定集合 ID: ${config.collectionId}（优先使用该集合中的文献）`
-      : '';
-
-    const result = await provider.generateObject(
-      {
-        messages: [
-          { role: 'system' as const, content: systemPrompt },
-          {
-            role: 'user' as const,
-            content: `研究问题: ${config.question}${collectionContext}`,
-          },
-        ],
-      },
-      ResearchPlanSchema,
-    );
-
-    const plan = result.object as ResearchPlan;
-    await this.saveSession(sessionId, { plan, status: 'executing', updatedAt: Date.now() });
-    return plan;
-  }
-
-  // --- Stage 2: Execution ---
-
-  private async executeSubQuestions(
-    subQuestions: SubQuestion[],
-    config: ResearchConfig,
-    sessionId: string,
-    queueId: string,
-    report: (detail: string) => void,
-  ): Promise<SubQuestionResult[]> {
-    const independent = subQuestions.filter((sq) => sq.dependsOn.length === 0);
-    const dependent = subQuestions.filter((sq) => sq.dependsOn.length > 0);
-    const total = subQuestions.length;
-
-    const results: SubQuestionResult[] = [];
-
-    // Batch 1: independent sub-questions (parallel)
-    if (independent.length > 0) {
-      const batch1 = await this.executeBatch(
-        independent,
-        config,
-        sessionId,
-        0,
-        total,
-        queueId,
-        report,
-      );
-      results.push(...batch1);
+    if (config.constraints) {
+      parts.push(`\n## 约束条件\n${config.constraints}`);
     }
-
-    // Batch 2: dependent sub-questions (after dependencies are met)
-    if (dependent.length > 0) {
-      const batch2 = await this.executeBatch(
-        dependent,
-        config,
-        sessionId,
-        independent.length,
-        total,
-        queueId,
-        report,
-      );
-      results.push(...batch2);
-    }
-
-    return results;
-  }
-
-  private async executeBatch(
-    subQuestions: SubQuestion[],
-    config: ResearchConfig,
-    sessionId: string,
-    offset: number,
-    total: number,
-    queueId: string,
-    report: (detail: string) => void,
-  ): Promise<SubQuestionResult[]> {
-    const maxConcurrent = 3;
-    const results: SubQuestionResult[] = [];
-
-    for (let i = 0; i < subQuestions.length; i += maxConcurrent) {
-      this.checkCancel();
-
-      const batch = subQuestions.slice(i, i + maxConcurrent);
-      const settled = await Promise.allSettled(
-        batch.map((sq) => this.executeSingleSubQuestion(sq, config, sessionId)),
-      );
-
-      for (const r of settled) {
-        if (r.status === 'fulfilled') {
-          results.push(r.value);
-        } else {
-          // Record failure but continue with other sub-questions
-          results.push({
-            subQuestionId: batch[settled.indexOf(r)]?.id || 'unknown',
-            answer: '',
-            papersUsed: [],
-            webSourcesUsed: [],
-            status: 'failed',
-          });
-        }
-      }
-
-      const completed = offset + Math.min(i + maxConcurrent, subQuestions.length);
-      updateProgress(queueId, 2, `执行研究 (${completed}/${total})`);
-      report(`子问题进度: ${completed}/${total}`);
-    }
-
-    return results;
-  }
-
-  private async executeSingleSubQuestion(
-    sq: SubQuestion,
-    config: ResearchConfig,
-    sessionId: string,
-  ): Promise<SubQuestionResult> {
-    // Create a new AgentEngine instance for each sub-question
-    // to avoid state conflicts with the singleton
-    const AgentModule = await import('../agent/AgentEngine');
-    const SubAgent = (AgentModule as any).AgentEngine;
-    if (!SubAgent) {
-      // Fallback: use the default singleton (not ideal but functional)
-      const defaultAgent = (AgentModule as any).default;
-      if (!defaultAgent) {
-        throw new Error('Failed to load AgentEngine');
-      }
-      return this.executeWithAgent(defaultAgent, sq, config, sessionId);
-    }
-
-    const agent = new SubAgent();
-    return this.executeWithAgent(agent, sq, config, sessionId);
-  }
-
-  private async executeWithAgent(
-    agent: any,
-    sq: SubQuestion,
-    config: ResearchConfig,
-    sessionId: string,
-  ): Promise<SubQuestionResult> {
-    const template = promptTemplateManager.getTemplate('research-execution');
-    const customInstructions = template?.content || (await import('./prompts')).FALLBACK_EXECUTION_PROMPT;
-
-    const contextParts: string[] = [];
     if (config.collectionId) {
-      contextParts.push(`Current collection ID: ${config.collectionId}`);
+      parts.push(`\n## Zotero 集合\n请优先搜索集合 ID ${config.collectionId} 中的文献`);
     }
-    if (config.selectedItems && config.selectedItems.length > 0) {
-      contextParts.push(`Selected item IDs: [${config.selectedItems.join(', ')}]`);
+    if (config.selectedItems?.length) {
+      parts.push(`\n## 指定文献\n用户已选择: [${config.selectedItems.join(', ')}]`);
     }
 
-    const userMessage = [
-      `## 研究子问题`,
-      sq.question,
-      '',
-      '## 建议搜索关键词',
-      sq.searchQueries.map((q) => `- ${q}`).join('\n'),
-      contextParts.length > 0 ? `\n## Context\n${contextParts.join('\n')}` : '',
-    ].join('\n');
-
-    try {
-      const result = await agent.execute({
-        message: userMessage,
-        mode: 'agent' as const,
-        soulId: `research-${sessionId}`,
-        customInstructions,
-        context: {
-          collectionId: config.collectionId,
-          selectedItems: config.selectedItems,
-        },
-      });
-
-      // Save result to MemoryStore
-      await MemoryStore.create({
-        id: `${sessionId}-result-${sq.id}`,
-        soulId: 'research-sessions',
-        tier: 'facts',
-        key: 'sub-results',
-        content: JSON.stringify({
-          subQuestionId: sq.id,
-          answer: result.content || '',
-          iterations: result.iterations,
-        }),
-        timestamp: Date.now(),
-      });
-
-      return {
-        subQuestionId: sq.id,
-        answer: result.content || '',
-        papersUsed: (result.actions || [])
-          .filter((a: any) => a.toolName === 'create-note' || a.toolName === 'import-article')
-          .map((a: any) => a.arguments?.itemId)
-          .filter(Boolean) as number[],
-        webSourcesUsed: [],
-        status: 'completed' as const,
-      };
-    } catch (error: any) {
-      return {
-        subQuestionId: sq.id,
-        answer: `Sub-question failed: ${error.message}`,
-        papersUsed: [],
-        webSourcesUsed: [],
-        status: 'failed' as const,
-      };
-    }
+    parts.push(
+      '\n\n请使用可用工具进行全面深入的研究。当你认为已收集足够信息时，给出基于证据的综合回答，并使用 create-note 工具保存为 Zotero 笔记。',
+    );
+    return parts.join('\n');
   }
 
-  // --- Stage 4: Synthesis ---
-
-  private async synthesizeReport(
-    question: string,
-    plan: ResearchPlan,
-    results: SubQuestionResult[],
-    sessionId: string,
-  ) {
-    const AgentModule = await import('../agent/AgentEngine');
-    const SubAgent = (AgentModule as any).AgentEngine;
-    if (!SubAgent) {
-      const defaultAgent = (AgentModule as any).default;
-      return this.synthesizeWithAgent(defaultAgent, question, plan, results, sessionId);
-    }
-    const agent = new SubAgent();
-    return this.synthesizeWithAgent(agent, question, plan, results, sessionId);
+  private getResearchSystemPrompt(): string {
+    const template = promptTemplateManager.getTemplate('research-execution');
+    return template?.content || FALLBACK_RESEARCH_SYSTEM_PROMPT;
   }
 
-  private async synthesizeWithAgent(
-    agent: any,
-    question: string,
-    plan: ResearchPlan,
-    results: SubQuestionResult[],
+  // --- Report Building ---
+
+  private buildReport(
     sessionId: string,
-  ) {
-    const template = promptTemplateManager.getTemplate('research-synthesis');
-    const customInstructions = template?.content || (await import('./prompts')).FALLBACK_SYNTHESIS_PROMPT;
-
-    // Build synthesis context from all sub-question results
-    const findings = results
-      .filter((r) => r.status === 'completed' && r.answer)
-      .map(
-        (r) =>
-          `### ${plan.subQuestions.find((sq) => sq.id === r.subQuestionId)?.question || r.subQuestionId}\n${r.answer.slice(0, 3000)}`,
-      );
-
-    const userMessage = [
-      '## 原始研究问题',
-      question,
-      '',
-      '## 所有子问题的研究发现',
-      ...findings,
-      '',
-      '请基于以上发现生成结构化研究报告，并使用 create-note 保存为 Zotero 笔记。',
-    ].join('\n');
-
-    const result = await agent.execute({
-      message: userMessage,
-      mode: 'agent' as const,
-      soulId: `research-${sessionId}`,
-      customInstructions,
-    });
+    question: string,
+    content: string | undefined,
+    actions: AgentAction[],
+  ): ResearchReport {
+    // Extract bibliography from actions that reference items
+    const itemIds = actions
+      .filter(a => a.success && a.toolName === 'get-pdf-text' && a.arguments?.itemId)
+      .map(a => a.arguments.itemId as number);
 
     return {
       sessionId,
       title: `研究报告: ${question.slice(0, 50)}`,
-      sections: [] as any[],
-      bibliography: [] as any[],
-      summary: (result.content || '').slice(0, 500),
+      sections: [],
+      bibliography: itemIds.map(id => ({ itemId: id, citation: `[Item ${id}](zotero://select?itemId=${id})` })),
+      summary: (content || '').slice(0, 500),
       confidence: 0,
       generatedAt: Date.now(),
     };

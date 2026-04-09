@@ -291,7 +291,7 @@ export const executeSkill = {
   },
 
   async getPdfText(
-    args: { itemId: number; maxPages?: number },
+    args: { itemId: number; maxPages?: number; goal?: string },
   ): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
@@ -311,13 +311,11 @@ export const executeSkill = {
     }
 
     try {
-      // Use Zotero's built-in full-text indexing
       const fullPath = att.getFilePath();
       if (!fullPath) {
         return { error: "Cannot determine file path" };
       }
 
-      // Try to get cached full-text content
       const sql =
         "SELECT content FROM fulltextItems WHERE itemID = ? AND synced = 1";
       const rows = (await Zotero.DB.queryAsync(sql, [att.id])) as Array<{
@@ -326,11 +324,56 @@ export const executeSkill = {
 
       if (rows && rows.length > 0 && rows[0].content) {
         const maxPages = args.maxPages || 20;
-        const text = rows[0].content;
+        const rawText = rows[0].content.slice(0, maxPages * 5000);
+
+        // Short text: return directly (abstracts, short papers)
+        if (rawText.length <= 3000) {
+          return {
+            text: rawText,
+            source: "fulltext-cache",
+            totalChars: rawText.length,
+          };
+        }
+
+        // Tongyi Visit mode: two-stage evidence extraction for long texts
+        const provider = AIProviderRegistry.getProviderForFeature("agent");
+        if (provider) {
+          try {
+            const { z } = await import("zod");
+            const result = await provider.generateObject(
+              {
+                messages: [{
+                  role: "user" as const,
+                  content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${rawText.slice(0, 25000)}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
+                }],
+              },
+              z.object({
+                evidence: z.string().describe("Key evidence extracted from the document"),
+                summary: z.string().describe("Concise summary of the document's relevant content"),
+              }),
+            );
+
+            return {
+              text: `Evidence in document:\n${result.object.evidence}\n\nSummary:\n${result.object.summary}`,
+              source: "extracted",
+              totalChars: rawText.length,
+            };
+          } catch {
+            // Tongyi progressive truncation: try 70%, then cap at 8000
+            const truncated = rawText.slice(0, Math.floor(rawText.length * 0.7));
+            return {
+              text: truncated.slice(0, 8000),
+              source: "truncated",
+              totalChars: rawText.length,
+            };
+          }
+        }
+
+        // No provider available: simple truncation fallback
         return {
-          text: text.slice(0, maxPages * 5000), // Rough page limit
+          text: rawText.slice(0, 8000),
           source: "fulltext-cache",
-          totalChars: text.length,
+          totalChars: rawText.length,
         };
       }
 
