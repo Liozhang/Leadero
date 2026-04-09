@@ -1,5 +1,6 @@
 import MemoryStore from "./MemoryStore";
 import chatHistoryStore from "./ChatHistoryStore";
+import MemoryManager from "./MemoryManager";
 import type { ProfileData, ProfileDimension, UserProfile, MemoryEntry } from "../../types/memory";
 
 const MAX_OBSERVATIONS_PER_DIMENSION = 10;
@@ -151,7 +152,7 @@ class ProfileManager {
         .join("\n");
 
       const extraction = await ProfileExtractor.extract(transcript);
-      await this.mergeAndSave(soulId, extraction);
+      await this.mergeAndSave(soulId, extraction.dimensions, extraction.facts);
 
       await chatHistoryStore.updateSessionContext(sessionId, {
         profileExtracted: true,
@@ -164,6 +165,7 @@ class ProfileManager {
   private async mergeAndSave(
     soulId: string,
     extraction: Record<ProfileDimension, { observations: string[]; summary?: string }>,
+    facts: Array<{ key: string; value: string }> = [],
   ): Promise<void> {
     const dimensions: ProfileDimension[] = [
       "preferences",
@@ -188,6 +190,14 @@ class ProfileManager {
       };
 
       await this.saveDimensionData(soulId, dim, data);
+    }
+
+    // Save extracted facts to MemoryStore
+    if (facts.length > 0) {
+      for (const fact of facts.slice(0, 10)) {
+        if (!fact.key || !fact.value) continue;
+        await MemoryManager.addFact(soulId, fact.key, fact.value);
+      }
     }
   }
 
