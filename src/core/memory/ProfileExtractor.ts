@@ -73,22 +73,36 @@ export class ProfileExtractor {
     }
 
     try {
-      const result = await provider.generateObject(
+      const messages = [
+        { role: "system" as const, content: SYSTEM_PROMPT },
         {
+          role: "user" as const,
+          content: `Analyze this conversation:\n\n${transcript}`,
+        },
+      ];
+
+      let obj: any;
+      if (provider.generateObject) {
+        const result = await provider.generateObject(
+          { messages, temperature: 0.1, maxTokens: 1500 },
+          ProfileSchema,
+        );
+        obj = result.object;
+      } else {
+        // Fallback for providers without generateObject (e.g. native GLMCodingProvider)
+        const jsonHint = "\n\nIMPORTANT: Respond ONLY with valid JSON. No markdown, no code fences.";
+        const response = await provider.execute({
           messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            {
-              role: "user",
-              content: `Analyze this conversation:\n\n${transcript}`,
-            },
+            ...messages.slice(0, -1),
+            { ...messages[messages.length - 1], content: messages[messages.length - 1].content + jsonHint },
           ],
           temperature: 0.1,
           maxTokens: 1500,
-        },
-        ProfileSchema,
-      );
-
-      const obj = result.object as any;
+        });
+        const text = typeof response.content === "string" ? response.content : JSON.stringify(response.content);
+        const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
+        obj = JSON.parse(cleaned);
+      }
       return {
         dimensions: {
           preferences: obj.preferences || { observations: [] },

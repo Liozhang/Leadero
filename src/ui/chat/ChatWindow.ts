@@ -1025,23 +1025,24 @@ class ChatWindow {
       const template = promptTemplateManager.getTemplate("research-clarification");
       const systemPrompt = template?.content || FALLBACK_CLARIFICATION_PROMPT;
 
-      const result = await provider.generateObject(
-        {
-          messages: [
-            { role: "system" as const, content: systemPrompt },
-            { role: "user" as const, content: question },
-          ],
-        },
-        z.object({
-          questions: z.array(z.object({
-            id: z.string(),
-            question: z.string(),
-            category: z.enum(["essential", "optional", "suggestion"]),
-            rationale: z.string(),
-            defaultOptions: z.array(z.string()).optional(),
-          })),
-        }),
-      );
+      const schema = z.object({
+        questions: z.array(z.object({
+          id: z.string(),
+          question: z.string(),
+          category: z.enum(["essential", "optional", "suggestion"]),
+          rationale: z.string(),
+          defaultOptions: z.array(z.string()).optional(),
+        })),
+      });
+
+      const messages = [
+        { role: "system" as const, content: systemPrompt },
+        { role: "user" as const, content: question },
+      ];
+
+      const result = provider.generateObject
+        ? await provider.generateObject({ messages }, schema)
+        : await this.structuredGenerateFallback(provider, messages, schema);
 
       type ClarificationQ = { id: string; question: string; category: "essential" | "optional" | "suggestion"; rationale: string; defaultOptions?: string[] };
       const questions = (result.object.questions || []) as ClarificationQ[];
@@ -1067,6 +1068,30 @@ class ChatWindow {
       await this.addSystemMessage(`Error generating clarification questions: ${e.message}`);
       this.updateState("idle");
     }
+  }
+
+  /**
+   * Fallback for providers without generateObject: use execute() + JSON parse
+   */
+  private async structuredGenerateFallback(
+    provider: any,
+    messages: Array<{ role: string; content: string }>,
+    schema: any,
+  ): Promise<{ object: any; usage: any }> {
+    const jsonInstruction = "\n\nIMPORTANT: Respond ONLY with valid JSON matching the expected schema. No markdown, no explanation, no code fences.";
+    const response = await provider.execute({
+      messages: messages.map(m => ({
+        ...m,
+        content: m.role === "user" ? m.content + jsonInstruction : m.content,
+      })),
+    });
+    const text = typeof response.content === "string"
+      ? response.content
+      : JSON.stringify(response.content);
+    // Strip markdown code fences if present
+    const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    return { object: parsed, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
   }
 
   /**
@@ -1183,22 +1208,23 @@ class ChatWindow {
       const answersStr = Array.from(this.researchState.userAnswers.entries())
         .map(([, v]) => v).join("\n");
 
-      const result = await provider.generateObject(
-        {
-          messages: [
-            { role: "system" as const, content: FALLBACK_BRIEF_PROMPT },
-            { role: "user" as const, content: [
-              `Original question: ${this.researchState.originalQuestion}`,
-              `User's answers:\n${answersStr || "(no answers provided)"}`,
-            ].join("\n") },
-          ],
-        },
-        z.object({
-          refinedQuestion: z.string(),
-          scope: z.string(),
-          constraints: z.string(),
-        }),
-      );
+      const briefSchema = z.object({
+        refinedQuestion: z.string(),
+        scope: z.string(),
+        constraints: z.string(),
+      });
+
+      const briefMessages = [
+        { role: "system" as const, content: FALLBACK_BRIEF_PROMPT },
+        { role: "user" as const, content: [
+          `Original question: ${this.researchState.originalQuestion}`,
+          `User's answers:\n${answersStr || "(no answers provided)"}`,
+        ].join("\n") },
+      ];
+
+      const result = provider.generateObject
+        ? await provider.generateObject({ messages: briefMessages }, briefSchema)
+        : await this.structuredGenerateFallback(provider, briefMessages, briefSchema);
 
       const config: ResearchConfig = {
         question: result.object.refinedQuestion,
