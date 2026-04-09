@@ -681,4 +681,6 @@ research-start = Start Research
 research-starting = Starting deep research...
 research-cancelled = Research cancelled.
 research-complete = Research complete — report saved.
+research-note-saved = Research note saved as a standalone Zotero note.
+research-note-open = Open note
 research-edit-hint = Please type your modifications and press Enter to confirm.

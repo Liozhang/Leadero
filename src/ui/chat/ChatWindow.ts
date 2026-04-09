@@ -1309,11 +1309,27 @@ class ChatWindow {
         await this.addSystemMessage(this.rs("research-cancelled"));
       } else if (result.report) {
         // Display final report as assistant message
+        const displayContent = result.report.fullContent || result.report.summary || result.report.title || this.rs("research-complete");
         const assistantMsg = await chatHistoryStore.addMessage(
           this.sessionId, this.soulId, "assistant",
-          result.report.summary || result.report.title || this.rs("research-complete"),
+          displayContent,
         );
         await this.addMessage(assistantMsg);
+
+        // Auto-save as standalone Zotero note (fire-and-forget)
+        if (result.report.fullContent) {
+          try {
+            const { marked } = await import("marked");
+            const noteHtml = marked.parse(result.report.fullContent, { async: false });
+            const note = new Zotero.Item("note");
+            note.setNote(`<h1>${this.escapeHtml(result.report.title)}</h1>${noteHtml}`);
+            await note.saveTx();
+            const noteUrl = `zotero://select?item=${note.id}`;
+            await this.addSystemMessage(`${this.rs("research-note-saved")} [${this.rs("research-note-open")}](${noteUrl})`);
+          } catch {
+            // Note saving is best-effort
+          }
+        }
       }
     } catch (e: any) {
       await this.addSystemMessage(`Research failed: ${e.message}`);
