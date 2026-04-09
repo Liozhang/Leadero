@@ -34,15 +34,23 @@ export interface ScoreFactor {
  * Calculate a heuristic quality score based on available metadata.
  *
  * Factors (weighted):
- * - Citation count (30%) - higher is better
- * - Recency (20%) - newer papers score higher
- * - Venue quality (20%) - journal vs conference vs arXiv
- * - References count (15%) - more references often indicates thorough review
- * - Altmetric score if available (15%)
+ * - Citation count (S2) 20% - log-scale normalization
+ * - Recency 15% - newer papers score higher
+ * - Venue type 15% - journal vs conference vs preprint
+ * - Abstract detail 10% - longer abstract correlates with thoroughness
+ * - Open Access 10% - OA papers have higher visibility
+ * - Journal Impact (OpenAlex) 30% - journal total citations as impact proxy
  */
-// Semantic Scholar citation cache (DOI → { count, timestamp })
-const citationCache = new Map<string, { count: number; timestamp: number }>();
-const CITATION_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+// Unified paper metadata cache (DOI → metadata)
+const paperMetaCache = new Map<string, PaperMetaCache>();
+const PAPER_META_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+
+interface PaperMetaCache {
+  s2CitationCount: number;
+  s2OpenAccess: boolean;
+  oaJournalCitations: number;
+  timestamp: number;
+}
 
 export async function heuristicScorePaper(
   itemId: number
@@ -53,40 +61,30 @@ export async function heuristicScorePaper(
   }
 
   const factors: ScoreFactor[] = [];
-
-  // Factor 1: Citation count (from Semantic Scholar if available)
-  let citationCount = 0;
   const doi = item.getField("DOI") || "";
+
+  // Fetch metadata from APIs (cached)
+  let meta: PaperMetaCache = { s2CitationCount: 0, s2OpenAccess: false, oaJournalCitations: 0, timestamp: 0 };
   if (doi) {
-    try {
-      // Check cache first
-      const cached = citationCache.get(doi);
-      if (cached && Date.now() - cached.timestamp < CITATION_CACHE_TTL) {
-        citationCount = cached.count;
-      } else {
-        const url = `https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=citationCount`;
-        const resp = await Zotero.HTTP.request("GET", url, {
-          headers: { "Accept": "application/json" },
-        } as any);
-        if (resp.status < 400) {
-          const data = JSON.parse(resp.responseText);
-          citationCount = data.citationCount || 0;
-          citationCache.set(doi, { count: citationCount, timestamp: Date.now() });
-        }
-      }
-    } catch {
-      // Ignore - citation data optional
+    const cached = paperMetaCache.get(doi);
+    if (cached && Date.now() - cached.timestamp < PAPER_META_CACHE_TTL) {
+      meta = cached;
+    } else {
+      meta = await fetchPaperMetadata(doi);
+      paperMetaCache.set(doi, meta);
     }
   }
 
-  // Normalize citation score (log scale): 0 citations = 0, 1000+ = 100
-  const citationScore = citationCount > 0 ? Math.min(100, Math.log10(citationCount + 1) * 25) : 0;
+  // Factor 1: Citation count (Semantic Scholar, log scale)
+  const citationScore = meta.s2CitationCount > 0
+    ? Math.min(100, Math.log10(meta.s2CitationCount + 1) * 25)
+    : 0;
   factors.push({
     name: "Citation Count",
     score: citationScore,
-    weight: 0.30,
-    contribution: citationScore * 0.30,
-    note: `${citationCount} citations`,
+    weight: 0.20,
+    contribution: citationScore * 0.20,
+    note: `${meta.s2CitationCount} citations`,
   });
 
   // Factor 2: Recency
@@ -94,53 +92,66 @@ export async function heuristicScorePaper(
   const year = parseInt(dateStr.match(/\d{4}/)?.[0] || "1900");
   const currentYear = new Date().getFullYear();
   const age = currentYear - year;
-  // Newer = higher score: 0 years old = 100, 10+ years old = 0
   const recencyScore = age <= 0 ? 100 : Math.max(0, 100 - age * 10);
   factors.push({
     name: "Recency",
     score: recencyScore,
-    weight: 0.20,
-    contribution: recencyScore * 0.20,
+    weight: 0.15,
+    contribution: recencyScore * 0.15,
     note: `Published ${age} years ago`,
   });
 
-  // Factor 3: Venue quality (journal/conference vs preprint)
-  const pubTitle = item.getField("publicationTitle") || "";
+  // Factor 3: Venue type
   const itemType = item.itemType;
-  let venueScore = 50; // Default
-  if (itemType === "journalArticle") {
-    venueScore = 80; // Journal article
-  } else if (itemType === "conferencePaper") {
-    venueScore = 75; // Conference paper
-  } else if (itemType === "preprint") {
-    venueScore = 40; // Preprint (lower trust)
-  } else if (itemType === "book") {
-    venueScore = 85; // Book
-  }
+  let venueScore = 50;
+  if (itemType === "journalArticle") venueScore = 80;
+  else if (itemType === "conferencePaper") venueScore = 75;
+  else if (itemType === "preprint") venueScore = 40;
+  else if (itemType === "book") venueScore = 85;
   factors.push({
     name: "Venue Type",
     score: venueScore,
-    weight: 0.20,
-    contribution: venueScore * 0.20,
+    weight: 0.15,
+    contribution: venueScore * 0.15,
     note: itemType,
   });
 
-  // Factor 4: Reference count (thoroughness)
-  // Zotero doesn't expose reference count directly; use abstract length as proxy for thoroughness
+  // Factor 4: Abstract detail
   const abstract = item.getField("abstractNote") || "";
-  const abstractLength = abstract.length;
-  // Longer abstract often correlates with more thorough paper (but not always)
-  const abstractScore = Math.min(100, abstractLength / 3); // ~300 chars = 100
+  const abstractScore = Math.min(100, abstract.length / 3);
   factors.push({
     name: "Abstract Detail",
     score: abstractScore,
-    weight: 0.15,
-    contribution: abstractScore * 0.15,
-    note: `${abstractLength} chars`,
+    weight: 0.10,
+    contribution: abstractScore * 0.10,
+    note: `${abstract.length} chars`,
   });
 
-  // Factor 5: Altmetric / download count (if available via external API)
-  // Skip for now - requires external service
+  // Factor 5: Open Access
+  const oaScore = meta.s2OpenAccess ? 100 : 0;
+  factors.push({
+    name: "Open Access",
+    score: oaScore,
+    weight: 0.10,
+    contribution: oaScore * 0.10,
+    note: meta.s2OpenAccess ? "Open access" : "Paywalled",
+  });
+
+  // Factor 6: Journal Impact (OpenAlex journal total citations, log scale)
+  let journalImpactScore: number;
+  if (meta.oaJournalCitations > 0) {
+    journalImpactScore = Math.min(100, Math.log10(meta.oaJournalCitations + 1) * 12);
+  } else {
+    // No OpenAlex data: fall back to venue type score
+    journalImpactScore = venueScore;
+  }
+  factors.push({
+    name: "Journal Impact",
+    score: journalImpactScore,
+    weight: 0.30,
+    contribution: journalImpactScore * 0.30,
+    note: meta.oaJournalCitations > 0 ? `${meta.oaJournalCitations} journal citations` : "Fallback to venue type",
+  });
 
   // Calculate weighted overall score
   const overall = factors.reduce((sum, f) => sum + f.contribution, 0);
@@ -150,12 +161,57 @@ export async function heuristicScorePaper(
     overall: Math.round(overall),
     dimensions: {
       impact: Math.round(citationScore),
-      quality: Math.round(venueScore),
+      quality: Math.round(journalImpactScore),
       novelty: Math.round(recencyScore),
     },
     factors,
     method: "heuristic",
   };
+}
+
+/**
+ * Fetch paper metadata from Semantic Scholar and OpenAlex APIs.
+ * Returns unified cache object.
+ */
+async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
+  const result: PaperMetaCache = { s2CitationCount: 0, s2OpenAccess: false, oaJournalCitations: 0, timestamp: Date.now() };
+
+  // Semantic Scholar: citation count + open access
+  try {
+    const s2Url = `https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=citationCount,openAccessPdf`;
+    const s2Resp = await Zotero.HTTP.request("GET", s2Url, {
+      headers: { "Accept": "application/json" },
+    } as any);
+    if (s2Resp.status < 400) {
+      const s2Data = JSON.parse(s2Resp.responseText);
+      result.s2CitationCount = s2Data.citationCount || 0;
+      result.s2OpenAccess = !!s2Data.openAccessPdf;
+    }
+  } catch {
+    // S2 data optional
+  }
+
+  // OpenAlex: journal total citations as impact proxy
+  try {
+    const { getPrefDynamic } = await import("../../../../utils/prefs");
+    const oaEmail = getPrefDynamic("apis.openalex.apiKey") as string;
+    const oaHeaders: Record<string, string> = { "Accept": "application/json" };
+    if (oaEmail) {
+      oaHeaders["mailto"] = oaEmail; // OpenAlex polite pool
+    }
+    const oaUrl = `https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=primary_location.source.cited_by_count`;
+    const oaResp = await Zotero.HTTP.request("GET", oaUrl, {
+      headers: oaHeaders,
+    } as any);
+    if (oaResp.status < 400) {
+      const oaData = JSON.parse(oaResp.responseText);
+      result.oaJournalCitations = oaData?.primary_location?.source?.cited_by_count || 0;
+    }
+  } catch {
+    // OpenAlex data optional
+  }
+
+  return result;
 }
 
 /**

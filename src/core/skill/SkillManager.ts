@@ -2176,15 +2176,15 @@ export class SkillManager {
       {
         id: "update-user-profile",
         name: "Update User Profile",
-        description: "Record an observation about the user's preferences, interests, emotional state, or comprehension level.",
+        description: "Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.",
         category: "memory",
         parameters: [
           {
             name: "dimension",
             type: "string",
-            description: "One of: preferences, interests, emotions, comprehension",
+            description: "One of: preferences, interests, emotions, comprehension, ideas",
             required: true,
-            enum: ["preferences", "interests", "emotions", "comprehension"],
+            enum: ["preferences", "interests", "emotions", "comprehension", "ideas"],
           },
           {
             name: "observation",
@@ -2194,6 +2194,34 @@ export class SkillManager {
           },
         ],
         handler: "updateUserProfile",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "format-citation",
+        name: "Format Citation",
+        description: "Format a citation for an item in a specific citation style",
+        category: "export",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          { name: "style", type: "string", description: "Citation style ID (e.g., apa, gb7714-2015-numeric, ieee)", required: false },
+        ],
+        handler: "formatCitation",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "generate-bibliography",
+        name: "Generate Bibliography",
+        description: "Generate a formatted bibliography for multiple items",
+        category: "export",
+        parameters: [
+          { name: "itemIds", type: "string", description: "Comma-separated Zotero item IDs", required: true },
+          { name: "style", type: "string", description: "Citation style ID", required: false },
+        ],
+        handler: "generateBibliography",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),

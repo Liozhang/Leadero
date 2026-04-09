@@ -58,75 +58,70 @@ class CiteManager {
   private stylesCache: CitationStyle[] | null = null;
 
   /**
-   * Generate a single citation for an item
+   * Generate a single citation for an item using Zotero's CSL engine
    * @param itemID - The item ID
    * @param style - Citation style (default: "apa")
    * @returns Promise resolving to the formatted citation string
    */
   async makeCitation(itemID: number, style: string = this.DEFAULT_STYLE): Promise<string> {
+    const item = Zotero.Items.get(itemID);
+    if (!item) return "";
+
     try {
-      const item = Zotero.Items.get(itemID);
-      if (!item) {
-        return "";
+      const Styles = (Zotero as any).Styles;
+      if (!Styles) return this.formatCitationFallback(item, style);
+
+      const zStyle = Styles.get(style);
+      if (!zStyle) return this.formatCitationFallback(item, style);
+
+      const locale = Zotero.locale || 'en-US';
+      const cslEngine = zStyle.getCiteProc(locale, 'text', { cache: true });
+
+      try {
+        cslEngine.updateItems([item.id]);
+        const citation = cslEngine.previewCitationCluster(
+          { citationItems: [{ id: item.id }], properties: {} },
+          [], [], 'text'
+        );
+        return citation || this.formatCitationFallback(item, style);
+      } finally {
+        cslEngine.free();
       }
-
-      // Use Zotero.Cite.makeBibliography for single item
-      const result = (Zotero as any).Cite.makeBibliography(
-        [item],
-        style,
-        undefined,
-        false,
-        true
-      );
-
-      if (result && result.length > 0 && result[0][1] && result[0][1].length > 0) {
-        return result[0][1][0];
-      }
-
-      return this.formatCitationFallback(item, style);
     } catch (e) {
-      const item = Zotero.Items.get(itemID);
-      if (item) {
-        return this.formatCitationFallback(item, style);
-      }
-      return "";
+      return this.formatCitationFallback(item, style);
     }
   }
 
   /**
-   * Generate bibliography for multiple items
+   * Generate bibliography for multiple items using Zotero's CSL engine
    * @param itemIDs - Array of item IDs
    * @param style - Citation style (default: "apa")
    * @returns Promise resolving to formatted bibliography string
    */
   async makeBibliography(itemIDs: number[], style: string = this.DEFAULT_STYLE): Promise<string> {
+    const items = itemIDs.map(id => Zotero.Items.get(id)).filter(Boolean) as Zotero.Item[];
+    if (items.length === 0) return "";
+
     try {
-      const items = await Zotero.Items.getAsync(itemIDs);
-      if (items.length === 0) {
-        return "";
-      }
+      const Styles = (Zotero as any).Styles;
+      if (!Styles) return this.concatenateFallback(items, style);
 
-      // Use Zotero.Cite.makeBibliography
-      const result = (Zotero as any).Cite.makeBibliography(
-        items,
-        style,
-        undefined,
-        false,
-        true
-      );
+      const zStyle = Styles.get(style);
+      if (!zStyle) return this.concatenateFallback(items, style);
 
-      if (result && result.length > 0 && result[0][1]) {
-        return result[0][1].join("\n\n");
-      }
+      const locale = Zotero.locale || 'en-US';
+      const cslEngine = zStyle.getCiteProc(locale, 'text', { cache: true });
 
-      // Fallback: concatenate individual citations
-      const citations: string[] = [];
-      for (const item of items) {
-        citations.push(await this.makeCitation(item.id, style));
+      try {
+        const text = Zotero.Cite.makeFormattedBibliographyOrCitationList(
+          cslEngine, items, 'text'
+        );
+        return text || this.concatenateFallback(items, style);
+      } finally {
+        cslEngine.free();
       }
-      return citations.filter(c => c).join("\n\n");
     } catch (e) {
-      return "";
+      return this.concatenateFallback(items, style);
     }
   }
 
@@ -230,7 +225,7 @@ class CiteManager {
     try {
       const Styles = (Zotero as any).Styles;
       if (Styles && Styles.get) {
-        const style = await Styles.get(styleID);
+        const style = Styles.get(styleID);
         if (style && style.format) {
           return Object.keys(style.format);
         }
@@ -255,6 +250,10 @@ class CiteManager {
       harvard1: "Harvard",
       vancouver: "Vancouver",
       ieee: "IEEE",
+      gb7714: "GB/T 7714-2015",
+      "gb7714-2015": "GB/T 7714-2015",
+      "gb7714-2015-numeric": "GB/T 7714-2015 (Numeric)",
+      "gb7714-2015-author-date": "GB/T 7714-2015 (Author-Date)",
     };
 
     return labels[styleID] || styleID;
@@ -335,65 +334,71 @@ class CiteManager {
   }
 
   /**
-   * Preview citation without copying
+   * Preview citation without copying (synchronous)
    * @param itemID - The item ID
    * @param style - Citation style (default: "apa")
    * @returns Formatted citation string
    */
   previewCitation(itemID: number, style: string = this.DEFAULT_STYLE): string {
-    // Synchronous preview - may not always work due to async nature
     const item = Zotero.Items.get(itemID);
-    if (!item) {
-      return "";
-    }
+    if (!item) return "";
 
     try {
-      const result = (Zotero as any).Cite.makeBibliography(
-        [item],
-        style,
-        undefined,
-        false,
-        true
-      );
+      const Styles = (Zotero as any).Styles;
+      if (!Styles) return this.formatCitationFallback(item, style);
 
-      if (result && result.length > 0 && result[0][1] && result[0][1].length > 0) {
-        return result[0][1][0];
+      const zStyle = Styles.get(style);
+      if (!zStyle) return this.formatCitationFallback(item, style);
+
+      const locale = Zotero.locale || 'en-US';
+      const cslEngine = zStyle.getCiteProc(locale, 'text', { cache: true });
+
+      try {
+        cslEngine.updateItems([item.id]);
+        const citation = cslEngine.previewCitationCluster(
+          { citationItems: [{ id: item.id }], properties: {} },
+          [], [], 'text'
+        );
+        return citation || this.formatCitationFallback(item, style);
+      } finally {
+        cslEngine.free();
       }
     } catch (e) {
+      return this.formatCitationFallback(item, style);
     }
-
-    return this.formatCitationFallback(item, style);
   }
 
   /**
-   * Preview bibliography without copying
+   * Preview bibliography without copying (synchronous)
    * @param itemIDs - Array of item IDs
    * @param style - Citation style (default: "apa")
    * @returns Formatted bibliography string
    */
   previewBibliography(itemIDs: number[], style: string = this.DEFAULT_STYLE): string {
     const items = itemIDs.map(id => Zotero.Items.get(id)).filter(Boolean) as Zotero.Item[];
-
-    if (items.length === 0) {
-      return "";
-    }
+    if (items.length === 0) return "";
 
     try {
-      const result = (Zotero as any).Cite.makeBibliography(
-        items,
-        style,
-        undefined,
-        false,
-        true
-      );
+      const Styles = (Zotero as any).Styles;
+      if (!Styles) return this.concatenateFallback(items, style);
 
-      if (result && result.length > 0 && result[0][1]) {
-        return result[0][1].join("\n\n");
+      const zStyle = Styles.get(style);
+      if (!zStyle) return this.concatenateFallback(items, style);
+
+      const locale = Zotero.locale || 'en-US';
+      const cslEngine = zStyle.getCiteProc(locale, 'text', { cache: true });
+
+      try {
+        const text = Zotero.Cite.makeFormattedBibliographyOrCitationList(
+          cslEngine, items, 'text'
+        );
+        return text || this.concatenateFallback(items, style);
+      } finally {
+        cslEngine.free();
       }
     } catch (e) {
+      return this.concatenateFallback(items, style);
     }
-
-    return items.map(item => this.formatCitationFallback(item, style)).join("\n\n");
   }
 
   /**
@@ -494,16 +499,8 @@ class CiteManager {
     try {
       const Styles = (Zotero as any).Styles;
       if (Styles && Styles.install) {
-        // Create a temporary file for the style
-        const tempFile = Zotero.getTempDirectory();
-        const tempPath = tempFile.path;
-        const styleFile = PathUtils.join(tempPath, `${name}.csl`);
-
-        await IOUtils.writeUTF8(styleFile, cslContent);
-
-        await Styles.install(styleFile);
-
-        await IOUtils.remove(styleFile);
+        // Zotero 7+ uses object format: {string: cslContent}
+        await Styles.install({ string: cslContent }, name, true);
 
         // Cache the custom style metadata
         this.customStylesCache.set(name, {
@@ -622,6 +619,16 @@ class CiteManager {
   // ============================================================================
 
   /**
+   * Concatenate fallback citations for multiple items
+   */
+  private concatenateFallback(items: Zotero.Item[], style: string): string {
+    return items
+      .map(item => this.formatCitationFallback(item, style))
+      .filter(c => c)
+      .join("\n\n");
+  }
+
+  /**
    * Extract year from date string
    * @param dateStr - Date string
    * @returns Year string or empty string
@@ -682,6 +689,19 @@ class CiteManager {
             return `${initials} ${lastName}`;
           }).join(", ");
           return `${ieeeAuthors}, "${title}," ${year}.`;
+
+        case "gb7714-2015":
+        case "gb7714-2015-numeric":
+        case "gb7714-2015-author-date": {
+          const gbAuthors = creators.slice(0, 3).map((c: any) => c.lastName || "").join(", ");
+          const pubTitle = item.getField("publicationTitle") || "";
+          const vol = item.getField("volume") || "";
+          const issue = item.getField("issue") || "";
+          const pages = item.getField("pages") || "";
+          const location = [vol, issue ? `(${issue})` : "", pages ? `: ${pages}` : ""].filter(Boolean).join("");
+          const gbType = itemType === "journalArticle" ? "[J]" : itemType === "conferencePaper" ? "[C]" : "[M]";
+          return `${gbAuthors}. ${title}${gbType}. ${pubTitle}, ${year}${location ? `, ${location}` : ""}.`;
+        }
 
         default: // APA
           return `${authors} (${year}). ${title}.`;

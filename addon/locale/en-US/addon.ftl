@@ -652,7 +652,11 @@ line-auto-reply = Received your message: "{ $message }"
 
 # Profile Memory System
 skill-update-user-profile-name = Update User Profile
-skill-update-user-profile-desc = Record an observation about the user's preferences, interests, emotional state, or comprehension level.
+skill-update-user-profile-desc = Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.
+skill-format-citation-name = Format Citation
+skill-format-citation-desc = Format a citation for an item in a specific citation style
+skill-generate-bibliography-name = Generate Bibliography
+skill-generate-bibliography-desc = Generate a formatted bibliography for multiple items
 profile-extracting = Extracting user profile...
 profile-extracted = User profile updated
 profile-empty = No profile data yet. Profile is built from conversations over time.
@@ -661,6 +665,7 @@ profile-preferences = Preferences
 profile-interests = Research Interests
 profile-emotions = Emotional Patterns
 profile-comprehension = Comprehension Level
+profile-ideas = Research Ideas
 profile-sources = Based on { $count } conversations
 profile-cleared = User profile cleared
 profile-clear-confirm = Clear all learned user profile data?

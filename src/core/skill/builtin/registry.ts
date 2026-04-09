@@ -4789,7 +4789,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     dimension: string;
     observation: string;
   }): Promise<{ success: boolean }> {
-    const validDimensions = ["preferences", "interests", "emotions", "comprehension"];
+    const validDimensions = ["preferences", "interests", "emotions", "comprehension", "ideas"];
     if (!validDimensions.includes(args.dimension)) {
       return { success: false };
     }
@@ -4801,6 +4801,28 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         args.observation,
       );
       return { success: true };
+    } catch {
+      return { success: false };
+    }
+  },
+
+  async formatCitation(args: { itemId: number; style?: string }): Promise<{ success: boolean; citation?: string }> {
+    try {
+      const CiteManager = (await import("../../cite/CiteManager")).default;
+      const citation = await CiteManager.makeCitation(args.itemId, args.style || "apa");
+      return { success: !!citation, citation };
+    } catch {
+      return { success: false };
+    }
+  },
+
+  async generateBibliography(args: { itemIds: string; style?: string }): Promise<{ success: boolean; bibliography?: string }> {
+    try {
+      const CiteManager = (await import("../../cite/CiteManager")).default;
+      const ids = args.itemIds.split(",").map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+      if (ids.length === 0) return { success: false };
+      const bibliography = await CiteManager.makeBibliography(ids, args.style || "apa");
+      return { success: !!bibliography, bibliography };
     } catch {
       return { success: false };
     }

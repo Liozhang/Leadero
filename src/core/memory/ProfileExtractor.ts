@@ -28,12 +28,16 @@ const ProfileSchema = z.object({
     observations: z.array(z.string()).describe("Level of understanding: expert, intermediate, beginner in specific domains"),
     summary: z.string().optional().describe("One-sentence summary of comprehension level"),
   }),
+  ideas: z.object({
+    observations: z.array(z.string()).describe("Research ideas, hypotheses, questions, or inspirations mentioned by the user"),
+    summary: z.string().optional().describe("One-sentence summary of research ideas"),
+  }),
 });
 
 type DimensionData = { observations: string[]; summary?: string };
 type ProfileExtraction = Record<string, DimensionData>;
 
-const SYSTEM_PROMPT = `You are a user profile analyzer. Given a conversation transcript between a User and an AI assistant (about academic research in Zotero), extract observations about the user across four dimensions.
+const SYSTEM_PROMPT = `You are a user profile analyzer. Given a conversation transcript between a User and an AI assistant (about academic research in Zotero), extract observations about the user across five dimensions.
 
 Rules:
 - Only extract observations with clear evidence from the conversation
@@ -78,6 +82,7 @@ export class ProfileExtractor {
         interests: obj.interests || { observations: [] },
         emotions: obj.emotions || { observations: [] },
         comprehension: obj.comprehension || { observations: [] },
+        ideas: obj.ideas || { observations: [] },
       };
     } catch {
       return ProfileExtractor.emptyExtraction();
@@ -101,6 +106,7 @@ export class ProfileExtractor {
       interests: { observations: [] },
       emotions: { observations: [] },
       comprehension: { observations: [] },
+      ideas: { observations: [] },
     };
   }
 }

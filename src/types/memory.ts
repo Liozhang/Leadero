@@ -1,7 +1,7 @@
 
 export type MemoryTier = "facts" | "history" | "profile";
 
-export type ProfileDimension = "preferences" | "interests" | "emotions" | "comprehension";
+export type ProfileDimension = "preferences" | "interests" | "emotions" | "comprehension" | "ideas";
 
 export interface ProfileData {
   observations: string[];
@@ -16,6 +16,7 @@ export interface UserProfile {
   interests: ProfileData;
   emotions: ProfileData;
   comprehension: ProfileData;
+  ideas: ProfileData;
   updatedAt: number;
 }
 
