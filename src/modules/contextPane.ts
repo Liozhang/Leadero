@@ -28,11 +28,17 @@ export function registerContextPane(): void {
         icon: "chrome://zotero/skin/20/universal/chat.svg",
       },
       onItemChange: ({ item, setEnabled }: any) => {
-        // Only enable for items with PDF attachments
-        const hasPDF = item.getPDFAttachments().some((att: Zotero.Item) => {
-          return att.isFileAttachment();
-        });
-        setEnabled(hasPDF);
+        try {
+          // Only enable for items with PDF attachments
+          const attachments = item.getAttachments ? item.getAttachments() : [];
+          const hasPDF = attachments.some((attID: number) => {
+            const att = Zotero.Items.get(attID);
+            return att && att.isAttachment() && att.attachmentContentType === "application/pdf";
+          });
+          setEnabled(hasPDF);
+        } catch (e) {
+          setEnabled(false);
+        }
         return true;
       },
       onRender: async ({ body, item }: any) => {
