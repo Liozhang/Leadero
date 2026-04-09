@@ -1,5 +1,4 @@
 import { getLocaleID, getString } from "../utils/locale";
-import ChatPanel from "../ui/ChatPanel";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
 
 /** Track created stylesheet elements per window for cleanup */
@@ -37,25 +36,6 @@ export function unregisterStyleSheet(win: Window): void {
     }
     windowStyleSheets.delete(win);
   }
-}
-
-export async function registerItemPaneSection() {
-  Zotero.ItemPaneManager.registerSection({
-    paneID: "zoteroclaw-chat",
-    pluginID: _globalThis.addon.data.config.addonID,
-    header: {
-      l10nID: getLocaleID("item-section-chat-head-text"),
-      icon: "chrome://zotero/skin/16/universal/chat.svg",
-    },
-    sidenav: {
-      l10nID: getLocaleID("item-section-chat-sidenav-tooltip"),
-      icon: "chrome://zotero/skin/20/universal/chat.svg",
-    },
-    onRender: ({ body, item, editable, tabType }) => {
-      // Use ChatPanel component instead of static HTML
-      ChatPanel.initialize(body, item);
-    },
-  });
 }
 
 export async function registerReaderItemPaneSection() {

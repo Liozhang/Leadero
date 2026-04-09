@@ -4,26 +4,17 @@
 # ============================================================
 
 startup-begin = Claw 正在加载
-startup-finish = Claw 已就绪
 menuitem-claw-label = Claw
 menuitem-ask-claw = 向 Claw 提问
 menuitem-summarize = 总结此条目
 menuitem-generate-notes = 生成笔记
 menuitem-find-related = 查找相关条目
 prefs-title = Claw
-item-section-chat-head-text =
-    .label = Claw 聊天
-item-section-chat-sidenav-tooltip =
-    .tooltiptext = Claw AI 聊天
 item-section-reader-head-text =
     .label = Claw 阅读器
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Claw 阅读器助手
-chat-send = 发送
 reader-hint = 在阅读器中选择文本以与 Claw 交互。
-chat-idle = 空闲
-chat-thinking = 思考中...
-chat-error = 错误
 error-no-selection = 请先选择一个条目
 
 # Relative time
