@@ -295,6 +295,8 @@ declare namespace Zotero {
   // Attachments
   namespace Attachments {
     function getByItem(itemID: number): Promise<Attachment[]>;
+    const LINK_MODE_LINKED_FILE: number;
+    const LINK_MODE_IMPORTED_FILE: number;
   }
 
   interface Attachment extends Item {
@@ -316,6 +318,8 @@ declare namespace Zotero {
 
   // DB
   namespace DB {
+    function queryAsync(sql: string, params?: any[]): Promise<any[]>;
+    function valueQueryAsync(sql: string, params?: any[]): Promise<any>;
     function executeTransaction<T>(fn: () => Promise<T>): Promise<T>;
   }
 
