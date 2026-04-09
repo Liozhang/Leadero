@@ -7,14 +7,13 @@ import appStateManager from "./core/state/AppStateManager";
 import {
   registerStyleSheet,
   unregisterStyleSheet,
-  registerItemPaneSection,
   registerReaderItemPaneSection,
   registerToolbarButton,
   unregisterToolbarButton,
 } from "./modules/ui";
 import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu, getSelectedItemIds } from "./modules/menuManager";
 import { executeSkill } from "./core/skill/builtin/registry";
-import { registerReaderListeners, registerCollectionMenu } from "./ui/MenuRegistration";
+import { registerCollectionMenu } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerContextPane } from "./modules/contextPane";
 import { registerAIInfoRows } from "./modules/infoRow";
@@ -37,7 +36,6 @@ import chatHistoryStore from "./core/memory/ChatHistoryStore";
 import chatWindowManager from "./ui/chat/ChatWindowManager";
 import shortcutManager, { registerDefaultShortcuts } from "./ui/shortcuts/ShortcutManager";
 
-import CommandInput from "./ui/command/CommandInput";
 import SemanticSearchPanel from "./ui/semantic/SemanticSearchPanel";
 
 // Additional API managers (kept - used by other modules)
@@ -341,7 +339,6 @@ async function onStartup() {
   registerNotifier();
   registerMenus();
   registerShortcuts();
-  await registerItemPaneSection();
   await registerReaderItemPaneSection();
   registerItemTreeColumns();
   registerContextPane();
@@ -372,8 +369,6 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
-  // Register reader listeners (context menus handled by menuManager.ts)
-  registerReaderListeners();
   registerCollectionMenu();
 
   await chatWindowManager.initialize();
@@ -381,12 +376,10 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   registerDefaultShortcuts();
 
   // Initialize Enhanced UI components
-  CommandInput.initialize(win);
   SemanticSearchPanel.initialize(win);
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
-  CommandInput.destroy();
   SemanticSearchPanel.destroy();
   unregisterToolbarButton(win);
   unregisterStyleSheet(win);
