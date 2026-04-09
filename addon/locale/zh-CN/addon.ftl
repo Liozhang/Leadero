@@ -667,6 +667,7 @@ research-constraints = 约束条件
 research-edit = 编辑
 research-start = 开始研究
 research-starting = 正在启动深度研究...
+research-no-clarification = 问题表述清晰，无需额外澄清，直接开始深度研究。
 research-cancelled = 研究已取消。
 research-complete = 研究完成 — 报告已保存。
 research-note-saved = 研究笔记已保存为 Zotero 独立笔记。
