@@ -292,7 +292,7 @@ class ChatWindow {
     // Extract profile from previous session before switching (fire-and-forget)
     const prevSessionId = this.sessionId;
     if (prevSessionId && prevSessionId !== sessionId && this.soulId) {
-      ProfileManager.extractFromSession(prevSessionId, this.soulId);
+      ProfileManager.extractFromSession(prevSessionId, this.soulId).catch(() => {});
     }
 
     this.sessionId = sessionId;
@@ -2139,7 +2139,7 @@ class ChatWindow {
   close(): void {
     // Extract profile before closing (fire-and-forget)
     if (this.sessionId && this.soulId) {
-      ProfileManager.extractFromSession(this.sessionId, this.soulId);
+      ProfileManager.extractFromSession(this.sessionId, this.soulId).catch(() => {});
     }
     this.destroy();
     if (this.nativeWindow) {
