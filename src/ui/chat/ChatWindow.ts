@@ -902,6 +902,7 @@ class ChatWindow {
       { label: getString("profile-interests" as any), data: profile.interests },
       { label: getString("profile-emotions" as any), data: profile.emotions },
       { label: getString("profile-comprehension" as any), data: profile.comprehension },
+      { label: getString("profile-ideas" as any), data: profile.ideas },
     ];
 
     const parts: string[] = [getString("profile-section-title" as any)];

@@ -66,6 +66,7 @@ class ProfileManager {
       interests: this.emptyProfileData(),
       emotions: this.emptyProfileData(),
       comprehension: this.emptyProfileData(),
+      ideas: this.emptyProfileData(),
       updatedAt: 0,
     };
 
@@ -105,6 +106,7 @@ class ProfileManager {
         label: "Comprehension Level",
         data: profile.comprehension,
       },
+      { key: "ideas", label: "Research Ideas", data: profile.ideas },
     ];
 
     for (const dim of dimensions) {
@@ -168,6 +170,7 @@ class ProfileManager {
       "interests",
       "emotions",
       "comprehension",
+      "ideas",
     ];
 
     for (const dim of dimensions) {

@@ -640,7 +640,11 @@ line-auto-reply = 收到你的消息："{ $message }"
 
 # Profile Memory System
 skill-update-user-profile-name = 更新用户画像
-skill-update-user-profile-desc = 记录关于用户偏好、研究兴趣、情绪状态或理解水平的观察。
+skill-update-user-profile-desc = 记录关于用户偏好、研究兴趣、情绪状态、理解水平或研究想法的观察。
+skill-format-citation-name = 格式化引用
+skill-format-citation-desc = 按指定引用格式（APA、MLA、GB/T 7714 等）格式化文献引用
+skill-generate-bibliography-name = 生成参考文献列表
+skill-generate-bibliography-desc = 为多个文献条目生成格式化的参考文献列表
 profile-extracting = 正在提取用户画像...
 profile-extracted = 用户画像已更新
 profile-empty = 暂无画像数据。画像会在对话过程中逐步积累。
@@ -649,6 +653,7 @@ profile-preferences = 偏好
 profile-interests = 研究兴趣
 profile-emotions = 情绪模式
 profile-comprehension = 理解水平
+profile-ideas = 研究想法
 profile-sources = 基于与用户的 { $count } 次对话
 profile-cleared = 用户画像已清除
 profile-clear-confirm = 确定清除所有已学习的用户画像数据？
