@@ -32,30 +32,42 @@ const ProfileSchema = z.object({
     observations: z.array(z.string()).describe("Research ideas, hypotheses, questions, or inspirations mentioned by the user"),
     summary: z.string().optional().describe("One-sentence summary of research ideas"),
   }),
+  facts: z.object({
+    observations: z.array(z.object({
+      key: z.string().describe("Short identifier, e.g. 'research-topic', 'tool-preference'"),
+      value: z.string().describe("Concise fact statement"),
+    })).describe("Key-value facts learned from the conversation"),
+  }),
 });
 
 type DimensionData = { observations: string[]; summary?: string };
 type ProfileExtraction = Record<string, DimensionData>;
 
-const SYSTEM_PROMPT = `You are a user profile analyzer. Given a conversation transcript between a User and an AI assistant (about academic research in Zotero), extract observations about the user across five dimensions.
+export interface FactObservation {
+  key: string;
+  value: string;
+}
+
+export interface ProfileExtractionResult {
+  dimensions: Record<ProfileDimension, { observations: string[]; summary?: string }>;
+  facts: FactObservation[];
+}
+
+const SYSTEM_PROMPT = `You are a user profile analyzer. Given a conversation transcript between a User and an AI assistant (about academic research in Zotero), extract observations about the user across five dimensions, plus key-value facts.
 
 Rules:
 - Only extract observations with clear evidence from the conversation
 - Each observation should be a single concise sentence
 - If no evidence exists for a dimension, return empty observations array
 - Do not hallucinate or infer beyond what is explicitly stated
-- Focus on actionable signals that would help personalize future responses`;
+- Focus on actionable signals that would help personalize future responses
+- For facts: extract concrete, verifiable facts (e.g. research topic, tool preference, methodology). Use short kebab-case keys. Limit to 10 most important facts.`;
 
 export class ProfileExtractor {
-  private static providerCache: { provider: any; checked: boolean } = {
-    provider: null,
-    checked: false,
-  };
-
   static async extract(
     transcript: string,
-  ): Promise<Record<ProfileDimension, { observations: string[]; summary?: string }>> {
-    const provider = await ProfileExtractor.ensureProvider();
+  ): Promise<ProfileExtractionResult> {
+    const provider = AIProviderRegistry.getProviderForFeature("chat");
     if (!provider) {
       return ProfileExtractor.emptyExtraction();
     }
@@ -71,42 +83,37 @@ export class ProfileExtractor {
             },
           ],
           temperature: 0.1,
-          maxTokens: 1000,
+          maxTokens: 1500,
         },
         ProfileSchema,
       );
 
-      const obj = result.object as ProfileExtraction;
+      const obj = result.object as any;
       return {
-        preferences: obj.preferences || { observations: [] },
-        interests: obj.interests || { observations: [] },
-        emotions: obj.emotions || { observations: [] },
-        comprehension: obj.comprehension || { observations: [] },
-        ideas: obj.ideas || { observations: [] },
+        dimensions: {
+          preferences: obj.preferences || { observations: [] },
+          interests: obj.interests || { observations: [] },
+          emotions: obj.emotions || { observations: [] },
+          comprehension: obj.comprehension || { observations: [] },
+          ideas: obj.ideas || { observations: [] },
+        },
+        facts: Array.isArray(obj.facts?.observations) ? obj.facts.observations : [],
       };
     } catch {
       return ProfileExtractor.emptyExtraction();
     }
   }
 
-  private static async ensureProvider() {
-    if (ProfileExtractor.providerCache.checked) {
-      return ProfileExtractor.providerCache.provider;
-    }
-
-    ProfileExtractor.providerCache.checked = true;
-    const provider = AIProviderRegistry.getProviderForFeature("chat");
-    ProfileExtractor.providerCache.provider = provider;
-    return provider;
-  }
-
-  private static emptyExtraction(): Record<ProfileDimension, { observations: string[]; summary?: string }> {
+  private static emptyExtraction(): ProfileExtractionResult {
     return {
-      preferences: { observations: [] },
-      interests: { observations: [] },
-      emotions: { observations: [] },
-      comprehension: { observations: [] },
-      ideas: { observations: [] },
+      dimensions: {
+        preferences: { observations: [] },
+        interests: { observations: [] },
+        emotions: { observations: [] },
+        comprehension: { observations: [] },
+        ideas: { observations: [] },
+      },
+      facts: [],
     };
   }
 }

@@ -3,7 +3,7 @@ import MemoryStore from "./MemoryStore";
 
 class MemoryManager {
   private initialized = false;
-  private maxHistoryPerSoul = 20;
+  private maxHistoryPerSoul = 200;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
