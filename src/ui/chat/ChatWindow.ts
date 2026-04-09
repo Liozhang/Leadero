@@ -478,6 +478,21 @@ class ChatWindow {
         return;
       }
 
+      if (command === "/clear") {
+        await this.clearMessages();
+        return;
+      }
+
+      if (command === "/new") {
+        await this.createNewSession();
+        return;
+      }
+
+      if (command === "/export") {
+        this.showExportDialog();
+        return;
+      }
+
       // /research <question> — start deep research
       if (command.startsWith("/research")) {
         const question = content.trim().slice("/research".length).trim();
@@ -2004,7 +2019,7 @@ class ChatWindow {
       onExportComplete: (filename) => {
         void this.addSystemMessage(`Exported to ${filename}`);
       },
-    });
+    }, this.iframeDoc || undefined);
   }
 
   /**

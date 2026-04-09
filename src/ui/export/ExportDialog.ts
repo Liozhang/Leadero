@@ -27,6 +27,7 @@ class ExportDialog {
   private container: HTMLElement | null = null;
   private overlay: HTMLElement | null = null;
   private config: ExportDialogConfig = {};
+  private doc: Document | null = null;
 
   private sessionSelect: HTMLSelectElement | null = null;
   private formatSelect: HTMLSelectElement | null = null;
@@ -39,8 +40,9 @@ class ExportDialog {
   private sessions: ChatSession[] = [];
   private isExporting = false;
 
-  async show(config: ExportDialogConfig = {}): Promise<void> {
+  async show(config: ExportDialogConfig = {}, doc?: Document): Promise<void> {
     this.config = config;
+    this.doc = doc || document;
 
     try {
       this.sessions = await exportManager.getAvailableSessions(config.soulId);
@@ -66,7 +68,8 @@ class ExportDialog {
   }
 
   private buildDialog(): void {
-    this.overlay = document.createElement("div");
+    if (!this.doc) return;
+    this.overlay = this.doc.createElement("div");
     this.overlay.className = "export-dialog-overlay";
     this.overlay.innerHTML = `
       <div class="export-dialog-backdrop"></div>
@@ -139,7 +142,7 @@ class ExportDialog {
       </div>
     `;
 
-    document.body.appendChild(this.overlay);
+    this.doc.body.appendChild(this.overlay);
     this.container = this.overlay.querySelector(".export-dialog") as HTMLElement;
 
     this.sessionSelect = this.overlay.querySelector("#export-session-select") as HTMLSelectElement;
@@ -171,10 +174,10 @@ class ExportDialog {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         this.hide();
-        document.removeEventListener("keydown", handleEscape);
+        this.doc?.removeEventListener("keydown", handleEscape);
       }
     };
-    document.addEventListener("keydown", handleEscape);
+    this.doc.addEventListener("keydown", handleEscape);
   }
 
   private async handleExport(): Promise<void> {
@@ -286,7 +289,7 @@ class ExportDialog {
       existingError.remove();
     }
 
-    const errorEl = document.createElement("div");
+    const errorEl = (this.doc || document).createElement("div");
     errorEl.className = "export-dialog-error";
     errorEl.innerHTML = `
       ${Icons.get(IconName.AlertCircle, { size: 16 })} ${this.escapeHtml(message)}
@@ -302,7 +305,7 @@ class ExportDialog {
   }
 
   private escapeHtml(text: string): string {
-    const div = document.createElement("div");
+    const div = (this.doc || document).createElement("div");
     div.textContent = text;
     return div.innerHTML;
   }
@@ -318,6 +321,7 @@ class ExportDialog {
 
     this.container = null;
     this.overlay = null;
+    this.doc = null;
     this.sessionSelect = null;
     this.formatSelect = null;
     this.exportButton = null;
