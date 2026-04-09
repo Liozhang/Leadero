@@ -36,47 +36,23 @@ import SoulManager from "../../soul/SoulManager";
 import { ClipboardManager } from "../../utils/ClipboardManager";
 
 /**
- * Feature assignment mapping for each skill.
- * Determines which AI feature (and thus provider) should handle each skill.
+ * Feature assignment for skills that call AIProviderRegistry.getActive().
  *
- * Philosophy:
- * - Chat: Simple text tasks (translate, explain, summarize, keywords) - single-turn, low-context
- * - Synthesize: Multi-paper understanding (analyze, score, compare, cross-paper QA) - needs large context
- * - Vision: Image analysis (figures, charts, OCR)
- * - Agent: Planning tasks via ExecutionPlanner - structured output + reasoning for complex workflows
+ * Keys MUST be skill.id (kebab-case), NOT handler names (camelCase).
+ * Only include skills whose handler calls getActive() internally.
+ * - getPdfText uses getProviderForFeature("agent") directly → NOT listed
+ * - Skills returning data for agent processing (no AI call) → NOT listed
  */
 export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
-  // === Chat Feature ===
-  translateText: "chat",
-  explainText: "chat",
-  summarizeText: "chat",
-  extractKeywords: "chat",
-  generateBibliography: "chat",
-  formatCitation: "chat",
+  // Chat: single-turn text tasks
+  "translate-text": "chat",
+  "extract-paper-keywords": "chat",
 
-  // === Synthesize Feature ===
-  analyzeItem: "synthesize",
-  scorePaper: "synthesize",
-  compareItems: "synthesize",
-  synthesizeNotes: "synthesize",
-  crossPaperQA: "synthesize",
-  findRelated: "synthesize",
-  literatureReview: "synthesize",
+  // Synthesize: multi-paper understanding, needs large context
+  "score-paper": "synthesize",
 
-  // === Vision Feature ===
-  analyzePaperFigures: "vision",
-
-  // === Agent Feature ===
-  // (ExecutionPlanner handles planning tasks; not in executeSkill registry)
-
-  // === Other (non-AI or special handling) ===
-  // searchItems: Uses Zotero search, no AI
-  // getItem: Direct DB fetch, no AI
-  // createCollection: Direct DB write, no AI
-  // addToCollection: Direct DB write, no AI
-  // createNote: Direct DB write, no AI
-  // scanDuplicates: Algorithmic, no AI
-  // exportBibliography: Formatting only, no AI
+  // Vision: image analysis (figures, charts)
+  "analyze-paper-figures": "vision",
 };
 
 /** Auto-detect identifier type from string pattern */
