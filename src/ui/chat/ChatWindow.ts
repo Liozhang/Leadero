@@ -1047,7 +1047,8 @@ class ChatWindow {
       type ClarificationQ = { id: string; question: string; category: "essential" | "optional" | "suggestion"; rationale: string; defaultOptions?: string[] };
       const questions = (result.object.questions || []) as ClarificationQ[];
       if (!questions || questions.length === 0) {
-        // No clarification needed — go straight to deep research
+        // No clarification needed — question is clear enough
+        await this.addSystemMessage(this.rs("research-no-clarification"));
         await this.startDeepResearch({ question });
         return;
       }

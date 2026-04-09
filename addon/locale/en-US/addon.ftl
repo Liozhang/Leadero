@@ -679,6 +679,7 @@ research-constraints = Constraints
 research-edit = Edit
 research-start = Start Research
 research-starting = Starting deep research...
+research-no-clarification = Question is clear enough — proceeding directly to deep research.
 research-cancelled = Research cancelled.
 research-complete = Research complete — report saved.
 research-note-saved = Research note saved as a standalone Zotero note.
