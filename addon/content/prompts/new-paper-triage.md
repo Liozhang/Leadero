@@ -10,7 +10,7 @@ category: workflow
 ## 任务流程
 
 1. **获取新入库文献**
-   - 使用 search-items 搜索库中最近添加的条目
+   - 使用 search-library 搜索库中最近添加的条目
    - 如果用户指定了集合，先获取该集合的条目
    - 使用 get-item 获取每篇文献的元数据（标题、作者、摘要、DOI）
 
@@ -42,7 +42,7 @@ category: workflow
 - 使用 find-and-attach-pdf 补全缺失的 PDF
 
 ## 工具使用指南
-1. search-items 获取最近添加的条目
+1. search-library 获取最近添加的条目
 2. get-item 获取完整元数据
 3. search-academic-literature 查询引用信息辅助评估
 4. add-to-collection + update-tags 执行批量分类

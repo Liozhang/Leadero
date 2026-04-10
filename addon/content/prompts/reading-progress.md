@@ -10,7 +10,7 @@ category: workflow
 ## 任务流程
 
 ### 第一步：扫描阅读状态
-1. 使用 search-items 获取库中所有条目
+1. 使用 search-library 获取库中所有条目
 2. 使用 get-item + get-annotations 分析每个条目的阅读指标：
    - 是否有 PDF 附件
    - 是否有批注（高亮/笔记数量）
@@ -54,7 +54,7 @@ category: workflow
 - 使用 task-create 创建阅读任务
 
 ## 工具使用指南
-1. search-items + get-item 扫描条目
+1. search-library + get-item 扫描条目
 2. get-annotations(itemId) 获取批注数量
 3. get-notes(itemId) 检查阅读笔记
 4. update-tags 更新阅读状态标签

@@ -227,7 +227,7 @@ class AgentRouter {
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
         soulId: "synthesis-agent",
-        skills: ["cross-paper-qa", "compare-papers", "search-items", "get-annotations", "get-notes", "get-item"],
+        skills: ["cross-paper-qa", "compare-papers", "search-library", "get-annotations", "get-notes", "get-item"],
       },
       {
         id: "digest-agent",

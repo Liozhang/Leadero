@@ -70,7 +70,7 @@ function detectIdentifierType(id: string): "doi" | "arxiv" | "pmid" | "isbn" | "
 export const executeSkill = {
   // === Search and Retrieval ===
 
-  async searchItems(args: { query: string; maxResults?: number }): Promise<any> {
+  async searchLibrary(args: { query: string; maxResults?: number }): Promise<any> {
     const maxResults = args.maxResults || 10;
     const s = new Zotero.Search();
     s.addCondition("quicksearch-titleCreatorYear", "contains", args.query);
@@ -99,7 +99,7 @@ export const executeSkill = {
     };
   },
 
-  async listItemsWithoutPDF(args: {
+  async listMissingPdfs(args: {
     collectionId?: number;
     fromYear?: number;
     toYear?: number;
@@ -1211,6 +1211,81 @@ export const executeSkill = {
     }
   },
 
+  async searchPubMed(args: { query: string; maxResults?: number; year?: string }): Promise<any> {
+    const maxResults = Math.min(args.maxResults || 10, 25);
+    const apiKey = getPrefDynamic("apis.pubmed.apiKey") as string;
+
+    try {
+      // Step 1: ESearch - get PMIDs
+      let searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(args.query)}&retmode=json&retmax=${maxResults}&tool=zotero-claw`;
+      if (apiKey) searchUrl += `&api_key=${encodeURIComponent(apiKey)}`;
+      if (args.year) searchUrl += `&mindate=${args.year}&maxdate=${args.year}&datetype=pdat`;
+
+      const searchResp = await Zotero.HTTP.request("GET", searchUrl, {
+        headers: { Accept: "application/json" },
+        timeout: 15000,
+      } as any);
+
+      if (searchResp.status >= 400) {
+        return { error: `PubMed ESearch error: ${searchResp.status}`, total: 0, articles: [], source: "pubmed" };
+      }
+
+      const searchData = JSON.parse(searchResp.responseText);
+      const idList: string[] = searchData.esearchresult?.idlist || [];
+      if (idList.length === 0) {
+        return { total: 0, returned: 0, source: "pubmed", articles: [] };
+      }
+
+      // Step 2: ESummary - get metadata (JSON)
+      const pmids = idList.join(",");
+      let summaryUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${pmids}&retmode=json&tool=zotero-claw`;
+      if (apiKey) summaryUrl += `&api_key=${encodeURIComponent(apiKey)}`;
+
+      const summaryResp = await Zotero.HTTP.request("GET", summaryUrl, {
+        headers: { Accept: "application/json" },
+        timeout: 15000,
+      } as any);
+
+      if (summaryResp.status >= 400) {
+        return { error: `PubMed ESummary error: ${summaryResp.status}`, total: 0, articles: [], source: "pubmed" };
+      }
+
+      const summaryData = JSON.parse(summaryResp.responseText);
+      const result = summaryData.result || {};
+
+      const articles = idList.map((pmid) => {
+        const item = result[pmid];
+        if (!item) return null;
+
+        // Extract DOI from articleids array
+        const doiEntry = (item.articleids || []).find((a: any) => a.idtype === "doi");
+        const pmcEntry = (item.articleids || []).find((a: any) => a.idtype === "pmc");
+
+        return {
+          title: item.title || "",
+          authors: (item.authors || []).map((a: any) => a.name).join(", "),
+          year: (item.pubdate || "").split(" ")[0] || "",
+          abstract: "", // ESummary doesn't provide abstracts; filled by Europe PMC dedup
+          doi: doiEntry?.value || "",
+          url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+          pdfUrl: pmcEntry ? `https://www.ncbi.nlm.nih.gov/pmc/articles/${pmcEntry.value}/pdf/` : "",
+          oaUrl: pmcEntry ? `https://www.ncbi.nlm.nih.gov/pmc/articles/${pmcEntry.value}/` : "",
+          citationCount: 0,
+          source: "pubmed" as const,
+        };
+      }).filter(Boolean);
+
+      return {
+        total: parseInt(searchData.esearchresult?.count || "0", 10),
+        returned: articles.length,
+        source: "pubmed",
+        articles,
+      };
+    } catch (e: any) {
+      return { error: `PubMed search failed: ${e.message}`, total: 0, articles: [], source: "pubmed" };
+    }
+  },
+
   async searchWeb(args: { query: string; provider?: string; maxResults?: number }): Promise<any> {
     // Dynamic import to avoid issues at load time
     const webSearch = (await import("../../search/WebSearchProvider")).default;
@@ -1229,6 +1304,7 @@ export const executeSkill = {
       case "core": return this.searchCORE({ query, maxResults: limit });
       case "europe-pmc": return this.searchEuropePMC({ query, maxResults: limit });
       case "dimensions": return this.searchDimensions({ query, maxResults: limit });
+      case "pubmed": return this.searchPubMed({ query, maxResults: limit, year });
       default: return { articles: [] };
     }
   },
@@ -1281,7 +1357,7 @@ export const executeSkill = {
     const maxResults = Math.min(args.maxResults || 20, 50);
     const perApi = Math.min(Math.ceil(maxResults / 3), 10);
 
-    const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions"];
+    const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed"];
     const sources = args.sources?.length
       ? args.sources.filter((s) => allSources.includes(s))
       : allSources;
@@ -1410,7 +1486,7 @@ export const executeSkill = {
     }
   },
 
-  async sortByRelevance(args: { question: string; collectionId?: number; itemIds?: number[]; topK?: number }): Promise<any> {
+  async sortItemsByRelevance(args: { question: string; collectionId?: number; itemIds?: number[]; topK?: number }): Promise<any> {
     const topK = args.topK || 20;
     let itemIds = args.itemIds || [];
 
@@ -3088,73 +3164,6 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
   },
 
   /**
-   * Translate a paper's title.
-   */
-  async translateTitle(args: { itemId: number; targetLanguage?: string; sourceLanguage?: string }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      return { error: `Item ${args.itemId} not found` };
-    }
-
-    const title = item.getField("title") || "";
-    if (!title) {
-      return { error: "Item has no title", itemId: args.itemId };
-    }
-
-    const result = await this.translateText({
-      text: title,
-      targetLanguage: args.targetLanguage || "zh-CN",
-      sourceLanguage: args.sourceLanguage,
-    });
-
-    if (!result.success) {
-      return { error: result.error, itemId: args.itemId };
-    }
-
-    return {
-      success: true,
-      itemId: args.itemId,
-      title,
-      translatedTitle: result.translatedText,
-      targetLanguage: args.targetLanguage || "zh-CN",
-    };
-  },
-
-  /**
-   * Translate a paper's abstract.
-   */
-  async translateAbstract(args: { itemId: number; targetLanguage?: string; sourceLanguage?: string }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      return { error: `Item ${args.itemId} not found` };
-    }
-
-    const abstract = item.getField("abstractNote") || "";
-    if (!abstract) {
-      return { error: "Item has no abstract", itemId: args.itemId };
-    }
-
-    const result = await this.translateText({
-      text: abstract,
-      targetLanguage: args.targetLanguage || "zh-CN",
-      sourceLanguage: args.sourceLanguage,
-    });
-
-    if (!result.success) {
-      return { error: result.error, itemId: args.itemId };
-    }
-
-    return {
-      success: true,
-      itemId: args.itemId,
-      abstractLength: abstract.length,
-      translatedAbstract: result.translatedText,
-      targetLanguage: args.targetLanguage || "zh-CN",
-      truncated: result.truncated,
-    };
-  },
-
-  /**
    * 辅助: 语言代码转名称
    */
   getLanguageName(code: string): string {
@@ -3983,7 +3992,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     return result;
   },
 
-  async smartRecommend(args: {
+  async recommendPapers(args: {
     itemId: number;
     strategy?: "keyword" | "fulltext" | "citation" | "hybrid";
     maxResults?: number;
@@ -4071,7 +4080,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     };
   },
 
-  async smartSummary(args: {
+  async summarizePaper(args: {
     itemId: number;
     mode?: "extractive" | "abstractive";
     maxLength?: number;

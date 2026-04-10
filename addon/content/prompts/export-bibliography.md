@@ -63,7 +63,7 @@ category: export
 | 标题 | 缺失字段 | 建议操作 |
 
 ## 工具使用指南
-1. search-items / get-collections 确定导出范围
+1. search-library / get-collections 确定导出范围
 2. get-item 获取完整元数据
 3. batch-update-item-fields 可选，修复元数据问题
 4. export-notes 可选，导出为 Zotero 笔记

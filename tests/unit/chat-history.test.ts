@@ -436,7 +436,7 @@ describe("ChatHistoryStore", () => {
         toolCalls: [
           {
             id: "call_123",
-            name: "search_items",
+            name: "search-library",
             arguments: { query: "test" },
             result: { items: [] as any[] },
           },
@@ -452,7 +452,7 @@ describe("ChatHistoryStore", () => {
       );
 
       expect(message.metadata?.toolCalls).to.have.lengthOf(1);
-      expect(message.metadata?.toolCalls[0].name).to.equal("search_items");
+      expect(message.metadata?.toolCalls[0].name).to.equal("search-library");
     });
 
     it("should store attachments in metadata", async () => {

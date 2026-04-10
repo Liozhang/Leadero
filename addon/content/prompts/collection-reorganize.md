@@ -56,7 +56,7 @@ category: organization
 
 ## 工具使用指南
 1. get-collections(includeItemCount=true) 获取集合结构
-2. search-items 获取条目信息辅助分类决策
+2. search-library 获取条目信息辅助分类决策
 3. create-collection + move-to-collection 执行重组
 4. 每次批量移动不超过 30 个条目
 

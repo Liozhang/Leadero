@@ -267,7 +267,22 @@ function updateSkillsList(doc: Document) {
     return;
   }
 
-  const disabledSkills: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
+  // Migrate renamed skill IDs in skills.disabled preference
+  const rawDisabled = (getPref("skills.disabled") as string) || "[]";
+  const skillIdMapping: Record<string, string> = {
+    "search-items": "search-library",
+    "smart-summary": "summarize-paper",
+    "smart-recommend": "recommend-papers",
+    "list-items-without-pdf": "list-missing-pdfs",
+    "sort-by-relevance": "sort-items-by-relevance",
+  };
+  const preMigrate = safeJsonParse<string[]>(rawDisabled, []);
+  const migrated = preMigrate.map((id: string) => skillIdMapping[id] || id);
+  if (migrated.some((id, i) => id !== preMigrate[i])) {
+    setPref("skills.disabled", JSON.stringify(migrated));
+  }
+
+  const disabledSkills: string[] = migrated;
 
   const grouped = new Map<string, typeof skills>();
   for (const skill of skills) {
@@ -526,7 +541,7 @@ function formatShortcutKey(keyCombo: string): string {
 //   if (toolsList) {
 //     toolsList.textContent = "";
 //     const tools = [
-//       "search_items - Search Zotero items",
+//       "search-library - Search Zotero items",
 //       "get_item - Get item details",
 //       "get_notes - Get item notes",
 //       "get_annotations - Get PDF annotations",
@@ -754,14 +769,20 @@ function bindButtonEvents() {
 
   // API Keys
   bindApiKeyField(doc, "search-web-serpapi", "search.web.serpapi.apiKey");
+  bindApiKeyField(doc, "search-web-serper", "search.web.serper.apiKey");
   bindApiKeyField(doc, "search-web-brave", "search.web.brave.apiKey");
   bindApiKeyField(doc, "search-web-tavily", "search.web.tavily.apiKey");
   bindApiKeyField(doc, "search-web-google", "search.web.google.apiKey");
   bindApiKeyField(doc, "search-web-google-cx", "search.web.google.cx");
+  bindApiKeyField(doc, "search-web-perplexity", "search.web.perplexity.apiKey");
+  bindApiKeyField(doc, "search-web-exa", "search.web.exa.apiKey");
+  bindApiKeyField(doc, "search-web-bing", "search.web.bing.apiKey");
+  bindApiKeyField(doc, "search-web-searxng", "search.web.searxng.instanceUrl");
   bindApiKeyField(doc, "apis-core-apiKey", "apis.core.apiKey");
   bindApiKeyField(doc, "apis-semanticscholar-apiKey", "apis.semanticScholar.apiKey");
   bindApiKeyField(doc, "apis-openalex-apiKey", "apis.openalex.apiKey");
   bindApiKeyField(doc, "apis-dimensions-apiKey", "apis.dimensions.apiKey");
+  bindApiKeyField(doc, "apis-pubmed-apiKey", "apis.pubmed.apiKey");
 
   // Skills: Enable all
   const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);

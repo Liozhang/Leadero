@@ -244,8 +244,8 @@ class MCPServer {
     args: Record<string, any>,
   ): Promise<any> {
     switch (name) {
-      case "search_items":
-        return await executeSkill.searchItems({
+      case "search_library":
+        return await executeSkill.searchLibrary({
           query: args.query,
           maxResults: args.max_results,
         });

@@ -44,6 +44,6 @@ category: synthesis
 1. 使用 get-collections 获取集合列表，让用户选择要综述的集合
 2. 使用 get-pdf-text 或 get-annotations 获取论文内容
 3. 使用 search-annotations 语义搜索相关段落
-4. 使用 sort-by-relevance 对论文按与综述主题的相关性排序
+4. 使用 sort-items-by-relevance 对论文按与综述主题的相关性排序
 5. 综述应引用具体论文的标题和作者，不要编造引用
 6. 如果论文数量过多（>20），先让用户确认范围或优先级

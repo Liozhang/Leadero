@@ -11,7 +11,7 @@ category: research
 
 ### 第一步：数据收集
 1. 确定分析范围（整个库或指定集合）
-2. 使用 search-items + get-item 收集文献元数据
+2. 使用 search-library + get-item 收集文献元数据
 3. 提取关键信息：作者、年份、期刊、关键词、DOI
 
 ### 第二步：核心文献识别
@@ -73,7 +73,7 @@ category: research
 6. **推荐阅读路径**：新入者的学习路线
 
 ## 工具使用指南
-1. search-items + get-item 收集数据
+1. search-library + get-item 收集数据
 2. get-citation-chain(doi, direction="both") 分析引用
 3. search-academic-literature 获取引用数据
 4. search-annotations + cluster-annotations 主题聚类

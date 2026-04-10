@@ -641,7 +641,7 @@ export class ChatMessageList {
 
   private getToolIcon(toolName: string): string {
     const icons: Record<string, string> = {
-      "search_items": "🔍",
+      "search-library": "🔍",
       "get_item": "📄",
       "get_notes": "📝",
       "get_annotations": "💬",

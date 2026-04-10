@@ -46,7 +46,7 @@ category: research
 - 与其他研究的异同
 
 ### 第五步：综合分析
-1. 使用 sort-by-relevance 按主题排序文献
+1. 使用 sort-items-by-relevance 按主题排序文献
 2. 使用 search-annotations 查找相关批注
 3. 使用 cluster-annotations + synthesize-notes 综合发现
 4. 使用 find-research-gaps 识别研究空白
@@ -64,7 +64,7 @@ category: research
 1. search-academic-literature 多源检索
 2. import-article 批量导入
 3. create-collection 创建综述集合
-4. sort-by-relevance + search-annotations 辅助分析
+4. sort-items-by-relevance + search-annotations 辅助分析
 5. draft-review(collectionId) 生成初稿
 6. create-note 保存综述笔记
 

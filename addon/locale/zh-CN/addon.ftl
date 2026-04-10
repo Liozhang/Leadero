@@ -284,8 +284,8 @@ pref-diagram-checkbox = 在聊天中渲染 Mermaid 图表（首次加载 Mermaid
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================
-skill-search-items-name = 搜索库内条目
-skill-search-items-desc = 搜索 Zotero 库中匹配查询的条目，返回标题、作者和 ID。
+skill-search-library-name = 搜索文献库
+skill-search-library-desc = 搜索 Zotero 库中匹配查询的条目，返回标题、作者和 ID。
 
 skill-get-item-name = 获取条目详情
 skill-get-item-desc = 通过 ID 获取特定 Zotero 条目的详细信息。
@@ -371,8 +371,8 @@ skill-attach-web-snapshot-desc = 将网页快照（HTML）作为附件保存到 
 skill-get-citation-chain-name = 获取引用链
 skill-get-citation-chain-desc = 追踪论文的引用链：查找它引用了哪些论文以及哪些论文引用了它。使用 Semantic Scholar API。同时检查被引用/相关论文是否已存在于 Zotero 库中。
 
-skill-sort-by-relevance-name = 按相关性排序
-skill-sort-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
+skill-sort-items-by-relevance-name = 按相关性排序
+skill-sort-items-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
 
 skill-search-annotations-name = 跨论文搜索批注
 skill-search-annotations-desc = 使用语义相似性跨论文搜索批注/高亮。即使在不同论文中也能找到相关段落。
@@ -433,12 +433,6 @@ skill-extract-paper-references-desc = 从论文的参考文献部分提取参考
 
 skill-score-paper-name = 论文质量评分
 skill-score-paper-desc = 使用启发式指标（引用次数、时效性、期刊）或 AI 评估来评估论文的质量、影响力和相关性。
-
-skill-translate-title-name = 翻译论文标题
-skill-translate-title-desc = 将论文标题翻译为目标语言。translate-text 的便捷包装器，专为论文元数据设计。
-
-skill-translate-abstract-name = 翻译论文摘要
-skill-translate-abstract-desc = 将论文摘要翻译为目标语言。translate-text 的便捷包装器，专为论文摘要设计。
 
 skill-cross-paper-qa-name = 跨论文问答
 skill-cross-paper-qa-desc = 通过语义搜索使用多篇论文回答特定问题。
