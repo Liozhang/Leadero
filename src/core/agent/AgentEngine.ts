@@ -623,6 +623,7 @@ class AgentEngine {
         });
 
         for (const toolCall of response.toolCalls) {
+          if (this.cancelToken?.aborted) break;
 
           const progressId = progressTracker.start({
             type: "tool",
@@ -682,6 +683,9 @@ class AgentEngine {
           }
         }
 
+        // Check cancel before expensive context management
+        if (this.cancelToken?.aborted) break;
+
         // === Tongyi context management (only when enabled) ===
         if (input.enableContextCompression || input.enableForceAnswer) {
           const estimatedTokens = estimateTokens(messages);
@@ -708,6 +712,7 @@ class AgentEngine {
           }
 
           // Tongyi force answer: at 95% context limit, force synthesis without tools
+          if (this.cancelToken?.aborted) break;
           if (input.enableForceAnswer && estimatedTokens >= contextLimit * 0.95) {
             messages.push({
               role: "user" as const,
@@ -774,6 +779,19 @@ class AgentEngine {
     }
 
     this.updateState({ status: "idle" });
+
+    // Distinguish between cancelled and max iterations reached
+    if (this.cancelToken?.aborted) {
+      return {
+        content: "",
+        actions,
+        iterations: maxIterations,
+        soulId,
+        cancelled: true,
+        usage: totalUsage,
+      };
+    }
+
     const lastContent = messages[messages.length - 1]?.content || "";
     await MemoryManager.addHistoryEntry(
       soulId,

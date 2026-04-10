@@ -15,6 +15,7 @@
  */
 
 import MemoryStore from '../memory/MemoryStore';
+import AgentEngine from '../agent/AgentEngine';
 import promptTemplateManager from '../prompt/PromptTemplateManager';
 import {
   createProgressQueue,
@@ -90,10 +91,9 @@ class ResearchOrchestrator {
       this.checkCancel();
       report('正在启动深度研究 agent...');
 
-      // Load a fresh AgentEngine instance for this research session
+      // Load AgentEngine — use singleton default export so cancelStream() targets the same instance
       const AgentModule = await import('../agent/AgentEngine');
-      const SubAgent = (AgentModule as any).AgentEngine;
-      const agent = SubAgent ? new SubAgent() : (AgentModule as any).default;
+      const agent = (AgentModule as any).default;
 
       const maxIterations = 100;
 
@@ -138,6 +138,9 @@ class ResearchOrchestrator {
         },
       });
 
+      // Check if cancelled during agent execution
+      this.checkCancel();
+
       // Build report from result
       const report_data = this.buildReport(sessionId, config.question, result.content, result.actions || []);
 
@@ -179,6 +182,8 @@ class ResearchOrchestrator {
 
   cancel(): void {
     this.cancelRequested = true;
+    // Also cancel the singleton AgentEngine's cancelToken
+    AgentEngine.cancelStream();
   }
 
   getActiveSessionId(): string | null {
