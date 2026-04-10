@@ -38,7 +38,8 @@ import SkillManager from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
-import { ProgressBar } from "./ProgressBar";
+import progressTracker from "../../core/progress/ProgressTracker";
+import type { ProgressEvent } from "../../core/progress/ProgressTracker";
 import { VirtualList, type VirtualItem } from "./VirtualList";
 import type { ResearchConfig, ResearchProgressEvent } from "../../core/research/types";
 import ResearchOrchestrator from "../../core/research/ResearchOrchestrator";
@@ -96,8 +97,9 @@ class ChatWindow {
   private windowUnloadHandler: (() => void) | null = null;
   private windowResizeHandler: (() => void) | null = null;
 
-  // Progress bar for tool execution
-  private progressBar: ProgressBar | null = null;
+  // Tool badge management
+  private progressUnsubscribe?: () => void;
+  private activeToolBadges: Map<string, { el: HTMLElement; status: string }> = new Map();
 
   // Virtual list for messages
   private virtualList: VirtualList<ChatMessage> | null = null;
@@ -203,11 +205,10 @@ class ChatWindow {
       // Load input history
       this.loadInputHistory();
 
-      // Initialize progress bar
-      const progressContainer = this.boundHandlers.get("progress-container") as HTMLElement;
-      if (progressContainer) {
-        this.progressBar = new ProgressBar(progressContainer);
-      }
+      // Subscribe to progress tracker for tool badges in status indicator
+      this.progressUnsubscribe = progressTracker.subscribe((event: ProgressEvent) => {
+        this.onToolProgress(event);
+      });
 
       // Initialize virtual list for messages
       if (this.messagesContainer) {
@@ -2236,10 +2237,10 @@ class ChatWindow {
       }
     }
 
-    // Destroy progress bar
-    if (this.progressBar) {
-      this.progressBar.destroy();
-      this.progressBar = null;
+    // Unsubscribe from progress tracker
+    if (this.progressUnsubscribe) {
+      this.progressUnsubscribe();
+      this.progressUnsubscribe = null;
     }
 
     // Destroy virtual list
@@ -2473,9 +2474,6 @@ class ChatWindow {
               </div>
             </div>
 
-            <!-- Progress Bar (for tool execution progress) -->
-            <div class="progress-container-wrapper"></div>
-
             <!-- Follower Status Bar (multi-agent) -->
             <div class="follower-bar" style="display: none;">
               <label class="follower-bar-label">Agents:</label>
@@ -2486,6 +2484,7 @@ class ChatWindow {
             <div class="chat-status status-idle">
               <span class="status-dot"></span>
               <span class="status-text">Ready</span>
+              <span class="tool-badges"></span>
             </div>
 
             <!-- Toolbar -->
@@ -3583,6 +3582,7 @@ class ChatWindow {
       case "idle":
         this.statusElement.classList.add("status-idle");
         if (statusText) statusText.textContent = getString("chat-status-ready");
+        this.clearToolBadges();
         break;
       case "thinking":
         this.statusElement.classList.add("status-thinking");
@@ -3597,6 +3597,92 @@ class ChatWindow {
         if (statusText) statusText.textContent = getString("chat-status-streaming");
         break;
     }
+  }
+
+  // --- Tool Badge Management ---
+
+  private onToolProgress(event: ProgressEvent): void {
+    const badgeContainer = this.statusElement?.querySelector(".tool-badges") as HTMLElement;
+    if (!badgeContainer) return;
+
+    switch (event.type) {
+      case "start":
+        this.addToolBadge(badgeContainer, event.data.id, event.data.name, "running");
+        break;
+      case "complete":
+        this.updateToolBadge(badgeContainer, event.data.id, "complete");
+        break;
+      case "error":
+        this.updateToolBadge(badgeContainer, event.data.id, "failed");
+        break;
+    }
+    this.enforceBadgeLimit(badgeContainer);
+  }
+
+  private addToolBadge(container: HTMLElement, id: string, name: string, status: string): void {
+    if (this.activeToolBadges.has(id)) return;
+    const badge = container.ownerDocument!.createElement("span");
+    badge.className = `tool-badge tool-${status}`;
+    badge.textContent = name;
+    container.appendChild(badge);
+    this.activeToolBadges.set(id, { el: badge, status });
+  }
+
+  private updateToolBadge(container: HTMLElement, id: string, status: string): void {
+    const entry = this.activeToolBadges.get(id);
+    if (!entry) return;
+    entry.el.className = `tool-badge tool-${status}`;
+    entry.status = status;
+
+    if (status === "complete" || status === "failed") {
+      setTimeout(() => {
+        if (entry.el.parentNode) {
+          entry.el.remove();
+        }
+        this.activeToolBadges.delete(id);
+        this.updateOverflowBadge(container);
+      }, status === "complete" ? 1500 : 5000);
+    }
+  }
+
+  private enforceBadgeLimit(container: HTMLElement): void {
+    const MAX_VISIBLE = 3;
+    const badges = Array.from(this.activeToolBadges.values());
+    if (badges.length <= MAX_VISIBLE) {
+      // Show all if under limit
+      badges.forEach(b => { b.el.style.display = ""; });
+      this.updateOverflowBadge(container);
+      return;
+    }
+
+    badges.forEach((b, i) => {
+      b.el.style.display = i < MAX_VISIBLE ? "" : "none";
+    });
+    this.updateOverflowBadge(container);
+  }
+
+  private updateOverflowBadge(container: HTMLElement): void {
+    let overflow = container.querySelector(".tool-overflow") as HTMLElement;
+    const hiddenCount = Array.from(this.activeToolBadges.values())
+      .filter(b => b.el.style.display === "none").length;
+
+    if (hiddenCount > 0) {
+      if (!overflow) {
+        overflow = container.ownerDocument!.createElement("span");
+        overflow.className = "tool-badge tool-overflow";
+        container.appendChild(overflow);
+      }
+      overflow.textContent = `…+${hiddenCount}`;
+    } else if (overflow) {
+      overflow.remove();
+    }
+  }
+
+  private clearToolBadges(): void {
+    const container = this.statusElement?.querySelector(".tool-badges") as HTMLElement;
+    if (!container) return;
+    while (container.firstChild) container.removeChild(container.firstChild);
+    this.activeToolBadges.clear();
   }
 
   /**
