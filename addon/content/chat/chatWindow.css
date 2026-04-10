@@ -619,6 +619,50 @@
 
 .status-text {
   color: var(--chat-fg-secondary, #666666);
+  white-space: nowrap;
+}
+
+/* --- Tool Badges --- */
+
+.tool-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  overflow: hidden;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.tool-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  white-space: nowrap;
+  transition: opacity 0.3s, background-color 0.3s;
+  flex-shrink: 0;
+}
+
+.tool-running {
+  background: rgba(33, 150, 243, 0.15);
+  color: #1976d2;
+}
+
+.tool-complete {
+  background: rgba(76, 175, 80, 0.15);
+  color: #388e3c;
+}
+
+.tool-failed {
+  background: rgba(244, 67, 54, 0.15);
+  color: #d32f2f;
+}
+
+.tool-overflow {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--chat-fg-secondary, #666666);
 }
 
 /* ==================== Provider/Model Bar ==================== */
