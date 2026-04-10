@@ -46,6 +46,8 @@ class AgentEngine {
   }
 
   async execute(input: AgentInput): Promise<AgentOutput> {
+    this.cancelToken = { aborted: false };
+
     // Idle timeout: reset after each progress step (AI response or tool execution)
     // Only triggers if no progress is made for the configured duration
     const idleTimeoutMs = (getPref("advanced.timeout") as number) || 120000;
