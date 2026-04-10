@@ -2588,8 +2588,10 @@ class ChatWindow {
         // Cancel active research if running
         if (this.researchState?.phase === "executing") {
           ResearchOrchestrator.getInstance().cancel();
+          // Don't switch to idle yet — let orchestrator's catch block handle state
+        } else {
+          this.updateState("idle");
         }
-        this.updateState("idle");
       } else if (this.inputElement) {
         this.sendMessage(this.inputElement.value);
       }
