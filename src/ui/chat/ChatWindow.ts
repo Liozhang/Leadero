@@ -506,9 +506,8 @@ class ChatWindow {
         return;
       }
 
-      // Intercept user answers during shallow research phase
+      // During awaiting-answer phase, user should use per-question inputs and buttons
       if (this.researchState?.phase === "awaiting-answer") {
-        await this.handleResearchAnswer(content.trim());
         return;
       }
 
@@ -1106,45 +1105,27 @@ class ChatWindow {
     const doc = this.iframeDoc;
     if (!doc) return;
 
-    const categories = {
-      essential: { label: this.rs("research-cat-essential"), cls: "research-cat-essential" },
-      optional: { label: this.rs("research-cat-optional"), cls: "research-cat-optional" },
-      suggestion: { label: this.rs("research-cat-suggestion"), cls: "research-cat-suggestion" },
-    };
-
-    const grouped = {
-      essential: questions.filter(q => q.category === "essential"),
-      optional: questions.filter(q => q.category === "optional"),
-      suggestion: questions.filter(q => q.category === "suggestion"),
-    };
-
     let html = '<div class="research-card">';
 
     // Title
     html += `<div class="research-card-title">${this.rs("research-clarification-title")}</div>`;
 
-    for (const [cat, qs] of Object.entries(grouped)) {
-      if (qs.length === 0) continue;
-      const info = categories[cat as keyof typeof categories];
-      html += `<div class="research-section ${info.cls}">`;
-      html += `<div class="research-section-header">${info.label}</div>`;
+    // Flat question list — each question with its own input
+    for (const q of questions) {
+      html += `<div class="research-question" data-qid="${q.id}">`;
+      html += `<div class="research-q-text"><span class="research-cat-dot ${q.category}"></span>${this.escapeHtml(q.question)}</div>`;
+      html += `<div class="research-q-rationale">${this.escapeHtml(q.rationale)}</div>`;
 
-      for (const q of qs) {
-        html += `<div class="research-question" data-qid="${q.id}">`;
-        html += `<div class="research-q-text">${this.escapeHtml(q.question)}</div>`;
-        html += `<div class="research-q-rationale">${this.escapeHtml(q.rationale)}</div>`;
-
-        // Default option tags
-        if (q.defaultOptions && q.defaultOptions.length > 0) {
-          html += `<div class="research-q-options">`;
-          for (const opt of q.defaultOptions) {
-            html += `<span class="research-tag" data-qid="${q.id}" data-value="${this.escapeHtml(opt)}">${this.escapeHtml(opt)}</span>`;
-          }
-          html += `</div>`;
+      // Default option tags
+      if (q.defaultOptions && q.defaultOptions.length > 0) {
+        html += `<div class="research-q-options">`;
+        for (const opt of q.defaultOptions) {
+          html += `<span class="research-tag" data-qid="${q.id}" data-value="${this.escapeHtml(opt)}">${this.escapeHtml(opt)}</span>`;
         }
-
         html += `</div>`;
       }
+
+      html += `<input class="research-q-input" data-qid="${q.id}" type="text" placeholder="${this.rs("research-input-placeholder")}" />`;
       html += `</div>`;
     }
 
@@ -1168,27 +1149,6 @@ class ChatWindow {
   }
 
   /**
-   * Handle user's answer during shallow research phase
-   */
-  private async handleResearchAnswer(answer: string): Promise<void> {
-    if (!this.researchState) return;
-
-    // Simple: store the last answer. User can answer multiple questions
-    // by referencing the question or just typing freely.
-    const userMsg = await chatHistoryStore.addMessage(
-      this.sessionId, this.soulId, "user", answer,
-    );
-    await this.addMessage(userMsg);
-
-    // For simplicity, treat each user message as answering all questions.
-    // The AI will synthesize all answers in the confirmation step.
-    this.researchState.userAnswers.set(`answer_${this.researchState.userAnswers.size}`, answer);
-
-    // Auto-advance to confirmation after user responds
-    await this.handleResearchConfirm();
-  }
-
-  /**
    * Synthesize user answers into refined research config and show confirmation
    */
   private async handleResearchConfirm(): Promise<void> {
@@ -1207,8 +1167,13 @@ class ChatWindow {
       const { z } = await import("zod");
       const { FALLBACK_BRIEF_PROMPT } = await import("../../core/research/prompts");
 
-      const answersStr = Array.from(this.researchState.userAnswers.entries())
-        .map(([, v]) => v).join("\n");
+      const answersStr = this.researchState.clarificationQuestions
+        .filter(q => {
+          const answer = this.researchState.userAnswers.get(q.id);
+          return answer && answer.trim();
+        })
+        .map(q => `Q: ${q.question}\nA: ${this.researchState.userAnswers.get(q.id)}`)
+        .join("\n\n");
 
       const briefSchema = z.object({
         refinedQuestion: z.string(),
@@ -1359,7 +1324,7 @@ class ChatWindow {
       parts.push("");
 
       if (event.flowGraph) {
-        parts.push("**搜索流程**");
+        parts.push("**研究方向演化**");
         parts.push("```mermaid");
         parts.push(event.flowGraph);
         parts.push("```");
@@ -1435,11 +1400,10 @@ class ChatWindow {
         }
         break;
       case "research-edit":
-        // Allow user to edit by clearing input and setting phase back
-        this.researchState.phase = "awaiting-answer";
-        await this.addSystemMessage(this.rs("research-edit-hint"));
-        if (this.inputElement) {
-          this.inputElement.focus();
+        if (this.researchState?.clarificationQuestions?.length) {
+          this.researchState.phase = "awaiting-answer";
+          this.researchState.researchConfig = null;
+          await this.renderClarificationCard(this.researchState.clarificationQuestions);
         }
         break;
     }
@@ -2813,6 +2777,15 @@ class ChatWindow {
       }
     });
 
+    // Research clarification input persistence (VirtualList compatible)
+    this.messagesContainer?.addEventListener("input", (e: Event) => {
+      const input = e.target as HTMLInputElement;
+      const qid = input.getAttribute("data-qid");
+      if (qid && this.researchState) {
+        this.researchState.userAnswers.set(qid, input.value);
+      }
+    });
+
     // Message actions (delegation)
     this.messagesContainer?.addEventListener("click", (e: Event) => {
       const target = e.target as HTMLElement;
@@ -2855,14 +2828,20 @@ class ChatWindow {
         }
       }
 
-      // Research tag clicks (quick-fill answers)
-      const tag = target.closest(".research-tag") as HTMLElement;
-      if (tag && this.researchState?.phase === "awaiting-answer" && this.inputElement) {
+      // Research tag clicks (fill per-question input)
+      const researchTag = (e.target as HTMLElement).closest(".research-tag") as HTMLElement;
+      if (researchTag) {
         e.preventDefault();
         e.stopPropagation();
-        const value = tag.dataset.value || tag.textContent || "";
-        this.inputElement.value += (this.inputElement.value ? " " : "") + value;
-        this.inputElement.focus();
+        const qid = researchTag.getAttribute("data-qid");
+        const value = researchTag.getAttribute("data-value");
+        if (qid && value && this.researchState) {
+          const input = this.messagesContainer?.querySelector(`input[data-qid="${qid}"]`) as HTMLInputElement;
+          if (input) {
+            input.value = value;
+            this.researchState.userAnswers.set(qid, value);
+          }
+        }
       }
     });
 
@@ -3496,6 +3475,15 @@ class ChatWindow {
       for (const child of children) {
         const imported = doc.importNode(child, true);
         messageEl.appendChild(imported);
+      }
+    }
+
+    // Pre-fill research clarification inputs (VirtualList re-render loses input values)
+    if (this.researchState?.phase === "awaiting-answer" && message.id.startsWith("sys_research_")) {
+      const inputs = messageEl.querySelectorAll("input[data-qid]");
+      for (const input of inputs) {
+        const saved = this.researchState.userAnswers.get(input.getAttribute("data-qid"));
+        if (saved) (input as HTMLInputElement).value = saved;
       }
     }
 

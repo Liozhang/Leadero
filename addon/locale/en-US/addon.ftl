@@ -691,6 +691,7 @@ research-cat-suggestion = AI Suggestions
 research-clarification-title = Research Direction Clarification
 research-skip-clarification = Skip — Start directly
 research-confirm-direction = Confirm direction
+research-input-placeholder = Type your answer...
 research-confirm-title = Research Brief
 research-refined-question = Refined Question
 research-scope = Research Scope

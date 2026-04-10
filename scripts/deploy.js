@@ -43,7 +43,29 @@ async function deploy() {
   copyRecursive(BUILD_DIR, TARGET_DIR);
   console.log('  ✓ Build files copied');
 
-  // 2. Remove stale extension files from extensions/ root (old deploy location)
+  // 2. Remove stale locale files (old scaffold used unprefixed names like preferences.ftl)
+  console.log('  → Cleaning stale locale files...');
+  const localeDir = path.join(TARGET_DIR, 'locale');
+  if (fs.existsSync(localeDir)) {
+    for (const locale of fs.readdirSync(localeDir)) {
+      const localePath = path.join(localeDir, locale);
+      if (!fs.statSync(localePath).isDirectory()) continue;
+      for (const file of fs.readdirSync(localePath)) {
+        // Old scaffold output: preferences.ftl, mainWindow.ftl, addon.ftl (no zoteroclaw- prefix)
+        // New scaffold output: zoteroclaw-preferences.ftl, zoteroclaw-mainWindow.ftl, zoteroclaw-addon.ftl
+        if (file.endsWith('.ftl') && !file.startsWith('zoteroclaw-')) {
+          try {
+            fs.unlinkSync(path.join(localePath, file));
+            console.log(`  ✓ Removed stale: locale/${locale}/${file}`);
+          } catch (e) {
+            console.log(`  ⚠ Could not remove: locale/${locale}/${file} (${e.message})`);
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Remove stale extension files from extensions/ root (old deploy location)
   console.log('  → Cleaning stale extension files...');
   const staleEntries = ['content', 'locale', 'icons', 'manifest.json', 'bootstrap.js', 'prefs.js', 'souls', 'skills', 'chat', 'css'];
   for (const entry of staleEntries) {
