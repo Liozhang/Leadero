@@ -221,18 +221,27 @@ function updateSoulDescription(doc: Document, soulId: string) {
     return;
   }
 
-  let html = `<strong>${soul.name}</strong>`;
+  let html = `<span class="soul-name">${soul.name}</span>`;
   if (soul.personality) {
-    html += `<br/><strong>${getString("soul-personality")}:</strong> ${soul.personality}`;
+    html += `<span class="soul-label">${getString("soul-personality")}:</span> ${soul.personality}`;
   }
   if (soul.values) {
-    html += `<br/><strong>${getString("soul-values")}:</strong> ${soul.values}`;
+    html += `<span class="soul-label">${getString("soul-values")}:</span> ${soul.values}`;
   }
   if (soul.constraints) {
-    html += `<br/><strong>${getString("soul-constraints")}:</strong> ${soul.constraints}`;
+    html += `<span class="soul-label">${getString("soul-constraints")}:</span> ${soul.constraints}`;
   }
 
-  descDiv.innerHTML = html;
+  descDiv.textContent = "";
+  const parser = new doc.defaultView!.DOMParser();
+  const parsed = parser.parseFromString(`<div>${html}</div>`, "text/html");
+  const source = parsed.body.firstChild as HTMLElement;
+  if (source) {
+    const children = Array.from(source.childNodes);
+    for (const child of children) {
+      descDiv.appendChild(doc.importNode(child, true));
+    }
+  }
 
   // Update system prompt textarea
   const promptTextarea = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement | null;
