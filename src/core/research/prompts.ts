@@ -12,6 +12,7 @@ For each request, you must synthesize information from credible, diverse sources
 ## Available Tools
 
 - search-web: Search web resources (reviews, technical blogs, news)
+- visit-webpage: Visit a URL and extract its full text content (use this to read complete articles found via search-web, not just snippets)
 - search-library: Search the user's Zotero library for literature
 - get-pdf-text: Get full text of literature (structured evidence extraction for long documents, results include Source identifier for citation tracing)
 - get-annotations: Get user's existing annotations on literature
@@ -62,6 +63,9 @@ Ignore boilerplate, acknowledgments, and irrelevant sections.`;
 
 export const FALLBACK_CLARIFICATION_PROMPT = `You are a research scoping assistant. Given a research question, generate domain-adaptive clarification questions to help define the research direction.
 
+## Language
+- IMPORTANT: Output all questions, rationales, and suggested options in the SAME LANGUAGE as the user's research question. If the question is in Chinese, respond in Chinese. If in English, respond in English.
+
 ## Guidelines
 - Generate 3-8 clarification questions
 - Categorize each as "essential" (defines boundaries), "optional" (deepens angle), or "suggestion" (areas user might miss)
@@ -71,6 +75,9 @@ export const FALLBACK_CLARIFICATION_PROMPT = `You are a research scoping assista
 - Do NOT decompose into sub-questions — your job is scoping, not planning`;
 
 export const FALLBACK_BRIEF_PROMPT = `You are a research assistant. Given a research question and the user's answers to clarification questions, synthesize a refined research instruction.
+
+## Language
+- IMPORTANT: Output refined question, scope, and constraints in the SAME LANGUAGE as the user's research question. If the question is in Chinese, respond in Chinese. If in English, respond in English.
 
 ## Output
 - Refined question (incorporating user's answers)

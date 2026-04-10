@@ -1292,6 +1292,74 @@ export const executeSkill = {
     return webSearch.search(args);
   },
 
+  async visitWebpage(args: { url: string; goal?: string; maxLength?: number }): Promise<any> {
+    const maxLength = args.maxLength || 8000;
+
+    try {
+      const resp = await Zotero.HTTP.request("GET", args.url, {
+        timeout: 20000,
+      } as any);
+
+      if (resp.status >= 400 || !resp.responseText) {
+        return { url: args.url, error: `HTTP ${resp.status}: Failed to fetch page`, title: "", text: "", wordCount: 0, sections: [] };
+      }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(resp.responseText, "text/html");
+      const title = doc.querySelector("title")?.textContent?.trim() || "";
+
+      // Remove boilerplate elements
+      const removeSelectors = ["script", "style", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".advertisement", ".sidebar", ".comment", ".comments", "#comments"];
+      for (const sel of removeSelectors) {
+        doc.querySelectorAll(sel).forEach((el: Element) => el.remove());
+      }
+
+      // Extract main content: try semantic elements first, then largest div
+      const candidates: Element[] = [];
+      const article = doc.querySelector("article");
+      const main = doc.querySelector("main");
+      if (article) candidates.push(article);
+      if (main && main !== article) candidates.push(main);
+
+      if (candidates.length === 0) {
+        // Fallback: find the div with most text content
+        let maxLen = 0;
+        let bestDiv: Element | null = null;
+        doc.querySelectorAll("div, section").forEach((el: Element) => {
+          const len = (el.textContent || "").length;
+          if (len > maxLen) { maxLen = len; bestDiv = el; }
+        });
+        if (bestDiv) candidates.push(bestDiv);
+      }
+
+      // If still nothing, use body
+      const source = candidates[0] || doc.body;
+      let text = (source.textContent || "").replace(/\s+/g, " ").trim();
+
+      // Extract section headings
+      const sections: string[] = [];
+      source.querySelectorAll("h1, h2, h3").forEach((h: Element) => {
+        const t = (h.textContent || "").trim();
+        if (t.length > 0 && t.length < 200) sections.push(t);
+      });
+
+      // Truncate
+      if (text.length > maxLength) {
+        text = text.substring(0, maxLength) + "...";
+      }
+
+      return {
+        url: args.url,
+        title,
+        text,
+        wordCount: text.split(/\s+/).length,
+        sections,
+      };
+    } catch (e: any) {
+      return { url: args.url, error: e.message || "Failed to fetch page", title: "", text: "", wordCount: 0, sections: [] };
+    }
+  },
+
   // === Unified Academic Search ===
 
   async callSearchAPI(source: string, query: string, year?: string, limit?: number, filters?: { author?: string; journal?: string; sort?: string }): Promise<any> {

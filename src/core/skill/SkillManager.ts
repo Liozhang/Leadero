@@ -703,6 +703,37 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
+        id: "visit-webpage",
+        name: "Visit Webpage",
+        description:
+          "Visit a webpage URL and extract its main text content. Returns the page title, extracted body text (boilerplate removed), word count, and section headings. Use this to read full articles found via search-web, rather than relying on snippets alone. Only static HTML is available — JavaScript-rendered content cannot be extracted.",
+        category: "search",
+        parameters: [
+          {
+            name: "url",
+            type: "string",
+            description: "The URL to visit",
+            required: true,
+          },
+          {
+            name: "goal",
+            type: "string",
+            description: "Research goal to guide content extraction (optional)",
+            required: false,
+          },
+          {
+            name: "maxLength",
+            type: "number",
+            description: "Maximum characters of text to return (default: 8000)",
+            required: false,
+          },
+        ],
+        handler: "visitWebpage",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "import-article",
         name: "Import Article",
         description:

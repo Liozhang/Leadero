@@ -42,13 +42,20 @@ content = content.replace(/this\.VirtualizedTable\s*=\s*_require\("components\/v
 content = content.replace(/this\.IntlProvider\s*=\s*_require\("react-intl"\)\.IntlProvider;?\s*/g, '');
 content = content.replace(/const\s+_require\s*=\s*win\.require;?\s*/g, '');
 
-// Fix DOMPurify v3 / mermaid v10.9.1 API incompatibility
-// DOMPurify v3's createDOMPurify() returns a function directly, but mermaid calls purify.sanitize()
-// Patch: after `purify = createDOMPurify()`, add `purify.sanitize = purify;`
+// Fix DOMPurify v3 / mermaid v10.9.1 in Zotero sandbox
+// Problem: createDOMPurify() without args uses getGlobal() which returns null (no window in sandbox).
+//   Result: DOMPurify.isSupported = false, purify is a stub "(root3) => createDOMPurify(root3)".
+//   mermaid's sanitizeText$2 always calls purify.sanitize() for node labels regardless of securityLevel.
+//   The stub function .toString() leaks into SVG as node text.
+// Fix: When DOMPurify can't initialize, replace purify with an object whose sanitize is an identity
+//   function. This is safe because securityLevel is set to "loose" in DiagramRenderer.ts.
 const purifyPattern = /purify = createDOMPurify\(\);/;
 if (purifyPattern.test(content)) {
-  content = content.replace(purifyPattern, 'purify = createDOMPurify(); purify.sanitize = purify;');
-  console.log('✓ DOMPurify v3/mermaid compatibility patched');
+  content = content.replace(
+    purifyPattern,
+    'purify = createDOMPurify(); if (!purify.isSupported) { purify = { isSupported: false, version: purify.version, removed: [], sanitize: function(dirty) { return dirty; } }; } else { purify.sanitize = purify; }'
+  );
+  console.log('✓ DOMPurify v3/mermaid sandbox compatibility patched');
 } else {
   console.log('⚠ DOMPurify patch pattern not found (mermaid may not be bundled)');
 }

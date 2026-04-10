@@ -737,8 +737,19 @@ class AgentEngine {
           }
         }
 
-        // Notify iteration callback
-        input.onIteration?.(currentIteration, { status: "executing" });
+        // Notify iteration callback with last tool call info
+        const lastAction = actions[actions.length - 1];
+        input.onIteration?.(currentIteration, {
+          status: "executing",
+          ...(lastAction ? {
+            lastTool: {
+              name: lastAction.toolName,
+              arguments: lastAction.arguments,
+              success: lastAction.success,
+              result: lastAction.result,
+            },
+          } : {}),
+        });
 
         // Continue the loop to let the LLM process tool results
         continue;
