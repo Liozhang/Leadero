@@ -199,12 +199,44 @@ pref-diagram-checkbox = 在聊天中渲染 Mermaid 图表（首次加载 Mermaid
 pref-ai-feature-section = AI 功能分配
 pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
 pref-ai-feature-chat-label = 聊天 (Chat)
-pref-ai-feature-chat-desc = 简单文本任务：翻译、解释、总结
+pref-ai-feature-chat-desc = 简单文本任务：翻译、解释、总结、简单工具调用
 pref-ai-feature-agent-label = 智能体 (Agent)
-pref-ai-feature-agent-desc = 规划任务（复杂工作流分解）
+pref-ai-feature-agent-desc = 规划与编程任务（复杂工作流分解）
 pref-ai-feature-vision-label = 视觉 (Vision)
-pref-ai-feature-vision-desc = 图像分析和 OCR
+pref-ai-feature-vision-desc = 图像分析与 OCR
 pref-ai-feature-synthesize-label = 综合 (Synthesize)
-pref-ai-feature-synthesize-desc = 多论文分析和跨论文问答
+pref-ai-feature-synthesize-desc = 多论文分析与跨论文问答
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
 pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）
+
+# ========== 分类标题 ==========
+pref-category-ai = AI 设置
+pref-category-ai-desc = 配置 AI 供应商和功能分配
+pref-category-chat = 聊天与交互
+pref-category-chat-desc = 聊天设置、翻译、Soul 人格、技能和提示词模板
+pref-category-search = 搜索与集成
+pref-category-search-desc = 外部服务、API 密钥和通讯渠道
+pref-category-automation = 自动化与高级
+pref-category-automation-desc = 自动分析、语义搜索和高级选项
+pref-category-system = 系统与维护
+pref-category-system-desc = 快捷键、数据管理和关于
+
+# 搜索服务商 API 密钥
+pref-search-default-provider = 默认搜索引擎
+pref-api-key-serpapi = SerpAPI Key
+pref-api-key-brave = Brave Search Key
+pref-api-key-tavily = Tavily Key
+pref-api-key-google = Google API Key
+pref-api-key-google-cx = Google Custom Search ID (cx)
+pref-api-key-serper = Serper.dev Key
+pref-api-key-perplexity = Perplexity Key
+pref-api-key-exa = Exa.ai Key
+pref-api-key-bing = Bing Search Key
+pref-api-key-searxng = SearXNG 实例地址
+pref-api-key-core = CORE API Key（可选）
+pref-api-key-semanticscholar = Semantic Scholar API Key（可选）
+pref-api-key-openalex = OpenAlex Email（可选）
+pref-api-key-dimensions = Dimensions API Key（可选）
+pref-api-key-pubmed = PubMed API Key（可选）
+
+pref-list-filter-placeholder = 筛选...

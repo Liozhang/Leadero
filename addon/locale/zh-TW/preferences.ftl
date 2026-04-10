@@ -186,12 +186,44 @@ channel-no-config = 暂无额外配置
 pref-ai-feature-section = AI 功能分配
 pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
 pref-ai-feature-chat-label = 聊天 (Chat)
-pref-ai-feature-chat-desc = 简单文本任务：翻译、解释、总结
-pref-ai-feature-agent-label = 智能体 (Agent)
-pref-ai-feature-agent-desc = 规划任务（复杂工作流分解）
-pref-ai-feature-vision-label = 视觉 (Vision)
-pref-ai-feature-vision-desc = 图像分析和 OCR
-pref-ai-feature-synthesize-label = 综合 (Synthesize)
-pref-ai-feature-synthesize-desc = 多论文分析和跨论文问答
+pref-ai-feature-chat-desc = 簡單文本任務：翻譯、解釋、總結、簡單工具呼叫
+pref-ai-feature-agent-label = 智慧體 (Agent)
+pref-ai-feature-agent-desc = 規劃與程式設計任務（複雜工作流分解）
+pref-ai-feature-vision-label = 視覺 (Vision)
+pref-ai-feature-vision-desc = 影像分析與 OCR
+pref-ai-feature-synthesize-label = 綜合 (Synthesize)
+pref-ai-feature-synthesize-desc = 多論文分析與跨論文問答
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
-pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）
+pref-ai-feature-embedding-desc = 語意搜尋（保留，未來可用）
+
+# ========== 分類標題 ==========
+pref-category-ai = AI 設定
+pref-category-ai-desc = 設定 AI 供應商和功能分配
+pref-category-chat = 聊天與互動
+pref-category-chat-desc = 聊天設定、翻譯、Soul 人格、技能和提示詞模板
+pref-category-search = 搜尋與整合
+pref-category-search-desc = 外部服務、API 金鑰和通訊頻道
+pref-category-automation = 自動化與進階
+pref-category-automation-desc = 自動分析、語意搜尋和進階選項
+pref-category-system = 系統與維護
+pref-category-system-desc = 快捷鍵、資料管理和關於
+
+# 搜尋服務商 API 金鑰
+pref-search-default-provider = 預設搜尋引擎
+pref-api-key-serpapi = SerpAPI Key
+pref-api-key-brave = Brave Search Key
+pref-api-key-tavily = Tavily Key
+pref-api-key-google = Google API Key
+pref-api-key-google-cx = Google Custom Search ID (cx)
+pref-api-key-serper = Serper.dev Key
+pref-api-key-perplexity = Perplexity Key
+pref-api-key-exa = Exa.ai Key
+pref-api-key-bing = Bing Search Key
+pref-api-key-searxng = SearXNG 執行個體位址
+pref-api-key-core = CORE API Key（選填）
+pref-api-key-semanticscholar = Semantic Scholar API Key（選填）
+pref-api-key-openalex = OpenAlex Email（選填）
+pref-api-key-dimensions = Dimensions API Key（選填）
+pref-api-key-pubmed = PubMed API Key（選填）
+
+pref-list-filter-placeholder = 篩選...

@@ -62,6 +62,12 @@ export async function registerPrefsScripts(_window: Window) {
   await updatePrefsUI();
   bindPrefEvents();
   bindButtonEvents();
+
+  const doc = addon.data.prefs?.window.document;
+  if (doc) {
+    initCollapsiblePanels(doc);
+    bindListFilters(doc);
+  }
 }
 
 async function updatePrefsUI() {
@@ -403,17 +409,19 @@ function updatePromptsList(doc: Document) {
     hbox.appendChild(nameEl);
     hbox.appendChild(sourceTag);
 
-    // Add Edit and Refresh buttons for custom templates only
+    // Add Edit and Refresh links for custom templates only
     if (tpl.source === "custom" && tpl.filePath) {
-      const editButton = doc.createElement("button");
-      editButton.setAttribute("label", "Edit");
-      editButton.setAttribute("style", "margin-left: 8px; min-width: 50px;");
-      editButton.addEventListener("command", () => handlePromptEdit(tpl.id));
+      const editLink = doc.createElement("label");
+      editLink.setAttribute("value", "Edit");
+      editLink.setAttribute("class", "pref-action-link");
+      editLink.style.cursor = "pointer";
+      editLink.addEventListener("click", () => handlePromptEdit(tpl.id));
 
-      const refreshButton = doc.createElement("button");
-      refreshButton.setAttribute("label", "Refresh");
-      refreshButton.setAttribute("style", "margin-left: 4px; min-width: 50px;");
-      refreshButton.addEventListener("command", async () => {
+      const refreshLink = doc.createElement("label");
+      refreshLink.setAttribute("value", "Refresh");
+      refreshLink.setAttribute("class", "pref-action-link");
+      refreshLink.style.cursor = "pointer";
+      refreshLink.addEventListener("click", async () => {
         try {
           await promptTemplateManager.reload();
           updatePromptsList(doc);
@@ -422,8 +430,8 @@ function updatePromptsList(doc: Document) {
         }
       });
 
-      hbox.appendChild(editButton);
-      hbox.appendChild(refreshButton);
+      hbox.appendChild(editLink);
+      hbox.appendChild(refreshLink);
     }
 
     item.appendChild(hbox);
@@ -1044,6 +1052,76 @@ async function testConnection(doc: Document) {
     const errorMsg = error?.message || String(error);
     showConnectionResult(doc, false, getString("prefs-connection-failed", { args: { error: errorMsg } }));
   }
+}
+
+// ========== Action Feedback ==========
+
+function showFeedback(doc: Document, id: string, message: string, isError: boolean) {
+  const el = doc.getElementById(id);
+  if (!el) return;
+  el.textContent = message;
+  el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "#dc3545" : "#28a745"};`);
+  setTimeout(() => { el.textContent = ""; el.removeAttribute("style"); }, 3000);
+}
+
+// ========== List Filters ==========
+
+function bindListFilters(doc: Document) {
+  doc.querySelectorAll(".pref-list-filter").forEach((input: Element) => {
+    (input as HTMLInputElement).addEventListener("input", () => {
+      const targetId = (input as HTMLInputElement).dataset.filterTarget;
+      if (!targetId) return;
+      const list = doc.getElementById(targetId);
+      if (!list) return;
+      const query = (input as HTMLInputElement).value.toLowerCase();
+      Array.from(list.children).forEach((item) => {
+        const text = item.textContent?.toLowerCase() || "";
+        item.setAttribute("hidden", String(!text.includes(query)));
+      });
+    });
+  });
+}
+
+// ========== Collapsible Panels ==========
+
+function initCollapsiblePanels(doc: Document) {
+  const defaultCollapsed = ["search", "automation", "system"];
+  const saved = getPrefDynamic("ui.collapsedCategories") as string;
+  const collapsed = saved ? safeJsonParse<string[]>(saved, defaultCollapsed) : defaultCollapsed;
+
+  // Restore collapsed state
+  collapsed.forEach((name) => {
+    const content = doc.querySelector(`[data-category-content="${name}"]`);
+    if (content) content.setAttribute("collapsed", "");
+    const chevron = doc.querySelector(`[data-category="${name}"] .pref-category-chevron`);
+    if (chevron) chevron.textContent = "\u25B6";
+  });
+
+  // Bind toggle clicks
+  doc.querySelectorAll("[data-action='toggle-category']").forEach((header: Element) => {
+    header.addEventListener("click", () => {
+      const name = (header as HTMLElement).dataset.category!;
+      const content = doc.querySelector(`[data-category-content="${name}"]`);
+      const chevron = header.querySelector(".pref-category-chevron");
+      if (!content) return;
+
+      const isCollapsed = content.hasAttribute("collapsed");
+      if (isCollapsed) {
+        content.removeAttribute("collapsed");
+        if (chevron) chevron.textContent = "\u25BC";
+      } else {
+        content.setAttribute("collapsed", "");
+        if (chevron) chevron.textContent = "\u25B6";
+      }
+
+      // Persist state
+      const names: string[] = [];
+      doc.querySelectorAll("[data-category-content][collapsed]").forEach((el: Element) => {
+        names.push((el as HTMLElement).dataset.categoryContent!);
+      });
+      setPrefDynamic("ui.collapsedCategories", JSON.stringify(names));
+    });
+  });
 }
 
 function showConnectionResult(doc: Document, success: boolean, message: string) {

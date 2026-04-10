@@ -1,4 +1,112 @@
-/* Two-column form layout: label + input */
+/* ========== Collapsible Categories ========== */
+.pref-category {
+  margin-bottom: 8px;
+}
+.pref-category:first-child .pref-category-header {
+  margin-top: 0;
+}
+.pref-category-header {
+  cursor: pointer;
+  user-select: none;
+  justify-content: space-between;
+}
+.pref-category-header:hover {
+  background-color: #e8f0fe;
+}
+.pref-category-chevron {
+  font-size: 10px;
+  color: #999;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.pref-category-content[collapsed] {
+  display: none;
+}
+
+/* ========== Category Headers ========== */
+.pref-category-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 16px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-left: 4px solid #2196f3;
+  background-color: #f5f7fa;
+  border-radius: 0 4px 4px 0;
+}
+.pref-category-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: #333;
+  margin: 0;
+}
+.pref-category-subtitle {
+  font-size: 12px;
+  color: #888;
+}
+
+/* Category color variants */
+.cat-ai {
+  border-left-color: #2196f3;
+}
+.cat-chat {
+  border-left-color: #4caf50;
+}
+.cat-search {
+  border-left-color: #ff9800;
+}
+.cat-automation {
+  border-left-color: #9c27b0;
+}
+.cat-system {
+  border-left-color: #607d8b;
+}
+
+/* ========== Utility Sizes ========== */
+.pref-w60 { width: 60px; }
+.pref-w80 { width: 80px; }
+.pref-w100 { width: 100px; }
+.pref-w120 { width: 120px; }
+.pref-w180 { width: 180px; }
+.pref-w200 { width: 200px; }
+.pref-w250 { width: 250px; }
+.pref-full-span { grid-column: 1 / -1; margin-top: 10px; }
+.pref-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+
+/* ========== Groupbox &amp; Sections ========== */
+groupbox {
+  margin-bottom: 12px;
+}
+
+.groupbox-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  margin: 0;
+}
+
+.section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+  margin-top: 6px;
+  margin-bottom: 2px;
+  padding-top: 6px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.pref-description {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+/* ========== Form Grid ========== */
 .form-grid {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -6,12 +114,61 @@
   align-items: center;
 }
 
-/* Form grid items that span full width */
+.form-grid + .form-grid {
+  margin-top: 8px;
+}
+
 .form-grid .full-width {
   grid-column: 1 / -1;
 }
 
-/* Soul description box */
+/* ========== Feature Assignment ========== */
+.feature-list {
+  display: flex;
+  flex-direction: column;
+}
+.feature-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+.feature-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.feature-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: #333;
+  white-space: nowrap;
+}
+.feature-desc {
+  font-size: 12px;
+  color: #888;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ========== Action Links ========== */
+.pref-action-link {
+  color: #0066cc;
+  cursor: pointer;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid #0066cc;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.pref-action-link:hover {
+  background-color: #e8f0fe;
+}
+
+/* ========== Soul ========== */
 .soul-description {
   padding: 8px;
   border: 1px solid #c0c0c0;
@@ -21,53 +178,56 @@
   margin-top: 4px;
   white-space: pre-wrap;
 }
-
 .soul-description .soul-name {
   font-weight: 600;
   font-size: 14px;
 }
-
 .soul-description .soul-label {
   font-weight: 600;
   color: #555;
 }
 
-/* Channel hint text */
+/* ========== Channel ========== */
 .channel-hint {
   color: gray;
   font-size: smaller;
 }
 
-/* Test connection status */
+/* ========== Connection Status ========== */
 .connection-status {
   font-size: 18px;
   font-weight: bold;
   min-width: 20px;
   text-align: center;
 }
-
-.connection-status.success {
-  color: #28a745;
-}
-
-.connection-status.error {
-  color: #dc3545;
-}
-
-.connection-status.testing {
-  color: #ffc107;
-}
+.connection-status.success { color: #28a745; }
+.connection-status.error { color: #dc3545; }
+.connection-status.testing { color: #ffc107; }
 
 .connection-message {
   font-size: 12px;
   color: #666;
   margin-left: 5px;
 }
+.connection-message.success { color: #28a745; }
+.connection-message.error { color: #dc3545; }
 
-.connection-message.success {
-  color: #28a745;
+/* ========== Form Help ========== */
+.form-help {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: #888;
+  margin-top: -4px;
+  padding-left: 2px;
 }
 
-.connection-message.error {
-  color: #dc3545;
+/* ========== List Filter ========== */
+.pref-list-filter {
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 12px;
+  box-sizing: border-box;
 }
