@@ -199,12 +199,44 @@ pref-diagram-checkbox = Render mermaid diagrams in chat (requires internet for f
 pref-ai-feature-section = AI Feature Assignment
 pref-ai-feature-desc = Assign AI providers to different features. Each feature can use a different provider.
 pref-ai-feature-chat-label = Chat
-pref-ai-feature-chat-desc = Simple text tasks: translate, explain, summarize
+pref-ai-feature-chat-desc = Simple text tasks: translate, explain, summarize, simple tool calls
 pref-ai-feature-agent-label = Agent
-pref-ai-feature-agent-desc = Planning tasks (complex workflow decomposition)
+pref-ai-feature-agent-desc = Planning & coding tasks (complex workflow decomposition)
 pref-ai-feature-vision-label = Vision
-pref-ai-feature-vision-desc = Image analysis and OCR
+pref-ai-feature-vision-desc = Image analysis & OCR
 pref-ai-feature-synthesize-label = Synthesize
-pref-ai-feature-synthesize-desc = Multi-paper analysis and cross-paper Q&A
+pref-ai-feature-synthesize-desc = Multi-paper analysis & cross-paper Q&A
 pref-ai-feature-embedding-label = Embedding
 pref-ai-feature-embedding-desc = Semantic search (reserved for future)
+
+# ========== Category Headers ==========
+pref-category-ai = AI Configuration
+pref-category-ai-desc = Configure AI providers and feature assignment
+pref-category-chat = Chat & Interaction
+pref-category-chat-desc = Chat settings, translation, soul personality, skills, and prompts
+pref-category-search = Search & Integration
+pref-category-search-desc = External services, API keys, and communication channels
+pref-category-automation = Automation & Advanced
+pref-category-automation-desc = Automation features, semantic search, and advanced options
+pref-category-system = System & Maintenance
+pref-category-system-desc = Shortcuts, data management, and about
+
+# Search Provider API Keys
+pref-search-default-provider = Default Search Engine
+pref-api-key-serpapi = SerpAPI Key
+pref-api-key-brave = Brave Search Key
+pref-api-key-tavily = Tavily Key
+pref-api-key-google = Google API Key
+pref-api-key-google-cx = Google Custom Search ID (cx)
+pref-api-key-serper = Serper.dev Key
+pref-api-key-perplexity = Perplexity Key
+pref-api-key-exa = Exa.ai Key
+pref-api-key-bing = Bing Search Key
+pref-api-key-searxng = SearXNG Instance URL
+pref-api-key-core = CORE API Key (optional)
+pref-api-key-semanticscholar = Semantic Scholar API Key (optional)
+pref-api-key-openalex = OpenAlex Email (optional)
+pref-api-key-dimensions = Dimensions API Key (optional)
+pref-api-key-pubmed = PubMed API Key (optional)
+
+pref-list-filter-placeholder = Filter...
