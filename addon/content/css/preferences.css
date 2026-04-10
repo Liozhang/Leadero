@@ -22,6 +22,16 @@
   white-space: pre-wrap;
 }
 
+.soul-description .soul-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.soul-description .soul-label {
+  font-weight: 600;
+  color: #555;
+}
+
 /* Channel hint text */
 .channel-hint {
   color: gray;
