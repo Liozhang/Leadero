@@ -1346,14 +1346,69 @@ class ChatWindow {
   private updateResearchProgress(event: ResearchProgressEvent): Promise<void> {
     if (!this.researchState?.progressMessageId) return Promise.resolve();
 
-    const msgEl = this.iframeDoc?.querySelector(
-      `[data-message-id="${this.researchState.progressMessageId}"] .message-content`,
-    );
-    if (msgEl) {
+    const messageId = this.researchState.progressMessageId;
+
+    if (event.type === "graph" && (event.keywordGraph || event.flowGraph)) {
+      // Build content with mermaid diagrams
+      const parts: string[] = [];
+      const statusText = event.iteration
+        ? `${event.detail} (iter ${event.iteration})`
+        : event.detail;
+      parts.push(statusText);
+      parts.push("");
+
+      if (event.flowGraph) {
+        parts.push("**搜索流程**");
+        parts.push("```mermaid");
+        parts.push(event.flowGraph);
+        parts.push("```");
+        parts.push("");
+      }
+
+      if (event.keywordGraph) {
+        parts.push("**关键词网络**");
+        parts.push("```mermaid");
+        parts.push(event.keywordGraph);
+        parts.push("```");
+        parts.push("");
+      }
+
+      const content = parts.join("\n");
+
+      // Update message data + VirtualList item
+      const msg = this.messages.find(m => m.id === messageId);
+      if (msg) {
+        msg.content = content;
+        msg.isHtml = false; // Content is now markdown with mermaid blocks
+        this.virtualList?.updateItem(messageId, { content, isHtml: false });
+      }
+
+      // Render mermaid diagrams via DiagramRenderer
+      if (this.diagramRenderer?.isReady()) {
+        this.diagramRenderer
+          .renderTextAsync(content)
+          .then((rendered: string) => {
+            if (rendered !== content) {
+              const m = this.messages.find(m2 => m2.id === messageId);
+              if (m) {
+                m.content = rendered;
+                m.isHtml = true; // DiagramRenderer outputs rendered HTML
+                this.virtualList?.updateItem(messageId, { content: rendered, isHtml: true });
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    } else {
+      // Plain text progress update
       const text = event.iteration
         ? `${event.detail} (iter ${event.iteration})`
         : event.detail;
-      msgEl.textContent = text;
+      const msg = this.messages.find(m => m.id === messageId);
+      if (msg) {
+        msg.content = text;
+        this.virtualList?.updateItem(messageId, { content: text });
+      }
     }
 
     return Promise.resolve();
@@ -3402,8 +3457,9 @@ class ChatWindow {
     messageEl.dataset.messageId = message.id;
 
     // Markdown rendering for assistant and system, escape for user
+    // Skip markdown if message content is already HTML
     let contentHtml = (message.role === "assistant" || message.role === "system")
-      ? markdownToHtml(message.content)
+      ? (message.isHtml ? message.content : markdownToHtml(message.content))
       : this.escapeHtml(message.content);
 
     // LaTeX rendering (P0-3) - apply after markdown

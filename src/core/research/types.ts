@@ -68,7 +68,11 @@ export interface ResearchResult {
 /** Progress event from deep research */
 export interface ResearchProgressEvent {
   stage: "researching" | "summarizing" | "done" | "error";
-  type: "detail" | "iteration" | "stage";
+  type: "detail" | "iteration" | "stage" | "graph";
   detail: string;
   iteration?: number;
+  /** Mermaid source code for keyword network graph */
+  keywordGraph?: string;
+  /** Mermaid source code for search flow graph */
+  flowGraph?: string;
 }

@@ -353,6 +353,9 @@ skill-search-academic-literature-desc = Search across ALL academic databases (Op
 skill-search-web-name = Search Web
 skill-search-web-desc = Search the web using a web search engine (DuckDuckGo, Brave, or Google via SerpAPI).
 
+skill-visit-webpage-name = Visit Webpage
+skill-visit-webpage-desc = Visit a URL and extract its main text content. Returns the page title, extracted body text with boilerplate removed, word count, and section headings.
+
 skill-import-article-name = Import Article
 skill-import-article-desc = Import a research article or book into the Zotero library. Supports DOI, URL, and manual entry.
 

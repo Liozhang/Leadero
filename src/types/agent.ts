@@ -25,7 +25,16 @@ export interface AgentInput {
   /** Enable force answer (Tongyi) — inject forced synthesis at 95% context limit */
   enableForceAnswer?: boolean;
   /** Callback invoked after each agent iteration */
-  onIteration?: (iteration: number, info: { status: string }) => void;
+  onIteration?: (iteration: number, info: {
+    status: string;
+    /** Last tool call executed in this iteration (when status is "executing") */
+    lastTool?: {
+      name: string;
+      arguments: Record<string, any>;
+      success: boolean;
+      result: string;
+    };
+  }) => void;
 }
 
 export interface AgentOutput {

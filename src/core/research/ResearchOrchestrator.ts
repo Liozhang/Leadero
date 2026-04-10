@@ -24,6 +24,7 @@ import {
 } from '../../utils/progressQueue';
 
 import { FALLBACK_RESEARCH_SYSTEM_PROMPT } from './prompts';
+import researchGraphTracker from './ResearchGraphTracker';
 
 import type {
   ResearchConfig,
@@ -63,6 +64,7 @@ class ResearchOrchestrator {
     const sessionId = `research-${Date.now()}`;
     this.activeSessionId = sessionId;
     this.cancelRequested = false;
+    researchGraphTracker.reset();
 
     await this.saveSession(sessionId, {
       sessionId,
@@ -103,8 +105,32 @@ class ResearchOrchestrator {
         maxIterations,
         enableContextCompression: true,
         enableForceAnswer: true,
-        onIteration: (iteration: number, info: { status: string }) => {
+        onIteration: (iteration: number, info: { status: string; lastTool?: any }) => {
           report(`迭代 ${iteration}: ${info.status}...`, iteration);
+
+          // Feed tool call data to graph tracker
+          if (info.lastTool) {
+            researchGraphTracker.update(
+              info.lastTool.name,
+              info.lastTool.arguments,
+              info.lastTool.result,
+              info.lastTool.success,
+              iteration,
+            );
+
+            // Emit graph update if tracker has data
+            const mermaid = researchGraphTracker.getMermaid();
+            if (mermaid.keywordNetwork || mermaid.searchFlow) {
+              onProgress?.({
+                stage: 'researching',
+                type: 'graph',
+                detail: `迭代 ${iteration}: ${info.status}...`,
+                iteration,
+                keywordGraph: mermaid.keywordNetwork,
+                flowGraph: mermaid.searchFlow,
+              });
+            }
+          }
         },
         context: {
           collectionId: config.collectionId,
@@ -122,6 +148,9 @@ class ResearchOrchestrator {
       });
       completeQueue(queueId, '研究完成');
       onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成' });
+
+      // Save research graph as Zotero note
+      this.saveGraphNote(config.question).catch(() => {});
 
       return { sessionId, report: report_data, critique: null };
     } catch (error: any) {
@@ -239,6 +268,31 @@ class ResearchOrchestrator {
       confidence: 0,
       generatedAt: Date.now(),
     };
+  }
+
+  // --- Graph Note ---
+
+  private async saveGraphNote(question: string): Promise<void> {
+    const mermaid = researchGraphTracker.getMermaid();
+    if (!mermaid.keywordNetwork && !mermaid.searchFlow) return;
+
+    // Build pure HTML for Zotero note
+    let html = `<h1>[研究图谱] ${question.slice(0, 60)}</h1>`;
+
+    if (mermaid.searchFlow) {
+      html += `<h2>搜索流程</h2><pre class="mermaid">${mermaid.searchFlow}</pre>`;
+    }
+    if (mermaid.keywordNetwork) {
+      html += `<h2>关键词网络</h2><pre class="mermaid">${mermaid.keywordNetwork}</pre>`;
+    }
+
+    try {
+      const note = new Zotero.Item("note");
+      note.setNote(html);
+      await note.saveTx();
+    } catch {
+      // Note saving is best-effort
+    }
   }
 
   // --- Helpers ---
