@@ -182,7 +182,20 @@ soul-constraints = 约束
 # 渠道
 channel-no-config = 暂无额外配置
 
-# ========== 多供应商功能分配 (新增) ==========
+# 翻译与剪贴板
+pref-tab-translation = 翻译与剪贴板
+pref-translate-enabled = 启用翻译
+pref-clipboard-enabled = 启用剪贴板读取
+pref-translate-target = 目标语言
+pref-translate-model = 翻译模型
+pref-translate-maxchars = 最大字符数
+pref-translate-show-original = 翻译时显示原文
+pref-latex-enabled = 启用 LaTeX 渲染
+pref-latex-checkbox = 在聊天中渲染 LaTeX 公式（首次加载 KaTeX 需要网络）
+pref-diagram-enabled = 启用 Mermaid 图表
+pref-diagram-checkbox = 在聊天中渲染 Mermaid 图表（首次加载 Mermaid 需要网络）
+
+# ========== 多供应商功能分配 ==========
 pref-ai-feature-section = AI 功能分配
 pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
 pref-ai-feature-chat-label = 聊天 (Chat)

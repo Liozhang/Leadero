@@ -280,19 +280,6 @@ translate-ai-not-configured = AI provider not configured. Please set up your API
 translate-invalid-model = Model '{model}' is invalid or not supported by the current provider.
 language-auto = Auto-detect
 
-# Translation & Clipboard preferences
-pref-tab-translation = Translation & Clipboard
-pref-translate-enabled = Enable Translation
-pref-clipboard-enabled = Enable Clipboard Reading
-pref-translate-target = Target Language
-pref-translate-model = Translation Model
-pref-translate-maxchars = Max Characters
-pref-translate-show-original = Show Original Text with Translation
-pref-latex-enabled = Enable LaTeX Rendering
-pref-latex-checkbox = Render LaTeX formulas in chat (requires internet for first-time KaTeX load)
-pref-diagram-enabled = Enable Mermaid Diagrams
-pref-diagram-checkbox = Render mermaid diagrams in chat (requires internet for first-time Mermaid load)
-
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================

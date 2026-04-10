@@ -182,7 +182,20 @@ soul-constraints = Constraints
 # Channels
 channel-no-config = No additional configuration
 
-# ========== Multi-Provider Feature Assignment (新增) ==========
+# Translation & Clipboard
+pref-tab-translation = Translation & Clipboard
+pref-translate-enabled = Enable Translation
+pref-clipboard-enabled = Enable Clipboard Reading
+pref-translate-target = Target Language
+pref-translate-model = Translation Model
+pref-translate-maxchars = Max Characters
+pref-translate-show-original = Show Original Text with Translation
+pref-latex-enabled = Enable LaTeX Rendering
+pref-latex-checkbox = Render LaTeX formulas in chat (requires internet for first-time KaTeX load)
+pref-diagram-enabled = Enable Mermaid Diagrams
+pref-diagram-checkbox = Render mermaid diagrams in chat (requires internet for first-time Mermaid load)
+
+# ========== Multi-Provider Feature Assignment ==========
 pref-ai-feature-section = AI Feature Assignment
 pref-ai-feature-desc = Assign AI providers to different features. Each feature can use a different provider.
 pref-ai-feature-chat-label = Chat

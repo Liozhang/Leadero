@@ -268,19 +268,6 @@ translate-ai-not-configured = AI 服务未配置。请在偏好设置 → AI 中
 translate-invalid-model = 模型 '{model}' 无效或当前服务不支持。
 language-auto = 自动检测
 
-# Translation & Clipboard preferences
-pref-tab-translation = 翻译与剪贴板
-pref-translate-enabled = 启用翻译
-pref-clipboard-enabled = 启用剪贴板读取
-pref-translate-target = 目标语言
-pref-translate-model = 翻译模型
-pref-translate-maxchars = 最大字符数
-pref-translate-show-original = 翻译时显示原文
-pref-latex-enabled = 启用 LaTeX 渲染
-pref-latex-checkbox = 在聊天中渲染 LaTeX 公式（首次加载 KaTeX 需要网络）
-pref-diagram-enabled = 启用 Mermaid 图表
-pref-diagram-checkbox = 在聊天中渲染 Mermaid 图表（首次加载 Mermaid 需要网络）
-
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================
