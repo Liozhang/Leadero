@@ -679,6 +679,7 @@ research-cat-suggestion = AI 建议
 research-clarification-title = 研究方向确认
 research-skip-clarification = 跳过 — 直接开始
 research-confirm-direction = 确认方向
+research-input-placeholder = 请输入你的回答...
 research-confirm-title = 研究简报
 research-refined-question = 精炼问题
 research-scope = 研究范围

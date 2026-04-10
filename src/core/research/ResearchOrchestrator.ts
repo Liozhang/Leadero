@@ -66,6 +66,7 @@ class ResearchOrchestrator {
     this.activeSessionId = sessionId;
     this.cancelRequested = false;
     researchGraphTracker.reset();
+    researchGraphTracker.setSeedTerms(config.question);
 
     await this.saveSession(sessionId, {
       sessionId,
