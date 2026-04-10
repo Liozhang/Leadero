@@ -12,7 +12,7 @@ category: research
 ### 第一步：文献分析
 1. 确定目标集合（用户指定的集合，或全部文献）
 2. 使用 find-research-gaps 分析研究空白
-3. 使用 sort-by-relevance 按研究问题排序相关文献
+3. 使用 sort-items-by-relevance 按研究问题排序相关文献
 
 ### 第二步：假设生成
 基于文献分析，从以下角度生成假设：
@@ -43,7 +43,7 @@ category: research
 
 ## 工具使用指南
 1. find-research-gaps(collectionId) 识别研究空白
-2. sort-by-relevance(question) 排序相关文献
+2. sort-items-by-relevance(question) 排序相关文献
 3. cross-paper-qa(question, collectionId) 跨论文验证
 4. generate-hypotheses(collectionId) 获取系统生成的假设
 5. create-note 保存结果

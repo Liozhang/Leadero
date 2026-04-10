@@ -10,7 +10,7 @@ category: maintenance
 ## 任务流程
 
 ### 第一步：标签审计
-1. 使用 search-items 获取库中所有条目（分批获取）
+1. 使用 search-library 获取库中所有条目（分批获取）
 2. 收集所有标签，统计使用频率
 3. 识别以下问题：
    - **大小写不一致**：如 "Machine Learning" vs "machine learning"
@@ -50,7 +50,7 @@ category: maintenance
 - 删除确认无用的标签
 
 ## 工具使用指南
-1. search-items 获取条目及其标签
+1. search-library 获取条目及其标签
 2. get-item 获取特定条目的完整标签列表
 3. update-tags(action="set") 批量更新标签
 4. 每次批量操作不超过 50 个条目

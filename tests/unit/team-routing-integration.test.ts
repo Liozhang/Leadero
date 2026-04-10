@@ -54,7 +54,7 @@ describe("AgentRouter Route Resolution", () => {
         id: "synthesis-agent",
         name: "Cross-Paper Analyst",
         soulId: "synthesis-agent",
-        skills: ["cross-paper-qa", "compare-papers", "search-items", "get-annotations", "get-notes", "get-item"],
+        skills: ["cross-paper-qa", "compare-papers", "search-library", "get-annotations", "get-notes", "get-item"],
       },
       {
         id: "digest-agent",
@@ -318,7 +318,7 @@ describe("Skill Markdown Files", () => {
 
   // Also check existing skills
   const existingSkills = [
-    "search-items",
+    "search-library",
     "summarize-pdf",
     "generate-notes",
     "manage-citations",

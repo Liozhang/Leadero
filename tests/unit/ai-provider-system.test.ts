@@ -523,13 +523,13 @@ describe("AI Provider System", () => {
         id: "call_abc123",
         type: "function" as const,
         function: {
-          name: "search_items",
+          name: "search-library",
           arguments: '{"query": "test", "maxResults": 5}',
         },
       };
 
       expect(openaiToolCall.type).to.equal("function");
-      expect(openaiToolCall.function.name).to.equal("search_items");
+      expect(openaiToolCall.function.name).to.equal("search-library");
 
       const args = JSON.parse(openaiToolCall.function.arguments);
       expect(args.query).to.equal("test");
@@ -540,7 +540,7 @@ describe("AI Provider System", () => {
       const claudeToolUse = {
         type: "tool_use",
         id: "toolu_abc123",
-        name: "search_items",
+        name: "search-library",
         input: {
           query: "test",
           maxResults: 5,
@@ -557,7 +557,7 @@ describe("AI Provider System", () => {
         },
       };
 
-      expect(standard.function.name).to.equal("search_items");
+      expect(standard.function.name).to.equal("search-library");
       expect(standard.function.arguments).to.include("query");
     });
 

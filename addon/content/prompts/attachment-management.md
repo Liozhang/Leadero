@@ -10,7 +10,7 @@ category: maintenance
 ## 任务流程
 
 ### 第一步：附件审计
-1. 使用 search-items 获取库中所有条目（分批获取）
+1. 使用 search-library 获取库中所有条目（分批获取）
 2. 使用 get-item 检查每个条目的附件状态
 3. 分类统计：
    - ✅ 有 PDF 附件
@@ -44,7 +44,7 @@ category: maintenance
 3. **标记无法修复**：为无法找到 PDF 的条目添加标签
 
 ## 工具使用指南
-1. search-items + get-item 检查附件状态
+1. search-library + get-item 检查附件状态
 2. find-and-attach-pdf(itemId) 自动查找 PDF
 3. download-pdf-from-url(itemId, url) 从已知 URL 下载
 4. update-tags 标记处理结果

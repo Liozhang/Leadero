@@ -1,7 +1,8 @@
 /**
  * Web Search Provider - Unified web search across multiple engines
  *
- * Supports: SerpAPI, Brave Search, Tavily, DuckDuckGo, Google Custom Search
+ * Supports: SerpAPI, Brave Search, Tavily, DuckDuckGo, Google Custom Search,
+ *           Serper.dev, Perplexity, Exa.ai, Bing, SearXNG, Wikipedia, archive.org
  * All providers return a normalized WebSearchResult shape.
  */
 
@@ -38,9 +39,16 @@ class WebSearchProvider {
     try {
       switch (provider) {
         case "serpapi": return this.searchSerpAPI(options.query, maxResults);
+        case "serper": return this.searchSerper(options.query, maxResults);
         case "brave": return this.searchBrave(options.query, maxResults);
         case "tavily": return this.searchTavily(options.query, maxResults);
         case "google": return this.searchGoogleCustom(options.query, maxResults);
+        case "perplexity": return this.searchPerplexity(options.query, maxResults);
+        case "exa": return this.searchExa(options.query, maxResults);
+        case "bing": return this.searchBing(options.query, maxResults);
+        case "searxng": return this.searchSearXNG(options.query, maxResults);
+        case "wikipedia": return this.searchWikipedia(options.query, maxResults);
+        case "archive": return this.searchArchive(options.query, maxResults);
         case "duckduckgo":
         default: return this.searchDuckDuckGo(options.query, maxResults);
       }
@@ -187,6 +195,276 @@ class WebSearchProvider {
         url: item.link || "",
         snippet: item.snippet || "",
         source: "google",
+      })),
+    };
+  }
+
+  // --- Serper.dev (Google results via API) ---
+  private async searchSerper(query: string, maxResults: number) {
+    const apiKey = getPrefDynamic("search.web.serper.apiKey") as string;
+    if (!apiKey) {
+      return { error: "Serper.dev requires an API key. Set it in preferences.", returned: 0, source: "serper", results: [] as WebSearchResult[] };
+    }
+
+    const url = "https://google.serper.dev/search";
+    const body = JSON.stringify({ q: query, gl: "us", hl: "en", num: maxResults });
+
+    const resp = await Zotero.HTTP.request("POST", url, {
+      headers: { "Content-Type": "application/json", "X-API-KEY": apiKey },
+      body,
+      timeout: 15000,
+    } as any);
+
+    if (resp.status >= 400) {
+      return { error: `Serper.dev error: ${resp.status}`, returned: 0, source: "serper", results: [] as WebSearchResult[] };
+    }
+
+    const data = JSON.parse(resp.responseText);
+    const organic = data.organic_results || [];
+
+    return {
+      total: organic.length,
+      returned: organic.length,
+      source: "serper",
+      results: organic.slice(0, maxResults).map((item: any) => ({
+        title: item.title || "",
+        url: item.link || "",
+        snippet: item.snippet || "",
+        source: "serper",
+      })),
+    };
+  }
+
+  // --- Perplexity (AI-powered search with synthesized answer) ---
+  private async searchPerplexity(query: string, maxResults: number) {
+    const apiKey = getPrefDynamic("search.web.perplexity.apiKey") as string;
+    if (!apiKey) {
+      return { error: "Perplexity requires an API key.", returned: 0, source: "perplexity", results: [] as WebSearchResult[] };
+    }
+
+    const url = "https://api.perplexity.ai/chat/completions";
+    const body = JSON.stringify({
+      model: "sonar",
+      messages: [{ role: "user", content: query }],
+      return_citations: true,
+      temperature: 0.2,
+      max_tokens: 300,
+      search_context_size: "medium",
+    });
+
+    const resp = await Zotero.HTTP.request("POST", url, {
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+      body,
+      timeout: 30000,
+    } as any);
+
+    if (resp.status >= 400) {
+      return { error: `Perplexity error: ${resp.status}`, returned: 0, source: "perplexity", results: [] as WebSearchResult[] };
+    }
+
+    const data = JSON.parse(resp.responseText);
+    const choice = data.choices?.[0];
+    const aiAnswer = choice?.message?.content || "";
+    const citations: Array<{ url?: string; title?: string }> = choice?.citations || [];
+
+    const results: WebSearchResult[] = [];
+    // First result: AI answer
+    results.push({ title: query, url: "", snippet: aiAnswer, source: "perplexity" });
+    // Remaining: citations
+    for (const cit of citations.slice(0, maxResults - 1)) {
+      results.push({
+        title: cit.title || "",
+        url: cit.url || "",
+        snippet: "",
+        source: "perplexity",
+      });
+    }
+
+    return {
+      total: results.length,
+      returned: results.length,
+      source: "perplexity",
+      results,
+      answer: aiAnswer,
+    };
+  }
+
+  // --- Exa.ai (neural/semantic search) ---
+  private async searchExa(query: string, maxResults: number) {
+    const apiKey = getPrefDynamic("search.web.exa.apiKey") as string;
+    if (!apiKey) {
+      return { error: "Exa.ai requires an API key.", returned: 0, source: "exa", results: [] as WebSearchResult[] };
+    }
+
+    const url = "https://api.exa.ai/search";
+    const body = JSON.stringify({
+      query,
+      numResults: Math.min(maxResults, 10),
+      type: "auto",
+      contents: { text: true, maxCharacters: 500 },
+    });
+
+    const resp = await Zotero.HTTP.request("POST", url, {
+      headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+      body,
+      timeout: 15000,
+    } as any);
+
+    if (resp.status >= 400) {
+      return { error: `Exa.ai error: ${resp.status}`, returned: 0, source: "exa", results: [] as WebSearchResult[] };
+    }
+
+    const data = JSON.parse(resp.responseText);
+    const exaResults = data.results || [];
+
+    return {
+      total: exaResults.length,
+      returned: exaResults.length,
+      source: "exa",
+      results: exaResults.slice(0, maxResults).map((item: any) => ({
+        title: item.title || "",
+        url: item.url || "",
+        snippet: (item.highlights && item.highlights.length > 0 ? item.highlights.join(" ") : item.text?.slice(0, 500)) || "",
+        source: "exa",
+      })),
+    };
+  }
+
+  // --- Bing Search API ---
+  private async searchBing(query: string, maxResults: number) {
+    const apiKey = getPrefDynamic("search.web.bing.apiKey") as string;
+    if (!apiKey) {
+      return { error: "Bing Search requires an API key.", returned: 0, source: "bing", results: [] as WebSearchResult[] };
+    }
+
+    const url = `https://api.bing.microsoft.com/v7.0/search?q=${encodeURIComponent(query)}&count=${maxResults}`;
+
+    const resp = await Zotero.HTTP.request("GET", url, {
+      headers: { Accept: "application/json", "Ocp-Apim-Subscription-Key": apiKey },
+      timeout: 15000,
+    } as any);
+
+    if (resp.status >= 400) {
+      return { error: `Bing Search error: ${resp.status}`, returned: 0, source: "bing", results: [] as WebSearchResult[] };
+    }
+
+    const data = JSON.parse(resp.responseText);
+    const items = data.webPages?.value || [];
+
+    return {
+      total: data.webPages?.totalEstimatedMatches || items.length,
+      returned: items.length,
+      source: "bing",
+      results: items.slice(0, maxResults).map((item: any) => ({
+        title: item.name || "",
+        url: item.url || "",
+        snippet: (item.snippet || "").replace(/[\u200B\uFEFF]/g, "").trim(),
+        source: "bing",
+      })),
+    };
+  }
+
+  // --- SearXNG (self-hosted meta search engine) ---
+  private async searchSearXNG(query: string, maxResults: number) {
+    let instanceUrl = (getPrefDynamic("search.web.searxng.instanceUrl") as string)?.trim();
+    if (!instanceUrl) {
+      return { error: "SearXNG requires an instance URL. Set it in preferences.", returned: 0, source: "searxng", results: [] as WebSearchResult[] };
+    }
+
+    instanceUrl = instanceUrl.replace(/\/+$/, "");
+    if (!instanceUrl.endsWith("/search")) instanceUrl += "/search";
+    if (!/^https?:\/\//.test(instanceUrl)) {
+      return { error: "SearXNG instance URL must start with http:// or https://.", returned: 0, source: "searxng", results: [] as WebSearchResult[] };
+    }
+
+    const url = `${instanceUrl}?q=${encodeURIComponent(query)}&format=json&categories=general&s=max_results`;
+
+    const resp = await Zotero.HTTP.request("GET", url, {
+      timeout: 15000,
+    } as any);
+
+    if (resp.status >= 400) {
+      return { error: `SearXNG error: ${resp.status}`, returned: 0, source: "searxng", results: [] as WebSearchResult[] };
+    }
+
+    let data: any;
+    try {
+      data = JSON.parse(resp.responseText);
+    } catch {
+      return { error: "SearXNG returned invalid JSON.", returned: 0, source: "searxng", results: [] as WebSearchResult[] };
+    }
+
+    // Different SearXNG instances may use "results" or "data" key
+    const items = data.results || data.data || [];
+
+    return {
+      total: items.length,
+      returned: items.length,
+      source: "searxng",
+      results: items.slice(0, maxResults).map((item: any) => ({
+        title: item.title || "",
+        url: item.url || "",
+        snippet: item.content || "",
+        source: "searxng",
+      })),
+    };
+  }
+
+  // --- Wikipedia (free encyclopedia search) ---
+  private async searchWikipedia(query: string, maxResults: number) {
+    const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=${maxResults}&format=json`;
+
+    const resp = await Zotero.HTTP.request("GET", url, {
+      timeout: 15000,
+    } as any);
+
+    if (resp.status >= 400) {
+      return { error: `Wikipedia error: ${resp.status}`, returned: 0, source: "wikipedia", results: [] as WebSearchResult[] };
+    }
+
+    const data = JSON.parse(resp.responseText);
+    const items = data.query?.search || [];
+
+    return {
+      total: data.query?.searchinfo?.totalhits || items.length,
+      returned: items.length,
+      source: "wikipedia",
+      results: items.slice(0, maxResults).map((item: any) => ({
+        title: item.title || "",
+        url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title || "")}`,
+        snippet: (item.snippet || "").replace(/<[^>]+>/g, ""),
+        source: "wikipedia",
+      })),
+    };
+  }
+
+  // --- archive.org (web archive search) ---
+  private async searchArchive(query: string, maxResults: number) {
+    // Escape Lucene special characters
+    const safeQuery = query.replace(/([+\-&|!(){}\[\]^"~*?:\\\/])/g, "\\$1");
+    const fields = "identifier,title,description,year,mediatype";
+    const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(safeQuery)}&fl=${fields}&output=json&rows=${maxResults}`;
+
+    const resp = await Zotero.HTTP.request("GET", url, {
+      timeout: 15000,
+    } as any);
+
+    if (resp.status >= 400) {
+      return { error: `archive.org error: ${resp.status}`, returned: 0, source: "archive", results: [] as WebSearchResult[] };
+    }
+
+    const data = JSON.parse(resp.responseText);
+    const docs = data.response?.docs || [];
+
+    return {
+      total: data.response?.numFound || docs.length,
+      returned: docs.length,
+      source: "archive",
+      results: docs.slice(0, maxResults).map((item: any) => ({
+        title: item.title || item.identifier || "",
+        url: `https://archive.org/details/${item.identifier || ""}`,
+        snippet: item.description || "",
+        source: "archive",
       })),
     };
   }

@@ -24,7 +24,7 @@ describe("AgentEngine Logic", () => {
             id: "call_123",
             type: "function",
             function: {
-              name: "search_items",
+              name: "search-library",
               arguments: '{"query": "machine learning"}',
             },
           },
@@ -57,7 +57,7 @@ describe("AgentEngine Logic", () => {
         id: "call_123",
         type: "function" as const,
         function: {
-          name: "search_items",
+          name: "search-library",
           arguments: '{"query": "neural networks", "maxResults": 5}',
         },
       };

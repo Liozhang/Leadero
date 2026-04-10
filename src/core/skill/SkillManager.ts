@@ -78,6 +78,25 @@ export class SkillManager {
   }
 
   async reload(): Promise<void> {
+    // One-time migration: rename old skill IDs in skills.disabled preference
+    try {
+      const raw = (getPref("skills.disabled") as string) || "[]";
+      const old: string[] = JSON.parse(raw);
+      const mapping: Record<string, string> = {
+        "search-items": "search-library",
+        "smart-summary": "summarize-paper",
+        "smart-recommend": "recommend-papers",
+        "list-items-without-pdf": "list-missing-pdfs",
+        "sort-by-relevance": "sort-items-by-relevance",
+      };
+      const migrated = old.map((id) => mapping[id] || id);
+      if (migrated.some((id, i) => id !== old[i])) {
+        setPref("skills.disabled", JSON.stringify(migrated));
+      }
+    } catch {
+      // Ignore parse errors — the preference will be reset on next write
+    }
+
     this.skills.clear();
     this.initialized = false;
     await this.initialize();
@@ -111,7 +130,7 @@ export class SkillManager {
    */
   private async loadPresetSkills(): Promise<void> {
     const presetFiles = [
-      "search-items.md",
+      "search-library.md",
       "explain-text.md",
       "summarize-section.md",
       "cross-paper-qa.md",
@@ -142,10 +161,10 @@ export class SkillManager {
     const builtinSkills: SkillConfig[] = [
       // === Search and Retrieval ===
       {
-        id: "search-items",
-        name: "Search Items",
+        id: "search-library",
+        name: "Search Library",
         description:
-          "Search the Zotero library for items matching a query. Returns item titles, authors, and IDs.",
+          "Search the LOCAL Zotero library for items matching a query. Returns item titles, authors, and IDs. Use this for library-internal search — for web search, use search-web instead.",
         category: "search",
         parameters: [
           {
@@ -162,14 +181,14 @@ export class SkillManager {
             default: 10,
           },
         ],
-        handler: "searchItems",
+        handler: "searchLibrary",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
       {
-        id: "list-items-without-pdf",
-        name: "List Items Without PDF",
+        id: "list-missing-pdfs",
+        name: "List Missing PDFs",
         description:
           "List library items that do not have a PDF attachment. Supports filtering by collection, year range, and item type. Use before find-and-attach-pdf to identify papers needing PDF downloads.",
         category: "search",
@@ -205,7 +224,7 @@ export class SkillManager {
             required: false,
           },
         ],
-        handler: "listItemsWithoutPDF",
+        handler: "listMissingPdfs",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -252,7 +271,7 @@ export class SkillManager {
         id: "get-annotations",
         name: "Get Annotations",
         description:
-          "Get all annotations (highlights, notes) from a specific item's PDF attachments.",
+          "Get all annotations (highlights, notes) from a SINGLE item's PDF attachments. For cross-paper annotation search, use search-annotations.",
         category: "read",
         parameters: [
           {
@@ -596,7 +615,7 @@ export class SkillManager {
         id: "search-academic-literature",
         name: "Search Academic Literature",
         description:
-          "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Use this for broad literature discovery.",
+          "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC, Dimensions, PubMed) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Use this for broad literature discovery.",
         category: "search",
         parameters: [
           {
@@ -623,7 +642,7 @@ export class SkillManager {
             type: "array",
             description: "Which APIs to include. Omit for all.",
             required: false,
-            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions"],
+            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed"],
           },
           {
             name: "author",
@@ -655,7 +674,7 @@ export class SkillManager {
         id: "search-web",
         name: "Search Web",
         description:
-          "Search the web using a web search engine (DuckDuckGo, Brave, Tavily, SerpAPI/Google, Google Custom Search). Returns titles, URLs, and snippets. Use this for general web searches, finding non-academic resources, or getting current information.",
+          "Search the web using a search engine. Providers: DuckDuckGo (free, no key), Serper.dev (Google results), SerpAPI (Google), Brave, Tavily, Google CSE, Perplexity (AI-powered search with synthesized answer), Exa.ai (semantic search), Bing, SearXNG (self-hosted), Wikipedia (encyclopedia, free), archive.org (web archive, free). Returns titles, URLs, and snippets.",
         category: "search",
         parameters: [
           {
@@ -669,7 +688,7 @@ export class SkillManager {
             type: "string",
             description: "Search engine to use (default: configured in preferences)",
             required: false,
-            enum: ["duckduckgo", "brave", "tavily", "serpapi", "google"],
+            enum: ["duckduckgo", "serper", "serpapi", "brave", "tavily", "google", "perplexity", "exa", "bing", "searxng", "wikipedia", "archive"],
           },
           {
             name: "maxResults",
@@ -934,7 +953,7 @@ export class SkillManager {
         id: "get-citation-chain",
         name: "Get Citation Chain",
         description:
-          "Trace the citation chain of a paper: find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library.",
+          "Trace the citation chain of a paper (both forward and backward): find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library.",
         category: "search",
         parameters: [
           {
@@ -971,10 +990,10 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
-        id: "sort-by-relevance",
+        id: "sort-items-by-relevance",
         name: "Sort Items by Relevance",
         description:
-          "Sort items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores.",
+          "Sort LOCAL library items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores.",
         category: "search",
         parameters: [
           {
@@ -1003,7 +1022,7 @@ export class SkillManager {
             default: 20,
           },
         ],
-        handler: "sortByRelevance",
+        handler: "sortItemsByRelevance",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -1012,7 +1031,7 @@ export class SkillManager {
         id: "search-annotations",
         name: "Search Annotations Across Papers",
         description:
-          "Search through annotations/highlights across papers using semantic similarity. Find relevant passages even across different papers.",
+          "Search through annotations/highlights ACROSS papers using semantic similarity. Find relevant passages even across different papers. For single-item annotations, use get-annotations.",
         category: "search",
         parameters: [
           {
@@ -1156,7 +1175,7 @@ export class SkillManager {
         id: "duplicates-find",
         name: "Find Duplicate Items",
         description:
-          "Find potential duplicate items in the library based on DOI, ISBN, title similarity, and author matches. Returns groups of duplicate candidates for review.",
+          "Detect potential duplicate items in the library based on DOI, ISBN, title similarity, and author matches. Returns groups of duplicate candidates for review (read-only, no modifications).",
         category: "maintenance",
         parameters: [
           {
@@ -1183,7 +1202,7 @@ export class SkillManager {
         id: "duplicates-merge",
         name: "Merge Duplicate Items",
         description:
-          "Merge two duplicate items into one. The primary item is kept; attachments, notes, tags, and collections from the secondary item are migrated. The secondary item is permanently deleted.",
+          "Merge a PAIR of duplicate items: the primary item is kept; attachments, notes, tags, and collections from the secondary item are migrated. The secondary item is permanently deleted. Requires user confirmation.",
         category: "maintenance",
         parameters: [
           {
@@ -1229,7 +1248,7 @@ export class SkillManager {
         id: "duplicates-merge-set",
         name: "Merge Duplicate Set",
         description:
-          "Merge an entire duplicate set into a single item. Keeps the primaryItemID, migrates all attachments/notes/tags/collections from other items in the set, then deletes them. Use this instead of calling duplicates-merge multiple times — one call handles the whole set.",
+          "Merge ONE primary item with MULTIPLE secondary items at once. Keeps the primaryItemID, migrates all attachments/notes/tags/collections from other items in the set, then deletes them. More efficient than calling duplicates-merge multiple times.",
         category: "maintenance",
         parameters: [
           {
@@ -1450,7 +1469,7 @@ export class SkillManager {
       {
         id: "merge-all-duplicates",
         name: "Merge All Duplicate Items",
-        description: "Find and merge all duplicate items in the library. Uses Zotero's duplicate detection algorithm. Defaults to dry-run mode (preview only). Set dryRun=false to actually merge.",
+        description: "Automatically detect and merge ALL duplicate items in the library. Uses Zotero's duplicate detection algorithm. Defaults to dry-run mode (preview only). Set dryRun=false to actually merge.",
         category: "batch",
         parameters: [
           { name: "libraryID", type: "number", description: "Library ID (default: 0 for local)", required: false },
@@ -1507,31 +1526,31 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
       {
-        id: "smart-recommend",
-        name: "Smart Recommend Papers",
-        description: "Recommend similar papers based on content similarity. Strategies: keyword matching, fulltext similarity, citation network, or hybrid. No AI required for recommendation.",
+        id: "recommend-papers",
+        name: "Recommend Papers",
+        description: "Recommend similar papers based on a SINGLE paper's content. Strategies: keyword matching, fulltext similarity, citation network, or hybrid. No AI required for recommendation.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Source item ID", required: true },
           { name: "strategy", type: "string", description: "Recommendation strategy", required: false, enum: ["keyword", "fulltext", "citation", "hybrid"] },
           { name: "maxResults", type: "number", description: "Maximum recommendations (default: 10)", required: false },
         ],
-        handler: "smartRecommend",
+        handler: "recommendPapers",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
       {
-        id: "smart-summary",
-        name: "Smart Summary",
-        description: "Generate a summary for a paper. Extractive mode selects key sentences using TF-IDF scoring (no AI). Abstractive mode delegates to AI for generation.",
+        id: "summarize-paper",
+        name: "Summarize Paper",
+        description: "Generate a summary for an ENTIRE paper. Extractive mode selects key sentences using TF-IDF scoring (no AI). Abstractive mode delegates to AI for generation. For section-level summary, use summarize-section.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to summarize", required: true },
           { name: "mode", type: "string", description: "Summary mode", required: false, enum: ["extractive", "abstractive"] },
           { name: "maxLength", type: "number", description: "Maximum summary length in characters (default: 500)", required: false },
         ],
-        handler: "smartSummary",
+        handler: "summarizePaper",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -1555,7 +1574,7 @@ export class SkillManager {
       {
         id: "fulltext-qa",
         name: "Full-text Q&A",
-        description: "Search within PDF full-text index to find relevant passages for a question. Returns passages for AI to answer. Retrieval is local (no AI), answer generation uses AI.",
+        description: "Full-text retrieval + QA: search within PDF full-text index to find relevant passages for a question. Returns passages for AI to answer. Retrieval is local (no AI), answer generation uses AI.",
         category: "analysis",
         parameters: [
           { name: "question", type: "string", description: "Question to answer", required: true },
@@ -1735,7 +1754,7 @@ export class SkillManager {
         id: "summarize-section",
         name: "Summarize Paper Section",
         description:
-          "Summarize a specific section of a paper by extracting text from a page range.",
+          "Summarize a specific section of a paper by extracting text from a PAGE RANGE, then using AI to generate a summary. For whole-paper summary, use summarize-paper.",
         category: "reader",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -1883,60 +1902,6 @@ export class SkillManager {
           },
         ],
         handler: "scorePaper",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "translate-title",
-        name: "Translate Paper Title",
-        description:
-          "Translate a paper's title to the target language. Convenience wrapper around translate-text for paper metadata.",
-        category: "read",
-        parameters: [
-          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
-          {
-            name: "targetLanguage",
-            type: "string",
-            description: "Target language code (e.g., zh-CN, en-US, ja-JP)",
-            required: false,
-            default: "zh-CN",
-          },
-          {
-            name: "sourceLanguage",
-            type: "string",
-            description: "Source language (auto-detected if omitted)",
-            required: false,
-          },
-        ],
-        handler: "translateTitle",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "translate-abstract",
-        name: "Translate Paper Abstract",
-        description:
-          "Translate a paper's abstract to the target language. Convenience wrapper around translate-text for paper abstracts.",
-        category: "read",
-        parameters: [
-          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
-          {
-            name: "targetLanguage",
-            type: "string",
-            description: "Target language code (e.g., zh-CN, en-US, ja-JP)",
-            required: false,
-            default: "zh-CN",
-          },
-          {
-            name: "sourceLanguage",
-            type: "string",
-            description: "Source language (auto-detected if omitted)",
-            required: false,
-          },
-        ],
-        handler: "translateAbstract",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),

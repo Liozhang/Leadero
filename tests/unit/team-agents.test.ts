@@ -963,7 +963,7 @@ describe("Skill Registration", () => {
   });
 
   it("existing handlers should still work", () => {
-    expect(executeSkill.searchItems).to.be.a("function");
+    expect(executeSkill.searchLibrary).to.be.a("function");
     expect(executeSkill.getItem).to.be.a("function");
     expect(executeSkill.getNotes).to.be.a("function");
     expect(executeSkill.getAnnotations).to.be.a("function");

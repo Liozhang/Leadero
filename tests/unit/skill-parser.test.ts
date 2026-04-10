@@ -51,13 +51,13 @@ id: builtin
 name: Builtin Skill
 description: Has a handler
 category: builtin
-handler: searchItems
+handler: searchLibrary
 ---
 
 Description body.`;
 
       const result = parseSkillMarkdown(content);
-      expect(result.frontmatter.handler).to.equal("searchItems");
+      expect(result.frontmatter.handler).to.equal("searchLibrary");
     });
 
     it("should throw for missing frontmatter", () => {

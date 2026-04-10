@@ -538,10 +538,17 @@
         preference="search.web.defaultProvider" native="true">
         <menupopup>
           <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" />
+          <menuitem label="Serper.dev (Google)" value="serper" />
           <menuitem label="Brave Search" value="brave" />
           <menuitem label="Tavily" value="tavily" />
           <menuitem label="SerpAPI (Google)" value="serpapi" />
           <menuitem label="Google Custom Search" value="google" />
+          <menuitem label="Perplexity（AI 搜索）" value="perplexity" />
+          <menuitem label="Exa.ai（语义搜索）" value="exa" />
+          <menuitem label="Bing Search" value="bing" />
+          <menuitem label="SearXNG（自托管）" value="searxng" />
+          <menuitem label="Wikipedia（免费）" value="wikipedia" />
+          <menuitem label="archive.org（免费）" value="archive" />
         </menupopup>
       </menulist>
 
@@ -569,6 +576,31 @@
       <html:input type="text"
         id="zotero-prefpane-__addonRef__-search-web-google-cx"
         placeholder="Search Engine ID" />
+
+      <label>Serper.dev Key</label>
+      <html:input type="password"
+        id="zotero-prefpane-__addonRef__-search-web-serper"
+        placeholder="https://serper.dev（免费 2500 次/月）" />
+
+      <label>Perplexity Key</label>
+      <html:input type="password"
+        id="zotero-prefpane-__addonRef__-search-web-perplexity"
+        placeholder="https://perplexity.ai（按 token 计费）" />
+
+      <label>Exa.ai Key</label>
+      <html:input type="password"
+        id="zotero-prefpane-__addonRef__-search-web-exa"
+        placeholder="https://exa.ai" />
+
+      <label>Bing Search Key</label>
+      <html:input type="password"
+        id="zotero-prefpane-__addonRef__-search-web-bing"
+        placeholder="https://www.microsoft.com/en-us/bing/apis/bing-web-search-api" />
+
+      <label>SearXNG 实例地址</label>
+      <html:input type="text"
+        id="zotero-prefpane-__addonRef__-search-web-searxng"
+        placeholder="https://searx.example.com" />
     </html:div>
 
     <separator class="thin" />
@@ -597,6 +629,11 @@
       <html:input type="password"
         id="zotero-prefpane-__addonRef__-apis-dimensions-apiKey"
         placeholder="https://app.dimensions.ai" />
+
+      <label>PubMed API Key（可选）</label>
+      <html:input type="password"
+        id="zotero-prefpane-__addonRef__-apis-pubmed-apiKey"
+        placeholder="提高速率: 3→10 req/sec" />
     </html:div>
   </groupbox>
 

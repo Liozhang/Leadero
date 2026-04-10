@@ -3,8 +3,8 @@ import type { MCPTool } from "../../types/mcp";
 export function getMCPTools(): MCPTool[] {
   return [
     {
-      name: "search_items",
-      description: "Search the Zotero library for items matching a query",
+      name: "search_library",
+      description: "Search the local Zotero library for items matching a query",
       inputSchema: {
         type: "object",
         properties: {

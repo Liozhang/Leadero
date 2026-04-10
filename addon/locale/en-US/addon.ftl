@@ -296,8 +296,8 @@ pref-diagram-checkbox = Render mermaid diagrams in chat (requires internet for f
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================
-skill-search-items-name = Search Items
-skill-search-items-desc = Search the Zotero library for items matching a query. Returns item titles, authors, and IDs.
+skill-search-library-name = Search Library
+skill-search-library-desc = Search the Zotero library for items matching a query. Returns item titles, authors, and IDs.
 
 skill-get-item-name = Get Item Details
 skill-get-item-desc = Get detailed information about a specific Zotero item by its ID.
@@ -383,8 +383,8 @@ skill-attach-web-snapshot-desc = Save a web page snapshot (HTML) as an attachmen
 skill-get-citation-chain-name = Get Citation Chain
 skill-get-citation-chain-desc = Trace the citation chain of a paper: find which papers it cites and which papers cite it.
 
-skill-sort-by-relevance-name = Sort Items by Relevance
-skill-sort-by-relevance-desc = Sort items in a collection (or given list) by relevance to a query using embeddings.
+skill-sort-items-by-relevance-name = Sort Items by Relevance
+skill-sort-items-by-relevance-desc = Sort items in a collection (or given list) by relevance to a query using embeddings.
 
 skill-search-annotations-name = Search Annotations
 skill-search-annotations-desc = Search through annotations/highlights across papers using semantic or keyword search.
@@ -445,12 +445,6 @@ skill-extract-paper-references-desc = Extract bibliography/references from a pap
 
 skill-score-paper-name = Score Paper Quality
 skill-score-paper-desc = Evaluate a paper's quality, impact, and relevance using heuristics and AI assessment.
-
-skill-translate-title-name = Translate Paper Title
-skill-translate-title-desc = Translate a paper's title to the target language. Convenience wrapper around translate-text.
-
-skill-translate-abstract-name = Translate Paper Abstract
-skill-translate-abstract-desc = Translate a paper's abstract to the target language. Convenience wrapper around translate-text.
 
 skill-cross-paper-qa-name = Cross-Paper Q&A
 skill-cross-paper-qa-desc = Answer a question using multiple papers from a collection via RAG over all their content.

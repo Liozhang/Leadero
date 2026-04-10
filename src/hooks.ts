@@ -734,7 +734,7 @@ async function onShortcuts(type: string) {
     case "smartRecommend": {
       const ids = getSelectedItemIds();
       if (ids.length === 0) return;
-      const result = await executeSkill.smartRecommend({ itemId: ids[0], strategy: "hybrid" });
+      const result = await executeSkill.recommendPapers({ itemId: ids[0], strategy: "hybrid" });
       const cw9 = await chatWindowManager.openChat();
       if (!cw9) break;
       await new Promise(r => setTimeout(r, 500));
@@ -753,7 +753,7 @@ async function onShortcuts(type: string) {
       if (!cw10) break;
       await new Promise(r => setTimeout(r, 500));
       for (const id of ids.slice(0, 3)) {
-        const r = await executeSkill.smartSummary({ itemId: id, mode: "extractive" });
+        const r = await executeSkill.summarizePaper({ itemId: id, mode: "extractive" });
         await cw10.addSystemMessage(
           `**${r.title}** (${r.firstCreator}, ${r.date})\n\n${r.summary}`
         );

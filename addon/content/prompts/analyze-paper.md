@@ -41,5 +41,5 @@ category: analysis
 1. 使用 get-pdf-text 获取论文全文
 2. 使用 get-annotations 获取用户批注
 3. 使用 get-item 获取论文元数据（作者、期刊、年份等）
-4. 使用 search-items 或 search-annotations 查找库中相关论文进行对比
+4. 使用 search-library 或 search-annotations 查找库中相关论文进行对比
 5. 分析应基于论文原文，指出具体段落或数据支撑你的观点

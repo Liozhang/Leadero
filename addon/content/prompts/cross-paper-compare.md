@@ -47,6 +47,6 @@ category: synthesis
 1. 使用 get-item 获取各论文元数据
 2. 使用 get-pdf-text 获取论文全文
 3. 使用 get-annotations 获取用户批注
-4. 如果用户未指定论文，使用 search-items 帮助查找
+4. 如果用户未指定论文，使用 search-library 帮助查找
 5. 对比应基于论文原文，引用具体内容支撑观点
 6. 建议先用 get-pdf-text 的 maxPages 限制获取摘要和引言部分
