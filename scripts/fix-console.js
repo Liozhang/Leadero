@@ -62,4 +62,22 @@ if (purifyPattern.test(content)) {
 
 fs.writeFileSync(buildFile, content, 'utf8');
 
+// Validate XML files for common errors (unescaped &, etc.)
+const xmlFiles = ['addon/content/preferences.xhtml'];
+for (const file of xmlFiles) {
+  const xmlContent = fs.readFileSync(file, 'utf8');
+  const lines = xmlContent.split('\n');
+  let hasError = false;
+  lines.forEach((line, i) => {
+    const matches = line.match(/&(?!(amp|lt|gt|quot|apos|#\d+;|#[xX][0-9a-fA-F]+;|[a-zA-Z]+;))/g);
+    if (matches) {
+      console.error(`✗ XML error in ${file}:${i + 1} — unescaped &: ${line.trim().substring(0, 80)}`);
+      hasError = true;
+    }
+  });
+  if (!hasError) {
+    console.log(`✓ ${file} XML validation passed`);
+  }
+}
+
 console.log('✓ Console calls fixed, React requires removed successfully');
