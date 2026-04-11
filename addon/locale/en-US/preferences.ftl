@@ -207,6 +207,13 @@ pref-provider-delete-confirm = Are you sure you want to delete this provider?
 pref-provider-delete-models = { $count } model(s) under this provider will also be deleted.
 pref-provider-no-models = No models configured for this provider yet
 pref-provider-select-required = Please select a provider from the list first
+pref-provider-add-confirm = Confirm Add
+pref-provider-save = Save
+pref-provider-cancel = Cancel
+pref-provider-testing = Testing...
+pref-provider-fields-required = Name and Base URL are required
+pref-provider-added-success = Provider added successfully
+pref-provider-saved = Settings saved
 
 pref-model-section = AI Models
 pref-model-filter-label = Filter by provider:
