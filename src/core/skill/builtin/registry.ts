@@ -4897,11 +4897,67 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     try {
       const { addObservation } = await import("./atomic/profile-observer");
       await addObservation(
-        SoulManager.getActiveSoulId(),
         args.dimension as import("../../../types/memory").ProfileDimension,
         args.observation,
       );
       return { success: true };
+    } catch {
+      return { success: false };
+    }
+  },
+
+  async rememberUserFact(args: {
+    key: string;
+    content: string;
+  }): Promise<{ success: boolean; id?: string }> {
+    if (!args.key || !args.content) return { success: false };
+    try {
+      const { rememberFact } = await import("./atomic/memory-observer");
+      const result = await rememberFact(args.key, args.content);
+      return { success: true, id: result.id };
+    } catch {
+      return { success: false };
+    }
+  },
+
+  async getUserMemory(args?: Record<string, never>): Promise<{
+    facts: Array<{ id: string; key: string; content: string }>;
+    profile: Record<string, string[]>;
+  }> {
+    try {
+      const { getFacts, getProfileSummary } = await import("./atomic/memory-observer");
+      const [facts, profile] = await Promise.all([getFacts(), getProfileSummary()]);
+      return { facts, profile };
+    } catch {
+      return { facts: [], profile: {} };
+    }
+  },
+
+  async searchUserMemory(args: {
+    query: string;
+    limit?: number;
+    dimension?: string;
+  }): Promise<{ results: Array<{ source: string; dimension?: string; id?: string; key?: string; content: string; score: number }> }> {
+    if (!args.query) return { results: [] };
+    try {
+      const { searchMemory } = await import("./atomic/memory-observer");
+      const results = await searchMemory(args.query, {
+        limit: args.limit,
+        dimension: args.dimension,
+      });
+      return { results };
+    } catch {
+      return { results: [] };
+    }
+  },
+
+  async forgetUserFact(args: {
+    factId: string;
+  }): Promise<{ success: boolean }> {
+    if (!args.factId) return { success: false };
+    try {
+      const { forgetFact } = await import("./atomic/memory-observer");
+      return { success: await forgetFact(args.factId) };
     } catch {
       return { success: false };
     }
