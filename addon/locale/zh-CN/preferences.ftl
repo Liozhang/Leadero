@@ -23,10 +23,8 @@ pref-chat-rounds-label = Chat 对话轮次
 pref-thinking-enabled-label =
   .label = 启用深度思考（Chat 模式）
 pref-thinking-model-label = 思考模型
-pref-soul-select-hint = 选择一个灵魂以查看其描述
 pref-soul-system-prompt-label = 系统提示词
-pref-soul-preset-edit-hint = 当前为预设 Soul，编辑将自动创建副本
-pref-soul-import-btn = 选择 .md 文件...
+pref-soul-edit = 编辑
 pref-prompts-title = 提示词模板
 pref-prompts-description = 配置自定义提示词模板目录。目录中的 .md 文件将作为可选模板加载到 Chat 的 Prompts 下拉菜单中。
 pref-prompts-custom-dir-label = 自定义模板目录
@@ -73,11 +71,22 @@ pref-chat-shortcut-focus-input = 聚焦输入框
 pref-chat-shortcut-switch-soul = 切换 Soul
 
 # Soul
-pref-soul-active-label = 当前灵魂
+pref-soul-desc = 配置系统提示词模板，为不同场景选择合适的 Soul
+pref-soul-add = + 添加
+pref-soul-col-name = 名称
+pref-soul-col-style = 风格
+pref-soul-col-type = 类型
+pref-soul-name-label = 名称
+pref-soul-style-label = 风格与习惯
+pref-soul-boundary-label = 知识与权限边界
 pref-soul-import = 导入自定义 Soul
+pref-soul-import-btn = 选择 .md 文件...
 pref-soul-delete-confirm = 确定要删除此自定义 Soul 吗？
-pref-soul-prompt-placeholder =
-    .placeholder = 留空使用默认模板，填写则完全替换默认系统提示词
+pref-soul-preset-readonly = 预设 Soul 为只读，如需自定义请点击「+ 添加」创建
+pref-soul-save = 保存
+pref-soul-added = Soul 添加成功
+pref-soul-saved = Soul 已保存
+pref-soul-fields-required = 名称为必填项
 
 # Skills
 pref-tab-skills = 技能管理
@@ -206,6 +215,7 @@ pref-provider-saved = 设置已保存
 pref-model-section = AI 模型
 pref-model-filter-label = 筛选供应商：
 pref-model-add = + 添加
+pref-model-name-label = 名称
 pref-model-provider-label = 所属供应商
 pref-model-id-label = 模型 ID
 pref-model-temperature-label = 温度

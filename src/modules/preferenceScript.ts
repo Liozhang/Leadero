@@ -61,6 +61,18 @@ async function updatePrefsUI() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
+  // Make action links keyboard-accessible
+  doc.querySelectorAll<HTMLElement>(".pref-action-link").forEach(el => {
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        el.click();
+      }
+    });
+  });
+
   // Initialize SoulManager if not already
   try {
     await SoulManager.initialize();
@@ -68,7 +80,7 @@ async function updatePrefsUI() {
   }
 
   initProviderModelUI(doc);
-  await updateSoulUI(doc);
+  renderSoulList(doc);
   updateShortcutsUI(doc);
   // updateMCPUI(doc);
   updateSkillsList(doc);
@@ -83,17 +95,8 @@ let modelFormIsNew = false;
 /** Track whether the provider form is in "add new" mode */
 let providerFormIsNew = false;
 
-// Make action links keyboard-accessible
-doc.querySelectorAll<HTMLElement>(".pref-action-link").forEach(el => {
-  el.setAttribute("role", "button");
-  el.setAttribute("tabindex", "0");
-  el.addEventListener("keydown", (e: KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      el.click();
-    }
-  });
-});
+/** Track whether the soul form is in "add new" mode */
+let soulFormIsNew = false;
 
 
 function initProviderModelUI(doc: Document) {
@@ -1108,165 +1111,256 @@ function clearTestStatus(doc: Document, statusElId: string, messageElId: string)
 
 // ==================== Soul ====================
 
-async function updateSoulUI(doc: Document) {
-  const soulSelect = doc.getElementById(`${PREFIX}-soul-active`) as any;
+function renderSoulList(doc: Document) {
+  const soulList = doc.getElementById(`${PREFIX}-soul-list`);
+  if (!soulList) return;
 
-  if (soulSelect) {
-    const souls = SoulManager.listSouls();
-    const activeSoulId = SoulManager.getActiveSoulId();
+  const souls = SoulManager.listSouls();
+  const activeSoulId = SoulManager.getActiveSoulId();
 
-    if (typeof soulSelect.removeAllItems === "function") {
-      soulSelect.removeAllItems();
-    } else {
-      while (soulSelect.firstChild) {
-        soulSelect.removeChild(soulSelect.firstChild);
-      }
-    }
-
-    const menupopup = soulSelect.menupopup || createXUL(doc, "menupopup");
-    souls.forEach((soul) => {
-      if (typeof soulSelect.appendItem === "function") {
-        soulSelect.appendItem(soul.name, soul.id);
-      } else {
-        const item = createXUL(doc, "menuitem");
-        item.setAttribute("label", soul.name);
-        item.setAttribute("value", soul.id);
-        menupopup.appendChild(item);
-      }
-    });
-
-    soulSelect.value = activeSoulId;
-    updateSoulDescription(doc, activeSoulId);
+  while (soulList.firstChild) {
+    soulList.removeChild(soulList.firstChild);
   }
 
-  // Update soul list (richlistbox)
-  const soulList = doc.getElementById(`${PREFIX}-soul-list`);
-  if (soulList) {
-    const souls = SoulManager.listSouls();
+  if (souls.length === 0) {
+    const emptyItem = createXUL(doc, "richlistitem");
+    emptyItem.setAttribute("disabled", "true");
+    const emptyDiv = doc.createElement("div");
+    emptyDiv.className = "list-empty";
+    emptyDiv.textContent = "-- No souls --";
+    emptyItem.appendChild(emptyDiv);
+    soulList.appendChild(emptyItem);
+    return;
+  }
 
-    while (soulList.firstChild) {
-      soulList.removeChild(soulList.firstChild);
+  souls.forEach((soul) => {
+    const item = createXUL(doc, "richlistitem");
+    item.setAttribute("value", soul.id);
+
+    const wrapper = doc.createElement("div");
+    wrapper.style.display = "flex";
+    wrapper.style.alignItems = "center";
+
+    // Radio indicator
+    const radio = doc.createElement("span");
+    radio.textContent = soul.id === activeSoulId ? "\u25cf" : "\u25cb";
+    radio.className = "soul-radio" + (soul.id === activeSoulId ? " active" : "");
+    radio.addEventListener("click", (e: Event) => {
+      e.stopPropagation();
+      SoulManager.switchSoul(soul.id);
+      renderSoulList(doc);
+    });
+    wrapper.appendChild(radio);
+
+    // Name
+    const nameSpan = doc.createElement("span");
+    nameSpan.textContent = soul.name;
+    nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+    wrapper.appendChild(nameSpan);
+
+    // Type tag
+    const typeSpan = doc.createElement("span");
+    typeSpan.textContent = soul.isPreset ? getString("pref-skills-preset") : getString("pref-skills-custom-tag");
+    typeSpan.className = soul.isPreset ? "adapter-tag adapter-openai" : "adapter-tag adapter-anthropic";
+    typeSpan.style.cssText = "width: 60px; text-align: center; font-size: 11px; flex-shrink: 0;";
+    wrapper.appendChild(typeSpan);
+
+    // Delete button (custom only)
+    if (!soul.isPreset) {
+      const deleteSpan = doc.createElement("span");
+      deleteSpan.textContent = "\u00d7";
+      deleteSpan.style.cssText = "width: 30px; text-align: center;";
+      deleteSpan.className = "list-row-delete";
+      deleteSpan.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        const msg = getString("pref-soul-delete-confirm") || "Delete this custom Soul?";
+        const ok = Services.prompt.confirm(null, "Zotero Claw", msg);
+        if (!ok) return;
+        SoulManager.removeCustomSoul(soul.id).then(() => {
+          const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
+          if (detail) detail.style.display = "none";
+          renderSoulList(doc);
+        });
+      });
+      wrapper.appendChild(deleteSpan);
+    } else {
+      const placeholder = doc.createElement("span");
+      placeholder.style.cssText = "width: 30px; flex-shrink: 0;";
+      wrapper.appendChild(placeholder);
     }
 
-    souls.forEach((soul) => {
-      const item = createXUL(doc, "richlistitem");
-      item.setAttribute("value", soul.id);
+    item.appendChild(wrapper);
+    soulList.appendChild(item);
+  });
 
-      const wrapper = doc.createElement("div");
-      wrapper.style.display = "flex";
-      wrapper.style.alignItems = "center";
+  soulList.onselect = () => {
+    if (soulFormIsNew) {
+      soulFormIsNew = false;
+      const cancelBtn = doc.getElementById(`${PREFIX}-soul-cancel-btn`) as HTMLElement | null;
+      if (cancelBtn) cancelBtn.style.display = "none";
+    }
+    const selectedItem = (soulList as any).selectedItem;
+    if (selectedItem) {
+      showSoulDetail(doc, selectedItem.getAttribute("value"));
+    }
+  };
+}
 
-      const nameSpan = doc.createElement("span");
-      nameSpan.textContent = soul.name;
-      nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+function showSoulDetail(doc: Document, soulId?: string) {
+  const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
+  const viewLayer = doc.getElementById(`${PREFIX}-soul-view`) as HTMLElement | null;
+  const editLayer = doc.getElementById(`${PREFIX}-soul-edit`) as HTMLElement | null;
+  const confirmBtn = doc.getElementById(`${PREFIX}-soul-confirm-btn`);
+  const cancelBtn = doc.getElementById(`${PREFIX}-soul-cancel-btn`) as HTMLElement | null;
+  const editBtn = doc.getElementById(`${PREFIX}-soul-edit-btn`) as HTMLElement | null;
+  if (!detail || !viewLayer || !editLayer || !confirmBtn) return;
 
-      const typeSpan = doc.createElement("span");
-      typeSpan.textContent = soul.isPreset ? getString("pref-skills-preset") : getString("pref-skills-custom-tag");
-      typeSpan.className = soul.isPreset ? "adapter-tag adapter-openai" : "adapter-tag adapter-anthropic";
-      typeSpan.style.cssText = "width: 80px; text-align: center; font-size: 11px; flex-shrink: 0;";
+  const nameInput = doc.getElementById(`${PREFIX}-soul-name`) as HTMLInputElement;
+  const styleInput = doc.getElementById(`${PREFIX}-soul-style`) as HTMLTextAreaElement;
+  const boundaryInput = doc.getElementById(`${PREFIX}-soul-boundary`) as HTMLTextAreaElement;
+  const promptInput = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement;
 
-      const descPreview = soul.personality
-        ? (soul.personality.length > 60 ? soul.personality.substring(0, 60) + "..." : soul.personality)
-        : "";
-      if (descPreview) {
-        const descSpan = doc.createElement("span");
-        descSpan.textContent = descPreview;
-        descSpan.style.cssText = "flex: 1; color: var(--fill-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
-        wrapper.appendChild(nameSpan);
-        wrapper.appendChild(descSpan);
-      } else {
-        wrapper.appendChild(nameSpan);
+  if (!soulId) {
+    // New soul mode — show edit layer directly, skip view
+    soulFormIsNew = true;
+    detail.style.display = "";
+    viewLayer.style.display = "none";
+    editLayer.style.display = "";
+    confirmBtn.textContent = getString("pref-soul-add");
+    if (cancelBtn) cancelBtn.style.display = "";
+    if (nameInput) { nameInput.value = ""; nameInput.readOnly = false; }
+    if (styleInput) { styleInput.value = ""; styleInput.readOnly = false; }
+    if (boundaryInput) { boundaryInput.value = ""; boundaryInput.readOnly = false; }
+    if (promptInput) { promptInput.value = ""; promptInput.readOnly = false; }
+    return;
+  }
+
+  // Existing soul — show view layer
+  soulFormIsNew = false;
+  const soul = SoulManager.getSoul(soulId);
+  if (!soul) {
+    detail.style.display = "none";
+    return;
+  }
+
+  detail.style.display = "";
+  viewLayer.style.display = "";
+  editLayer.style.display = "none";
+
+  // Fill view layer content
+  const viewName = doc.getElementById(`${PREFIX}-soul-view-name`);
+  const viewStyle = doc.getElementById(`${PREFIX}-soul-view-style`);
+  const viewBoundary = doc.getElementById(`${PREFIX}-soul-view-boundary`);
+  const viewPrompt = doc.getElementById(`${PREFIX}-soul-view-prompt`);
+
+  if (viewName) viewName.textContent = soul.name;
+  if (viewStyle) viewStyle.textContent = soul.personality || "";
+  if (viewBoundary) viewBoundary.textContent = soul.constraints || "";
+  if (viewPrompt) viewPrompt.textContent = SoulManager.buildSystemPrompt(soulId);
+
+  // Edit button: show only for custom souls
+  if (editBtn) editBtn.style.display = soul.isPreset ? "none" : "";
+}
+
+function switchToSoulEdit(doc: Document) {
+  const viewLayer = doc.getElementById(`${PREFIX}-soul-view`) as HTMLElement | null;
+  const editLayer = doc.getElementById(`${PREFIX}-soul-edit`) as HTMLElement | null;
+  const confirmBtn = doc.getElementById(`${PREFIX}-soul-confirm-btn`);
+  const cancelBtn = doc.getElementById(`${PREFIX}-soul-cancel-btn`) as HTMLElement | null;
+  if (!viewLayer || !editLayer || !confirmBtn) return;
+
+  // Fill edit form from current soul
+  const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
+  const selected = soulList?.selectedItem;
+  if (!selected) return;
+  const soulId = selected.getAttribute("value");
+  const soul = SoulManager.getSoul(soulId);
+  if (!soul) return;
+
+  const nameInput = doc.getElementById(`${PREFIX}-soul-name`) as HTMLInputElement;
+  const styleInput = doc.getElementById(`${PREFIX}-soul-style`) as HTMLTextAreaElement;
+  const boundaryInput = doc.getElementById(`${PREFIX}-soul-boundary`) as HTMLTextAreaElement;
+  const promptInput = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement;
+
+  if (nameInput) { nameInput.value = soul.name; nameInput.readOnly = false; }
+  if (styleInput) { styleInput.value = soul.personality || ""; styleInput.readOnly = false; }
+  if (boundaryInput) { boundaryInput.value = soul.constraints || ""; boundaryInput.readOnly = false; }
+  if (promptInput) { promptInput.value = SoulManager.buildSystemPrompt(soulId); promptInput.readOnly = false; }
+
+  viewLayer.style.display = "none";
+  editLayer.style.display = "";
+  confirmBtn.textContent = getString("pref-soul-save");
+  confirmBtn.style.display = "";
+  if (cancelBtn) cancelBtn.style.display = "";
+}
+
+function handleSoulConfirm(doc: Document) {
+  const nameInput = doc.getElementById(`${PREFIX}-soul-name`) as HTMLInputElement;
+  const styleInput = doc.getElementById(`${PREFIX}-soul-style`) as HTMLTextAreaElement;
+  const boundaryInput = doc.getElementById(`${PREFIX}-soul-boundary`) as HTMLTextAreaElement;
+  const promptInput = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement;
+
+  if (soulFormIsNew) {
+    const name = nameInput?.value?.trim();
+    if (!name) {
+      Services.prompt.alert(null, "Zotero Claw", getString("pref-soul-fields-required") || "Name is required");
+      return;
+    }
+
+    const newSoul: any = {
+      id: `custom-${Date.now()}`,
+      name,
+      personality: styleInput?.value?.trim() || name,
+      constraints: boundaryInput?.value?.trim() || "",
+      systemPrompt: promptInput?.value || "",
+      isPreset: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    SoulManager.addCustomSoul(newSoul).then(() => {
+      renderSoulList(doc);
+      const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
+      if (soulList) {
+        const items = soulList.getElementsByAttribute("value", newSoul.id);
+        if (items.length) soulList.selectedItem = items[0];
       }
-
-      wrapper.appendChild(typeSpan);
-
-      // Delete button (only for custom souls)
-      if (!soul.isPreset) {
-        const deleteSpan = doc.createElement("span");
-        deleteSpan.textContent = "\u00d7";
-        deleteSpan.style.cssText = "width: 30px; text-align: center;";
-        deleteSpan.className = "list-row-delete";
-        deleteSpan.addEventListener("click", (e: Event) => {
-          e.stopPropagation();
-          const msg = getString("pref-soul-delete-confirm") || "Delete this custom Soul?";
-          const ok = Services.prompt.confirm(null, "Zotero Claw", msg);
-          if (!ok) return;
-          SoulManager.removeCustomSoul(soul.id).then(() => {
-            updateSoulUI(doc);
-          });
-        });
-        wrapper.appendChild(deleteSpan);
-      } else {
-        const placeholder = doc.createElement("span");
-        placeholder.style.cssText = "width: 30px; flex-shrink: 0;";
-        wrapper.appendChild(placeholder);
-      }
-
-      item.appendChild(wrapper);
-      soulList.appendChild(item);
+      showSoulDetail(doc, newSoul.id);
     });
+  } else {
+    const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
+    const selected = soulList?.selectedItem;
+    if (!selected) return;
 
-    soulList.onselect = () => {
-      const selectedItem = (soulList as any).selectedItem;
-      if (selectedItem) {
-        const soulId = selectedItem.getAttribute("value");
-        if (soulId) {
-          updateSoulDescription(doc, soulId);
-        }
-      }
+    const soulId = selected.getAttribute("value");
+    const soul = SoulManager.getSoul(soulId);
+    if (!soul || soul.isPreset) return;
+
+    SoulManager.updateSoul(soulId, {
+      name: nameInput?.value?.trim() || soul.name,
+      personality: styleInput?.value?.trim() || "",
+      constraints: boundaryInput?.value?.trim() || "",
+      systemPrompt: promptInput?.value || "",
+    }).then(() => {
+      renderSoulList(doc);
+      const restored = (soulList as any).getElementsByAttribute("value", soulId);
+      if (restored.length) soulList.selectedItem = restored[0];
+      showSoulDetail(doc, soulId);
     });
   }
 }
 
-function updateSoulDescription(doc: Document, soulId: string) {
-  const descDiv = doc.getElementById(`${PREFIX}-soul-description`) as HTMLElement | null;
-  if (!descDiv) return;
-
-  const soul = SoulManager.getSoul(soulId);
-  if (!soul) {
-    descDiv.textContent = getString("prefs-soul-not-found");
-    return;
-  }
-
-  // Clear previous content safely
-  while (descDiv.firstChild) {
-    descDiv.removeChild(descDiv.firstChild);
-  }
-
-  // Build description using DOM API (safe from XSS)
-  const nameEl = doc.createElement("span");
-  nameEl.className = "soul-name";
-  nameEl.textContent = soul.name;
-  descDiv.appendChild(nameEl);
-
-  const fields: Array<{ labelKey: string; value: string }> = [];
-  if (soul.personality) fields.push({ labelKey: "soul-personality", value: soul.personality });
-  if (soul.values) fields.push({ labelKey: "soul-values", value: soul.values });
-  if (soul.constraints) fields.push({ labelKey: "soul-constraints", value: soul.constraints });
-
-  for (const field of fields) {
-    const label = doc.createElement("span");
-    label.className = "soul-label";
-    label.textContent = `${getString(field.labelKey)}: `;
-    descDiv.appendChild(label);
-
-    const value = doc.createElement("span");
-    value.textContent = field.value;
-    descDiv.appendChild(value);
-
-    // Separator
-    descDiv.appendChild(doc.createTextNode("\n"));
-  }
-
-  // Update system prompt textarea
-  const promptTextarea = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement | null;
-  const promptHint = doc.getElementById(`${PREFIX}-soul-prompt-hint`) as HTMLElement | null;
-  if (promptTextarea) {
-    promptTextarea.value = soul.systemPrompt || "";
-    promptTextarea.readOnly = !!soul.isPreset;
-  }
-  if (promptHint) {
-    promptHint.style.display = soul.isPreset ? "" : "none";
+function handleSoulCancel(doc: Document) {
+  if (soulFormIsNew) {
+    // New mode cancel → hide detail entirely
+    const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
+    if (detail) detail.style.display = "none";
+    soulFormIsNew = false;
+  } else {
+    // Edit mode cancel → switch back to view for current soul
+    const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
+    const selected = soulList?.selectedItem;
+    const soulId = selected?.getAttribute("value");
+    showSoulDetail(doc, soulId);
   }
 }
 
@@ -1596,48 +1690,30 @@ function bindPrefEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  const soulSelect = doc.getElementById(`${PREFIX}-soul-active`) as any;
-  if (soulSelect) {
-    soulSelect.addEventListener("command", () => {
-      const value = soulSelect.value;
-      SoulManager.switchSoul(value);
-      updateSoulDescription(doc, value);
-    });
-  }
-
-  // Soul system prompt textarea
-  const promptTextarea = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement | null;
-  promptTextarea?.addEventListener("input", () => {
-    const activeSoulId = SoulManager.getActiveSoulId();
-    const soul = SoulManager.getSoul(activeSoulId);
-    if (!soul) return;
-
-    // For preset souls, clone as custom on first edit
-    if (soul.isPreset) {
-      const customSoul: typeof soul = { ...soul, id: `${soul.id}-custom-${Date.now()}`, isPreset: false, systemPrompt: promptTextarea.value };
-      SoulManager.addCustomSoul(customSoul);
-      SoulManager.switchSoul(customSoul.id);
-      // Update the menulist to show the new custom soul
-      if (soulSelect) {
-        soulSelect.value = customSoul.id;
-      }
-      updateSoulDescription(doc, customSoul.id);
-      updateSoulUI(doc);
-      return;
-    }
-
-    soul.systemPrompt = promptTextarea.value;
-    SoulManager.updateSoul(activeSoulId, { systemPrompt: promptTextarea.value });
+  // Soul add button
+  doc.getElementById(`${PREFIX}-soul-add-btn`)?.addEventListener("click", () => {
+    const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
+    if (soulList) soulList.clearSelection();
+    showSoulDetail(doc);
   });
-}
 
-function bindButtonEvents() {
-  const doc = addon.data.prefs?.window.document;
-  if (!doc) return;
+  // Soul edit button (switch from view to edit mode)
+  doc.getElementById(`${PREFIX}-soul-edit-btn`)?.addEventListener("click", () => {
+    switchToSoulEdit(doc);
+  });
 
-  // Import soul button
-  const importBtn = doc.getElementById(`${PREFIX}-soul-import-btn`);
-  importBtn?.addEventListener("click", async () => {
+  // Soul confirm button
+  doc.getElementById(`${PREFIX}-soul-confirm-btn`)?.addEventListener("click", () => {
+    handleSoulConfirm(doc);
+  });
+
+  // Soul cancel button
+  doc.getElementById(`${PREFIX}-soul-cancel-btn`)?.addEventListener("click", () => {
+    handleSoulCancel(doc);
+  });
+
+  // Soul import button
+  doc.getElementById(`${PREFIX}-soul-import-btn`)?.addEventListener("click", async () => {
     try {
       const { openFile } = await import("../utils/filePicker");
       const filePath = await openFile({
@@ -1651,13 +1727,18 @@ function bindButtonEvents() {
         const parsed = parseSoulMarkdown(content as string);
         const soul = soulFromParsed(parsed, false);
         await SoulManager.addCustomSoul(soul);
-        await updateSoulUI(doc);
+        renderSoulList(doc);
       } catch (e) {
         Services.prompt.alert(null, "Zotero Claw", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
     }
   });
+}
+
+function bindButtonEvents() {
+  const doc = addon.data.prefs?.window.document;
+  if (!doc) return;
 
   // Skills: Browse directory button
   const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
@@ -1755,6 +1836,7 @@ function bindButtonEvents() {
     } catch (e) {
       Services.prompt.alert(null, "Zotero Claw", (e as Error).message || "Failed to open file picker");
     }
+  });
 
   // Skills: Refresh
   const refreshBtn = doc.getElementById(`${PREFIX}-skills-refresh`);
