@@ -345,52 +345,75 @@
     <!-- ==================== Soul ==================== -->
     <groupbox aria-label="Soul">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-soul">Soul 人格</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-soul-desc">配置系统提示词模板，为不同场景选择合适的 Soul</description>
 
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-soul-active-label">当前灵魂</label>
-        <menulist id="zotero-prefpane-__addonRef__-soul-active"
-          native="true">
-          <menupopup id="soul-list-popup">
-            <!-- Dynamically populated -->
-          </menupopup>
-        </menulist>
-      </html:div>
-
-      <html:div id="zotero-prefpane-__addonRef__-soul-description"
-        class="soul-description"
-        data-l10n-id="pref-soul-select-hint">
-        选择一个灵魂以查看其描述
-      </html:div>
-
-      <separator class="thin" />
-
-      <html:div class="form-grid" style="align-items: start;">
-        <label style="padding-top: 4px;" data-l10n-id="pref-soul-system-prompt-label">系统提示词</label>
-        <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
-          rows="6" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;"
-          data-l10n-id="pref-soul-prompt-placeholder"></html:textarea>
-      </html:div>
-      <label id="zotero-prefpane-__addonRef__-soul-prompt-hint" style="font-size: 11px; color: #888; display: none;"
-        data-l10n-id="pref-soul-preset-edit-hint">
-        当前为预设 Soul，编辑将自动创建副本
-      </label>
-
-      <label class="section-label" data-l10n-id="pref-soul-import">导入自定义 Soul</label>
-      <hbox pack="end">
-        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn"></html:div>
+      <hbox align="center" style="gap: 8px; margin-bottom: 4px;">
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-add-btn" data-l10n-id="pref-soul-add">+ 添加</html:div>
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn">导入 .md 文件</html:div>
       </hbox>
 
-      <separator class="thin" />
-
       <html:div class="list-header">
-        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-soul-active-label">名称</html:span>
-        <html:span class="list-header-col" style="width: 80px;" data-l10n-id="pref-soul-import">类型</html:span>
+        <html:span class="list-header-col" style="width: 24px;"></html:span>
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-soul-col-name">名称</html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-soul-col-type">类型</html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
-      <richlistbox id="zotero-prefpane-__addonRef__-soul-list"
-        style="height: 160px;">
+      <richlistbox id="zotero-prefpane-__addonRef__-soul-list" style="height: 200px;">
         <!-- Dynamically populated -->
       </richlistbox>
+
+      <html:div id="zotero-prefpane-__addonRef__-soul-detail" style="display: none;">
+        <separator class="thin" />
+
+        <!-- View mode: formatted preview -->
+        <html:div id="zotero-prefpane-__addonRef__-soul-view">
+          <hbox style="align-items: center; margin-bottom: 8px;">
+            <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-soul-view-name" />
+            <spacer flex="1" />
+            <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-edit-btn" data-l10n-id="pref-soul-edit" style="display: none;">编辑</html:div>
+          </hbox>
+          <html:div class="pref-soul-view-section">
+            <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-style-label">风格与习惯</html:div>
+            <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-style" />
+          </html:div>
+          <html:div class="pref-soul-view-section">
+            <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:div>
+            <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-boundary" />
+          </html:div>
+          <html:div class="pref-soul-view-section">
+            <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:div>
+            <html:pre class="pref-soul-view-prompt" id="zotero-prefpane-__addonRef__-soul-view-prompt" />
+          </html:div>
+        </html:div>
+
+        <!-- Edit mode: form fields -->
+        <html:div id="zotero-prefpane-__addonRef__-soul-edit" style="display: none;">
+          <html:div class="form-grid" style="align-items: start;">
+            <label data-l10n-id="pref-soul-name-label">名称</label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-soul-name" />
+
+            <label data-l10n-id="pref-soul-style-label">风格与习惯</label>
+            <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
+              rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;"
+              placeholder="思维方式、性格、做事风格、语言习惯"></html:textarea>
+
+            <label data-l10n-id="pref-soul-boundary-label">知识与权限边界</label>
+            <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
+              rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;"
+              placeholder="擅长的领域、知识范围、不允许做的事"></html:textarea>
+
+            <label data-l10n-id="pref-soul-system-prompt-label">系统提示词</label>
+            <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
+              rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;" />
+          </html:div>
+          <html:div class="full-width" style="margin-top: 8px;">
+            <hbox align="center" style="gap: 10px;">
+              <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-confirm-btn" data-l10n-id="pref-soul-save">保存</html:div>
+              <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
+            </hbox>
+          </html:div>
+        </html:div>
+      </html:div>
     </groupbox>
 
     <!-- ==================== Skills ==================== -->

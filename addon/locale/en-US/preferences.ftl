@@ -24,10 +24,8 @@ pref-chat-rounds-label = Chat Rounds
 pref-thinking-enabled-label =
   .label = Enable Deep Thinking (Chat mode)
 pref-thinking-model-label = Thinking Model
-pref-soul-select-hint = Select a soul to view its description
 pref-soul-system-prompt-label = System Prompt
-pref-soul-preset-edit-hint = This is a preset Soul; editing will automatically create a copy
-pref-soul-import-btn = Select .md File...
+pref-soul-edit = Edit
 pref-prompts-title = Prompt Templates
 pref-prompts-description = Configure a custom prompt templates directory. .md files in the directory will be loaded as optional templates in the Chat Prompts dropdown.
 pref-prompts-custom-dir-label = Custom Templates Directory
@@ -74,11 +72,22 @@ pref-chat-shortcut-focus-input = Focus Input
 pref-chat-shortcut-switch-soul = Switch Soul
 
 # Soul
-pref-soul-active-label = Active Soul
+pref-soul-desc = Configure system prompt templates for different scenarios
+pref-soul-add = + Add
+pref-soul-col-name = Name
+pref-soul-col-style = Style
+pref-soul-col-type = Type
+pref-soul-name-label = Name
+pref-soul-style-label = Style &amp; Habits
+pref-soul-boundary-label = Knowledge &amp; Boundaries
 pref-soul-import = Import Custom Soul
+pref-soul-import-btn = Select .md File...
 pref-soul-delete-confirm = Are you sure you want to delete this custom Soul?
-pref-soul-prompt-placeholder =
-    .placeholder = Leave empty to use default template; fill to override default system prompt
+pref-soul-preset-readonly = Preset souls are read-only. Click "+ Add" to create a custom one.
+pref-soul-save = Save
+pref-soul-added = Soul added successfully
+pref-soul-saved = Soul saved
+pref-soul-fields-required = Name is required
 
 # Skills
 pref-tab-skills = Skills
@@ -207,6 +216,7 @@ pref-provider-saved = Settings saved
 pref-model-section = AI Models
 pref-model-filter-label = Filter by provider:
 pref-model-add = + Add
+pref-model-name-label = Name
 pref-model-provider-label = Provider
 pref-model-id-label = Model ID
 pref-model-temperature-label = Temperature

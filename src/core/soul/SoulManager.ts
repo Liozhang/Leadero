@@ -65,7 +65,7 @@ class SoulManager {
   }
 
   private async loadPresetSouls(): Promise<void> {
-    const presetFiles = ["default.md", "academic.md", "creative.md"];
+    const presetFiles = ["default.md", "academic.md", "creative.md", "reader-copilot.md", "synthesis-agent.md", "digest-agent.md"];
 
     for (const filename of presetFiles) {
       try {
