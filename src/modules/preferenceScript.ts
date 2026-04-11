@@ -205,7 +205,7 @@ function renderModelList(doc: Document, filterProviderId?: string) {
     wrapper.style.alignItems = "center";
 
     const nameSpan = doc.createElement("span");
-    nameSpan.textContent = `${provider?.name || model.providerId}/${model.modelId}`;
+    nameSpan.textContent = model.modelId;
     nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
     const providerSpan = doc.createElement("span");
