@@ -25,6 +25,11 @@
         <html:div class="pref-action-link" id="zoteroclaw-provider-add-btn" data-l10n-id="pref-provider-add">+ 添加</html:div>
       </hbox>
 
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-provider-name-label">名称</html:span>
+        <html:span class="list-header-col" style="width: 120px;" data-l10n-id="pref-provider-adapter-label">协议</html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
+      </html:div>
       <richlistbox id="zoteroclaw-provider-list" style="height: 200px;">
         <!-- Dynamically populated -->
       </richlistbox>
@@ -78,6 +83,13 @@
         <html:div class="pref-action-link" id="zoteroclaw-model-add-btn" data-l10n-id="pref-model-add">+ 添加</html:div>
       </hbox>
 
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label">显示名称</html:span>
+        <html:span class="list-header-col" style="width: 100px;" data-l10n-id="pref-model-provider-label">所属供应商</html:span>
+        <html:span class="list-header-col" style="width: 60px;">Temp</html:span>
+        <html:span class="list-header-col" style="width: 60px;">Tokens</html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
+      </html:div>
       <richlistbox id="zoteroclaw-model-list" style="height: 200px;">
         <!-- Dynamically populated -->
       </richlistbox>
@@ -394,6 +406,11 @@
         </hbox>
       </html:div>
 
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="width: 24px;"></html:span>
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label">名称</html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-skills-preset">类型</html:span>
+      </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-skills-list"
         style="height: 220px;">
         <!-- Dynamically populated -->
@@ -430,6 +447,10 @@
         </hbox>
       </html:div>
 
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label">名称</html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-skills-preset">来源</html:span>
+      </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-prompts-list"
         style="height: 150px;">
       </richlistbox>
@@ -878,6 +899,10 @@
 
       <description data-l10n-id="pref-shortcuts-desc">自定义 Zotero Claw 操作的键盘快捷键</description>
 
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label">功能</html:span>
+        <html:span class="list-header-col" style="width: 120px;" data-l10n-id="pref-tab-shortcuts">快捷键</html:span>
+      </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-shortcuts-list"
         style="height: 180px;">
         <!-- Dynamically populated -->

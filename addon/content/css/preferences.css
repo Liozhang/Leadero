@@ -1,3 +1,116 @@
+/* ========== List Header — matching VirtualizedTable header ========== */
+.list-header {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  padding-inline-end: calc(8px + var(--scrollbar-width, 0px));
+  height: 22px;
+  background: var(--material-background);
+  border-bottom: 1px solid var(--material-border-quarternary);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fill-secondary);
+  box-sizing: border-box;
+}
+.list-header-col {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+
+/* ========== Richlistbox — matching VirtualizedTable body ========== */
+richlistbox {
+  border: 1px solid var(--material-panedivider, var(--fill-quaternary));
+  background: var(--material-background);
+  padding: 4px 8px 8px;
+}
+/* Odd row stripe */
+richlistitem:nth-child(odd) > div {
+  background: var(--material-stripe, transparent);
+}
+/* Row wrapper — matching VirtualizedTable .row */
+richlistitem > div {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  height: 28px;
+  box-sizing: border-box;
+  border-radius: 5px;
+}
+richlistitem > div:hover {
+  background: var(--material-mix-quinary);
+}
+/* Selected row */
+richlistitem[selected] > div {
+  background-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+richlistitem[selected] > div span {
+  color: var(--color-accent-text);
+}
+richlistitem[selected] > div:hover {
+  background-color: var(--color-accent);
+}
+/* Selected but not focused — matching VirtualizedTable focus-within */
+richlistbox:not(:focus-within) richlistitem[selected] > div {
+  background-color: var(--color-quarternary-on-sidepane, var(--fill-quaternary));
+  color: var(--fill-primary);
+}
+richlistbox:not(:focus-within) richlistitem[selected] > div span {
+  color: var(--fill-primary);
+}
+/* Disabled/header rows */
+richlistitem[disabled] > div {
+  background: none;
+  color: var(--fill-secondary);
+}
+/* Text color inside rows */
+richlistitem div,
+richlistitem span {
+  color: var(--fill-primary);
+}
+/* Delete button — matching VirtualizedTable .icon-action */
+.list-row-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--fill-secondary);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.list-row-delete:hover {
+  background-color: var(--fill-quinary);
+}
+.list-row-delete:active {
+  background-color: var(--fill-quaternary);
+}
+.list-row-delete:focus-visible {
+  outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
+  border-radius: 5px;
+}
+richlistitem[selected] > div .list-row-delete {
+  color: var(--color-accent-text);
+}
+richlistitem[selected] > div .list-row-delete:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+richlistitem[selected] > div .list-row-delete:active {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+/* Empty state */
+.list-empty {
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--fill-secondary);
+  font-size: 12px;
+}
+
 /* ========== Collapsible Categories ========== */
 .pref-category {
   margin-bottom: 8px;
@@ -11,11 +124,11 @@
   justify-content: space-between;
 }
 .pref-category-header:hover {
-  background-color: #e8f0fe;
+  background-color: var(--material-mix-quinary);
 }
 .pref-category-chevron {
   font-size: 10px;
-  color: #999;
+  color: var(--fill-secondary);
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -31,19 +144,19 @@
   margin-top: 16px;
   margin-bottom: 12px;
   padding: 8px 12px;
-  border-left: 4px solid #2196f3;
-  background-color: #f5f7fa;
+  border-left: 4px solid var(--color-accent, #2196f3);
+  background-color: var(--material-background);
   border-radius: 0 4px 4px 0;
 }
 .pref-category-title {
   font-size: 16px;
-  font-weight: bold;
-  color: #333;
+  font-weight: 400;
+  color: var(--fill-primary);
   margin: 0;
 }
 .pref-category-subtitle {
   font-size: 12px;
-  color: #888;
+  color: var(--fill-secondary);
 }
 
 /* Category color variants */
@@ -72,31 +185,37 @@
 .pref-w200 { width: 200px; }
 .pref-w250 { width: 250px; }
 .pref-full-span { grid-column: 1 / -1; margin-top: 10px; }
-/* ========== Groupbox &amp; Sections ========== */
+/* ========== Groupbox & Sections ========== */
 groupbox {
   margin-bottom: 12px;
 }
+groupbox > label > html|h2 {
+  margin-top: 0.5em;
+}
+groupbox + groupbox > label > html|h2 {
+  margin-top: 2em;
+}
 
 .groupbox-title {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
-  color: #555;
+  color: var(--fill-primary);
   margin: 0;
 }
 
 .section-label {
   font-size: 12px;
   font-weight: 600;
-  color: #666;
+  color: var(--fill-secondary);
   margin-top: 6px;
   margin-bottom: 2px;
   padding-top: 6px;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--fill-quaternary);
 }
 
 .pref-description {
   font-size: 12px;
-  color: #666;
+  color: var(--fill-secondary);
   margin-bottom: 8px;
 }
 
@@ -116,6 +235,10 @@ groupbox {
   grid-column: 1 / -1;
 }
 
+.form-grid > label:first-child {
+  justify-self: end;
+}
+
 /* ========== Feature Assignment ========== */
 .feature-list {
   display: flex;
@@ -126,7 +249,7 @@ groupbox {
   align-items: center;
   gap: 8px;
   padding: 7px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--fill-quinary);
 }
 .feature-row:last-child {
   border-bottom: none;
@@ -135,12 +258,12 @@ groupbox {
 .feature-name {
   font-weight: 600;
   font-size: 13px;
-  color: #333;
+  color: var(--fill-primary);
   white-space: nowrap;
 }
 .feature-desc {
   font-size: 12px;
-  color: #888;
+  color: var(--fill-secondary);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -150,25 +273,25 @@ groupbox {
 
 /* ========== Action Links ========== */
 .pref-action-link {
-  color: #0066cc;
+  color: var(--color-accent);
   cursor: pointer;
   margin-left: 8px;
   padding: 2px 8px;
-  border: 1px solid #0066cc;
+  border: 1px solid var(--color-accent);
   border-radius: 3px;
   font-size: 12px;
 }
 .pref-action-link:hover {
-  background-color: #e8f0fe;
+  background-color: var(--material-mix-quinary);
 }
 
 /* ========== Soul ========== */
 .soul-description {
   padding: 8px;
-  border: 1px solid #c0c0c0;
+  border: 1px solid var(--fill-quaternary);
   border-radius: 4px;
   min-height: 60px;
-  background: #f0f0f0;
+  background: var(--material-background);
   margin-top: 4px;
   white-space: pre-wrap;
 }
@@ -178,12 +301,12 @@ groupbox {
 }
 .soul-description .soul-label {
   font-weight: 600;
-  color: #555;
+  color: var(--fill-secondary);
 }
 
 /* ========== Channel ========== */
 .channel-hint {
-  color: gray;
+  color: var(--fill-secondary);
   font-size: smaller;
 }
 
@@ -194,23 +317,23 @@ groupbox {
   min-width: 20px;
   text-align: center;
 }
-.connection-status.success { color: #28a745; }
-.connection-status.error { color: #dc3545; }
-.connection-status.testing { color: #ffc107; }
+.connection-status.success { color: var(--color-accent); }
+.connection-status.error { color: var(--color-danger, #dc3545); }
+.connection-status.testing { color: var(--color-warning, #ffc107); }
 
 .connection-message {
   font-size: 12px;
-  color: #666;
+  color: var(--fill-secondary);
   margin-left: 5px;
 }
-.connection-message.success { color: #28a745; }
-.connection-message.error { color: #dc3545; }
+.connection-message.success { color: var(--color-accent); }
+.connection-message.error { color: var(--color-danger, #dc3545); }
 
 /* ========== Form Help ========== */
 .form-help {
   grid-column: 1 / -1;
   font-size: 12px;
-  color: #888;
+  color: var(--fill-secondary);
   margin-top: -4px;
   padding-left: 2px;
 }
@@ -220,7 +343,7 @@ groupbox {
   width: 100%;
   margin-top: 4px;
   padding: 4px 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--fill-quaternary);
   border-radius: 4px;
   font-size: 12px;
   box-sizing: border-box;
@@ -228,7 +351,7 @@ groupbox {
 
 /* ========== Provider / Model Tags ========== */
 .adapter-tag {
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 6px;
   border-radius: 3px;
   margin-left: 8px;
@@ -250,19 +373,8 @@ groupbox {
   border: 1px solid #90caf9;
 }
 .model-info-label {
-  font-size: 11px;
-  color: #888;
+  font-size: 12px;
+  color: var(--fill-secondary);
   margin-left: 8px;
   white-space: nowrap;
-}
-.richlistitem-delete {
-  padding: 0 6px !important;
-  font-size: 16px;
-  line-height: 1;
-  border-color: transparent !important;
-  color: #999 !important;
-}
-.richlistitem-delete:hover {
-  color: #dc3545 !important;
-  border-color: #dc3545 !important;
 }

@@ -90,6 +90,8 @@ function initProviderModelUI(doc: Document) {
 
 // ---------- Provider List ----------
 
+function createXUL(doc: Document, tag: string) { return (doc as any).createXULElement(tag); }
+
 function renderProviderList(doc: Document) {
   const list = doc.getElementById("zoteroclaw-provider-list");
   if (!list) return;
@@ -99,49 +101,45 @@ function renderProviderList(doc: Document) {
 
   const providers = ConfigManager.getAllProviders();
   if (providers.length === 0) {
-    const emptyItem = doc.createElement("richlistitem");
+    const emptyItem = createXUL(doc, "richlistitem");
     emptyItem.setAttribute("disabled", "true");
-    const emptyLabel = doc.createElement("label");
-    emptyLabel.setAttribute("value", "-- No providers --");
-    emptyItem.appendChild(emptyLabel);
+    const emptyDiv = doc.createElement("div");
+    emptyDiv.className = "list-empty";
+    emptyDiv.textContent = "-- No providers --";
+    emptyItem.appendChild(emptyDiv);
     list.appendChild(emptyItem);
     return;
   }
 
   for (const provider of providers) {
-    const item = doc.createElement("richlistitem");
+    const item = createXUL(doc, "richlistitem");
     item.setAttribute("value", provider.id);
 
-    const hbox = doc.createElement("hbox");
-    hbox.setAttribute("flex", "1");
-    hbox.setAttribute("align", "center");
+    const wrapper = doc.createElement("div");
+    wrapper.style.display = "flex";
+    wrapper.style.alignItems = "center";
 
-    const nameLabel = doc.createElement("label");
-    nameLabel.setAttribute("value", provider.name);
-    nameLabel.setAttribute("flex", "1");
-    nameLabel.setAttribute("style", "font-weight: 600;");
+    const nameSpan = doc.createElement("span");
+    nameSpan.textContent = provider.name;
+    nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
-    const adapterLabel = doc.createElement("label");
-    adapterLabel.setAttribute("value", ADAPTER_NAMES[provider.adapter] || provider.adapter);
-    const adapterStyles: Record<string, string> = {
-      openai: "color: #2e7d32; font-size: 11px; margin-left: 8px;",
-      anthropic: "color: #e65100; font-size: 11px; margin-left: 8px;",
-      google: "color: #1565c0; font-size: 11px; margin-left: 8px;",
-    };
-    adapterLabel.setAttribute("style", adapterStyles[provider.adapter] || "color: #666; font-size: 11px; margin-left: 8px;");
+    const adapterSpan = doc.createElement("span");
+    adapterSpan.textContent = ADAPTER_NAMES[provider.adapter] || provider.adapter;
+    adapterSpan.style.cssText = "width: 120px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
 
-    const deleteBtn = doc.createElement("label");
-    deleteBtn.setAttribute("value", "\u00d7");
-    deleteBtn.setAttribute("style", "color: #999; cursor: pointer; margin-left: 8px; padding: 0 6px; font-size: 16px; font-weight: bold;");
-    deleteBtn.addEventListener("click", (e: Event) => {
+    const deleteSpan = doc.createElement("span");
+    deleteSpan.textContent = "\u00d7";
+    deleteSpan.style.cssText = "width: 30px; text-align: center;";
+    deleteSpan.className = "list-row-delete";
+    deleteSpan.addEventListener("click", (e: Event) => {
       e.stopPropagation();
       handleDeleteProvider(doc, provider.id);
     });
 
-    hbox.appendChild(nameLabel);
-    hbox.appendChild(adapterLabel);
-    hbox.appendChild(deleteBtn);
-    item.appendChild(hbox);
+    wrapper.appendChild(nameSpan);
+    wrapper.appendChild(adapterSpan);
+    wrapper.appendChild(deleteSpan);
+    item.appendChild(wrapper);
     list.appendChild(item);
   }
 
@@ -164,55 +162,56 @@ function renderModelList(doc: Document, filterProviderId?: string) {
   const providers = ConfigManager.getAllProviders();
 
   if (models.length === 0) {
-    const emptyItem = doc.createElement("richlistitem");
+    const emptyItem = createXUL(doc, "richlistitem");
     emptyItem.setAttribute("disabled", "true");
-    const emptyLabel = doc.createElement("label");
-    emptyLabel.setAttribute("value", "-- No models --");
-    emptyItem.appendChild(emptyLabel);
+    const emptyDiv = doc.createElement("div");
+    emptyDiv.className = "list-empty";
+    emptyDiv.textContent = "-- No models --";
+    emptyItem.appendChild(emptyDiv);
     list.appendChild(emptyItem);
     return;
   }
 
   for (const model of models) {
     const provider = providers.find(p => p.id === model.providerId);
-    const item = doc.createElement("richlistitem");
+    const item = createXUL(doc, "richlistitem");
     item.setAttribute("value", model.id);
 
-    const hbox = doc.createElement("hbox");
-    hbox.setAttribute("flex", "1");
-    hbox.setAttribute("align", "center");
+    const wrapper = doc.createElement("div");
+    wrapper.style.display = "flex";
+    wrapper.style.alignItems = "center";
 
-    const nameLabel = doc.createElement("label");
-    nameLabel.setAttribute("value", model.name);
-    nameLabel.setAttribute("flex", "1");
-    nameLabel.setAttribute("style", "font-weight: 600;");
+    const nameSpan = doc.createElement("span");
+    nameSpan.textContent = model.name;
+    nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
-    const providerLabel = doc.createElement("label");
-    providerLabel.setAttribute("value", provider?.name || "");
-    providerLabel.setAttribute("style", "color: #888; font-size: 11px; margin-left: 8px;");
+    const providerSpan = doc.createElement("span");
+    providerSpan.textContent = provider?.name || "";
+    providerSpan.style.cssText = "width: 100px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
 
-    const tempLabel = doc.createElement("label");
-    tempLabel.setAttribute("value", `T:${model.temperature}`);
-    tempLabel.setAttribute("style", "color: #888; font-size: 11px; margin-left: 8px;");
+    const tempSpan = doc.createElement("span");
+    tempSpan.textContent = `T:${model.temperature}`;
+    tempSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
 
-    const tokenLabel = doc.createElement("label");
-    tokenLabel.setAttribute("value", `${model.maxTokens}`);
-    tokenLabel.setAttribute("style", "color: #888; font-size: 11px; margin-left: 8px;");
+    const tokenSpan = doc.createElement("span");
+    tokenSpan.textContent = `${model.maxTokens}`;
+    tokenSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
 
-    const deleteBtn = doc.createElement("label");
-    deleteBtn.setAttribute("value", "\u00d7");
-    deleteBtn.setAttribute("style", "color: #999; cursor: pointer; margin-left: 8px; padding: 0 6px; font-size: 16px; font-weight: bold;");
-    deleteBtn.addEventListener("click", (e: Event) => {
+    const deleteSpan = doc.createElement("span");
+    deleteSpan.textContent = "\u00d7";
+    deleteSpan.style.cssText = "width: 30px; text-align: center;";
+    deleteSpan.className = "list-row-delete";
+    deleteSpan.addEventListener("click", (e: Event) => {
       e.stopPropagation();
       handleDeleteModel(doc, model.id);
     });
 
-    hbox.appendChild(nameLabel);
-    hbox.appendChild(providerLabel);
-    hbox.appendChild(tempLabel);
-    hbox.appendChild(tokenLabel);
-    hbox.appendChild(deleteBtn);
-    item.appendChild(hbox);
+    wrapper.appendChild(nameSpan);
+    wrapper.appendChild(providerSpan);
+    wrapper.appendChild(tempSpan);
+    wrapper.appendChild(tokenSpan);
+    wrapper.appendChild(deleteSpan);
+    item.appendChild(wrapper);
     list.appendChild(item);
   }
 
@@ -238,19 +237,19 @@ function renderFeatureAssignment(doc: Document) {
     while (popup.firstChild) popup.removeChild(popup.firstChild);
 
     if (models.length === 0) {
-      const placeholder = doc.createElement("menuitem");
+      const placeholder = createXUL(doc, "menuitem");
       placeholder.setAttribute("label", "-- \u8bf7\u5148\u6dfb\u52a0\u6a21\u578b --");
       placeholder.setAttribute("value", "");
       placeholder.setAttribute("disabled", "true");
       popup.appendChild(placeholder);
     } else {
-      const allItem = doc.createElement("menuitem");
+      const allItem = createXUL(doc, "menuitem");
       allItem.setAttribute("label", "-- \u8bf7\u9009\u62e9 --");
       allItem.setAttribute("value", "");
       popup.appendChild(allItem);
 
       for (const model of models) {
-        const item = doc.createElement("menuitem");
+        const item = createXUL(doc, "menuitem");
         const provider = ConfigManager.getProvider(model.providerId);
         item.setAttribute("label", `${model.name} (${provider?.name || ""})`);
         item.setAttribute("value", model.id);
@@ -375,7 +374,7 @@ function populateProviderDropdown(doc: Document, menulist: any, selectedProvider
 
   const providers = ConfigManager.getAllProviders();
   for (const provider of providers) {
-    const item = doc.createElement("menuitem");
+    const item = createXUL(doc, "menuitem");
     item.setAttribute("label", provider.name);
     item.setAttribute("value", provider.id);
     popup.appendChild(item);
@@ -498,7 +497,7 @@ function populateModelFilter(doc: Document, menulist: any) {
 
   const providers = ConfigManager.getAllProviders();
   for (const provider of providers) {
-    const item = doc.createElement("menuitem");
+    const item = createXUL(doc, "menuitem");
     item.setAttribute("label", provider.name);
     item.setAttribute("value", provider.id);
     popup.appendChild(item);
@@ -966,12 +965,12 @@ async function updateSoulUI(doc: Document) {
       }
     }
 
-    const menupopup = soulSelect.menupopup || doc.createElement("menupopup");
+    const menupopup = soulSelect.menupopup || createXUL(doc, "menupopup");
     souls.forEach((soul) => {
       if (typeof soulSelect.appendItem === "function") {
         soulSelect.appendItem(soul.name, soul.id);
       } else {
-        const item = doc.createElement("menuitem");
+        const item = createXUL(doc, "menuitem");
         item.setAttribute("label", soul.name);
         item.setAttribute("value", soul.id);
         menupopup.appendChild(item);
@@ -992,21 +991,21 @@ async function updateSoulUI(doc: Document) {
     }
 
     souls.forEach((soul) => {
-      const item = doc.createElement("richlistitem");
+      const item = createXUL(doc, "richlistitem");
       (item as any).value = soul.id;
 
-      const vbox = doc.createElement("vbox");
+      const vbox = createXUL(doc, "vbox");
       vbox.setAttribute("flex", "1");
 
-      const nameLabel = doc.createElement("label");
+      const nameLabel = createXUL(doc, "label");
       nameLabel.setAttribute("value", soul.name);
       nameLabel.setAttribute("style", "font-weight: bold;");
 
-      const idLabel = doc.createElement("label");
+      const idLabel = createXUL(doc, "label");
       idLabel.setAttribute("value", `ID: ${soul.id}`);
-      idLabel.setAttribute("style", "color: gray; font-size: smaller;");
+      idLabel.setAttribute("style", "color: var(--fill-secondary); font-size: smaller;");
 
-      const descLabel = doc.createElement("description");
+      const descLabel = createXUL(doc, "description");
       descLabel.textContent = soul.personality?.substring(0, 100) + "...";
       descLabel.setAttribute("style", "font-size: smaller;");
 
@@ -1085,11 +1084,12 @@ function updateSkillsList(doc: Document) {
 
   const skills = SkillManager.listSkills();
   if (skills.length === 0) {
-    const emptyItem = doc.createElement("richlistitem");
+    const emptyItem = createXUL(doc, "richlistitem");
     emptyItem.setAttribute("disabled", "true");
-    const emptyLabel = doc.createElement("label");
-    emptyLabel.setAttribute("value", getString("prefs-no-skills-loaded"));
-    emptyItem.appendChild(emptyLabel);
+    const emptyDiv = doc.createElement("div");
+    emptyDiv.className = "list-empty";
+    emptyDiv.textContent = getString("prefs-no-skills-loaded");
+    emptyItem.appendChild(emptyDiv);
     skillsList.appendChild(emptyItem);
     return;
   }
@@ -1121,45 +1121,48 @@ function updateSkillsList(doc: Document) {
   }
 
   for (const [category, items] of grouped) {
-    const headerItem = doc.createElement("richlistitem");
+    const headerItem = createXUL(doc, "richlistitem");
     headerItem.setAttribute("disabled", "true");
-    const headerLabel = doc.createElement("label");
-    headerLabel.setAttribute("value", `=== ${category} ===`);
-    headerLabel.setAttribute("style", "font-weight: bold; color: #666;");
-    headerItem.appendChild(headerLabel);
+    const headerDiv = doc.createElement("div");
+    headerDiv.className = "list-empty";
+    headerDiv.style.fontWeight = "600";
+    headerDiv.textContent = category;
+    headerItem.appendChild(headerDiv);
     skillsList.appendChild(headerItem);
 
     for (const skill of items) {
-      const item = doc.createElement("richlistitem");
+      const item = createXUL(doc, "richlistitem");
       (item as any).value = skill.id;
 
-      const hbox = doc.createElement("hbox");
-      hbox.setAttribute("flex", "1");
-      hbox.setAttribute("align", "center");
+      const wrapper = doc.createElement("div");
+      wrapper.style.display = "flex";
+      wrapper.style.alignItems = "center";
 
-      const checkbox = doc.createElement("checkbox");
-      checkbox.setAttribute("checked", String(!disabledSkills.includes(skill.id)));
-      checkbox.addEventListener("command", () => {
-        toggleSkill(skill.id, (checkbox as any).checked);
+      const checkbox = doc.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = !disabledSkills.includes(skill.id);
+      checkbox.style.cssText = "width: 24px; margin: 0;";
+      checkbox.addEventListener("change", () => {
+        toggleSkill(skill.id, checkbox.checked);
       });
 
-      const nameEl = doc.createElement("label");
-      nameEl.setAttribute("value", skill.name);
-      nameEl.setAttribute("flex", "1");
+      const nameSpan = doc.createElement("span");
+      nameSpan.textContent = skill.name;
+      nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
-      const typeTag = doc.createElement("label");
+      const typeSpan = doc.createElement("span");
       if (skill.isPreset) {
-        typeTag.setAttribute("value", getString("prefs-skill-tag-preset"));
-        typeTag.setAttribute("style", "color: #2196f3; font-size: smaller; margin-right: 6px;");
+        typeSpan.textContent = getString("prefs-skill-tag-preset");
+        typeSpan.style.cssText = "width: 60px; color: #2196f3; font-size: 12px; white-space: nowrap; text-align: center;";
       } else {
-        typeTag.setAttribute("value", getString("prefs-skill-tag-builtin"));
-        typeTag.setAttribute("style", "color: gray; font-size: smaller; margin-right: 6px;");
+        typeSpan.textContent = getString("prefs-skill-tag-builtin");
+        typeSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
       }
 
-      hbox.appendChild(checkbox);
-      hbox.appendChild(nameEl);
-      hbox.appendChild(typeTag);
-      item.appendChild(hbox);
+      wrapper.appendChild(checkbox);
+      wrapper.appendChild(nameSpan);
+      wrapper.appendChild(typeSpan);
+      item.appendChild(wrapper);
       skillsList.appendChild(item);
     }
   }
@@ -1188,50 +1191,52 @@ function updatePromptsList(doc: Document) {
 
   const templates = promptTemplateManager.listTemplates();
   if (templates.length === 0) {
-    const emptyItem = doc.createElement("richlistitem");
+    const emptyItem = createXUL(doc, "richlistitem");
     emptyItem.setAttribute("disabled", "true");
-    const emptyLabel = doc.createElement("label");
-    emptyLabel.setAttribute("value", getString("prefs-no-prompts-loaded"));
-    emptyItem.appendChild(emptyLabel);
+    const emptyDiv = doc.createElement("div");
+    emptyDiv.className = "list-empty";
+    emptyDiv.textContent = getString("prefs-no-prompts-loaded");
+    emptyItem.appendChild(emptyDiv);
     promptsList.appendChild(emptyItem);
     return;
   }
 
   for (const tpl of templates) {
-    const item = doc.createElement("richlistitem");
+    const item = createXUL(doc, "richlistitem");
     (item as any).value = tpl.id;
 
-    const hbox = doc.createElement("hbox");
-    hbox.setAttribute("flex", "1");
-    hbox.setAttribute("align", "center");
+    const wrapper = doc.createElement("div");
+    wrapper.style.display = "flex";
+    wrapper.style.alignItems = "center";
 
-    const nameEl = doc.createElement("label");
-    nameEl.setAttribute("value", `${tpl.name} — ${tpl.description}`);
-    nameEl.setAttribute("flex", "1");
+    const nameSpan = doc.createElement("span");
+    nameSpan.textContent = `${tpl.name} \u2014 ${tpl.description}`;
+    nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
-    const sourceTag = doc.createElement("label");
+    const sourceSpan = doc.createElement("span");
     if (tpl.source === "builtin") {
-      sourceTag.setAttribute("value", getString("prefs-prompt-tag-builtin"));
-      sourceTag.setAttribute("style", "color: #2196f3; font-size: smaller; margin-right: 6px;");
+      sourceSpan.textContent = getString("prefs-prompt-tag-builtin");
+      sourceSpan.style.cssText = "width: 60px; color: #2196f3; font-size: 12px; white-space: nowrap; text-align: center;";
     } else {
-      sourceTag.setAttribute("value", getString("prefs-prompt-tag-custom"));
-      sourceTag.setAttribute("style", "color: #4caf50; font-size: smaller; margin-right: 6px;");
+      sourceSpan.textContent = getString("prefs-prompt-tag-custom");
+      sourceSpan.style.cssText = "width: 60px; color: #4caf50; font-size: 12px; white-space: nowrap; text-align: center;";
     }
 
-    hbox.appendChild(nameEl);
-    hbox.appendChild(sourceTag);
+    wrapper.appendChild(nameSpan);
+    wrapper.appendChild(sourceSpan);
+    item.appendChild(wrapper);
 
     // Add Edit and Refresh links for custom templates only
     if (tpl.source === "custom" && tpl.filePath) {
-      const editLink = doc.createElement("label");
-      editLink.setAttribute("value", "Edit");
-      editLink.setAttribute("class", "pref-action-link");
+      const editLink = doc.createElement("span");
+      editLink.textContent = "Edit";
+      editLink.className = "pref-action-link";
       editLink.style.cursor = "pointer";
       editLink.addEventListener("click", () => handlePromptEdit(tpl.id));
 
-      const refreshLink = doc.createElement("label");
-      refreshLink.setAttribute("value", "Refresh");
-      refreshLink.setAttribute("class", "pref-action-link");
+      const refreshLink = doc.createElement("span");
+      refreshLink.textContent = "Refresh";
+      refreshLink.className = "pref-action-link";
       refreshLink.style.cursor = "pointer";
       refreshLink.addEventListener("click", async () => {
         try {
@@ -1242,11 +1247,10 @@ function updatePromptsList(doc: Document) {
         }
       });
 
-      hbox.appendChild(editLink);
-      hbox.appendChild(refreshLink);
+      wrapper.appendChild(editLink);
+      wrapper.appendChild(refreshLink);
     }
 
-    item.appendChild(hbox);
     promptsList.appendChild(item);
   }
 }
@@ -1298,32 +1302,34 @@ function updateShortcutsUI(doc: Document) {
   }
 
   for (const [category, items] of grouped) {
-    const headerItem = doc.createElement("richlistitem");
+    const headerItem = createXUL(doc, "richlistitem");
     headerItem.setAttribute("disabled", "true");
-    const headerLabel = doc.createElement("label");
-    headerLabel.setAttribute("value", `=== ${category} ===`);
-    headerLabel.setAttribute("style", "font-weight: bold; color: #666;");
-    headerItem.appendChild(headerLabel);
+    const headerDiv = doc.createElement("div");
+    headerDiv.className = "list-empty";
+    headerDiv.style.fontWeight = "600";
+    headerDiv.textContent = category;
+    headerItem.appendChild(headerDiv);
     shortcutsList.appendChild(headerItem);
 
     for (const shortcut of items) {
-      const item = doc.createElement("richlistitem");
+      const item = createXUL(doc, "richlistitem");
       (item as any).value = shortcut.id;
 
-      const hbox = doc.createElement("hbox");
-      hbox.setAttribute("flex", "1");
+      const wrapper = doc.createElement("div");
+      wrapper.style.display = "flex";
+      wrapper.style.alignItems = "center";
 
-      const nameEl = doc.createElement("label");
-      nameEl.setAttribute("value", shortcut.name);
-      nameEl.setAttribute("flex", "1");
+      const nameSpan = doc.createElement("span");
+      nameSpan.textContent = shortcut.name;
+      nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
-      const keyEl = doc.createElement("label");
-      keyEl.setAttribute("value", formatShortcutKey(shortcut.currentKey));
-      keyEl.setAttribute("style", "font-family: monospace;");
+      const keySpan = doc.createElement("span");
+      keySpan.textContent = formatShortcutKey(shortcut.currentKey);
+      keySpan.style.cssText = "width: 120px; font-family: monospace; font-size: 12px; white-space: nowrap; text-align: center;";
 
-      hbox.appendChild(nameEl);
-      hbox.appendChild(keyEl);
-      item.appendChild(hbox);
+      wrapper.appendChild(nameSpan);
+      wrapper.appendChild(keySpan);
+      item.appendChild(wrapper);
       shortcutsList.appendChild(item);
     }
   }
@@ -1378,7 +1384,7 @@ function formatShortcutKey(keyCombo: string): string {
 //       "ask_claw - Send query to Claw agent",
 //     ];
 //     for (const tool of tools) {
-//       const label = doc.createElement("label");
+//       const label = createXUL(doc, "label");
 //       label.textContent = `• ${tool}`;
 //       toolsList.appendChild(label);
 //     }
@@ -1643,7 +1649,7 @@ function showFeedback(doc: Document, id: string, message: string, isError: boole
   const el = doc.getElementById(id);
   if (!el) return;
   el.textContent = message;
-  el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "#dc3545" : "#28a745"};`);
+  el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "var(--color-danger, #dc3545)" : "var(--color-accent)"};`);
   setTimeout(() => { el.textContent = ""; el.removeAttribute("style"); }, 3000);
 }
 
