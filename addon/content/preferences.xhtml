@@ -79,7 +79,7 @@
           <label data-l10n-id="pref-model-filter-label">筛选供应商:</label>
           <menulist id="zoteroclaw-model-filter" native="true">
             <menupopup>
-              <menuitem label="-- 全部 --" value="" />
+              <menuitem label="--" value="" />
               <!-- Dynamically populated with provider names -->
             </menupopup>
           </menulist>
@@ -101,9 +101,6 @@
       <html:div id="zoteroclaw-model-detail" style="display: none;">
         <separator class="thin" />
         <html:div class="form-grid">
-          <label data-l10n-id="pref-model-name-label">显示名称</label>
-          <html:input type="text" id="zoteroclaw-model-name" />
-
           <label data-l10n-id="pref-model-provider-label">所属供应商</label>
           <menulist id="zoteroclaw-model-provider" native="true">
             <menupopup>
@@ -126,6 +123,7 @@
           <html:div class="full-width" style="margin-top: 8px;">
             <hbox align="center" style="gap: 10px;">
               <html:div class="pref-action-link" id="zoteroclaw-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</html:div>
+              <html:div class="pref-action-link" id="zoteroclaw-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
               <html:span id="zoteroclaw-model-test-status" class="connection-status"></html:span>
               <html:span id="zoteroclaw-model-test-message" class="connection-message"></html:span>
             </hbox>
@@ -141,11 +139,21 @@
 
       <html:div class="feature-list">
         <html:div class="feature-row">
+          <label class="feature-name" data-l10n-id="pref-ai-feature-translation-label">快速翻译 (Translate)</label>
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-translation-desc">选中文本快速翻译</html:span>
+          <menulist id="zoteroclaw-feature-translation" native="true">
+            <menupopup>
+              <menuitem label="--" value="" />
+            </menupopup>
+          </menulist>
+        </html:div>
+
+        <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-chat-label">聊天 (Chat)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-chat-desc">简单文本任务</html:span>
           <menulist id="zoteroclaw-feature-chat" native="true">
             <menupopup>
-              <menuitem label="-- 请先添加模型 --" value="" />
+              <menuitem label="--" value="" />
             </menupopup>
           </menulist>
         </html:div>
@@ -155,7 +163,7 @@
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-agent-desc">规划与编程任务</html:span>
           <menulist id="zoteroclaw-feature-agent" native="true">
             <menupopup>
-              <menuitem label="-- 请先添加模型 --" value="" />
+              <menuitem label="--" value="" />
             </menupopup>
           </menulist>
         </html:div>
@@ -165,7 +173,7 @@
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc">图像分析</html:span>
           <menulist id="zoteroclaw-feature-vision" native="true">
             <menupopup>
-              <menuitem label="-- 请先添加模型 --" value="" />
+              <menuitem label="--" value="" />
             </menupopup>
           </menulist>
         </html:div>
@@ -175,7 +183,7 @@
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-synthesize-desc">多论文分析</html:span>
           <menulist id="zoteroclaw-feature-synthesize" native="true">
             <menupopup>
-              <menuitem label="-- 请先添加模型 --" value="" />
+              <menuitem label="--" value="" />
             </menupopup>
           </menulist>
         </html:div>
@@ -185,7 +193,7 @@
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc">语义搜索</html:span>
           <menulist id="zoteroclaw-feature-embedding" native="true">
             <menupopup>
-              <menuitem label="-- 请先添加模型 --" value="" />
+              <menuitem label="--" value="" />
             </menupopup>
           </menulist>
         </html:div>
@@ -250,12 +258,10 @@
         label="自动清理过期会话" />
 
       <hbox pack="end">
-        <button data-l10n-id="pref-chat-clear-history"
-          label="清除聊天历史"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })" />
-        <button data-l10n-id="pref-chat-export-history"
-          label="导出聊天历史"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })" />
+        <html:div class="pref-action-link" data-l10n-id="pref-chat-clear-history"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"></html:div>
+        <html:div class="pref-action-link" data-l10n-id="pref-chat-export-history"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"></html:div>
       </hbox>
 
       <label class="section-label" data-l10n-id="pref-chat-shortcuts">聊天窗口快捷键</label>
@@ -323,13 +329,6 @@
           </menupopup>
         </menulist>
 
-        <label data-l10n-id="pref-translate-model">翻译模型</label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-translate-model"
-          preference="translate.defaultModel"
-          placeholder="glm-4.5-flash"
-          style="width: 200px;" />
-
         <label data-l10n-id="pref-translate-maxchars">最大字符数</label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-translate-maxchars"
@@ -350,7 +349,7 @@
       <html:div class="form-grid">
         <label data-l10n-id="pref-soul-active-label">当前灵魂</label>
         <menulist id="zotero-prefpane-__addonRef__-soul-active"
-          preference="soul.active" native="true">
+          native="true">
           <menupopup id="soul-list-popup">
             <!-- Dynamically populated -->
           </menupopup>
@@ -369,7 +368,7 @@
         <label style="padding-top: 4px;" data-l10n-id="pref-soul-system-prompt-label">系统提示词</label>
         <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
           rows="6" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;"
-          placeholder="留空使用默认模板，填写则完全替换默认系统提示词"></html:textarea>
+          data-l10n-id="pref-soul-prompt-placeholder"></html:textarea>
       </html:div>
       <label id="zotero-prefpane-__addonRef__-soul-prompt-hint" style="font-size: 11px; color: #888; display: none;"
         data-l10n-id="pref-soul-preset-edit-hint">
@@ -378,11 +377,16 @@
 
       <label class="section-label" data-l10n-id="pref-soul-import">导入自定义 Soul</label>
       <hbox pack="end">
-        <button id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn" label="选择 .md 文件..." />
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn"></html:div>
       </hbox>
 
       <separator class="thin" />
 
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-soul-active-label">名称</html:span>
+        <html:span class="list-header-col" style="width: 80px;" data-l10n-id="pref-soul-import">类型</html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
+      </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-soul-list"
         style="height: 160px;">
         <!-- Dynamically populated -->
@@ -401,7 +405,7 @@
             preference="skills.customDir"
             style="flex: 1;"
             placeholder="留空使用默认目录" data-l10n-id="pref-skills-custom-dir-placeholder" />
-          <button label="浏览..." id="zotero-prefpane-__addonRef__-skills-browse-dir" data-l10n-id="pref-skills-browse" />
+          <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-browse-dir" data-l10n-id="pref-skills-browse"></html:div>
         </hbox>
       </html:div>
 
@@ -420,10 +424,10 @@
         data-l10n-id="pref-list-filter-placeholder" />
 
       <hbox pack="end">
-        <button label="全部启用" id="zotero-prefpane-__addonRef__-skills-enable-all" data-l10n-id="pref-skills-enable-all" />
-        <button label="全部禁用" id="zotero-prefpane-__addonRef__-skills-disable-all" data-l10n-id="pref-skills-disable-all" />
-        <button label="导入技能..." id="zotero-prefpane-__addonRef__-skills-import" data-l10n-id="pref-skills-import" />
-        <button label="刷新列表" id="zotero-prefpane-__addonRef__-skills-refresh" data-l10n-id="pref-skills-refresh" />
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-enable-all" data-l10n-id="pref-skills-enable-all"></html:div>
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-disable-all" data-l10n-id="pref-skills-disable-all"></html:div>
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-import" data-l10n-id="pref-skills-import"></html:div>
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-refresh" data-l10n-id="pref-skills-refresh"></html:div>
       </hbox>
     </groupbox>
 
@@ -442,7 +446,7 @@
             preference="prompts.customDir"
             style="flex: 1;"
             placeholder="留空只使用内置模板" data-l10n-id="pref-prompts-custom-dir-placeholder" />
-          <button label="浏览..." id="zotero-prefpane-__addonRef__-prompts-browse-dir" data-l10n-id="pref-prompts-browse" />
+          <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-browse-dir" data-l10n-id="pref-prompts-browse"></html:div>
         </hbox>
       </html:div>
 
@@ -459,7 +463,7 @@
         data-l10n-id="pref-list-filter-placeholder" />
 
       <hbox pack="end">
-        <button label="刷新列表" id="zotero-prefpane-__addonRef__-prompts-refresh" data-l10n-id="pref-prompts-refresh" />
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-refresh" data-l10n-id="pref-prompts-refresh"></html:div>
       </hbox>
     </groupbox>
 
@@ -485,11 +489,12 @@
 
       <html:div class="form-grid">
         <label data-l10n-id="pref-scihub-mirrors-label">镜像列表</label>
-        <html:input type="text"
+        <html:textarea
           id="zotero-prefpane-__addonRef__-scihub-mirrors"
           preference="scihub.mirrors"
+          rows="2"
           style="flex: 1;"
-          placeholder="如：sci-hub.se,sci-hub.st,sci-hub.ru（留空使用默认）" />
+          placeholder="如：sci-hub.se,sci-hub.st,sci-hub.ru（留空使用默认）"></html:textarea>
       </html:div>
     </groupbox>
 
@@ -631,13 +636,15 @@
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-wecom-enabled"
             preference="channel.wecom.enabled" native="true"
-            label="企业微信" />
+            label="企业微信"
+            data-l10n-id="pref-channel-wecom" />
           <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
         </hbox>
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-dingtalk-enabled"
             preference="channel.dingtalk.enabled" native="true"
-            label="钉钉" />
+            label="钉钉"
+            data-l10n-id="pref-channel-dingtalk" />
           <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
         </hbox>
         <hbox align="center">
@@ -686,7 +693,7 @@
             id="zotero-prefpane-__addonRef__-mcp-port"
             preference="mcp.port" min="1024" max="65535" value="45823"
             style="width: 100px;" />
-          <button id="zotero-prefpane-__addonRef__-mcp-test" data-l10n-id="pref-test-connection" label="测试连接" />
+          <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-mcp-test" data-l10n-id="pref-test-connection"></html:div>
           <html:span id="zotero-prefpane-__addonRef__-mcp-status"
             style="margin-left: 8px;" data-l10n-id="pref-mcp-status-unknown">状态：未知</html:span>
         </hbox>
@@ -837,13 +844,11 @@
         label="导入 CLAUDE.md 作为 Soul" />
 
       <hbox pack="end">
-        <button data-l10n-id="pref-cc-import"
-          label="导入"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeImport', { window })" />
+        <html:div class="pref-action-link" data-l10n-id="pref-cc-import"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeImport', { window })"></html:div>
         <html:span id="zotero-prefpane-__addonRef__-feedback-cc-import"></html:span>
-        <button data-l10n-id="pref-cc-status"
-          label="检查状态"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeStatus', { window })" />
+        <html:div class="pref-action-link" data-l10n-id="pref-cc-status"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('claudeCodeStatus', { window })"></html:div>
       </hbox>
     </groupbox>
 
@@ -912,8 +917,8 @@
         data-l10n-id="pref-list-filter-placeholder" />
 
       <hbox pack="end">
-        <button id="zotero-prefpane-__addonRef__-shortcuts-reset" data-l10n-id="pref-shortcuts-reset" label="恢复默认" />
-        <button id="zotero-prefpane-__addonRef__-shortcuts-edit" data-l10n-id="pref-shortcuts-edit" label="编辑选中" />
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-shortcuts-reset" data-l10n-id="pref-shortcuts-reset"></html:div>
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-shortcuts-edit" data-l10n-id="pref-shortcuts-edit"></html:div>
       </hbox>
     </groupbox>
 
@@ -922,17 +927,14 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-data-management">数据管理</html:h2></label>
 
       <hbox pack="end">
-        <button data-l10n-id="pref-clear-cache"
-          label="清除 AI 缓存"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })" />
+        <html:div class="pref-action-link" data-l10n-id="pref-clear-cache"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"></html:div>
         <html:span id="zotero-prefpane-__addonRef__-feedback-clear-cache"></html:span>
-        <button data-l10n-id="pref-export-data"
-          label="导出数据"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportData', { window })" />
+        <html:div class="pref-action-link" data-l10n-id="pref-export-data"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('exportData', { window })"></html:div>
         <html:span id="zotero-prefpane-__addonRef__-feedback-export-data"></html:span>
-        <button data-l10n-id="pref-import-data"
-          label="导入数据"
-          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('importData', { window })" />
+        <html:div class="pref-action-link" data-l10n-id="pref-import-data"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('importData', { window })"></html:div>
         <html:span id="zotero-prefpane-__addonRef__-feedback-import-data"></html:span>
       </hbox>
     </groupbox>

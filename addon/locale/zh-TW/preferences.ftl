@@ -10,30 +10,23 @@ pref-tab-shortcuts = 快捷键
 pref-tab-mcp = MCP 服务器
 pref-tab-advanced = 高级设置
 
-# AI 提供商
-pref-ai-provider-label = AI 提供商
-pref-ai-apikey-label = API 密钥
-pref-ai-model-label = 模型
-pref-ai-baseurl-label = Base URL
-pref-ai-temperature-label = 温度
-pref-ai-maxtokens-label = 最大 Token 数
-pref-enable-streaming =
-  .label = 启用流式响应（如果支持）
-pref-test-connection = 测试连接
-pref-test-connection-testing = 测试中...
-pref-test-connection-success = ✓ 连接成功
-pref-test-connection-error = ✗ 连接失败
+# AI 供應商
+pref-ai-provider-label = AI 供應商
+pref-ai-apikey-label = API 密鑰
+pref-test-connection = 測試連線
+pref-test-connection-testing = 測試中...
+pref-test-cost-warning = 測試將發送真實 API 請求（最多 10 tokens），是否繼續？
+pref-test-connection-success = ✓ 連線成功
+pref-test-connection-error = ✗ 連線失敗
 pref-ai-model-agent-label = Agent 模型
-pref-chat-rounds-label = Chat 对话轮次
-pref-chat-max-context-label = 模型最大上下文 (tokens)
-pref-chat-compact-threshold-label = Compact 阈值 (%)
+pref-chat-rounds-label = Chat 對話輪次
 pref-thinking-enabled-label =
-  .label = 启用深度思考（Chat 模式）
+  .label = 啟用深度思考（Chat 模式）
 pref-thinking-model-label = 思考模型
-pref-soul-select-hint = 选择一个灵魂以查看其描述
-pref-soul-system-prompt-label = 系统提示词
-pref-soul-preset-edit-hint = 当前为预设 Soul，编辑将自动创建副本
-pref-soul-import-btn = 选择 .md 文件...
+pref-soul-select-hint = 選擇一個靈魂以查看其描述
+pref-soul-system-prompt-label = 系統提示詞
+pref-soul-preset-edit-hint = 當前為預設 Soul，編輯將自動建立副本
+pref-soul-import-btn = 選擇 .md 檔案...
 pref-prompts-title = 提示词模板
 pref-prompts-description = 配置自定义提示词模板目录。目录中的 .md 文件将作为可选模板加载到 Chat 的 Prompts 下拉菜单中。
 pref-prompts-custom-dir-label = 自定义模板目录
@@ -62,12 +55,8 @@ pref-chat-show-sidebar =
   .label = 默认显示侧边栏
 pref-chat-auto-focus =
   .label = 打开聊天时自动聚焦输入框
-pref-chat-display = 消息显示
-pref-chat-markdown =
-  .label = 启用 Markdown 渲染
-pref-chat-code-highlight =
-  .label = 启用代码语法高亮
-pref-chat-history = 最大保留会话数
+pref-chat-display = 訊息顯示
+pref-chat-history = 最大保留會話數
 pref-chat-max-messages = 每会话最大消息数
 pref-chat-auto-cleanup =
   .label = 自动清理过期会话
@@ -84,8 +73,11 @@ pref-chat-shortcut-focus-input = 聚焦输入框
 pref-chat-shortcut-switch-soul = 切换 Soul
 
 # Soul
-pref-soul-active-label = 当前灵魂
-pref-soul-import = 导入自定义 Soul
+pref-soul-active-label = 當前靈魂
+pref-soul-import = 匯入自訂 Soul
+pref-soul-delete-confirm = 確定要刪除此自訂 Soul 嗎？
+pref-soul-prompt-placeholder =
+    .placeholder = 留空使用預設範本，填寫則完全取代預設系統提示詞
 
 # Skills
 pref-tab-skills = 技能管理
@@ -205,7 +197,6 @@ pref-provider-saved = 設置已保存
 pref-model-section = AI 模型
 pref-model-filter-label = 篩選供應商：
 pref-model-add = + 新增
-pref-model-name-label = 顯示名稱
 pref-model-provider-label = 所屬供應商
 pref-model-id-label = 模型 ID
 pref-model-temperature-label = 溫度
@@ -213,9 +204,10 @@ pref-model-maxtokens-label = 最大 Token 數
 pref-model-thinking-enabled = 啟用深度思考
 pref-model-thinking-model-label = 思考模型
 pref-model-add-confirm = 確認新增
+pref-model-cancel = 取消
 pref-model-save = 儲存
 pref-model-testing = 測試中...
-pref-model-fields-required = 名稱、供應商和模型 ID 為必填項
+pref-model-fields-required = 供應商和模型 ID 為必填項
 pref-model-added-success = 模型新增成功
 pref-model-saved = 設定已儲存
 pref-model-delete-confirm = 確定要刪除此模型嗎？
@@ -224,10 +216,10 @@ pref-feature-section = AI 功能分配
 pref-feature-desc = 為每個功能選擇一個模型
 
 # ========== 多供应商功能分配 (新增) ==========
-pref-ai-feature-section = AI 功能分配
-pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
 pref-ai-feature-chat-label = 聊天 (Chat)
 pref-ai-feature-chat-desc = 簡單文本任務：翻譯、解釋、總結、簡單工具呼叫
+pref-ai-feature-translation-label = 快速翻譯 (Translate)
+pref-ai-feature-translation-desc = 閱讀器中選取文字快速翻譯
 pref-ai-feature-agent-label = 智慧體 (Agent)
 pref-ai-feature-agent-desc = 規劃與程式設計任務（複雜工作流分解）
 pref-ai-feature-vision-label = 視覺 (Vision)
@@ -269,6 +261,17 @@ pref-api-key-pubmed = PubMed API Key（選填）
 
 pref-list-filter-placeholder = 篩選...
 
+# 動態列表佔位文本
+pref-no-providers = -- 暫無供應商 --
+pref-no-models = -- 暫無模型 --
+pref-feature-no-models = -- 請先新增模型 --
+pref-feature-select = -- 請選擇 --
+pref-filter-all = -- 全部 --
+
+# 頻道名稱
+pref-channel-wecom = 企業微信
+pref-channel-dingtalk = 釘釘
+
 # 翻譯與剪貼板
 pref-tab-translation = 翻譯與剪貼板
 pref-translate-enabled = 啟用翻譯
@@ -277,7 +280,3 @@ pref-translate-target = 目標語言
 pref-translate-model = 翻譯模型
 pref-translate-maxchars = 最大字元數
 pref-translate-show-original = 翻譯時顯示原文
-pref-latex-enabled = 啟用 LaTeX 渲染
-pref-latex-checkbox = 在聊天中渲染 LaTeX 公式（首次載入 KaTeX 需要網路）
-pref-diagram-enabled = 啟用 Mermaid 圖表
-pref-diagram-checkbox = 在聊天中渲染 Mermaid 圖表（首次載入 Mermaid 需要網路）

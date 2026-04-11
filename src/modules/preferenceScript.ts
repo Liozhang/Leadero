@@ -83,6 +83,18 @@ let modelFormIsNew = false;
 /** Track whether the provider form is in "add new" mode */
 let providerFormIsNew = false;
 
+// Make action links keyboard-accessible
+doc.querySelectorAll<HTMLElement>(".pref-action-link").forEach(el => {
+  el.setAttribute("role", "button");
+  el.setAttribute("tabindex", "0");
+  el.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      el.click();
+    }
+  });
+});
+
 
 function initProviderModelUI(doc: Document) {
   try { renderProviderList(doc); } catch (e) { logError("renderProviderList", e); }
@@ -108,7 +120,7 @@ function renderProviderList(doc: Document) {
     emptyItem.setAttribute("disabled", "true");
     const emptyDiv = doc.createElement("div");
     emptyDiv.className = "list-empty";
-    emptyDiv.textContent = "-- No providers --";
+    emptyDiv.textContent = getString("pref-no-providers") || "-- No providers --";
     emptyItem.appendChild(emptyDiv);
     list.appendChild(emptyItem);
     return;
@@ -174,7 +186,7 @@ function renderModelList(doc: Document, filterProviderId?: string) {
     emptyItem.setAttribute("disabled", "true");
     const emptyDiv = doc.createElement("div");
     emptyDiv.className = "list-empty";
-    emptyDiv.textContent = "-- No models --";
+    emptyDiv.textContent = getString("pref-no-models") || "-- No models --";
     emptyItem.appendChild(emptyDiv);
     list.appendChild(emptyItem);
     return;
@@ -190,7 +202,7 @@ function renderModelList(doc: Document, filterProviderId?: string) {
     wrapper.style.alignItems = "center";
 
     const nameSpan = doc.createElement("span");
-    nameSpan.textContent = model.name;
+    nameSpan.textContent = `${provider?.name || model.providerId}/${model.modelId}`;
     nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
     const providerSpan = doc.createElement("span");
@@ -229,7 +241,7 @@ function renderModelList(doc: Document, filterProviderId?: string) {
 // ---------- Feature Assignment ----------
 
 function renderFeatureAssignment(doc: Document) {
-  const features = ["chat", "agent", "vision", "synthesize", "embedding"] as const;
+  const features = ["translation", "chat", "agent", "vision", "synthesize", "embedding"] as const;
   const models = ConfigManager.getAllModels();
 
   for (const feature of features) {
@@ -246,20 +258,20 @@ function renderFeatureAssignment(doc: Document) {
 
     if (models.length === 0) {
       const placeholder = createXUL(doc, "menuitem");
-      placeholder.setAttribute("label", "-- \u8bf7\u5148\u6dfb\u52a0\u6a21\u578b --");
+      placeholder.setAttribute("label", getString("pref-feature-no-models") || "-- \u8bf7\u5148\u6dfb\u52a0\u6a21\u578b --");
       placeholder.setAttribute("value", "");
       placeholder.setAttribute("disabled", "true");
       popup.appendChild(placeholder);
     } else {
       const allItem = createXUL(doc, "menuitem");
-      allItem.setAttribute("label", "-- \u8bf7\u9009\u62e9 --");
+      allItem.setAttribute("label", getString("pref-feature-select") || "-- \u8bf7\u9009\u62e9 --");
       allItem.setAttribute("value", "");
       popup.appendChild(allItem);
 
       for (const model of models) {
         const item = createXUL(doc, "menuitem");
         const provider = ConfigManager.getProvider(model.providerId);
-        item.setAttribute("label", `${model.name} (${provider?.name || ""})`);
+        item.setAttribute("label", `${provider?.name || model.providerId}/${model.modelId}`);
         item.setAttribute("value", model.id);
         popup.appendChild(item);
       }
@@ -332,6 +344,7 @@ function showProviderDetail(doc: Document, providerId: string | null) {
 function showModelForm(doc: Document, modelId?: string) {
   const detail = doc.getElementById("zoteroclaw-model-detail") as HTMLElement | null;
   const confirmBtn = doc.getElementById("zoteroclaw-model-confirm-btn");
+  const cancelBtn = doc.getElementById("zoteroclaw-model-cancel-btn") as HTMLElement | null;
   if (!detail || !confirmBtn) return;
 
   if (!modelId) {
@@ -339,15 +352,14 @@ function showModelForm(doc: Document, modelId?: string) {
     modelFormIsNew = true;
     detail.style.display = "";
     confirmBtn.textContent = getString("pref-model-add-confirm");
+    if (cancelBtn) cancelBtn.style.display = "";
 
-    const nameInput = doc.getElementById("zoteroclaw-model-name") as HTMLInputElement;
     const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
     const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
     const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
     const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
     const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
 
-    if (nameInput) nameInput.value = "";
     if (modelIdInput) modelIdInput.value = "";
     if (tempInput) tempInput.value = "0.7";
     if (maxTokensInput) maxTokensInput.value = "4096";
@@ -365,6 +377,7 @@ function showModelForm(doc: Document, modelId?: string) {
   modelFormIsNew = false;
   detail.style.display = "";
   confirmBtn.textContent = getString("pref-model-save");
+  if (cancelBtn) cancelBtn.style.display = "none";
 
   const model = ConfigManager.getModel(modelId);
   if (!model) {
@@ -372,14 +385,12 @@ function showModelForm(doc: Document, modelId?: string) {
     return;
   }
 
-  const nameInput = doc.getElementById("zoteroclaw-model-name") as HTMLInputElement;
   const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
   const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
   const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
   const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
   const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
 
-  if (nameInput) nameInput.value = model.name;
   if (modelIdInput) modelIdInput.value = model.modelId;
   if (tempInput) tempInput.value = String(model.temperature);
   if (maxTokensInput) maxTokensInput.value = String(model.maxTokens);
@@ -436,6 +447,11 @@ function bindProviderModelEvents(doc: Document) {
   const modelList = doc.getElementById("zoteroclaw-model-list") as any;
   if (modelList) {
     modelList.addEventListener("select", () => {
+      if (modelFormIsNew) {
+        modelFormIsNew = false;
+        const cancelBtn = doc.getElementById("zoteroclaw-model-cancel-btn") as HTMLElement | null;
+        if (cancelBtn) cancelBtn.style.display = "none";
+      }
       const selected = modelList.selectedItem;
       if (selected) {
         showModelForm(doc, selected.getAttribute("value"));
@@ -480,6 +496,11 @@ function bindProviderModelEvents(doc: Document) {
     await handleModelConfirm(doc);
   });
 
+  // Model cancel button
+  doc.getElementById("zoteroclaw-model-cancel-btn")?.addEventListener("click", () => {
+    handleModelCancel(doc);
+  });
+
   // Model filter
   const filterSelect = doc.getElementById("zoteroclaw-model-filter") as any;
   if (filterSelect) {
@@ -492,7 +513,7 @@ function bindProviderModelEvents(doc: Document) {
   }
 
   // Feature assignment menulists — save on change
-  const features = ["chat", "agent", "vision", "synthesize", "embedding"] as const;
+  const features = ["translation", "chat", "agent", "vision", "synthesize", "embedding"] as const;
   for (const feature of features) {
     const menulist = doc.getElementById(`zoteroclaw-feature-${feature}`) as any;
     if (menulist) {
@@ -573,7 +594,6 @@ function bindProviderAdapterSave(doc: Document) {
 /** Save model fields in real-time when editing existing model */
 function bindModelFieldSave(doc: Document) {
   const fields: Array<{ elementId: string; key: keyof ModelConfig; parse?: (v: string) => any }> = [
-    { elementId: "zoteroclaw-model-name", key: "name" },
     { elementId: "zoteroclaw-model-modelid", key: "modelId" },
     { elementId: "zoteroclaw-model-temperature", key: "temperature", parse: parseFloat },
     { elementId: "zoteroclaw-model-maxtokens", key: "maxTokens", parse: parseInt },
@@ -594,9 +614,14 @@ function bindModelFieldSave(doc: Document) {
       const model = ConfigManager.getModel(modelId);
       if (!model) return;
 
-      (model as any)[key] = parse ? parse(input.value) : input.value;
+      const rawValue = parse ? parse(input.value) : input.value;
+      if (parse && (rawValue === null || isNaN(rawValue))) return; // Skip invalid numeric input
+      (model as any)[key] = rawValue;
       ConfigManager.updateModel(model);
       renderModelList(doc); // Re-render to update displayed values
+      // Restore selection
+      const restored = modelList.getElementsByAttribute("value", modelId);
+      if (restored.length) modelList.selectedItem = restored[0];
     });
   }
 
@@ -750,6 +775,14 @@ function handleDeleteProvider(doc: Document, providerId: string) {
 
 // ---------- Model CRUD ----------
 
+function handleModelCancel(doc: Document) {
+  modelFormIsNew = false;
+  const detail = doc.getElementById("zoteroclaw-model-detail") as HTMLElement | null;
+  if (detail) detail.style.display = "none";
+  const cancelBtn = doc.getElementById("zoteroclaw-model-cancel-btn") as HTMLElement | null;
+  if (cancelBtn) cancelBtn.style.display = "none";
+}
+
 async function handleModelConfirm(doc: Document) {
   if (modelFormIsNew) {
     await handleAddModel(doc);
@@ -760,7 +793,6 @@ async function handleModelConfirm(doc: Document) {
 }
 
 async function handleAddModel(doc: Document) {
-  const nameInput = doc.getElementById("zoteroclaw-model-name") as HTMLInputElement;
   const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
   const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
   const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
@@ -771,11 +803,10 @@ async function handleAddModel(doc: Document) {
   const confirmBtn = doc.getElementById("zoteroclaw-model-confirm-btn");
 
   // Validate required fields
-  const name = nameInput?.value?.trim();
   const providerId = providerSelect?.value;
   const modelId = modelIdInput?.value?.trim();
 
-  if (!name || !providerId || !modelId) {
+  if (!providerId || !modelId) {
     if (messageEl) {
       messageEl.textContent = getString("pref-model-fields-required");
       messageEl.className = "connection-message error";
@@ -804,7 +835,7 @@ async function handleAddModel(doc: Document) {
   // Add model
   const newModel: ModelConfig = {
     id: generateModelId(),
-    name,
+    name: `${provider?.name || providerId}/${modelId}`,
     modelId,
     providerId,
     temperature: parseFloat(tempInput?.value || "0.7") || 0.7,
@@ -970,6 +1001,16 @@ async function testModelConnection(
   statusElId: string,
   messageElId: string,
 ): Promise<boolean> {
+  const ok = Services.prompt.confirm(null, "Zotero Claw",
+    getString("pref-test-cost-warning") || "Testing will send a real API request (max 10 tokens). Continue?");
+  if (!ok) {
+    const statusEl = doc.getElementById(statusElId) as HTMLElement;
+    const messageEl = doc.getElementById(messageElId) as HTMLElement;
+    if (statusEl) { statusEl.textContent = ""; statusEl.className = "connection-status"; }
+    if (messageEl) { messageEl.textContent = ""; messageEl.className = "connection-message"; }
+    return false;
+  }
+
   const statusEl = doc.getElementById(statusElId) as HTMLElement;
   const messageEl = doc.getElementById(messageElId) as HTMLElement;
 
@@ -1109,31 +1150,63 @@ async function updateSoulUI(doc: Document) {
 
     souls.forEach((soul) => {
       const item = createXUL(doc, "richlistitem");
-      (item as any).value = soul.id;
+      item.setAttribute("value", soul.id);
 
-      const vbox = createXUL(doc, "vbox");
-      vbox.setAttribute("flex", "1");
+      const wrapper = doc.createElement("div");
+      wrapper.style.display = "flex";
+      wrapper.style.alignItems = "center";
 
-      const nameLabel = createXUL(doc, "label");
-      nameLabel.setAttribute("value", soul.name);
-      nameLabel.setAttribute("style", "font-weight: bold;");
+      const nameSpan = doc.createElement("span");
+      nameSpan.textContent = soul.name;
+      nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
-      const idLabel = createXUL(doc, "label");
-      idLabel.setAttribute("value", `ID: ${soul.id}`);
-      idLabel.setAttribute("style", "color: var(--fill-secondary); font-size: smaller;");
+      const typeSpan = doc.createElement("span");
+      typeSpan.textContent = soul.isPreset ? getString("pref-skills-preset") : getString("pref-skills-custom-tag");
+      typeSpan.className = soul.isPreset ? "adapter-tag adapter-openai" : "adapter-tag adapter-anthropic";
+      typeSpan.style.cssText = "width: 80px; text-align: center; font-size: 11px; flex-shrink: 0;";
 
-      const descLabel = createXUL(doc, "description");
-      descLabel.textContent = soul.personality?.substring(0, 100) + "...";
-      descLabel.setAttribute("style", "font-size: smaller;");
+      const descPreview = soul.personality
+        ? (soul.personality.length > 60 ? soul.personality.substring(0, 60) + "..." : soul.personality)
+        : "";
+      if (descPreview) {
+        const descSpan = doc.createElement("span");
+        descSpan.textContent = descPreview;
+        descSpan.style.cssText = "flex: 1; color: var(--fill-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+        wrapper.appendChild(nameSpan);
+        wrapper.appendChild(descSpan);
+      } else {
+        wrapper.appendChild(nameSpan);
+      }
 
-      vbox.appendChild(nameLabel);
-      vbox.appendChild(idLabel);
-      vbox.appendChild(descLabel);
-      item.appendChild(vbox);
+      wrapper.appendChild(typeSpan);
+
+      // Delete button (only for custom souls)
+      if (!soul.isPreset) {
+        const deleteSpan = doc.createElement("span");
+        deleteSpan.textContent = "\u00d7";
+        deleteSpan.style.cssText = "width: 30px; text-align: center;";
+        deleteSpan.className = "list-row-delete";
+        deleteSpan.addEventListener("click", (e: Event) => {
+          e.stopPropagation();
+          const msg = getString("pref-soul-delete-confirm") || "Delete this custom Soul?";
+          const ok = Services.prompt.confirm(null, "Zotero Claw", msg);
+          if (!ok) return;
+          SoulManager.removeCustomSoul(soul.id).then(() => {
+            updateSoulUI(doc);
+          });
+        });
+        wrapper.appendChild(deleteSpan);
+      } else {
+        const placeholder = doc.createElement("span");
+        placeholder.style.cssText = "width: 30px; flex-shrink: 0;";
+        wrapper.appendChild(placeholder);
+      }
+
+      item.appendChild(wrapper);
       soulList.appendChild(item);
     });
 
-    soulList.addEventListener("select", () => {
+    soulList.onselect = () => {
       const selectedItem = (soulList as any).selectedItem;
       if (selectedItem) {
         const soulId = selectedItem.getAttribute("value");
@@ -1155,26 +1228,34 @@ function updateSoulDescription(doc: Document, soulId: string) {
     return;
   }
 
-  let html = `<span class="soul-name">${soul.name}</span>`;
-  if (soul.personality) {
-    html += `<span class="soul-label">${getString("soul-personality")}:</span> ${soul.personality}`;
-  }
-  if (soul.values) {
-    html += `<span class="soul-label">${getString("soul-values")}:</span> ${soul.values}`;
-  }
-  if (soul.constraints) {
-    html += `<span class="soul-label">${getString("soul-constraints")}:</span> ${soul.constraints}`;
+  // Clear previous content safely
+  while (descDiv.firstChild) {
+    descDiv.removeChild(descDiv.firstChild);
   }
 
-  descDiv.textContent = "";
-  const parser = new doc.defaultView!.DOMParser();
-  const parsed = parser.parseFromString(`<div>${html}</div>`, "text/html");
-  const source = parsed.body.firstChild as HTMLElement;
-  if (source) {
-    const children = Array.from(source.childNodes);
-    for (const child of children) {
-      descDiv.appendChild(doc.importNode(child, true));
-    }
+  // Build description using DOM API (safe from XSS)
+  const nameEl = doc.createElement("span");
+  nameEl.className = "soul-name";
+  nameEl.textContent = soul.name;
+  descDiv.appendChild(nameEl);
+
+  const fields: Array<{ labelKey: string; value: string }> = [];
+  if (soul.personality) fields.push({ labelKey: "soul-personality", value: soul.personality });
+  if (soul.values) fields.push({ labelKey: "soul-values", value: soul.values });
+  if (soul.constraints) fields.push({ labelKey: "soul-constraints", value: soul.constraints });
+
+  for (const field of fields) {
+    const label = doc.createElement("span");
+    label.className = "soul-label";
+    label.textContent = `${getString(field.labelKey)}: `;
+    descDiv.appendChild(label);
+
+    const value = doc.createElement("span");
+    value.textContent = field.value;
+    descDiv.appendChild(value);
+
+    // Separator
+    descDiv.appendChild(doc.createTextNode("\n"));
   }
 
   // Update system prompt textarea
@@ -1211,22 +1292,23 @@ function updateSkillsList(doc: Document) {
     return;
   }
 
-  // Migrate renamed skill IDs in skills.disabled preference
-  const rawDisabled = (getPref("skills.disabled") as string) || "[]";
-  const skillIdMapping: Record<string, string> = {
-    "search-items": "search-library",
-    "smart-summary": "summarize-paper",
-    "smart-recommend": "recommend-papers",
-    "list-items-without-pdf": "list-missing-pdfs",
-    "sort-by-relevance": "sort-items-by-relevance",
-  };
-  const preMigrate = safeJsonParse<string[]>(rawDisabled, []);
-  const migrated = preMigrate.map((id: string) => skillIdMapping[id] || id);
-  if (migrated.some((id, i) => id !== preMigrate[i])) {
-    setPref("skills.disabled", JSON.stringify(migrated));
+  // Migrate renamed skill IDs in skills.disabled preference (run once)
+  let disabledSkills: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
+  if (!getPrefDynamic("skills.migrationV2Done")) {
+    const skillIdMapping: Record<string, string> = {
+      "search-items": "search-library",
+      "smart-summary": "summarize-paper",
+      "smart-recommend": "recommend-papers",
+      "list-items-without-pdf": "list-missing-pdfs",
+      "sort-by-relevance": "sort-items-by-relevance",
+    };
+    const migrated = disabledSkills.map((id: string) => skillIdMapping[id] || id);
+    if (migrated.some((id, i) => id !== disabledSkills[i])) {
+      setPref("skills.disabled", JSON.stringify(migrated));
+      disabledSkills = migrated;
+    }
+    setPrefDynamic("skills.migrationV2Done", true);
   }
-
-  const disabledSkills: string[] = migrated;
 
   const grouped = new Map<string, typeof skills>();
   for (const skill of skills) {
@@ -1514,12 +1596,14 @@ function bindPrefEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  const soulSelect = doc.getElementById(`${PREFIX}-soul-active`) as HTMLSelectElement | null;
-  soulSelect?.addEventListener("change", (e) => {
-    const value = (e.target as HTMLSelectElement).value;
-    SoulManager.switchSoul(value);
-    updateSoulDescription(doc, value);
-  });
+  const soulSelect = doc.getElementById(`${PREFIX}-soul-active`) as any;
+  if (soulSelect) {
+    soulSelect.addEventListener("command", () => {
+      const value = soulSelect.value;
+      SoulManager.switchSoul(value);
+      updateSoulDescription(doc, value);
+    });
+  }
 
   // Soul system prompt textarea
   const promptTextarea = doc.getElementById(`${PREFIX}-soul-system-prompt`) as HTMLTextAreaElement | null;
@@ -1538,6 +1622,7 @@ function bindPrefEvents() {
         soulSelect.value = customSoul.id;
       }
       updateSoulDescription(doc, customSoul.id);
+      updateSoulUI(doc);
       return;
     }
 
@@ -1588,6 +1673,7 @@ function bindButtonEvents() {
         setPref("skills.customDir", dirPath as string);
       }
     } catch (e) {
+      Services.prompt.alert(null, "Zotero Claw", (e as Error).message || "Failed to select directory");
     }
   });
 
@@ -1596,7 +1682,7 @@ function bindButtonEvents() {
     const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
     if (!input) return;
     input.value = (getPrefDynamic(prefKey) as string) || "";
-    input.addEventListener("blur", () => setPrefDynamic(prefKey, input.value));
+    input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
   }
 
   // API Keys
@@ -1621,6 +1707,7 @@ function bindButtonEvents() {
   enableAllBtn?.addEventListener("click", () => {
     setPref("skills.disabled", "[]");
     updateSkillsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-skills-list`);
   });
 
   // Skills: Disable all
@@ -1629,6 +1716,7 @@ function bindButtonEvents() {
     const allSkills = SkillManager.listSkills();
     setPref("skills.disabled", JSON.stringify(allSkills.map(s => s.id)));
     updateSkillsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-skills-list`);
   });
 
   // Skills: Import
@@ -1665,14 +1753,15 @@ function bindButtonEvents() {
         Services.prompt.alert(null, "Zotero Claw", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
+      Services.prompt.alert(null, "Zotero Claw", (e as Error).message || "Failed to open file picker");
     }
-  });
 
   // Skills: Refresh
   const refreshBtn = doc.getElementById(`${PREFIX}-skills-refresh`);
   refreshBtn?.addEventListener("click", async () => {
     await SkillManager.reload();
     updateSkillsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-skills-list`);
   });
 
   // ==================== Prompt Templates ====================
@@ -1688,6 +1777,7 @@ function bindButtonEvents() {
       await promptTemplateManager.reload();
       updatePromptsList(doc);
     } catch (e) {
+      Services.prompt.alert(null, "Zotero Claw", (e as Error).message || "Failed to select directory");
     }
   });
 
@@ -1696,6 +1786,7 @@ function bindButtonEvents() {
   refreshPromptsBtn?.addEventListener("click", async () => {
     await promptTemplateManager.reload();
     updatePromptsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-prompts-list`);
   });
 
   // MCP: Test connection - temporarily disabled
@@ -1772,6 +1863,18 @@ function showFeedback(doc: Document, id: string, message: string, isError: boole
 
 // ========== List Filters ==========
 
+function reapplyListFilter(doc: Document, listId: string) {
+  const filterInput = doc.querySelector(`[data-filter-target="${listId}"]`) as HTMLInputElement | null;
+  if (!filterInput?.value) return;
+  const list = doc.getElementById(listId);
+  if (!list) return;
+  const query = filterInput.value.toLowerCase();
+  Array.from(list.children).forEach((item) => {
+    const text = item.textContent?.toLowerCase() || "";
+    (item as HTMLElement).style.display = text.includes(query) ? "" : "none";
+  });
+}
+
 function bindListFilters(doc: Document) {
   doc.querySelectorAll(".pref-list-filter").forEach((input: Element) => {
     (input as HTMLInputElement).addEventListener("input", () => {
@@ -1782,7 +1885,7 @@ function bindListFilters(doc: Document) {
       const query = (input as HTMLInputElement).value.toLowerCase();
       Array.from(list.children).forEach((item) => {
         const text = item.textContent?.toLowerCase() || "";
-        item.setAttribute("hidden", String(!text.includes(query)));
+        (item as HTMLElement).style.display = text.includes(query) ? "" : "none";
       });
     });
   });
