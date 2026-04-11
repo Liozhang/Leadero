@@ -1,9 +1,11 @@
 import type { MemoryEntry, MemoryStats } from "../../types/memory";
 import MemoryStore from "./MemoryStore";
 
+const GLOBAL_SOUL_ID = "__global__";
+
 class MemoryManager {
   private initialized = false;
-  private maxHistoryPerSoul = 200;
+  private maxHistory = 200;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -13,14 +15,10 @@ class MemoryManager {
 
   // --- Facts (long-term memory) ---
 
-  async addFact(
-    soulId: string,
-    key: string,
-    content: string,
-  ): Promise<MemoryEntry> {
+  async addFact(key: string, content: string): Promise<MemoryEntry> {
     const entry: MemoryEntry = {
-      id: `fact_${soulId}_${key}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      soulId,
+      id: `fact_${key}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      soulId: GLOBAL_SOUL_ID,
       tier: "facts",
       key,
       content,
@@ -32,8 +30,8 @@ class MemoryManager {
     return entry;
   }
 
-  async getFacts(soulId: string): Promise<MemoryEntry[]> {
-    return MemoryStore.getFacts(soulId);
+  async getFacts(): Promise<MemoryEntry[]> {
+    return MemoryStore.getFacts(GLOBAL_SOUL_ID);
   }
 
   async updateFact(id: string, content: string): Promise<void> {
@@ -46,14 +44,10 @@ class MemoryManager {
 
   // --- History (short-term conversation log) ---
 
-  async addHistoryEntry(
-    soulId: string,
-    role: string,
-    content: string,
-  ): Promise<MemoryEntry> {
+  async addHistoryEntry(role: string, content: string): Promise<MemoryEntry> {
     const entry: MemoryEntry = {
-      id: `hist_${soulId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      soulId,
+      id: `hist_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      soulId: GLOBAL_SOUL_ID,
       tier: "history",
       key: role,
       content,
@@ -63,20 +57,16 @@ class MemoryManager {
 
     await MemoryStore.create(entry);
 
-    // Check if we need to consolidate
-    const historyCount = (await MemoryStore.getRecentHistory(soulId, 1000)).length;
-    if (historyCount > this.maxHistoryPerSoul) {
-      await MemoryStore.consolidateHistory(soulId, this.maxHistoryPerSoul);
+    const historyCount = (await MemoryStore.getRecentHistory(GLOBAL_SOUL_ID, 1000)).length;
+    if (historyCount > this.maxHistory) {
+      await MemoryStore.consolidateHistory(GLOBAL_SOUL_ID, this.maxHistory);
     }
 
     return entry;
   }
 
-  async getRecentHistory(
-    soulId: string,
-    limit: number = 20,
-  ): Promise<MemoryEntry[]> {
-    return MemoryStore.getRecentHistory(soulId, limit);
+  async getRecentHistory(limit: number = 20): Promise<MemoryEntry[]> {
+    return MemoryStore.getRecentHistory(GLOBAL_SOUL_ID, limit);
   }
 
   // --- Stats & Cleanup ---
@@ -85,22 +75,19 @@ class MemoryManager {
     return MemoryStore.getStats();
   }
 
-  async clearSoulMemory(soulId: string): Promise<void> {
-    await MemoryStore.clearSoulMemory(soulId);
-  }
-
   async clearAllMemory(): Promise<void> {
     await MemoryStore.clearAllMemory();
   }
 
-  async buildMemoryContext(soulId: string): Promise<string> {
-    const facts = await this.getFacts(soulId);
-    const history = await this.getRecentHistory(soulId, 10);
+  async buildMemoryContext(): Promise<string> {
+    const facts = await this.getFacts();
+    const history = await this.getRecentHistory(10);
 
     let context = "";
 
     if (facts.length > 0) {
-      context += "\n## Known Facts About the User\n";
+      context += "\n## Things Remembered About the User\n";
+      context += "The following was learned from previous conversations. Use it if relevant to the current task, ignore otherwise.\n";
       for (const fact of facts) {
         context += `- ${fact.key}: ${fact.content}\n`;
       }

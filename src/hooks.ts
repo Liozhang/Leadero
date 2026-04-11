@@ -350,7 +350,7 @@ async function onShutdown(): Promise<void> {
     const states = chatWindowManager.getAllWindowStates();
     for (const state of states) {
       if (state.sessionId && state.soulId) {
-        await ProfileManager.extractFromSession(state.sessionId, state.soulId);
+        await ProfileManager.extractFromSession(state.sessionId);
       }
     }
   } catch (e) {}

@@ -17,8 +17,8 @@ class ContextBuilder {
   async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const activeSoulId = soulId || SoulManager.getActiveSoulId();
-    const memoryContext = await MemoryManager.buildMemoryContext(activeSoulId);
-    const profileContext = await ProfileManager.buildProfileContext(activeSoulId);
+    const memoryContext = await MemoryManager.buildMemoryContext();
+    const profileContext = await ProfileManager.buildProfileContext();
     const skillSummary = this.buildSkillSummary(mode || "chat");
 
     let prompt = `${soulPrompt}${memoryContext}${profileContext}\n\n${skillSummary}`;
@@ -46,7 +46,6 @@ class ContextBuilder {
     let history: AIMessage[];
     if (!conversationHistory || conversationHistory.length === 0) {
       const memHistory = await MemoryManager.getRecentHistory(
-        soulId || SoulManager.getActiveSoulId(),
         10,
       );
       history = memHistory

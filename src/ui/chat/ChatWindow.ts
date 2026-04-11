@@ -294,7 +294,7 @@ class ChatWindow {
     // Extract profile from previous session before switching (fire-and-forget)
     const prevSessionId = this.sessionId;
     if (prevSessionId && prevSessionId !== sessionId && this.soulId) {
-      ProfileManager.extractFromSession(prevSessionId, this.soulId).catch(() => {});
+      ProfileManager.extractFromSession(prevSessionId).catch(() => {});
     }
 
     this.sessionId = sessionId;
@@ -962,8 +962,8 @@ class ChatWindow {
   private async handleProfileCommand(): Promise<void> {
     if (!this.soulId) return;
 
-    const profile = await ProfileManager.getProfile(this.soulId);
-    const facts = await MemoryManager.getFacts(this.soulId);
+    const profile = await ProfileManager.getProfile();
+    const facts = await MemoryManager.getFacts();
 
     if (!profile && facts.length === 0) {
       await this.addSystemMessage(getString("profile-empty" as any));
@@ -2169,7 +2169,7 @@ class ChatWindow {
   close(): void {
     // Extract profile before closing (fire-and-forget)
     if (this.sessionId && this.soulId) {
-      ProfileManager.extractFromSession(this.sessionId, this.soulId).catch(() => {});
+      ProfileManager.extractFromSession(this.sessionId).catch(() => {});
     }
     this.destroy();
     if (this.nativeWindow) {

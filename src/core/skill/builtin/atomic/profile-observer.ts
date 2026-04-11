@@ -10,9 +10,8 @@ import ProfileManager from "../../../memory/ProfileManager";
 import type { ProfileDimension } from "../../../../types/memory";
 
 export async function addObservation(
-  soulId: string,
   dimension: ProfileDimension,
   observation: string,
 ): Promise<void> {
-  await ProfileManager.addObservation(soulId, dimension, observation);
+  await ProfileManager.addObservation(dimension, observation);
 }

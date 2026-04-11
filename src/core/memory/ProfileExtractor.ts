@@ -66,6 +66,7 @@ Rules:
 export class ProfileExtractor {
   static async extract(
     transcript: string,
+    systemPromptOverride?: string,
   ): Promise<ProfileExtractionResult> {
     const provider = AIProviderRegistry.getProviderForFeature("chat");
     if (!provider) {
@@ -74,7 +75,7 @@ export class ProfileExtractor {
 
     try {
       const messages = [
-        { role: "system" as const, content: SYSTEM_PROMPT },
+        { role: "system" as const, content: systemPromptOverride || SYSTEM_PROMPT },
         {
           role: "user" as const,
           content: `Analyze this conversation:\n\n${transcript}`,

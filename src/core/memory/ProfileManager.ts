@@ -1,22 +1,23 @@
 import MemoryStore from "./MemoryStore";
 import chatHistoryStore from "./ChatHistoryStore";
 import MemoryManager from "./MemoryManager";
+import SoulManager from "../soul/SoulManager";
 import type { ProfileData, ProfileDimension, UserProfile, MemoryEntry } from "../../types/memory";
 
 const MAX_OBSERVATIONS_PER_DIMENSION = 10;
 const DEDUP_SIMILARITY_THRESHOLD = 0.8;
+const GLOBAL_SOUL_ID = "__global__";
 
 class ProfileManager {
   private extractionLocks: Map<string, Promise<void>> = new Map();
 
   async addObservation(
-    soulId: string,
     dimension: ProfileDimension,
     observation: string,
   ): Promise<void> {
     if (!observation || observation.trim().length === 0) return;
 
-    const existing = await this.getDimensionData(soulId, dimension);
+    const existing = await this.getDimensionData(dimension);
     const merged = this.mergeObservations(existing.observations, [observation]);
 
     const data: ProfileData = {
@@ -26,12 +27,11 @@ class ProfileManager {
       summary: existing.summary,
     };
 
-    await this.saveDimensionData(soulId, dimension, data);
+    await this.saveDimensionData(dimension, data);
   }
 
   async extractFromSession(
     sessionId: string,
-    soulId: string,
   ): Promise<void> {
     const { getPrefDynamic } = await import("../../utils/prefs");
     const enabled = getPrefDynamic("memory.profile.enabled") as boolean;
@@ -46,23 +46,23 @@ class ProfileManager {
     );
     if (dialogMessages.length < 3) return;
 
-    const prevLock = this.extractionLocks.get(soulId);
+    const prevLock = this.extractionLocks.get(sessionId);
     if (prevLock) await prevLock;
 
-    const lock = this.doExtract(sessionId, soulId, dialogMessages).finally(() => {
-      if (this.extractionLocks.get(soulId) === lock) {
-        this.extractionLocks.delete(soulId);
+    const lock = this.doExtract(sessionId, dialogMessages).finally(() => {
+      if (this.extractionLocks.get(sessionId) === lock) {
+        this.extractionLocks.delete(sessionId);
       }
     });
-    this.extractionLocks.set(soulId, lock);
+    this.extractionLocks.set(sessionId, lock);
   }
 
-  async getProfile(soulId: string): Promise<UserProfile | null> {
-    const entries = await MemoryStore.query({ soulId, tier: "profile" });
+  async getProfile(): Promise<UserProfile | null> {
+    const entries = await MemoryStore.query({ soulId: GLOBAL_SOUL_ID, tier: "profile" });
     if (entries.length === 0) return null;
 
     const profile: UserProfile = {
-      soulId,
+      soulId: GLOBAL_SOUL_ID,
       preferences: this.emptyProfileData(),
       interests: this.emptyProfileData(),
       emotions: this.emptyProfileData(),
@@ -89,8 +89,8 @@ class ProfileManager {
     return profile;
   }
 
-  async buildProfileContext(soulId: string): Promise<string> {
-    const profile = await this.getProfile(soulId);
+  async buildProfileContext(): Promise<string> {
+    const profile = await this.getProfile();
     if (!profile) return "";
 
     const parts: string[] = [];
@@ -125,11 +125,11 @@ class ProfileManager {
 
     if (parts.length === 0) return "";
 
-    return `\n\n## User Profile\nThe following insights were learned from previous conversations. Adapt your responses accordingly.\n\n${parts.join("\n\n")}`;
+    return `\n\n## Things Remembered About the User\nThe following was learned from previous conversations. Apply it if relevant to your role and the current task, ignore otherwise.\n\n${parts.join("\n\n")}`;
   }
 
-  async clearProfile(soulId: string): Promise<void> {
-    const entries = await MemoryStore.query({ soulId, tier: "profile" });
+  async clearProfile(): Promise<void> {
+    const entries = await MemoryStore.query({ soulId: GLOBAL_SOUL_ID, tier: "profile" });
     for (const entry of entries) {
       await MemoryStore.delete(entry.id);
     }
@@ -139,7 +139,6 @@ class ProfileManager {
 
   private async doExtract(
     sessionId: string,
-    soulId: string,
     messages: Array<{ role: string; content: string }>,
   ): Promise<void> {
     try {
@@ -151,8 +150,10 @@ class ProfileManager {
         )
         .join("\n");
 
-      const extraction = await ProfileExtractor.extract(transcript);
-      await this.mergeAndSave(soulId, extraction.dimensions, extraction.facts);
+      // Use user-memory soul for extraction prompt
+      const systemPrompt = SoulManager.buildSystemPrompt("user-memory");
+      const extraction = await ProfileExtractor.extract(transcript, systemPrompt);
+      await this.mergeAndSave(extraction.dimensions, extraction.facts);
 
       await chatHistoryStore.updateSessionContext(sessionId, {
         profileExtracted: true,
@@ -163,7 +164,6 @@ class ProfileManager {
   }
 
   private async mergeAndSave(
-    soulId: string,
     extraction: Record<ProfileDimension, { observations: string[]; summary?: string }>,
     facts: Array<{ key: string; value: string }> = [],
   ): Promise<void> {
@@ -179,7 +179,7 @@ class ProfileManager {
       const newObs = extraction[dim]?.observations || [];
       if (newObs.length === 0) continue;
 
-      const existing = await this.getDimensionData(soulId, dim);
+      const existing = await this.getDimensionData(dim);
       const merged = this.mergeObservations(existing.observations, newObs);
 
       const data: ProfileData = {
@@ -189,24 +189,22 @@ class ProfileManager {
         summary: extraction[dim]?.summary || existing.summary,
       };
 
-      await this.saveDimensionData(soulId, dim, data);
+      await this.saveDimensionData(dim, data);
     }
 
-    // Save extracted facts to MemoryStore
     if (facts.length > 0) {
       for (const fact of facts.slice(0, 10)) {
         if (!fact.key || !fact.value) continue;
-        await MemoryManager.addFact(soulId, fact.key, fact.value);
+        await MemoryManager.addFact(fact.key, fact.value);
       }
     }
   }
 
   private async getDimensionData(
-    soulId: string,
     dimension: ProfileDimension,
   ): Promise<ProfileData> {
     const entries = await MemoryStore.query({
-      soulId,
+      soulId: GLOBAL_SOUL_ID,
       tier: "profile",
       key: dimension,
       limit: 1,
@@ -222,11 +220,10 @@ class ProfileManager {
   }
 
   private async saveDimensionData(
-    soulId: string,
     dimension: ProfileDimension,
     data: ProfileData,
   ): Promise<void> {
-    const entryId = `profile_${soulId}_${dimension}`;
+    const entryId = `profile_${GLOBAL_SOUL_ID}_${dimension}`;
 
     const existing = await MemoryStore.get(entryId);
     if (existing) {
@@ -236,7 +233,7 @@ class ProfileManager {
     } else {
       await MemoryStore.create({
         id: entryId,
-        soulId,
+        soulId: GLOBAL_SOUL_ID,
         tier: "profile",
         key: dimension,
         content: JSON.stringify(data),

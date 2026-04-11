@@ -173,7 +173,7 @@ class AgentEngine {
 
       messages.push({ role: "user", content: userContent });
 
-      await MemoryManager.addHistoryEntry(soulId, "user", input.message);
+      await MemoryManager.addHistoryEntry("user", input.message);
 
       const tools = SkillManager.toAITools();
 
@@ -285,7 +285,7 @@ class AgentEngine {
           }
         }
 
-        await MemoryManager.addHistoryEntry(soulId, "assistant", fullContent);
+        await MemoryManager.addHistoryEntry("assistant", fullContent);
 
         this.updateState({ status: "idle" });
 
@@ -375,7 +375,7 @@ class AgentEngine {
 
       messages.push({ role: "user", content: userContent });
 
-      await MemoryManager.addHistoryEntry(soulId, "user", input.message);
+      await MemoryManager.addHistoryEntry("user", input.message);
 
       const tools = SkillManager.toAITools();
 
@@ -446,7 +446,7 @@ class AgentEngine {
         }
 
         // Store assistant response in memory
-        await MemoryManager.addHistoryEntry(soulId, "assistant", result.content || "");
+        await MemoryManager.addHistoryEntry("assistant", result.content || "");
 
         this.updateState({ status: "idle" });
 
@@ -541,7 +541,7 @@ class AgentEngine {
 
     messages.push({ role: "user", content: userContent });
 
-    await MemoryManager.addHistoryEntry(soulId, "user", input.message);
+    await MemoryManager.addHistoryEntry("user", input.message);
 
     // Both chat and agent mode use the same multi-step tool loop.
     // chat mode: 1 iteration (AI can return content + tool_calls in one response)
@@ -594,7 +594,6 @@ class AgentEngine {
         });
 
         await MemoryManager.addHistoryEntry(
-          soulId,
           "assistant",
           `[Error] ${e.message || String(e)}`,
         );
@@ -734,7 +733,7 @@ class AgentEngine {
             });
 
             const finalContent = finalResponse.content || "";
-            await MemoryManager.addHistoryEntry(soulId, "assistant", finalContent);
+            await MemoryManager.addHistoryEntry("assistant", finalContent);
             this.updateState({ status: "idle" });
 
             return {
@@ -770,7 +769,7 @@ class AgentEngine {
       const finalContent = response.content || "";
 
       // Store assistant response in memory
-      await MemoryManager.addHistoryEntry(soulId, "assistant", finalContent);
+      await MemoryManager.addHistoryEntry("assistant", finalContent);
 
       this.updateState({ status: "idle" });
 
@@ -799,7 +798,6 @@ class AgentEngine {
 
     const lastContent = messages[messages.length - 1]?.content || "";
     await MemoryManager.addHistoryEntry(
-      soulId,
       "assistant",
       lastContent + "\n[Max iterations reached]",
     );
