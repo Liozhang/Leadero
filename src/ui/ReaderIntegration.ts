@@ -7,6 +7,7 @@
 import chatWindowManager from "./chat/ChatWindowManager";
 import ProgressTracker from "../core/progress/ProgressTracker";
 import { getPref, getPrefDynamic } from "../utils/prefs";
+import ConfigManager from "../utils/config/ConfigManager";
 import { getString } from "../utils/locale";
 import { executeSkill } from "../core/skill/builtin/registry";
 
@@ -211,7 +212,7 @@ class ReaderIntegrationManager {
     try {
       // 从 pref 读取配置
       const targetLanguage = (getPrefDynamic("translate.defaultTarget") ?? "zh-CN") as string;
-      const model = (getPrefDynamic("translate.defaultModel") ?? "") as string;
+      const model = ConfigManager.getModelForFeature("translation");
 
       // 显示进度
       progressId = ProgressTracker.start({

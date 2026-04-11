@@ -158,7 +158,7 @@ class ConfigManagerClass {
     this.providers = this.providers.filter(p => p.id !== providerId);
 
     // Reset feature assignments that reference deleted models
-    const features: AIFeature[] = ["chat", "agent", "vision", "synthesize", "embedding"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "synthesize", "embedding"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (modelIdsToRemove.includes(currentModelId)) {
@@ -222,7 +222,7 @@ class ConfigManagerClass {
     this.models = this.models.filter(m => m.id !== modelId);
 
     // Reset feature assignments that reference this model
-    const features: AIFeature[] = ["chat", "agent", "vision", "synthesize", "embedding"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "synthesize", "embedding"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (currentModelId === modelId) {

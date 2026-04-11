@@ -23,6 +23,7 @@ import { getPref, getPrefDynamic } from "../../../utils/prefs";
 import { getString } from "../../../utils/locale";
 import type { TaskData } from "../../../types/task";
 import type { AIFeature } from "../../../types/config";
+import ConfigManager from "../../../utils/config/ConfigManager";
 
 // New skill modules
 import feedSkills from "./feedSkills";
@@ -2813,7 +2814,7 @@ export const executeSkill = {
 
     // 从 pref 读取配置（支持技能参数覆盖 pref）
     const maxChars = (getPrefDynamic("translate.maxChars") as number) ?? 10000;
-    const defaultModel = (getPrefDynamic("translate.defaultModel") ?? "glm-4.5-flash") as string;
+    const defaultModel = ConfigManager.getModelForFeature("translation") || "glm-4.5-flash";
     const model = requestedModel || defaultModel;  // 参数优先，否则用 pref
 
     // 截断过长文本（防止 token 超限）

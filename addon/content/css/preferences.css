@@ -135,6 +135,9 @@ richlistitem[selected] > div .list-row-delete:active {
 .pref-category-content[collapsed] {
   display: none;
 }
+[hidden] {
+  display: none !important;
+}
 
 /* ========== Category Headers ========== */
 .pref-category-header {

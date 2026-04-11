@@ -13,20 +13,13 @@ pref-tab-advanced = 高级设置
 # AI 提供商
 pref-ai-provider-label = AI 提供商
 pref-ai-apikey-label = API 密钥
-pref-ai-model-label = 模型
-pref-ai-baseurl-label = Base URL
-pref-ai-temperature-label = 温度
-pref-ai-maxtokens-label = 最大 Token 数
-pref-enable-streaming =
-  .label = 启用流式响应（如果支持）
 pref-test-connection = 测试连接
 pref-test-connection-testing = 测试中...
+pref-test-cost-warning = 测试将发送真实 API 请求（最多 10 tokens），是否继续？
 pref-test-connection-success = ✓ 连接成功
 pref-test-connection-error = ✗ 连接失败
 pref-ai-model-agent-label = Agent 模型
 pref-chat-rounds-label = Chat 对话轮次
-pref-chat-max-context-label = 模型最大上下文 (tokens)
-pref-chat-compact-threshold-label = Compact 阈值 (%)
 pref-thinking-enabled-label =
   .label = 启用深度思考（Chat 模式）
 pref-thinking-model-label = 思考模型
@@ -63,10 +56,6 @@ pref-chat-show-sidebar =
 pref-chat-auto-focus =
   .label = 打开聊天时自动聚焦输入框
 pref-chat-display = 消息显示
-pref-chat-markdown =
-  .label = 启用 Markdown 渲染
-pref-chat-code-highlight =
-  .label = 启用代码语法高亮
 pref-chat-history = 最大保留会话数
 pref-chat-max-messages = 每会话最大消息数
 pref-chat-auto-cleanup =
@@ -86,6 +75,9 @@ pref-chat-shortcut-switch-soul = 切换 Soul
 # Soul
 pref-soul-active-label = 当前灵魂
 pref-soul-import = 导入自定义 Soul
+pref-soul-delete-confirm = 确定要删除此自定义 Soul 吗？
+pref-soul-prompt-placeholder =
+    .placeholder = 留空使用默认模板，填写则完全替换默认系统提示词
 
 # Skills
 pref-tab-skills = 技能管理
@@ -190,10 +182,6 @@ pref-translate-target = 目标语言
 pref-translate-model = 翻译模型
 pref-translate-maxchars = 最大字符数
 pref-translate-show-original = 翻译时显示原文
-pref-latex-enabled = 启用 LaTeX 渲染
-pref-latex-checkbox = 在聊天中渲染 LaTeX 公式（首次加载 KaTeX 需要网络）
-pref-diagram-enabled = 启用 Mermaid 图表
-pref-diagram-checkbox = 在聊天中渲染 Mermaid 图表（首次加载 Mermaid 需要网络）
 
 # ========== 供应商/模型管理 ==========
 pref-provider-section = AI 供应商
@@ -218,7 +206,6 @@ pref-provider-saved = 设置已保存
 pref-model-section = AI 模型
 pref-model-filter-label = 筛选供应商：
 pref-model-add = + 添加
-pref-model-name-label = 显示名称
 pref-model-provider-label = 所属供应商
 pref-model-id-label = 模型 ID
 pref-model-temperature-label = 温度
@@ -226,9 +213,10 @@ pref-model-maxtokens-label = 最大 Token 数
 pref-model-thinking-enabled = 启用深度思考
 pref-model-thinking-model-label = 思考模型
 pref-model-add-confirm = 确认添加
+pref-model-cancel = 取消
 pref-model-save = 保存
 pref-model-testing = 测试中...
-pref-model-fields-required = 名称、供应商和模型 ID 为必填项
+pref-model-fields-required = 供应商和模型 ID 为必填项
 pref-model-added-success = 模型添加成功
 pref-model-saved = 设置已保存
 pref-model-delete-confirm = 确定要删除此模型吗？
@@ -237,10 +225,10 @@ pref-feature-section = AI 功能分配
 pref-feature-desc = 为每个功能选择一个模型
 
 # ========== 多供应商功能分配 ==========
-pref-ai-feature-section = AI 功能分配
-pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
 pref-ai-feature-chat-label = 聊天 (Chat)
 pref-ai-feature-chat-desc = 简单文本任务：翻译、解释、总结、简单工具调用
+pref-ai-feature-translation-label = 快速翻译 (Translate)
+pref-ai-feature-translation-desc = 阅读器中选中文本快速翻译
 pref-ai-feature-agent-label = 智能体 (Agent)
 pref-ai-feature-agent-desc = 规划与编程任务（复杂工作流分解）
 pref-ai-feature-vision-label = 视觉 (Vision)
@@ -281,3 +269,14 @@ pref-api-key-dimensions = Dimensions API Key（可选）
 pref-api-key-pubmed = PubMed API Key（可选）
 
 pref-list-filter-placeholder = 筛选...
+
+# 动态列表占位文本
+pref-no-providers = -- 暂无供应商 --
+pref-no-models = -- 暂无模型 --
+pref-feature-no-models = -- 请先添加模型 --
+pref-feature-select = -- 请选择 --
+pref-filter-all = -- 全部 --
+
+# 渠道名称
+pref-channel-wecom = 企业微信
+pref-channel-dingtalk = 钉钉

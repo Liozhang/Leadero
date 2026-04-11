@@ -14,19 +14,13 @@ pref-tab-advanced = Advanced
 pref-ai-provider-label = AI Provider
 pref-ai-apikey-label = API Key
 pref-ai-model-label = Model
-pref-ai-baseurl-label = Base URL
-pref-ai-temperature-label = Temperature
-pref-ai-maxtokens-label = Max Tokens
-pref-enable-streaming =
-  .label = Enable streaming responses (if supported)
 pref-test-connection = Test Connection
 pref-test-connection-testing = Testing...
+pref-test-cost-warning = Testing will send a real API request (max 10 tokens). Continue?
 pref-test-connection-success = ✓ Connected
 pref-test-connection-error = ✗ Connection Failed
 pref-ai-model-agent-label = Agent Model
 pref-chat-rounds-label = Chat Rounds
-pref-chat-max-context-label = Max Model Context (tokens)
-pref-chat-compact-threshold-label = Compact Threshold (%)
 pref-thinking-enabled-label =
   .label = Enable Deep Thinking (Chat mode)
 pref-thinking-model-label = Thinking Model
@@ -63,10 +57,6 @@ pref-chat-show-sidebar =
 pref-chat-auto-focus =
   .label = Auto-focus input when opening chat
 pref-chat-display = Message Display
-pref-chat-markdown =
-  .label = Enable Markdown rendering
-pref-chat-code-highlight =
-  .label = Enable syntax highlighting for code
 pref-chat-history = Maximum sessions to keep
 pref-chat-max-messages = Maximum messages per session
 pref-chat-auto-cleanup =
@@ -86,6 +76,9 @@ pref-chat-shortcut-switch-soul = Switch Soul
 # Soul
 pref-soul-active-label = Active Soul
 pref-soul-import = Import Custom Soul
+pref-soul-delete-confirm = Are you sure you want to delete this custom Soul?
+pref-soul-prompt-placeholder =
+    .placeholder = Leave empty to use default template; fill to override default system prompt
 
 # Skills
 pref-tab-skills = Skills
@@ -190,10 +183,6 @@ pref-translate-target = Target Language
 pref-translate-model = Translation Model
 pref-translate-maxchars = Max Characters
 pref-translate-show-original = Show Original Text with Translation
-pref-latex-enabled = Enable LaTeX Rendering
-pref-latex-checkbox = Render LaTeX formulas in chat (requires internet for first-time KaTeX load)
-pref-diagram-enabled = Enable Mermaid Diagrams
-pref-diagram-checkbox = Render mermaid diagrams in chat (requires internet for first-time Mermaid load)
 
 # ========== Provider / Model Management ==========
 pref-provider-section = AI Providers
@@ -218,7 +207,6 @@ pref-provider-saved = Settings saved
 pref-model-section = AI Models
 pref-model-filter-label = Filter by provider:
 pref-model-add = + Add
-pref-model-name-label = Display Name
 pref-model-provider-label = Provider
 pref-model-id-label = Model ID
 pref-model-temperature-label = Temperature
@@ -226,9 +214,10 @@ pref-model-maxtokens-label = Max Tokens
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
 pref-model-add-confirm = Confirm Add
+pref-model-cancel = Cancel
 pref-model-save = Save
 pref-model-testing = Testing...
-pref-model-fields-required = Name, provider, and model ID are required
+pref-model-fields-required = Provider and model ID are required
 pref-model-added-success = Model added successfully
 pref-model-saved = Settings saved
 pref-model-delete-confirm = Are you sure you want to delete this model?
@@ -237,10 +226,10 @@ pref-feature-section = AI Feature Assignment
 pref-feature-desc = Select a model for each feature
 
 # ========== Multi-Provider Feature Assignment ==========
-pref-ai-feature-section = AI Feature Assignment
-pref-ai-feature-desc = Assign AI providers to different features. Each feature can use a different provider.
 pref-ai-feature-chat-label = Chat
 pref-ai-feature-chat-desc = Simple text tasks: translate, explain, summarize, simple tool calls
+pref-ai-feature-translation-label = Quick Translate
+pref-ai-feature-translation-desc = Translate selected text in reader
 pref-ai-feature-agent-label = Agent
 pref-ai-feature-agent-desc = Planning & coding tasks (complex workflow decomposition)
 pref-ai-feature-vision-label = Vision
@@ -281,3 +270,14 @@ pref-api-key-dimensions = Dimensions API Key (optional)
 pref-api-key-pubmed = PubMed API Key (optional)
 
 pref-list-filter-placeholder = Filter...
+
+# Dynamic list placeholders
+pref-no-providers = -- No providers --
+pref-no-models = -- No models --
+pref-feature-no-models = -- Add a model first --
+pref-feature-select = -- Select --
+pref-filter-all = -- All --
+
+# Channel names
+pref-channel-wecom = WeCom (Enterprise)
+pref-channel-dingtalk = DingTalk
