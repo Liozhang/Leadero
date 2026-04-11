@@ -57,9 +57,13 @@
 
           <html:div class="full-width" style="margin-top: 8px;">
             <hbox align="center" style="gap: 10px;">
-              <html:div class="pref-action-link" id="zoteroclaw-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
+              <html:div class="pref-action-link" id="zoteroclaw-provider-confirm-btn" data-l10n-id="pref-provider-save">保存</html:div>
+              <html:div class="pref-action-link" id="zoteroclaw-provider-cancel-btn" data-l10n-id="pref-provider-cancel" style="display: none;">取消</html:div>
               <html:span id="zoteroclaw-provider-test-status" class="connection-status"></html:span>
               <html:span id="zoteroclaw-provider-test-message" class="connection-message"></html:span>
+            </hbox>
+            <hbox align="center" style="gap: 10px; margin-top: 4px;">
+              <html:div class="pref-action-link" id="zoteroclaw-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
             </hbox>
           </html:div>
         </html:div>
@@ -116,13 +120,8 @@
           <label data-l10n-id="pref-model-maxtokens-label">最大 Token 数</label>
           <html:input type="number" id="zoteroclaw-model-maxtokens" min="256" max="200000" step="256" value="4096" style="width: 120px;" />
 
-          <html:div class="full-width">
-            <checkbox id="zoteroclaw-model-thinking" native="true"
-              data-l10n-id="pref-model-thinking-enabled" label="启用深度思考" />
-          </html:div>
-
-          <label data-l10n-id="pref-model-thinking-model-label">思考模型</label>
-          <html:input type="text" id="zoteroclaw-model-thinking-model" />
+          <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
+          <checkbox id="zoteroclaw-model-thinking" native="true" />
 
           <html:div class="full-width" style="margin-top: 8px;">
             <hbox align="center" style="gap: 10px;">

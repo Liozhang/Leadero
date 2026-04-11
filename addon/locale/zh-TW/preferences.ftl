@@ -194,6 +194,13 @@ pref-provider-delete-confirm = 確定要刪除此供應商嗎？
 pref-provider-delete-models = 該供應商下的 { $count } 個模型也將被刪除。
 pref-provider-no-models = 該供應商下尚未設定模型
 pref-provider-select-required = 請先從列表中選擇一個供應商
+pref-provider-add-confirm = 確認添加
+pref-provider-save = 保存
+pref-provider-cancel = 取消
+pref-provider-testing = 測試中...
+pref-provider-fields-required = 名稱和 Base URL 為必填項
+pref-provider-added-success = 供應商添加成功
+pref-provider-saved = 設置已保存
 
 pref-model-section = AI 模型
 pref-model-filter-label = 篩選供應商：

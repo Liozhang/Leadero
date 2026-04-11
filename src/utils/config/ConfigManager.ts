@@ -71,10 +71,12 @@ class ConfigManagerClass {
 
   /** Load provider/model data from prefs. Called once on first access. */
   private loadFromPrefs(): void {
-    // Load providers
+    // Start with presets as baseline
+    this.providers = PRESET_PROVIDERS.map(p => ({ ...p }));
+
+    // Merge user-customized providers from prefs (only non-preset or modified presets)
     try {
       const raw = getPrefDynamic("ai.providers");
-      // Handle both string (normal) and pre-parsed array (edge case)
       let parsed: any[];
       if (Array.isArray(raw)) {
         parsed = raw;
@@ -84,16 +86,20 @@ class ConfigManagerClass {
         parsed = [];
       }
       if (Array.isArray(parsed)) {
-        this.providers = parsed.filter(isValidProvider);
+        const userProviders = parsed.filter(isValidProvider);
+        for (const up of userProviders) {
+          const idx = this.providers.findIndex(p => p.id === up.id);
+          if (idx >= 0) {
+            // Override preset with user's version (user may have edited name/url/key)
+            this.providers[idx] = up;
+          } else {
+            // User-added provider
+            this.providers.push(up);
+          }
+        }
       }
     } catch {
-      this.providers = [];
-    }
-
-    // If no providers exist, initialize with presets (outside try-catch to guarantee memory state)
-    if (this.providers.length === 0) {
-      this.providers = PRESET_PROVIDERS.map(p => ({ ...p }));
-      try { this.saveProviders(); } catch { /* save failed, but memory is populated */ }
+      // Keep presets as fallback
     }
 
     // Load models
@@ -167,7 +173,16 @@ class ConfigManagerClass {
   }
 
   private saveProviders(): void {
-    setPrefDynamic("ai.providers", JSON.stringify(this.providers));
+    // Only persist user-customized providers (non-preset or modified presets)
+    const presetMap = new Map(PRESET_PROVIDERS.map(p => [p.id, p]));
+    const toSave = this.providers.filter(p => {
+      const preset = presetMap.get(p.id);
+      if (!preset) return true; // User-added provider
+      // Preset modified by user (name, baseUrl, apiKey, or adapter changed)
+      return p.name !== preset.name || p.baseUrl !== preset.baseUrl ||
+        p.apiKey !== preset.apiKey || p.adapter !== preset.adapter;
+    });
+    setPrefDynamic("ai.providers", JSON.stringify(toSave));
   }
 
   // ==================== Model CRUD ====================

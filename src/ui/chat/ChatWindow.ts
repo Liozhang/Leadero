@@ -281,7 +281,7 @@ class ChatWindow {
         }
       } catch (e) {
         // Last resort
-        window.alert(`Claw Chat Error: ${error.message}`);
+        Services.prompt.alert(null, "Zotero Claw", `Claw Chat Error: ${error.message}`);
       }
       throw error;
     }
