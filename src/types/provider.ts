@@ -45,8 +45,8 @@ export const PRESET_PROVIDERS: ProviderConfig[] = [
   { id: "fireworks", name: "Fireworks AI", adapter: "openai", baseUrl: "https://api.fireworks.ai/inference/v1", apiKey: "", isPreset: true },
 
   // ===== China =====
-  { id: "zhipu", name: "\u667a\u8c31 GLM (z.ai)", adapter: "openai", baseUrl: "https://open.bigmodel.cn/api/paas/v4", apiKey: "", isPreset: true },
-  { id: "glmcoding", name: "GLM Coding", adapter: "openai", baseUrl: "https://open.bigmodel.cn/api/coding/paas/v4", apiKey: "", isPreset: true },
+  { id: "zhipu", name: "Z.ai", adapter: "openai", baseUrl: "https://open.bigmodel.cn/api/paas/v4", apiKey: "", isPreset: true },
+  { id: "glmcoding", name: "Z.ai Coding", adapter: "openai", baseUrl: "https://open.bigmodel.cn/api/coding/paas/v4", apiKey: "", isPreset: true },
   { id: "deepseek", name: "DeepSeek", adapter: "openai", baseUrl: "https://api.deepseek.com", apiKey: "", isPreset: true },
   { id: "qwen", name: "\u901a\u4e49\u5343\u95ee (Qwen)", adapter: "openai", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", apiKey: "", isPreset: true },
   { id: "moonshot", name: "Moonshot (Kimi)", adapter: "openai", baseUrl: "https://api.moonshot.cn/v1", apiKey: "", isPreset: true },

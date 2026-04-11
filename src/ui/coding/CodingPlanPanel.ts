@@ -175,7 +175,7 @@ export class CodingPlanPanel {
     addMenuItems(o1Providers, 'OpenAI (o1 reasoning)');
     addMenuItems(claudeProviders, 'Anthropic Claude');
     addMenuItems(geminiProviders, 'Google Gemini');
-    addMenuItems(zhipuProviders, 'Zhipu GLM Coding');
+    addMenuItems(zhipuProviders, 'Z.ai Coding');
     addMenuItems(otherProviders, 'Other Providers');
 
     providerList.appendChild(providerPopup);
@@ -587,7 +587,7 @@ Supported Providers:
 - OpenAI (o1): Advanced reasoning for complex plans
 - Anthropic Claude: Strong structured output
 - Google Gemini: Fast plan generation
-- Zhipu GLM Coding: Dedicated coding API
+- Z.ai Coding: Dedicated coding API
 - DeepSeek, Moonshot, Groq, Together: OpenAI-compatible
 
 Features:

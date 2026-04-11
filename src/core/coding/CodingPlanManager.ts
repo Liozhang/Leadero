@@ -5,7 +5,7 @@
  * - OpenAI (o1 series with reasoning)
  * - Anthropic Claude (with structured output)
  * - Google Gemini (with structured output)
- * - Zhipu GLM Coding (dedicated coding API)
+ * - Z.ai Coding (dedicated coding API)
  * - Other OpenAI-compatible providers
  *
  * @module core/coding/CodingPlanManager
@@ -98,7 +98,7 @@ const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     defaultModel: 'gemini-2.5-flash',  // Flash for faster responses
   },
 
-  // Zhipu GLM Coding - dedicated coding API
+  // Z.ai Coding - dedicated coding API
   zhipu: {
     requiresSpecialAPI: true,
     supportsStructuredOutput: true,

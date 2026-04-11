@@ -2983,9 +2983,9 @@ Guidelines:
     }
 
     // Check if provider supports vision (images field in messages)
-    // GLMCodingProvider does not support vision
+    // Z.ai Coding does not support vision
     const providerName = (provider as any).name || "";
-    const VISION_UNSUPPORTED = ["GLMCoding"];
+    const VISION_UNSUPPORTED = ["Z.ai Coding"];
     if (VISION_UNSUPPORTED.some(n => providerName.includes(n))) {
       return {
         error: `Current AI provider (${providerName}) does not support vision/image analysis. Please switch to a vision-capable provider (e.g., OpenAI, Claude, Gemini).`,
