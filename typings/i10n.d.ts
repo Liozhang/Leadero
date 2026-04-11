@@ -343,6 +343,7 @@ export type FluentMessageId =
   | 'pref-model-filter-label'
   | 'pref-model-id-label'
   | 'pref-model-maxtokens-label'
+  | 'pref-model-name-label'
   | 'pref-model-provider-label'
   | 'pref-model-save'
   | 'pref-model-saved'
