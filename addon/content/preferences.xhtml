@@ -16,205 +16,165 @@
     </html:div>
     <html:div class="pref-category-content" data-category-content="ai">
 
-    <!-- ==================== AI Provider ==================== -->
-    <groupbox aria-label="AI Provider">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-ai">AI 提供商</html:h2></label>
+    <!-- ==================== AI Provider Management ==================== -->
+    <groupbox aria-label="AI Provider Management">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-provider-section">AI 供应商</html:h2></label>
 
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-ai-provider-label">AI 提供商</label>
-        <menulist id="zotero-prefpane-__addonRef__-ai-provider"
-          preference="ai.provider" native="true">
-          <menupopup>
-            <menuitem label="OpenAI" value="openai" />
-            <menuitem label="Claude (Anthropic)" value="claude" />
-            <menuitem label="Zhipu (GLM)" value="zhipu" />
-            <menuitem label="DeepSeek" value="deepseek" />
-            <menuitem label="Moonshot" value="moonshot" />
-            <menuitem label="Qwen (通义千问)" value="qwen" />
-            <menuitem label="Groq" value="groq" />
-            <menuitem label="Together AI" value="together" />
-            <menuitem label="Gemini (Google)" value="gemini" />
-            <menuitem label="GLM Coding" value="glmcoding" />
-            <menuitem label="Local (Ollama/LM Studio)" value="local" />
-          </menupopup>
-        </menulist>
+      <hbox align="center" style="justify-content: space-between;">
+        <html:span class="pref-description" data-l10n-id="pref-provider-desc">管理 AI 供应商连接配置</html:span>
+        <html:div class="pref-action-link" id="zoteroclaw-provider-add-btn" data-l10n-id="pref-provider-add">+ 添加</html:div>
+      </hbox>
 
-        <label data-l10n-id="pref-ai-apikey-label">API 密钥</label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-ai-apikey"
-          placeholder="sk-..." />
+      <richlistbox id="zoteroclaw-provider-list" style="height: 200px;">
+        <!-- Dynamically populated -->
+      </richlistbox>
 
-        <label data-l10n-id="pref-ai-baseurl-label">Base URL</label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-ai-baseurl"
-          placeholder="https://api.openai.com/v1" />
+      <html:div id="zoteroclaw-provider-detail" style="display: none;">
+        <separator class="thin" />
+        <html:div class="form-grid">
+          <label data-l10n-id="pref-provider-name-label">名称</label>
+          <html:input type="text" id="zoteroclaw-provider-name" />
 
-        <label data-l10n-id="pref-ai-model-label">模型</label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-ai-model"
-          placeholder="gpt-4o" />
+          <label data-l10n-id="pref-provider-adapter-label">协议</label>
+          <menulist id="zoteroclaw-provider-adapter" native="true">
+            <menupopup>
+              <menuitem label="OpenAI Compatible" value="openai" />
+              <menuitem label="Anthropic" value="anthropic" />
+              <menuitem label="Google" value="google" />
+            </menupopup>
+          </menulist>
 
-        <label data-l10n-id="pref-ai-model-agent-label">Agent 模型</label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-ai-model-agent"
-          placeholder="gpt-4o（留空则使用上方模型）" />
+          <label data-l10n-id="pref-provider-baseurl-label">Base URL</label>
+          <html:input type="text" id="zoteroclaw-provider-baseurl" />
 
-        <!-- 测试按钮和状态 -->
-        <html:div class="test-connection-container pref-full-span">
-          <hbox align="center" style="gap: 10px;">
-            <button id="zoteroclaw-test-connection-btn"
-              data-l10n-id="pref-test-connection"
-              label="测试连接" />
-            <html:span id="zoteroclaw-connection-status" class="connection-status"></html:span>
-            <html:span id="zoteroclaw-connection-message" class="connection-message"></html:span>
-          </hbox>
+          <label data-l10n-id="pref-provider-apikey-label">API Key</label>
+          <html:input type="password" id="zoteroclaw-provider-apikey" />
+
+          <html:div class="full-width" style="margin-top: 8px;">
+            <hbox align="center" style="gap: 10px;">
+              <html:div class="pref-action-link" id="zoteroclaw-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
+              <html:span id="zoteroclaw-provider-test-status" class="connection-status"></html:span>
+              <html:span id="zoteroclaw-provider-test-message" class="connection-message"></html:span>
+            </hbox>
+          </html:div>
         </html:div>
+      </html:div>
+    </groupbox>
 
-        <label data-l10n-id="pref-ai-temperature-label">温度</label>
-        <hbox align="center">
-          <html:input type="range" min="0" max="2" step="0.1" value="0.7"
-            id="zotero-prefpane-__addonRef__-ai-temperature-scale"
-            style="flex: 1;" />
-          <html:input type="number"
-            id="zotero-prefpane-__addonRef__-ai-temperature"
-            min="0" max="2" step="0.1" value="0.7"
-            style="width: 60px;" />
+    <!-- ==================== AI Model Management ==================== -->
+    <groupbox aria-label="AI Model Management">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-section">AI 模型</html:h2></label>
+
+      <hbox align="center" style="justify-content: space-between;">
+        <hbox align="center" style="gap: 6px;">
+          <label data-l10n-id="pref-model-filter-label">筛选供应商:</label>
+          <menulist id="zoteroclaw-model-filter" native="true">
+            <menupopup>
+              <menuitem label="-- 全部 --" value="" />
+              <!-- Dynamically populated with provider names -->
+            </menupopup>
+          </menulist>
         </hbox>
+        <html:div class="pref-action-link" id="zoteroclaw-model-add-btn" data-l10n-id="pref-model-add">+ 添加</html:div>
+      </hbox>
 
-        <label data-l10n-id="pref-ai-maxtokens-label">最大 Token 数</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-ai-maxtokens"
-          preference="ai.maxTokens" min="256" max="32768" step="256" value="4096"
-          style="width: 120px;" />
-      </html:div>
+      <richlistbox id="zoteroclaw-model-list" style="height: 200px;">
+        <!-- Dynamically populated -->
+      </richlistbox>
 
-      <separator class="thin" />
+      <html:div id="zoteroclaw-model-detail" style="display: none;">
+        <separator class="thin" />
+        <html:div class="form-grid">
+          <label data-l10n-id="pref-model-name-label">显示名称</label>
+          <html:input type="text" id="zoteroclaw-model-name" />
 
-      <checkbox id="zotero-prefpane-__addonRef__-ai-streaming"
-        preference="ai.streaming" native="true"
-        data-l10n-id="pref-enable-streaming"
-        label="启用流式响应（如果支持）" />
+          <label data-l10n-id="pref-model-provider-label">所属供应商</label>
+          <menulist id="zoteroclaw-model-provider" native="true">
+            <menupopup>
+              <!-- Dynamically populated with provider names -->
+            </menupopup>
+          </menulist>
 
-      <separator class="thin" />
+          <label data-l10n-id="pref-model-id-label">模型 ID</label>
+          <html:input type="text" id="zoteroclaw-model-modelid" />
 
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-chat-rounds-label">Chat 对话轮次</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-ai-chat-rounds"
-          preference="ai.chat.contextRounds" min="1" max="50" step="1" value="5"
-          style="width: 120px;" />
+          <label data-l10n-id="pref-model-temperature-label">温度</label>
+          <html:input type="number" id="zoteroclaw-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
 
-        <label data-l10n-id="pref-chat-max-context-label">模型最大上下文 (tokens)</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-ai-max-context"
-          preference="ai.model.maxContext" min="1000" max="2000000" step="1000" value="128000"
-          style="width: 120px;" />
+          <label data-l10n-id="pref-model-maxtokens-label">最大 Token 数</label>
+          <html:input type="number" id="zoteroclaw-model-maxtokens" min="256" max="200000" step="256" value="4096" style="width: 120px;" />
 
-        <label data-l10n-id="pref-chat-compact-threshold-label">Compact 阈值 (%)</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-ai-compact-threshold"
-          preference="ai.compact.threshold" min="50" max="99" step="5" value="90"
-          style="width: 120px;" />
-      </html:div>
+          <html:div class="full-width">
+            <checkbox id="zoteroclaw-model-thinking" native="true"
+              data-l10n-id="pref-model-thinking-enabled" label="启用深度思考" />
+          </html:div>
 
-      <separator class="thin" />
+          <label data-l10n-id="pref-model-thinking-model-label">思考模型</label>
+          <html:input type="text" id="zoteroclaw-model-thinking-model" />
 
-      <checkbox id="zotero-prefpane-__addonRef__-ai-thinking"
-        preference="ai.thinking.enabled" native="true"
-        data-l10n-id="pref-thinking-enabled-label"
-        label="启用深度思考（Chat 模式）" />
-
-      <html:div class="form-grid" id="zotero-prefpane-__addonRef__-thinking-fields">
-        <label data-l10n-id="pref-thinking-model-label">思考模型</label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-ai-thinking-model"
-          preference="ai.thinking.model"
-          placeholder="glm-z1-flash（留空则使用默认模型）" />
+          <html:div class="full-width" style="margin-top: 8px;">
+            <hbox align="center" style="gap: 10px;">
+              <html:div class="pref-action-link" id="zoteroclaw-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</html:div>
+              <html:span id="zoteroclaw-model-test-status" class="connection-status"></html:span>
+              <html:span id="zoteroclaw-model-test-message" class="connection-message"></html:span>
+            </hbox>
+          </html:div>
+        </html:div>
       </html:div>
     </groupbox>
 
     <!-- ==================== AI Feature Assignment ==================== -->
     <groupbox aria-label="AI Feature Assignment">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-ai-feature-section">AI Feature Assignment</html:h2></label>
-
-      <label data-l10n-id="pref-ai-feature-desc" class="pref-description">
-        Assign AI providers to different features. Each feature can use a different provider.
-      </label>
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-feature-section">AI 功能分配</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-feature-desc">为每个功能选择一个模型</description>
 
       <html:div class="feature-list">
-        <!-- Chat -->
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-chat-label">聊天 (Chat)</label>
-          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-chat-desc">简单文本任务：翻译、解释、总结、简单工具调用</html:span>
-          <menulist id="zotero-prefpane-__addonRef__-ai-feature-chat"
-            preference="ai.selection.chat" native="true">
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-chat-desc">简单文本任务</html:span>
+          <menulist id="zoteroclaw-feature-chat" native="true">
             <menupopup>
-              <menuitem label="OpenAI" value="openai" />
-              <menuitem label="Claude (Anthropic)" value="claude" />
-              <menuitem label="Gemini (Google)" value="gemini" />
-              <menuitem label="Zhipu GLM" value="zhipu" />
-              <menuitem label="GLM Coding" value="glmcoding" />
-              <menuitem label="Local (Ollama/LM Studio)" value="local" />
+              <menuitem label="-- 请先添加模型 --" value="" />
             </menupopup>
           </menulist>
         </html:div>
 
-        <!-- Agent -->
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-agent-label">智能体 (Agent)</label>
-          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-agent-desc">规划与编程任务（复杂工作流分解）</html:span>
-          <menulist id="zotero-prefpane-__addonRef__-ai-feature-agent"
-            preference="ai.selection.agent" native="true">
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-agent-desc">规划与编程任务</html:span>
+          <menulist id="zoteroclaw-feature-agent" native="true">
             <menupopup>
-              <menuitem label="OpenAI" value="openai" />
-              <menuitem label="Claude (Anthropic)" value="claude" />
-              <menuitem label="Gemini (Google)" value="gemini" />
-              <menuitem label="Zhipu GLM" value="zhipu" />
-              <menuitem label="GLM Coding" value="glmcoding" />
-              <menuitem label="Local (Ollama/LM Studio)" value="local" />
+              <menuitem label="-- 请先添加模型 --" value="" />
             </menupopup>
           </menulist>
         </html:div>
 
-        <!-- Vision -->
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-vision-label">视觉 (Vision)</label>
-          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc">图像分析与 OCR</html:span>
-          <menulist id="zotero-prefpane-__addonRef__-ai-feature-vision"
-            preference="ai.selection.vision" native="true">
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc">图像分析</html:span>
+          <menulist id="zoteroclaw-feature-vision" native="true">
             <menupopup>
-              <menuitem label="OpenAI" value="openai" />
-              <menuitem label="Claude (Anthropic)" value="claude" />
-              <menuitem label="Gemini (Google)" value="gemini" />
-              <menuitem label="Local (Ollama/LM Studio)" value="local" />
+              <menuitem label="-- 请先添加模型 --" value="" />
             </menupopup>
           </menulist>
         </html:div>
 
-        <!-- Synthesize -->
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-synthesize-label">综合 (Synthesize)</label>
-          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-synthesize-desc">多论文分析与跨论文问答</html:span>
-          <menulist id="zotero-prefpane-__addonRef__-ai-feature-synthesize"
-            preference="ai.selection.synthesize" native="true">
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-synthesize-desc">多论文分析</html:span>
+          <menulist id="zoteroclaw-feature-synthesize" native="true">
             <menupopup>
-              <menuitem label="Claude (Anthropic)" value="claude" />
-              <menuitem label="OpenAI" value="openai" />
-              <menuitem label="Gemini (Google)" value="gemini" />
-              <menuitem label="Local (Ollama/LM Studio)" value="local" />
+              <menuitem label="-- 请先添加模型 --" value="" />
             </menupopup>
           </menulist>
         </html:div>
 
-        <!-- Embedding -->
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-embedding-label">嵌入 (Embedding)</label>
-          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc">语义搜索（保留，未来可用）</html:span>
-          <menulist id="zotero-prefpane-__addonRef__-ai-feature-embedding"
-            preference="ai.selection.embedding" native="true">
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc">语义搜索</html:span>
+          <menulist id="zoteroclaw-feature-embedding" native="true">
             <menupopup>
-              <menuitem label="OpenAI" value="openai" />
-              <menuitem label="Local (Ollama/LM Studio)" value="local" />
+              <menuitem label="-- 请先添加模型 --" value="" />
             </menupopup>
           </menulist>
         </html:div>
@@ -252,19 +212,15 @@
         data-l10n-id="pref-chat-auto-focus"
         label="打开聊天时自动聚焦输入框" />
 
-      <label class="section-label" data-l10n-id="pref-chat-display">消息显示</label>
-      <checkbox id="zotero-prefpane-__addonRef__-chat-markdown"
-        preference="chat.display.markdown" native="true"
-        data-l10n-id="pref-chat-markdown"
-        label="启用 Markdown 渲染" />
-      <checkbox id="zotero-prefpane-__addonRef__-chat-code-highlight"
-        preference="chat.display.codeHighlight" native="true"
-        data-l10n-id="pref-chat-code-highlight"
-        label="启用代码语法高亮" />
-
       <separator class="thin" />
 
       <html:div class="form-grid">
+        <label data-l10n-id="pref-chat-rounds-label">Chat 对话轮次</label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-ai-chat-rounds"
+          preference="ai.chat.contextRounds" min="1" max="50" step="1" value="5"
+          style="width: 120px;" />
+
         <label data-l10n-id="pref-chat-history">最大保留会话数</label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-chat-max-sessions"
@@ -340,18 +296,6 @@
     <groupbox aria-label="Translation &amp; Clipboard">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-translation">翻译与剪贴板</html:h2></label>
 
-      <checkbox id="zotero-prefpane-__addonRef__-translate-enabled"
-        preference="translate.enabled" native="true"
-        data-l10n-id="pref-translate-enabled"
-        label="启用翻译功能" />
-
-      <checkbox id="zotero-prefpane-__addonRef__-clipboard-enabled"
-        preference="clipboard.enabled" native="true"
-        data-l10n-id="pref-clipboard-enabled"
-        label="启用剪贴板读取" />
-
-      <separator class="thin" />
-
       <html:div class="form-grid">
         <label data-l10n-id="pref-translate-target">翻译目标语言</label>
         <menulist id="zotero-prefpane-__addonRef__-translate-target"
@@ -386,17 +330,6 @@
         preference="translate.showOriginal" native="true"
         data-l10n-id="pref-translate-show-original"
         label="翻译时显示原文对照" />
-
-      <label class="section-label" data-l10n-id="pref-latex-enabled">LaTeX 公式渲染</label>
-      <checkbox id="zotero-prefpane-__addonRef__-latex-enabled"
-        preference="latex.enabled" native="true"
-        data-l10n-id="pref-latex-checkbox"
-        label="在聊天中渲染 LaTeX 公式（需要网络连接首次加载 KaTeX）" />
-
-      <checkbox id="zotero-prefpane-__addonRef__-diagram-enabled"
-        preference="diagram.enabled" native="true"
-        data-l10n-id="pref-diagram-checkbox"
-        label="在聊天中渲染 Mermaid 图表（需要网络连接首次加载 Mermaid）" />
     </groupbox>
 
     <!-- ==================== Soul ==================== -->
@@ -548,107 +481,104 @@
       </description>
 
       <label class="section-label" data-l10n-id="pref-api-keys-web-search">网页搜索</label>
-      <html:div class="pref-two-col">
-        <html:div class="form-grid">
-          <label data-l10n-id="pref-search-default-provider">默认搜索引擎</label>
-          <menulist id="zotero-prefpane-__addonRef__-search-web-provider"
-            preference="search.web.defaultProvider" native="true">
-            <menupopup>
-              <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" />
-              <menuitem label="Serper.dev (Google)" value="serper" />
-              <menuitem label="Brave Search" value="brave" />
-              <menuitem label="Tavily" value="tavily" />
-              <menuitem label="SerpAPI (Google)" value="serpapi" />
-              <menuitem label="Google Custom Search" value="google" />
-              <menuitem label="Perplexity（AI 搜索）" value="perplexity" />
-              <menuitem label="Exa.ai（语义搜索）" value="exa" />
-              <menuitem label="Bing Search" value="bing" />
-              <menuitem label="SearXNG（自托管）" value="searxng" />
-              <menuitem label="Wikipedia（免费）" value="wikipedia" />
-              <menuitem label="archive.org（免费）" value="archive" />
-            </menupopup>
-          </menulist>
+      <html:div class="form-grid">
+        <label data-l10n-id="pref-search-default-provider">默认搜索引擎</label>
+        <menulist id="zotero-prefpane-__addonRef__-search-web-provider"
+          preference="search.web.defaultProvider" native="true">
+          <menupopup>
+            <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" />
+            <menuitem label="Serper.dev (Google)" value="serper" />
+            <menuitem label="Brave Search" value="brave" />
+            <menuitem label="Tavily" value="tavily" />
+            <menuitem label="SerpAPI (Google)" value="serpapi" />
+            <menuitem label="Google Custom Search" value="google" />
+            <menuitem label="Perplexity（AI 搜索）" value="perplexity" />
+            <menuitem label="Exa.ai（语义搜索）" value="exa" />
+            <menuitem label="Bing Search" value="bing" />
+            <menuitem label="SearXNG（自托管）" value="searxng" />
+            <menuitem label="Wikipedia（免费）" value="wikipedia" />
+            <menuitem label="archive.org（免费）" value="archive" />
+          </menupopup>
+        </menulist>
 
-          <label data-l10n-id="pref-api-key-serpapi">SerpAPI Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-serpapi"
-            placeholder="https://serpapi.com" />
+        <label data-l10n-id="pref-api-key-serpapi">SerpAPI Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-serpapi"
+          placeholder="https://serpapi.com" />
 
-          <label data-l10n-id="pref-api-key-brave">Brave Search Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-brave"
-            placeholder="https://brave.com/search/api/" />
+        <label data-l10n-id="pref-api-key-brave">Brave Search Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-brave"
+          placeholder="https://brave.com/search/api/" />
 
-          <label data-l10n-id="pref-api-key-tavily">Tavily Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-tavily"
-            placeholder="https://tavily.com" />
+        <label data-l10n-id="pref-api-key-tavily">Tavily Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-tavily"
+          placeholder="https://tavily.com" />
 
-          <label data-l10n-id="pref-api-key-google">Google API Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-google"
-            placeholder="Google Cloud API Key" />
+        <label data-l10n-id="pref-api-key-google">Google API Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-google"
+          placeholder="Google Cloud API Key" />
 
-          <label data-l10n-id="pref-api-key-google-cx">Google Custom Search ID (cx)</label>
-          <html:input type="text"
-            id="zotero-prefpane-__addonRef__-search-web-google-cx"
-            placeholder="Search Engine ID" />
+        <label data-l10n-id="pref-api-key-google-cx">Google Custom Search ID (cx)</label>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-search-web-google-cx"
+          placeholder="Search Engine ID" />
 
-          <label data-l10n-id="pref-api-key-serper">Serper.dev Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-serper"
-            placeholder="https://serper.dev（免费 2500 次/月）" />
+        <label data-l10n-id="pref-api-key-serper">Serper.dev Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-serper"
+          placeholder="https://serper.dev（免费 2500 次/月）" />
 
-          <label data-l10n-id="pref-api-key-perplexity">Perplexity Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-perplexity"
-            placeholder="https://perplexity.ai（按 token 计费）" />
+        <label data-l10n-id="pref-api-key-perplexity">Perplexity Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-perplexity"
+          placeholder="https://perplexity.ai（按 token 计费）" />
 
-          <label data-l10n-id="pref-api-key-exa">Exa.ai Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-exa"
-            placeholder="https://exa.ai" />
+        <label data-l10n-id="pref-api-key-exa">Exa.ai Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-exa"
+          placeholder="https://exa.ai" />
 
-          <label data-l10n-id="pref-api-key-bing">Bing Search Key</label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-search-web-bing"
-            placeholder="https://www.microsoft.com/en-us/bing/apis/bing-web-search-api" />
+        <label data-l10n-id="pref-api-key-bing">Bing Search Key</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-search-web-bing"
+          placeholder="https://www.microsoft.com/en-us/bing/apis/bing-web-search-api" />
 
-          <label data-l10n-id="pref-api-key-searxng">SearXNG 实例地址</label>
-          <html:input type="text"
-            id="zotero-prefpane-__addonRef__-search-web-searxng"
-            placeholder="https://searx.example.com" />
-        </html:div>
-        <html:div>
-          <label class="section-label" data-l10n-id="pref-api-keys-academic-search">学术搜索</label>
-          <html:div class="form-grid">
-            <label data-l10n-id="pref-api-key-core">CORE API Key（可选）</label>
-            <html:input type="password"
-              id="zotero-prefpane-__addonRef__-apis-core-apiKey"
-              placeholder="免费注册: https://core.ac.uk/services/api"
-              style="flex: 1;" />
+        <label data-l10n-id="pref-api-key-searxng">SearXNG 实例地址</label>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-search-web-searxng"
+          placeholder="https://searx.example.com" />
+      </html:div>
 
-            <label data-l10n-id="pref-api-key-semanticscholar">Semantic Scholar API Key（可选）</label>
-            <html:input type="password"
-              id="zotero-prefpane-__addonRef__-apis-semanticscholar-apiKey"
-              placeholder="提高速率限制: 100->1000/5min" />
+      <label class="section-label" data-l10n-id="pref-api-keys-academic-search">学术搜索</label>
+      <html:div class="form-grid">
+        <label data-l10n-id="pref-api-key-core">CORE API Key（可选）</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-apis-core-apiKey"
+          placeholder="免费注册: https://core.ac.uk/services/api"
+          style="flex: 1;" />
 
-            <label data-l10n-id="pref-api-key-openalex">OpenAlex Email（可选）</label>
-            <html:input type="text"
-              id="zotero-prefpane-__addonRef__-apis-openalex-apiKey"
-              placeholder="填 email 进入 polite pool" />
+        <label data-l10n-id="pref-api-key-semanticscholar">Semantic Scholar API Key（可选）</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-apis-semanticscholar-apiKey"
+          placeholder="提高速率限制: 100->1000/5min" />
 
-            <label data-l10n-id="pref-api-key-dimensions">Dimensions API Key（可选）</label>
-            <html:input type="password"
-              id="zotero-prefpane-__addonRef__-apis-dimensions-apiKey"
-              placeholder="https://app.dimensions.ai" />
+        <label data-l10n-id="pref-api-key-openalex">OpenAlex Email（可选）</label>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-apis-openalex-apiKey"
+          placeholder="填 email 进入 polite pool" />
 
-            <label data-l10n-id="pref-api-key-pubmed">PubMed API Key（可选）</label>
-            <html:input type="password"
-              id="zotero-prefpane-__addonRef__-apis-pubmed-apiKey"
-              placeholder="提高速率: 3->10 req/sec" />
-          </html:div>
-        </html:div>
+        <label data-l10n-id="pref-api-key-dimensions">Dimensions API Key（可选）</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-apis-dimensions-apiKey"
+          placeholder="https://app.dimensions.ai" />
+
+        <label data-l10n-id="pref-api-key-pubmed">PubMed API Key（可选）</label>
+        <html:input type="password"
+          id="zotero-prefpane-__addonRef__-apis-pubmed-apiKey"
+          placeholder="提高速率: 3->10 req/sec" />
       </html:div>
     </groupbox>
 

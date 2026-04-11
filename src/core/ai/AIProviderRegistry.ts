@@ -236,6 +236,12 @@ class UnifiedAIProvider implements IAIProvider {
   private zoteroFetch = new ZoteroFetch();
   private zoteroStreamingFetch = new ZoteroStreamingFetch();
 
+  // Model-level parameters (set by AIProviderRegistry)
+  modelTemperature: number = 0.7;
+  modelMaxTokens: number = 4096;
+  modelThinkingEnabled: boolean = false;
+  modelThinkingModel: string = '';
+
   constructor(config: {
     id: string;
     name: string;
@@ -258,27 +264,13 @@ class UnifiedAIProvider implements IAIProvider {
     // Priority 1: Explicit config parameter
     this.apiKey = config.apiKey || '';
 
-    // If not provided, try other sources with priority
+    // If not provided, try resolving from ConfigManager
     if (!this.apiKey) {
-      this.apiKey = await ConfigManager.getApiKey(this.id);
-    }
-
-    this.baseUrl = config.baseUrl || '';
-    if (!this.baseUrl) {
-      this.baseUrl = await ConfigManager.getBaseUrl(this.id);
-    }
-    // Still empty? use default
-    if (!this.baseUrl) {
-      this.baseUrl = getPref(`ai.${this.id}.baseUrl` as any) as string || this.baseUrl;
-    }
-
-    this.model = config.model || '';
-    if (!this.model) {
-      this.model = await ConfigManager.getModel(this.id);
-    }
-    // Still empty? use default
-    if (!this.model) {
-      this.model = getPref(`ai.${this.id}.model` as any) as string;
+      const fullConfig = ConfigManager.getModelFullConfig(this.id.replace("model:", ""));
+      if (fullConfig) {
+        this.apiKey = fullConfig.provider.apiKey;
+        this.baseUrl = fullConfig.provider.baseUrl;
+      }
     }
 
     this.configured = !!this.apiKey;
@@ -287,13 +279,12 @@ class UnifiedAIProvider implements IAIProvider {
   }
 
   /**
-   * Synchronous configure for backward compatibility
-   * @deprecated Use async configure() instead
+   * Synchronous configure — used by getProviderForModel with explicit values
    */
   configureSync(config: Record<string, string>): void {
-    this.apiKey = config.apiKey || getPref(`ai.${this.id}.apiKey` as any) as string;
-    this.baseUrl = config.baseUrl || getPref(`ai.${this.id}.baseUrl` as any) as string || this.baseUrl;
-    this.model = config.model || getPref(`ai.${this.id}.model` as any) as string;
+    this.apiKey = config.apiKey || '';
+    this.baseUrl = config.baseUrl || this.baseUrl;
+    this.model = config.model || '';
 
     this.configured = !!this.apiKey;
     this.languageModel = this.createLanguageModel();
@@ -366,8 +357,8 @@ class UnifiedAIProvider implements IAIProvider {
             toolName: tc.function.name,
           })),
         })),
-        temperature: request.temperature ?? getPref('ai.temperature') as number,
-        maxTokens: request.maxTokens ?? getPref('ai.maxTokens') as number,
+        temperature: request.temperature ?? this.modelTemperature,
+        maxTokens: request.maxTokens ?? this.modelMaxTokens,
         maxSteps: request.maxSteps, // Enable automatic multi-step tool calling
         tools: Object.keys(tools).length > 0 ? tools : undefined,
       });
@@ -414,8 +405,8 @@ class UnifiedAIProvider implements IAIProvider {
       const body: any = {
         model: this.model,
         messages: this.convertMessages(request.messages),
-        temperature: request.temperature ?? getPref('ai.temperature') ?? 0.7,
-        max_tokens: request.maxTokens ?? getPref('ai.maxTokens') ?? 4096,
+        temperature: request.temperature ?? this.modelTemperature,
+        max_tokens: request.maxTokens ?? this.modelMaxTokens,
         stream: true,
       };
 
@@ -494,8 +485,8 @@ class UnifiedAIProvider implements IAIProvider {
           role: msg.role,
           content: msg.content,
         })),
-        temperature: request.temperature ?? getPref('ai.temperature') as number,
-        maxTokens: request.maxTokens ?? getPref('ai.maxTokens') as number,
+        temperature: request.temperature ?? this.modelTemperature,
+        maxTokens: request.maxTokens ?? this.modelMaxTokens,
       });
 
       return {
@@ -608,13 +599,17 @@ class AIProviderRegistry {
 
   getActive(): IAIProvider | undefined {
     if (this.activeProviderId) {
-      return this.providers.get(this.activeProviderId);
+      const cached = this.providers.get(this.activeProviderId);
+      if (cached) return cached;
     }
-    // Fallback: use provider for "chat" feature
-    const chatProvider = this.getProviderForFeature("chat");
-    if (chatProvider) {
-      this.activeProviderId = ConfigManager.getProviderForFeature("chat");
-      return chatProvider;
+    // Fallback: resolve via feature assignment for "chat"
+    const modelId = ConfigManager.getModelForFeature("chat");
+    if (modelId) {
+      const provider = this.getProviderForModel(modelId);
+      if (provider) {
+        this.activeProviderId = `model:${modelId}`;
+        return provider;
+      }
     }
     return undefined;
   }
@@ -624,11 +619,17 @@ class AIProviderRegistry {
   }
 
   setActive(id: string): void {
-    if (!this.providers.has(id)) {
-      // Silently ignore invalid provider ID - keep current active provider
-      return;
+    // Accept both model IDs and legacy provider IDs
+    const cacheKey = id.startsWith("model:") ? id : `model:${id}`;
+    if (this.providers.has(cacheKey)) {
+      this.activeProviderId = cacheKey;
+    } else {
+      // Try to resolve via getProviderForModel
+      const resolved = this.getProviderForModel(id);
+      if (resolved) {
+        this.activeProviderId = `model:${id}`;
+      }
     }
-    this.activeProviderId = id;
   }
 
   listProviders(): IAIProvider[] {
@@ -654,69 +655,57 @@ class AIProviderRegistry {
   // ==================== Multi-Provider Extensions ====================
 
   /**
-   * 获取指定 ID 的 provider（动态创建，带缓存）
-   * @param providerId 内置 ID 或自定义 ID
-   * @returns IAIProvider 实例（可能为 null）
+   * Get provider for a specific model (dynamic creation with cache)
+   * Resolves modelId -> ModelConfig -> ProviderConfig -> UnifiedAIProvider
    */
-  getProvider(providerId: string): IAIProvider | null {
-    // 缓存命中
-    if (this.providers.has(providerId)) {
-      return this.providers.get(providerId)!;
+  getProviderForModel(modelId: string): IAIProvider | null {
+    const cacheKey = `model:${modelId}`;
+    if (this.providers.has(cacheKey)) {
+      return this.providers.get(cacheKey)!;
     }
 
-    // 获取配置
-    const config = ConfigManager.getProviderConfig(providerId);
-    if (!config || !config.apiKey) {
-      console.error(`[AIProviderRegistry] No config for provider: ${providerId}`);
+    const config = ConfigManager.getModelFullConfig(modelId);
+    if (!config || !config.provider.apiKey) {
       return null;
     }
 
-    // 推断 providerType
-    let providerType: 'openai' | 'anthropic' | 'google' | 'custom';
-    if (providerId === 'openai' || providerId === 'local' || (config.baseUrl?.includes('openai') || config.baseUrl?.includes('ollama'))) {
-      providerType = 'openai';
-    } else if (providerId === 'claude' || providerId === 'anthropic') {
-      providerType = 'anthropic';
-    } else if (providerId === 'gemini') {
-      providerType = 'google';
-    } else {
-      providerType = 'custom';
-    }
+    const { model, provider } = config;
 
-    // 创建 UnifiedAIProvider
     try {
-      const provider = new UnifiedAIProvider({
-        id: providerId,
-        name: providerId,
-        providerType,
-        models: [], // 动态加载 models 由 provider 自己填充（通过 configure）
-        defaultBaseUrl: config.baseUrl,
+      const instance = new UnifiedAIProvider({
+        id: modelId,
+        name: model.name,
+        providerType: provider.adapter as any,
+        models: [],
+        defaultBaseUrl: provider.baseUrl,
       });
 
-      // 同步配置（使用空 config，实际值会从 ConfigManager 读取）
-      // 这里直接调用 synchronous configureSync 避免 async 复杂性
-      provider.configureSync({
-        apiKey: config.apiKey!,
-        baseUrl: config.baseUrl,
-        model: config.model,
+      instance.configureSync({
+        apiKey: provider.apiKey,
+        baseUrl: provider.baseUrl,
+        model: model.modelId,
       });
 
-      this.providers.set(providerId, provider);
-      return provider;
+      // Apply model-level parameters
+      instance.modelTemperature = model.temperature;
+      instance.modelMaxTokens = model.maxTokens;
+      instance.modelThinkingEnabled = model.thinkingEnabled;
+      instance.modelThinkingModel = model.thinkingModel;
+
+      this.providers.set(cacheKey, instance);
+      return instance;
     } catch (e) {
-      console.error(`[AIProviderRegistry] Failed to create provider ${providerId}:`, e);
       return null;
     }
   }
 
   /**
-   * 根据 Feature 获取对应的 provider
-   * @param feature AIFeature
-   * @returns IAIProvider 实例（可能为 null）
+   * Get provider for a feature: feature -> modelId -> provider
    */
   getProviderForFeature(feature: AIFeature): IAIProvider | null {
-    const providerId = ConfigManager.getProviderForFeature(feature);
-    return this.getProvider(providerId);
+    const modelId = ConfigManager.getModelForFeature(feature);
+    if (!modelId) return null;
+    return this.getProviderForModel(modelId);
   }
 
   /**
@@ -750,6 +739,13 @@ class AIProviderRegistry {
     if (this.activeProviderId === providerId) {
       this.activeProviderId = null;
     }
+  }
+
+  /**
+   * Invalidate all cached providers (called when provider/model config changes)
+   */
+  invalidateAll(): void {
+    this.clearAll();
   }
 
   /**

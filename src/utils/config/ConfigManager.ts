@@ -1,17 +1,16 @@
 /**
  * Configuration Manager for Zotero Claw
  *
- * Priority order for configuration values:
- * 1. Zotero preferences (highest priority)
- * 2. Claude Code settings.json
- * 3. Environment variables (lowest priority)
+ * Dynamic provider/model system with three-tier architecture:
+ * Provider (connection) -> Model (params) -> Feature Assignment
  *
  * @module utils/config/ConfigManager
  */
 
 import { getPref, getPrefDynamic, setPrefDynamic } from '../../utils/prefs';
-import type { CustomProvider, AIFeature } from '../../types/config';
-import { DEFAULT_FEATURE_PROVIDER } from '../../types/config';
+import type { AIFeature } from '../../types/config';
+import type { ProviderConfig, ModelConfig } from '../../types/provider';
+import { PRESET_PROVIDERS } from '../../types/provider';
 
 export enum ConfigSource {
   PREFS = 'prefs',
@@ -38,297 +37,262 @@ class ConfigManagerClass {
   private claudeCodeSettings: ClaudeCodeSettings | null = null;
   private claudeCodeSettingsLoaded = false;
   private environmentVars: Record<string, string> = {};
-  /** 自定义供应商列表（运行时缓存） */
-  private customProviders: CustomProvider[] = [];
-  /** 是否已从 prefs 加载 */
   private prefsLoaded = false;
 
-  // 内置 provider 配置缓存（同步读取用）
-  private openaiApiKey = "";
-  private openaiBaseUrl = "";
-  private openaiModel = "";
-  private claudeApiKey = "";
-  private claudeBaseUrl = "";
-  private claudeModel = "";
-  private geminiApiKey = "";
-  private geminiBaseUrl = "";
-  private geminiModel = "";
-  private zhipuApiKey = "";
-  private zhipuBaseUrl = "";
-  private zhipuModel = "";
-  private glmcodingApiKey = "";
-  private glmcodingBaseUrl = "";
-  private glmcodingModel = "";
-  private localBaseUrl = "";
-  private localModel = "";
+  /** Dynamic provider/model storage */
+  private providers: ProviderConfig[] = [];
+  private models: ModelConfig[] = [];
 
   constructor() {
     this.loadEnvironmentVars();
-    // loadFromPrefs() 改为懒加载，避免在 Zotero 未就绪时提前访问
   }
 
   private loadEnvironmentVars(): void {
     try {
-      // In Zotero environment, we access environment vars through Zotero utilities
-      // @ts-ignore - Zotero.FE expects environment variables to be available
       this.environmentVars = (typeof process !== 'undefined' && process.env)
         ? { ...process.env } as Record<string, string>
         : {} as Record<string, string>;
-    } catch (error) {
+    } catch {
     }
   }
 
-  private getClaudeCodeConfigDir(): string {
-    // Check if custom path is set in prefs
-    const customPath = getPref('claudeCode.configPath') as string;
-    if (customPath) {
-      return customPath;
-    }
+  // ==================== Initialization ====================
 
-    // Use Zotero.File.getPath to get home directory
-    const homeDir = (Zotero as any).File.getHomeDirectory?.() ||
-                     (Zotero as any).File.getPath?.('Home') ||
-                     '~';
-
-    // Return default Claude Code config directory
-    return homeDir.replace('~', homeDir).replace(/[/\\]$/, '') + '/.claude';
-  }
-
-  private getClaudeCodeSettingsPath(): string {
-    const configDir = this.getClaudeCodeConfigDir();
-    return configDir + '/settings.json';
-  }
-
-  async loadClaudeCodeSettings(): Promise<void> {
-    if (this.claudeCodeSettingsLoaded) {
-      return; // Already loaded
-    }
-
-    const settingsPath = this.getClaudeCodeSettingsPath();
-
-    try {
-      // Use Zotero.File to read the settings file
-      const file = new (Zotero as any).File(settingsPath);
-
-      if (!(await file.existsAsync())) {
-        this.claudeCodeSettings = null;
-        this.claudeCodeSettingsLoaded = true;
-        return;
-      }
-
-      const content = await file.readAsync(200000); // Max 200KB
-      this.claudeCodeSettings = JSON.parse(content) as ClaudeCodeSettings;
-      this.claudeCodeSettingsLoaded = true;
-    } catch (error: any) {
-      if (error.name === 'NotFoundError') {
-      } else {
-      }
-      this.claudeCodeSettings = null;
-      this.claudeCodeSettingsLoaded = true;
-    }
-  }
-
-  async reloadClaudeCodeSettings(): Promise<void> {
-    this.claudeCodeSettingsLoaded = false;
-    await this.loadClaudeCodeSettings();
-  }
-
-  /** 确保 prefs 已加载（懒加载） */
+  /** Ensure prefs are loaded (lazy) */
   private ensurePrefsLoaded(): void {
     if (!this.prefsLoaded) {
       try {
         this.loadFromPrefs();
         this.prefsLoaded = true;
       } catch {
-        // Zotero prefs not ready yet, will retry on next access
       }
     }
   }
 
-  /** 从 Zotero prefs 加载自定义供应商配置 */
+  /** Load provider/model data from prefs. Called once on first access. */
   private loadFromPrefs(): void {
-    // 加载自定义供应商
+    // Load providers
     try {
-      const raw = String(getPrefDynamic("ai.customProviders") || "[]");
-      const parsed = JSON.parse(raw);
+      const raw = getPrefDynamic("ai.providers");
+      // Handle both string (normal) and pre-parsed array (edge case)
+      let parsed: any[];
+      if (Array.isArray(raw)) {
+        parsed = raw;
+      } else if (typeof raw === "string" && raw) {
+        parsed = JSON.parse(raw);
+      } else {
+        parsed = [];
+      }
       if (Array.isArray(parsed)) {
-        this.customProviders = parsed.filter((p): p is CustomProvider => {
-          if (!p || typeof p !== "object") return false;
-          return (
-            typeof p.id === "string" &&
-            typeof p.name === "string" &&
-            typeof p.baseUrl === "string" &&
-            typeof p.apiKey === "string" &&
-            typeof p.defaultModel === "string" &&
-            typeof p.enabled === "boolean"
-          );
-        });
+        this.providers = parsed.filter(isValidProvider);
       }
     } catch {
-      this.customProviders = [];
+      this.providers = [];
     }
 
-    // 缓存内置 provider 配置（用于同步访问）
-    this.openaiApiKey = this.getFromPrefs("ai.openai.apiKey") || "";
-    this.openaiBaseUrl = this.getFromPrefs("ai.openai.baseUrl") || "";
-    this.openaiModel = this.getFromPrefs("ai.openai.model") || "";
-    this.claudeApiKey = this.getFromPrefs("ai.claude.apiKey") || "";
-    this.claudeBaseUrl = this.getFromPrefs("ai.claude.baseUrl") || "";
-    this.claudeModel = this.getFromPrefs("ai.claude.model") || "";
-    this.geminiApiKey = this.getFromPrefs("ai.gemini.apiKey") || "";
-    this.geminiBaseUrl = this.getFromPrefs("ai.gemini.baseUrl") || "";
-    this.geminiModel = this.getFromPrefs("ai.gemini.model") || "";
-    this.zhipuApiKey = this.getFromPrefs("ai.zhipu.apiKey") || "";
-    this.zhipuBaseUrl = this.getFromPrefs("ai.zhipu.baseUrl") || "";
-    this.zhipuModel = this.getFromPrefs("ai.zhipu.model") || "";
-    this.glmcodingApiKey = this.getFromPrefs("ai.glmcoding.apiKey") || "";
-    this.glmcodingBaseUrl = this.getFromPrefs("ai.glmcoding.baseUrl") || "";
-    this.glmcodingModel = this.getFromPrefs("ai.glmcoding.model") || "";
-    this.localBaseUrl = this.getFromPrefs("ai.local.baseUrl") || "";
-    this.localModel = this.getFromPrefs("ai.local.model") || "";
-  }
-
-  /**
-   * Get configuration value with priority
-   *
-   * @param key - Configuration key (e.g., 'ai.openai.apiKey')
-   * @param defaultValue - Default value if not found
-   * @returns Configuration value with source information
-   */
-  async get(key: string, defaultValue?: string): Promise<ConfigValue> {
-    // Priority 1: Zotero preferences (highest)
-    const prefValue = this.getFromPrefs(key);
-    if (prefValue !== null && prefValue !== '') {
-      return { value: prefValue, source: ConfigSource.PREFS };
+    // If no providers exist, initialize with presets (outside try-catch to guarantee memory state)
+    if (this.providers.length === 0) {
+      this.providers = PRESET_PROVIDERS.map(p => ({ ...p }));
+      try { this.saveProviders(); } catch { /* save failed, but memory is populated */ }
     }
 
-    // Priority 2: Claude Code settings
-    await this.loadClaudeCodeSettings();
-    const claudeValue = this.getFromClaudeCode(key);
-    if (claudeValue !== null && claudeValue !== '') {
-      return { value: claudeValue, source: ConfigSource.CLAUDE_CODE };
-    }
-
-    // Priority 3: Environment variables
-    const envValue = this.getFromEnvVar(key);
-    if (envValue !== null && envValue !== '') {
-      return { value: envValue, source: ConfigSource.ENV_VAR };
-    }
-
-    // Priority 4: Default value
-    if (defaultValue !== undefined) {
-      return { value: defaultValue, source: ConfigSource.DEFAULT };
-    }
-
-    return { value: '', source: ConfigSource.DEFAULT };
-  }
-
-  private getFromPrefs(key: string): string | null {
+    // Load models
     try {
-      // Convert generic key to Zotero pref key
-      const prefKey = `extensions.zotero.zoteroclaw.${key}`;
-      const value = getPref(prefKey as any);
-
-      if (value !== undefined && value !== null && value !== '') {
-        return String(value);
+      const raw = getPrefDynamic("ai.models");
+      let parsed: any[];
+      if (Array.isArray(raw)) {
+        parsed = raw;
+      } else if (typeof raw === "string" && raw) {
+        parsed = JSON.parse(raw);
+      } else {
+        parsed = [];
       }
-
-      return null;
-    } catch (error) {
-      // Pref doesn't exist
-      return null;
+      if (Array.isArray(parsed)) {
+        this.models = parsed.filter(isValidModel);
+      }
+    } catch {
+      this.models = [];
     }
   }
 
-  private getFromClaudeCode(key: string): string | null {
-    if (!this.claudeCodeSettings?.env) {
-      return null;
+  // ==================== Provider CRUD ====================
+
+  getAllProviders(): ProviderConfig[] {
+    this.ensurePrefsLoaded();
+    return [...this.providers];
+  }
+
+  getProvider(providerId: string): ProviderConfig | null {
+    this.ensurePrefsLoaded();
+    return this.providers.find(p => p.id === providerId) || null;
+  }
+
+  addProvider(provider: ProviderConfig): void {
+    this.ensurePrefsLoaded();
+    this.providers.push(provider);
+    this.saveProviders();
+  }
+
+  updateProvider(provider: ProviderConfig): void {
+    this.ensurePrefsLoaded();
+    const idx = this.providers.findIndex(p => p.id === provider.id);
+    if (idx >= 0) {
+      this.providers[idx] = provider;
+      this.saveProviders();
+    }
+  }
+
+  removeProvider(providerId: string): void {
+    this.ensurePrefsLoaded();
+    // Cascade: remove all models belonging to this provider
+    const modelIdsToRemove = this.models
+      .filter(m => m.providerId === providerId)
+      .map(m => m.id);
+    this.models = this.models.filter(m => m.providerId !== providerId);
+    this.providers = this.providers.filter(p => p.id !== providerId);
+
+    // Reset feature assignments that reference deleted models
+    const features: AIFeature[] = ["chat", "agent", "vision", "synthesize", "embedding"];
+    for (const feature of features) {
+      const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
+      if (modelIdsToRemove.includes(currentModelId)) {
+        const fallback = this.models.length > 0 ? this.models[0].id : "";
+        setPrefDynamic(`ai.selection.${feature}`, fallback);
+      }
     }
 
-    const env = this.claudeCodeSettings.env;
+    this.saveProviders();
+    this.saveModels();
+    this.invalidateRegistryCache();
+  }
 
-    // Map our keys to Claude Code environment variable names
-    const envVarMap = this.getKeyMapping(key);
-    const claudeEnvVar = env[envVarMap];
+  private saveProviders(): void {
+    setPrefDynamic("ai.providers", JSON.stringify(this.providers));
+  }
 
-    if (claudeEnvVar) {
-      return claudeEnvVar;
+  // ==================== Model CRUD ====================
+
+  getAllModels(): ModelConfig[] {
+    this.ensurePrefsLoaded();
+    return [...this.models];
+  }
+
+  getModelsByProvider(providerId: string): ModelConfig[] {
+    this.ensurePrefsLoaded();
+    return this.models.filter(m => m.providerId === providerId);
+  }
+
+  getModel(modelId: string): ModelConfig | null {
+    this.ensurePrefsLoaded();
+    return this.models.find(m => m.id === modelId) || null;
+  }
+
+  addModel(model: ModelConfig): void {
+    this.ensurePrefsLoaded();
+    this.models.push(model);
+    this.saveModels();
+  }
+
+  updateModel(model: ModelConfig): void {
+    this.ensurePrefsLoaded();
+    const idx = this.models.findIndex(m => m.id === model.id);
+    if (idx >= 0) {
+      this.models[idx] = model;
+      this.saveModels();
+    }
+  }
+
+  removeModel(modelId: string): void {
+    this.ensurePrefsLoaded();
+    this.models = this.models.filter(m => m.id !== modelId);
+
+    // Reset feature assignments that reference this model
+    const features: AIFeature[] = ["chat", "agent", "vision", "synthesize", "embedding"];
+    for (const feature of features) {
+      const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
+      if (currentModelId === modelId) {
+        const fallback = this.models.length > 0 ? this.models[0].id : "";
+        setPrefDynamic(`ai.selection.${feature}`, fallback);
+      }
     }
 
-    return null;
+    this.saveModels();
+    this.invalidateRegistryCache();
   }
 
-  private getFromEnvVar(key: string): string | null {
-    // Map our keys to environment variable names
-    const envVarMap = this.getKeyMapping(key);
-    const envValue = this.environmentVars[envVarMap];
+  private saveModels(): void {
+    setPrefDynamic("ai.models", JSON.stringify(this.models));
+  }
 
-    if (envValue) {
-      return envValue;
+  // ==================== Feature Assignment ====================
+
+  /** Get the model ID assigned to a feature */
+  getModelForFeature(feature: AIFeature): string {
+    this.ensurePrefsLoaded();
+    return String(getPrefDynamic(`ai.selection.${feature}`) || "");
+  }
+
+  /** Set the model ID for a feature */
+  setModelForFeature(feature: AIFeature, modelId: string): void {
+    setPrefDynamic(`ai.selection.${feature}`, modelId);
+  }
+
+  // ==================== Unified Config for AIProviderRegistry ====================
+
+  /** Get full config for a model (model + provider) */
+  getModelFullConfig(modelId: string): { model: ModelConfig; provider: ProviderConfig } | null {
+    this.ensurePrefsLoaded();
+    const model = this.models.find(m => m.id === modelId);
+    if (!model) return null;
+
+    const provider = this.providers.find(p => p.id === model.providerId);
+    if (!provider) return null;
+
+    return { model, provider };
+  }
+
+  /** Invalidate AIProviderRegistry cache */
+  private invalidateRegistryCache(): void {
+    const api = (_globalThis as any).addon?.api;
+    if (api?.aiProviderRegistry?.invalidateAll) {
+      api.aiProviderRegistry.invalidateAll();
     }
-
-    return null;
   }
 
-  private getKeyMapping(key: string): string {
-    if (key === 'ai.openai.apiKey') return 'OPENAI_API_KEY';
-    if (key === 'ai.claude.apiKey') return 'ANTHROPIC_AUTH_TOKEN';
-    if (key === 'ai.anthropic.apiKey') return 'ANTHROPIC_AUTH_TOKEN';
-    if (key === 'ai.gemini.apiKey') return 'GEMINI_API_KEY';
-    if (key === 'ai.zhipu.apiKey') return 'ZHIPUAI_API_KEY';
-    if (key === 'ai.deepseek.apiKey') return 'DEEPSEEK_API_KEY';
-    if (key === 'ai.moonshot.apiKey') return 'MOONSHOT_API_KEY';
-    if (key === 'ai.qwen.apiKey') return 'DASHSCOPE_API_KEY';
-    if (key === 'ai.groq.apiKey') return 'GROQ_API_KEY';
-    if (key === 'ai.together.apiKey') return 'TOGETHER_API_KEY';
+  // ==================== Claude Code / Env Var Support ====================
 
-    if (key === 'ai.openai.baseUrl') return 'OPENAI_BASE_URL';
-    if (key === 'ai.claude.baseUrl') return 'ANTHROPIC_BASE_URL';
-    if (key === 'ai.anthropic.baseUrl') return 'ANTHROPIC_BASE_URL';
-    if (key === 'ai.gemini.baseUrl') return 'GEMINI_BASE_URL';
-    if (key === 'ai.zhipu.baseUrl') return 'ZHIPUAI_BASE_URL';
-
-    if (key === 'ai.openai.model') return 'OPENAI_MODEL';
-    if (key === 'ai.claude.model') return 'ANTHROPIC_DEFAULT_SONNET_MODEL';
-    if (key === 'ai.anthropic.model') return 'ANTHROPIC_DEFAULT_SONNET_MODEL';
-    if (key === 'ai.gemini.model') return 'GEMINI_MODEL';
-    if (key === 'ai.zhipu.model') return 'ZHIPUAI_MODEL';
-
-    // Return uppercase version of key with dots replaced by underscores
-    return key.toUpperCase().replace(/\./g, '_').replace(/AI_/g, '');
+  private getClaudeCodeConfigDir(): string {
+    const customPath = getPref('claudeCode.configPath') as string;
+    if (customPath) return customPath;
+    const homeDir = (Zotero as any).File.getHomeDirectory?.() ||
+                     (Zotero as any).File.getPath?.('Home') || '~';
+    return homeDir.replace('~', homeDir).replace(/[/\\]$/, '') + '/.claude';
   }
 
-  /**
-   * Get API key for a specific provider with priority
-   *
-   * @param provider - Provider name (openai, claude, anthropic, gemini, etc.)
-   * @returns API key or empty string
-   */
-  async getApiKey(provider: string): Promise<string> {
-    const result = await this.get(`ai.${provider}.apiKey`);
-    return result.value;
+  private getClaudeCodeSettingsPath(): string {
+    return this.getClaudeCodeConfigDir() + '/settings.json';
   }
 
-  /**
-   * Get base URL for a specific provider with priority
-   *
-   * @param provider - Provider name
-   * @returns Base URL or empty string
-   */
-  async getBaseUrl(provider: string): Promise<string> {
-    const result = await this.get(`ai.${provider}.baseUrl`);
-    return result.value;
+  async loadClaudeCodeSettings(): Promise<void> {
+    if (this.claudeCodeSettingsLoaded) return;
+    try {
+      const file = new (Zotero as any).File(this.getClaudeCodeSettingsPath());
+      if (!(await file.existsAsync())) {
+        this.claudeCodeSettings = null;
+        this.claudeCodeSettingsLoaded = true;
+        return;
+      }
+      const content = await file.readAsync(200000);
+      this.claudeCodeSettings = JSON.parse(content) as ClaudeCodeSettings;
+    } catch {
+      this.claudeCodeSettings = null;
+    }
+    this.claudeCodeSettingsLoaded = true;
   }
 
-  /**
-   * Get model for a specific provider with priority
-   *
-   * @param provider - Provider name
-   * @returns Model name or empty string
-   */
-  async getModel(provider: string): Promise<string> {
-    const result = await this.get(`ai.${provider}.model`);
-    return result.value;
+  async reloadClaudeCodeSettings(): Promise<void> {
+    this.claudeCodeSettingsLoaded = false;
+    await this.loadClaudeCodeSettings();
   }
 
   isClaudeCodeEnabled(): boolean {
@@ -343,137 +307,132 @@ class ConfigManagerClass {
     return this.claudeCodeSettings;
   }
 
-  async getAllApiKeys(): Promise<Record<string, ConfigValue>> {
-    const providers = ['openai', 'claude', 'anthropic', 'gemini', 'zhipu', 'deepseek', 'moonshot', 'qwen', 'groq', 'together'];
-    const result: Record<string, ConfigValue> = {};
+  // ==================== Generic Config Access ====================
 
-    for (const provider of providers) {
-      const apiKey = await this.get(`ai.${provider}.apiKey`);
-      if (apiKey.value) {
-        result[provider] = apiKey;
+  async get(key: string, defaultValue?: string): Promise<ConfigValue> {
+    const prefValue = this.getFromPrefs(key);
+    if (prefValue !== null && prefValue !== '') {
+      return { value: prefValue, source: ConfigSource.PREFS };
+    }
+    await this.loadClaudeCodeSettings();
+    const claudeValue = this.getFromClaudeCode(key);
+    if (claudeValue !== null && claudeValue !== '') {
+      return { value: claudeValue, source: ConfigSource.CLAUDE_CODE };
+    }
+    const envValue = this.getFromEnvVar(key);
+    if (envValue !== null && envValue !== '') {
+      return { value: envValue, source: ConfigSource.ENV_VAR };
+    }
+    if (defaultValue !== undefined) {
+      return { value: defaultValue, source: ConfigSource.DEFAULT };
+    }
+    return { value: '', source: ConfigSource.DEFAULT };
+  }
+
+  private getFromPrefs(key: string): string | null {
+    try {
+      const prefKey = `extensions.zotero.zoteroclaw.${key}`;
+      const value = getPref(prefKey as any);
+      if (value !== undefined && value !== null && value !== '') return String(value);
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  private getFromClaudeCode(key: string): string | null {
+    if (!this.claudeCodeSettings?.env) return null;
+    const envVarMap = this.getKeyMapping(key);
+    return this.claudeCodeSettings.env[envVarMap] || null;
+  }
+
+  private getFromEnvVar(key: string): string | null {
+    const envVarMap = this.getKeyMapping(key);
+    return this.environmentVars[envVarMap] || null;
+  }
+
+  private getKeyMapping(key: string): string {
+    const map: Record<string, string> = {
+      'ai.openai.apiKey': 'OPENAI_API_KEY',
+      'ai.claude.apiKey': 'ANTHROPIC_AUTH_TOKEN',
+      'ai.anthropic.apiKey': 'ANTHROPIC_AUTH_TOKEN',
+      'ai.gemini.apiKey': 'GEMINI_API_KEY',
+      'ai.zhipu.apiKey': 'ZHIPUAI_API_KEY',
+      'ai.deepseek.apiKey': 'DEEPSEEK_API_KEY',
+      'ai.moonshot.apiKey': 'MOONSHOT_API_KEY',
+      'ai.qwen.apiKey': 'DASHSCOPE_API_KEY',
+      'ai.groq.apiKey': 'GROQ_API_KEY',
+      'ai.together.apiKey': 'TOGETHER_API_KEY',
+      'ai.openai.baseUrl': 'OPENAI_BASE_URL',
+      'ai.claude.baseUrl': 'ANTHROPIC_BASE_URL',
+      'ai.anthropic.baseUrl': 'ANTHROPIC_BASE_URL',
+      'ai.gemini.baseUrl': 'GEMINI_BASE_URL',
+      'ai.zhipu.baseUrl': 'ZHIPUAI_BASE_URL',
+      'ai.openai.model': 'OPENAI_MODEL',
+      'ai.claude.model': 'ANTHROPIC_DEFAULT_SONNET_MODEL',
+      'ai.gemini.model': 'GEMINI_MODEL',
+      'ai.zhipu.model': 'ZHIPUAI_MODEL',
+    };
+    return map[key] || key.toUpperCase().replace(/\./g, '_').replace(/AI_/g, '');
+  }
+
+  /** @deprecated Backward compat for CodingPlanManager */
+  async getApiKey(provider: string): Promise<string> {
+    this.ensurePrefsLoaded();
+    const p = this.providers.find(pr => pr.id === provider);
+    if (p) return p.apiKey;
+    const result = await this.get(`ai.${provider}.apiKey`);
+    return result.value;
+  }
+
+  /** @deprecated Backward compat for CodingPlanManager */
+  async getBaseUrl(provider: string): Promise<string> {
+    this.ensurePrefsLoaded();
+    const p = this.providers.find(pr => pr.id === provider);
+    if (p) return p.baseUrl;
+    const result = await this.get(`ai.${provider}.baseUrl`);
+    return result.value;
+  }
+
+  /** @deprecated Backward compat - use getModel(modelId) for new code */
+  async getModelAsync(provider: string): Promise<string> {
+    this.ensurePrefsLoaded();
+    const model = this.models.find(m => m.providerId === provider);
+    if (model) return model.modelId;
+    const result = await this.get(`ai.${provider}.model`);
+    return result.value;
+  }
+
+  /** @deprecated Backward compat for ClaudeCodeSettings */
+  async getAllApiKeys(): Promise<Record<string, ConfigValue>> {
+    this.ensurePrefsLoaded();
+    const result: Record<string, ConfigValue> = {};
+    for (const p of this.providers) {
+      if (p.apiKey) {
+        result[p.id] = { value: p.apiKey, source: ConfigSource.PREFS };
       }
     }
-
     return result;
   }
+}
 
-  // ==================== Multi-Provider Feature Selection APIs ====================
+function isValidProvider(p: any): p is ProviderConfig {
+  return p && typeof p === "object" &&
+    typeof p.id === "string" &&
+    typeof p.name === "string" &&
+    typeof p.adapter === "string" &&
+    typeof p.baseUrl === "string" &&
+    typeof p.apiKey === "string";
+}
 
-  /** 获取所有可用供应商列表（内置 + 自定义） */
-  getAllProviders(): Array<{ id: string; name: string; type: "builtin" | "custom" }> {
-    this.ensurePrefsLoaded();
-    const builtin = [
-      { id: "openai", name: "OpenAI", type: "builtin" as const },
-      { id: "claude", name: "Claude", type: "builtin" as const },
-      { id: "gemini", name: "Gemini", type: "builtin" as const },
-      { id: "zhipu", name: "Zhipu GLM", type: "builtin" as const },
-      { id: "glmcoding", name: "GLM Coding", type: "builtin" as const },
-      { id: "local", name: "Local (Ollama/LM Studio)", type: "builtin" as const },
-    ];
-
-    const custom = this.customProviders
-      .filter(p => p.enabled)
-      .map(p => ({ id: p.id, name: p.name, type: "custom" as const }));
-
-    return [...builtin, ...custom];
-  }
-
-  /** 获取指定功能当前选定的供应商 ID（动态 pref，带默认回退） */
-  getProviderForFeature(feature: AIFeature): string {
-    this.ensurePrefsLoaded();
-    const prefKey = `ai.selection.${feature}`;
-    const selectedId = String(getPrefDynamic(prefKey) || DEFAULT_FEATURE_PROVIDER[feature]);
-
-    // 验证 selectedId 是否存在（内置 ID 或启用的自定义 ID）
-    const allIds = ["openai", "claude", "gemini", "zhipu", "glmcoding", "local", ...this.customProviders.filter(p => p.enabled).map(p => p.id)];
-    if (allIds.includes(selectedId)) {
-      return selectedId;
-    }
-
-    // 无效选择，回退到默认
-    return DEFAULT_FEATURE_PROVIDER[feature];
-  }
-
-  /** 设置指定功能的供应商 */
-  setProviderForFeature(feature: AIFeature, providerId: string): void {
-    this.ensurePrefsLoaded();
-    const allIds = ["openai", "claude", "gemini", "zhipu", "glmcoding", "local", ...this.customProviders.filter(p => p.enabled).map(p => p.id)];
-    if (!allIds.includes(providerId)) {
-      throw new Error(`Invalid provider ID: ${providerId}`);
-    }
-    const prefKey = `ai.selection.${feature}`;
-    setPrefDynamic(prefKey, providerId);
-  }
-
-  /** 获取所有自定义供应商（含禁用状态） */
-  getCustomProviders(): CustomProvider[] {
-    this.ensurePrefsLoaded();
-    return [...this.customProviders];
-  }
-
-  /** 添加/更新自定义供应商 */
-  updateCustomProvider(provider: CustomProvider): void {
-    this.ensurePrefsLoaded();
-    const idx = this.customProviders.findIndex(p => p.id === provider.id);
-    if (idx >= 0) {
-      this.customProviders[idx] = provider;
-    } else {
-      this.customProviders.push(provider);
-    }
-    this.saveCustomProvidersToPrefs();
-    // 通知 AIProviderRegistry 清除该 provider 的缓存
-    const api = (_globalThis as any).addon?.api;
-    api?.aiProviderRegistry?.invalidateProvider(provider.id);
-  }
-
-  /** 删除自定义供应商 */
-  removeCustomProvider(providerId: string): void {
-    this.ensurePrefsLoaded();
-    this.customProviders = this.customProviders.filter(p => p.id !== providerId);
-    this.saveCustomProvidersToPrefs();
-    // 清除缓存
-    const api = (_globalThis as any).addon?.api;
-    api?.aiProviderRegistry?.invalidateProvider(providerId);
-  }
-
-  /** 持久化 customProviders 到 prefs */
-  private saveCustomProvidersToPrefs(): void {
-    setPrefDynamic("ai.customProviders", JSON.stringify(this.customProviders));
-  }
-
-  /** 获取供应商配置对象（供 AIProviderRegistry 使用，同步读取 prefs） */
-  getProviderConfig(providerId: string): { baseUrl?: string; apiKey?: string; model?: string } | null {
-    this.ensurePrefsLoaded();
-    // 直接读取 prefs（同步，避免缓存不一致）
-    const get = (key: string) => this.getFromPrefs(key) || "";
-
-    if (providerId === "openai") {
-      return { apiKey: get("ai.openai.apiKey"), baseUrl: get("ai.openai.baseUrl"), model: get("ai.openai.model") };
-    }
-    if (providerId === "claude" || providerId === "anthropic") {
-      return { apiKey: get("ai.claude.apiKey"), baseUrl: get("ai.claude.baseUrl"), model: get("ai.claude.model") };
-    }
-    if (providerId === "gemini") {
-      return { apiKey: get("ai.gemini.apiKey"), baseUrl: get("ai.gemini.baseUrl"), model: get("ai.gemini.model") };
-    }
-    if (providerId === "zhipu") {
-      return { apiKey: get("ai.zhipu.apiKey"), baseUrl: get("ai.zhipu.baseUrl"), model: get("ai.zhipu.model") };
-    }
-    if (providerId === "glmcoding") {
-      return { apiKey: get("ai.glmcoding.apiKey"), baseUrl: get("ai.glmcoding.baseUrl"), model: get("ai.glmcoding.model") };
-    }
-    if (providerId === "local") {
-      return { baseUrl: get("ai.local.baseUrl"), model: get("ai.local.model") };
-    }
-
-    // 自定义 provider（从 customProviders 数组读取）
-    const custom = this.customProviders.find(p => p.id === providerId && p.enabled);
-    if (custom) {
-      return { apiKey: custom.apiKey, baseUrl: custom.baseUrl, model: custom.defaultModel };
-    }
-
-    return null;
-  }
+function isValidModel(m: any): m is ModelConfig {
+  return m && typeof m === "object" &&
+    typeof m.id === "string" &&
+    typeof m.name === "string" &&
+    typeof m.modelId === "string" &&
+    typeof m.providerId === "string" &&
+    typeof m.temperature === "number" &&
+    typeof m.maxTokens === "number";
 }
 
 const ConfigManager = new ConfigManagerClass();

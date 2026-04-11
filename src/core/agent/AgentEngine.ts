@@ -74,11 +74,11 @@ class AgentEngine {
       // === Feature-based provider selection ===
       const mode: AgentMode = input.mode || "chat";
       const feature: AIFeature = mode === "agent" ? "agent" : "chat";
-      const providerId = ConfigManager.getProviderForFeature(feature);
+      const modelId = ConfigManager.getModelForFeature(feature);
       const registry = AIProviderRegistry;
       const previousProviderId = registry.getActiveId();
 
-      registry.setActiveProvider(providerId);
+      registry.setActiveProvider(modelId || null);
 
       try {
         const result = await this.executeInternal(input, resetIdleTimer);
@@ -134,7 +134,7 @@ class AgentEngine {
 
     // Set active for downstream calls (SkillManager etc.)
     const previousProviderId = registry.getActiveId();
-    registry.setActiveProvider(ConfigManager.getProviderForFeature(feature));
+    registry.setActiveProvider(ConfigManager.getModelForFeature(feature));
 
     try {
       // Check if provider supports streaming
@@ -190,8 +190,8 @@ class AgentEngine {
         const stream = provider.streamExecute!({
           messages,
           tools: tools.length > 0 ? tools : undefined,
-          temperature: getPref("ai.temperature"),
-          maxTokens: getPref("ai.maxTokens"),
+          temperature: undefined,
+          maxTokens: undefined,
         });
 
         for await (const chunk of stream) {
@@ -348,7 +348,7 @@ class AgentEngine {
     }
 
     const previousProviderId = registry.getActiveId();
-    registry.setActiveProvider(ConfigManager.getProviderForFeature(feature));
+    registry.setActiveProvider(ConfigManager.getModelForFeature(feature));
 
     try {
       const soulId = input.soulId || SoulManager.getActiveSoulId();
@@ -485,14 +485,17 @@ class AgentEngine {
     }
 
     const mode: AgentMode = input.mode || "chat";
-    const thinking = input.thinking ?? (getPrefDynamic("ai.thinking.enabled") as boolean);
+    const feature: AIFeature = mode === "agent" ? "agent" : "chat";
+    const modelId = ConfigManager.getModelForFeature(feature);
+    const modelConfig = modelId ? ConfigManager.getModel(modelId) : null;
+    const thinking = input.thinking ?? modelConfig?.thinkingEnabled ?? false;
 
     const soulId = input.soulId || SoulManager.getActiveSoulId();
 
     // Select model based on thinking mode (if enabled)
     let modelOverride: string | undefined;
-    if (thinking) {
-      modelOverride = (getPrefDynamic("ai.thinking.model") as string) || undefined;
+    if (thinking && modelConfig?.thinkingModel) {
+      modelOverride = modelConfig.thinkingModel;
     }
 
     // Select tools based on mode

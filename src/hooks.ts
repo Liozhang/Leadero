@@ -59,19 +59,6 @@ import skillHub from "./core/skillhub/SkillHub";
 
 import AIProviderRegistry from "./core/ai/AIProviderRegistry";
 import ConfigManager from "./utils/config/ConfigManager";
-import { OpenAIProvider } from "./core/ai/providers/OpenAIProvider";
-import { ClaudeProvider } from "./core/ai/providers/ClaudeProvider";
-import { ZhipuProvider } from "./core/ai/providers/ZhipuProvider";
-import { LocalProvider } from "./core/ai/providers/LocalProvider";
-import {
-  DeepSeekProvider,
-  MoonshotProvider,
-  QwenProvider,
-  GroqProvider,
-  TogetherProvider,
-} from "./core/ai/providers/OpenAICompatibleProvider";
-import { GeminiProvider } from "./core/ai/providers/GeminiProvider";
-import { GLMCodingProvider } from "./core/ai/providers/GLMCodingProvider";
 import AgentEngine from "./core/agent/AgentEngine";
 import SoulManager from "./core/soul/SoulManager";
 import SkillManager from "./core/skill/SkillManager";
@@ -113,38 +100,8 @@ async function onStartup() {
     // 1.1 Chat History Store (creates chat-specific DB tables)
     await chatHistoryStore.initialize();
 
-    // 2. AI Providers
-    // Register all providers
-    const providers = [
-      new OpenAIProvider(),
-      new ClaudeProvider(),
-      new ZhipuProvider(),
-      new LocalProvider(),
-      new DeepSeekProvider(),
-      new MoonshotProvider(),
-      new QwenProvider(),
-      new GroqProvider(),
-      new TogetherProvider(),
-      new GeminiProvider(),
-      new GLMCodingProvider(),
-    ];
-
-    for (const provider of providers) {
-      AIProviderRegistry.register(provider);
-      // Configure each provider with empty config to trigger pref loading
-      try {
-        provider.configure({});
-      } catch (e) {
-        // Provider may not be configured yet, that's OK
-        // It will be configured when user sets API key
-      }
-    }
-
-    const activeProvider = getPref("ai.provider") || "openai";
-    AIProviderRegistry.setActive(activeProvider);
-
-    // Sync AppState with actual provider
-    appStateManager.setAIProvider(activeProvider);
+    // 2. AI Providers are now dynamically managed via ConfigManager
+    //    No static registration needed — getProviderForFeature() resolves on demand
 
     // 3. Soul system
     await SoulManager.initialize();
@@ -269,15 +226,13 @@ async function onStartup() {
     // 6.9 Initialize P0 utilities (Clipboard + MathRenderer + DiagramRenderer)
     // These are lazy-loaded on first use, but we pre-load to catch errors early
     // ClipboardManager: loaded on demand in ChatWindow/ReaderIntegration
-    // MathRenderer: loaded on demand in ChatWindow, skip if latex.enabled=false
-    if (getPrefDynamic("latex.enabled")) {
-      try {
-        const { MathRenderer } = await import("./core/utils/MathRenderer");
-        const renderer = MathRenderer.getInstance();
-        await renderer.initialize();
-      } catch (e) {
-        // MathRenderer will lazy-load on first use if needed
-      }
+    // MathRenderer: loaded on demand in ChatWindow
+    try {
+      const { MathRenderer } = await import("./core/utils/MathRenderer");
+      const renderer = MathRenderer.getInstance();
+      await renderer.initialize();
+    } catch (e) {
+      // MathRenderer will lazy-load on first use if needed
     }
 
     // DiagramRenderer: loaded on demand in ChatWindow (needs iframe HTML document)
