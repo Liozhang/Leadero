@@ -2373,12 +2373,12 @@ export class SkillManager {
         // === Feature-based provider switching ===
         // Determine which AI feature this skill belongs to
         const feature: AIFeature = SKILL_FEATURE_MAP[skill.id] || "chat";
-        const providerId = ConfigManager.getProviderForFeature(feature);
+        const modelId = ConfigManager.getModelForFeature(feature);
         const registry = AIProviderRegistry;
         const previousProviderId = registry.getActiveId();
 
         // Temporarily switch to the appropriate provider
-        registry.setActiveProvider(providerId);
+        registry.setActiveProvider(modelId);
 
         try {
           const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);

@@ -195,6 +195,40 @@ pref-latex-checkbox = 在聊天中渲染 LaTeX 公式（首次加载 KaTeX 需�
 pref-diagram-enabled = 启用 Mermaid 图表
 pref-diagram-checkbox = 在聊天中渲染 Mermaid 图表（首次加载 Mermaid 需要网络）
 
+# ========== 供应商/模型管理 ==========
+pref-provider-section = AI 供应商
+pref-provider-desc = 管理 AI 供应商连接配置
+pref-provider-add = + 添加
+pref-provider-name-label = 名称
+pref-provider-adapter-label = 协议
+pref-provider-baseurl-label = Base URL
+pref-provider-apikey-label = API 密钥
+pref-provider-delete-confirm = 确定要删除此供应商吗？
+pref-provider-delete-models = 该供应商下的 { $count } 个模型也将被删除。
+pref-provider-no-models = 该供应商下尚未配置模型
+pref-provider-select-required = 请先从列表中选择一个供应商
+
+pref-model-section = AI 模型
+pref-model-filter-label = 筛选供应商：
+pref-model-add = + 添加
+pref-model-name-label = 显示名称
+pref-model-provider-label = 所属供应商
+pref-model-id-label = 模型 ID
+pref-model-temperature-label = 温度
+pref-model-maxtokens-label = 最大 Token 数
+pref-model-thinking-enabled = 启用深度思考
+pref-model-thinking-model-label = 思考模型
+pref-model-add-confirm = 确认添加
+pref-model-save = 保存
+pref-model-testing = 测试中...
+pref-model-fields-required = 名称、供应商和模型 ID 为必填项
+pref-model-added-success = 模型添加成功
+pref-model-saved = 设置已保存
+pref-model-delete-confirm = 确定要删除此模型吗？
+
+pref-feature-section = AI 功能分配
+pref-feature-desc = 为每个功能选择一个模型
+
 # ========== 多供应商功能分配 ==========
 pref-ai-feature-section = AI 功能分配
 pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。

@@ -182,6 +182,40 @@ soul-constraints = 约束
 # 渠道
 channel-no-config = 暂无额外配置
 
+# ========== 供應商/模型管理 ==========
+pref-provider-section = AI 供應商
+pref-provider-desc = 管理 AI 供應商連線設定
+pref-provider-add = + 新增
+pref-provider-name-label = 名稱
+pref-provider-adapter-label = 協定
+pref-provider-baseurl-label = Base URL
+pref-provider-apikey-label = API 金鑰
+pref-provider-delete-confirm = 確定要刪除此供應商嗎？
+pref-provider-delete-models = 該供應商下的 { $count } 個模型也將被刪除。
+pref-provider-no-models = 該供應商下尚未設定模型
+pref-provider-select-required = 請先從列表中選擇一個供應商
+
+pref-model-section = AI 模型
+pref-model-filter-label = 篩選供應商：
+pref-model-add = + 新增
+pref-model-name-label = 顯示名稱
+pref-model-provider-label = 所屬供應商
+pref-model-id-label = 模型 ID
+pref-model-temperature-label = 溫度
+pref-model-maxtokens-label = 最大 Token 數
+pref-model-thinking-enabled = 啟用深度思考
+pref-model-thinking-model-label = 思考模型
+pref-model-add-confirm = 確認新增
+pref-model-save = 儲存
+pref-model-testing = 測試中...
+pref-model-fields-required = 名稱、供應商和模型 ID 為必填項
+pref-model-added-success = 模型新增成功
+pref-model-saved = 設定已儲存
+pref-model-delete-confirm = 確定要刪除此模型嗎？
+
+pref-feature-section = AI 功能分配
+pref-feature-desc = 為每個功能選擇一個模型
+
 # ========== 多供应商功能分配 (新增) ==========
 pref-ai-feature-section = AI 功能分配
 pref-ai-feature-desc = 为不同功能分配 AI 供应商。每个功能可使用不同的供应商。
@@ -227,3 +261,16 @@ pref-api-key-dimensions = Dimensions API Key（選填）
 pref-api-key-pubmed = PubMed API Key（選填）
 
 pref-list-filter-placeholder = 篩選...
+
+# 翻譯與剪貼板
+pref-tab-translation = 翻譯與剪貼板
+pref-translate-enabled = 啟用翻譯
+pref-clipboard-enabled = 啟用剪貼板讀取
+pref-translate-target = 目標語言
+pref-translate-model = 翻譯模型
+pref-translate-maxchars = 最大字元數
+pref-translate-show-original = 翻譯時顯示原文
+pref-latex-enabled = 啟用 LaTeX 渲染
+pref-latex-checkbox = 在聊天中渲染 LaTeX 公式（首次載入 KaTeX 需要網路）
+pref-diagram-enabled = 啟用 Mermaid 圖表
+pref-diagram-checkbox = 在聊天中渲染 Mermaid 圖表（首次載入 Mermaid 需要網路）

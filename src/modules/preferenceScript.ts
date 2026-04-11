@@ -9,6 +9,8 @@ import { writeClipboard } from "../core/utils/ClipboardManager";
 import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
 import ConfigManager from "../utils/config/ConfigManager";
+import type { ProviderConfig, ModelConfig, AdapterType } from "../types/provider";
+import { generateProviderId, generateModelId, ADAPTER_NAMES } from "../types/provider";
 // import MCPServer from "../core/mcp/MCPServer";
 
 // Global declarations for browser APIs
@@ -32,21 +34,6 @@ function safeJsonParse<T>(json: string, fallback: T): T {
     return fallback;
   }
 }
-
-// Provider configuration mapping
-const PROVIDER_CONFIGS: Record<string, { hasApiKey: boolean; defaultBaseUrl: string }> = {
-  openai: { hasApiKey: true, defaultBaseUrl: "https://api.openai.com/v1" },
-  claude: { hasApiKey: true, defaultBaseUrl: "https://api.anthropic.com" },
-  zhipu: { hasApiKey: true, defaultBaseUrl: "https://open.bigmodel.cn/api/paas/v4" },
-  deepseek: { hasApiKey: true, defaultBaseUrl: "https://api.deepseek.com" },
-  moonshot: { hasApiKey: true, defaultBaseUrl: "https://api.moonshot.cn/v1" },
-  qwen: { hasApiKey: true, defaultBaseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
-  groq: { hasApiKey: true, defaultBaseUrl: "https://api.groq.com/openai/v1" },
-  together: { hasApiKey: true, defaultBaseUrl: "https://api.together.xyz/v1" },
-  gemini: { hasApiKey: true, defaultBaseUrl: "https://generativelanguage.googleapis.com" },
-  local: { hasApiKey: false, defaultBaseUrl: "http://localhost:11434" },
-  glmcoding: { hasApiKey: true, defaultBaseUrl: "https://open.bigmodel.cn/api/coding/paas/v4" },
-};
 
 export async function registerPrefsScripts(_window: Window) {
   if (!addon.data.prefs) {
@@ -80,61 +67,886 @@ async function updatePrefsUI() {
   } catch (e) {
   }
 
-  updateAIProviderUI(doc);
+  initProviderModelUI(doc);
   await updateSoulUI(doc);
   updateShortcutsUI(doc);
   // updateMCPUI(doc);
   updateSkillsList(doc);
   updatePromptsList(doc);
-  syncTemperatureScale(doc);
-  injectFeatureAssignmentUI(doc);
 }
 
-// ==================== AI Provider ====================
+// ==================== AI Provider / Model / Feature ====================
 
-function updateAIProviderUI(doc: Document) {
-  const providerSelect = doc.getElementById(
-    `${PREFIX}-ai-provider`,
-  ) as any; // XUL menulist
+/** Track whether the model form is in "add new" mode */
+let modelFormIsNew = false;
 
-  if (providerSelect) {
-    const currentProvider = getPref("ai.provider") || "openai";
-    providerSelect.value = currentProvider;
-    switchProviderSettings(currentProvider, doc);
+
+function initProviderModelUI(doc: Document) {
+  try { renderProviderList(doc); } catch (e) { logError("renderProviderList", e); }
+  try { renderModelList(doc); } catch (e) { logError("renderModelList", e); }
+  try { renderFeatureAssignment(doc); } catch (e) { logError("renderFeatureAssignment", e); }
+  bindProviderModelEvents(doc);
+}
+
+// ---------- Provider List ----------
+
+function renderProviderList(doc: Document) {
+  const list = doc.getElementById("zoteroclaw-provider-list");
+  if (!list) return;
+
+  // Clear existing items
+  while (list.firstChild) list.removeChild(list.firstChild);
+
+  const providers = ConfigManager.getAllProviders();
+  if (providers.length === 0) {
+    const emptyItem = doc.createElement("richlistitem");
+    emptyItem.setAttribute("disabled", "true");
+    const emptyLabel = doc.createElement("label");
+    emptyLabel.setAttribute("value", "-- No providers --");
+    emptyItem.appendChild(emptyLabel);
+    list.appendChild(emptyItem);
+    return;
+  }
+
+  for (const provider of providers) {
+    const item = doc.createElement("richlistitem");
+    item.setAttribute("value", provider.id);
+
+    const hbox = doc.createElement("hbox");
+    hbox.setAttribute("flex", "1");
+    hbox.setAttribute("align", "center");
+
+    const nameLabel = doc.createElement("label");
+    nameLabel.setAttribute("value", provider.name);
+    nameLabel.setAttribute("flex", "1");
+    nameLabel.setAttribute("style", "font-weight: 600;");
+
+    const adapterLabel = doc.createElement("label");
+    adapterLabel.setAttribute("value", ADAPTER_NAMES[provider.adapter] || provider.adapter);
+    const adapterStyles: Record<string, string> = {
+      openai: "color: #2e7d32; font-size: 11px; margin-left: 8px;",
+      anthropic: "color: #e65100; font-size: 11px; margin-left: 8px;",
+      google: "color: #1565c0; font-size: 11px; margin-left: 8px;",
+    };
+    adapterLabel.setAttribute("style", adapterStyles[provider.adapter] || "color: #666; font-size: 11px; margin-left: 8px;");
+
+    const deleteBtn = doc.createElement("label");
+    deleteBtn.setAttribute("value", "\u00d7");
+    deleteBtn.setAttribute("style", "color: #999; cursor: pointer; margin-left: 8px; padding: 0 6px; font-size: 16px; font-weight: bold;");
+    deleteBtn.addEventListener("click", (e: Event) => {
+      e.stopPropagation();
+      handleDeleteProvider(doc, provider.id);
+    });
+
+    hbox.appendChild(nameLabel);
+    hbox.appendChild(adapterLabel);
+    hbox.appendChild(deleteBtn);
+    item.appendChild(hbox);
+    list.appendChild(item);
+  }
+
+  // select listener is bound once in bindProviderModelEvents, not here
+}
+
+// ---------- Model List ----------
+
+function renderModelList(doc: Document, filterProviderId?: string) {
+  const list = doc.getElementById("zoteroclaw-model-list");
+  if (!list) return;
+
+  while (list.firstChild) list.removeChild(list.firstChild);
+
+  const allModels = ConfigManager.getAllModels();
+  const models = filterProviderId
+    ? allModels.filter(m => m.providerId === filterProviderId)
+    : allModels;
+
+  const providers = ConfigManager.getAllProviders();
+
+  if (models.length === 0) {
+    const emptyItem = doc.createElement("richlistitem");
+    emptyItem.setAttribute("disabled", "true");
+    const emptyLabel = doc.createElement("label");
+    emptyLabel.setAttribute("value", "-- No models --");
+    emptyItem.appendChild(emptyLabel);
+    list.appendChild(emptyItem);
+    return;
+  }
+
+  for (const model of models) {
+    const provider = providers.find(p => p.id === model.providerId);
+    const item = doc.createElement("richlistitem");
+    item.setAttribute("value", model.id);
+
+    const hbox = doc.createElement("hbox");
+    hbox.setAttribute("flex", "1");
+    hbox.setAttribute("align", "center");
+
+    const nameLabel = doc.createElement("label");
+    nameLabel.setAttribute("value", model.name);
+    nameLabel.setAttribute("flex", "1");
+    nameLabel.setAttribute("style", "font-weight: 600;");
+
+    const providerLabel = doc.createElement("label");
+    providerLabel.setAttribute("value", provider?.name || "");
+    providerLabel.setAttribute("style", "color: #888; font-size: 11px; margin-left: 8px;");
+
+    const tempLabel = doc.createElement("label");
+    tempLabel.setAttribute("value", `T:${model.temperature}`);
+    tempLabel.setAttribute("style", "color: #888; font-size: 11px; margin-left: 8px;");
+
+    const tokenLabel = doc.createElement("label");
+    tokenLabel.setAttribute("value", `${model.maxTokens}`);
+    tokenLabel.setAttribute("style", "color: #888; font-size: 11px; margin-left: 8px;");
+
+    const deleteBtn = doc.createElement("label");
+    deleteBtn.setAttribute("value", "\u00d7");
+    deleteBtn.setAttribute("style", "color: #999; cursor: pointer; margin-left: 8px; padding: 0 6px; font-size: 16px; font-weight: bold;");
+    deleteBtn.addEventListener("click", (e: Event) => {
+      e.stopPropagation();
+      handleDeleteModel(doc, model.id);
+    });
+
+    hbox.appendChild(nameLabel);
+    hbox.appendChild(providerLabel);
+    hbox.appendChild(tempLabel);
+    hbox.appendChild(tokenLabel);
+    hbox.appendChild(deleteBtn);
+    item.appendChild(hbox);
+    list.appendChild(item);
+  }
+
+  // select listener is bound once in bindProviderModelEvents, not here
+}
+
+// ---------- Feature Assignment ----------
+
+function renderFeatureAssignment(doc: Document) {
+  const features = ["chat", "agent", "vision", "synthesize", "embedding"] as const;
+  const models = ConfigManager.getAllModels();
+
+  for (const feature of features) {
+    const menulist = doc.getElementById(`zoteroclaw-feature-${feature}`) as any;
+    if (!menulist) continue;
+
+    // Get menupopup
+    let popup = menulist.menupopup;
+    if (!popup) popup = menulist.querySelector("menupopup");
+    if (!popup) continue;
+
+    // Clear existing items
+    while (popup.firstChild) popup.removeChild(popup.firstChild);
+
+    if (models.length === 0) {
+      const placeholder = doc.createElement("menuitem");
+      placeholder.setAttribute("label", "-- \u8bf7\u5148\u6dfb\u52a0\u6a21\u578b --");
+      placeholder.setAttribute("value", "");
+      placeholder.setAttribute("disabled", "true");
+      popup.appendChild(placeholder);
+    } else {
+      const allItem = doc.createElement("menuitem");
+      allItem.setAttribute("label", "-- \u8bf7\u9009\u62e9 --");
+      allItem.setAttribute("value", "");
+      popup.appendChild(allItem);
+
+      for (const model of models) {
+        const item = doc.createElement("menuitem");
+        const provider = ConfigManager.getProvider(model.providerId);
+        item.setAttribute("label", `${model.name} (${provider?.name || ""})`);
+        item.setAttribute("value", model.id);
+        popup.appendChild(item);
+      }
+    }
+
+    // Set current selection
+    const currentModelId = ConfigManager.getModelForFeature(feature);
+    menulist.value = currentModelId || "";
   }
 }
 
-function switchProviderSettings(providerId: string, doc: Document) {
-  const providerConfig = PROVIDER_CONFIGS[providerId];
-  if (!providerConfig) return;
+// ---------- Provider Detail ----------
 
-  const apiKeyInput = doc.getElementById(`${PREFIX}-ai-apikey`) as HTMLInputElement | null;
-  const modelInput = doc.getElementById(`${PREFIX}-ai-model`) as HTMLInputElement | null;
-  const modelAgentInput = doc.getElementById(`${PREFIX}-ai-model-agent`) as HTMLInputElement | null;
-  const baseUrlInput = doc.getElementById(`${PREFIX}-ai-baseurl`) as HTMLInputElement | null;
+function showProviderDetail(doc: Document, providerId: string | null) {
+  const detail = doc.getElementById("zoteroclaw-provider-detail") as HTMLElement | null;
+  if (!detail) return;
 
-  // Show/hide API Key row based on provider
-  if (apiKeyInput) {
-    const container = apiKeyInput.parentElement;
-    container?.setAttribute("hidden", String(!providerConfig.hasApiKey));
-    apiKeyInput.value = (getPrefDynamic(`ai.${providerId}.apiKey`) as string) || "";
+  if (!providerId) {
+    detail.style.display = "none";
+    return;
   }
 
-  if (modelInput) {
-    modelInput.value = (getPrefDynamic(`ai.${providerId}.model`) as string) || "";
+  const provider = ConfigManager.getProvider(providerId);
+  if (!provider) {
+    detail.style.display = "none";
+    return;
   }
 
-  if (modelAgentInput) {
-    modelAgentInput.value = (getPrefDynamic(`ai.${providerId}.modelAgent`) as string) || "";
+  detail.style.display = "";
+
+  const nameInput = doc.getElementById("zoteroclaw-provider-name") as HTMLInputElement;
+  const adapterSelect = doc.getElementById("zoteroclaw-provider-adapter") as any;
+  const baseUrlInput = doc.getElementById("zoteroclaw-provider-baseurl") as HTMLInputElement;
+  const apiKeyInput = doc.getElementById("zoteroclaw-provider-apikey") as HTMLInputElement;
+
+  if (nameInput) nameInput.value = provider.name;
+  if (adapterSelect) adapterSelect.value = provider.adapter;
+  if (baseUrlInput) baseUrlInput.value = provider.baseUrl;
+  if (apiKeyInput) apiKeyInput.value = provider.apiKey;
+
+  // Clear test status
+  clearTestStatus(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
+}
+
+// ---------- Model Form ----------
+
+function showModelForm(doc: Document, modelId?: string) {
+  const detail = doc.getElementById("zoteroclaw-model-detail") as HTMLElement | null;
+  const confirmBtn = doc.getElementById("zoteroclaw-model-confirm-btn");
+  if (!detail || !confirmBtn) return;
+
+  if (!modelId) {
+    // New model mode
+    modelFormIsNew = true;
+    detail.style.display = "";
+    confirmBtn.textContent = getString("pref-model-add-confirm");
+
+    const nameInput = doc.getElementById("zoteroclaw-model-name") as HTMLInputElement;
+    const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
+    const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
+    const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
+    const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
+    const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+    const thinkingModelInput = doc.getElementById("zoteroclaw-model-thinking-model") as HTMLInputElement;
+
+    if (nameInput) nameInput.value = "";
+    if (modelIdInput) modelIdInput.value = "";
+    if (tempInput) tempInput.value = "0.7";
+    if (maxTokensInput) maxTokensInput.value = "4096";
+    if (thinkingCheckbox) thinkingCheckbox.checked = false;
+    if (thinkingModelInput) thinkingModelInput.value = "";
+
+    // Populate provider dropdown
+    populateProviderDropdown(doc, providerSelect);
+
+    clearTestStatus(doc, "zoteroclaw-model-test-status", "zoteroclaw-model-test-message");
+    return;
   }
 
-  if (baseUrlInput) {
-    baseUrlInput.value = (getPrefDynamic(`ai.${providerId}.baseUrl`) as string) || providerConfig.defaultBaseUrl;
+  // Edit existing model mode
+  modelFormIsNew = false;
+  detail.style.display = "";
+  confirmBtn.textContent = getString("pref-model-save");
+
+  const model = ConfigManager.getModel(modelId);
+  if (!model) {
+    detail.style.display = "none";
+    return;
+  }
+
+  const nameInput = doc.getElementById("zoteroclaw-model-name") as HTMLInputElement;
+  const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
+  const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
+  const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
+  const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
+  const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+  const thinkingModelInput = doc.getElementById("zoteroclaw-model-thinking-model") as HTMLInputElement;
+
+  if (nameInput) nameInput.value = model.name;
+  if (modelIdInput) modelIdInput.value = model.modelId;
+  if (tempInput) tempInput.value = String(model.temperature);
+  if (maxTokensInput) maxTokensInput.value = String(model.maxTokens);
+  if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
+  if (thinkingModelInput) thinkingModelInput.value = model.thinkingModel;
+
+  // Populate provider dropdown and select current
+  populateProviderDropdown(doc, providerSelect, model.providerId);
+
+  clearTestStatus(doc, "zoteroclaw-model-test-status", "zoteroclaw-model-test-message");
+}
+
+function populateProviderDropdown(doc: Document, menulist: any, selectedProviderId?: string) {
+  if (!menulist) return;
+
+  let popup = menulist.menupopup;
+  if (!popup) popup = menulist.querySelector("menupopup");
+  if (!popup) return;
+
+  while (popup.firstChild) popup.removeChild(popup.firstChild);
+
+  const providers = ConfigManager.getAllProviders();
+  for (const provider of providers) {
+    const item = doc.createElement("menuitem");
+    item.setAttribute("label", provider.name);
+    item.setAttribute("value", provider.id);
+    popup.appendChild(item);
+  }
+
+  if (selectedProviderId) {
+    menulist.value = selectedProviderId;
   }
 }
 
-function saveProviderField(providerId: string, field: string, value: string) {
-  setPrefDynamic(`ai.${providerId}.${field}`, value);
+// ---------- Event Binding ----------
+
+function bindProviderModelEvents(doc: Document) {
+  // Provider list selection (bind once, not on every render)
+  const providerList = doc.getElementById("zoteroclaw-provider-list") as any;
+  if (providerList) {
+    providerList.addEventListener("select", () => {
+      const selected = providerList.selectedItem;
+      if (selected) {
+        showProviderDetail(doc, selected.getAttribute("value"));
+      } else {
+        showProviderDetail(doc, null);
+      }
+    });
+  }
+
+  // Model list selection (bind once, not on every render)
+  const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+  if (modelList) {
+    modelList.addEventListener("select", () => {
+      const selected = modelList.selectedItem;
+      if (selected) {
+        showModelForm(doc, selected.getAttribute("value"));
+      }
+    });
+  }
+
+  // Provider add button
+  doc.getElementById("zoteroclaw-provider-add-btn")?.addEventListener("click", () => {
+    handleAddProvider(doc);
+  });
+
+  // Provider test button
+  doc.getElementById("zoteroclaw-provider-test-btn")?.addEventListener("click", async () => {
+    await testProviderConnection(doc);
+  });
+
+  // Provider field real-time save
+  bindProviderFieldSave(doc, "zoteroclaw-provider-name", "name");
+  bindProviderFieldSave(doc, "zoteroclaw-provider-baseurl", "baseUrl");
+  bindProviderFieldSave(doc, "zoteroclaw-provider-apikey", "apiKey");
+  bindProviderAdapterSave(doc);
+
+  // Model add button
+  doc.getElementById("zoteroclaw-model-add-btn")?.addEventListener("click", () => {
+    // Deselect any selected model
+    const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+    if (modelList) modelList.clearSelection();
+    showModelForm(doc);
+  });
+
+  // Model confirm button
+  doc.getElementById("zoteroclaw-model-confirm-btn")?.addEventListener("click", async () => {
+    await handleModelConfirm(doc);
+  });
+
+  // Model filter
+  const filterSelect = doc.getElementById("zoteroclaw-model-filter") as any;
+  if (filterSelect) {
+    // Populate filter options
+    populateModelFilter(doc, filterSelect);
+    filterSelect.addEventListener("command", () => {
+      const filterValue = filterSelect.value;
+      renderModelList(doc, filterValue || undefined);
+    });
+  }
+
+  // Feature assignment menulists — save on change
+  const features = ["chat", "agent", "vision", "synthesize", "embedding"] as const;
+  for (const feature of features) {
+    const menulist = doc.getElementById(`zoteroclaw-feature-${feature}`) as any;
+    if (menulist) {
+      menulist.addEventListener("command", () => {
+        ConfigManager.setModelForFeature(feature, menulist.value || "");
+      });
+    }
+  }
+
+  // Thinking checkbox — toggle thinking model field visibility
+  const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+  const thinkingModelInput = doc.getElementById("zoteroclaw-model-thinking-model") as HTMLInputElement;
+  if (thinkingCheckbox && thinkingModelInput) {
+    const updateThinkingVisibility = () => {
+      const container = thinkingModelInput.closest(".form-grid");
+      if (container) {
+        const row = thinkingModelInput.previousElementSibling;
+        if (row) (row as HTMLElement).style.display = thinkingCheckbox.checked ? "" : "none";
+        (thinkingModelInput as HTMLElement).style.display = thinkingCheckbox.checked ? "" : "none";
+      }
+    };
+    updateThinkingVisibility();
+    thinkingCheckbox.addEventListener("command", updateThinkingVisibility);
+  }
+
+  // Edit model: real-time save on input events
+  bindModelFieldSave(doc);
+}
+
+function populateModelFilter(doc: Document, menulist: any) {
+  if (!menulist) return;
+
+  let popup = menulist.menupopup;
+  if (!popup) popup = menulist.querySelector("menupopup");
+  if (!popup) return;
+
+  // Keep first "all" item, clear rest
+  while (popup.children.length > 1) {
+    popup.removeChild(popup.lastChild!);
+  }
+
+  const providers = ConfigManager.getAllProviders();
+  for (const provider of providers) {
+    const item = doc.createElement("menuitem");
+    item.setAttribute("label", provider.name);
+    item.setAttribute("value", provider.id);
+    popup.appendChild(item);
+  }
+}
+
+/** Save provider field on input — only when a provider is selected in the list */
+function bindProviderFieldSave(doc: Document, elementId: string, field: keyof ProviderConfig) {
+  const input = doc.getElementById(elementId) as HTMLInputElement;
+  if (!input) return;
+
+  input.addEventListener("input", () => {
+    const list = doc.getElementById("zoteroclaw-provider-list") as any;
+    const selected = list?.selectedItem;
+    if (!selected) return;
+
+    const providerId = selected.getAttribute("value");
+    const provider = ConfigManager.getProvider(providerId);
+    if (!provider) return;
+
+    (provider as any)[field] = input.value;
+    ConfigManager.updateProvider(provider);
+  });
+}
+
+/** Save adapter change on command */
+function bindProviderAdapterSave(doc: Document) {
+  const adapterSelect = doc.getElementById("zoteroclaw-provider-adapter") as any;
+  if (!adapterSelect) return;
+
+  adapterSelect.addEventListener("command", () => {
+    const list = doc.getElementById("zoteroclaw-provider-list") as any;
+    const selected = list?.selectedItem;
+    if (!selected) return;
+
+    const providerId = selected.getAttribute("value");
+    const provider = ConfigManager.getProvider(providerId);
+    if (!provider) return;
+
+    provider.adapter = adapterSelect.value as AdapterType;
+    ConfigManager.updateProvider(provider);
+    renderProviderList(doc); // Re-render to update adapter tag
+  });
+}
+
+/** Save model fields in real-time when editing existing model */
+function bindModelFieldSave(doc: Document) {
+  const fields: Array<{ elementId: string; key: keyof ModelConfig; parse?: (v: string) => any }> = [
+    { elementId: "zoteroclaw-model-name", key: "name" },
+    { elementId: "zoteroclaw-model-modelid", key: "modelId" },
+    { elementId: "zoteroclaw-model-temperature", key: "temperature", parse: parseFloat },
+    { elementId: "zoteroclaw-model-maxtokens", key: "maxTokens", parse: parseInt },
+    { elementId: "zoteroclaw-model-thinking-model", key: "thinkingModel" },
+  ];
+
+  for (const { elementId, key, parse } of fields) {
+    const input = doc.getElementById(elementId) as HTMLInputElement;
+    if (!input) continue;
+
+    input.addEventListener("input", () => {
+      if (modelFormIsNew) return; // Don't save while adding new
+
+      const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+      const selected = modelList?.selectedItem;
+      if (!selected) return;
+
+      const modelId = selected.getAttribute("value");
+      const model = ConfigManager.getModel(modelId);
+      if (!model) return;
+
+      (model as any)[key] = parse ? parse(input.value) : input.value;
+      ConfigManager.updateModel(model);
+      renderModelList(doc); // Re-render to update displayed values
+    });
+  }
+
+  // Thinking checkbox
+  const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+  if (thinkingCheckbox) {
+    thinkingCheckbox.addEventListener("command", () => {
+      if (modelFormIsNew) return;
+
+      const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+      const selected = modelList?.selectedItem;
+      if (!selected) return;
+
+      const modelId = selected.getAttribute("value");
+      const model = ConfigManager.getModel(modelId);
+      if (!model) return;
+
+      model.thinkingEnabled = thinkingCheckbox.checked;
+      ConfigManager.updateModel(model);
+    });
+  }
+}
+
+// ---------- Provider CRUD ----------
+
+function handleAddProvider(doc: Document) {
+  const id = generateProviderId();
+  const newProvider: ProviderConfig = {
+    id,
+    name: "New Provider",
+    adapter: "openai",
+    baseUrl: "",
+    apiKey: "",
+    isPreset: false,
+  };
+
+  ConfigManager.addProvider(newProvider);
+  renderProviderList(doc);
+  renderModelList(doc); // Re-render model filter options
+  renderFeatureAssignment(doc);
+
+  // Select the new provider in the list
+  const list = doc.getElementById("zoteroclaw-provider-list") as any;
+  if (list) {
+    // Find and select the new item
+    const items = list.querySelectorAll("richlistitem");
+    for (const item of items) {
+      if (item.getAttribute("value") === id) {
+        list.selectedItem = item;
+        break;
+      }
+    }
+  }
+
+  showProviderDetail(doc, id);
+}
+
+function handleDeleteProvider(doc: Document, providerId: string) {
+  const provider = ConfigManager.getProvider(providerId);
+  if (!provider) return;
+
+  const models = ConfigManager.getModelsByProvider(providerId);
+  const modelWarning = models.length > 0
+    ? `\n\n${getString("pref-provider-delete-models", { args: { count: String(models.length) } })}`
+    : "";
+
+  if (!confirm(`${getString("pref-provider-delete-confirm")}${modelWarning}`)) return;
+
+  ConfigManager.removeProvider(providerId);
+  renderProviderList(doc);
+  renderModelList(doc);
+  renderFeatureAssignment(doc);
+
+  // Hide detail panel
+  const detail = doc.getElementById("zoteroclaw-provider-detail") as HTMLElement | null;
+  if (detail) detail.style.display = "none";
+}
+
+// ---------- Model CRUD ----------
+
+async function handleModelConfirm(doc: Document) {
+  if (modelFormIsNew) {
+    await handleAddModel(doc);
+  } else {
+    // Editing is handled via real-time save, but we can show feedback
+    showFeedback(doc, "zoteroclaw-model-test-message", getString("pref-model-saved"), false);
+  }
+}
+
+async function handleAddModel(doc: Document) {
+  const nameInput = doc.getElementById("zoteroclaw-model-name") as HTMLInputElement;
+  const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
+  const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
+  const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
+  const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
+  const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+  const thinkingModelInput = doc.getElementById("zoteroclaw-model-thinking-model") as HTMLInputElement;
+  const statusEl = doc.getElementById("zoteroclaw-model-test-status");
+  const messageEl = doc.getElementById("zoteroclaw-model-test-message");
+  const confirmBtn = doc.getElementById("zoteroclaw-model-confirm-btn");
+
+  // Validate required fields
+  const name = nameInput?.value?.trim();
+  const providerId = providerSelect?.value;
+  const modelId = modelIdInput?.value?.trim();
+
+  if (!name || !providerId || !modelId) {
+    if (messageEl) {
+      messageEl.textContent = getString("pref-model-fields-required");
+      messageEl.className = "connection-message error";
+    }
+    return;
+  }
+
+  const provider = ConfigManager.getProvider(providerId);
+  if (!provider) return;
+
+  // Test connection before adding
+  if (confirmBtn) confirmBtn.textContent = getString("pref-model-testing");
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  const testSuccess = await testModelConnection(
+    doc, provider.adapter, provider.baseUrl, provider.apiKey, modelId,
+    "zoteroclaw-model-test-status", "zoteroclaw-model-test-message"
+  );
+
+  if (confirmBtn) confirmBtn.textContent = getString("pref-model-add-confirm");
+
+  if (!testSuccess) return;
+
+  // Add model
+  const newModel: ModelConfig = {
+    id: generateModelId(),
+    name,
+    modelId,
+    providerId,
+    temperature: parseFloat(tempInput?.value || "0.7") || 0.7,
+    maxTokens: parseInt(maxTokensInput?.value || "4096") || 4096,
+    thinkingEnabled: thinkingCheckbox?.checked || false,
+    thinkingModel: thinkingModelInput?.value?.trim() || "",
+  };
+
+  ConfigManager.addModel(newModel);
+  modelFormIsNew = false;
+
+  // Re-render everything
+  renderModelList(doc);
+  renderFeatureAssignment(doc);
+  populateModelFilter(doc, doc.getElementById("zoteroclaw-model-filter"));
+
+  // Show success
+  if (messageEl) {
+    messageEl.textContent = getString("pref-model-added-success");
+    messageEl.className = "connection-message success";
+  }
+}
+
+function handleDeleteModel(doc: Document, modelId: string) {
+  const model = ConfigManager.getModel(modelId);
+  if (!model) return;
+
+  if (!confirm(getString("pref-model-delete-confirm"))) return;
+
+  ConfigManager.removeModel(modelId);
+  renderModelList(doc);
+  renderFeatureAssignment(doc);
+
+  // Hide detail panel
+  const detail = doc.getElementById("zoteroclaw-model-detail") as HTMLElement | null;
+  if (detail) detail.style.display = "none";
+}
+
+// ---------- Connection Testing ----------
+
+async function testProviderConnection(doc: Document) {
+  const list = doc.getElementById("zoteroclaw-provider-list") as any;
+  const selected = list?.selectedItem;
+  if (!selected) {
+    showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", false, getString("pref-provider-select-required"));
+    return;
+  }
+
+  const providerId = selected.getAttribute("value");
+  const provider = ConfigManager.getProvider(providerId);
+  if (!provider) return;
+
+  if (!provider.apiKey) {
+    showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", false, getString("prefs-apikey-required"));
+    return;
+  }
+
+  // Use first model of this provider for testing
+  const models = ConfigManager.getModelsByProvider(providerId);
+  if (models.length > 0) {
+    await testModelConnection(
+      doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
+      "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message"
+    );
+  } else {
+    // No models yet — test with a minimal models list request
+    await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
+      "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
+  }
+}
+
+/**
+ * Test basic connectivity (API key + base URL) without a specific model.
+ * Lists available models or verifies auth.
+ */
+async function testProviderConnectivity(
+  doc: Document,
+  adapter: AdapterType,
+  baseUrl: string,
+  apiKey: string,
+  statusElId: string,
+  messageElId: string,
+): Promise<boolean> {
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  try {
+    let url: string;
+    let headers: Record<string, string> = {};
+
+    if (adapter === "anthropic") {
+      url = `${baseUrl}/v1/models`;
+      headers["x-api-key"] = apiKey;
+      headers["anthropic-version"] = "2023-06-01";
+    } else if (adapter === "google") {
+      url = `${baseUrl}/v1beta/models?key=${apiKey}`;
+    } else {
+      // OpenAI compatible — list models endpoint
+      url = `${baseUrl}/models`;
+      headers["Authorization"] = `Bearer ${apiKey}`;
+    }
+
+    const response = await Zotero.HTTP.request(
+      "GET",
+      url,
+      {
+        headers,
+        responseType: "json",
+        timeout: 15000,
+      }
+    );
+
+    if (response.status >= 400) {
+      const errorData = response.response as any;
+      let errorMsg = `HTTP ${response.status}`;
+      if (errorData?.error?.message) {
+        errorMsg = errorData.error.message;
+      }
+      throw new Error(errorMsg);
+    }
+
+    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+    return true;
+
+  } catch (error: any) {
+    const errorMsg = error?.message || String(error);
+    showConnectionResultGeneric(doc, statusElId, messageElId, false, `${getString("pref-test-connection-error")} ${errorMsg}`);
+    return false;
+  }
+}
+
+/**
+ * Test model connection by adapter type.
+ * Returns true on success, false on failure.
+ */
+async function testModelConnection(
+  doc: Document,
+  adapter: AdapterType,
+  baseUrl: string,
+  apiKey: string,
+  modelId: string,
+  statusElId: string,
+  messageElId: string,
+): Promise<boolean> {
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  try {
+    let url: string;
+    let headers: Record<string, string> = { "Content-Type": "application/json" };
+    let body: any;
+
+    if (adapter === "anthropic") {
+      url = `${baseUrl}/v1/messages`;
+      headers["x-api-key"] = apiKey;
+      headers["anthropic-version"] = "2023-06-01";
+      body = {
+        model: modelId,
+        max_tokens: 10,
+        messages: [{ role: "user", content: "Hi" }],
+      };
+    } else if (adapter === "google") {
+      url = `${baseUrl}/v1beta/models/${modelId}:generateContent?key=${apiKey}`;
+      headers = {};
+      body = {
+        contents: [{ parts: [{ text: "Hi" }] }],
+      };
+    } else {
+      // OpenAI compatible
+      url = `${baseUrl}/chat/completions`;
+      headers["Authorization"] = `Bearer ${apiKey}`;
+      body = {
+        model: modelId,
+        messages: [{ role: "user", content: "Hi" }],
+        max_tokens: 10,
+      };
+    }
+
+    const response = await Zotero.HTTP.request(
+      "POST",
+      url,
+      {
+        headers,
+        body: JSON.stringify(body),
+        responseType: "json",
+        timeout: 30000,
+      }
+    );
+
+    if (response.status >= 400) {
+      const errorData = response.response as any;
+      let errorMsg = `HTTP ${response.status}`;
+      if (errorData?.error?.message) {
+        errorMsg = errorData.error.message;
+      } else if (typeof errorData === "string") {
+        try {
+          const parsed = JSON.parse(errorData);
+          errorMsg = parsed.error?.message || errorData;
+        } catch {
+          errorMsg = errorData;
+        }
+      }
+      throw new Error(errorMsg);
+    }
+
+    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+    return true;
+
+  } catch (error: any) {
+    const errorMsg = error?.message || String(error);
+    showConnectionResultGeneric(doc, statusElId, messageElId, false, `${getString("pref-test-connection-error")} ${errorMsg}`);
+    return false;
+  }
+}
+
+function showConnectionResultGeneric(doc: Document, statusElId: string, messageElId: string, success: boolean, message: string) {
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) {
+    statusEl.textContent = success ? "\u2713" : "\u2717";
+    statusEl.className = `connection-status ${success ? "success" : "error"}`;
+  }
+  if (messageEl) {
+    messageEl.textContent = message;
+    messageEl.className = `connection-message ${success ? "success" : "error"}`;
+  }
+}
+
+function clearTestStatus(doc: Document, statusElId: string, messageElId: string) {
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+  if (statusEl) { statusEl.textContent = ""; statusEl.className = "connection-status"; }
+  if (messageEl) { messageEl.textContent = ""; messageEl.className = "connection-message"; }
 }
 
 // ==================== Soul ====================
@@ -573,91 +1385,6 @@ function formatShortcutKey(keyCombo: string): string {
 //   }
 // }
 
-// ==================== Temperature Sync ====================
-
-function syncTemperatureScale(doc: Document) {
-  const scale = doc.getElementById(`${PREFIX}-ai-temperature-scale`) as HTMLInputElement | null;
-  const input = doc.getElementById(`${PREFIX}-ai-temperature`) as HTMLInputElement | null;
-
-  if (scale && input) {
-    const tempValue = getPref("ai.temperature") || 0.7;
-    input.value = String(tempValue);
-    scale.value = String(tempValue);
-
-    scale.addEventListener("input", () => {
-      const value = Number(scale.value);
-      input.value = String(value);
-      setPref("ai.temperature", value);
-    });
-
-    input.addEventListener("input", () => {
-      const value = Number(input.value);
-      if (value >= 0 && value <= 2) {
-        scale.value = String(value);
-        setPref("ai.temperature", value);
-      }
-    });
-  }
-}
-
-// ==================== Feature Assignment ====================
-
-/**
- * Inject custom providers into the feature assignment dropdowns.
- * Each feature (chat, agent, vision, synthesize, embedding) has a menulist
- * with built-in providers hardcoded in XHTML. Custom providers are added
- * dynamically as additional menuitems.
- *
- * This function runs on prefs load and ensures custom providers appear
- * in all feature selection dropdowns.
- */
-function injectFeatureAssignmentUI(doc: Document) {
-  const featureSelectIds = [
-    'chat', 'agent', 'vision', 'synthesize', 'embedding'
-  ];
-
-  // Get all custom providers from ConfigManager
-  const allProviders = ConfigManager.getAllProviders();
-  const customProviders = allProviders.filter(p => p.type === 'custom' && p.enabled);
-
-  if (customProviders.length === 0) {
-    return; // No custom providers to inject
-  }
-
-  for (const feature of featureSelectIds) {
-    const selectId = `${PREFIX}-ai-feature-${feature}`;
-    const select = doc.getElementById(selectId) as any;
-    if (!select) continue;
-
-    // Get or create menupopup
-    let popup = select.menupopup;
-    if (!popup) {
-      popup = select.querySelector('menupopup');
-    }
-    if (!popup) continue;
-
-    // Check if separator already exists to avoid duplicates
-    if (!popup.querySelector('.custom-provider-separator')) {
-      const sep = doc.createElement('menuseparator');
-      sep.setAttribute('class', 'custom-provider-separator');
-      popup.appendChild(sep);
-    }
-
-    // Add each custom provider as a menuitem
-    for (const provider of customProviders) {
-      // Check if this provider already exists in the popup
-      const existing = popup.querySelector(`[value="${provider.id}"]`);
-      if (existing) continue;
-
-      const item = doc.createElement('menuitem');
-      item.setAttribute('label', `${provider.name} (Custom)`);
-      item.setAttribute('value', provider.id);
-      popup.appendChild(item);
-    }
-  }
-}
-
-
 // ==================== Event Binding ====================
 
 function bindPrefEvents() {
@@ -693,41 +1420,6 @@ function bindPrefEvents() {
 
     soul.systemPrompt = promptTextarea.value;
     SoulManager.updateSoul(activeSoulId, { systemPrompt: promptTextarea.value });
-  });
-
-  // AI Provider change — trigger field sync
-  const providerSelect = doc.getElementById(`${PREFIX}-ai-provider`) as any;
-  providerSelect?.addEventListener("command", (e: any) => {
-    const value = (e.target as any).value;
-    setPref("ai.provider", value);
-    switchProviderSettings(value, doc);
-  });
-
-  // Provider field change handlers — save to per-provider prefs
-  bindProviderField(doc, "ai-apikey", "apiKey");
-  bindProviderField(doc, "ai-model", "model");
-  bindProviderField(doc, "ai-model-agent", "modelAgent");
-  bindProviderField(doc, "ai-baseurl", "baseUrl");
-
-  // Thinking checkbox — toggle thinking model field visibility
-  const thinkingCheckbox = doc.getElementById(`${PREFIX}-ai-thinking`) as any;
-  const thinkingFields = doc.getElementById(`${PREFIX}-thinking-fields`) as HTMLElement | null;
-  if (thinkingCheckbox && thinkingFields) {
-    const updateThinkingVisibility = () => {
-      thinkingFields.setAttribute("hidden", String(!thinkingCheckbox.checked));
-    };
-    updateThinkingVisibility();
-    thinkingCheckbox.addEventListener("command", updateThinkingVisibility);
-  }
-}
-
-function bindProviderField(doc: Document, elementId: string, prefField: string) {
-  const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
-  if (!input) return;
-
-  input.addEventListener("input", () => {
-    const provider = getPref("ai.provider") as string;
-    saveProviderField(provider, prefField, input.value);
   });
 }
 
@@ -943,115 +1635,6 @@ function bindButtonEvents() {
       alert(getString("prefs-shortcut-select-required"));
     }
   });
-
-  const testConnectionBtn = doc.getElementById(`zoteroclaw-test-connection-btn`);
-  testConnectionBtn?.addEventListener("command", async () => {
-    await testConnection(doc);
-  });
-}
-
-/**
- * Test AI Provider Connection
- * Sends a minimal request to verify API key and endpoint are working
- */
-async function testConnection(doc: Document) {
-  const statusEl = doc.getElementById(`zoteroclaw-connection-status`) as HTMLElement;
-  const messageEl = doc.getElementById(`zoteroclaw-connection-message`) as HTMLElement;
-
-  if (!statusEl || !messageEl) {
-    return;
-  }
-
-  // Get current provider configuration
-  const providerId = getPref("ai.provider") as string;
-  const apiKey = getPref(`ai.${providerId}.apiKey` as any) as string;
-  const baseUrl = getPref(`ai.${providerId}.baseUrl` as any) as string;
-  const model = getPref(`ai.${providerId}.model` as any) as string;
-
-  if (!apiKey) {
-    showConnectionResult(doc, false, getString("prefs-apikey-required"));
-    return;
-  }
-
-  if (!model) {
-    showConnectionResult(doc, false, getString("prefs-model-required"));
-    return;
-  }
-
-  statusEl.textContent = "⏳";
-  statusEl.className = "connection-status testing";
-  messageEl.textContent = getString("prefs-testing");
-  messageEl.className = "connection-message";
-
-
-  try {
-    // Determine endpoint and request format based on provider
-    let url: string;
-    let headers: Record<string, string> = { "Content-Type": "application/json" };
-    let body: any;
-
-    // Special handling for different providers
-    if (providerId === "anthropic" || providerId === "claude") {
-      // Anthropic uses /v1/messages endpoint
-      url = `${baseUrl}/v1/messages`;
-      headers["x-api-key"] = apiKey;
-      body = {
-        model: model,
-        max_tokens: 10,
-        messages: [{ role: "user", content: "Hi" }],
-      };
-    } else if (providerId === "google" || providerId === "gemini") {
-      // Google uses generateContent endpoint
-      url = `${baseUrl}/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      headers = {};
-      body = {
-        contents: [{ parts: [{ text: "Hi" }] }],
-      };
-    } else {
-      // OpenAI-compatible providers (including Zhipu, DeepSeek, GLM Coding, etc.)
-      url = `${baseUrl}/chat/completions`;
-      headers["Authorization"] = `Bearer ${apiKey}`;
-      body = {
-        model: model,
-        messages: [{ role: "user", content: "Hi" }],
-        max_tokens: 10,
-      };
-    }
-
-    const response = await Zotero.HTTP.request(
-      "POST",
-      url,
-      {
-        headers,
-        body: JSON.stringify(body),
-        responseType: "json",
-        timeout: 30000,
-      }
-    );
-
-    if (response.status >= 400) {
-      const errorData = response.response as any;
-      let errorMsg = `HTTP ${response.status}`;
-      if (errorData?.error?.message) {
-        errorMsg = errorData.error.message;
-      } else if (typeof errorData === "string") {
-        try {
-          const parsed = JSON.parse(errorData);
-          errorMsg = parsed.error?.message || errorData;
-        } catch {
-          errorMsg = errorData;
-        }
-      }
-      throw new Error(errorMsg);
-    }
-
-    // Success!
-    showConnectionResult(doc, true, getString("prefs-connection-success"));
-
-  } catch (error: any) {
-    const errorMsg = error?.message || String(error);
-    showConnectionResult(doc, false, getString("prefs-connection-failed", { args: { error: errorMsg } }));
-  }
 }
 
 // ========== Action Feedback ==========
@@ -1122,27 +1705,4 @@ function initCollapsiblePanels(doc: Document) {
       setPrefDynamic("ui.collapsedCategories", JSON.stringify(names));
     });
   });
-}
-
-function showConnectionResult(doc: Document, success: boolean, message: string) {
-  const statusEl = doc.getElementById(`zoteroclaw-connection-status`) as HTMLElement;
-  const messageEl = doc.getElementById(`zoteroclaw-connection-message`) as HTMLElement;
-
-  if (!statusEl) return;
-
-  if (success) {
-    statusEl.textContent = "✓";
-    statusEl.className = "connection-status success";
-    if (messageEl) {
-      messageEl.textContent = message;
-      messageEl.className = "connection-message success";
-    }
-  } else {
-    statusEl.textContent = "✗";
-    statusEl.className = "connection-status error";
-    if (messageEl) {
-      messageEl.textContent = message;
-      messageEl.className = "connection-message error";
-    }
-  }
 }

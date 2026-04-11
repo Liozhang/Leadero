@@ -126,6 +126,7 @@ class ChatWindow {
     userAnswers: Map<string, string>;
     researchConfig: ResearchConfig | null;
     progressMessageId: string | null;
+    graphRenderVersion: number;
   } | null = null;
 
   constructor(id: string, sessionId: string, soulId: string) {
@@ -1045,7 +1046,9 @@ class ChatWindow {
         : await this.structuredGenerateFallback(provider, messages, schema);
 
       type ClarificationQ = { id: string; question: string; category: "essential" | "optional" | "suggestion"; rationale: string; defaultOptions?: string[] };
-      const questions = (result.object.questions || []) as ClarificationQ[];
+      const rawQuestions = (result.object.questions || []) as ClarificationQ[];
+      // Force unique IDs — AI may generate duplicate ids
+      const questions = rawQuestions.map((q, i) => ({ ...q, id: `q${i + 1}` }));
       if (!questions || questions.length === 0) {
         // No clarification needed — question is clear enough
         await this.addSystemMessage(this.rs("research-no-clarification"));
@@ -1060,6 +1063,7 @@ class ChatWindow {
         userAnswers: new Map(),
         researchConfig: null,
         progressMessageId: null,
+        graphRenderVersion: 0,
       };
 
       // Render clarification questions card
@@ -1250,6 +1254,7 @@ class ChatWindow {
       userAnswers: new Map(),
       researchConfig: config,
       progressMessageId: `sys_progress_${Date.now()}`,
+      graphRenderVersion: 0,
     };
 
     this.updateState("thinking");
@@ -1345,33 +1350,37 @@ class ChatWindow {
       const msg = this.messages.find(m => m.id === messageId);
       if (msg) {
         msg.content = content;
-        msg.isHtml = false; // Content is now markdown with mermaid blocks
+        msg.isHtml = false;
         this.virtualList?.updateItem(messageId, { content, isHtml: false });
       }
 
       // Render mermaid diagrams via DiagramRenderer
       if (this.diagramRenderer?.isReady()) {
+        // Bump version so stale renders are discarded
+        const renderVersion = ++this.researchState.graphRenderVersion;
         this.diagramRenderer
           .renderTextAsync(content)
           .then((rendered: string) => {
+            // Discard if a newer render has been started
+            if (renderVersion !== this.researchState?.graphRenderVersion) return;
             if (rendered !== content) {
               const m = this.messages.find(m2 => m2.id === messageId);
               if (m) {
                 m.content = rendered;
-                m.isHtml = true; // DiagramRenderer outputs rendered HTML
+                m.isHtml = true;
                 this.virtualList?.updateItem(messageId, { content: rendered, isHtml: true });
               }
             }
           })
           .catch(() => {});
       }
-    } else {
-      // Plain text progress update
-      const text = event.iteration
-        ? `${event.detail} (iter ${event.iteration})`
-        : event.detail;
+    } else if (event.type === "detail") {
+      // Plain text progress — skip if message already shows graphs
       const msg = this.messages.find(m => m.id === messageId);
-      if (msg) {
+      if (msg && !msg.content.includes("```mermaid") && !msg.content.includes('class="mermaid"')) {
+        const text = event.iteration
+          ? `${event.detail} (iter ${event.iteration})`
+          : event.detail;
         msg.content = text;
         this.virtualList?.updateItem(messageId, { content: text });
       }
@@ -1521,7 +1530,7 @@ class ChatWindow {
     }
 
     // Render mermaid diagrams in the final message
-    if (this.diagramRenderer && (getPrefDynamic("diagram.enabled") ?? true)) {
+    if (this.diagramRenderer) {
       this.updateDiagramForMessage(message.id);
     }
 
@@ -1562,7 +1571,7 @@ class ChatWindow {
       this.virtualList.scrollToBottom();
 
       // Diagram rendering for all existing messages
-      if (this.diagramRenderer && (getPrefDynamic("diagram.enabled") ?? true)) {
+      if (this.diagramRenderer) {
         for (const msg of this.messages) {
           if (msg.role === "assistant" && msg.content.includes("```mermaid")) {
             this.updateDiagramForMessage(msg.id);
@@ -1578,7 +1587,7 @@ class ChatWindow {
       this.virtualList.scrollToBottom();
 
       // Diagram rendering for virtual list path
-      if (this.diagramRenderer && (getPrefDynamic("diagram.enabled") ?? true)) {
+      if (this.diagramRenderer) {
         this.updateDiagramForMessage(message.id);
       }
     } else {
@@ -2922,11 +2931,6 @@ class ChatWindow {
    * Lazy-load KaTeX and enable LaTeX rendering in messages
    */
   private async initMathRenderer(): Promise<void> {
-    // Check if LaTeX rendering is enabled
-    if (!(getPrefDynamic("latex.enabled") ?? true)) {
-      return;
-    }
-
     try {
       const { MathRenderer } = await import("../../core/utils/MathRenderer");
       this.mathRenderer = MathRenderer.getInstance();
@@ -2941,11 +2945,6 @@ class ChatWindow {
    * Lazy-load Mermaid and enable diagram rendering in messages
    */
   private async initDiagramRenderer(): Promise<void> {
-    // Check if diagram rendering is enabled
-    if (!(getPrefDynamic("diagram.enabled") ?? true)) {
-      return;
-    }
-
     if (!this.iframeDoc) return;
 
     try {
@@ -3443,7 +3442,7 @@ class ChatWindow {
       : this.escapeHtml(message.content);
 
     // LaTeX rendering (P0-3) - apply after markdown
-    if (this.mathRenderer && (getPrefDynamic("latex.enabled") ?? true)) {
+    if (this.mathRenderer) {
       contentHtml = this.mathRenderer.renderText(contentHtml);
     }
 

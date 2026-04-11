@@ -72,12 +72,6 @@
 .pref-w200 { width: 200px; }
 .pref-w250 { width: 250px; }
 .pref-full-span { grid-column: 1 / -1; margin-top: 10px; }
-.pref-two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 24px;
-}
-
 /* ========== Groupbox &amp; Sections ========== */
 groupbox {
   margin-bottom: 12px;
@@ -230,4 +224,45 @@ groupbox {
   border-radius: 4px;
   font-size: 12px;
   box-sizing: border-box;
+}
+
+/* ========== Provider / Model Tags ========== */
+.adapter-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+.adapter-openai {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #a5d6a7;
+}
+.adapter-anthropic {
+  background-color: #fff3e0;
+  color: #e65100;
+  border: 1px solid #ffcc80;
+}
+.adapter-google {
+  background-color: #e3f2fd;
+  color: #1565c0;
+  border: 1px solid #90caf9;
+}
+.model-info-label {
+  font-size: 11px;
+  color: #888;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+.richlistitem-delete {
+  padding: 0 6px !important;
+  font-size: 16px;
+  line-height: 1;
+  border-color: transparent !important;
+  color: #999 !important;
+}
+.richlistitem-delete:hover {
+  color: #dc3545 !important;
+  border-color: #dc3545 !important;
 }

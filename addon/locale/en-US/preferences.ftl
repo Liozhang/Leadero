@@ -195,6 +195,40 @@ pref-latex-checkbox = Render LaTeX formulas in chat (requires internet for first
 pref-diagram-enabled = Enable Mermaid Diagrams
 pref-diagram-checkbox = Render mermaid diagrams in chat (requires internet for first-time Mermaid load)
 
+# ========== Provider / Model Management ==========
+pref-provider-section = AI Providers
+pref-provider-desc = Manage AI provider connection settings
+pref-provider-add = + Add
+pref-provider-name-label = Name
+pref-provider-adapter-label = Protocol
+pref-provider-baseurl-label = Base URL
+pref-provider-apikey-label = API Key
+pref-provider-delete-confirm = Are you sure you want to delete this provider?
+pref-provider-delete-models = { $count } model(s) under this provider will also be deleted.
+pref-provider-no-models = No models configured for this provider yet
+pref-provider-select-required = Please select a provider from the list first
+
+pref-model-section = AI Models
+pref-model-filter-label = Filter by provider:
+pref-model-add = + Add
+pref-model-name-label = Display Name
+pref-model-provider-label = Provider
+pref-model-id-label = Model ID
+pref-model-temperature-label = Temperature
+pref-model-maxtokens-label = Max Tokens
+pref-model-thinking-enabled = Enable Deep Thinking
+pref-model-thinking-model-label = Thinking Model
+pref-model-add-confirm = Confirm Add
+pref-model-save = Save
+pref-model-testing = Testing...
+pref-model-fields-required = Name, provider, and model ID are required
+pref-model-added-success = Model added successfully
+pref-model-saved = Settings saved
+pref-model-delete-confirm = Are you sure you want to delete this model?
+
+pref-feature-section = AI Feature Assignment
+pref-feature-desc = Select a model for each feature
+
 # ========== Multi-Provider Feature Assignment ==========
 pref-ai-feature-section = AI Feature Assignment
 pref-ai-feature-desc = Assign AI providers to different features. Each feature can use a different provider.
