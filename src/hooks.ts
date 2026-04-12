@@ -40,7 +40,6 @@ import SemanticSearchPanel from "./ui/semantic/SemanticSearchPanel";
 
 // Additional API managers (kept - used by other modules)
 import metadataExtractor from "./core/metadata/MetadataExtractor";
-import httpStreamingManager from "./http/HTTPStreaming";
 import advancedSearch from "./core/search/AdvancedSearch";
 import progressWindowManager from "./core/progress/ProgressWindowManager";
 

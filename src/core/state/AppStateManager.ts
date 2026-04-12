@@ -67,17 +67,6 @@ class AppStateManager {
     }));
   }
 
-  isAIStreaming(): boolean {
-    return this.app.getState().ai.isStreaming;
-  }
-
-  setAIStreaming(isStreaming: boolean): void {
-    this.app.setState((state) => ({
-      ...state,
-      ai: { ...state.ai, isStreaming },
-    }));
-  }
-
   setCurrentRequest(requestId: string | null): void {
     this.app.setState((state) => ({
       ...state,
@@ -321,15 +310,6 @@ class AppStateManager {
   ): () => void {
     return this.app.subscribeSelector(
       (state) => state.ui,
-      listener
-    );
-  }
-
-  subscribeStreaming(
-    listener: (isStreaming: boolean) => void
-  ): () => void {
-    return this.app.subscribeSelector(
-      (state) => state.ai.isStreaming,
       listener
     );
   }

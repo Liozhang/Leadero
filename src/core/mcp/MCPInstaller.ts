@@ -8,7 +8,6 @@
  */
 
 import { getPref, setPref, setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
-import httpStreamingManager from "../../http/HTTPStreaming";
 
 interface MCPServerInfo {
   id: string;

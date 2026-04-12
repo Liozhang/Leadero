@@ -75,8 +75,7 @@ export class VirtualList<T = any> {
   private spacerAfter: HTMLElement;
   private viewport: HTMLElement;
   private itemMap: Map<string, HTMLElement> = new Map();
-  // Track streaming elements separately from regular items
-  private streamingItems: Map<string, HTMLElement> = new Map();
+
 
   // Data
   private items: VirtualItem<T>[] = [];
@@ -148,96 +147,6 @@ export class VirtualList<T = any> {
     this.itemCount = this.items.length;
 
     this.updateViewport();
-  }
-
-  /**
-   * Add a streaming element at the bottom of the visible content.
-   * The element is placed in normal flow (before spacer-after).
-   */
-  addStreamingElement(id: string, element: HTMLElement): void {
-    this.streamingItems.set(id, element);
-
-    element.style.width = "100%";
-    element.style.boxSizing = "border-box";
-
-    // Insert into flow before spacer-after
-    this.viewport.insertBefore(element, this.spacerAfter);
-
-    // Initial height estimate for spacer calculations
-    this.itemHeights.set(id, 80);
-  }
-
-  /**
-   * Remove a streaming element (when finalizing or error)
-   */
-  removeStreamingElement(id: string): void {
-    const element = this.streamingItems.get(id);
-    if (element) {
-      element.remove();
-      this.streamingItems.delete(id);
-      this.itemHeights.delete(id);
-      this.updateViewport();
-    }
-  }
-
-  /**
-   * Get a streaming element by ID
-   */
-  getStreamingElement(id: string): HTMLElement | undefined {
-    return this.streamingItems.get(id);
-  }
-
-  /**
-   * Update streaming element content and re-measure height
-   */
-  updateStreamingElement(id: string, content: string, plainText = false): void {
-    const element = this.streamingItems.get(id);
-    if (!element) return;
-
-    const contentDiv = element.querySelector(".streaming-content") as HTMLElement;
-    if (!contentDiv) return;
-
-    if (plainText) {
-      // Streaming mode: use textContent (no sanitizer interference) + DOM br elements for line breaks
-      while (contentDiv.firstChild) {
-        contentDiv.removeChild(contentDiv.firstChild);
-      }
-      const lines = content.split("\n");
-      for (let i = 0; i < lines.length; i++) {
-        if (i > 0) {
-          contentDiv.appendChild(this.doc.createElement("br"));
-        }
-        contentDiv.appendChild(this.doc.createTextNode(lines[i]));
-      }
-    } else {
-      // Final rendering: Use DOMParser to parse HTML and import nodes
-      const parser = new this.doc.defaultView!.DOMParser();
-      const parsedDoc = parser.parseFromString(`<div>${content}</div>`, "text/html");
-      const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
-
-      while (contentDiv.firstChild) {
-        contentDiv.removeChild(contentDiv.firstChild);
-      }
-
-      if (sourceDiv) {
-        const children = Array.from(sourceDiv.childNodes);
-        for (const child of children) {
-          const imported = this.doc.importNode(child, true);
-          contentDiv.appendChild(imported);
-        }
-      }
-    }
-
-    // Re-measure and update height on next animation frame
-    requestAnimationFrame(() => {
-      const newHeight = element.offsetHeight || 80;
-      const oldHeight = this.itemHeights.get(id) || 80;
-
-      if (newHeight !== oldHeight) {
-        this.itemHeights.set(id, newHeight);
-        this.updateViewport();
-      }
-    });
   }
 
   /**
@@ -366,12 +275,6 @@ export class VirtualList<T = any> {
       this.resizeObserver = null;
     }
 
-    // Clear streaming elements
-    for (const element of this.streamingItems.values()) {
-      element.remove();
-    }
-    this.streamingItems.clear();
-
     this.clearRenderedItems();
     this.viewport.remove();
   }
@@ -382,7 +285,7 @@ export class VirtualList<T = any> {
 
   /**
    * Render the initial structure.
-   * DOM order: spacerBefore → [visible items] → [streaming items] → spacerAfter
+   * DOM order: spacerBefore → [visible items] → spacerAfter
    */
   private render(): void {
     this.viewport = this.doc.createElement("div");
@@ -570,7 +473,7 @@ export class VirtualList<T = any> {
   /**
    * Render a range of items using normal document flow.
    *
-   * Layout: spacerBefore → items[startIndex..endIndex] → streaming → spacerAfter
+   * Layout: spacerBefore → items[startIndex..endIndex] → spacerAfter
    *
    * Items are NOT absolutely positioned. The browser handles all layout
    * naturally, so no height estimation is needed for visible items.
@@ -584,9 +487,6 @@ export class VirtualList<T = any> {
       if (this.items[i]) {
         idsToKeep.add(this.items[i].id);
       }
-    }
-    for (const id of this.streamingItems.keys()) {
-      idsToKeep.add(id);
     }
 
     // Remove items outside the range
@@ -636,13 +536,6 @@ export class VirtualList<T = any> {
       }
     }
 
-    // Ensure streaming elements are after all visible items, before spacer-after
-    for (const [id, element] of this.streamingItems) {
-      if (element.nextSibling !== this.spacerAfter) {
-        this.viewport.insertBefore(element, this.spacerAfter);
-      }
-    }
-
     // Synchronously measure actual heights and cache them.
     // offsetHeight forces a layout reflow, so values are immediately available.
     for (let i = startIndex; i <= endIndex; i++) {
@@ -652,14 +545,6 @@ export class VirtualList<T = any> {
       const h = el.offsetHeight;
       if (h > 0) {
         this.itemHeights.set(item.id, h);
-      }
-    }
-
-    // Also measure streaming elements
-    for (const [id, element] of this.streamingItems) {
-      const h = element.offsetHeight;
-      if (h > 0) {
-        this.itemHeights.set(id, h);
       }
     }
 

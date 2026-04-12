@@ -3459,7 +3459,12 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         for (const c of creators) {
           // Filter by creatorType if specified
           if (args.creatorTypes && args.creatorTypes.length > 0) {
-            const typeName = Zotero.CreatorTypes.getName(c.creatorTypeID);
+            let typeName: string | undefined;
+            try {
+              typeName = Zotero.CreatorTypes.getName(c.creatorTypeID);
+            } catch {
+              continue;
+            }
             if (!typeName || !args.creatorTypes.includes(typeName)) continue;
           }
 

@@ -77,9 +77,6 @@ chat-sidebar-group-this-month = This Month
 chat-sidebar-group-earlier = Earlier
 
 # Chat Message List
-chat-msg-generating = Generating...
-chat-msg-stop-generation = Stop generation
-chat-msg-generation-failed = Generation failed
 chat-msg-action-save = Save
 chat-msg-action-cancel = Cancel
 chat-msg-action-copy = Copy
@@ -117,7 +114,6 @@ chat-action-send = Send
 chat-status-ready = Ready
 chat-status-thinking = Thinking...
 chat-status-error = Error
-chat-status-streaming = Streaming...
 chat-quote-block = [Quote: { $role } { $time }]
 
 # Chat Input
