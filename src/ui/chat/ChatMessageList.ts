@@ -7,7 +7,6 @@ import { markdownToHtml } from "../../utils/markdown";
 import { getString, formatRelativeTime } from "../../utils/locale";
 
 import type { ChatMessage, ChatMessageMetadata } from "../../types/chat";
-import type { StreamChunkType } from "../../types/ai";
 
 type MessageAction = "copy" | "regenerate" | "delete" | "edit" | "save" | "cancel";
 
@@ -170,104 +169,6 @@ export class ChatMessageList {
     `;
     this.container.appendChild(errorDiv);
     this.scrollToBottom(true);
-  }
-
-  createStreamingMessage(messageId: string): HTMLElement | null {
-    if (!this.container) return null;
-
-    const messageDiv = document.createElement("div");
-    messageDiv.className = "chat-message assistant streaming";
-    messageDiv.dataset.messageId = messageId;
-
-    messageDiv.innerHTML = `
-      <div class="message-avatar">🤖</div>
-      <div class="message-content">
-        <div class="message-header">
-          <span class="message-role">Claw</span>
-          <span class="message-time">${getString("chat-msg-generating")}</span>
-          <span class="streaming-indicator">●</span>
-        </div>
-        <div class="message-body streaming-body"></div>
-      </div>
-      <div class="message-actions streaming-actions">
-        <div class="message-action btn-stop" title="${getString("chat-msg-stop-generation")}">⏹</div>
-      </div>
-    `;
-
-    this.container.appendChild(messageDiv);
-    this.messageElements.set(messageId, messageDiv);
-    this.scrollToBottom(true);
-
-    return messageDiv;
-  }
-
-  appendStreamingContent(messageId: string, content: string): void {
-    const element = this.messageElements.get(messageId);
-    if (!element) return;
-
-    const bodyElement = element.querySelector(".streaming-body");
-    if (bodyElement) {
-      bodyElement.innerHTML = markdownToHtml(content);
-      this.scrollToBottom(true);
-    }
-  }
-
-  updateStreamingState(messageId: string, state: "streaming" | "error" | "done"): void {
-    const element = this.messageElements.get(messageId);
-    if (!element) return;
-
-    const indicator = element.querySelector(".streaming-indicator") as HTMLElement;
-    const timeLabel = element.querySelector(".message-time") as HTMLElement;
-    const actions = element.querySelector(".streaming-actions");
-
-    if (!indicator || !timeLabel || !actions) return;
-
-    switch (state) {
-      case "streaming":
-        indicator.textContent = "●";
-        indicator.className = "streaming-indicator active";
-        timeLabel.textContent = getString("chat-msg-generating");
-        break;
-      case "error":
-        indicator.textContent = "✕";
-        indicator.className = "streaming-indicator error";
-        timeLabel.textContent = getString("chat-msg-generation-failed");
-        break;
-      case "done":
-        indicator.textContent = "✓";
-        indicator.className = "streaming-indicator done";
-        timeLabel.textContent = this.formatTime(Date.now());
-        actions.remove();
-        element.classList.remove("streaming");
-        break;
-    }
-  }
-
-  /**
-   * Finalize a streaming message by converting it to a regular message
-   */
-  finalizeStreamingMessage(
-    messageId: string,
-    message: ChatMessage
-  ): void {
-    const existingElement = this.messageElements.get(messageId);
-    if (existingElement && this.container) {
-      const newElement = this.renderMessage(message);
-      existingElement.replaceWith(newElement);
-      this.messageElements.set(message.id, newElement);
-    }
-  }
-
-  showStreamingError(messageId: string, error: string): void {
-    const element = this.messageElements.get(messageId);
-    if (!element) return;
-
-    this.updateStreamingState(messageId, "error");
-
-    const bodyElement = element.querySelector(".streaming-body");
-    if (bodyElement) {
-      bodyElement.innerHTML = `<span class="error-text">${this.escapeHtml(error)}</span>`;
-    }
   }
 
   // ==================== Private Methods ====================

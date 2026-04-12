@@ -17,8 +17,6 @@ interface AIState {
   currentProvider: string;
   /** Currently active Soul ID (e.g., "default", "academic") */
   currentSoul: string;
-  /** Whether an AI request is currently streaming */
-  isStreaming: boolean;
   /** Current request message ID (for tracking) */
   currentRequest: string | null;
 }
@@ -90,7 +88,6 @@ export const defaultState: AppState = {
   ai: {
     currentProvider: "claude",
     currentSoul: "default",
-    isStreaming: false,
     currentRequest: null,
   },
   chat: {

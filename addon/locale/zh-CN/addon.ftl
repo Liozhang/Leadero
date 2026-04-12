@@ -70,9 +70,6 @@ chat-sidebar-group-this-month = 本月
 chat-sidebar-group-earlier = 更早
 
 # Chat Message List
-chat-msg-generating = 生成中...
-chat-msg-stop-generation = 停止生成
-chat-msg-generation-failed = 生成失败
 chat-msg-action-save = 保存
 chat-msg-action-cancel = 取消
 chat-msg-action-copy = 复制
@@ -110,7 +107,6 @@ chat-action-send = 发送
 chat-status-ready = 就绪
 chat-status-thinking = 思考中...
 chat-status-error = 错误
-chat-status-streaming = 生成中...
 chat-quote-block = [引用: { $role } { $time }]
 
 # Chat Input

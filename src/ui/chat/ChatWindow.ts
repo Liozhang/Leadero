@@ -30,7 +30,6 @@ import type {
   SendOptions,
   ChatWindowState as WindowState,
 } from "../../types/chat";
-import type { AIStreamChunk, StreamChunkType } from "../../types/ai";
 import type { AgentOutput } from "../../types/agent";
 import type { FollowerSummary } from "../../types/agentSession";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
@@ -47,7 +46,7 @@ import ResearchOrchestrator from "../../core/research/ResearchOrchestrator";
 /**
  * Chat window state
  */
-type ChatWindowInternalState = "idle" | "thinking" | "error" | "streaming";
+type ChatWindowInternalState = "idle" | "thinking" | "error";
 
 /**
  * Chat window class
@@ -58,7 +57,6 @@ class ChatWindow {
   sessionId: string;
   soulId: string;
   internalState: ChatWindowInternalState = "idle";
-  isStreaming: boolean = false;
   userCancelled = false;
   // Window state for persistence (bounds, etc.)
   state: WindowState | null = null;
@@ -88,8 +86,7 @@ class ChatWindow {
   private chatMode: "chat" | "agent" = "chat";
   private sessions: ChatSession[] = [];
   private sidebarVisible = false;
-  private currentStreamingMessageId: string | null = null;
-  private streamingContent: string = "";
+
   private attachedItem: { id: number; title: string; creators: string; year: string; abstract: string; itemType: string } | null = null;
 
   // Event handler references for cleanup
@@ -227,7 +224,7 @@ class ChatWindow {
           renderItem: (item, index) => this.renderMessageItem(item, index),
           onItemHeightChange: (id, height) => {},
           onNearBottomChange: (isNear) => {
-            if (!isNear && this.isStreaming) {
+            if (!isNear) {
               this.showScrollIndicator();
             } else {
               this.hideScrollIndicator();
@@ -444,7 +441,7 @@ class ChatWindow {
       return;
     }
 
-    if (this.internalState === "thinking" || this.internalState === "streaming") {
+    if (this.internalState === "thinking") {
       await this.addSystemMessage("Please wait for the current response to complete.");
       return;
     }
@@ -545,7 +542,6 @@ class ChatWindow {
         return;
       }
 
-      // Force non-streaming mode until streaming is fixed
       await this.sendMessageNonStream(finalContent, options);
     } catch (e: any) {
       await this.addSystemMessage(`Error: ${e.message || "Failed to send message"}`);
@@ -647,102 +643,6 @@ class ChatWindow {
       while (previewArea.firstChild) {
         previewArea.removeChild(previewArea.firstChild);
       }
-    }
-  }
-
-  /**
-   * Send message with streaming response
-   */
-  private async sendMessageStream(content: string, options: SendOptions): Promise<void> {
-    // Set streaming state
-    this.updateState("streaming");
-
-    // Create streaming message element
-    this.currentStreamingMessageId = `stream_${Date.now()}`;
-    this.streamingContent = "";
-
-    // Use VirtualList API for streaming element
-    if (this.virtualList) {
-      const streamingElement = this.createStreamingMessageElement();
-      if (streamingElement) {
-        // Register with VirtualList for proper positioning and tracking
-        this.virtualList.addStreamingElement(this.currentStreamingMessageId, streamingElement);
-        this.virtualList.scrollToBottom();
-      }
-    }
-
-    try {
-      // Execute via AgentEngine with streaming
-      let streamResult: AgentOutput | undefined;
-
-      const gen = AgentEngine.executeStream(
-        {
-          message: content,
-          soulId: this.soulId,
-          context: {
-            sessionId: this.sessionId,
-          },
-        },
-        {
-          onChunk: (chunk: AIStreamChunk) => {
-            // Handle streaming chunks
-            if (chunk.type === "content" && chunk.content) {
-              this.streamingContent += chunk.content;
-              this.updateStreamingContent(this.streamingContent);
-            }
-          },
-          onError: (error: Error) => {
-            this.showStreamingError(error.message);
-          },
-          onComplete: (output: AgentOutput) => {
-            streamResult = output;
-          },
-        }
-      );
-
-      // Consume the async generator — chunks handled via onChunk callback
-      for await (const _ of gen) {}
-
-      const result = streamResult;
-
-      // Add assistant message to history
-      const assistantMessage = await chatHistoryStore.addMessage(
-        this.sessionId,
-        this.soulId,
-        "assistant",
-        result?.content || this.streamingContent || "",
-        {
-          model: result?.usage ? "unknown" : undefined,
-          tokens: result?.usage,
-          toolCalls: (result?.actions ?? []).map((a) => ({
-            id: a.toolCallId,
-            name: a.toolName,
-            arguments: a.arguments,
-            result: a.result,
-          })),
-        }
-      );
-
-      // Replace streaming element with final message
-      this.finalizeStreamingMessage(assistantMessage);
-      this.updateState("idle");
-
-    } catch (e: any) {
-      this.showStreamingError(e.message || "Failed to get response");
-
-      // Also add error message to history
-      const errorMessage = await chatHistoryStore.addMessage(
-        this.sessionId,
-        this.soulId,
-        "error",
-        `Error: ${e.message || "Failed to get response"}`
-      );
-
-      this.finalizeStreamingMessage(errorMessage);
-      this.updateState("error");
-    } finally {
-      this.currentStreamingMessageId = null;
-      this.streamingContent = "";
     }
   }
 
@@ -1418,128 +1318,6 @@ class ChatWindow {
     }
   }
 
-  private createStreamingMessageElement(): HTMLElement | null {
-    // CRITICAL: Must use iframe document to avoid XUL security removing buttons
-    const doc = this.iframeDoc;
-    if (!doc) return null;
-
-    const messageDiv = doc.createElement("div");
-    messageDiv.className = "chat-message message-assistant streaming";
-    messageDiv.dataset.messageId = this.currentStreamingMessageId || "";
-
-    // Use DOMParser + importNode (XUL-safe) instead of innerHTML
-    const htmlString = `
-      <div class="message-avatar">${this.getRoleAvatar("assistant")}</div>
-      <div class="message-body">
-        <div class="message-header">
-          <span class="message-role">${this.getRoleName("assistant")}</span>
-          <span class="message-time">${this.formatTime(Date.now())}</span>
-          <span class="streaming-indicator">●</span>
-        </div>
-        <div class="message-content streaming-content"></div>
-      </div>
-    `;
-
-    const parser = new doc.defaultView!.DOMParser();
-    const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
-    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
-    if (sourceDiv) {
-      const children = Array.from(sourceDiv.childNodes);
-      for (const child of children) {
-        const imported = doc.importNode(child, true);
-        messageDiv.appendChild(imported);
-      }
-    }
-
-    return messageDiv;
-  }
-
-  /**
-   * Update streaming message with new content
-   */
-  private updateStreamingContent(content: string): void {
-    if (!this.currentStreamingMessageId || !this.virtualList) return;
-
-    // Use VirtualList API to update streaming element
-    // During streaming, show plain text (escaped) to avoid partial markdown rendering issues
-    this.streamingContent = content;
-    this.virtualList.updateStreamingElement(this.currentStreamingMessageId, content, true);
-    this.virtualList.scrollToBottomIfNeeded();
-  }
-
-  /**
-   * Show error in streaming message
-   */
-  private showStreamingError(error: string): void {
-    if (!this.currentStreamingMessageId || !this.virtualList) return;
-
-    // Use VirtualList API to get streaming element
-    const element = this.virtualList.getStreamingElement(this.currentStreamingMessageId);
-    if (!element) return;
-
-    const indicator = element.querySelector(".streaming-indicator") as HTMLElement;
-    const timeLabel = element.querySelector(".message-time") as HTMLElement;
-    const contentDiv = element.querySelector(".streaming-content") as HTMLElement;
-
-    if (indicator) {
-      indicator.textContent = "✕";
-      indicator.className = "streaming-indicator error";
-    }
-    if (timeLabel) {
-      timeLabel.textContent = getString("chat-msg-generation-failed");
-    }
-    if (contentDiv) {
-      const errorSpan = this.iframeDoc?.createElement("span");
-      if (errorSpan) {
-        errorSpan.className = "error-text";
-        errorSpan.textContent = error;
-        contentDiv.textContent = "";
-        contentDiv.appendChild(errorSpan);
-      }
-    }
-  }
-
-  /**
-   * Replace streaming element with final message
-   */
-  private finalizeStreamingMessage(message: ChatMessage | null): void {
-    if (!this.currentStreamingMessageId) return;
-
-    // Remove streaming element via VirtualList
-    if (this.virtualList) {
-      this.virtualList.removeStreamingElement(this.currentStreamingMessageId);
-    }
-
-    if (message === null) {
-      // Stop button: don't add to history
-      return;
-    }
-
-    // Add to messages array
-    this.messages.push(message);
-
-    // Add to virtual list
-    if (this.virtualList) {
-      const virtualItem: VirtualItem<ChatMessage> = {
-        id: message.id,
-        data: message,
-      };
-      this.virtualList.appendItems([virtualItem]);
-      this.virtualList.scrollToBottom();
-      this.hideScrollIndicator();
-    }
-
-    // Render mermaid diagrams in the final message
-    if (this.diagramRenderer) {
-      this.updateDiagramForMessage(message.id);
-    }
-
-    const chatMsgCount = this.messages.filter(m => m.role === "user" || m.role === "assistant").length;
-    if (chatMsgCount === 2) {
-      this.autoGenerateTitle();
-    }
-  }
-
   /**
    * Add a message to the display
    */
@@ -1860,7 +1638,7 @@ class ChatWindow {
    */
   async regenerateMessage(messageId: string): Promise<void> {
     // Prevent regeneration if already busy
-    if (this.internalState === "thinking" || this.internalState === "streaming") {
+    if (this.internalState === "thinking") {
       await this.addSystemMessage("Please wait for the current response to complete before regenerating.");
       return;
     }
@@ -2554,9 +2332,6 @@ class ChatWindow {
       if (action === "stop") {
         this.userCancelled = true;
         AgentEngine.cancelStream();
-        if (this.currentStreamingMessageId) {
-          this.finalizeStreamingMessage(null);
-        }
         // Cancel active research if running
         if (this.researchState?.phase === "executing") {
           ResearchOrchestrator.getInstance().cancel();
@@ -3545,7 +3320,7 @@ class ChatWindow {
 
     // Update send/stop button appearance
     if (this.sendButton) {
-      if (state === "thinking" || state === "streaming") {
+      if (state === "thinking") {
         this.sendButton.setAttribute("data-action", "stop");
         this.sendButton.title = getString("chat-action-stop");
         this.sendButton.classList.add("stop-btn");
@@ -3578,10 +3353,6 @@ class ChatWindow {
       case "error":
         this.statusElement.classList.add("status-error");
         if (statusText) statusText.textContent = getString("chat-status-error");
-        break;
-      case "streaming":
-        this.statusElement.classList.add("status-streaming");
-        if (statusText) statusText.textContent = getString("chat-status-streaming");
         break;
     }
   }

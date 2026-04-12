@@ -483,67 +483,6 @@
   border-radius: 6px;
 }
 
-/* Streaming message styles */
-.chat-message.streaming {
-  opacity: 0.95;
-}
-
-.streaming-indicator {
-  display: inline-flex;
-  align-items: center;
-  font-size: 12px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--chat-bg-secondary, #f5f5f5);
-  transition: all 0.3s ease;
-}
-
-.streaming-indicator.active {
-  background: rgba(33, 150, 243, 0.1);
-  color: #2196f3;
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-.streaming-indicator.error {
-  background: rgba(244, 67, 54, 0.1);
-  color: #f44336;
-}
-
-.streaming-indicator.done {
-  background: rgba(76, 175, 80, 0.1);
-  color: #4caf50;
-}
-
-.streaming-content {
-  min-height: 20px;
-}
-
-.streaming-content:empty::before {
-  content: "...";
-  color: var(--chat-fg-muted, #999999);
-}
-
-/* Typing cursor animation */
-.streaming-content::after {
-  content: "▋";
-  animation: blink 1s step-end infinite;
-  color: var(--chat-primary, #0066cc);
-  margin-left: 2px;
-}
-
-.chat-message:not(.streaming) .streaming-content::after {
-  content: none;
-}
-
-@keyframes blink {
-  0%, 50% {
-    opacity: 1;
-  }
-  51%, 100% {
-    opacity: 0;
-  }
-}
-
 /* Message Actions */
 .message-actions {
   display: none;
@@ -601,11 +540,6 @@
 
 .status-error .status-dot {
   background: #f44336;
-}
-
-.status-streaming .status-dot {
-  background: #2196f3;
-  animation: pulse 0.5s infinite;
 }
 
 @keyframes pulse {

@@ -106,20 +106,23 @@ class ResearchOrchestrator {
         maxIterations,
         enableContextCompression: true,
         enableForceAnswer: true,
-        onIteration: (iteration: number, info: { status: string; lastTool?: any }) => {
+        onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
           report(`迭代 ${iteration}: ${info.status}...`, iteration);
 
-          // Feed tool call data to graph tracker
-          if (info.lastTool) {
+          // Feed all tool calls to graph tracker
+          const tools = info.tools || (info.lastTool ? [info.lastTool] : []);
+          for (const tool of tools) {
             researchGraphTracker.update(
-              info.lastTool.name,
-              info.lastTool.arguments,
-              info.lastTool.result,
-              info.lastTool.success,
+              tool.name,
+              tool.arguments,
+              tool.result,
+              tool.success,
               iteration,
             );
+          }
 
-            // Emit graph update if tracker has data
+          // Emit graph update if tracker has data
+          if (tools.length > 0) {
             const mermaid = researchGraphTracker.getMermaid();
             if (mermaid.keywordNetwork || mermaid.searchFlow) {
               onProgress?.({
