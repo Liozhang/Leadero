@@ -56,6 +56,7 @@ pref("ai.selection.embedding", "openai");
 pref("ai.temperature", 0.7);
 pref("ai.maxTokens", 4096);
 pref("ai.maxIterations", 100);
+pref("ai.toolConcurrency", 3);
 pref("ai.streaming", true);
 
 // Thinking mode (extended reasoning)

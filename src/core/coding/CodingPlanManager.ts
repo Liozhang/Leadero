@@ -255,15 +255,19 @@ class CodingPlanManagerClass {
     taskDescription: string,
     options: CodingPlanOptions
   ): Promise<{ plan: CodingPlan; usage: any }> {
-    const registry = AIProviderRegistry as any;
-    const aiProvider = registry.get(provider);
-
+    // Use new three-tier architecture: resolve via feature or model ID
+    let aiProvider = AIProviderRegistry.getProviderForFeature("agent");
     if (!aiProvider) {
-      throw new Error(`Provider ${provider} not found`);
+      // Fallback: try resolving by model ID
+      aiProvider = AIProviderRegistry.getProviderForModel(model);
+    }
+    if (!aiProvider) {
+      // Last resort: use active provider
+      aiProvider = AIProviderRegistry.getActive();
     }
 
-    if (aiProvider.configure && !aiProvider.languageModel) {
-      await aiProvider.configure({});
+    if (!aiProvider) {
+      throw new Error(`No AI provider available for coding plan generation`);
     }
 
     const prompt = this.buildPrompt(taskDescription, options);

@@ -5,7 +5,7 @@ import type {
   AgentState,
   AgentMode,
 } from "../../types/agent";
-import type { AIMessage, AIResponse, AIStreamChunk, StreamChunkType } from "../../types/ai";
+import type { AIMessage, AIResponse } from "../../types/ai";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { AIFeature } from "../../types/config";
@@ -104,226 +104,6 @@ class AgentEngine {
     }
   }
 
-  /**
-   * Execute with streaming response
-   * Returns an async generator that yields stream chunks
-   */
-  async *executeStream(
-    input: AgentInput,
-    callbacks?: {
-      onChunk?: (chunk: AIStreamChunk) => void;
-      onError?: (error: Error) => void;
-      onComplete?: (output: AgentOutput) => void;
-    }
-  ): AsyncGenerator<AIStreamChunk, AgentOutput, unknown> {
-    // Set up cancellation token for this stream
-    const token = { aborted: false };
-    this.cancelToken = token;
-
-    // === Feature-based provider selection ===
-    const mode: AgentMode = input.mode || "chat";
-    const feature: AIFeature = mode === "agent" ? "agent" : "chat";
-    const registry = AIProviderRegistry;
-    const provider = registry.getProviderForFeature(feature);
-    if (!provider) {
-      const error = new Error("No AI provider configured");
-      callbacks?.onError?.(error);
-      yield { type: "error" as StreamChunkType.ERROR, error: error.message };
-      throw error;
-    }
-
-    // Set active for downstream calls (SkillManager etc.)
-    const previousProviderId = registry.getActiveId();
-    registry.setActiveProvider(ConfigManager.getModelForFeature(feature));
-
-    try {
-      // Check if provider supports streaming
-      if (!provider.streamExecute) {
-        // Fall back to non-streaming execute
-        const output = await this.execute(input);
-        callbacks?.onComplete?.(output);
-        return output;
-      }
-
-      const soulId = input.soulId || SoulManager.getActiveSoulId();
-
-      const messages = await ContextBuilder.buildMessages(soulId);
-
-      let userContent = input.message;
-
-      if (input.context) {
-        const contextParts: string[] = [];
-        if (input.context.itemId) {
-          contextParts.push(`Current item ID: ${input.context.itemId}`);
-        }
-        if (input.context.selectedText) {
-          contextParts.push(
-            `Selected text: "${input.context.selectedText}"`,
-          );
-        }
-        if (input.context.collectionId) {
-          contextParts.push(
-            `Current collection ID: ${input.context.collectionId}`,
-          );
-        }
-        if (contextParts.length > 0) {
-          userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
-        }
-      }
-
-      messages.push({ role: "user", content: userContent });
-
-      await MemoryManager.addHistoryEntry("user", input.message);
-
-      const tools = SkillManager.toAITools();
-
-      this.updateState({
-        status: "thinking",
-        currentIteration: 0,
-      });
-
-      let fullContent = "";
-      let currentToolCalls: Map<number, any> = new Map();
-      const actions: AgentAction[] = [];
-
-      try {
-        const stream = provider.streamExecute!({
-          messages,
-          tools: tools.length > 0 ? tools : undefined,
-          temperature: undefined,
-          maxTokens: undefined,
-        });
-
-        for await (const chunk of stream) {
-          if (token.aborted) {
-            break;
-          }
-
-          if (callbacks?.onChunk) {
-            callbacks.onChunk(chunk);
-          }
-
-          yield chunk;
-
-          switch (chunk.type) {
-            case "content":
-              if (chunk.content) {
-                fullContent += chunk.content;
-              }
-              break;
-
-            case "tool_call":
-              if (chunk.toolCall) {
-                const { index, id, name, arguments: args } = chunk.toolCall;
-
-                if (!currentToolCalls.has(index!)) {
-                  currentToolCalls.set(index!, {
-                    id: id || "",
-                    name: name || "",
-                    arguments: args || "",
-                  });
-                } else {
-                  const existing = currentToolCalls.get(index!)!;
-                  if (id) existing.id = id;
-                  if (name) existing.name = name;
-                  if (args) existing.arguments += args;
-                }
-              }
-              break;
-
-            case "done":
-              if (currentToolCalls.size > 0) {
-                for (const [index, toolCall] of currentToolCalls) {
-                  const progressId = progressTracker.start({
-                    type: "tool",
-                    name: toolCall.name,
-                    message: getString("agent-executing", { args: { name: toolCall.name } }),
-                  });
-
-                  try {
-                    const result = await SkillManager.executeToolCall({
-                      id: toolCall.id,
-                      type: "function",
-                      function: {
-                        name: toolCall.name,
-                        arguments: toolCall.arguments,
-                      },
-                    });
-
-                    const parsedArgs = JSON.parse(toolCall.arguments);
-
-                    progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
-
-                    actions.push({
-                      toolCallId: toolCall.id,
-                      toolName: toolCall.name,
-                      arguments: parsedArgs,
-                      result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
-                      success: result.success,
-                    });
-                  } catch (e: any) {
-                    progressTracker.fail(progressId, String(e));
-
-                    actions.push({
-                      toolCallId: toolCall.id,
-                      toolName: toolCall.name,
-                      arguments: {},
-                      result: `Error: ${e.message}`,
-                      success: false,
-                    });
-                  }
-                }
-
-                currentToolCalls.clear();
-              }
-              break;
-
-            case "error":
-              const error = new Error(chunk.error || "Stream error");
-              callbacks?.onError?.(error);
-              throw error;
-          }
-        }
-
-        await MemoryManager.addHistoryEntry("assistant", fullContent);
-
-        this.updateState({ status: "idle" });
-
-        const output: AgentOutput = {
-          content: fullContent,
-          actions,
-          iterations: 1,
-          soulId,
-          usage: undefined,
-        };
-
-        callbacks?.onComplete?.(output);
-        return output;
-      } catch (error: any) {
-        this.updateState({
-          status: "error",
-          lastError: error.message || String(error),
-        });
-
-        const output: AgentOutput = {
-          content: fullContent || `Error: ${error.message || "Unknown error"}`,
-          actions,
-          iterations: 1,
-          soulId,
-          usage: undefined,
-        };
-
-        callbacks?.onError?.(error);
-        return output;
-      } finally {
-        this.cancelToken = null;
-      }
-    } finally {
-      // Restore previous provider
-      registry.setActiveProvider(previousProviderId);
-    }
-  }
-
   cancelStream(): void {
     if (this.cancelToken) {
       this.cancelToken.aborted = true;
@@ -335,147 +115,10 @@ class AgentEngine {
 
   /**
    * Execute using AI SDK maxSteps for automatic tool calling
-   * This is a simplified version that uses Vercel AI SDK's built-in maxSteps
+   * Delegates to execute() which already handles multi-step tool calling.
    */
   async executeWithMaxSteps(input: AgentInput): Promise<AgentOutput> {
-    // === Feature-based provider selection ===
-    const mode: AgentMode = input.mode || "agent"; // executeWithMaxSteps always agent mode
-    const feature: AIFeature = "agent"; // This method is specifically for agent tasks
-    const registry = AIProviderRegistry;
-    const provider = registry.getProviderForFeature(feature);
-    if (!provider) {
-      return this.execute(input); // fallback
-    }
-
-    const previousProviderId = registry.getActiveId();
-    registry.setActiveProvider(ConfigManager.getModelForFeature(feature));
-
-    try {
-      const soulId = input.soulId || SoulManager.getActiveSoulId();
-
-      const messages = await ContextBuilder.buildMessages(soulId, undefined, { customInstructions: input.customInstructions });
-
-      let userContent = input.message;
-
-      if (input.context) {
-        const contextParts: string[] = [];
-        if (input.context.itemId) {
-          contextParts.push(`Current item ID: ${input.context.itemId}`);
-        }
-        if (input.context.selectedText) {
-          contextParts.push(`Selected text: "${input.context.selectedText}"`);
-        }
-        if (input.context.collectionId) {
-          contextParts.push(`Current collection ID: ${input.context.collectionId}`);
-        }
-        if (contextParts.length > 0) {
-          userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
-        }
-      }
-
-      messages.push({ role: "user", content: userContent });
-
-      await MemoryManager.addHistoryEntry("user", input.message);
-
-      const tools = SkillManager.toAITools();
-
-      this.updateState({
-        status: "thinking",
-        currentIteration: 0,
-      });
-
-      const actions: AgentAction[] = [];
-
-      try {
-        // Use generateText with maxSteps - AI SDK handles the loop
-        const maxSteps = getPref("ai.maxIterations") || 100;
-
-        const result = await RequestQueue.enqueue(() =>
-          provider.execute({
-            messages: [...messages],
-            tools: tools.length > 0 ? tools : undefined,
-            temperature: getPref("ai.temperature"),
-            maxTokens: getPref("ai.maxTokens"),
-            // Note: maxSteps is handled internally by AI SDK when available
-            // For providers that support it, this enables automatic multi-step tool calling
-          })
-        );
-
-        // Process tool calls from the result
-        if (result.toolCalls && result.toolCalls.length > 0) {
-          for (const toolCall of result.toolCalls) {
-            const progressId = progressTracker.start({
-              type: "tool",
-              name: toolCall.function.name,
-              message: getString("agent-executing", { args: { name: toolCall.function.name } }),
-            });
-
-            try {
-              const skillResult = await SkillManager.executeToolCall(toolCall);
-
-              progressTracker.complete(progressId);
-
-              let parsedArgs;
-              try {
-                parsedArgs = JSON.parse(toolCall.function.arguments);
-              } catch {
-                parsedArgs = { raw: toolCall.function.arguments };
-              }
-
-              actions.push({
-                toolCallId: toolCall.id,
-                toolName: toolCall.function.name,
-                arguments: parsedArgs,
-                result: typeof skillResult.data === "string"
-                  ? skillResult.data
-                  : JSON.stringify(skillResult.data),
-                success: skillResult.success,
-              });
-            } catch (e: any) {
-              progressTracker.fail(progressId, String(e));
-
-              actions.push({
-                toolCallId: toolCall.id,
-                toolName: toolCall.function.name,
-                arguments: {},
-                result: `Error: ${e.message || String(e)}`,
-                success: false,
-              });
-            }
-          }
-        }
-
-        // Store assistant response in memory
-        await MemoryManager.addHistoryEntry("assistant", result.content || "");
-
-        this.updateState({ status: "idle" });
-
-        return {
-          content: result.content || "",
-          actions,
-          iterations: 1, // With maxSteps, iterations are handled internally
-          soulId,
-          usage: result.usage,
-        };
-
-      } catch (error: any) {
-        this.updateState({
-          status: "error",
-          lastError: error.message || String(error),
-        });
-
-        return {
-          content: `Error: ${error.message || "Unknown error occurred"}`,
-          actions,
-          iterations: 1,
-          soulId,
-          usage: undefined,
-        };
-      }
-    } finally {
-      // Restore previous provider
-      registry.setActiveProvider(previousProviderId);
-    }
+    return this.execute(input);
   }
 
   private async executeInternal(input: AgentInput, onProgress?: () => void): Promise<AgentOutput> {
@@ -626,66 +269,40 @@ class AgentEngine {
           toolCalls: response.toolCalls,
         });
 
-        for (const toolCall of response.toolCalls) {
-          if (this.cancelToken?.aborted) break;
+        const concurrency = getPref("ai.toolConcurrency") || 3;
+        const toolResults = await this.runToolCallsConcurrently(
+          response.toolCalls.map(tc => ({
+            id: tc.id,
+            name: tc.function.name,
+            arguments: tc.function.arguments,
+          })),
+          concurrency,
+          (tc) => SkillManager.executeToolCall({
+            id: tc.id,
+            type: "function",
+            function: { name: tc.name, arguments: tc.arguments },
+          }),
+        );
 
-          const progressId = progressTracker.start({
-            type: "tool",
-            name: toolCall.function.name,
-            message: `正在执行 ${toolCall.function.name}...`,
+        for (const r of toolResults) {
+          actions.push({
+            toolCallId: r.id,
+            toolName: r.name,
+            arguments: r.arguments,
+            result: r.result,
+            success: r.success,
           });
 
-          try {
-            const result = await SkillManager.executeToolCall(toolCall);
-
-            progressTracker.complete(progressId);
-            onProgress?.();
-
-            let parsedArgs;
-            try {
-              parsedArgs = JSON.parse(toolCall.function.arguments);
-            } catch (e) {
-              parsedArgs = { raw: toolCall.function.arguments };
-            }
-
-            actions.push({
-              toolCallId: toolCall.id,
-              toolName: toolCall.function.name,
-              arguments: parsedArgs,
-              result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
-              success: result.success,
-            });
-
-            // Add tool result to conversation
-            messages.push({
-              role: "tool",
-              content: result.success
-                ? typeof result.data === "string"
-                  ? result.data
-                  : JSON.stringify(result.data)
-                : `Error: ${result.error}`,
-              toolCallId: toolCall.id,
-              name: toolCall.function.name,
-            });
-          } catch (e: any) {
-            progressTracker.fail(progressId, String(e));
-
-            actions.push({
-              toolCallId: toolCall.id,
-              toolName: toolCall.function.name,
-              arguments: {},
-              result: `Error: ${e.message || String(e)}`,
-              success: false,
-            });
-
-            messages.push({
-              role: "tool",
-              content: `Error: ${e.message || String(e)}`,
-              toolCallId: toolCall.id,
-              name: toolCall.function.name,
-            });
-          }
+          // Add tool result to conversation
+          messages.push({
+            role: "tool",
+            content: r.result,
+            toolCallId: r.id,
+            name: r.name,
+          });
         }
+
+        onProgress?.();
 
         // Check cancel before expensive context management
         if (this.cancelToken?.aborted) break;
@@ -746,18 +363,17 @@ class AgentEngine {
           }
         }
 
-        // Notify iteration callback with last tool call info
-        const lastAction = actions[actions.length - 1];
+        // Notify iteration callback with all tool calls from this iteration
+        const iterationTools = toolResults.map(r => ({
+          name: r.name,
+          arguments: r.arguments,
+          success: r.success,
+          result: r.result,
+        }));
         input.onIteration?.(currentIteration, {
           status: "executing",
-          ...(lastAction ? {
-            lastTool: {
-              name: lastAction.toolName,
-              arguments: lastAction.arguments,
-              success: lastAction.success,
-              result: lastAction.result,
-            },
-          } : {}),
+          tools: iterationTools,
+          lastTool: iterationTools[iterationTools.length - 1],
         });
 
         // Continue the loop to let the LLM process tool results
@@ -818,6 +434,66 @@ class AgentEngine {
   }
 
   /**
+   * Execute tool calls with bounded concurrency.
+   * Splits toolCalls into batches of `concurrency` size, runs each batch in parallel.
+   */
+  private async runToolCallsConcurrently(
+    toolCalls: Array<{ id: string; name: string; arguments: string }>,
+    concurrency: number,
+    execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string }>,
+  ): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean }>> {
+    const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean }> = [];
+
+    for (let i = 0; i < toolCalls.length; i += concurrency) {
+      if (this.cancelToken?.aborted) break;
+
+      const batch = toolCalls.slice(i, i + concurrency);
+      const batchResults = await Promise.all(
+        batch.map(async (tc) => {
+          const progressId = progressTracker.start({
+            type: "tool",
+            name: tc.name,
+            message: getString("agent-executing", { args: { name: tc.name } }),
+          });
+
+          try {
+            const result = await execute(tc);
+            progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
+
+            let parsedArgs;
+            try {
+              parsedArgs = JSON.parse(tc.arguments);
+            } catch {
+              parsedArgs = { raw: tc.arguments };
+            }
+
+            return {
+              id: tc.id,
+              name: tc.name,
+              arguments: parsedArgs,
+              result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+              success: result.success,
+            };
+          } catch (e: any) {
+            progressTracker.fail(progressId, String(e));
+            return {
+              id: tc.id,
+              name: tc.name,
+              arguments: {},
+              result: `Error: ${e.message || String(e)}`,
+              success: false,
+            };
+          }
+        }),
+      );
+
+      results.push(...batchResults);
+    }
+
+    return results;
+  }
+
+  /**
    * Tongyi WebResummer: compress conversation history into structured summary.
    * Resets messages to [system, user_with_summary] so the agent can continue working.
    */
@@ -828,7 +504,16 @@ class AgentEngine {
     const recentHistory = history.slice(-20);
     const historyStr = recentHistory
       .map(m => {
-        if (m.role === "tool") return `[Tool: ${m.name}] ${(m.content || "").slice(0, 300)}`;
+        if (m.role === "tool") {
+          return `[Tool Result: ${m.name || "unknown"}] ${(m.content || "").slice(0, 300)}`;
+        }
+        if (m.role === "assistant" && m.toolCalls?.length) {
+          const toolSummary = m.toolCalls
+            .map(tc => `${tc.function?.name}(${typeof tc.function?.arguments === "string" ? tc.function.arguments.slice(0, 100) : JSON.stringify(tc.function?.arguments || {}).slice(0, 100)})`)
+            .join(", ");
+          const content = (m.content || "").trim();
+          return `Assistant: [Called ${toolSummary}]${content ? " " + content.slice(0, 200) : ""}`;
+        }
         return `${m.role}: ${(m.content || "").slice(0, 500)}`;
       })
       .join("\n");

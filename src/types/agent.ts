@@ -27,7 +27,14 @@ export interface AgentInput {
   /** Callback invoked after each agent iteration */
   onIteration?: (iteration: number, info: {
     status: string;
-    /** Last tool call executed in this iteration (when status is "executing") */
+    /** All tool calls executed in this iteration (when status is "executing") */
+    tools?: Array<{
+      name: string;
+      arguments: Record<string, any>;
+      success: boolean;
+      result: string;
+    }>;
+    /** @deprecated Use tools instead */
     lastTool?: {
       name: string;
       arguments: Record<string, any>;

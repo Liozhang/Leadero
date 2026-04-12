@@ -117,6 +117,12 @@
           <label data-l10n-id="pref-model-maxtokens-label">最大 Token 数</label>
           <html:input type="number" id="zoteroclaw-model-maxtokens" min="256" max="200000" step="256" value="4096" style="width: 120px;" />
 
+          <label data-l10n-id="pref-tool-concurrency-label">工具并发数</label>
+          <html:input type="number"
+            id="zotero-prefpane-__addonRef__-ai-tool-concurrency"
+            preference="ai.toolConcurrency" min="1" max="10" step="1" value="3"
+            style="width: 120px;" />
+
           <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
           <checkbox id="zoteroclaw-model-thinking" native="true" />
 

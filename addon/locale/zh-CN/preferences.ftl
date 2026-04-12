@@ -220,6 +220,7 @@ pref-model-provider-label = 所属供应商
 pref-model-id-label = 模型 ID
 pref-model-temperature-label = 温度
 pref-model-maxtokens-label = 最大 Token 数
+pref-tool-concurrency-label = 工具并发数
 pref-model-thinking-enabled = 启用深度思考
 pref-model-thinking-model-label = 思考模型
 pref-model-add-confirm = 确认添加
