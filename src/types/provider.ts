@@ -15,6 +15,8 @@ export interface ProviderConfig {
   baseUrl: string;
   apiKey: string;
   isPreset: boolean;
+  /** Whether the provider supports strict JSON schema mode (response_format json_schema with strict:true). Default false. */
+  structuredOutputs?: boolean;
 }
 
 /** Model configuration (linked to a provider) */
@@ -32,7 +34,7 @@ export interface ModelConfig {
 /** Preset providers (pre-populated on first use) */
 export const PRESET_PROVIDERS: ProviderConfig[] = [
   // ===== International =====
-  { id: "openai", name: "OpenAI", adapter: "openai", baseUrl: "https://api.openai.com/v1", apiKey: "", isPreset: true },
+  { id: "openai", name: "OpenAI", adapter: "openai", baseUrl: "https://api.openai.com/v1", apiKey: "", isPreset: true, structuredOutputs: true },
   { id: "anthropic", name: "Anthropic (Claude)", adapter: "anthropic", baseUrl: "https://api.anthropic.com", apiKey: "", isPreset: true },
   { id: "google", name: "Google Gemini", adapter: "google", baseUrl: "https://generativelanguage.googleapis.com", apiKey: "", isPreset: true },
   { id: "openrouter", name: "OpenRouter", adapter: "openai", baseUrl: "https://openrouter.ai/api/v1", apiKey: "", isPreset: true },

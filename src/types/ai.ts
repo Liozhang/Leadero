@@ -1,44 +1,12 @@
 
 import { ZodType } from 'zod';
 
-export enum StreamChunkType {
-  CONTENT = "content",
-  TOOL_CALL = "tool_call",
-  METADATA = "metadata",
-  ERROR = "error",
-  DONE = "done",
-}
-
-export interface AIStreamChunk {
-  type?: StreamChunkType;
-
-  content?: string;
-
-  /** Tool call delta */
-  toolCall?: {
-    id?: string;
-    index?: number;
-    name?: string;
-    arguments?: string;
-  };
-
-  /** Metadata like token usage */
-  metadata?: {
-    usage?: AIUsage;
-    finishReason?: string;
-  };
-
-  /** Error message if type is ERROR */
-  error?: string;
-}
-
 export interface AIRequest {
   messages: AIMessage[];
   tools?: AITool[];
   temperature?: number;
   maxTokens?: number;
   maxSteps?: number; // Maximum number of tool calling steps (for AI SDK)
-  stream?: boolean;
   model?: string; // Override provider's default model
 }
 
@@ -95,8 +63,6 @@ export interface ProviderCapabilities {
   vision: boolean;
   /** Supports function calling */
   toolCalling: boolean;
-  /** Supports streaming */
-  streaming: boolean;
 }
 
 export interface AIModel {
@@ -104,7 +70,6 @@ export interface AIModel {
   name: string;
   maxContextTokens: number;
   supportsToolCalling: boolean;
-  supportsStreaming: boolean;
   supportsVision?: boolean;
 }
 
@@ -116,7 +81,6 @@ export interface IAIProvider {
 
   configure(config: Record<string, string>): void | Promise<void>;
   execute(request: AIRequest): Promise<AIResponse>;
-  streamExecute?(request: AIRequest): AsyncIterable<AIStreamChunk>;
 
   /**
    * Get provider capabilities (optional)

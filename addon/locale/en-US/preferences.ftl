@@ -221,6 +221,7 @@ pref-model-provider-label = Provider
 pref-model-id-label = Model ID
 pref-model-temperature-label = Temperature
 pref-model-maxtokens-label = Max Tokens
+pref-tool-concurrency-label = Tool Concurrency
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
 pref-model-add-confirm = Confirm Add

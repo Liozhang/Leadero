@@ -264,10 +264,9 @@ export class AIMetadataExtractor {
           temperature: 0.3,
           maxTokens: 500,
         },
-        // Using inline schema for simplicity
-        {
+        z.object({
           suggestedTags: z.array(z.string()).describe('Suggested tags'),
-        } as any
+        })
       );
 
       return (result.object as any).suggestedTags || [];
@@ -322,11 +321,11 @@ export class AIMetadataExtractor {
             temperature: 0.1,
             maxTokens: 500,
           },
-          {
+          z.object({
             isDuplicate: z.boolean().describe('Whether the items are duplicates'),
             similarity: z.number().describe('Similarity score 0-1'),
             reason: z.string().describe('Explanation'),
-          } as any
+          })
         );
 
         const comparison = result.object as any;

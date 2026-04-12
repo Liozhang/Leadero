@@ -8,8 +8,9 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText, streamText, generateObject, embed, LanguageModelV1 } from 'ai';
+import { generateText, generateObject, embed, jsonSchema, LanguageModelV1 } from 'ai';
 import { z } from 'zod';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { getPref } from "../../utils/prefs";
 import ConfigManager from "../../utils/config/ConfigManager";
@@ -21,10 +22,8 @@ import type {
   AIMessage,
   AIToolCall,
   AITool,
-  AIStreamChunk,
   AIUsage,
 } from "../../types/ai";
-import { StreamChunkType } from "../../types/ai";
 import type { AIFeature } from "../../types/config";
 
 /**
@@ -50,16 +49,28 @@ class ZoteroFetch {
         }
       );
 
-      // Create a Response-like object
+      // Create a Response-like object using response headers (not request headers)
+      const responseHeaders: Record<string, string> = {};
+      if ((response as any).responseHeaders) {
+        // Zotero.HTTP.request returns responseHeaders as a string like "key: value\nkey2: value2"
+        const headerStr = (response as any).responseHeaders as string;
+        for (const line of headerStr.split('\n')) {
+          const idx = line.indexOf(':');
+          if (idx > 0) {
+            responseHeaders[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
+          }
+        }
+      }
+
       return {
         ok: response.status >= 200 && response.status < 300,
         status: response.status || 200,
         statusText: response.statusText || 'OK',
         headers: {
-          get: (name: string) => headers[name.toLowerCase()],
-          has: (name: string) => name.toLowerCase() in headers,
+          get: (name: string) => responseHeaders[name.toLowerCase()],
+          has: (name: string) => name.toLowerCase() in responseHeaders,
           forEach: (callback: (value: string, name: string) => void) => {
-            for (const [key, value] of Object.entries(headers)) {
+            for (const [key, value] of Object.entries(responseHeaders)) {
               callback(value, key);
             }
           },
@@ -77,151 +88,6 @@ class ZoteroFetch {
   }
 }
 
-class ZoteroStreamingFetch {
-  async *stream(
-    url: string,
-    options: {
-      method?: string;
-      headers?: Record<string, string>;
-      body?: string;
-    }
-  ): AsyncIterable<AIStreamChunk> {
-    const xhr = new XMLHttpRequest();
-    xhr.open(options.method || 'POST', url, true);
-
-    if (options.headers) {
-      for (const [key, value] of Object.entries(options.headers)) {
-        xhr.setRequestHeader(key, value);
-      }
-    }
-
-    xhr.timeout = 60000;
-    let buffer = '';
-
-    const chunkQueue: AIStreamChunk[] = [];
-    let resolve: (() => void) | null = null;
-    let isDone = false;
-    let error: Error | null = null;
-
-    const waitForChunk = () => new Promise<void>(r => { resolve = r; });
-
-    const processChunk = () => {
-      const responseText = xhr.responseText;
-      const newData = responseText.slice(buffer.length);
-      buffer = responseText;
-
-      const lines = newData.split('\n');
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const data = line.slice(6).trim();
-          if (data === '[DONE]') {
-            chunkQueue.push({ type: StreamChunkType.DONE });
-            resolve?.();
-            continue;
-          }
-
-          try {
-            const parsed = JSON.parse(data);
-            const chunk = convertProviderChunkToStreamChunk(parsed);
-            if (chunk) {
-              chunkQueue.push(chunk);
-              resolve?.();
-            }
-          } catch {
-          }
-        }
-      }
-    };
-
-    xhr.onprogress = processChunk;
-
-    xhr.onloadend = () => {
-      isDone = true;
-      resolve?.();
-    };
-
-    xhr.onerror = () => {
-      error = new Error('Network error');
-      isDone = true;
-      resolve?.();
-    };
-
-    xhr.ontimeout = () => {
-      error = new Error('Request timeout');
-      isDone = true;
-      resolve?.();
-    };
-
-    xhr.send(options.body || null);
-
-    while (!isDone || chunkQueue.length > 0) {
-      if (chunkQueue.length === 0) {
-        if (isDone) break;
-        await waitForChunk();
-        continue;
-      }
-
-      const chunk = chunkQueue.shift()!;
-      yield chunk;
-
-      if (chunk.type === StreamChunkType.DONE || chunk.type === StreamChunkType.ERROR) {
-        break;
-      }
-    }
-
-    if (error) {
-      yield { type: StreamChunkType.ERROR, error: error.message };
-    }
-  }
-}
-
-function convertProviderChunkToStreamChunk(data: any): AIStreamChunk | null {
-  if (data.choices?.[0]?.delta) {
-    const delta = data.choices[0].delta;
-    if (delta.content) {
-      return { type: StreamChunkType.CONTENT, content: delta.content };
-    }
-    if (delta.tool_calls) {
-      for (const tc of delta.tool_calls) {
-        return {
-          type: StreamChunkType.TOOL_CALL,
-          toolCall: {
-            index: tc.index,
-            id: tc.id,
-            name: tc.function?.name,
-            arguments: tc.function?.arguments,
-          },
-        };
-      }
-    }
-  }
-
-  if (data.type === 'content_block_delta' && data.delta?.text) {
-    return { type: StreamChunkType.CONTENT, content: data.delta.text };
-  }
-
-  if (data.type === 'content_block_stop') {
-    return { type: StreamChunkType.METADATA, metadata: { finishReason: 'stop' } };
-  }
-
-  // Message delta (usage info)
-  if (data.type === 'message_delta') {
-    return {
-      type: StreamChunkType.METADATA,
-      metadata: {
-        usage: data.usage ? {
-          promptTokens: data.usage.input_tokens || 0,
-          completionTokens: data.usage.output_tokens || 0,
-          totalTokens: (data.usage.input_tokens || 0) + (data.usage.output_tokens || 0),
-        } : undefined,
-        finishReason: data.delta?.stop_reason,
-      },
-    };
-  }
-
-  return null;
-}
-
 class UnifiedAIProvider implements IAIProvider {
   readonly id: string;
   readonly name: string;
@@ -233,14 +99,16 @@ class UnifiedAIProvider implements IAIProvider {
   private model = '';
   private providerType: 'openai' | 'anthropic' | 'google' | 'custom';
   private languageModel: LanguageModelV1 | null = null;
+  private languageModelOverrides = new Map<string, LanguageModelV1>();
   private zoteroFetch = new ZoteroFetch();
-  private zoteroStreamingFetch = new ZoteroStreamingFetch();
 
   // Model-level parameters (set by AIProviderRegistry)
   modelTemperature: number = 0.7;
   modelMaxTokens: number = 4096;
   modelThinkingEnabled: boolean = false;
   modelThinkingModel: string = '';
+  /** Whether the provider supports strict JSON schema mode. Default false (safe for most OpenAI-compatible providers). */
+  structuredOutputs: boolean = false;
 
   constructor(config: {
     id: string;
@@ -298,12 +166,17 @@ class UnifiedAIProvider implements IAIProvider {
     ) => Promise<Response>;
 
     switch (this.providerType) {
-      case 'openai':
-        return createOpenAI({
+      case 'openai': {
+        const openaiProvider = createOpenAI({
           apiKey: this.apiKey,
           baseURL: this.baseUrl || undefined,
           fetch: fetchFn,
-        })(this.model);
+          compatibility: this.structuredOutputs ? 'strict' : 'compatible',
+        });
+        return openaiProvider(this.model, {
+          structuredOutputs: this.structuredOutputs,
+        });
+      }
 
       case 'anthropic':
         return createAnthropic({
@@ -324,6 +197,26 @@ class UnifiedAIProvider implements IAIProvider {
     }
   }
 
+  /**
+   * Get language model, honoring request.model override (e.g. for thinking mode).
+   * Caches overridden models to avoid re-creating on every call.
+   */
+  private getModelForRequest(request: AIRequest): LanguageModelV1 {
+    const overrideModel = (request as any).model as string | undefined;
+    if (!overrideModel || overrideModel === this.model) {
+      return this.languageModel!;
+    }
+    let cached = this.languageModelOverrides.get(overrideModel);
+    if (!cached) {
+      const savedModel = this.model;
+      this.model = overrideModel;
+      cached = this.createLanguageModel();
+      this.model = savedModel;
+      this.languageModelOverrides.set(overrideModel, cached);
+    }
+    return cached;
+  }
+
   async execute(request: AIRequest): Promise<AIResponse> {
     if (!this.languageModel) {
       throw new Error(`${this.name} provider not configured. Call configure() first.`);
@@ -339,24 +232,63 @@ class UnifiedAIProvider implements IAIProvider {
       if (request.tools) {
         for (const tool of request.tools) {
           const toolName = tool.function.name;
+          const schema = tool.function.inputSchema || tool.function.parameters || {};
           tools[toolName] = {
             description: tool.function.description,
-            parameters: tool.function.inputSchema || tool.function.parameters || {},
+            parameters: jsonSchema(schema as any),
           };
         }
       }
 
       // Use Vercel AI SDK generateText
-      const result = await generateText({
-        model: this.languageModel,
-        messages: request.messages.map(msg => ({
+      // Convert AIMessage[] to CoreMessage[] format expected by AI SDK
+      const sdkMessages = request.messages.map(msg => {
+        if (msg.role === "assistant" && msg.toolCalls?.length) {
+          return {
+            role: "assistant" as const,
+            content: msg.content || "",
+            toolCalls: msg.toolCalls.map(tc => {
+              let args: unknown = {};
+              try { args = JSON.parse(tc.function.arguments); } catch { /* keep {} */ }
+              return {
+                type: "tool-call" as const,
+                toolCallId: tc.id,
+                toolName: tc.function.name,
+                args,
+              };
+            }),
+          };
+        }
+        if (msg.role === "tool") {
+          return {
+            role: "tool" as const,
+            content: [{
+              type: "tool-result" as const,
+              toolCallId: msg.toolCallId!,
+              toolName: msg.name || "",
+              result: msg.content,
+            }],
+          };
+        }
+        // Handle user messages with images (vision)
+        if (msg.images?.length) {
+          const parts: any[] = [{ type: "text", text: msg.content }];
+          for (const img of msg.images) {
+            try {
+              parts.push({ type: "image", image: new URL(img.dataUrl) });
+            } catch { /* skip invalid images */ }
+          }
+          return { role: "user" as const, content: parts };
+        }
+        return {
           role: msg.role,
           content: msg.content,
-          toolCalls: msg.toolCalls?.map(tc => ({
-            toolCallId: tc.id,
-            toolName: tc.function.name,
-          })),
-        })),
+        };
+      });
+
+      const result = await generateText({
+        model: this.getModelForRequest(request),
+        messages: sdkMessages,
         temperature: request.temperature ?? this.modelTemperature,
         maxTokens: request.maxTokens ?? this.modelMaxTokens,
         maxSteps: request.maxSteps, // Enable automatic multi-step tool calling
@@ -372,7 +304,7 @@ class UnifiedAIProvider implements IAIProvider {
             type: 'function',
             function: {
               name: tc.toolName,
-              arguments: tc.args as string,
+              arguments: typeof tc.args === "string" ? tc.args : JSON.stringify(tc.args),
             },
           });
         }
@@ -393,71 +325,6 @@ class UnifiedAIProvider implements IAIProvider {
     }
   }
 
-  async *streamExecute(request: AIRequest): AsyncIterable<AIStreamChunk> {
-    if (!this.apiKey) {
-      yield { type: StreamChunkType.ERROR, error: `${this.name} API key not configured` };
-      return;
-    }
-
-    try {
-      const url = `${this.baseUrl}/chat/completions`;
-
-      const body: any = {
-        model: this.model,
-        messages: this.convertMessages(request.messages),
-        temperature: request.temperature ?? this.modelTemperature,
-        max_tokens: request.maxTokens ?? this.modelMaxTokens,
-        stream: true,
-      };
-
-      // Add tools if requested
-      if (request.tools?.length && this.supportedModels[0]?.supportsToolCalling) {
-        body.tools = request.tools.map((t) => ({
-          type: "function",
-          function: t.function,
-        }));
-      }
-
-      // Use ZoteroStreamingFetch for Zotero-compatible SSE streaming
-      // (Vercel AI SDK's streamText requires a real fetch with ReadableStream,
-      // which Zotero's HTTP adapter doesn't provide)
-      const streamingFetch = new ZoteroStreamingFetch();
-      yield* streamingFetch.stream(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify(body),
-      });
-    } catch (error: any) {
-      yield { type: StreamChunkType.ERROR, error: error.message };
-    }
-  }
-
-  /**
-   * Convert messages to OpenAI-compatible format
-   */
-  private convertMessages(messages: AIMessage[]): any[] {
-    return messages.map((msg) => {
-      const converted: any = {
-        role: msg.role,
-        content: msg.content,
-      };
-      if (msg.toolCalls) {
-        converted.tool_calls = msg.toolCalls.map((tc) => ({
-          id: tc.id,
-          type: "function",
-          function: tc.function,
-        }));
-      }
-      if (msg.toolCallId) {
-        converted.tool_call_id = msg.toolCallId;
-      }
-      return converted;
-    });
-  }
-
   /**
    * Generate structured object from AI
    *
@@ -475,6 +342,13 @@ class UnifiedAIProvider implements IAIProvider {
 
     if (!this.apiKey) {
       throw new Error(`${this.name} API key not configured`);
+    }
+
+    // For providers that don't support structured outputs (most OpenAI-compatible providers),
+    // skip AI SDK's generateObject entirely — it sends response_format which causes 400 errors.
+    // Use execute() + JSON hint + manual parsing instead.
+    if (!this.structuredOutputs) {
+      return this.generateObjectViaPrompt(request, schema);
     }
 
     try {
@@ -502,8 +376,50 @@ class UnifiedAIProvider implements IAIProvider {
         },
       };
     } catch (error: any) {
-      throw error;
+      // Fallback: even with structuredOutputs=true, the API might reject it.
+      return this.generateObjectViaPrompt(request, schema);
     }
+  }
+
+  /**
+   * Generate structured object via prompt-based approach (no response_format).
+   * Used for providers that don't support response_format/json_schema/json_object.
+   */
+  private async generateObjectViaPrompt<T>(
+    request: AIRequest,
+    schema: z.ZodType<T>,
+  ): Promise<{ object: T; usage: AIUsage }> {
+    // Convert Zod schema to JSON Schema for a complete, human-readable prompt hint
+    let schemaDescription: string;
+    try {
+      const jsonSchema = zodToJsonSchema(schema, { $refStrategy: "none" });
+      // Strip $schema meta-key for brevity
+      const { $schema, ...clean } = jsonSchema as any;
+      schemaDescription = JSON.stringify(clean, null, 2);
+    } catch {
+      schemaDescription = "object";
+    }
+
+    const schemaHint = `\n\nIMPORTANT: Respond ONLY with valid JSON matching this schema:\n${schemaDescription}\n\nNo markdown, no explanation, no code fences.`;
+    const fallbackMessages = request.messages.map(msg => ({
+      ...msg,
+      content: msg.role === "user" ? msg.content + schemaHint : msg.content,
+    }));
+    const response = await this.execute({
+      messages: fallbackMessages,
+      temperature: request.temperature ?? 0.1,
+      maxTokens: request.maxTokens ?? this.modelMaxTokens,
+    });
+    const text = typeof response.content === "string" ? response.content : JSON.stringify(response.content);
+    const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    // Validate against Zod schema — strip unknown keys and apply defaults
+    const validated = schema.safeParse(parsed);
+    if (validated.success) {
+      return { object: validated.data, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
+    }
+    // If validation fails, return parsed anyway (best-effort)
+    return { object: parsed as T, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
   }
 
   /**
@@ -557,18 +473,12 @@ class UnifiedAIProvider implements IAIProvider {
     return this.supportedModels.some(m => m.supportsToolCalling);
   }
 
-  supportsStreaming(): boolean {
-    return this.supportedModels.some(m => m.supportsStreaming);
-  }
-
   getCapabilities(): {
     toolCalling: boolean;
-    streaming: boolean;
     vision: boolean;
   } {
     return {
       toolCalling: this.supportsToolCalling(),
-      streaming: this.supportsStreaming(),
       vision: this.supportedModels.some(m => m.supportsVision || false),
     };
   }
@@ -691,6 +601,7 @@ class AIProviderRegistry {
       instance.modelMaxTokens = model.maxTokens;
       instance.modelThinkingEnabled = model.thinkingEnabled;
       instance.modelThinkingModel = model.thinkingModel;
+      instance.structuredOutputs = provider.structuredOutputs ?? false;
 
       this.providers.set(cacheKey, instance);
       return instance;

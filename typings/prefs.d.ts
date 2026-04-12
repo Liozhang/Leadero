@@ -49,6 +49,7 @@ declare namespace _ZoteroTypes {
       "ai.temperature": number;
       "ai.maxTokens": number;
       "ai.maxIterations": number;
+      "ai.toolConcurrency": number;
       "ai.streaming": boolean;
       "ai.thinking.enabled": boolean;
       "ai.thinking.model": string;
