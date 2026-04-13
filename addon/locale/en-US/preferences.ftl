@@ -250,6 +250,9 @@ pref-ai-feature-metadata-desc = Paper metadata extraction & structured analysis
 pref-ai-feature-embedding-label = Embedding
 pref-ai-feature-embedding-desc = Semantic search (reserved for future)
 
+pref-ai-feature-image-gen-label = Image Generation
+pref-ai-feature-image-gen-desc = Text-to-image generation
+
 # ========== Category Headers ==========
 pref-category-ai = AI Configuration
 pref-category-ai-desc = Configure AI providers and feature assignment

@@ -260,7 +260,7 @@ function renderModelList(doc: Document, filterProviderId?: string) {
 // ---------- Feature Assignment ----------
 
 function renderFeatureAssignment(doc: Document) {
-  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding"] as const;
+  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen"] as const;
   const models = ConfigManager.getAllModels();
 
   for (const feature of features) {
@@ -535,7 +535,7 @@ function bindProviderModelEvents(doc: Document) {
   }
 
   // Feature assignment menulists — save on change
-  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding"] as const;
+  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen"] as const;
   for (const feature of features) {
     const menulist = doc.getElementById(`zoteroclaw-feature-${feature}`) as any;
     if (menulist) {

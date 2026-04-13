@@ -78,6 +78,8 @@ class ChatWindow {
   private diagramRenderer: any = null;  // Lazy-loaded DiagramRenderer instance
   // Skill selector
   private skillSelect: HTMLElement | null = null;
+  // Pending image attachments (base64 data URLs) for vision
+  private pendingImages: Array<{ dataUrl: string; name: string }> = [];
 
   // Store iframe document reference for creating DOM elements in correct context
   private iframeDoc: Document | null = null;
@@ -701,10 +703,16 @@ class ChatWindow {
 
     try {
       // Execute via AgentEngine
+      // Convert image attachments to AIMessage images format
+      const images = (options.attachments || [])
+        .filter(a => a.type === "image")
+        .map(a => ({ type: "image_url" as const, dataUrl: a.content }));
+
       const result = await AgentEngine.execute({
         message: content,
         soulId: this.soulId,
         mode: this.chatMode,
+        ...(images.length > 0 ? { images } : {}),
         customInstructions: this.customInstructions || undefined,
         conversationHistory: this.messages
           .filter((m) => m.role === "user" || m.role === "assistant")
@@ -1557,6 +1565,73 @@ class ChatWindow {
   }
 
   /**
+   * Add image from File object (paste/drop) to pending images
+   */
+  private addImageFromFile(file: File): void {
+    const reader = new FileReader();
+    reader.onload = (e: any) => {
+      this.pendingImages.push({ dataUrl: e.target.result as string, name: file.name });
+      this.renderImagePreview();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /**
+   * Remove a pending image by index
+   */
+  private removePendingImage(index: number): void {
+    this.pendingImages.splice(index, 1);
+    this.renderImagePreview();
+  }
+
+  /**
+   * Clear all pending images
+   */
+  private clearPendingImages(): void {
+    this.pendingImages = [];
+    this.renderImagePreview();
+  }
+
+  /**
+   * Render pending image previews in the attachment preview area
+   */
+  private renderImagePreview(): void {
+    const previewArea = this.container?.querySelector(".attachment-preview-area") as HTMLElement;
+    if (!previewArea) return;
+
+    // Remove existing previews
+    while (previewArea.firstChild) {
+      previewArea.removeChild(previewArea.firstChild);
+    }
+
+    if (this.pendingImages.length === 0) {
+      previewArea.style.display = "none";
+      return;
+    }
+
+    previewArea.style.display = "flex";
+
+    this.pendingImages.forEach((img, idx) => {
+      const wrapper = previewArea.ownerDocument.createElement("div");
+      wrapper.style.cssText = "position:relative;display:inline-block;margin:4px;border-radius:6px;overflow:hidden;border:1px solid var(--chat-border, #e0e0e0);";
+
+      const imgEl = previewArea.ownerDocument.createElement("img");
+      imgEl.src = img.dataUrl;
+      imgEl.style.cssText = "width:60px;height:60px;object-fit:cover;display:block;";
+      imgEl.alt = img.name;
+
+      const removeBtn = previewArea.ownerDocument.createElement("div");
+      removeBtn.textContent = "\u00d7";
+      removeBtn.style.cssText = "position:absolute;top:2px;right:2px;width:18px;height:18px;background:rgba(0,0,0,0.6);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;line-height:1;";
+      removeBtn.addEventListener("click", () => this.removePendingImage(idx));
+
+      wrapper.appendChild(imgEl);
+      wrapper.appendChild(removeBtn);
+      previewArea.appendChild(wrapper);
+    });
+  }
+
+  /**
    * Edit a user message
    * Updates the message content in the database and refreshes the display
    */
@@ -2384,7 +2459,11 @@ class ChatWindow {
           this.updateState("idle");
         }
       } else if (this.inputElement) {
-        this.sendMessage(this.inputElement.value);
+        const attachments = this.pendingImages.length > 0
+          ? this.pendingImages.map(img => ({ type: "image" as const, content: img.dataUrl, name: img.name }))
+          : undefined;
+        this.sendMessage(this.inputElement.value, { attachments });
+        this.clearPendingImages();
       }
     };
     this.boundHandlers.set(".send-btn", handleSendOrStop);
@@ -2401,6 +2480,32 @@ class ChatWindow {
     };
     this.boundHandlers.set(".attachment-btn", handleAttach);
     attachBtn?.addEventListener("click", handleAttach as EventListener);
+
+    // Image paste on textarea
+    if (this.inputElement) {
+      this.inputElement.addEventListener("paste", (e: ClipboardEvent) => {
+        const files = e.clipboardData?.files;
+        if (!files?.length) return;
+        for (const file of files) {
+          if (file.type.startsWith("image/")) {
+            e.preventDefault();
+            this.addImageFromFile(file);
+          }
+        }
+      });
+
+      // Image drop on textarea
+      this.inputElement.addEventListener("drop", (e: DragEvent) => {
+        const files = e.dataTransfer?.files;
+        if (!files?.length) return;
+        for (const file of files) {
+          if (file.type.startsWith("image/")) {
+            e.preventDefault();
+            this.addImageFromFile(file);
+          }
+        }
+      });
+    }
 
     // Mode selector (chat / agent)
     const modeSelector = this.container.querySelector(".mode-selector");
