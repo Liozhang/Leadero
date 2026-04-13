@@ -101,29 +101,32 @@ async function migrateFromClaw() {
   }
 
   // Migrate ALL user preferences (old prefix → new prefix)
+  // Use Services.prefs (global) to READ from old prefix (cross-addon access),
+  // and Zotero.Prefs.set with true (plugin branch) to WRITE to new prefix.
   const OLD_PREFS = "extensions.zotero.zoteroclaw.";
   const NEW_PREFS = "extensions.zotero.leadero.";
-  if (!Zotero.Prefs.get(NEW_PREFS + "migratedFromClaw", true)) {
-    // Enumerate all pref keys under the old prefix via Services.prefs
+  if (!Zotero.Prefs.get(NEW_PREFS + "migratedFromClawFull", true)) {
     const oldBranch = Services.prefs.getBranch(OLD_PREFS);
     const childList = oldBranch.getChildList("", {});
     for (const key of childList) {
       try {
-        // Determine pref type and read value
         let val: any;
-        if (oldBranch.prefHasUserValue(key)) {
-          const type = oldBranch.getPrefType(key);
-          if (type === oldBranch.PREF_STRING) val = oldBranch.getStringPref(key);
-          else if (type === oldBranch.PREF_INT) val = oldBranch.getIntPref(key);
-          else if (type === oldBranch.PREF_BOOL) val = oldBranch.getBoolPref(key);
-          else continue;
-          Zotero.Prefs.set(NEW_PREFS + key, val);
+        const type = oldBranch.getPrefType(key);
+        if (type === Ci.nsIPrefBranch.PREF_STRING) {
+          val = oldBranch.getStringPref(key);
+        } else if (type === Ci.nsIPrefBranch.PREF_INT) {
+          val = oldBranch.getIntPref(key);
+        } else if (type === Ci.nsIPrefBranch.PREF_BOOL) {
+          val = oldBranch.getBoolPref(key);
+        } else {
+          continue;
         }
+        Zotero.Prefs.set(NEW_PREFS + key, val, true);
       } catch {
-        // Key may not exist or be incompatible, skip
+        // Skip incompatible keys
       }
     }
-    Zotero.Prefs.set(NEW_PREFS + "migratedFromClaw", true, true);
+    Zotero.Prefs.set(NEW_PREFS + "migratedFromClawFull", true, true);
   }
 
   // Migrate skills directory
