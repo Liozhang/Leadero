@@ -1,5 +1,5 @@
 /**
- * Zotero Claw - Independent Chat Window Styles
+ * Leadero - Independent Chat Window Styles
  *
  * Complete styling for the independent chat window including:
  * - Title bar with window controls
@@ -20,12 +20,12 @@
   font-size: 14px;
 }
 
-#zoteroclaw-chat-window {
+#leadero-chat-window {
   overflow: hidden;
 }
 
 /* ==================== Window Structure ==================== */
-#zoteroclaw-chat-window {
+#leadero-chat-window {
   display: flex;
   flex-direction: column;
   height: 100vh;

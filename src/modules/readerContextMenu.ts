@@ -176,16 +176,16 @@ function registerFallbackContextMenu(Reader: any): void {
 
       const doc = popup.ownerDocument;
 
-      if (!doc.getElementById("zoteroclaw-actions-separator")) {
+      if (!doc.getElementById("leadero-actions-separator")) {
         const separator = doc.createElement("menuseparator");
-        separator.id = "zoteroclaw-actions-separator";
+        separator.id = "leadero-actions-separator";
         popup.appendChild(separator);
       }
 
       const actions = ["ai-explain-selection", "ai-translate-selection", "ai-summarize-selection"];
 
       for (const actionId of actions) {
-        const elementId = `zoteroclaw-${actionId}`;
+        const elementId = `leadero-${actionId}`;
         if (doc.getElementById(elementId)) continue; // Skip if already exists
 
         const action = customActions.get(actionId);
@@ -219,7 +219,7 @@ function registerFallbackContextMenu(Reader: any): void {
       const annotationActions = ["ai-explain-annotation", "ai-connect-annotation", "ai-cite-annotation"];
 
       for (const actionId of annotationActions) {
-        const elementId = `zoteroclaw-${actionId}`;
+        const elementId = `leadero-${actionId}`;
         if (doc.getElementById(elementId)) continue; // Skip if already exists
 
         const action = customActions.get(actionId);
@@ -290,7 +290,7 @@ async function handleTranslateSelection(context: ReaderActionContext): Promise<v
 
   try {
     // Detect target language from preferences
-    const targetLang = Zotero.Prefs.get("extensions.zoteroclaw.translationLanguage") as string || "Chinese";
+    const targetLang = Zotero.Prefs.get("extensions.leadero.translationLanguage") as string || "Chinese";
 
     const AgentEngine = (await import("../core/agent/AgentEngine")).default;
     const response = await AgentEngine.execute({

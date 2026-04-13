@@ -986,7 +986,7 @@ describe("AI Provider System", () => {
       // Timeout is handled via Zotero.HTTP.request
       // Default from prefs is 30000ms
       const timeout = (Zotero as any).Prefs.get(
-        "extensions.zotero.zoteroclaw.advanced.timeout"
+        "extensions.zotero.leadero.advanced.timeout"
       );
       expect(timeout).to.equal(30000);
     });

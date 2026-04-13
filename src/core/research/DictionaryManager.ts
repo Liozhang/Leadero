@@ -312,7 +312,7 @@ class DictionaryManager {
   async initialize(): Promise<void> {
     try {
       const PathUtils = (Zotero as any).PathUtils;
-      this.dictDir = PathUtils.join(Zotero.DataDirectory.dir, "zoteroclaw", "dictionaries");
+      this.dictDir = PathUtils.join(Zotero.DataDirectory.dir, "leadero", "dictionaries");
 
       // Ensure directory exists
       const File = (Zotero as any).File;

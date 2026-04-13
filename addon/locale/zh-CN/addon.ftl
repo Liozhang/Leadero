@@ -3,9 +3,9 @@
 # DO NOT EDIT manually - use consistent naming: skill-{id}-{field}
 # ============================================================
 
-startup-begin = Claw 正在加载
-menuitem-claw-label = Claw
-menuitem-ask-claw = 向 Claw 提问
+startup-begin = Leadero 正在加载
+menuitem-leadero-label = Leadero
+menuitem-leadero-ask = 向 Leadero 提问
 menuitem-summarize = 总结此条目
 menuitem-generate-notes = 生成笔记
 menuitem-find-related = 查找相关条目
@@ -31,12 +31,12 @@ menuitem-export-annotations-grouped = 导出标注（分组）
 menuitem-export-annotations-structured = 导出标注（结构化）
 menuitem-export-image-annotations = 导出图片标注
 menuitem-detect-external-annotations = 检测外部标注
-prefs-title = Claw
+prefs-title = Leadero
 item-section-reader-head-text =
-    .label = Claw 阅读器
+    .label = Leadero 阅读器
 item-section-reader-sidenav-tooltip =
-    .tooltiptext = Claw 阅读器助手
-reader-hint = 在阅读器中选择文本以与 Claw 交互。
+    .tooltiptext = Leadero 阅读器助手
+reader-hint = 在阅读器中选择文本以与 Leadero 交互。
 error-no-selection = 请先选择一个条目
 
 # Relative time
@@ -77,7 +77,7 @@ chat-msg-action-edit = 编辑
 chat-msg-action-regenerate = 重新生成
 chat-msg-action-delete = 删除
 chat-msg-role-user = 你
-chat-msg-role-assistant = Claw
+chat-msg-role-assistant = Leadero
 chat-msg-role-system = 系统
 chat-msg-role-error = 错误
 
@@ -214,9 +214,9 @@ itemtree-more = 更多
 itemtree-no-related = 暂无相关条目
 
 # Tools
-tools-open-chat = 打开 Claw 聊天
+tools-open-chat = 打开 Leadero 聊天
 tools-command-mode = 命令模式
-tools-open-prefs = Claw 偏好设置
+tools-open-prefs = Leadero 偏好设置
 reader-explain = 解释选中文本
 reader-translate = 翻译选中文本
 tools-open-cron-manager = 打开定时任务管理器

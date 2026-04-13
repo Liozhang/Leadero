@@ -1,4 +1,4 @@
-// Enable Zotero Claw addon - Run this in Zotero Browser Console
+// Enable Leadero addon - Run this in Zotero Browser Console
 // Tools → Developer → Toolbox → Browser Console
 
 (async () => {
@@ -11,11 +11,11 @@
 
     // Enable the addon
     const addon = await Components.utils.import("resource://gre/modules/addons/AddonManager.jsm")
-      .AddonManager.getAddonByID("zoteroclaw@claw.dev");
+      .AddonManager.getAddonByID("leadero@leadero.dev");
 
     if (addon) {
       await addon.enable();
-      console.log("✅ Zotero Claw enabled successfully!");
+      console.log("✅ Leadero enabled successfully!");
 
       // Restart is required
       Services.startup.quit(Services.startup.eRestart | Services.startup.eAttemptQuit);

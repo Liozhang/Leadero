@@ -63,9 +63,19 @@ class ConfigManagerClass {
     if (!this.prefsLoaded) {
       try {
         this.loadFromPrefs();
+        this.migrateFeaturePrefs();
         this.prefsLoaded = true;
       } catch {
       }
+    }
+  }
+
+  /** Migrate renamed feature prefs (one-time, idempotent) */
+  private migrateFeaturePrefs(): void {
+    // synthesize → metadata (v1.0)
+    const oldSynthesize = getPrefDynamic("ai.selection.synthesize");
+    if (oldSynthesize && !getPrefDynamic("ai.selection.metadata")) {
+      setPrefDynamic("ai.selection.metadata", oldSynthesize);
     }
   }
 
@@ -115,6 +125,13 @@ class ConfigManagerClass {
       }
       if (Array.isArray(parsed)) {
         this.models = parsed.filter(isValidModel);
+        // Migrate old maxTokens → contextWindow
+        for (const model of this.models) {
+          if ((model as any).maxTokens !== undefined && model.contextWindow === undefined) {
+            model.contextWindow = (model as any).maxTokens;
+            delete (model as any).maxTokens;
+          }
+        }
       }
     } catch {
       this.models = [];
@@ -158,7 +175,7 @@ class ConfigManagerClass {
     this.providers = this.providers.filter(p => p.id !== providerId);
 
     // Reset feature assignments that reference deleted models
-    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "synthesize", "embedding"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (modelIdsToRemove.includes(currentModelId)) {
@@ -222,7 +239,7 @@ class ConfigManagerClass {
     this.models = this.models.filter(m => m.id !== modelId);
 
     // Reset feature assignments that reference this model
-    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "synthesize", "embedding"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (currentModelId === modelId) {
@@ -346,7 +363,7 @@ class ConfigManagerClass {
 
   private getFromPrefs(key: string): string | null {
     try {
-      const prefKey = `extensions.zotero.zoteroclaw.${key}`;
+      const prefKey = `extensions.zotero.leadero.${key}`;
       const value = getPref(prefKey as any);
       if (value !== undefined && value !== null && value !== '') return String(value);
       return null;
@@ -447,7 +464,7 @@ function isValidModel(m: any): m is ModelConfig {
     typeof m.modelId === "string" &&
     typeof m.providerId === "string" &&
     typeof m.temperature === "number" &&
-    typeof m.maxTokens === "number";
+    typeof m.contextWindow === "number";
 }
 
 const ConfigManager = new ConfigManagerClass();

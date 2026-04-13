@@ -143,7 +143,7 @@ class ChatWindow {
       this.nativeWindow = window;
 
       // Access the iframe document (where the actual UI lives)
-      const iframe = window.document.getElementById("zoteroclaw-chat-iframe") as HTMLIFrameElement;
+      const iframe = window.document.getElementById("leadero-chat-iframe") as HTMLIFrameElement;
       if (!iframe) {
         throw new Error("iframe not found in window");
       }
@@ -171,9 +171,9 @@ class ChatWindow {
       this.injectStylesheets(doc);
 
       // Build and inject UI into the designated container
-      const container = doc.getElementById("zoteroclaw-chat-container") as HTMLElement | null;
+      const container = doc.getElementById("leadero-chat-container") as HTMLElement | null;
       if (!container) {
-        throw new Error("container #zoteroclaw-chat-container not found");
+        throw new Error("container #leadero-chat-container not found");
       }
 
       const htmlString = `<div id="wrapper">${this.buildHTML()}</div>`;
@@ -194,7 +194,7 @@ class ChatWindow {
         }
       }
 
-      this.container = (container.querySelector("#zoteroclaw-chat-window") || container.firstElementChild) as HTMLElement;
+      this.container = (container.querySelector("#leadero-chat-window") || container.firstElementChild) as HTMLElement;
 
       // Cache DOM references - use container for queries since elements are inside it
       this.cacheDOMReferences(container);
@@ -266,9 +266,9 @@ class ChatWindow {
 
       // Show error in the iframe
       try {
-        const iframe = window.document.getElementById("zoteroclaw-chat-iframe") as HTMLIFrameElement;
+        const iframe = window.document.getElementById("leadero-chat-iframe") as HTMLIFrameElement;
         if (iframe?.contentDocument) {
-          const container = iframe.contentDocument.getElementById("zoteroclaw-chat-container");
+          const container = iframe.contentDocument.getElementById("leadero-chat-container");
           if (container) {
             container.innerHTML = `
               <div style="padding: 20px; color: #c00;">
@@ -837,7 +837,7 @@ class ChatWindow {
       // Delete all messages for this session that are not in keepIds
       const placeholders = keepIds.map(() => "?").join(",");
       await Zotero.DB.queryAsync(
-        `DELETE FROM zotero_claw_chat_messages
+        `DELETE FROM leadero_chat_messages
          WHERE session_id = ? AND id NOT IN (${placeholders})`,
         [this.sessionId, ...keepIds]
       );
@@ -1672,7 +1672,7 @@ class ChatWindow {
                   <span class="message-role">${this.getRoleName(message.role)}</span>
                   <span class="message-time">${this.formatTime(message.timestamp)}</span>
                 </div>
-                <div class="message-content zoteroclaw-markdown">${contentHtml}</div>
+                <div class="message-content leadero-markdown">${contentHtml}</div>
                 ${this.renderMessageActions(message)}
               </div>
             `;
@@ -2273,12 +2273,12 @@ class ChatWindow {
   private injectStylesheets(doc: Document): void {
     const XHTML_NS = "http://www.w3.org/1999/xhtml";
     const cssFiles = [
-      "chrome://zoteroclaw/content/css/chat.css",
-      "chrome://zoteroclaw/content/chat/chatWindow.css",
-      "chrome://zoteroclaw/content/chat/chatInput.css",
-      "chrome://zoteroclaw/content/chat/chatSidebar.css",
-      "chrome://zoteroclaw/content/chat/exportDialog.css",
-      "chrome://zoteroclaw/content/css/markdown.css",
+      "chrome://leadero/content/css/chat.css",
+      "chrome://leadero/content/chat/chatWindow.css",
+      "chrome://leadero/content/chat/chatInput.css",
+      "chrome://leadero/content/chat/chatSidebar.css",
+      "chrome://leadero/content/chat/exportDialog.css",
+      "chrome://leadero/content/css/markdown.css",
     ];
 
     // Append to doc.head (HTML windows) or documentElement (XUL windows).
@@ -2303,7 +2303,7 @@ class ChatWindow {
    */
   buildHTML(): string {
     return `
-      <div id="zoteroclaw-chat-window">
+      <div id="leadero-chat-window">
         <!-- Main Content Area -->
         <div class="chat-main">
           <!-- Sidebar (floating overlay) -->
@@ -2363,14 +2363,14 @@ class ChatWindow {
                 <div class="mode-btn active" data-mode="chat" title="${getString("chat-mode-chat")}">Chat</div>
                 <div class="mode-btn" data-mode="agent" title="${getString("chat-mode-agent")}">Agent</div>
               </div>
-              <div class="custom-select dropdown-up" id="claw-skill-select" data-value="">
+              <div class="custom-select dropdown-up" id="leadero-skill-select" data-value="">
                 <div class="custom-select-trigger">
                   <span class="custom-select-text">Skills...</span>
                   <span class="custom-select-arrow">&#9662;</span>
                 </div>
                 <div class="custom-select-options"></div>
               </div>
-              <div class="custom-select dropdown-up" id="claw-prompt-select" data-value="">
+              <div class="custom-select dropdown-up" id="leadero-prompt-select" data-value="">
                 <div class="custom-select-trigger">
                   <span class="custom-select-text">Prompts...</span>
                   <span class="custom-select-arrow">&#9662;</span>
@@ -2427,11 +2427,11 @@ class ChatWindow {
     this.boundHandlers.set("follower-summary-container", root.querySelector(".follower-summary-container"));
 
     // Get skill select
-    let skillElem = root.querySelector("#claw-skill-select");
+    let skillElem = root.querySelector("#leadero-skill-select");
 
     // If not found in root, try in document (for iframe context)
     if (!skillElem && 'document' in root) {
-      skillElem = (root as Document).getElementById("claw-skill-select");
+      skillElem = (root as Document).getElementById("leadero-skill-select");
     }
 
     this.skillSelect = skillElem as HTMLElement;
@@ -2782,7 +2782,7 @@ class ChatWindow {
     // The edit action is handled differently - it's triggered when user clicks save in edit mode
 
     // Custom dropdown: Skill select toggle
-    const skillDropdown = this.container?.querySelector("#claw-skill-select") as HTMLElement;
+    const skillDropdown = this.container?.querySelector("#leadero-skill-select") as HTMLElement;
     if (skillDropdown) {
       const trigger = skillDropdown.querySelector(".custom-select-trigger") as HTMLElement;
       trigger?.addEventListener("click", (e: Event) => {
@@ -2792,7 +2792,7 @@ class ChatWindow {
     }
 
     // Prompt template dropdown
-    const promptDropdown = this.container?.querySelector("#claw-prompt-select") as HTMLElement;
+    const promptDropdown = this.container?.querySelector("#leadero-prompt-select") as HTMLElement;
     if (promptDropdown) {
       const promptTrigger = promptDropdown.querySelector(".custom-select-trigger") as HTMLElement;
       promptTrigger?.addEventListener("click", (e: Event) => {
@@ -3128,7 +3128,7 @@ class ChatWindow {
    * Update skill selector with available skills
    */
   updateSkillSelector(): void {
-    const selectEl = this.container?.querySelector("#claw-skill-select") as HTMLElement;
+    const selectEl = this.container?.querySelector("#leadero-skill-select") as HTMLElement;
     if (!selectEl) return;
 
     const skills = SkillManager.listSkills().sort((a, b) => {
@@ -3195,7 +3195,7 @@ class ChatWindow {
    * Update prompt template selector with available templates
    */
   updatePromptSelector(): void {
-    const selectEl = this.container?.querySelector("#claw-prompt-select") as HTMLElement;
+    const selectEl = this.container?.querySelector("#leadero-prompt-select") as HTMLElement;
     if (!selectEl) return;
 
     const templates = promptTemplateManager.listTemplates().sort((a, b) => {
@@ -3386,7 +3386,7 @@ class ChatWindow {
           <span class="message-role">${this.getRoleName(message.role)}</span>
           <span class="message-time">${this.formatTime(message.timestamp)}</span>
         </div>
-        <div class="message-content zoteroclaw-markdown">${contentHtml}</div>
+        <div class="message-content leadero-markdown">${contentHtml}</div>
         ${this.renderMessageActions(message)}
         ${tokenFooter}
       </div>

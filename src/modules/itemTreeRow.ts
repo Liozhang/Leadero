@@ -21,13 +21,13 @@ export function registerCustomRow(): void {
     ItemTreeManager.registerRow({
       pluginID: addon.data.config.addonID,
       typeName: "ai-status-row",
-      dataKey: "zoteroclaw-ai-status-row",
+      dataKey: "leadero-ai-status-row",
 
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
         const aiData = getItemAIData(item.id);
         const status = (aiData?.status && aiData.status !== "none" ? aiData.status : "pending") as AIStatus;
 
-        row.classList.add("zoteroclaw-row", `status-${status}`);
+        row.classList.add("leadero-row", `status-${status}`);
 
         row.innerHTML = `
           <div class="row-layout">
@@ -147,12 +147,12 @@ export function registerCustomRow(): void {
     ItemTreeManager.registerRow({
       pluginID: addon.data.config.addonID,
       typeName: "reading-progress-row",
-      dataKey: "zoteroclaw-reading-row",
+      dataKey: "leadero-reading-row",
 
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
         const progress = getReadingProgress(item.id);
 
-        row.classList.add("zoteroclaw-row", "reading-row");
+        row.classList.add("leadero-row", "reading-row");
 
         row.innerHTML = `
           <div class="row-layout reading-layout">
@@ -202,13 +202,13 @@ export function registerCustomRow(): void {
     ItemTreeManager.registerRow({
       pluginID: addon.data.config.addonID,
       typeName: "related-items-row",
-      dataKey: "zoteroclaw-related-row",
+      dataKey: "leadero-related-row",
 
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
         const relatedItems = (item as any).getRelatedItems?.() || [];
         const hasRelated = relatedItems.length > 0;
 
-        row.classList.add("zoteroclaw-row", "related-row");
+        row.classList.add("leadero-row", "related-row");
 
         row.innerHTML = `
           <div class="row-layout related-layout">

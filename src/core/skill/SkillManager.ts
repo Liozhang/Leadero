@@ -12,6 +12,7 @@ import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { AIFeature } from "../../types/config";
 import { getString } from "../../utils/locale";
+import toolResultCache from "../cache/ToolResultCache";
 
 export class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
@@ -141,7 +142,7 @@ export class SkillManager {
 
     for (const filename of presetFiles) {
       try {
-        const url = `chrome://zoteroclaw/content/skills/${filename}`;
+        const url = `chrome://leadero/content/skills/${filename}`;
         const response = await Zotero.HTTP.request("GET", url, {
           responseType: "text",
         });
@@ -2441,17 +2442,27 @@ export class SkillManager {
   async executeToolCall(
     toolCall: AIToolCall,
   ): Promise<SkillExecutionResult> {
-    const skill = this.skills.get(toolCall.function.name);
+    const toolName = toolCall.function.name;
+    const toolArgs = toolCall.function.arguments;
+    const isWrite = SkillManager.isWriteSkill(toolName);
+
+    // 1. Check cache for non-write tools
+    if (!isWrite) {
+      const cached = toolResultCache.get(toolName, toolArgs);
+      if (cached) return cached;
+    }
+
+    const skill = this.skills.get(toolName);
     if (!skill) {
       return {
         success: false,
         data: null,
-        error: `Unknown skill: ${toolCall.function.name}`,
+        error: `Unknown skill: ${toolName}`,
       };
     }
 
     try {
-      const args = JSON.parse(toolCall.function.arguments);
+      const args = JSON.parse(toolArgs);
 
       if (skill.handler && (executeSkill as any)[skill.handler]) {
         // === Feature-based provider switching ===
@@ -2466,7 +2477,14 @@ export class SkillManager {
 
         try {
           const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);
-          return { success: true, data: result };
+          const executionResult: SkillExecutionResult = { success: true, data: result };
+
+          // 2. Cache successful non-write results
+          if (!isWrite) {
+            toolResultCache.set(toolName, toolArgs, executionResult, false);
+          }
+
+          return executionResult;
         } finally {
           // Restore previous provider
           registry.setActiveProvider(previousProviderId);

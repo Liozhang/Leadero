@@ -5,14 +5,14 @@
 
 export function log(...args: any[]) {
   const debugEnabled = Zotero.Prefs.get(
-    "extensions.zotero.zoteroclaw.advanced.debugLog",
+    "extensions.zotero.leadero.advanced.debugLog",
     true,
   ) as boolean;
   if (__env__ === "development" || debugEnabled) {
-    Zotero.debug(`[ZoteroClaw] ${args.map(String).join(" ")}`);
+    Zotero.debug(`[Leadero] ${args.map(String).join(" ")}`);
   }
 }
 
 export function logError(...args: any[]) {
-  Zotero.debug(`[ZoteroClaw ERROR] ${args.map(String).join(" ")}`, 2);
+  Zotero.debug(`[Leadero ERROR] ${args.map(String).join(" ")}`, 2);
 }

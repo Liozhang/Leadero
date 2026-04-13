@@ -1,8 +1,8 @@
 
 import type { AgentConfig, RouteBinding } from "./types";
 
-const AGENTS_TABLE = "zotero_claw_agents";
-const ROUTES_TABLE = "zotero_claw_routes";
+const AGENTS_TABLE = "leadero_agents";
+const ROUTES_TABLE = "leadero_routes";
 
 export async function initialize(): Promise<void> {
   await (Zotero.DB as any).queryAsync(

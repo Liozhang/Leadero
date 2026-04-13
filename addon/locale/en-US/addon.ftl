@@ -1,6 +1,6 @@
-startup-begin = Claw is loading
-menuitem-claw-label = Claw
-menuitem-ask-claw = Ask Claw
+startup-begin = Leadero is loading
+menuitem-leadero-label = Leadero
+menuitem-leadero-ask = Ask Leadero
 menuitem-summarize = Summarize this item
 menuitem-generate-notes = Generate notes
 menuitem-find-related = Find related items
@@ -26,12 +26,12 @@ menuitem-export-annotations-grouped = Export Annotations (Grouped)
 menuitem-export-annotations-structured = Export Annotations (Structured)
 menuitem-export-image-annotations = Export Image Annotations
 menuitem-detect-external-annotations = Detect External Annotations
-prefs-title = Claw
+prefs-title = Leadero
 item-section-reader-head-text =
-    .label = Claw Reader
+    .label = Leadero Reader
 item-section-reader-sidenav-tooltip =
-    .tooltiptext = Claw Reader Assistant
-reader-hint = Select text in the reader to interact with Claw.
+    .tooltiptext = Leadero Reader Assistant
+reader-hint = Select text in the reader to interact with Leadero.
 error-no-selection = Please select an item first
 
 # Relative time
@@ -84,7 +84,7 @@ chat-msg-action-edit = Edit
 chat-msg-action-regenerate = Regenerate
 chat-msg-action-delete = Delete
 chat-msg-role-user = You
-chat-msg-role-assistant = Claw
+chat-msg-role-assistant = Leadero
 chat-msg-role-system = System
 chat-msg-role-error = Error
 
@@ -226,9 +226,9 @@ itemtree-items-count = { $count ->
 }
 itemtree-more = more
 itemtree-no-related = No related items
-tools-open-chat = Open Claw Chat
+tools-open-chat = Open Leadero Chat
 tools-command-mode = Command Mode
-tools-open-prefs = Claw Preferences
+tools-open-prefs = Leadero Preferences
 reader-explain = Explain selection
 reader-translate = Translate selection
 tools-open-cron-manager = Open Cron Manager

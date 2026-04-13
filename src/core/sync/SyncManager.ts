@@ -120,7 +120,7 @@ class SyncManager {
 
   private loadLastSyncTimes(): void {
     try {
-      const saved = Zotero.Prefs.get("extensions.zoteroclaw.syncManager.lastSyncTimes", true);
+      const saved = Zotero.Prefs.get("extensions.leadero.syncManager.lastSyncTimes", true);
       if (typeof saved === "string") {
         const data = JSON.parse(saved);
         for (const [libIDStr, time] of Object.entries(data)) {
@@ -140,7 +140,7 @@ class SyncManager {
       for (const [libID, time] of this.lastSyncTimes) {
         data[libID.toString()] = time.getTime();
       }
-      Zotero.Prefs.set("extensions.zoteroclaw.syncManager.lastSyncTimes", JSON.stringify(data) as any);
+      Zotero.Prefs.set("extensions.leadero.syncManager.lastSyncTimes", JSON.stringify(data) as any);
     } catch (e) {
     }
   }
@@ -410,9 +410,9 @@ class SyncManager {
   // --- Sync Configuration Methods ---
 
   async getSyncConfig(): Promise<SyncConfig> {
-    const enabled = Zotero.Prefs.get("extensions.zoteroclaw.syncManager.enabled", true) as boolean;
-    const interval = Zotero.Prefs.get("extensions.zoteroclaw.syncManager.interval", true) as number;
-    const onSync = Zotero.Prefs.get("extensions.zoteroclaw.syncManager.onSync", true) as string;
+    const enabled = Zotero.Prefs.get("extensions.leadero.syncManager.enabled", true) as boolean;
+    const interval = Zotero.Prefs.get("extensions.leadero.syncManager.interval", true) as number;
+    const onSync = Zotero.Prefs.get("extensions.leadero.syncManager.onSync", true) as string;
 
     return {
       enabled: enabled !== undefined ? enabled : false,
@@ -423,7 +423,7 @@ class SyncManager {
 
   async setSyncConfig(config: Partial<SyncConfig>): Promise<void> {
     if (config.enabled !== undefined) {
-      Zotero.Prefs.set("extensions.zoteroclaw.syncManager.enabled", config.enabled);
+      Zotero.Prefs.set("extensions.leadero.syncManager.enabled", config.enabled);
 
       // Restart auto-sync timer if enabled
       if (config.enabled) {
@@ -434,7 +434,7 @@ class SyncManager {
     }
 
     if (config.interval !== undefined) {
-      Zotero.Prefs.set("extensions.zoteroclaw.syncManager.interval", config.interval);
+      Zotero.Prefs.set("extensions.leadero.syncManager.interval", config.interval);
 
       // Restart auto-sync timer
       const currentConfig = await this.getSyncConfig();
@@ -444,7 +444,7 @@ class SyncManager {
     }
 
     if (config.onSync !== undefined) {
-      Zotero.Prefs.set("extensions.zoteroclaw.syncManager.onSync", config.onSync);
+      Zotero.Prefs.set("extensions.leadero.syncManager.onSync", config.onSync);
     }
 
   }

@@ -78,6 +78,54 @@ import { createProgressQueue, updateProgress, completeQueue } from "./utils/prog
 
 import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
 
+/**
+ * One-time migration from zotero-claw to leadero.
+ * Renames SQLite tables and copies user preferences from old prefix.
+ */
+async function migrateFromClaw() {
+  const OLD_PREFIX = "zotero_claw_";
+  const NEW_PREFIX = "leadero_";
+  const TABLES = [
+    "chat_sessions", "chat_messages", "memory", "souls",
+    "agent_sessions", "agent_permissions", "agents", "routes",
+    "embeddings", "cron", "reading_progress", "installed_skills", "note_links",
+  ];
+  for (const table of TABLES) {
+    try {
+      await (Zotero.DB as any).queryAsync(
+        `ALTER TABLE ${OLD_PREFIX}${table} RENAME TO ${NEW_PREFIX}${table}`
+      );
+    } catch {
+      // Table doesn't exist (fresh install) or already migrated
+    }
+  }
+
+  // Migrate user preferences
+  const OLD_PREFS = "extensions.zotero.zoteroclaw.";
+  const NEW_PREFS = "extensions.zotero.leadero.";
+  if (!Zotero.Prefs.get(NEW_PREFS + "migratedFromClaw", true)) {
+    const keysToMigrate = ["ai.providers", "ai.models", "ai.selection"];
+    for (const key of keysToMigrate) {
+      const val = Zotero.Prefs.get(OLD_PREFS + key);
+      if (val !== undefined) {
+        Zotero.Prefs.set(NEW_PREFS + key, val);
+      }
+    }
+    Zotero.Prefs.set(NEW_PREFS + "migratedFromClaw", true, true);
+  }
+
+  // Migrate skills directory
+  try {
+    const oldDir = PathUtils.join(Zotero.DataDirectory.dir, "zotero-claw-skills");
+    const newDir = PathUtils.join(Zotero.DataDirectory.dir, "leadero-skills");
+    if (IOUtils.exists && await IOUtils.exists(oldDir) && !(await IOUtils.exists(newDir))) {
+      await IOUtils.move(oldDir, newDir);
+    }
+  } catch {
+    // Directory migration is best-effort
+  }
+}
+
 async function onStartup() {
 
   await Promise.allSettled([
@@ -92,6 +140,9 @@ async function onStartup() {
     // AppState is initialized automatically on import
     // Just log the initial state for debugging
     const initialState = appStateManager.app.getState();
+
+    // 0. Migrate legacy data from zotero-claw to leadero
+    await migrateFromClaw();
 
     // 1. Memory (creates DB tables)
     await MemoryManager.initialize();
@@ -464,7 +515,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         const exported = await chatHistoryStore.exportAllSessions(undefined, "json");
         const filePath = await saveFile({
           title: "Export Chat History",
-          defaultName: `claw-chat-export-${new Date().toISOString().slice(0, 10)}.json`,
+          defaultName: `leadero-chat-export-${new Date().toISOString().slice(0, 10)}.json`,
           filters: [{ name: "JSON", extensions: ["json"] }],
         });
         if (filePath) {

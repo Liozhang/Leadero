@@ -1,4 +1,9 @@
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1" y="1" width="18" height="18" rx="4" fill="#667eea"/>
-  <text x="10" y="15" font-family="Arial,sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">C</text>
+  <!-- Circle = O -->
+  <circle cx="10" cy="10" r="8.5" stroke="#1a1a1a" stroke-width="1.8" fill="none"/>
+  <!-- Simplified L -->
+  <path d="M5.5 4v11h2.5V4h-2.5z" fill="#1a1a1a"/>
+  <path d="M5.5 13h6v2h-6v-2z" fill="#1a1a1a"/>
+  <!-- Red pen accent -->
+  <line x1="12" y1="3" x2="16" y2="7" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
 </svg>

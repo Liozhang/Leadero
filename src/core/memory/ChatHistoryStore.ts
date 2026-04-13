@@ -40,7 +40,7 @@ class ChatHistoryStore {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion = Zotero.Prefs.get("extensions.zotero.zoteroclaw.chatSchemaVersion", true) as number || 0;
+    const currentVersion = Zotero.Prefs.get("extensions.zotero.leadero.chatSchemaVersion", true) as number || 0;
     if (currentVersion < ChatHistoryStore.SCHEMA_VERSION) {
       // Run migrations if needed in the future
     }
@@ -48,7 +48,7 @@ class ChatHistoryStore {
     try {
       await Zotero.DB.executeTransaction(async () => {
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS zotero_claw_chat_sessions (
+          CREATE TABLE IF NOT EXISTS leadero_chat_sessions (
             id TEXT PRIMARY KEY,
             soul_id TEXT NOT NULL,
             title TEXT NOT NULL,
@@ -61,9 +61,9 @@ class ChatHistoryStore {
         `);
 
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS zotero_claw_chat_messages (
+          CREATE TABLE IF NOT EXISTS leadero_chat_messages (
             id TEXT PRIMARY KEY,
-            session_id TEXT NOT NULL REFERENCES zotero_claw_chat_sessions(id) ON DELETE CASCADE,
+            session_id TEXT NOT NULL REFERENCES leadero_chat_sessions(id) ON DELETE CASCADE,
             soul_id TEXT NOT NULL,
             role TEXT NOT NULL,
             content TEXT NOT NULL,
@@ -75,27 +75,27 @@ class ChatHistoryStore {
 
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_chat_messages_session
-          ON zotero_claw_chat_messages (session_id, timestamp)
+          ON leadero_chat_messages (session_id, timestamp)
         `);
 
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_chat_sessions_soul
-          ON zotero_claw_chat_sessions (soul_id, updated_at DESC)
+          ON leadero_chat_sessions (soul_id, updated_at DESC)
         `);
 
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_chat_messages_soul
-          ON zotero_claw_chat_messages (soul_id, timestamp)
+          ON leadero_chat_messages (soul_id, timestamp)
         `);
 
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_chat_sessions_pinned
-          ON zotero_claw_chat_sessions (pinned DESC, updated_at DESC)
+          ON leadero_chat_sessions (pinned DESC, updated_at DESC)
         `);
       });
 
       this.initialized = true;
-      Zotero.Prefs.set("extensions.zotero.zoteroclaw.chatSchemaVersion", ChatHistoryStore.SCHEMA_VERSION, true);
+      Zotero.Prefs.set("extensions.zotero.leadero.chatSchemaVersion", ChatHistoryStore.SCHEMA_VERSION, true);
     } catch (e) {
       throw e;
     }
@@ -115,7 +115,7 @@ class ChatHistoryStore {
     const sessionTitle = title || this.generateDefaultTitle();
 
     await Zotero.DB.queryAsync(
-      `INSERT INTO zotero_claw_chat_sessions
+      `INSERT INTO leadero_chat_sessions
         (id, soul_id, title, created_at, updated_at, message_count, pinned, context)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -144,7 +144,7 @@ class ChatHistoryStore {
 
   async getSession(id: string): Promise<ChatSession | null> {
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM zotero_claw_chat_sessions WHERE id = ?",
+      "SELECT * FROM leadero_chat_sessions WHERE id = ?",
       [id]
     )) as ChatSessionRow[];
 
@@ -153,7 +153,7 @@ class ChatHistoryStore {
   }
 
   async listSessions(soulId?: string): Promise<ChatSession[]> {
-    let sql = "SELECT * FROM zotero_claw_chat_sessions";
+    let sql = "SELECT * FROM leadero_chat_sessions";
     const params: any[] = [];
 
     if (soulId) {
@@ -170,7 +170,7 @@ class ChatHistoryStore {
   async updateSessionTitle(id: string, title: string): Promise<void> {
     const now = Date.now();
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_chat_sessions SET title = ?, updated_at = ? WHERE id = ?",
+      "UPDATE leadero_chat_sessions SET title = ?, updated_at = ? WHERE id = ?",
       [title, now, id]
     );
   }
@@ -181,7 +181,7 @@ class ChatHistoryStore {
     const updated = { ...(session.context || {}), ...partial };
     const now = Date.now();
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_chat_sessions SET context = ?, updated_at = ? WHERE id = ?",
+      "UPDATE leadero_chat_sessions SET context = ?, updated_at = ? WHERE id = ?",
       [JSON.stringify(updated), now, id]
     );
   }
@@ -194,7 +194,7 @@ class ChatHistoryStore {
     const now = Date.now();
 
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_chat_sessions SET pinned = ?, updated_at = ? WHERE id = ?",
+      "UPDATE leadero_chat_sessions SET pinned = ?, updated_at = ? WHERE id = ?",
       [newPinnedState ? 1 : 0, now, id]
     );
 
@@ -204,7 +204,7 @@ class ChatHistoryStore {
   async pinSession(id: string, pinned: boolean): Promise<void> {
     const now = Date.now();
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_chat_sessions SET pinned = ?, updated_at = ? WHERE id = ?",
+      "UPDATE leadero_chat_sessions SET pinned = ?, updated_at = ? WHERE id = ?",
       [pinned ? 1 : 0, now, id]
     );
   }
@@ -212,12 +212,12 @@ class ChatHistoryStore {
   async deleteSession(id: string): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
-        "DELETE FROM zotero_claw_chat_messages WHERE session_id = ?",
+        "DELETE FROM leadero_chat_messages WHERE session_id = ?",
         [id]
       );
 
       await Zotero.DB.queryAsync(
-        "DELETE FROM zotero_claw_chat_sessions WHERE id = ?",
+        "DELETE FROM leadero_chat_sessions WHERE id = ?",
         [id]
       );
     });
@@ -228,14 +228,14 @@ class ChatHistoryStore {
 
     // Count messages for this session
     const countRows = (await Zotero.DB.queryAsync(
-      "SELECT COUNT(*) as count FROM zotero_claw_chat_messages WHERE session_id = ?",
+      "SELECT COUNT(*) as count FROM leadero_chat_messages WHERE session_id = ?",
       [id]
     )) as Array<{ count: number }>;
 
     const messageCount = countRows[0]?.count || 0;
 
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_chat_sessions SET updated_at = ?, message_count = ? WHERE id = ?",
+      "UPDATE leadero_chat_sessions SET updated_at = ?, message_count = ? WHERE id = ?",
       [now, messageCount, id]
     );
   }
@@ -253,7 +253,7 @@ class ChatHistoryStore {
     const now = Date.now();
 
     await Zotero.DB.queryAsync(
-      `INSERT INTO zotero_claw_chat_messages
+      `INSERT INTO leadero_chat_messages
         (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -286,7 +286,7 @@ class ChatHistoryStore {
     sessionId: string,
     limit: number = 50
   ): Promise<ChatMessage[]> {
-    let sql = "SELECT * FROM zotero_claw_chat_messages WHERE session_id = ? ORDER BY timestamp ASC LIMIT ?";
+    let sql = "SELECT * FROM leadero_chat_messages WHERE session_id = ? ORDER BY timestamp ASC LIMIT ?";
     const params: any[] = [sessionId, limit];
 
     const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatMessageRow[];
@@ -295,7 +295,7 @@ class ChatHistoryStore {
 
   async getMessage(id: string): Promise<ChatMessage | null> {
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM zotero_claw_chat_messages WHERE id = ?",
+      "SELECT * FROM leadero_chat_messages WHERE id = ?",
       [id]
     )) as ChatMessageRow[];
 
@@ -308,7 +308,7 @@ class ChatHistoryStore {
     soulId?: string,
     limit: number = 50
   ): Promise<ChatMessage[]> {
-    let sql = "SELECT * FROM zotero_claw_chat_messages WHERE content LIKE ? ESCAPE '\\'";
+    let sql = "SELECT * FROM leadero_chat_messages WHERE content LIKE ? ESCAPE '\\'";
     const escapedQuery = query
       .replace(/\\/g, '\\\\')
       .replace(/%/g, '\\%')
@@ -346,7 +346,7 @@ class ChatHistoryStore {
       limit = 50,
     } = options;
 
-    let sql = "SELECT * FROM zotero_claw_chat_messages WHERE 1=1";
+    let sql = "SELECT * FROM leadero_chat_messages WHERE 1=1";
     const params: any[] = [];
 
     if (query) {
@@ -387,8 +387,8 @@ class ChatHistoryStore {
 
   async searchSessions(query: string, soulId?: string): Promise<ChatSession[]> {
     let sql = `
-      SELECT DISTINCT s.* FROM zotero_claw_chat_sessions s
-      LEFT JOIN zotero_claw_chat_messages m ON s.id = m.session_id
+      SELECT DISTINCT s.* FROM leadero_chat_sessions s
+      LEFT JOIN leadero_chat_messages m ON s.id = m.session_id
       WHERE (s.title LIKE ? OR m.content LIKE ?)
     `;
     const params: any[] = [`%${query}%`, `%${query}%`];
@@ -409,7 +409,7 @@ class ChatHistoryStore {
     if (!message) return;
 
     await Zotero.DB.queryAsync(
-      "DELETE FROM zotero_claw_chat_messages WHERE id = ?",
+      "DELETE FROM leadero_chat_messages WHERE id = ?",
       [id]
     );
 
@@ -426,7 +426,7 @@ class ChatHistoryStore {
     const now = Date.now();
 
     await Zotero.DB.queryAsync(
-      `UPDATE zotero_claw_chat_messages
+      `UPDATE leadero_chat_messages
        SET content = ?, timestamp = ?
        WHERE id = ?`,
       [newContent, now, id]
@@ -443,7 +443,7 @@ class ChatHistoryStore {
 
   async clearSessionMessages(sessionId: string): Promise<void> {
     await Zotero.DB.queryAsync(
-      "DELETE FROM zotero_claw_chat_messages WHERE session_id = ?",
+      "DELETE FROM leadero_chat_messages WHERE session_id = ?",
       [sessionId]
     );
 
@@ -465,7 +465,7 @@ class ChatHistoryStore {
 
     const placeholders = toDelete.map(() => "?").join(",");
     await Zotero.DB.queryAsync(
-      `DELETE FROM zotero_claw_chat_messages WHERE id IN (${placeholders})`,
+      `DELETE FROM leadero_chat_messages WHERE id IN (${placeholders})`,
       toDelete.map(m => m.id)
     );
 
@@ -478,15 +478,15 @@ class ChatHistoryStore {
 
   async getStats(): Promise<ChatHistoryStats> {
     const sessionRows = (await Zotero.DB.queryAsync(
-      "SELECT soul_id, COUNT(*) as count FROM zotero_claw_chat_sessions GROUP BY soul_id"
+      "SELECT soul_id, COUNT(*) as count FROM leadero_chat_sessions GROUP BY soul_id"
     )) as Array<{ soul_id: string; count: number }>;
 
     const messageRows = (await Zotero.DB.queryAsync(
-      "SELECT soul_id, COUNT(*) as count FROM zotero_claw_chat_messages GROUP BY soul_id"
+      "SELECT soul_id, COUNT(*) as count FROM leadero_chat_messages GROUP BY soul_id"
     )) as Array<{ soul_id: string; count: number }>;
 
     const timeRange = (await Zotero.DB.queryAsync(
-      "SELECT MIN(created_at) as oldest, MAX(created_at) as newest FROM zotero_claw_chat_sessions"
+      "SELECT MIN(created_at) as oldest, MAX(created_at) as newest FROM leadero_chat_sessions"
     )) as Array<{ oldest: number; newest: number }>;
 
     const stats: ChatHistoryStats = {
@@ -591,13 +591,13 @@ class ChatHistoryStore {
       for (const session of data.sessions) {
         // Insert session (skip if already exists)
         const existing = await Zotero.DB.valueQueryAsync(
-          "SELECT id FROM zotero_claw_chat_sessions WHERE id = ?",
+          "SELECT id FROM leadero_chat_sessions WHERE id = ?",
           [session.id]
         );
         if (existing) continue;
 
         await Zotero.DB.queryAsync(
-          `INSERT OR IGNORE INTO zotero_claw_chat_sessions (id, soul_id, title, created_at, updated_at, message_count, pinned, context)
+          `INSERT OR IGNORE INTO leadero_chat_sessions (id, soul_id, title, created_at, updated_at, message_count, pinned, context)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             session.id,
@@ -614,7 +614,7 @@ class ChatHistoryStore {
         const messages = session.messages || [];
         for (const msg of messages) {
           await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO zotero_claw_chat_messages (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
+            `INSERT OR IGNORE INTO leadero_chat_messages (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               msg.id,
@@ -639,11 +639,11 @@ class ChatHistoryStore {
   async clearSoulHistory(soulId: string): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
-        "DELETE FROM zotero_claw_chat_messages WHERE soul_id = ?",
+        "DELETE FROM leadero_chat_messages WHERE soul_id = ?",
         [soulId]
       );
       await Zotero.DB.queryAsync(
-        "DELETE FROM zotero_claw_chat_sessions WHERE soul_id = ?",
+        "DELETE FROM leadero_chat_sessions WHERE soul_id = ?",
         [soulId]
       );
     });
@@ -651,8 +651,8 @@ class ChatHistoryStore {
 
   async clearAllHistory(): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
-      await Zotero.DB.queryAsync("DELETE FROM zotero_claw_chat_messages");
-      await Zotero.DB.queryAsync("DELETE FROM zotero_claw_chat_sessions");
+      await Zotero.DB.queryAsync("DELETE FROM leadero_chat_messages");
+      await Zotero.DB.queryAsync("DELETE FROM leadero_chat_sessions");
     });
   }
 

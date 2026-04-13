@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 
-const ADDON_ID = 'zoteroclaw@claw.dev';
+const ADDON_ID = 'leadero@leadero.dev';
 const BUILD_DIR = '.scaffold/build/addon';
 const ZOTERO_PROFILE = process.env.USERPROFILE + '/AppData/Roaming/Zotero/Zotero/Profiles/lel4974k.default';
 const TARGET_DIR = path.join(ZOTERO_PROFILE, 'extensions', ADDON_ID);
@@ -13,7 +13,7 @@ const LOCAL_PROFILE = process.env.USERPROFILE + '/AppData/Local/Zotero/Zotero/Pr
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function deploy() {
-  console.log('📦 Deploying Zotero Claw...');
+  console.log('📦 Deploying Leadero...');
 
   // 1. Copy build files to extension directory
   console.log('  → Copying build files...');
@@ -51,9 +51,9 @@ async function deploy() {
       const localePath = path.join(localeDir, locale);
       if (!fs.statSync(localePath).isDirectory()) continue;
       for (const file of fs.readdirSync(localePath)) {
-        // Old scaffold output: preferences.ftl, mainWindow.ftl, addon.ftl (no zoteroclaw- prefix)
-        // New scaffold output: zoteroclaw-preferences.ftl, zoteroclaw-mainWindow.ftl, zoteroclaw-addon.ftl
-        if (file.endsWith('.ftl') && !file.startsWith('zoteroclaw-')) {
+        // Old scaffold output: preferences.ftl, mainWindow.ftl, addon.ftl (no leadero- prefix)
+        // New scaffold output: leadero-preferences.ftl, leadero-mainWindow.ftl, leadero-addon.ftl
+        if (file.endsWith('.ftl') && !file.startsWith('leadero-')) {
           try {
             fs.unlinkSync(path.join(localePath, file));
             console.log(`  ✓ Removed stale: locale/${locale}/${file}`);

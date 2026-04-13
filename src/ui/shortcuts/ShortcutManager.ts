@@ -15,7 +15,7 @@ import chatWindowManager from "../chat/ChatWindowManager";
 import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 
 function logError(...args: any[]) {
-  Zotero.debug(`[ZoteroClaw Shortcut] ${args.map(String).join(" ")}`, 1);
+  Zotero.debug(`[Leadero Shortcut] ${args.map(String).join(" ")}`, 1);
 }
 
 export type ShortcutContext = "global" | "chat" | "reader" | "library";
@@ -332,8 +332,8 @@ class ShortcutManager {
         // Check if chat window/panel is focused
         const activeWindow = (globalThis as any).window?.document.activeElement;
         return (
-          activeWindow?.closest?.("#zoteroclaw-chat") !== null ||
-          activeWindow?.closest?.(".zoteroclaw-chat") !== null
+          activeWindow?.closest?.("#leadero-chat") !== null ||
+          activeWindow?.closest?.(".leadero-chat") !== null
         );
 
       case "reader":
@@ -393,7 +393,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Quickly ask Claw about selected item",
     defaultKey: "control,shift,a",
     action: async () => {
-      const addon = (window as any).Zotero.ZoteroClaw;
+      const addon = (window as any).Zotero.Leadero;
       if (addon?.hooks?.onShortcuts) {
         await addon.hooks.onShortcuts("askClaw");
       }
@@ -408,7 +408,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Open/close the command input panel",
     defaultKey: "control,shift,m",
     action: async () => {
-      const addon = (window as any).Zotero.ZoteroClaw;
+      const addon = (window as any).Zotero.Leadero;
       if (addon?.hooks?.onShortcuts) {
         await addon.hooks.onShortcuts("commandMode");
       }
@@ -544,7 +544,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Summarize selected item",
     defaultKey: "control,shift,s",
     action: async () => {
-      const addon = (window as any).Zotero.ZoteroClaw;
+      const addon = (window as any).Zotero.Leadero;
       if (addon?.hooks?.onShortcuts) {
         await addon.hooks.onShortcuts("summarize");
       }
@@ -559,7 +559,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Generate notes for selected item",
     defaultKey: "control,shift,n",
     action: async () => {
-      const addon = (window as any).Zotero.ZoteroClaw;
+      const addon = (window as any).Zotero.Leadero;
       if (addon?.hooks?.onShortcuts) {
         await addon.hooks.onShortcuts("generateNotes");
       }
@@ -574,7 +574,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Find items related to selection",
     defaultKey: "control,shift,r",
     action: async () => {
-      const addon = (window as any).Zotero.ZoteroClaw;
+      const addon = (window as any).Zotero.Leadero;
       if (addon?.hooks?.onShortcuts) {
         await addon.hooks.onShortcuts("findRelated");
       }

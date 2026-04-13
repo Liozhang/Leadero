@@ -17,7 +17,7 @@ export function registerContextPane(): void {
 
   try {
     ContextPane.registerSection({
-      paneID: "zoteroclaw-analysis",
+      paneID: "leadero-analysis",
       pluginID: addon.data.config.addonID,
       header: {
         label: getString("context-pane-analysis-label"),
@@ -48,7 +48,7 @@ export function registerContextPane(): void {
 
     // Register second section for related items
     ContextPane.registerSection({
-      paneID: "zoteroclaw-related",
+      paneID: "leadero-related",
       pluginID: addon.data.config.addonID,
       header: {
         label: getString("context-pane-related-label"),
@@ -76,12 +76,12 @@ async function renderAIAnalysis(body: HTMLElement, item: Zotero.Item): Promise<v
   const aiData = getItemAIData(item.id);
 
   body.innerHTML = `
-    <div class="zoteroclaw-context-pane">
+    <div class="leadero-context-pane">
       ${aiData ? renderAnalyzedContent(item, aiData) : renderNotAnalyzedContent(item)}
     </div>
   `;
 
-  const analyzeBtn = body.querySelector(".zoteroclaw-analyze-btn");
+  const analyzeBtn = body.querySelector(".leadero-analyze-btn");
   if (analyzeBtn) {
     analyzeBtn.addEventListener("click", () => startAnalysis(item));
   }
@@ -92,28 +92,28 @@ function renderAnalyzedContent(item: Zotero.Item, aiData: any): string {
   const keywords = aiData.keywords || [];
 
   return `
-    <div class="zoteroclaw-analyzed">
-      <div class="zoteroclaw-summary-section">
+    <div class="leadero-analyzed">
+      <div class="leadero-summary-section">
         <h4>${getString("context-pane-summary-heading")}</h4>
-        <p class="zoteroclaw-summary-text">${summary}</p>
+        <p class="leadero-summary-text">${summary}</p>
       </div>
 
       ${keywords.length > 0 ? `
-        <div class="zoteroclaw-keywords-section">
+        <div class="leadero-keywords-section">
           <h4>${getString("context-pane-keywords-heading")}</h4>
-          <div class="zoteroclaw-keywords-list">
+          <div class="leadero-keywords-list">
             ${keywords.map((kw: string) => `
-              <span class="zoteroclaw-keyword-chip">${escapeHtml(kw)}</span>
+              <span class="leadero-keyword-chip">${escapeHtml(kw)}</span>
             `).join("")}
           </div>
         </div>
       ` : ""}
 
       <div class="zoteroclast-actions-section">
-        <div class="zoteroclaw-action-btn" data-action="reanalyze">
+        <div class="leadero-action-btn" data-action="reanalyze">
           ${getString("context-pane-reanalyze")}
         </div>
-        <div class="zoteroclaw-action-btn" data-action="copy">
+        <div class="leadero-action-btn" data-action="copy">
           ${getString("context-pane-copy-summary")}
         </div>
       </div>
@@ -126,22 +126,22 @@ function renderNotAnalyzedContent(item: Zotero.Item): string {
   const hasAbstract = abstract && abstract.length > 0;
 
   return `
-    <div class="zoteroclaw-not-analyzed">
-      <div class="zoteroclaw-placeholder">
-        <div class="zoteroclaw-placeholder-icon">🤖</div>
-        <p class="zoteroclaw-placeholder-text">
+    <div class="leadero-not-analyzed">
+      <div class="leadero-placeholder">
+        <div class="leadero-placeholder-icon">🤖</div>
+        <p class="leadero-placeholder-text">
           ${getString("context-pane-placeholder-text")}
         </p>
       </div>
 
       ${hasAbstract ? `
-        <div class="zoteroclaw-preview-section">
+        <div class="leadero-preview-section">
           <h4>${getString("context-pane-abstract-heading")}</h4>
-          <p class="zoteroclaw-preview-text">${escapeHtml(abstract.substring(0, 300))}${abstract.length > 300 ? "..." : ""}</p>
+          <p class="leadero-preview-text">${escapeHtml(abstract.substring(0, 300))}${abstract.length > 300 ? "..." : ""}</p>
         </div>
       ` : ""}
 
-      <div class="zoteroclaw-analyze-btn">
+      <div class="leadero-analyze-btn">
         ${getString("context-pane-analyze-btn")}
       </div>
     </div>
@@ -154,16 +154,16 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
 
   if (relatedItems.length === 0) {
     body.innerHTML = `
-      <div class="zoteroclaw-no-related">
-        <p class="zoteroclaw-empty-text">${getString("context-pane-no-related")}</p>
-        <div class="zoteroclaw-find-related-btn">${getString("context-pane-find-related")}</div>
+      <div class="leadero-no-related">
+        <p class="leadero-empty-text">${getString("context-pane-no-related")}</p>
+        <div class="leadero-find-related-btn">${getString("context-pane-find-related")}</div>
       </div>
     `;
   } else {
     body.innerHTML = `
-      <div class="zoteroclaw-related-list">
+      <div class="leadero-related-list">
         <h4>${getString("context-pane-related-heading", { args: { count: relatedItems.length } })}</h4>
-        <ul class="zoteroclaw-related-items">
+        <ul class="leadero-related-items">
           ${relatedItems.slice(0, 5).map((related: Zotero.Item) => {
             const title = related.getField("title") || "Untitled";
             const creators = related.getCreators?.()?.slice(0, 2).map((c: any) => {
@@ -171,22 +171,22 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
             }).join(", ") || "Unknown";
 
             return `
-              <li class="zoteroclaw-related-item" data-item-id="${related.id}">
-                <div class="zoteroclaw-related-title">${escapeHtml(title)}</div>
-                <div class="zoteroclaw-related-creators">${escapeHtml(creators)}</div>
+              <li class="leadero-related-item" data-item-id="${related.id}">
+                <div class="leadero-related-title">${escapeHtml(title)}</div>
+                <div class="leadero-related-creators">${escapeHtml(creators)}</div>
               </li>
             `;
           }).join("")}
         </ul>
         ${relatedItems.length > 5 ? `
-          <div class="zoteroclaw-show-all-btn">${getString("context-pane-show-all", { args: { count: relatedItems.length } })}</div>
+          <div class="leadero-show-all-btn">${getString("context-pane-show-all", { args: { count: relatedItems.length } })}</div>
         ` : ""}
       </div>
     `;
   }
 
   // Add event listener for "Find Related with AI" button
-  const findRelatedBtn = body.querySelector(".zoteroclaw-find-related-btn");
+  const findRelatedBtn = body.querySelector(".leadero-find-related-btn");
   if (findRelatedBtn) {
     findRelatedBtn.addEventListener("click", async () => {
       findRelatedBtn.textContent = getString("context-pane-searching");

@@ -24,7 +24,7 @@ export function registerItemTreeColumns(): void {
 
   try {
     ItemTreeManager.registerColumn({
-      dataKey: "zoteroclaw-ai-status",
+      dataKey: "leadero-ai-status",
       label: getString("itemtree-status-label"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
@@ -47,28 +47,28 @@ export function registerItemTreeColumns(): void {
         const aiData = itemAIData.get(item.id);
         if (!aiData) {
           cell.textContent = "";
-          cell.classList.add("zoteroclaw-cell-empty");
+          cell.classList.add("leadero-cell-empty");
           return;
         }
 
-        cell.classList.add("zoteroclaw-ai-cell");
+        cell.classList.add("leadero-ai-cell");
         cell.dataset.status = aiData.status;
 
         switch (aiData.status) {
           case "analyzing":
             cell.textContent = "🔄";
             cell.title = getString("itemtree-analyzing");
-            cell.classList.add("zoteroclaw-analyzing");
+            cell.classList.add("leadero-analyzing");
             break;
           case "analyzed":
             cell.textContent = "✓";
             cell.title = `${getString("itemtree-status-analyzed")}: ${(aiData.summary || "").substring(0, 50) || getString("context-pane-no-summary")}`;
-            cell.classList.add("zoteroclaw-analyzed");
+            cell.classList.add("leadero-analyzed");
             break;
           case "error":
             cell.textContent = "⚠";
             cell.title = getString("itemtree-analysis-failed");
-            cell.classList.add("zoteroclaw-error");
+            cell.classList.add("leadero-error");
             break;
         }
       },
@@ -77,7 +77,7 @@ export function registerItemTreeColumns(): void {
     });
 
     ItemTreeManager.registerColumn({
-      dataKey: "zoteroclaw-keywords",
+      dataKey: "leadero-keywords",
       label: getString("itemtree-keywords-label"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
@@ -90,7 +90,7 @@ export function registerItemTreeColumns(): void {
       },
       renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
         const aiData = itemAIData.get(item.id);
-        cell.classList.add("zoteroclaw-keywords-cell");
+        cell.classList.add("leadero-keywords-cell");
 
         if (!aiData || !aiData.keywords || aiData.keywords.length === 0) {
           cell.textContent = "";
@@ -102,14 +102,14 @@ export function registerItemTreeColumns(): void {
 
         aiData.keywords.slice(0, 3).forEach((keyword) => {
           const tag = doc.createElement("span");
-          tag.className = "zoteroclaw-keyword-tag";
+          tag.className = "leadero-keyword-tag";
           tag.textContent = keyword;
           fragment.appendChild(tag);
         });
 
         if (aiData.keywords.length > 3) {
           const more = doc.createElement("span");
-          more.className = "zoteroclaw-keyword-more";
+          more.className = "leadero-keyword-more";
           more.textContent = `+${aiData.keywords.length - 3}`;
           fragment.appendChild(more);
         }
@@ -119,7 +119,7 @@ export function registerItemTreeColumns(): void {
     });
 
     ItemTreeManager.registerColumn({
-      dataKey: "zoteroclaw-related-count",
+      dataKey: "leadero-related-count",
       label: getString("itemtree-related-items"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
@@ -129,7 +129,7 @@ export function registerItemTreeColumns(): void {
       },
       renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
         const relatedCount = (item as any).getRelatedItems?.()?.length || 0;
-        cell.classList.add("zoteroclaw-related-cell");
+        cell.classList.add("leadero-related-cell");
 
         if (relatedCount === 0) {
           cell.textContent = "";
@@ -138,7 +138,7 @@ export function registerItemTreeColumns(): void {
 
         cell.textContent = String(relatedCount);
         cell.title = `${relatedCount} ${getString("itemtree-items-count", { args: { count: relatedCount } })}`;
-        cell.classList.add("zoteroclaw-has-related");
+        cell.classList.add("leadero-has-related");
       },
     });
 

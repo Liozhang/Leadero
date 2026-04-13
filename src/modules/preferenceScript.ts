@@ -23,10 +23,10 @@ const PREFIX = `zotero-prefpane-${config.addonRef}`;
 // Local logger functions for preferences window context
 // The preferences window has isolated JavaScript context, so we need local definitions
 function log(...args: any[]) {
-  Zotero.debug(`[ZoteroClaw Prefs] ${args.map(String).join(" ")}`);
+  Zotero.debug(`[Leadero Prefs] ${args.map(String).join(" ")}`);
 }
 function logError(...args: any[]) {
-  Zotero.debug(`[ZoteroClaw Prefs ERROR] ${args.map(String).join(" ")}`, 1);
+  Zotero.debug(`[Leadero Prefs ERROR] ${args.map(String).join(" ")}`, 1);
 }
 
 function safeJsonParse<T>(json: string, fallback: T): T {
@@ -102,7 +102,7 @@ let copilotLoginCancelled = { value: false };
 // ---------- Auth Section Helpers ----------
 
 function getProviderAuthMode(doc: Document): AuthMode {
-  const list = doc.getElementById("zoteroclaw-provider-list") as any;
+  const list = doc.getElementById("leadero-provider-list") as any;
   const selected = list?.selectedItem;
   if (!selected || providerFormIsNew) return "api_key";
   const providerId = selected.getAttribute("value");
@@ -117,12 +117,12 @@ function isProviderOAuthActive(provider: { authMode?: string }): boolean {
 }
 
 function updateAuthSectionVisibility(doc: Document, authMode: AuthMode) {
-  const apiKeyLabel = doc.getElementById("zoteroclaw-provider-apikey-label") as HTMLElement | null;
-  const apiKeyInput = doc.getElementById("zoteroclaw-provider-apikey") as HTMLElement | null;
-  const authSection = doc.getElementById("zoteroclaw-provider-auth-section") as HTMLElement | null;
-  const loginBtn = doc.getElementById("zoteroclaw-auth-login-btn") as HTMLElement | null;
-  const logoutBtn = doc.getElementById("zoteroclaw-auth-logout-btn") as HTMLElement | null;
-  const statusEl = doc.getElementById("zoteroclaw-auth-status") as HTMLElement | null;
+  const apiKeyLabel = doc.getElementById("leadero-provider-apikey-label") as HTMLElement | null;
+  const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLElement | null;
+  const authSection = doc.getElementById("leadero-provider-auth-section") as HTMLElement | null;
+  const loginBtn = doc.getElementById("leadero-auth-login-btn") as HTMLElement | null;
+  const logoutBtn = doc.getElementById("leadero-auth-logout-btn") as HTMLElement | null;
+  const statusEl = doc.getElementById("leadero-auth-status") as HTMLElement | null;
 
   if (authMode === "copilot_auth") {
     if (apiKeyLabel) apiKeyLabel.style.display = "none";
@@ -156,7 +156,7 @@ function updateAuthSectionVisibility(doc: Document, authMode: AuthMode) {
 
 async function handleCopilotLogin(doc: Document) {
   copilotLoginCancelled.value = false;
-  const statusEl = doc.getElementById("zoteroclaw-auth-status") as HTMLElement | null;
+  const statusEl = doc.getElementById("leadero-auth-status") as HTMLElement | null;
 
   try {
     if (statusEl) statusEl.textContent = getString("pref-copilot-starting");
@@ -212,7 +212,7 @@ let codexLoginCancelled = { value: false };
 
 async function handleCodexLogin(doc: Document) {
   codexLoginCancelled.value = false;
-  const statusEl = doc.getElementById("zoteroclaw-auth-status") as HTMLElement | null;
+  const statusEl = doc.getElementById("leadero-auth-status") as HTMLElement | null;
 
   try {
     if (statusEl) statusEl.textContent = getString("pref-codex-starting");
@@ -291,7 +291,7 @@ function initProviderModelUI(doc: Document) {
 function createXUL(doc: Document, tag: string) { return (doc as any).createXULElement(tag); }
 
 function renderProviderList(doc: Document) {
-  const list = doc.getElementById("zoteroclaw-provider-list");
+  const list = doc.getElementById("leadero-provider-list");
   if (!list) return;
 
   // Clear existing items
@@ -367,7 +367,7 @@ function renderProviderList(doc: Document) {
 // ---------- Model List ----------
 
 function renderModelList(doc: Document, filterProviderId?: string) {
-  const list = doc.getElementById("zoteroclaw-model-list");
+  const list = doc.getElementById("leadero-model-list");
   if (!list) return;
 
   while (list.firstChild) list.removeChild(list.firstChild);
@@ -443,7 +443,7 @@ function renderFeatureAssignment(doc: Document) {
   const models = ConfigManager.getAllModels();
 
   for (const feature of features) {
-    const menulist = doc.getElementById(`zoteroclaw-feature-${feature}`) as any;
+    const menulist = doc.getElementById(`leadero-feature-${feature}`) as any;
     if (!menulist) continue;
 
     // Get menupopup
@@ -484,15 +484,15 @@ function renderFeatureAssignment(doc: Document) {
 // ---------- Provider Detail ----------
 
 function showProviderDetail(doc: Document, providerId: string | null) {
-  const detail = doc.getElementById("zoteroclaw-provider-detail") as HTMLElement | null;
-  const confirmBtn = doc.getElementById("zoteroclaw-provider-confirm-btn");
-  const cancelBtn = doc.getElementById("zoteroclaw-provider-cancel-btn");
+  const detail = doc.getElementById("leadero-provider-detail") as HTMLElement | null;
+  const confirmBtn = doc.getElementById("leadero-provider-confirm-btn");
+  const cancelBtn = doc.getElementById("leadero-provider-cancel-btn");
   if (!detail || !confirmBtn) return;
 
-  const nameInput = doc.getElementById("zoteroclaw-provider-name") as HTMLInputElement;
-  const adapterSelect = doc.getElementById("zoteroclaw-provider-adapter") as any;
-  const baseUrlInput = doc.getElementById("zoteroclaw-provider-baseurl") as HTMLInputElement;
-  const apiKeyInput = doc.getElementById("zoteroclaw-provider-apikey") as HTMLInputElement;
+  const nameInput = doc.getElementById("leadero-provider-name") as HTMLInputElement;
+  const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
+  const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
+  const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
 
   // --- New provider mode ---
   if (providerId === "__new__") {
@@ -504,7 +504,7 @@ function showProviderDetail(doc: Document, providerId: string | null) {
     if (adapterSelect) adapterSelect.value = "openai";
     if (baseUrlInput) baseUrlInput.value = "";
     if (apiKeyInput) apiKeyInput.value = "";
-    clearTestStatus(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
+    clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");
     return;
   }
 
@@ -537,15 +537,15 @@ function showProviderDetail(doc: Document, providerId: string | null) {
   // Show/hide auth section based on authMode
   updateAuthSectionVisibility(doc, provider.authMode || "api_key");
 
-  clearTestStatus(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
+  clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");
 }
 
 // ---------- Model Form ----------
 
 function showModelForm(doc: Document, modelId?: string) {
-  const detail = doc.getElementById("zoteroclaw-model-detail") as HTMLElement | null;
-  const confirmBtn = doc.getElementById("zoteroclaw-model-confirm-btn");
-  const cancelBtn = doc.getElementById("zoteroclaw-model-cancel-btn") as HTMLElement | null;
+  const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
+  const confirmBtn = doc.getElementById("leadero-model-confirm-btn");
+  const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
   if (!detail || !confirmBtn) return;
 
   if (!modelId) {
@@ -555,11 +555,11 @@ function showModelForm(doc: Document, modelId?: string) {
     confirmBtn.textContent = getString("pref-model-add-confirm");
     if (cancelBtn) cancelBtn.style.display = "";
 
-    const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
-    const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
-    const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
-    const maxTokensInput = doc.getElementById("zoteroclaw-model-contextwindow") as HTMLInputElement;
-    const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+    const providerSelect = doc.getElementById("leadero-model-provider") as any;
+    const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
+    const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
+    const maxTokensInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+    const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
 
     if (modelIdInput) modelIdInput.value = "";
     if (tempInput) tempInput.value = "0.7";
@@ -570,7 +570,7 @@ function showModelForm(doc: Document, modelId?: string) {
     populateProviderDropdown(doc, providerSelect);
 
     // Sync thinking model field visibility
-    clearTestStatus(doc, "zoteroclaw-model-test-status", "zoteroclaw-model-test-message");
+    clearTestStatus(doc, "leadero-model-test-status", "leadero-model-test-message");
     return;
   }
 
@@ -586,23 +586,23 @@ function showModelForm(doc: Document, modelId?: string) {
     return;
   }
 
-  const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
-  const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
-  const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
-  const maxTokensInput = doc.getElementById("zoteroclaw-model-contextwindow") as HTMLInputElement;
-  const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+  const providerSelect = doc.getElementById("leadero-model-provider") as any;
+  const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
+  const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
+  const maxTokensInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+  const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
 
   if (modelIdInput) modelIdInput.value = model.modelId;
   if (tempInput) tempInput.value = String(model.temperature);
   if (maxTokensInput) maxTokensInput.value = String(model.contextWindow);
   if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
-  const imageGenCheckbox = doc.getElementById("zoteroclaw-model-image-gen") as any;
+  const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
   if (imageGenCheckbox) imageGenCheckbox.checked = model.supportsImageGen || false;
 
   // Populate provider dropdown and select current
   populateProviderDropdown(doc, providerSelect, model.providerId);
 
-  clearTestStatus(doc, "zoteroclaw-model-test-status", "zoteroclaw-model-test-message");
+  clearTestStatus(doc, "leadero-model-test-status", "leadero-model-test-message");
 }
 
 function populateProviderDropdown(doc: Document, menulist: any, selectedProviderId?: string) {
@@ -635,7 +635,7 @@ function populateProviderDropdown(doc: Document, menulist: any, selectedProvider
 
 function bindProviderModelEvents(doc: Document) {
   // Provider list selection (bind once, not on every render)
-  const providerList = doc.getElementById("zoteroclaw-provider-list") as any;
+  const providerList = doc.getElementById("leadero-provider-list") as any;
   if (providerList) {
     providerList.addEventListener("select", () => {
       // Discard unsaved new provider when switching
@@ -651,12 +651,12 @@ function bindProviderModelEvents(doc: Document) {
   }
 
   // Model list selection (bind once, not on every render)
-  const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+  const modelList = doc.getElementById("leadero-model-list") as any;
   if (modelList) {
     modelList.addEventListener("select", () => {
       if (modelFormIsNew) {
         modelFormIsNew = false;
-        const cancelBtn = doc.getElementById("zoteroclaw-model-cancel-btn") as HTMLElement | null;
+        const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
         if (cancelBtn) cancelBtn.style.display = "none";
       }
       const selected = modelList.selectedItem;
@@ -667,31 +667,31 @@ function bindProviderModelEvents(doc: Document) {
   }
 
   // Provider add button
-  doc.getElementById("zoteroclaw-provider-add-btn")?.addEventListener("click", () => {
+  doc.getElementById("leadero-provider-add-btn")?.addEventListener("click", () => {
     handleAddProvider(doc);
   });
 
   // Provider test button
-  doc.getElementById("zoteroclaw-provider-test-btn")?.addEventListener("click", async () => {
+  doc.getElementById("leadero-provider-test-btn")?.addEventListener("click", async () => {
     await testProviderConnection(doc);
   });
 
   // Provider confirm/cancel buttons
-  doc.getElementById("zoteroclaw-provider-confirm-btn")?.addEventListener("click", async () => {
+  doc.getElementById("leadero-provider-confirm-btn")?.addEventListener("click", async () => {
     await handleProviderConfirm(doc);
   });
-  doc.getElementById("zoteroclaw-provider-cancel-btn")?.addEventListener("click", () => {
+  doc.getElementById("leadero-provider-cancel-btn")?.addEventListener("click", () => {
     handleProviderCancel(doc);
   });
 
   // Provider field real-time save
-  bindProviderFieldSave(doc, "zoteroclaw-provider-name", "name");
-  bindProviderFieldSave(doc, "zoteroclaw-provider-baseurl", "baseUrl");
-  bindProviderFieldSave(doc, "zoteroclaw-provider-apikey", "apiKey");
+  bindProviderFieldSave(doc, "leadero-provider-name", "name");
+  bindProviderFieldSave(doc, "leadero-provider-baseurl", "baseUrl");
+  bindProviderFieldSave(doc, "leadero-provider-apikey", "apiKey");
   bindProviderAdapterSave(doc);
 
   // Auth buttons (dispatch based on current provider authMode)
-  doc.getElementById("zoteroclaw-auth-login-btn")?.addEventListener("click", async () => {
+  doc.getElementById("leadero-auth-login-btn")?.addEventListener("click", async () => {
     const authMode = getProviderAuthMode(doc);
     if (authMode === "codex_auth") {
       await handleCodexLogin(doc);
@@ -699,7 +699,7 @@ function bindProviderModelEvents(doc: Document) {
       await handleCopilotLogin(doc);
     }
   });
-  doc.getElementById("zoteroclaw-auth-logout-btn")?.addEventListener("click", () => {
+  doc.getElementById("leadero-auth-logout-btn")?.addEventListener("click", () => {
     const authMode = getProviderAuthMode(doc);
     if (authMode === "codex_auth") {
       handleCodexLogout(doc);
@@ -709,25 +709,25 @@ function bindProviderModelEvents(doc: Document) {
   });
 
   // Model add button
-  doc.getElementById("zoteroclaw-model-add-btn")?.addEventListener("click", () => {
+  doc.getElementById("leadero-model-add-btn")?.addEventListener("click", () => {
     // Deselect any selected model
-    const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+    const modelList = doc.getElementById("leadero-model-list") as any;
     if (modelList) modelList.clearSelection();
     showModelForm(doc);
   });
 
   // Model confirm button
-  doc.getElementById("zoteroclaw-model-confirm-btn")?.addEventListener("click", async () => {
+  doc.getElementById("leadero-model-confirm-btn")?.addEventListener("click", async () => {
     await handleModelConfirm(doc);
   });
 
   // Model cancel button
-  doc.getElementById("zoteroclaw-model-cancel-btn")?.addEventListener("click", () => {
+  doc.getElementById("leadero-model-cancel-btn")?.addEventListener("click", () => {
     handleModelCancel(doc);
   });
 
   // Model filter
-  const filterSelect = doc.getElementById("zoteroclaw-model-filter") as any;
+  const filterSelect = doc.getElementById("leadero-model-filter") as any;
   if (filterSelect) {
     // Populate filter options
     populateModelFilter(doc, filterSelect);
@@ -740,7 +740,7 @@ function bindProviderModelEvents(doc: Document) {
   // Feature assignment menulists — save on change
   const features = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen"] as const;
   for (const feature of features) {
-    const menulist = doc.getElementById(`zoteroclaw-feature-${feature}`) as any;
+    const menulist = doc.getElementById(`leadero-feature-${feature}`) as any;
     if (menulist) {
       menulist.addEventListener("command", () => {
         ConfigManager.setModelForFeature(feature, menulist.value || "");
@@ -784,7 +784,7 @@ function bindProviderFieldSave(doc: Document, elementId: string, field: keyof Pr
   input.addEventListener("input", () => {
     if (providerFormIsNew) return; // Don't auto-save while adding new
 
-    const list = doc.getElementById("zoteroclaw-provider-list") as any;
+    const list = doc.getElementById("leadero-provider-list") as any;
     const selected = list?.selectedItem;
     if (!selected) return;
 
@@ -799,13 +799,13 @@ function bindProviderFieldSave(doc: Document, elementId: string, field: keyof Pr
 
 /** Save adapter change on command */
 function bindProviderAdapterSave(doc: Document) {
-  const adapterSelect = doc.getElementById("zoteroclaw-provider-adapter") as any;
+  const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
   if (!adapterSelect) return;
 
   adapterSelect.addEventListener("command", () => {
     if (providerFormIsNew) return; // Don't auto-save while adding new
 
-    const list = doc.getElementById("zoteroclaw-provider-list") as any;
+    const list = doc.getElementById("leadero-provider-list") as any;
     const selected = list?.selectedItem;
     if (!selected) return;
 
@@ -822,9 +822,9 @@ function bindProviderAdapterSave(doc: Document) {
 /** Save model fields in real-time when editing existing model */
 function bindModelFieldSave(doc: Document) {
   const fields: Array<{ elementId: string; key: keyof ModelConfig; parse?: (v: string) => any }> = [
-    { elementId: "zoteroclaw-model-modelid", key: "modelId" },
-    { elementId: "zoteroclaw-model-temperature", key: "temperature", parse: parseFloat },
-    { elementId: "zoteroclaw-model-contextwindow", key: "contextWindow", parse: parseInt },
+    { elementId: "leadero-model-modelid", key: "modelId" },
+    { elementId: "leadero-model-temperature", key: "temperature", parse: parseFloat },
+    { elementId: "leadero-model-contextwindow", key: "contextWindow", parse: parseInt },
   ];
 
   for (const { elementId, key, parse } of fields) {
@@ -834,7 +834,7 @@ function bindModelFieldSave(doc: Document) {
     input.addEventListener("input", () => {
       if (modelFormIsNew) return; // Don't save while adding new
 
-      const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+      const modelList = doc.getElementById("leadero-model-list") as any;
       const selected = modelList?.selectedItem;
       if (!selected) return;
 
@@ -854,12 +854,12 @@ function bindModelFieldSave(doc: Document) {
   }
 
   // Thinking checkbox
-  const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
+  const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
   if (thinkingCheckbox) {
     thinkingCheckbox.addEventListener("command", () => {
       if (modelFormIsNew) return;
 
-      const modelList = doc.getElementById("zoteroclaw-model-list") as any;
+      const modelList = doc.getElementById("leadero-model-list") as any;
       const selected = modelList?.selectedItem;
       if (!selected) return;
 
@@ -868,7 +868,7 @@ function bindModelFieldSave(doc: Document) {
       if (!model) return;
 
       model.thinkingEnabled = thinkingCheckbox.checked;
-      const imageGenCheckbox = doc.getElementById("zoteroclaw-model-image-gen") as any;
+      const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
       model.supportsImageGen = imageGenCheckbox?.checked || false;
       ConfigManager.updateModel(model);
     });
@@ -879,7 +879,7 @@ function bindModelFieldSave(doc: Document) {
 
 function handleAddProvider(doc: Document) {
   // Deselect any selected provider in the list
-  const list = doc.getElementById("zoteroclaw-provider-list") as any;
+  const list = doc.getElementById("leadero-provider-list") as any;
   if (list) list.clearSelection();
 
   // Show blank detail panel in "new" mode (don't persist yet)
@@ -890,17 +890,17 @@ async function handleProviderConfirm(doc: Document) {
   if (providerFormIsNew) {
     await handleAddProviderPersist(doc);
   } else {
-    showFeedback(doc, "zoteroclaw-provider-test-message", getString("pref-provider-saved"), false);
+    showFeedback(doc, "leadero-provider-test-message", getString("pref-provider-saved"), false);
   }
 }
 
 async function handleAddProviderPersist(doc: Document) {
-  const nameInput = doc.getElementById("zoteroclaw-provider-name") as HTMLInputElement;
-  const adapterSelect = doc.getElementById("zoteroclaw-provider-adapter") as any;
-  const baseUrlInput = doc.getElementById("zoteroclaw-provider-baseurl") as HTMLInputElement;
-  const apiKeyInput = doc.getElementById("zoteroclaw-provider-apikey") as HTMLInputElement;
-  const messageEl = doc.getElementById("zoteroclaw-provider-test-message");
-  const confirmBtn = doc.getElementById("zoteroclaw-provider-confirm-btn");
+  const nameInput = doc.getElementById("leadero-provider-name") as HTMLInputElement;
+  const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
+  const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
+  const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
+  const messageEl = doc.getElementById("leadero-provider-test-message");
+  const confirmBtn = doc.getElementById("leadero-provider-confirm-btn");
 
   // Validate required fields
   const name = nameInput?.value?.trim();
@@ -918,11 +918,11 @@ async function handleAddProviderPersist(doc: Document) {
   if (apiKey) {
     const adapter = (adapterSelect?.value || "openai") as AdapterType;
     if (confirmBtn) confirmBtn.textContent = getString("pref-provider-testing");
-    showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", true, getString("pref-test-connection-testing"));
+    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true, getString("pref-test-connection-testing"));
 
     const testSuccess = await testProviderConnectivity(
       doc, adapter, baseUrl, apiKey,
-      "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message"
+      "leadero-provider-test-status", "leadero-provider-test-message"
     );
 
     if (confirmBtn) confirmBtn.textContent = getString("pref-provider-add-confirm");
@@ -950,7 +950,7 @@ async function handleAddProviderPersist(doc: Document) {
   renderFeatureAssignment(doc);
 
   // Select the new provider in the list
-  const list = doc.getElementById("zoteroclaw-provider-list") as any;
+  const list = doc.getElementById("leadero-provider-list") as any;
   if (list) {
     const items = list.querySelectorAll("richlistitem");
     for (const item of items) {
@@ -973,7 +973,7 @@ async function handleAddProviderPersist(doc: Document) {
 function handleProviderCancel(doc: Document) {
   providerFormIsNew = false;
 
-  const detail = doc.getElementById("zoteroclaw-provider-detail") as HTMLElement | null;
+  const detail = doc.getElementById("leadero-provider-detail") as HTMLElement | null;
   if (detail) detail.style.display = "none";
 }
 
@@ -1000,7 +1000,7 @@ function handleDeleteProvider(doc: Document, providerId: string) {
   renderFeatureAssignment(doc);
 
   // Hide detail panel
-  const detail = doc.getElementById("zoteroclaw-provider-detail") as HTMLElement | null;
+  const detail = doc.getElementById("leadero-provider-detail") as HTMLElement | null;
   if (detail) detail.style.display = "none";
 }
 
@@ -1008,9 +1008,9 @@ function handleDeleteProvider(doc: Document, providerId: string) {
 
 function handleModelCancel(doc: Document) {
   modelFormIsNew = false;
-  const detail = doc.getElementById("zoteroclaw-model-detail") as HTMLElement | null;
+  const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
   if (detail) detail.style.display = "none";
-  const cancelBtn = doc.getElementById("zoteroclaw-model-cancel-btn") as HTMLElement | null;
+  const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
   if (cancelBtn) cancelBtn.style.display = "none";
 }
 
@@ -1019,19 +1019,19 @@ async function handleModelConfirm(doc: Document) {
     await handleAddModel(doc);
   } else {
     // Editing is handled via real-time save, but we can show feedback
-    showFeedback(doc, "zoteroclaw-model-test-message", getString("pref-model-saved"), false);
+    showFeedback(doc, "leadero-model-test-message", getString("pref-model-saved"), false);
   }
 }
 
 async function handleAddModel(doc: Document) {
-  const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
-  const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
-  const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
-  const maxTokensInput = doc.getElementById("zoteroclaw-model-contextwindow") as HTMLInputElement;
-  const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
-  const statusEl = doc.getElementById("zoteroclaw-model-test-status");
-  const messageEl = doc.getElementById("zoteroclaw-model-test-message");
-  const confirmBtn = doc.getElementById("zoteroclaw-model-confirm-btn");
+  const providerSelect = doc.getElementById("leadero-model-provider") as any;
+  const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
+  const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
+  const maxTokensInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+  const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
+  const statusEl = doc.getElementById("leadero-model-test-status");
+  const messageEl = doc.getElementById("leadero-model-test-message");
+  const confirmBtn = doc.getElementById("leadero-model-confirm-btn");
 
   // Validate required fields
   const providerId = providerSelect?.value;
@@ -1056,7 +1056,7 @@ async function handleAddModel(doc: Document) {
 
     const testSuccess = await testModelConnection(
       doc, provider.adapter, provider.baseUrl, provider.apiKey, modelId,
-      "zoteroclaw-model-test-status", "zoteroclaw-model-test-message"
+      "leadero-model-test-status", "leadero-model-test-message"
     );
 
     if (confirmBtn) confirmBtn.textContent = getString("pref-model-add-confirm");
@@ -1073,7 +1073,7 @@ async function handleAddModel(doc: Document) {
     contextWindow: parseInt(maxTokensInput?.value || "128000") || 128000,
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
-    supportsImageGen: (doc.getElementById("zoteroclaw-model-image-gen") as any)?.checked || false,
+    supportsImageGen: (doc.getElementById("leadero-model-image-gen") as any)?.checked || false,
   };
 
   ConfigManager.addModel(newModel);
@@ -1082,7 +1082,7 @@ async function handleAddModel(doc: Document) {
   // Re-render everything
   renderModelList(doc);
   renderFeatureAssignment(doc);
-  populateModelFilter(doc, doc.getElementById("zoteroclaw-model-filter"));
+  populateModelFilter(doc, doc.getElementById("leadero-model-filter"));
 
   // Show success
   if (messageEl) {
@@ -1107,26 +1107,26 @@ function handleDeleteModel(doc: Document, modelId: string) {
   renderFeatureAssignment(doc);
 
   // Hide detail panel
-  const detail = doc.getElementById("zoteroclaw-model-detail") as HTMLElement | null;
+  const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
   if (detail) detail.style.display = "none";
 }
 
 // ---------- Connection Testing ----------
 
 async function testProviderConnection(doc: Document) {
-  const adapter = (doc.getElementById("zoteroclaw-provider-adapter") as any)?.value || "openai";
-  const baseUrl = (doc.getElementById("zoteroclaw-provider-baseurl") as HTMLInputElement)?.value?.trim();
-  const apiKey = (doc.getElementById("zoteroclaw-provider-apikey") as HTMLInputElement)?.value?.trim();
+  const adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || "openai";
+  const baseUrl = (doc.getElementById("leadero-provider-baseurl") as HTMLInputElement)?.value?.trim();
+  const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim();
   const authMode = getProviderAuthMode(doc);
 
   if (!baseUrl) {
-    showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", false, getString("pref-provider-fields-required"));
+    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-fields-required"));
     return;
   }
 
   // OAuth providers don't require apiKey in the field
   if (authMode === "api_key" && !apiKey) {
-    showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", false, getString("prefs-apikey-required"));
+    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("prefs-apikey-required"));
     return;
   }
 
@@ -1143,15 +1143,15 @@ async function testProviderConnection(doc: Document) {
   // New provider mode: test with form values directly
   if (providerFormIsNew) {
     await testProviderConnectivity(doc, adapter as AdapterType, baseUrl, apiKey,
-      "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
+      "leadero-provider-test-status", "leadero-provider-test-message");
     return;
   }
 
   // Edit mode: use selected provider
-  const list = doc.getElementById("zoteroclaw-provider-list") as any;
+  const list = doc.getElementById("leadero-provider-list") as any;
   const selected = list?.selectedItem;
   if (!selected) {
-    showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", false, getString("pref-provider-select-required"));
+    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-select-required"));
     return;
   }
 
@@ -1164,11 +1164,11 @@ async function testProviderConnection(doc: Document) {
   if (models.length > 0) {
     testSuccess = await testModelConnection(
       doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
-      "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message"
+      "leadero-provider-test-status", "leadero-provider-test-message"
     );
   } else {
     testSuccess = await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
-      "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
+      "leadero-provider-test-status", "leadero-provider-test-message");
   }
 
   // Persist test timestamp on success
@@ -1246,8 +1246,8 @@ async function testProviderConnectivity(
  * Test Copilot connection by fetching JWT.
  */
 async function testCopilotConnection(doc: Document) {
-  const statusElId = "zoteroclaw-provider-test-status";
-  const messageElId = "zoteroclaw-provider-test-message";
+  const statusElId = "leadero-provider-test-status";
+  const messageElId = "leadero-provider-test-message";
   const statusEl = doc.getElementById(statusElId) as HTMLElement;
   const messageEl = doc.getElementById(messageElId) as HTMLElement;
 
@@ -1269,8 +1269,8 @@ async function testCopilotConnection(doc: Document) {
  * Test Codex connection by reading auth.json.
  */
 async function testCodexConnection(doc: Document) {
-  const statusElId = "zoteroclaw-provider-test-status";
-  const messageElId = "zoteroclaw-provider-test-message";
+  const statusElId = "leadero-provider-test-status";
+  const messageElId = "leadero-provider-test-message";
   const statusEl = doc.getElementById(statusElId) as HTMLElement;
   const messageEl = doc.getElementById(messageElId) as HTMLElement;
 

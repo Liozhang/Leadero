@@ -1,4 +1,4 @@
-pref-title = Zotero Claw Settings
+pref-title = Leadero Settings
 pref-help = { $name } v{ $version } built { $time }
 
 # Section titles
@@ -161,7 +161,7 @@ pref-max-retries = Max retries
 pref-queue-concurrency = Concurrent requests
 
 # Shortcuts
-pref-shortcuts-desc = Customize keyboard shortcuts for Zotero Claw actions
+pref-shortcuts-desc = Customize keyboard shortcuts for Leadero actions
 
 # Data Management
 pref-data-management = Data Management

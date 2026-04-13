@@ -5,7 +5,7 @@
  * injected into customInstructions so the AI knows HOW to approach a task
  * using the available atomic tools.
  *
- * Storage: .md files (builtin in chrome://zoteroclaw/content/prompts/,
+ * Storage: .md files (builtin in chrome://leadero/content/prompts/,
  * custom from user-configured directory via prompts.customDir preference).
  */
 
@@ -66,7 +66,7 @@ class PromptTemplateManager {
   private async loadBuiltinTemplates(): Promise<void> {
     for (const filename of BUILTIN_FILES) {
       try {
-        const url = `chrome://zoteroclaw/content/prompts/${filename}`;
+        const url = `chrome://leadero/content/prompts/${filename}`;
         const response = await Zotero.HTTP.request("GET", url, {
           responseType: "text",
         });

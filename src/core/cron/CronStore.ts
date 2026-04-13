@@ -7,7 +7,7 @@
 import type { CronJob, CronJobState } from "./types";
 import { getNextRun } from "./CronParser";
 
-const TABLE_NAME = "zotero_claw_cron";
+const TABLE_NAME = "leadero_cron";
 
 export async function initialize(): Promise<void> {
   await (Zotero.DB as any).queryAsync(

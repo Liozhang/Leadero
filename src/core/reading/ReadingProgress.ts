@@ -5,7 +5,7 @@
  * Persisted in SQLite.
  */
 
-const TABLE = "zotero_claw_reading_progress";
+const TABLE = "leadero_reading_progress";
 
 export type ReadingStatus = "unread" | "reading" | "read" | "skimmed";
 

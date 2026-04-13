@@ -17,14 +17,14 @@ function setupZoteroMock(): void {
     PathUtils: {
       join: (...parts: string[]) => parts.join("/"),
     },
-    DataDirectory: { dir: "/tmp/test-zoteroclaw" },
+    DataDirectory: { dir: "/tmp/test-leadero" },
     Prefs: {
       get: (key: string) => {
-        const shortKey = key.replace("extensions.zoteroclaw.", "");
+        const shortKey = key.replace("extensions.leadero.", "");
         return mockPrefs.get(shortKey);
       },
       set: (key: string, value: any) => {
-        const shortKey = key.replace("extensions.zoteroclaw.", "");
+        const shortKey = key.replace("extensions.leadero.", "");
         mockPrefs.set(shortKey, value);
       },
       clear: () => {},
@@ -183,7 +183,7 @@ describe("DictionaryManager", () => {
   describe("Core methods", () => {
     it("should initialize and create dictionary directory", async () => {
       await dm.initialize();
-      expect((dm as any).dictDir).to.equal("/tmp/test-zoteroclaw/zoteroclaw/dictionaries");
+      expect((dm as any).dictDir).to.equal("/tmp/test-leadero/leadero/dictionaries");
       expect(mockDirCreated.length).to.be.greaterThan(0);
     });
 
@@ -228,14 +228,14 @@ describe("DictionaryManager", () => {
 
     it("should report installed dictionaries", async () => {
       await dm.initialize();
-      const dictPath = "/tmp/test-zoteroclaw/zoteroclaw/dictionaries/thuocl-medicine.txt";
+      const dictPath = "/tmp/test-leadero/leadero/dictionaries/thuocl-medicine.txt";
       mockFiles.set(dictPath, "蛋白质\t100\tn");
       expect(dm.isInstalled("thuocl-medicine")).to.be.true;
     });
 
     it("should get word count from installed dictionary", async () => {
       await dm.initialize();
-      const dictPath = "/tmp/test-zoteroclaw/zoteroclaw/dictionaries/thuocl-medicine.txt";
+      const dictPath = "/tmp/test-leadero/leadero/dictionaries/thuocl-medicine.txt";
       mockFiles.set(dictPath, "蛋白质\t100\tn\n基因\t50\tn\n药物\t80\tn");
       const count = await dm.getWordCount("thuocl-medicine");
       expect(count).to.equal(3);

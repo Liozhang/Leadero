@@ -69,7 +69,7 @@ class SoulManager {
 
     for (const filename of presetFiles) {
       try {
-        const url = `chrome://zoteroclaw/content/souls/${filename}`;
+        const url = `chrome://leadero/content/souls/${filename}`;
         const response = await Zotero.HTTP.request("GET", url, {
           responseType: "text",
         });
@@ -85,7 +85,7 @@ class SoulManager {
   private async loadCustomSouls(): Promise<void> {
     try {
       const sql =
-        "SELECT soul_id, data FROM zotero_claw_souls WHERE deleted = 0";
+        "SELECT soul_id, data FROM leadero_souls WHERE deleted = 0";
       const rows = (await Zotero.DB.queryAsync(sql)) as Array<{
         soul_id: string;
         data: string;
@@ -175,7 +175,7 @@ class SoulManager {
 
     try {
       await Zotero.DB.queryAsync(
-        "UPDATE zotero_claw_souls SET deleted = 1 WHERE soul_id = ?",
+        "UPDATE leadero_souls SET deleted = 1 WHERE soul_id = ?",
         [id],
       );
     } catch {
@@ -198,7 +198,7 @@ class SoulManager {
   private async saveCustomSoul(soul: SoulConfig): Promise<void> {
     try {
       await Zotero.DB.queryAsync(
-        "INSERT OR REPLACE INTO zotero_claw_souls (soul_id, data, updated_at) VALUES (?, ?, ?)",
+        "INSERT OR REPLACE INTO leadero_souls (soul_id, data, updated_at) VALUES (?, ?, ?)",
         [soul.id, JSON.stringify(soul), Date.now()],
       );
     } catch (e) {

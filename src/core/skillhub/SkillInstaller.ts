@@ -5,7 +5,7 @@ import { getPref } from "../../utils/prefs";
 
 import SkillManager from "../skill/SkillManager";
 
-const INSTALLED_TABLE = "zotero_claw_installed_skills";
+const INSTALLED_TABLE = "leadero_installed_skills";
 
 export async function initialize(): Promise<void> {
   await (Zotero as any).DB.queryAsync(
@@ -48,7 +48,7 @@ export async function install(entry: SkillRegistryEntry): Promise<SkillInstallRe
       if (dataDir) {
         try {
           const dir = (Zotero as any).File.pathToFile(dataDir);
-          dir.append("zotero-claw-skills");
+          dir.append("leadero-skills");
           if (!dir.exists()) {
             dir.create((Components as any).interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
           }

@@ -2,7 +2,7 @@ import type { MemoryEntry, MemoryQuery, MemoryStats } from "../../types/memory";
 
 /**
  * Persistent memory storage using Zotero.DB.
- * Two tables: zotero_claw_memory (main) and zotero_claw_souls (for custom souls).
+ * Two tables: leadero_memory (main) and leadero_souls (for custom souls).
  */
 class MemoryStore {
   private initialized = false;
@@ -13,7 +13,7 @@ class MemoryStore {
     try {
       await Zotero.DB.executeTransaction(async () => {
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS zotero_claw_memory (
+          CREATE TABLE IF NOT EXISTS leadero_memory (
             id TEXT PRIMARY KEY,
             soul_id TEXT NOT NULL,
             tier TEXT NOT NULL,
@@ -27,11 +27,11 @@ class MemoryStore {
         // Index for fast soul+tier queries
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_claw_memory_soul_tier
-          ON zotero_claw_memory (soul_id, tier)
+          ON leadero_memory (soul_id, tier)
         `);
 
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS zotero_claw_souls (
+          CREATE TABLE IF NOT EXISTS leadero_souls (
             soul_id TEXT PRIMARY KEY,
             data TEXT NOT NULL,
             updated_at INTEGER NOT NULL,
@@ -51,7 +51,7 @@ class MemoryStore {
   async create(entry: Omit<MemoryEntry, "updatedAt">): Promise<void> {
     const now = Date.now();
     await Zotero.DB.queryAsync(
-      `INSERT OR REPLACE INTO zotero_claw_memory
+      `INSERT OR REPLACE INTO leadero_memory
         (id, soul_id, tier, key, content, timestamp, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -68,7 +68,7 @@ class MemoryStore {
 
   async get(id: string): Promise<MemoryEntry | undefined> {
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM zotero_claw_memory WHERE id = ?",
+      "SELECT * FROM leadero_memory WHERE id = ?",
       [id],
     )) as Array<any>;
 
@@ -85,14 +85,14 @@ class MemoryStore {
     const now = Date.now();
 
     await Zotero.DB.queryAsync(
-      `UPDATE zotero_claw_memory SET content = ?, key = ?, updated_at = ? WHERE id = ?`,
+      `UPDATE leadero_memory SET content = ?, key = ?, updated_at = ? WHERE id = ?`,
       [content, key, now, id],
     );
   }
 
   async delete(id: string): Promise<void> {
     await Zotero.DB.queryAsync(
-      "DELETE FROM zotero_claw_memory WHERE id = ?",
+      "DELETE FROM leadero_memory WHERE id = ?",
       [id],
     );
   }
@@ -100,7 +100,7 @@ class MemoryStore {
   // --- Query Operations ---
 
   async query(query: MemoryQuery): Promise<MemoryEntry[]> {
-    let sql = "SELECT * FROM zotero_claw_memory WHERE soul_id = ?";
+    let sql = "SELECT * FROM leadero_memory WHERE soul_id = ?";
     const params: any[] = [query.soulId];
 
     if (query.tier) {
@@ -151,7 +151,7 @@ class MemoryStore {
 
   async getStats(): Promise<MemoryStats> {
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT soul_id, tier, COUNT(*) as count FROM zotero_claw_memory GROUP BY soul_id, tier",
+      "SELECT soul_id, tier, COUNT(*) as count FROM leadero_memory GROUP BY soul_id, tier",
     )) as Array<any>;
 
     const stats: MemoryStats = {
@@ -184,13 +184,13 @@ class MemoryStore {
 
   async clearSoulMemory(soulId: string): Promise<void> {
     await Zotero.DB.queryAsync(
-      "DELETE FROM zotero_claw_memory WHERE soul_id = ?",
+      "DELETE FROM leadero_memory WHERE soul_id = ?",
       [soulId],
     );
   }
 
   async clearAllMemory(): Promise<void> {
-    await Zotero.DB.queryAsync("DELETE FROM zotero_claw_memory");
+    await Zotero.DB.queryAsync("DELETE FROM leadero_memory");
   }
 
   /**

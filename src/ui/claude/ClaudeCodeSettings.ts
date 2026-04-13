@@ -25,12 +25,12 @@ export class ClaudeCodeSettings {
     if (!this.doc) return;
 
     // Check if Claude Code section already exists
-    if (this.doc.getElementById('zoteroclaw-claudecode-section')) {
+    if (this.doc.getElementById('leadero-claudecode-section')) {
       return;
     }
 
     const section = this.doc.createElement('vbox');
-    section.id = 'zoteroclaw-claudecode-section';
+    section.id = 'leadero-claudecode-section';
     section.setAttribute('style', 'padding: 15px;');
 
     const header = this.doc.createElement('label');
@@ -53,7 +53,7 @@ export class ClaudeCodeSettings {
     const skillsBox = this.createSkillsBox();
     section.appendChild(skillsBox);
 
-    const prefsPane = this.doc.getElementById('zotero-prefpane-zoteroclaw-advanced');
+    const prefsPane = this.doc.getElementById('zotero-prefpane-leadero-advanced');
     if (prefsPane) {
       prefsPane.appendChild(section);
     }
@@ -72,16 +72,16 @@ export class ClaudeCodeSettings {
     hbox.setAttribute('align', 'center');
 
     const statusIcon = this.doc.createElement('image');
-    statusIcon.id = 'zoteroclaw-cc-status-icon';
+    statusIcon.id = 'leadero-cc-status-icon';
     statusIcon.setAttribute('width', '16');
     statusIcon.setAttribute('height', '16');
 
     const statusLabel = this.doc.createElement('label');
-    statusLabel.id = 'zoteroclaw-cc-status-label';
+    statusLabel.id = 'leadero-cc-status-label';
     statusLabel.setAttribute('value', getString("claudecode-checking"));
 
     const pathLabel = this.doc.createElement('label');
-    pathLabel.id = 'zoteroclaw-cc-path-label';
+    pathLabel.id = 'leadero-cc-path-label';
     pathLabel.setAttribute('style', 'color: gray; margin-left: 10px;');
 
     hbox.appendChild(statusIcon);
@@ -91,7 +91,7 @@ export class ClaudeCodeSettings {
 
     const refreshBtn = this.doc.createElement('button');
     refreshBtn.setAttribute('label', getString("claudecode-check-status"));
-    refreshBtn.id = 'zoteroclaw-cc-refresh';
+    refreshBtn.id = 'leadero-cc-refresh';
     refreshBtn.addEventListener('click', () => this.checkStatus());
     groupbox.appendChild(refreshBtn);
 
@@ -111,7 +111,7 @@ export class ClaudeCodeSettings {
     groupbox.appendChild(caption);
 
     const vbox = this.doc.createElement('vbox');
-    vbox.id = 'zoteroclaw-cc-sources-box';
+    vbox.id = 'leadero-cc-sources-box';
     vbox.setAttribute('style', 'padding: 10px;');
 
     const header = this.doc.createElement('label');
@@ -126,7 +126,7 @@ export class ClaudeCodeSettings {
     vbox.appendChild(reloadBtn);
 
     const sourcesList = this.doc.createElement('richlistbox');
-    sourcesList.id = 'zoteroclaw-cc-sources-list';
+    sourcesList.id = 'leadero-cc-sources-list';
     sourcesList.setAttribute('style', 'min-height: 150px; max-height: 300px;');
     vbox.appendChild(sourcesList);
 
@@ -146,7 +146,7 @@ export class ClaudeCodeSettings {
 
     // Checkbox: Enable integration
     const enableCheck = this.createCheckbox(
-      'zoteroclaw-cc-enabled',
+      'leadero-cc-enabled',
       getString("claudecode-enable-integration"),
       getPref('claudeCode.enabled') || false
     );
@@ -157,7 +157,7 @@ export class ClaudeCodeSettings {
 
     // Checkbox: Import config
     const configCheck = this.createCheckbox(
-      'zoteroclaw-cc-import-config',
+      'leadero-cc-import-config',
       getString("claudecode-import-config"),
       getPref('claudeCode.importConfig') || true
     );
@@ -168,7 +168,7 @@ export class ClaudeCodeSettings {
 
     // Checkbox: Import skills
     const skillsCheck = this.createCheckbox(
-      'zoteroclaw-cc-import-skills',
+      'leadero-cc-import-skills',
       getString("claudecode-import-skills"),
       getPref('claudeCode.importSkills') || true
     );
@@ -179,7 +179,7 @@ export class ClaudeCodeSettings {
 
     // Checkbox: Import soul
     const soulCheck = this.createCheckbox(
-      'zoteroclaw-cc-import-soul',
+      'leadero-cc-import-soul',
       getString("claudecode-import-soul"),
       getPref('claudeCode.importSoul') || false
     );
@@ -206,13 +206,13 @@ export class ClaudeCodeSettings {
 
     const importBtn = this.doc.createElement('button');
     importBtn.setAttribute('label', getString("claudecode-import-btn"));
-    importBtn.id = 'zoteroclaw-cc-import';
+    importBtn.id = 'leadero-cc-import';
     importBtn.addEventListener('click', () => this.performImport());
     hbox.appendChild(importBtn);
 
     const testBtn = this.doc.createElement('button');
     testBtn.setAttribute('label', getString("claudecode-test-connection"));
-    testBtn.id = 'zoteroclaw-cc-test';
+    testBtn.id = 'leadero-cc-test';
     testBtn.addEventListener('click', () => this.testConnection());
     hbox.appendChild(testBtn);
 
@@ -222,7 +222,7 @@ export class ClaudeCodeSettings {
     resultBox.setAttribute('style', 'margin-top: 10px;');
 
     const resultLabel = this.doc.createElement('label');
-    resultLabel.id = 'zoteroclaw-cc-result';
+    resultLabel.id = 'leadero-cc-result';
     resultLabel.setAttribute('value', '');
     resultLabel.setAttribute('style', 'color: #1976d2;');
     resultBox.appendChild(resultLabel);
@@ -239,7 +239,7 @@ export class ClaudeCodeSettings {
     groupbox.appendChild(caption);
 
     const listbox = this.doc.createElement('richlistbox');
-    listbox.id = 'zoteroclaw-cc-skills-list';
+    listbox.id = 'leadero-cc-skills-list';
     listbox.setAttribute('style', 'min-height: 100px;');
 
     const emptyItem = this.doc.createElement('richlistitem');
@@ -276,9 +276,9 @@ export class ClaudeCodeSettings {
   private async checkStatus(): Promise<void> {
     if (!this.doc) return;
 
-    const statusIcon = this.doc.getElementById('zoteroclaw-cc-status-icon') as HTMLImageElement;
-    const statusLabel = this.doc.getElementById('zoteroclaw-cc-status-label') as HTMLLabelElement;
-    const pathLabel = this.doc.getElementById('zoteroclaw-cc-path-label') as HTMLLabelElement;
+    const statusIcon = this.doc.getElementById('leadero-cc-status-icon') as HTMLImageElement;
+    const statusLabel = this.doc.getElementById('leadero-cc-status-label') as HTMLLabelElement;
+    const pathLabel = this.doc.getElementById('leadero-cc-path-label') as HTMLLabelElement;
 
     try {
       const isAvailable = await ClaudeCodeAdapter.isAvailable();
@@ -286,26 +286,26 @@ export class ClaudeCodeSettings {
       if (isAvailable) {
         const status = await ClaudeCodeAdapter.getStatus();
 
-        statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/check.png');
+        statusIcon.setAttribute('src', 'chrome://leadero/skin/check.png');
         statusLabel.setAttribute('value', getString("claudecode-detected"));
         statusLabel.setAttribute('style', 'color: green; font-weight: bold;');
         pathLabel.setAttribute('value', `Config: ${status.configPath}`);
         pathLabel.setAttribute('style', 'color: gray;');
 
-        const skillsList = this.doc.getElementById('zoteroclaw-cc-skills-list');
+        const skillsList = this.doc.getElementById('leadero-cc-skills-list');
         if (skillsList && status.skillsCount > 0) {
           this.updateSkillsList(status.skillsCount);
         }
 
       } else {
-        statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/warning.png');
+        statusIcon.setAttribute('src', 'chrome://leadero/skin/warning.png');
         statusLabel.setAttribute('value', getString("claudecode-not-found"));
         statusLabel.setAttribute('style', 'color: orange;');
         pathLabel.setAttribute('value', '~/.claude/ not accessible');
         pathLabel.setAttribute('style', 'color: gray;');
       }
     } catch (error: any) {
-      statusIcon.setAttribute('src', 'chrome://zoteroclaw/skin/error.png');
+      statusIcon.setAttribute('src', 'chrome://leadero/skin/error.png');
       statusLabel.setAttribute('value', getString("claudecode-status-failed"));
       statusLabel.setAttribute('style', 'color: red;');
       pathLabel.setAttribute('value', '');
@@ -315,7 +315,7 @@ export class ClaudeCodeSettings {
   private async reloadConfig(): Promise<void> {
     if (!this.doc) return;
 
-    const resultLabel = this.doc.getElementById('zoteroclaw-cc-result') as HTMLLabelElement;
+    const resultLabel = this.doc.getElementById('leadero-cc-result') as HTMLLabelElement;
     resultLabel.setAttribute('value', getString("claudecode-reloading"));
     resultLabel.setAttribute('style', 'color: #1976d2;');
 
@@ -336,7 +336,7 @@ export class ClaudeCodeSettings {
   private async updateSourcesDisplay(): Promise<void> {
     if (!this.doc) return;
 
-    const sourcesList = this.doc.getElementById('zoteroclaw-cc-sources-list') as any;
+    const sourcesList = this.doc.getElementById('leadero-cc-sources-list') as any;
     if (!sourcesList) return;
 
     while (sourcesList.firstChild) {
@@ -427,7 +427,7 @@ export class ClaudeCodeSettings {
   private async performImport(): Promise<void> {
     if (!this.doc) return;
 
-    const resultLabel = this.doc.getElementById('zoteroclaw-cc-result') as HTMLLabelElement;
+    const resultLabel = this.doc.getElementById('leadero-cc-result') as HTMLLabelElement;
     resultLabel.setAttribute('value', getString("claudecode-importing"));
     resultLabel.setAttribute('style', 'color: #1976d2;');
 
@@ -462,7 +462,7 @@ ${status.errors.length > 0 ? '错误:\n' + status.errors.join('\n') : ''}
   private async testConnection(): Promise<void> {
     if (!this.doc) return;
 
-    const resultLabel = this.doc.getElementById('zoteroclaw-cc-result') as HTMLLabelElement;
+    const resultLabel = this.doc.getElementById('leadero-cc-result') as HTMLLabelElement;
     resultLabel.setAttribute('value', getString("claudecode-testing-connection"));
 
     try {
@@ -485,7 +485,7 @@ ${status.errors.length > 0 ? '错误:\n' + status.errors.join('\n') : ''}
   private updateSkillsList(count: number): void {
     if (!this.doc) return;
 
-    const skillsList = this.doc.getElementById('zoteroclaw-cc-skills-list');
+    const skillsList = this.doc.getElementById('leadero-cc-skills-list');
     if (!skillsList) return;
 
     while (skillsList.firstChild) {
