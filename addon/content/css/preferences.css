@@ -245,6 +245,11 @@ groupbox + groupbox > label > html|h2 {
   justify-self: end;
 }
 
+.form-grid > menulist,
+.form-grid > html\:input {
+  min-width: 0;
+}
+
 /* ========== Feature Assignment ========== */
 .feature-list {
   display: flex;

@@ -112,18 +112,21 @@ function getProviderAuthMode(doc: Document): AuthMode {
 
 function isProviderOAuthActive(provider: { authMode?: string }): boolean {
   if (provider.authMode === "copilot_auth") return CopilotAuth.isCopilotLoggedIn();
+  if (provider.authMode === "codex_auth") return CodexAuth.isCodexLoggedIn();
   return false;
 }
 
 function updateAuthSectionVisibility(doc: Document, authMode: AuthMode) {
-  const apiKeyRow = doc.getElementById("zoteroclaw-provider-apikey-row") as HTMLElement | null;
+  const apiKeyLabel = doc.getElementById("zoteroclaw-provider-apikey-label") as HTMLElement | null;
+  const apiKeyInput = doc.getElementById("zoteroclaw-provider-apikey") as HTMLElement | null;
   const authSection = doc.getElementById("zoteroclaw-provider-auth-section") as HTMLElement | null;
   const loginBtn = doc.getElementById("zoteroclaw-auth-login-btn") as HTMLElement | null;
   const logoutBtn = doc.getElementById("zoteroclaw-auth-logout-btn") as HTMLElement | null;
   const statusEl = doc.getElementById("zoteroclaw-auth-status") as HTMLElement | null;
 
   if (authMode === "copilot_auth") {
-    if (apiKeyRow) apiKeyRow.style.display = "none";
+    if (apiKeyLabel) apiKeyLabel.style.display = "none";
+    if (apiKeyInput) apiKeyInput.style.display = "none";
     if (authSection) authSection.style.display = "";
     if (loginBtn) loginBtn.style.display = CopilotAuth.isCopilotLoggedIn() ? "none" : "";
     if (logoutBtn) logoutBtn.style.display = CopilotAuth.isCopilotLoggedIn() ? "" : "none";
@@ -136,19 +139,17 @@ function updateAuthSectionVisibility(doc: Document, authMode: AuthMode) {
       }
     }
   } else if (authMode === "codex_auth") {
-    if (apiKeyRow) apiKeyRow.style.display = "none";
+    if (apiKeyLabel) apiKeyLabel.style.display = "none";
+    if (apiKeyInput) apiKeyInput.style.display = "none";
     if (authSection) authSection.style.display = "";
-    if (loginBtn) loginBtn.style.display = "none"; // Codex has no interactive login
-    if (logoutBtn) logoutBtn.style.display = "none";
-    if (statusEl) statusEl.textContent = getString("pref-codex-not-found");
-    // Check async
-    CodexAuth.isCodexAvailable().then(available => {
-      if (statusEl) statusEl.textContent = available
-        ? getString("pref-codex-connected")
-        : getString("pref-codex-not-found");
-    });
+    if (loginBtn) loginBtn.style.display = CodexAuth.isCodexLoggedIn() ? "none" : "";
+    if (logoutBtn) logoutBtn.style.display = CodexAuth.isCodexLoggedIn() ? "" : "none";
+    if (statusEl) statusEl.textContent = CodexAuth.isCodexLoggedIn()
+      ? getString("pref-codex-connected")
+      : getString("pref-codex-not-logged-in");
   } else {
-    if (apiKeyRow) apiKeyRow.style.display = "";
+    if (apiKeyLabel) apiKeyLabel.style.display = "";
+    if (apiKeyInput) apiKeyInput.style.display = "";
     if (authSection) authSection.style.display = "none";
   }
 }
@@ -205,6 +206,59 @@ function handleCopilotLogout(doc: Document) {
   CopilotAuth.clearStoredGithubToken();
   CopilotAuth.clearJwtCache();
   updateAuthSectionVisibility(doc, "copilot_auth");
+}
+
+let codexLoginCancelled = { value: false };
+
+async function handleCodexLogin(doc: Document) {
+  codexLoginCancelled.value = false;
+  const statusEl = doc.getElementById("zoteroclaw-auth-status") as HTMLElement | null;
+
+  try {
+    if (statusEl) statusEl.textContent = getString("pref-codex-starting");
+    const device = await CodexAuth.startDeviceFlow();
+
+    // Open authorization URL in default browser
+    try {
+      Zotero.launchURL(device.verification_uri);
+    } catch (_) { /* fallback */ }
+
+    const ok = Services.prompt.confirm(
+      null, "Codex (ChatGPT)",
+      getString("pref-codex-device-code", { args: {
+        code: device.user_code,
+      }}),
+    );
+    if (!ok) {
+      codexLoginCancelled.value = true;
+      if (statusEl) statusEl.textContent = getString("pref-codex-not-logged-in");
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = getString("pref-codex-polling");
+    await CodexAuth.pollDeviceAuth({
+      deviceAuthId: device.device_auth_id,
+      userCode: device.user_code,
+      interval: device.interval,
+      expiresIn: device.expires_in,
+      cancelled: codexLoginCancelled,
+    });
+
+    // Verify: get access token
+    await CodexAuth.getValidAccessToken();
+    updateAuthSectionVisibility(doc, "codex_auth");
+  } catch (e: any) {
+    if (statusEl) statusEl.textContent = e.message || String(e);
+  }
+}
+
+function handleCodexLogout(doc: Document) {
+  const confirmed = Services.prompt.confirm(null, "Codex (ChatGPT)",
+    getString("pref-codex-logout-confirm"));
+  if (!confirmed) return;
+  CodexAuth.clearStoredTokens();
+  CodexAuth.clearTokenCache();
+  updateAuthSectionVisibility(doc, "codex_auth");
 }
 
 async function fetchAndShowCopilotModels(doc: Document, statusEl: HTMLElement) {
@@ -636,12 +690,22 @@ function bindProviderModelEvents(doc: Document) {
   bindProviderFieldSave(doc, "zoteroclaw-provider-apikey", "apiKey");
   bindProviderAdapterSave(doc);
 
-  // Auth buttons (Copilot login/logout)
+  // Auth buttons (dispatch based on current provider authMode)
   doc.getElementById("zoteroclaw-auth-login-btn")?.addEventListener("click", async () => {
-    await handleCopilotLogin(doc);
+    const authMode = getProviderAuthMode(doc);
+    if (authMode === "codex_auth") {
+      await handleCodexLogin(doc);
+    } else {
+      await handleCopilotLogin(doc);
+    }
   });
   doc.getElementById("zoteroclaw-auth-logout-btn")?.addEventListener("click", () => {
-    handleCopilotLogout(doc);
+    const authMode = getProviderAuthMode(doc);
+    if (authMode === "codex_auth") {
+      handleCodexLogout(doc);
+    } else {
+      handleCopilotLogout(doc);
+    }
   });
 
   // Model add button

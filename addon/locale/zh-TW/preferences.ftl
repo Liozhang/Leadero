@@ -337,6 +337,11 @@ pref-copilot-not-logged-in = 未登入
 pref-copilot-logout-confirm = 斷開 GitHub Copilot 連線？
 pref-codex-connected = 已連線 (Codex)
 pref-codex-not-found = 未找到 ~/.codex/auth.json，請先執行 `codex login`。
+pref-codex-not-logged-in = 未登入
+pref-codex-starting = 正在請求裝置碼...
+pref-codex-device-code = 授權頁面已在瀏覽器中開啟。請輸入代碼：{ $code } — 授權完成後點擊確定。
+pref-codex-polling = 等待授權中...
+pref-codex-logout-confirm = 斷開 Codex (ChatGPT) 連線？
 
 # 翻譯與剪貼板
 pref-tab-translation = 翻譯與剪貼板
