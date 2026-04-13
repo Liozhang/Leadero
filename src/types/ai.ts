@@ -56,6 +56,8 @@ export interface AIUsage {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
 }
 
 export interface ProviderCapabilities {
@@ -93,4 +95,9 @@ export interface IAIProvider {
    */
   generateObject?<T>(request: AIRequest, schema?: ZodType<T>): Promise<{ object: T; usage: AIUsage }>;
   abort?(): void;
+  getContextWindow?(): number;
+  generateImage?(prompt: string, options?: {
+    size?: string;
+    model?: string;
+  }): Promise<{ url?: string; base64?: string; revisedPrompt?: string }>;
 }

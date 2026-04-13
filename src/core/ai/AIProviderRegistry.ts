@@ -104,11 +104,16 @@ class UnifiedAIProvider implements IAIProvider {
 
   // Model-level parameters (set by AIProviderRegistry)
   modelTemperature: number = 0.7;
-  modelMaxTokens: number = 4096;
+  modelContextWindow: number = 128000;
   modelThinkingEnabled: boolean = false;
   modelThinkingModel: string = '';
   /** Whether the provider supports strict JSON schema mode. Default false (safe for most OpenAI-compatible providers). */
   structuredOutputs: boolean = false;
+
+  /** Get the model's context window size (for compact/compression threshold). */
+  getContextWindow(): number {
+    return this.modelContextWindow;
+  }
 
   constructor(config: {
     id: string;
@@ -290,8 +295,8 @@ class UnifiedAIProvider implements IAIProvider {
         model: this.getModelForRequest(request),
         messages: sdkMessages,
         temperature: request.temperature ?? this.modelTemperature,
-        maxTokens: request.maxTokens ?? this.modelMaxTokens,
         maxSteps: request.maxSteps, // Enable automatic multi-step tool calling
+        ...(request.maxTokens ? { maxTokens: request.maxTokens } : {}),
         tools: Object.keys(tools).length > 0 ? tools : undefined,
       });
 
@@ -317,6 +322,7 @@ class UnifiedAIProvider implements IAIProvider {
           promptTokens: result.usage.promptTokens,
           completionTokens: result.usage.completionTokens,
           totalTokens: result.usage.totalTokens,
+          ...this.extractCacheTokens(result),
         } : undefined,
         finishReason: result.finishReason,
       };
@@ -360,7 +366,6 @@ class UnifiedAIProvider implements IAIProvider {
           content: msg.content,
         })),
         temperature: request.temperature ?? this.modelTemperature,
-        maxTokens: request.maxTokens ?? this.modelMaxTokens,
       });
 
       return {
@@ -408,7 +413,9 @@ class UnifiedAIProvider implements IAIProvider {
     const response = await this.execute({
       messages: fallbackMessages,
       temperature: request.temperature ?? 0.1,
-      maxTokens: request.maxTokens ?? this.modelMaxTokens,
+      // Only pass maxTokens if explicitly requested; don't fallback to modelMaxTokens
+      // (which represents context window, not output limit — some providers reject large values)
+      ...(request.maxTokens ? { maxTokens: request.maxTokens } : {}),
     });
     const text = typeof response.content === "string" ? response.content : JSON.stringify(response.content);
     const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
@@ -469,8 +476,68 @@ class UnifiedAIProvider implements IAIProvider {
     return this.supportedModels;
   }
 
+  /**
+   * Extract cache tokens from Vercel AI SDK result (undocumented fields).
+   * Returns { cacheReadTokens, cacheWriteTokens } — both default to 0.
+   */
+  private extractCacheTokens(result: any): { cacheReadTokens: number; cacheWriteTokens: number } {
+    try {
+      const raw = result?.response?.usage;
+      return {
+        cacheReadTokens: raw?.cache_read_input_tokens || raw?.cached_tokens || 0,
+        cacheWriteTokens: raw?.cache_creation_input_tokens || 0,
+      };
+    } catch {
+      return { cacheReadTokens: 0, cacheWriteTokens: 0 };
+    }
+  }
+
   supportsToolCalling(): boolean {
     return this.supportedModels.some(m => m.supportsToolCalling);
+  }
+
+  /**
+   * Generate image from text prompt (OpenAI-compatible /images/generations API)
+   */
+  async generateImage(prompt: string, options?: {
+    size?: string;
+    model?: string;
+  }): Promise<{ url?: string; base64?: string; revisedPrompt?: string }> {
+    if (!this.apiKey) {
+      throw new Error(`${this.name} API key not configured`);
+    }
+
+    const size = options?.size || "1024x1024";
+    const baseUrl = this.baseUrl.replace(/\/+$/, "");
+    const response = await Zotero.HTTP.request(
+      "POST" as any,
+      `${baseUrl}/images/generations`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${this.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: options?.model || this.model,
+          prompt,
+          n: 1,
+          size,
+          response_format: "b64_json",
+        }),
+        responseType: "text",
+        timeout: 120000,
+      },
+    );
+
+    const data = JSON.parse(response.response as string);
+    const img = data.data?.[0];
+    if (!img) throw new Error("No image generated");
+
+    return {
+      base64: img.b64_json ? `data:image/png;base64,${img.b64_json}` : undefined,
+      url: img.url,
+      revisedPrompt: img.revised_prompt,
+    };
   }
 
   getCapabilities(): {
@@ -598,7 +665,7 @@ class AIProviderRegistry {
 
       // Apply model-level parameters
       instance.modelTemperature = model.temperature;
-      instance.modelMaxTokens = model.maxTokens;
+      instance.modelContextWindow = model.contextWindow;
       instance.modelThinkingEnabled = model.thinkingEnabled;
       instance.modelThinkingModel = model.thinkingModel;
       instance.structuredOutputs = provider.structuredOutputs ?? false;

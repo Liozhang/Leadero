@@ -20,6 +20,8 @@ export interface AgentInput {
   };
   /** Override default maxIterations for this execution */
   maxIterations?: number;
+  /** Images for vision requests (base64 data URLs) */
+  images?: Array<{ type: "image_url"; dataUrl: string }>;
   /** Enable context compression (Tongyi WebResummer) — compress history at 90% context limit */
   enableContextCompression?: boolean;
   /** Enable force answer (Tongyi) — inject forced synthesis at 95% context limit */
@@ -49,6 +51,7 @@ export interface AgentOutput {
   actions: AgentAction[];
   iterations: number;
   soulId: string;
+  modelId?: string;
   error?: string;  // Optional error message
   needsMore?: boolean;  // Agent reached iteration limit, awaiting user prompt to continue
   cancelled?: boolean;  // User cancelled the execution
@@ -56,6 +59,8 @@ export interface AgentOutput {
     promptTokens: number;
     completionTokens: number;
     totalTokens: number;
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
   };
 }
 

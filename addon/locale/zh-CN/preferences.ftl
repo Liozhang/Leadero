@@ -249,6 +249,9 @@ pref-ai-feature-metadata-desc = 论文元数据提取与结构化分析
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
 pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）
 
+pref-ai-feature-image-gen-label = 文生图
+pref-ai-feature-image-gen-desc = 文本生成图片
+
 # ========== 分类标题 ==========
 pref-category-ai = AI 设置
 pref-category-ai-desc = 配置 AI 供应商和功能分配

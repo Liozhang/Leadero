@@ -195,7 +195,11 @@ class AgentEngine {
       }
     }
 
-    messages.push({ role: "user", content: userContent });
+    messages.push({
+      role: "user",
+      content: userContent,
+      ...(input.images?.length ? { images: input.images } : {}),
+    });
 
     await MemoryManager.addHistoryEntry("user", input.message);
 
@@ -256,16 +260,16 @@ class AgentEngine {
 
         this.updateState({
           status: "error",
-          lastError: e.message || String(e),
+          lastError: this.extractErrorMessage(e),
         });
 
         await MemoryManager.addHistoryEntry(
           "assistant",
-          `[Error] ${e.message || String(e)}`,
+          `[Error] ${this.extractErrorMessage(e)}`,
         );
 
         return {
-          content: `Error: ${e.message || "Unknown error occurred"}`,
+          content: `Error: ${this.extractErrorMessage(e)}`,
           actions,
           iterations: currentIteration,
           soulId,
@@ -478,6 +482,27 @@ class AgentEngine {
   /**
    * Check if an error is transient and can be recovered by retrying after a delay.
    */
+  /**
+   * Extract meaningful error message from SDK errors (APICallError, etc.)
+   * which often have the real info in cause/responseBody instead of message.
+   */
+  private extractErrorMessage(e: any): string {
+    const base = e.message || String(e);
+    // Vercel AI SDK APICallError: responseBody contains the raw server response
+    const responseBody = (e as any).responseBody;
+    if (responseBody) {
+      // Truncate large responses to avoid flooding the chat
+      const truncated = responseBody.length > 500 ? responseBody.slice(0, 500) + "..." : responseBody;
+      return `${base}\n${truncated}`;
+    }
+    // Error cause might have additional details
+    const cause = e.cause?.message || e.cause?.toString?.();
+    if (cause && cause !== base) {
+      return `${base}: ${cause}`;
+    }
+    return base;
+  }
+
   private isRecoverableError(e: any): boolean {
     const msg = (e.message || "").toLowerCase();
     if (msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制")) return true;
@@ -543,7 +568,7 @@ class AgentEngine {
               id: tc.id,
               name: tc.name,
               arguments: {},
-              result: `Error: ${e.message || String(e)}`,
+              result: `Error: ${this.extractErrorMessage(e)}`,
               success: false,
             };
           }
