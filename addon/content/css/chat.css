@@ -410,3 +410,68 @@
   color: var(--chat-fg-primary);
   line-height: 1.4;
 }
+
+/* ==================== Research Report ==================== */
+.chat-message.research-report {
+  border: 1px solid var(--chat-border);
+  border-radius: var(--chat-radius);
+  background: var(--chat-bg-secondary);
+  margin: 8px 0;
+}
+
+.chat-message.research-report .message-content {
+  padding: 4px 8px;
+}
+
+.chat-message.research-report .zoteroclaw-markdown h1 {
+  font-size: 1.3em;
+  padding: 8px 12px;
+  margin: 0;
+  background: color-mix(in srgb, var(--chat-primary) 12%, transparent);
+  border-bottom: 2px solid var(--chat-primary);
+  border-radius: var(--chat-radius) var(--chat-radius) 0 0;
+  color: var(--chat-fg-primary);
+}
+
+.chat-message.research-report .zoteroclaw-markdown h2 {
+  font-size: 1.15em;
+  padding: 6px 0 2px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--chat-border);
+  color: var(--chat-fg-primary);
+}
+
+.chat-message.research-report .zoteroclaw-markdown h3 {
+  font-size: 1.05em;
+  color: var(--chat-fg-secondary);
+}
+
+.chat-message.research-report .zoteroclaw-markdown a[href^="zotero://"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  margin: 2px 0;
+  background: var(--chat-bg-primary);
+  border: 1px solid var(--chat-border);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--chat-fg-secondary);
+  text-decoration: none;
+}
+
+.chat-message.research-report .zoteroclaw-markdown a[href^="zotero://"]:hover {
+  background: var(--chat-hover-bg);
+  color: var(--chat-fg-primary);
+}
+
+.chat-message.research-report .zoteroclaw-markdown hr {
+  border-color: var(--chat-border);
+  margin: 12px 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .chat-message.research-report .zoteroclaw-markdown h1 {
+    background: color-mix(in srgb, var(--chat-primary) 15%, transparent);
+  }
+}
