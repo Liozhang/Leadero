@@ -107,7 +107,7 @@ class ResearchOrchestrator {
         enableContextCompression: true,
         enableForceAnswer: true,
         onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
-          report(`迭代 ${iteration}: ${info.status}...`, iteration);
+          report(`iter-${iteration}-${info.status}`, iteration);
 
           // Feed all tool calls to graph tracker
           const tools = info.tools || (info.lastTool ? [info.lastTool] : []);
@@ -128,8 +128,9 @@ class ResearchOrchestrator {
               onProgress?.({
                 stage: 'researching',
                 type: 'graph',
-                detail: `迭代 ${iteration}: ${info.status}...`,
+                detail: `iter-${iteration}-${info.status}`,
                 iteration,
+                statusCode: info.status,
                 keywordGraph: mermaid.keywordNetwork,
                 flowGraph: mermaid.searchFlow,
               });

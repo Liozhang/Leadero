@@ -1230,6 +1230,25 @@ class ChatWindow {
   }
 
   /**
+   * Translate raw research progress detail to localized text.
+   * Raw format: "iter-1-executing", "正在启动深度研究 agent..."
+   */
+  private localizeResearchDetail(event: ResearchProgressEvent): string {
+    const d = event.detail;
+    const iterMatch = d.match(/^iter-(\d+)-(.+)$/);
+    if (iterMatch && event.statusCode) {
+      const iter = iterMatch[1];
+      const key = `research-status-${event.statusCode}`;
+      const statusText = this.rs(key);
+      // If no translation found, rs() returns the key itself
+      const display = statusText.startsWith("research-status-") ? event.statusCode : statusText;
+      return `${this.rs("research-iteration")} ${iter}: ${display}`;
+    }
+    // Non-iteration detail (e.g. "正在启动深度研究 agent...") — return as-is
+    return d;
+  }
+
+  /**
    * Update research progress message in-place
    */
   private updateResearchProgress(event: ResearchProgressEvent): Promise<void> {
@@ -1237,20 +1256,12 @@ class ChatWindow {
 
     const messageId = this.researchState.progressMessageId;
 
+    // Translate raw detail (e.g. "iter-1-executing") to localized text
+    const localizedDetail = this.localizeResearchDetail(event);
+
     if (event.type === "graph" && (event.keywordGraph || event.flowGraph)) {
       // Build content with mermaid diagrams (no status text in message body)
       const parts: string[] = [];
-
-      // Show iteration status in the bottom status bar
-      if (this.statusElement) {
-        const statusText = this.statusElement.querySelector(".status-text");
-        if (statusText) {
-          statusText.textContent = event.iteration
-            ? `${event.detail} (iter ${event.iteration})`
-            : event.detail;
-          this.statusElement.className = "chat-status status-thinking";
-        }
-      }
 
       if (event.flowGraph) {
         parts.push("**研究方向演化**");
@@ -1298,13 +1309,22 @@ class ChatWindow {
           })
           .catch(() => {});
       }
-    } else if (event.type === "detail") {
+    }
+
+    if (event.type === "detail") {
+      // Update status bar with iteration progress
+      if (this.statusElement && localizedDetail) {
+        const statusText = this.statusElement.querySelector(".status-text");
+        if (statusText) {
+          statusText.textContent = localizedDetail;
+          this.statusElement.className = "chat-status status-thinking";
+        }
+      }
+
       // Plain text progress — skip if message already shows graphs
       const msg = this.messages.find(m => m.id === messageId);
       if (msg && !msg.content.includes("```mermaid") && !msg.content.includes('class="mermaid"')) {
-        const text = event.iteration
-          ? `${event.detail} (iter ${event.iteration})`
-          : event.detail;
+        const text = localizedDetail || event.detail;
         msg.content = text;
         this.virtualList?.updateItem(messageId, { content: text });
       }

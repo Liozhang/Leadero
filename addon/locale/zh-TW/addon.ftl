@@ -537,6 +537,9 @@ research-complete = 研究完成 — 報告已儲存。
 research-note-saved = 研究筆記已儲存為 Zotero 獨立筆記。
 research-note-open = 點擊開啟筆記
 research-bibliography = 參考文獻
+research-iteration = 迭代
+research-status-executing = 執行工具
+research-status-responding = 產生回覆
 research-edit-hint = 請輸入修改內容後按 Enter 確認。
 
 prompt-rss-review-name = RSS 订阅回顾

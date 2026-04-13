@@ -17,6 +17,8 @@ export interface ProviderConfig {
   isPreset: boolean;
   /** Whether the provider supports strict JSON schema mode (response_format json_schema with strict:true). Default false. */
   structuredOutputs?: boolean;
+  /** Timestamp of last successful connection test. 0 = never tested. */
+  testedAt?: number;
 }
 
 /** Model configuration (linked to a provider) */
@@ -26,7 +28,7 @@ export interface ModelConfig {
   modelId: string;
   providerId: string;
   temperature: number;
-  maxTokens: number;
+  contextWindow: number;
   thinkingEnabled: boolean;
   thinkingModel: string;
 }
