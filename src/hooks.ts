@@ -100,15 +100,27 @@ async function migrateFromClaw() {
     }
   }
 
-  // Migrate user preferences
+  // Migrate ALL user preferences (old prefix → new prefix)
   const OLD_PREFS = "extensions.zotero.zoteroclaw.";
   const NEW_PREFS = "extensions.zotero.leadero.";
   if (!Zotero.Prefs.get(NEW_PREFS + "migratedFromClaw", true)) {
-    const keysToMigrate = ["ai.providers", "ai.models", "ai.selection"];
-    for (const key of keysToMigrate) {
-      const val = Zotero.Prefs.get(OLD_PREFS + key);
-      if (val !== undefined) {
-        Zotero.Prefs.set(NEW_PREFS + key, val);
+    // Enumerate all pref keys under the old prefix via Services.prefs
+    const oldBranch = Services.prefs.getBranch(OLD_PREFS);
+    const childList = oldBranch.getChildList("", {});
+    for (const key of childList) {
+      try {
+        // Determine pref type and read value
+        let val: any;
+        if (oldBranch.prefHasUserValue(key)) {
+          const type = oldBranch.getPrefType(key);
+          if (type === oldBranch.PREF_STRING) val = oldBranch.getStringPref(key);
+          else if (type === oldBranch.PREF_INT) val = oldBranch.getIntPref(key);
+          else if (type === oldBranch.PREF_BOOL) val = oldBranch.getBoolPref(key);
+          else continue;
+          Zotero.Prefs.set(NEW_PREFS + key, val);
+        }
+      } catch {
+        // Key may not exist or be incompatible, skip
       }
     }
     Zotero.Prefs.set(NEW_PREFS + "migratedFromClaw", true, true);
