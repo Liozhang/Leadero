@@ -25,6 +25,8 @@ import type {
   AIUsage,
 } from "../../types/ai";
 import type { AIFeature } from "../../types/config";
+import * as CopilotAuth from "../../core/auth/CopilotAuth";
+import * as CodexAuth from "../../core/auth/CodexAuth";
 
 /**
  * Zotero-compatible fetch implementation
@@ -101,6 +103,8 @@ class UnifiedAIProvider implements IAIProvider {
   private languageModel: LanguageModelV1 | null = null;
   private languageModelOverrides = new Map<string, LanguageModelV1>();
   private zoteroFetch = new ZoteroFetch();
+  /** Authentication mode: "api_key", "copilot_auth", or "codex_auth" */
+  private currentAuthMode: string = "api_key";
 
   // Model-level parameters (set by AIProviderRegistry)
   modelTemperature: number = 0.7;
@@ -158,20 +162,76 @@ class UnifiedAIProvider implements IAIProvider {
     this.apiKey = config.apiKey || '';
     this.baseUrl = config.baseUrl || this.baseUrl;
     this.model = config.model || '';
+    this.currentAuthMode = config.authMode || "api_key";
 
-    this.configured = !!this.apiKey;
+    // OAuth providers are "configured" even without apiKey (token obtained dynamically)
+    this.configured = !!this.apiKey || this.currentAuthMode !== "api_key";
     this.languageModel = this.createLanguageModel();
   }
 
-  private createLanguageModel(): LanguageModelV1 {
-    // Cast fetch to match expected signature
-    const fetchFn = this.zoteroFetch.fetch.bind(this.zoteroFetch) as (
+  /**
+   * Create a fetch wrapper that injects auth-specific headers dynamically.
+   * Used for Copilot (JWT) and Codex (access_token) providers where
+   * createOpenAI's static `headers` parameter is insufficient.
+   */
+  private createAuthFetch(authMode: string): typeof fetch {
+    const baseFetch = this.zoteroFetch.fetch.bind(this.zoteroFetch) as (
       input: string | URL | Request,
       init?: RequestInit
     ) => Promise<Response>;
 
+    if (authMode === "copilot_auth") {
+      return (async (input: any, init: any = {}) => {
+        const jwt = await CopilotAuth.getValidJwt();
+        const copilotHeaders = CopilotAuth.buildCopilotHeaders(jwt);
+        return baseFetch(input, {
+          ...init,
+          headers: { ...(init.headers || {}), ...copilotHeaders },
+        });
+      }) as any;
+    }
+
+    if (authMode === "codex_auth") {
+      return (async (input: any, init: any = {}) => {
+        const token = await CodexAuth.getValidAccessToken();
+        return baseFetch(input, {
+          ...init,
+          headers: {
+            ...(init.headers || {}),
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      }) as any;
+    }
+
+    return baseFetch as any;
+  }
+
+  private createLanguageModel(): LanguageModelV1 {
+    // Use auth-aware fetch wrapper for OAuth providers
+    const fetchFn = this.currentAuthMode !== "api_key"
+      ? this.createAuthFetch(this.currentAuthMode) as (
+        input: string | URL | Request,
+        init?: RequestInit
+      ) => Promise<Response>
+      : this.zoteroFetch.fetch.bind(this.zoteroFetch) as (
+        input: string | URL | Request,
+        init?: RequestInit
+      ) => Promise<Response>;
+
     switch (this.providerType) {
       case 'openai': {
+        // Codex uses Responses API, others use chat completions
+        if (this.currentAuthMode === "codex_auth") {
+          const openaiProvider = createOpenAI({
+            apiKey: this.apiKey || "dummy",
+            baseURL: this.baseUrl || undefined,
+            fetch: fetchFn,
+            compatibility: 'compatible',
+          });
+          return openaiProvider.responses(this.model);
+        }
+
         const openaiProvider = createOpenAI({
           apiKey: this.apiKey,
           baseURL: this.baseUrl || undefined,
@@ -227,7 +287,7 @@ class UnifiedAIProvider implements IAIProvider {
       throw new Error(`${this.name} provider not configured. Call configure() first.`);
     }
 
-    if (!this.apiKey) {
+    if (!this.apiKey && this.currentAuthMode === "api_key") {
       throw new Error(`${this.name} API key not configured`);
     }
 
@@ -346,7 +406,7 @@ class UnifiedAIProvider implements IAIProvider {
       throw new Error(`${this.name} provider not configured. Call configure() first.`);
     }
 
-    if (!this.apiKey) {
+    if (!this.apiKey && this.currentAuthMode === "api_key") {
       throw new Error(`${this.name} API key not configured`);
     }
 
@@ -642,11 +702,17 @@ class AIProviderRegistry {
     }
 
     const config = ConfigManager.getModelFullConfig(modelId);
-    if (!config || !config.provider.apiKey) {
+    if (!config) {
       return null;
     }
 
     const { model, provider } = config;
+    const authMode = provider.authMode || "api_key";
+
+    // OAuth providers don't need apiKey (token obtained dynamically)
+    if (authMode === "api_key" && !provider.apiKey) {
+      return null;
+    }
 
     try {
       const instance = new UnifiedAIProvider({
@@ -661,6 +727,7 @@ class AIProviderRegistry {
         apiKey: provider.apiKey,
         baseUrl: provider.baseUrl,
         model: model.modelId,
+        authMode,
       });
 
       // Apply model-level parameters
