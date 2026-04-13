@@ -1485,3 +1485,39 @@ div > .btn-fallback:first-child, button > .btn-fallback:first-child {
   color: #383d41;
 }
 
+/* === Generated Image (text-to-image skill) === */
+
+.generated-image-container {
+  margin: 8px 0;
+  text-align: center;
+}
+
+.generated-image-container img.generated-image {
+  max-width: 100%;
+  max-height: 400px;
+  border-radius: 8px;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  cursor: pointer;
+}
+
+.generated-image-save-btn {
+  margin-top: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 4px;
+  background: var(--chat-bg, #fff);
+  color: var(--chat-fg-primary, #1a1a1a);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.generated-image-save-btn:hover {
+  background: var(--chat-hover, #f5f5f5);
+}
+
+.generated-image-placeholder {
+  padding: 20px;
+  color: var(--chat-fg-muted, #888);
+  font-size: 13px;
+}
+

@@ -459,6 +459,9 @@ skill-clipboard-read-desc = 从系统剪贴板读取文本。
 skill-translate-text-name = 翻译文本
 skill-translate-text-desc = 使用 AI 将文本翻译为目标语言。支持独立模型配置。
 
+skill-generate-image-name = 生成图片
+skill-generate-image-desc = 使用文生图模型（仅支持 OpenAI 兼容 API，如 DALL-E、Flux、Stable Diffusion）根据文本提示生成图片。图片将内联显示在对话中。需要在设置中配置 image-gen 模型。
+
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries
 # ============================================================

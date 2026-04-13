@@ -2313,6 +2313,23 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+
+      // === AI Generation ===
+      {
+        id: "generate-image",
+        name: "Generate Image",
+        description:
+          "Generate an image from a text prompt using a text-to-image model (OpenAI-compatible API only, e.g. DALL-E, Flux, Stable Diffusion). The user must have an image-gen model configured in Preferences. The image will be displayed inline.",
+        category: "write",
+        parameters: [
+          { name: "prompt", type: "string", description: "Text prompt describing the image to generate", required: true },
+          { name: "size", type: "string", description: "Image size: 1024x1024, 1024x1792, or 1792x1024", required: false, default: "1024x1024" },
+        ],
+        handler: "generateImage",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
     ];
 
     for (const skill of builtinSkills) {

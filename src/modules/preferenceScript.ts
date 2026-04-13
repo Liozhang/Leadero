@@ -1056,7 +1056,8 @@ async function handleAddModel(doc: Document) {
 
     const testSuccess = await testModelConnection(
       doc, provider.adapter, provider.baseUrl, provider.apiKey, modelId,
-      "leadero-model-test-status", "leadero-model-test-message"
+      "leadero-model-test-status", "leadero-model-test-message",
+      (doc.getElementById("leadero-model-image-gen") as any)?.checked || false
     );
 
     if (confirmBtn) confirmBtn.textContent = getString("pref-model-add-confirm");
@@ -1164,7 +1165,8 @@ async function testProviderConnection(doc: Document) {
   if (models.length > 0) {
     testSuccess = await testModelConnection(
       doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
-      "leadero-provider-test-status", "leadero-provider-test-message"
+      "leadero-provider-test-status", "leadero-provider-test-message",
+      models[0].supportsImageGen || false
     );
   } else {
     testSuccess = await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
@@ -1300,6 +1302,7 @@ async function testModelConnection(
   modelId: string,
   statusElId: string,
   messageElId: string,
+  supportsImageGen?: boolean,
 ): Promise<boolean> {
   const ok = Services.prompt.confirm(null, "Leadero",
     getString("pref-test-cost-warning") || "Testing will send a real API request (max 10 tokens). Continue?");
@@ -1339,13 +1342,24 @@ async function testModelConnection(
       };
     } else {
       // OpenAI compatible
-      url = `${baseUrl}/chat/completions`;
-      headers["Authorization"] = `Bearer ${apiKey}`;
-      body = {
-        model: modelId,
-        messages: [{ role: "user", content: "Hi" }],
-        max_tokens: 10,
-      };
+      if (supportsImageGen) {
+        url = `${baseUrl}/images/generations`;
+        headers["Authorization"] = `Bearer ${apiKey}`;
+        body = {
+          model: modelId,
+          prompt: "Hi",
+          n: 1,
+          size: "1024x1024",
+        };
+      } else {
+        url = `${baseUrl}/chat/completions`;
+        headers["Authorization"] = `Bearer ${apiKey}`;
+        body = {
+          model: modelId,
+          messages: [{ role: "user", content: "Hi" }],
+          max_tokens: 10,
+        };
+      }
     }
 
     const response = await Zotero.HTTP.request(
