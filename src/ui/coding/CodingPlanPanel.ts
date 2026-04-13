@@ -602,11 +602,11 @@ Keyboard Shortcuts:
 - Ctrl+Enter: Generate plan
     `;
 
-    Services.prompt.alert(null, "Zotero Claw", info);
+    Services.prompt.alert(null, "Leadero", info);
   }
 
   private showError(message: string): void {
-    Services.prompt.alert(null, "Zotero Claw", `Error: ${message}`);
+    Services.prompt.alert(null, "Leadero", `Error: ${message}`);
   }
 
   private getCurrentFileName(): string | undefined {

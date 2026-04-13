@@ -78,69 +78,6 @@ import { createProgressQueue, updateProgress, completeQueue } from "./utils/prog
 
 import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
 
-/**
- * One-time migration from zotero-claw to leadero.
- * Renames SQLite tables and copies user preferences from old prefix.
- */
-async function migrateFromClaw() {
-  const OLD_PREFIX = "zotero_claw_";
-  const NEW_PREFIX = "leadero_";
-  const TABLES = [
-    "chat_sessions", "chat_messages", "memory", "souls",
-    "agent_sessions", "agent_permissions", "agents", "routes",
-    "embeddings", "cron", "reading_progress", "installed_skills", "note_links",
-  ];
-  for (const table of TABLES) {
-    try {
-      await (Zotero.DB as any).queryAsync(
-        `ALTER TABLE ${OLD_PREFIX}${table} RENAME TO ${NEW_PREFIX}${table}`
-      );
-    } catch {
-      // Table doesn't exist (fresh install) or already migrated
-    }
-  }
-
-  // Migrate ALL user preferences (old prefix → new prefix)
-  // Use Services.prefs (global) to READ from old prefix (cross-addon access),
-  // and Zotero.Prefs.set with true (plugin branch) to WRITE to new prefix.
-  const OLD_PREFS = "extensions.zotero.zoteroclaw.";
-  const NEW_PREFS = "extensions.zotero.leadero.";
-  if (!Zotero.Prefs.get(NEW_PREFS + "migratedFromClawFull", true)) {
-    const oldBranch = Services.prefs.getBranch(OLD_PREFS);
-    const childList = oldBranch.getChildList("", {});
-    for (const key of childList) {
-      try {
-        let val: any;
-        const type = oldBranch.getPrefType(key);
-        if (type === Ci.nsIPrefBranch.PREF_STRING) {
-          val = oldBranch.getStringPref(key);
-        } else if (type === Ci.nsIPrefBranch.PREF_INT) {
-          val = oldBranch.getIntPref(key);
-        } else if (type === Ci.nsIPrefBranch.PREF_BOOL) {
-          val = oldBranch.getBoolPref(key);
-        } else {
-          continue;
-        }
-        Zotero.Prefs.set(NEW_PREFS + key, val, true);
-      } catch {
-        // Skip incompatible keys
-      }
-    }
-    Zotero.Prefs.set(NEW_PREFS + "migratedFromClawFull", true, true);
-  }
-
-  // Migrate skills directory
-  try {
-    const oldDir = PathUtils.join(Zotero.DataDirectory.dir, "zotero-claw-skills");
-    const newDir = PathUtils.join(Zotero.DataDirectory.dir, "leadero-skills");
-    if (IOUtils.exists && await IOUtils.exists(oldDir) && !(await IOUtils.exists(newDir))) {
-      await IOUtils.move(oldDir, newDir);
-    }
-  } catch {
-    // Directory migration is best-effort
-  }
-}
-
 async function onStartup() {
 
   await Promise.allSettled([
@@ -155,9 +92,6 @@ async function onStartup() {
     // AppState is initialized automatically on import
     // Just log the initial state for debugging
     const initialState = appStateManager.app.getState();
-
-    // 0. Migrate legacy data from zotero-claw to leadero
-    await migrateFromClaw();
 
     // 1. Memory (creates DB tables)
     await MemoryManager.initialize();

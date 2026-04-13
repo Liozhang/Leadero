@@ -280,7 +280,7 @@ class ExportManager {
     }
 
     md += `\n---\n`;
-    md += `\n*Exported from Zotero Claw on ${new Date().toLocaleString()}*\n`;
+    md += `\n*Exported from Leadero on ${new Date().toLocaleString()}*\n`;
 
     return md;
   }
@@ -469,7 +469,7 @@ class ExportManager {
 
     html += `    </div>
     <div class="footer">
-      Exported from Zotero Claw on ${new Date().toLocaleString()}
+      Exported from Leadero on ${new Date().toLocaleString()}
     </div>
   </div>
 </body>

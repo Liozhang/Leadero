@@ -1,5 +1,5 @@
 /**
- * Lucide Icons Utility for Zotero Claw
+ * Lucide Icons Utility for Leadero
  *
  * This module provides access to Lucide icons as SVG strings.
  * Lucide Icons: https://lucide.dev/

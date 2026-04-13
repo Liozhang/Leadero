@@ -234,7 +234,7 @@ export const feedSkills = {
       // Fetch the webpage
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; zotero-claw/1.0)",
+          "User-Agent": "Mozilla/5.0 (compatible; leadero/1.0)",
           "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         },
         timeout: 30000,

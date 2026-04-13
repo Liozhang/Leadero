@@ -1,5 +1,5 @@
 /**
- * Zotero-Claw Menu Registration
+ * Leadero Menu Registration
  * Registers context menu items for Zotero integration
  */
 

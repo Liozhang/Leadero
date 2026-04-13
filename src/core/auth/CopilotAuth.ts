@@ -13,7 +13,7 @@ const DEVICE_CODE_URL = "https://github.com/login/device/code";
 const OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token";
 const JWT_URL = "https://api.github.com/copilot_internal/v2/token";
 const MODELS_URL = "https://api.githubcopilot.com/models";
-const GITHUB_TOKEN_PREF = "extensions.zotero-claw.ai.copilot.githubToken";
+const GITHUB_TOKEN_PREF = "extensions.zotero.leadero.ai.copilot.githubToken";
 
 // ==================== Token Persistence ====================
 

@@ -1219,7 +1219,7 @@ export const executeSkill = {
 
     try {
       // Step 1: ESearch - get PMIDs
-      let searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(args.query)}&retmode=json&retmax=${maxResults}&tool=zotero-claw`;
+      let searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(args.query)}&retmode=json&retmax=${maxResults}&tool=leadero`;
       if (apiKey) searchUrl += `&api_key=${encodeURIComponent(apiKey)}`;
       if (args.year) searchUrl += `&mindate=${args.year}&maxdate=${args.year}&datetype=pdat`;
 
@@ -1240,7 +1240,7 @@ export const executeSkill = {
 
       // Step 2: ESummary - get metadata (JSON)
       const pmids = idList.join(",");
-      let summaryUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${pmids}&retmode=json&tool=zotero-claw`;
+      let summaryUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${pmids}&retmode=json&tool=leadero`;
       if (apiKey) summaryUrl += `&api_key=${encodeURIComponent(apiKey)}`;
 
       const summaryResp = await Zotero.HTTP.request("GET", summaryUrl, {

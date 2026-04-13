@@ -78,9 +78,9 @@ class ReaderIntegrationManager {
     popup.appendChild(separator);
     this.createdElements.add(separator);
 
-    // Add "Ask Claw" option
+    // Add "Ask Leadero" option
     const askItem = doc.createElement("menuitem");
-    askItem.setAttribute("label", "Ask Claw");
+    askItem.setAttribute("label", "Ask Leadero");
     askItem.setAttribute("class", "menuitem-iconic leadero-reader-action");
     askItem.dataset.action = "ask-about-selection";
     askItem.addEventListener("command", () => {

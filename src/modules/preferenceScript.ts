@@ -989,7 +989,7 @@ function handleDeleteProvider(doc: Document, providerId: string) {
 
   const confirmed = Services.prompt.confirm(
     null,
-    "Zotero Claw",
+    "Leadero",
     `${getString("pref-provider-delete-confirm")}${modelWarning}`,
   );
   if (!confirmed) return;
@@ -1097,7 +1097,7 @@ function handleDeleteModel(doc: Document, modelId: string) {
 
   const confirmed = Services.prompt.confirm(
     null,
-    "Zotero Claw",
+    "Leadero",
     getString("pref-model-delete-confirm"),
   );
   if (!confirmed) return;
@@ -1301,7 +1301,7 @@ async function testModelConnection(
   statusElId: string,
   messageElId: string,
 ): Promise<boolean> {
-  const ok = Services.prompt.confirm(null, "Zotero Claw",
+  const ok = Services.prompt.confirm(null, "Leadero",
     getString("pref-test-cost-warning") || "Testing will send a real API request (max 10 tokens). Continue?");
   if (!ok) {
     const statusEl = doc.getElementById(statusElId) as HTMLElement;
@@ -1471,7 +1471,7 @@ function renderSoulList(doc: Document) {
       deleteSpan.addEventListener("click", (e: Event) => {
         e.stopPropagation();
         const msg = getString("pref-soul-delete-confirm") || "Delete this custom Soul?";
-        const ok = Services.prompt.confirm(null, "Zotero Claw", msg);
+        const ok = Services.prompt.confirm(null, "Leadero", msg);
         if (!ok) return;
         SoulManager.removeCustomSoul(soul.id).then(() => {
           const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
@@ -1600,7 +1600,7 @@ function handleSoulConfirm(doc: Document) {
   if (soulFormIsNew) {
     const name = nameInput?.value?.trim();
     if (!name) {
-      Services.prompt.alert(null, "Zotero Claw", getString("pref-soul-fields-required") || "Name is required");
+      Services.prompt.alert(null, "Leadero", getString("pref-soul-fields-required") || "Name is required");
       return;
     }
 
@@ -1833,7 +1833,7 @@ function updatePromptsList(doc: Document) {
           await promptTemplateManager.reload();
           updatePromptsList(doc);
         } catch (error: any) {
-          Services.prompt.alert(null, "Zotero Claw", getString("prefs-refresh-templates-failed", { args: { error: error.message } }));
+          Services.prompt.alert(null, "Leadero", getString("prefs-refresh-templates-failed", { args: { error: error.message } }));
         }
       });
 
@@ -1856,18 +1856,18 @@ async function handlePromptEdit(templateId: string): Promise<void> {
   const template = templates.find(t => t.id === templateId);
 
   if (!template?.filePath) {
-    Services.prompt.alert(null, "Zotero Claw", getString("prefs-cannot-edit-builtin"));
+    Services.prompt.alert(null, "Leadero", getString("prefs-cannot-edit-builtin"));
     return;
   }
 
   // Copy file path to clipboard using ClipboardManager (handles Zotero/XPCOM/Web APIs)
   const success = await writeClipboard(template.filePath);
   if (!success) {
-    Services.prompt.alert(null, "Zotero Claw", getString("prefs-copy-path-failed", { args: { path: template.filePath } }));
+    Services.prompt.alert(null, "Leadero", getString("prefs-copy-path-failed", { args: { path: template.filePath } }));
     return;
   }
 
-  Services.prompt.alert(null, "Zotero Claw", getString("prefs-path-copied", { args: { path: template.filePath } }));
+  Services.prompt.alert(null, "Leadero", getString("prefs-path-copied", { args: { path: template.filePath } }));
 }
 
 // ==================== Shortcuts ====================
@@ -1971,7 +1971,7 @@ function formatShortcutKey(keyCombo: string): string {
 //       "get_notes - Get item notes",
 //       "get_annotations - Get PDF annotations",
 //       "list_collections - List all collections",
-//       "ask_claw - Send query to Claw agent",
+//       "ask_leadero - Send query to Leadero agent",
 //     ];
 //     for (const tool of tools) {
 //       const label = createXUL(doc, "label");
@@ -2026,7 +2026,7 @@ function bindPrefEvents() {
         await SoulManager.addCustomSoul(soul);
         renderSoulList(doc);
       } catch (e) {
-        Services.prompt.alert(null, "Zotero Claw", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
+        Services.prompt.alert(null, "Leadero", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
     }
@@ -2051,7 +2051,7 @@ function bindButtonEvents() {
         setPref("skills.customDir", dirPath as string);
       }
     } catch (e) {
-      Services.prompt.alert(null, "Zotero Claw", (e as Error).message || "Failed to select directory");
+      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to select directory");
     }
   });
 
@@ -2112,7 +2112,7 @@ function bindButtonEvents() {
 
       const customDir = getPref("skills.customDir") as string;
       if (!customDir) {
-        Services.prompt.alert(null, "Zotero Claw", getString("prefs-skills-dir-required"));
+        Services.prompt.alert(null, "Leadero", getString("prefs-skills-dir-required"));
         return;
       }
 
@@ -2128,10 +2128,10 @@ function bindButtonEvents() {
         await SkillManager.reload();
         updateSkillsList(doc);
       } catch (e) {
-        Services.prompt.alert(null, "Zotero Claw", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
+        Services.prompt.alert(null, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
-      Services.prompt.alert(null, "Zotero Claw", (e as Error).message || "Failed to open file picker");
+      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to open file picker");
     }
   });
 
@@ -2156,7 +2156,7 @@ function bindButtonEvents() {
       await promptTemplateManager.reload();
       updatePromptsList(doc);
     } catch (e) {
-      Services.prompt.alert(null, "Zotero Claw", (e as Error).message || "Failed to select directory");
+      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to select directory");
     }
   });
 
@@ -2192,7 +2192,7 @@ function bindButtonEvents() {
   resetShortcutsBtn?.addEventListener("click", () => {
     const confirmed = Services.prompt.confirm(
       null,
-      "Zotero Claw",
+      "Leadero",
       getString("prefs-shortcuts-reset-confirm"),
     );
     if (confirmed) {
@@ -2210,7 +2210,7 @@ function bindButtonEvents() {
       const input = { value: "" };
       const ok = Services.prompt.prompt(
         null,
-        "Zotero Claw",
+        "Leadero",
         getString("prefs-shortcut-enter"),
         input,
         null,
@@ -2221,11 +2221,11 @@ function bindButtonEvents() {
         if (success) {
           updateShortcutsUI(doc);
         } else {
-          Services.prompt.alert(null, "Zotero Claw", getString("prefs-shortcut-update-failed"));
+          Services.prompt.alert(null, "Leadero", getString("prefs-shortcut-update-failed"));
         }
       }
     } else {
-      Services.prompt.alert(null, "Zotero Claw", getString("prefs-shortcut-select-required"));
+      Services.prompt.alert(null, "Leadero", getString("prefs-shortcut-select-required"));
     }
   });
 }
@@ -2356,7 +2356,7 @@ async function renderDictList(doc: Document) {
         } catch (err: any) {
           downloadBtn.textContent = getString("pref-dict-download") || "Download";
           downloadBtn.style.pointerEvents = "";
-          Services.prompt.alert(null, "Zotero Claw",
+          Services.prompt.alert(null, "Leadero",
             getString("pref-dict-download-failed", { args: { error: err.message } }) || `Download failed: ${err.message}`);
         }
       });
@@ -2367,7 +2367,7 @@ async function renderDictList(doc: Document) {
       deleteBtn.style.cssText = "color: var(--color-danger, #dc3545); cursor: pointer; font-size: 12px;";
       deleteBtn.addEventListener("click", async (e: Event) => {
         e.stopPropagation();
-        const confirmed = Services.prompt.confirm(null, "Zotero Claw",
+        const confirmed = Services.prompt.confirm(null, "Leadero",
           getString("pref-dict-delete-confirm", { args: { name: dict.name } }) || `Delete "${dict.name}"?`);
         if (confirmed) {
           await dm.deleteDictionary(dict.id);
@@ -2425,7 +2425,7 @@ function bindDictEvents(doc: Document) {
         // Ask for name
         const nameInput = { value: "" };
         const ok = Services.prompt.prompt(
-          null, "Zotero Claw",
+          null, "Leadero",
           getString("pref-dict-import-name-prompt") || "Enter dictionary name",
           nameInput, null, null,
         );
@@ -2435,11 +2435,11 @@ function bindDictEvents(doc: Document) {
         const fileName = filePath.split(/[\\/]/).pop() || "dictionary.txt";
         await dm.importDictionary(filePath, fileName, nameInput.value.trim(), "zh");
         renderDictList(doc);
-        Services.prompt.alert(null, "Zotero Claw",
+        Services.prompt.alert(null, "Leadero",
           getString("pref-dict-import-success", { args: { name: nameInput.value.trim(), count: "?" } })
           || `Dictionary "${nameInput.value.trim()}" imported`);
       } catch (err: any) {
-        Services.prompt.alert(null, "Zotero Claw",
+        Services.prompt.alert(null, "Leadero",
           getString("pref-dict-import-failed", { args: { error: err.message } }) || `Import failed: ${err.message}`);
       }
     });

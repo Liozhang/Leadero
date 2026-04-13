@@ -70,14 +70,14 @@ export function getMCPTools(): MCPTool[] {
       },
     },
     {
-      name: "ask_claw",
-      description: "Send a question to the Claw AI agent and get a response",
+      name: "ask_leadero",
+      description: "Send a question to the Leadero AI agent and get a response",
       inputSchema: {
         type: "object",
         properties: {
           message: {
             type: "string",
-            description: "The question or instruction for Claw",
+            description: "The question or instruction for Leadero",
           },
           soul_id: {
             type: "string",

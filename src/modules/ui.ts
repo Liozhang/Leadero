@@ -73,7 +73,7 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
   const btn = doc.createXULElement("toolbarbutton");
   btn.setAttribute("id", "leadero-toolbar-button");
   btn.setAttribute("class", "zotero-tb-button");
-  btn.setAttribute("tooltiptext", getString("tools-open-chat") || "Open Claw Chat");
+  btn.setAttribute("tooltiptext", getString("tools-open-chat") || "Open Leadero Chat");
   // Use embedded addon icon instead of Zotero chrome URL
   btn.setAttribute(
     "style",

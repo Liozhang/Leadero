@@ -1,7 +1,7 @@
 /**
  * Shortcut Manager - Configurable keyboard shortcut system
  *
- * Manages global and context-specific keyboard shortcuts for Zotero-Claw.
+ * Manages global and context-specific keyboard shortcuts for Leadero.
  * Shortcuts can be customized via preferences and are persisted across sessions.
  */
 
@@ -197,7 +197,7 @@ class ShortcutManager {
       grouped.get(category)!.push(shortcut);
     }
 
-    let helpText = "=== Zotero Claw Keyboard Shortcuts ===\n\n";
+    let helpText = "=== Leadero Keyboard Shortcuts ===\n\n";
 
     for (const [category, items] of grouped) {
       helpText += `【${category}】\n`;
@@ -212,7 +212,7 @@ class ShortcutManager {
 
     const ps = Components.classes["@mozilla.org/prompt-service;1"]
       .getService(Components.interfaces.nsIPromptService);
-    ps.alert(null, "Claw Keyboard Shortcuts", helpText);
+    ps.alert(null, "Leadero Keyboard Shortcuts", helpText);
   }
 
   destroy(): void {
@@ -378,7 +378,7 @@ export const defaultShortcuts: ShortcutConfig[] = [
   {
     id: "chat.open",
     name: "Open Chat Window",
-    description: "Open or focus the Claw chat window",
+    description: "Open or focus the Leadero chat window",
     defaultKey: "control,shift,c",
     action: async () => {
       await chatWindowManager.openChat();
@@ -390,12 +390,12 @@ export const defaultShortcuts: ShortcutConfig[] = [
   {
     id: "chat.quickAsk",
     name: "Quick Ask",
-    description: "Quickly ask Claw about selected item",
+    description: "Quickly ask Leadero about selected item",
     defaultKey: "control,shift,a",
     action: async () => {
       const addon = (window as any).Zotero.Leadero;
       if (addon?.hooks?.onShortcuts) {
-        await addon.hooks.onShortcuts("askClaw");
+        await addon.hooks.onShortcuts("askLeadero");
       }
     },
     context: "library",
