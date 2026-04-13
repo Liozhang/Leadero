@@ -17,6 +17,9 @@ import MemoryManager from "../memory/MemoryManager";
 import { getPref, getPrefDynamic } from "../../utils/prefs";
 
 import agentSessionManager from "./AgentSessionManager";
+import contextCompactor from "./ContextCompactor";
+import modelRouter from "../ai/ModelRouter";
+import costTracker from "../ai/CostTracker";
 
 import progressTracker from "../progress/ProgressTracker";
 import { getString } from "../../utils/locale";
@@ -31,6 +34,7 @@ class AgentEngine {
   private onStateChange?: (state: AgentState) => void;
   private cancelToken: { aborted: boolean } | null = null;
   private cancelExecution: (() => void) | null = null;
+  private executionLock: Promise<void> | null = null;
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -46,6 +50,13 @@ class AgentEngine {
   }
 
   async execute(input: AgentInput): Promise<AgentOutput> {
+    // Async mutex: wait for any previous execution to finish
+    while (this.executionLock) {
+      await this.executionLock;
+    }
+    let releaseLock!: () => void;
+    this.executionLock = new Promise<void>(resolve => { releaseLock = resolve; });
+
     this.cancelToken = { aborted: false };
 
     // Idle timeout: reset after each progress step (AI response or tool execution)
@@ -101,6 +112,8 @@ class AgentEngine {
     } finally {
       if (idleTimer) clearTimeout(idleTimer);
       this.cancelExecution = null;
+      releaseLock();
+      this.executionLock = null;
     }
   }
 
@@ -226,11 +239,21 @@ class AgentEngine {
             messages: [...messages],
             tools: tools.length > 0 ? tools : undefined,
             temperature: getPref("ai.temperature"),
-            maxTokens: getPref("ai.maxTokens"),
             model: modelOverride,
           }),
         );
       } catch (e: any) {
+        if (this.isRecoverableError(e) && !this.cancelToken?.aborted) {
+          callsAvailable++; // refund this iteration
+          const waitMs = this.getRetryDelay(e);
+          this.updateState({
+            status: "error",
+            lastError: `${e.message} (retrying in ${Math.round(waitMs / 1000)}s)`,
+          });
+          await Zotero.Promise.delay(waitMs);
+          continue;
+        }
+
         this.updateState({
           status: "error",
           lastError: e.message || String(e),
@@ -246,6 +269,7 @@ class AgentEngine {
           actions,
           iterations: currentIteration,
           soulId,
+          modelId,
           usage: totalUsage,
         };
       }
@@ -254,6 +278,12 @@ class AgentEngine {
         totalUsage.promptTokens += response.usage.promptTokens;
         totalUsage.completionTokens += response.usage.completionTokens;
         totalUsage.totalTokens += response.usage.totalTokens;
+
+        // Record usage for cost tracking
+        const sessionId = input.context?.sessionId;
+        if (sessionId) {
+          costTracker.recordUsage(sessionId, response.usage, modelId || "");
+        }
       }
 
       // AI responded successfully — reset idle timer
@@ -302,6 +332,11 @@ class AgentEngine {
           });
         }
 
+        // Progressive context compaction — truncate old tool results (all modes)
+        if (callsAvailable > 1) {
+          contextCompactor.compact(messages);
+        }
+
         onProgress?.();
 
         // Check cancel before expensive context management
@@ -310,7 +345,7 @@ class AgentEngine {
         // === Tongyi context management (only when enabled) ===
         if (input.enableContextCompression || input.enableForceAnswer) {
           const estimatedTokens = estimateTokens(messages);
-          const contextLimit = 128000;
+          const contextLimit = provider.getContextWindow?.() ?? (getPref("ai.model.maxContext") as number) ?? 128000;
 
           // Tongyi WebResummer: compress at 90% context limit
           if (input.enableContextCompression && estimatedTokens >= contextLimit * 0.9 && callsAvailable > 1) {
@@ -342,12 +377,13 @@ class AgentEngine {
                 "provide your final comprehensive answer. Do not call any more tools.",
             });
 
-            const finalResponse = await provider.execute({
-              messages,
-              tools: undefined, // no tools — force synthesis
-              temperature: getPref("ai.temperature"),
-              maxTokens: getPref("ai.maxTokens"),
-            });
+            const finalResponse = await RequestQueue.enqueue(() =>
+              provider.execute({
+                messages,
+                tools: undefined, // no tools — force synthesis
+                temperature: getPref("ai.temperature"),
+              }),
+            );
 
             const finalContent = finalResponse.content || "";
             await MemoryManager.addHistoryEntry("assistant", finalContent);
@@ -358,6 +394,7 @@ class AgentEngine {
               actions,
               iterations: currentIteration,
               soulId,
+              modelId,
               usage: totalUsage,
             };
           }
@@ -394,6 +431,7 @@ class AgentEngine {
         actions,
         iterations: currentIteration,
         soulId,
+        modelId,
         usage: totalUsage,
       };
     }
@@ -407,6 +445,7 @@ class AgentEngine {
         actions,
         iterations: maxIterations,
         soulId,
+        modelId,
         cancelled: true,
         usage: totalUsage,
       };
@@ -425,6 +464,7 @@ class AgentEngine {
       actions,
       iterations: maxIterations,
       soulId,
+      modelId,
       needsMore: true,
       usage: totalUsage,
     };
@@ -435,6 +475,29 @@ class AgentEngine {
 
   /**
    * Execute tool calls with bounded concurrency.
+  /**
+   * Check if an error is transient and can be recovered by retrying after a delay.
+   */
+  private isRecoverableError(e: any): boolean {
+    const msg = (e.message || "").toLowerCase();
+    if (msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制")) return true;
+    if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused")) return true;
+    if (msg.includes("500") || msg.includes("502") || msg.includes("503")) return true;
+    return false;
+  }
+
+  /**
+   * Calculate retry delay based on error type.
+   */
+  private getRetryDelay(e: any): number {
+    const msg = (e.message || "").toLowerCase();
+    if (msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制")) {
+      return 10000;
+    }
+    return 3000;
+  }
+
+  /**
    * Splits toolCalls into batches of `concurrency` size, runs each batch in parallel.
    */
   private async runToolCallsConcurrently(
@@ -498,7 +561,7 @@ class AgentEngine {
    * Resets messages to [system, user_with_summary] so the agent can continue working.
    */
   private async summarizeConversation(question: string, history: AIMessage[]): Promise<string> {
-    const provider = AIProviderRegistry.getActive();
+    const provider = modelRouter.resolve("ctx.summarize");
     if (!provider) return "";
 
     const recentHistory = history.slice(-20);
@@ -520,14 +583,17 @@ class AgentEngine {
 
     try {
       const { z } = await import("zod");
-      const result = await provider.generateObject(
-        { messages: [{ role: "user" as const, content: `Compress the following research conversation into a structured summary.\n\nQuestion: ${question}\n\nConversation:\n${historyStr}` }] },
-        z.object({
-          keyFindings: z.array(z.string()),
-          sourcesVisited: z.array(z.string()),
-          pendingQuestions: z.array(z.string()),
-          summary: z.string(),
-        }),
+      const schema = z.object({
+        keyFindings: z.array(z.string()),
+        sourcesVisited: z.array(z.string()),
+        pendingQuestions: z.array(z.string()),
+        summary: z.string(),
+      });
+      const result = await RequestQueue.enqueue(() =>
+        provider.generateObject(
+          { messages: [{ role: "user" as const, content: `Compress the following research conversation into a structured summary.\n\nQuestion: ${question}\n\nConversation:\n${historyStr}` }] },
+          schema,
+        ),
       );
 
       return [

@@ -69,8 +69,11 @@ class RequestQueue {
           throw error;
         }
 
-        // Exponential backoff: 1s, 2s, 4s
-        const delay = Math.pow(2, item.retries - 1) * 1000;
+        // 429 rate-limit: longer backoff (5s→10s→20s)
+        const msg = (error.message || "").toLowerCase();
+        const isRateLimit = msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
+        const baseDelay = isRateLimit ? 5000 : 1000;
+        const delay = baseDelay * Math.pow(2, item.retries - 1);
         await Zotero.Promise.delay(delay);
       }
     }

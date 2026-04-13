@@ -417,6 +417,9 @@ function populateProviderDropdown(doc: Document, menulist: any, selectedProvider
 
   const providers = ConfigManager.getAllProviders();
   for (const provider of providers) {
+    // Only show configured providers: has API key or user-added
+    if (!provider.apiKey && provider.isPreset) continue;
+
     const item = createXUL(doc, "menuitem");
     item.setAttribute("label", provider.name);
     item.setAttribute("value", provider.id);
@@ -545,6 +548,8 @@ function populateModelFilter(doc: Document, menulist: any) {
 
   const providers = ConfigManager.getAllProviders();
   for (const provider of providers) {
+    if (!provider.apiKey && provider.isPreset) continue;
+
     const item = createXUL(doc, "menuitem");
     item.setAttribute("label", provider.name);
     item.setAttribute("value", provider.id);

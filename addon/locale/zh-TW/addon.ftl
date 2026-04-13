@@ -513,6 +513,32 @@ prompt-reading-progress-desc = 跟踪论文阅读状态，生成阅读报告和�
 prompt-research-gap-name = 研究空白识别
 prompt-research-gap-desc = 分析多篇论文以识别理论、方法和实证研究空白。
 
+# Research mode
+research-usage = 用法: /research &lt;問題&gt; — 開始深度研究
+research-no-provider = 未設定 agent 模式的 AI 供應商。請在偏好設定中設定 API Key。
+research-scoping = 正在分析研究問題並生成釐清問題...
+research-cat-essential = 必答
+research-cat-optional = 選答
+research-cat-suggestion = AI 建議
+research-clarification-title = 研究方向確認
+research-skip-clarification = 跳過 — 直接開始
+research-confirm-direction = 確認方向
+research-input-placeholder = 請輸入你的回答...
+research-confirm-title = 研究方向摘要
+research-refined-question = 精煉問題
+research-scope = 研究範圍
+research-constraints = 約束條件
+research-edit = 編輯
+research-start = 開始研究
+research-starting = 正在啟動深度研究...
+research-no-clarification = 問題表述清晰，無需額外釐清，直接開始深度研究。
+research-cancelled = 研究已取消。
+research-complete = 研究完成 — 報告已儲存。
+research-note-saved = 研究筆記已儲存為 Zotero 獨立筆記。
+research-note-open = 點擊開啟筆記
+research-bibliography = 參考文獻
+research-edit-hint = 請輸入修改內容後按 Enter 確認。
+
 prompt-rss-review-name = RSS 订阅回顾
 prompt-rss-review-desc = 快速浏览所有 RSS/Atom 订阅的最新内容，生成结构化摘要。
 

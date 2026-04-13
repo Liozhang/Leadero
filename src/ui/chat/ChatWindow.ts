@@ -33,6 +33,7 @@ import type {
 import type { AgentOutput } from "../../types/agent";
 import type { FollowerSummary } from "../../types/agentSession";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
+import modelRouter from "../../core/ai/ModelRouter";
 import SkillManager from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
@@ -910,7 +911,7 @@ class ChatWindow {
    * Handle /research command — start shallow research phase
    */
   private async handleResearchCommand(question: string): Promise<void> {
-    const provider = AIProviderRegistry.getProviderForFeature("agent");
+    const provider = modelRouter.resolve("research.clarify");
     if (!provider) {
       await this.addSystemMessage(this.rs("research-no-provider"));
       return;
@@ -1062,7 +1063,7 @@ class ChatWindow {
     this.researchState.phase = "confirming";
 
     try {
-      const provider = AIProviderRegistry.getProviderForFeature("agent");
+      const provider = modelRouter.resolve("research.brief");
       if (!provider) {
         await this.startDeepResearch({ question: this.researchState.originalQuestion });
         return;
@@ -1181,11 +1182,28 @@ class ChatWindow {
         await this.addSystemMessage(this.rs("research-cancelled"));
       } else if (result.report) {
         // Display final report as assistant message
-        const displayContent = result.report.fullContent || result.report.summary || result.report.title || this.rs("research-complete");
+        let displayContent = result.report.fullContent || result.report.summary || result.report.title || this.rs("research-complete");
+
+        // Append bibliography as markdown links (safe through markdownToHtml pipeline)
+        if (result.report.bibliography.length > 0) {
+          const bibLinks = result.report.bibliography
+            .map(b => `- ${b.citation}`)
+            .join("\n");
+          displayContent += `\n\n---\n### ${this.rs("research-bibliography")}\n${bibLinks}\n`;
+        }
+
         const assistantMsg = await chatHistoryStore.addMessage(
           this.sessionId, this.soulId, "assistant",
           displayContent,
         );
+
+        // Mark as research message for special rendering (persisted via metadata)
+        if (assistantMsg?.metadata) {
+          assistantMsg.metadata.type = "research";
+        } else if (assistantMsg) {
+          assistantMsg.metadata = { type: "research" };
+        }
+
         await this.addMessage(assistantMsg);
 
         // Auto-save as standalone Zotero note (fire-and-forget)
@@ -1220,13 +1238,19 @@ class ChatWindow {
     const messageId = this.researchState.progressMessageId;
 
     if (event.type === "graph" && (event.keywordGraph || event.flowGraph)) {
-      // Build content with mermaid diagrams
+      // Build content with mermaid diagrams (no status text in message body)
       const parts: string[] = [];
-      const statusText = event.iteration
-        ? `${event.detail} (iter ${event.iteration})`
-        : event.detail;
-      parts.push(statusText);
-      parts.push("");
+
+      // Show iteration status in the bottom status bar
+      if (this.statusElement) {
+        const statusText = this.statusElement.querySelector(".status-text");
+        if (statusText) {
+          statusText.textContent = event.iteration
+            ? `${event.detail} (iter ${event.iteration})`
+            : event.detail;
+          this.statusElement.className = "chat-status status-thinking";
+        }
+      }
 
       if (event.flowGraph) {
         parts.push("**研究方向演化**");
@@ -2926,7 +2950,7 @@ class ChatWindow {
     if (!currentSession || !currentSession.title.startsWith("Chat ")) return;
 
     try {
-      const provider = AIProviderRegistry.getActive();
+      const provider = modelRouter.resolve("bg.session-title");
       if (!provider) return;
 
       const preview = chatMessages.slice(0, 2).map(m =>
@@ -3208,6 +3232,9 @@ class ChatWindow {
 
     const messageEl = doc.createElement("div");
     messageEl.className = `chat-message message-${message.role}`;
+    if (message.metadata?.type === "research") {
+      messageEl.classList.add("research-report");
+    }
     messageEl.dataset.messageId = message.id;
 
     // Markdown rendering for assistant and system, escape for user
