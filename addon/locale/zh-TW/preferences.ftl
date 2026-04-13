@@ -325,6 +325,19 @@ pref-filter-all = -- 全部 --
 pref-channel-wecom = 企業微信
 pref-channel-dingtalk = 釘釘
 
+# 認證（OAuth 供應商）
+pref-auth-status-label = 認證狀態
+pref-auth-login = 使用 GitHub 登入
+pref-auth-logout = 登出
+pref-copilot-starting = 正在請求裝置碼...
+pref-copilot-device-code = 授權頁面已在瀏覽器中開啟。請輸入代碼：{ $code } — 授權完成後點擊確定。
+pref-copilot-polling = 等待授權中...
+pref-copilot-connected = 已連線 (Copilot)
+pref-copilot-not-logged-in = 未登入
+pref-copilot-logout-confirm = 斷開 GitHub Copilot 連線？
+pref-codex-connected = 已連線 (Codex)
+pref-codex-not-found = 未找到 ~/.codex/auth.json，請先執行 `codex login`。
+
 # 翻譯與剪貼板
 pref-tab-translation = 翻譯與剪貼板
 pref-translate-enabled = 啟用翻譯

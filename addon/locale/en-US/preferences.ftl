@@ -334,3 +334,16 @@ pref-filter-all = -- All --
 # Channel names
 pref-channel-wecom = WeCom (Enterprise)
 pref-channel-dingtalk = DingTalk
+
+# Auth (OAuth providers)
+pref-auth-status-label = Auth Status
+pref-auth-login = Login with GitHub
+pref-auth-logout = Logout
+pref-copilot-starting = Requesting device code...
+pref-copilot-device-code = Authorization page opened in browser. Enter code: { $code } — click OK when done.
+pref-copilot-polling = Waiting for authorization...
+pref-copilot-connected = Connected (Copilot)
+pref-copilot-not-logged-in = Not logged in
+pref-copilot-logout-confirm = Disconnect GitHub Copilot?
+pref-codex-connected = Connected (Codex)
+pref-codex-not-found = ~/.codex/auth.json not found. Run `codex login` first.

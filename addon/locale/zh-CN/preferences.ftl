@@ -333,3 +333,16 @@ pref-filter-all = -- 全部 --
 # 渠道名称
 pref-channel-wecom = 企业微信
 pref-channel-dingtalk = 钉钉
+
+# 认证（OAuth 供应商）
+pref-auth-status-label = 认证状态
+pref-auth-login = 使用 GitHub 登录
+pref-auth-logout = 登出
+pref-copilot-starting = 正在请求设备码...
+pref-copilot-device-code = 授权页面已在浏览器中打开。请输入代码：{ $code } — 授权完成后点击确定。
+pref-copilot-polling = 等待授权中...
+pref-copilot-connected = 已连接 (Copilot)
+pref-copilot-not-logged-in = 未登录
+pref-copilot-logout-confirm = 断开 GitHub Copilot 连接？
+pref-codex-connected = 已连接 (Codex)
+pref-codex-not-found = 未找到 ~/.codex/auth.json，请先运行 `codex login`。

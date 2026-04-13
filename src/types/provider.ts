@@ -7,6 +7,9 @@
 /** Adapter format for Vercel AI SDK */
 export type AdapterType = "openai" | "anthropic" | "google";
 
+/** Authentication mode for providers */
+export type AuthMode = "api_key" | "copilot_auth" | "codex_auth";
+
 /** Provider configuration (connection-level) */
 export interface ProviderConfig {
   id: string;
@@ -19,6 +22,8 @@ export interface ProviderConfig {
   structuredOutputs?: boolean;
   /** Timestamp of last successful connection test. 0 = never tested. */
   testedAt?: number;
+  /** Authentication mode. Default "api_key". */
+  authMode?: AuthMode;
 }
 
 /** Model configuration (linked to a provider) */
@@ -68,6 +73,10 @@ export const PRESET_PROVIDERS: ProviderConfig[] = [
   { id: "ollama", name: "Ollama", adapter: "openai", baseUrl: "http://localhost:11434/v1", apiKey: "ollama", isPreset: true },
   { id: "vllm", name: "vLLM", adapter: "openai", baseUrl: "http://localhost:8000/v1", apiKey: "", isPreset: true },
   { id: "lmstudio", name: "LM Studio", adapter: "openai", baseUrl: "http://localhost:1234/v1", apiKey: "", isPreset: true },
+
+  // ===== OAuth / Special Auth =====
+  { id: "copilot", name: "GitHub Copilot", adapter: "openai", baseUrl: "https://api.githubcopilot.com", apiKey: "", isPreset: true, authMode: "copilot_auth" },
+  { id: "codex", name: "Codex (ChatGPT)", adapter: "openai", baseUrl: "https://chatgpt.com/backend-api/codex", apiKey: "", isPreset: true, authMode: "codex_auth" },
 ];
 
 /** Adapter display names */

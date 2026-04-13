@@ -9,8 +9,10 @@ import { writeClipboard } from "../core/utils/ClipboardManager";
 import { parseSoulMarkdown, soulFromParsed } from "../core/soul/SoulParser";
 import shortcutManager from "../ui/shortcuts/ShortcutManager";
 import ConfigManager from "../utils/config/ConfigManager";
-import type { ProviderConfig, ModelConfig, AdapterType } from "../types/provider";
+import type { ProviderConfig, ModelConfig, AdapterType, AuthMode } from "../types/provider";
 import { generateProviderId, generateModelId, ADAPTER_NAMES } from "../types/provider";
+import * as CopilotAuth from "../core/auth/CopilotAuth";
+import * as CodexAuth from "../core/auth/CodexAuth";
 // import MCPServer from "../core/mcp/MCPServer";
 
 // Global declarations for browser APIs
@@ -95,6 +97,129 @@ let modelFormIsNew = false;
 
 /** Track whether the provider form is in "add new" mode */
 let providerFormIsNew = false;
+let copilotLoginCancelled = { value: false };
+
+// ---------- Auth Section Helpers ----------
+
+function getProviderAuthMode(doc: Document): AuthMode {
+  const list = doc.getElementById("zoteroclaw-provider-list") as any;
+  const selected = list?.selectedItem;
+  if (!selected || providerFormIsNew) return "api_key";
+  const providerId = selected.getAttribute("value");
+  const provider = ConfigManager.getProvider(providerId);
+  return provider?.authMode || "api_key";
+}
+
+function isProviderOAuthActive(provider: { authMode?: string }): boolean {
+  if (provider.authMode === "copilot_auth") return CopilotAuth.isCopilotLoggedIn();
+  return false;
+}
+
+function updateAuthSectionVisibility(doc: Document, authMode: AuthMode) {
+  const apiKeyRow = doc.getElementById("zoteroclaw-provider-apikey-row") as HTMLElement | null;
+  const authSection = doc.getElementById("zoteroclaw-provider-auth-section") as HTMLElement | null;
+  const loginBtn = doc.getElementById("zoteroclaw-auth-login-btn") as HTMLElement | null;
+  const logoutBtn = doc.getElementById("zoteroclaw-auth-logout-btn") as HTMLElement | null;
+  const statusEl = doc.getElementById("zoteroclaw-auth-status") as HTMLElement | null;
+
+  if (authMode === "copilot_auth") {
+    if (apiKeyRow) apiKeyRow.style.display = "none";
+    if (authSection) authSection.style.display = "";
+    if (loginBtn) loginBtn.style.display = CopilotAuth.isCopilotLoggedIn() ? "none" : "";
+    if (logoutBtn) logoutBtn.style.display = CopilotAuth.isCopilotLoggedIn() ? "" : "none";
+    if (statusEl) {
+      if (CopilotAuth.isCopilotLoggedIn()) {
+        statusEl.textContent = getString("pref-copilot-connected");
+        fetchAndShowCopilotModels(doc, statusEl);
+      } else {
+        statusEl.textContent = getString("pref-copilot-not-logged-in");
+      }
+    }
+  } else if (authMode === "codex_auth") {
+    if (apiKeyRow) apiKeyRow.style.display = "none";
+    if (authSection) authSection.style.display = "";
+    if (loginBtn) loginBtn.style.display = "none"; // Codex has no interactive login
+    if (logoutBtn) logoutBtn.style.display = "none";
+    if (statusEl) statusEl.textContent = getString("pref-codex-not-found");
+    // Check async
+    CodexAuth.isCodexAvailable().then(available => {
+      if (statusEl) statusEl.textContent = available
+        ? getString("pref-codex-connected")
+        : getString("pref-codex-not-found");
+    });
+  } else {
+    if (apiKeyRow) apiKeyRow.style.display = "";
+    if (authSection) authSection.style.display = "none";
+  }
+}
+
+async function handleCopilotLogin(doc: Document) {
+  copilotLoginCancelled.value = false;
+  const statusEl = doc.getElementById("zoteroclaw-auth-status") as HTMLElement | null;
+
+  try {
+    if (statusEl) statusEl.textContent = getString("pref-copilot-starting");
+    const device = await CopilotAuth.startDeviceFlow();
+
+    // Open authorization URL in default browser
+    try {
+      Zotero.launchURL(device.verification_uri);
+    } catch (_) { /* fallback: user opens manually */ }
+
+    const ok = Services.prompt.confirm(
+      null, "GitHub Copilot",
+      getString("pref-copilot-device-code", { args: {
+        code: device.user_code,
+      }}),
+    );
+    if (!ok) {
+      copilotLoginCancelled.value = true;
+      if (statusEl) statusEl.textContent = getString("pref-copilot-not-logged-in");
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = getString("pref-copilot-polling");
+    const githubToken = await CopilotAuth.pollDeviceAuth({
+      deviceCode: device.device_code,
+      interval: device.interval,
+      expiresIn: device.expires_in,
+      cancelled: copilotLoginCancelled,
+    });
+
+    CopilotAuth.setStoredGithubToken(githubToken);
+
+    // Verify: fetch JWT
+    await CopilotAuth.getValidJwt();
+
+    // Update UI
+    updateAuthSectionVisibility(doc, "copilot_auth");
+  } catch (e: any) {
+    if (statusEl) statusEl.textContent = e.message || String(e);
+  }
+}
+
+function handleCopilotLogout(doc: Document) {
+  const confirmed = Services.prompt.confirm(null, "GitHub Copilot",
+    getString("pref-copilot-logout-confirm"));
+  if (!confirmed) return;
+  CopilotAuth.clearStoredGithubToken();
+  CopilotAuth.clearJwtCache();
+  updateAuthSectionVisibility(doc, "copilot_auth");
+}
+
+async function fetchAndShowCopilotModels(doc: Document, statusEl: HTMLElement) {
+  try {
+    const models = await CopilotAuth.fetchModelList();
+    if (models.length === 0) {
+      statusEl.textContent = getString("pref-copilot-connected") + " (no models)";
+      return;
+    }
+    const ids = models.map(m => m.id).join(", ");
+    statusEl.textContent = getString("pref-copilot-connected") + "\n" + ids;
+  } catch (_) {
+    // Fetch failed is non-critical, status already shows "connected"
+  }
+}
 
 /** Track whether the soul form is in "add new" mode */
 let soulFormIsNew = false;
@@ -122,8 +247,8 @@ function renderProviderList(doc: Document) {
 
   // Sort: active providers (has API key or tested) first, then alphabetically
   providers.sort((a, b) => {
-    const aActive = (a.apiKey || (a.testedAt || 0) > 0) ? 0 : 1;
-    const bActive = (b.apiKey || (b.testedAt || 0) > 0) ? 0 : 1;
+    const aActive = (a.apiKey || (a.testedAt || 0) > 0 || isProviderOAuthActive(a)) ? 0 : 1;
+    const bActive = (b.apiKey || (b.testedAt || 0) > 0 || isProviderOAuthActive(b)) ? 0 : 1;
     if (aActive !== bActive) return aActive - bActive;
     return a.name.localeCompare(b.name);
   });
@@ -151,8 +276,8 @@ function renderProviderList(doc: Document) {
     nameSpan.textContent = provider.name;
     nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
-    // Highlight active providers (has API key or tested)
-    if (provider.apiKey || (provider.testedAt || 0) > 0) {
+    // Highlight active providers (has API key, tested, or OAuth logged in)
+    if (provider.apiKey || (provider.testedAt || 0) > 0 || isProviderOAuthActive(provider)) {
       nameSpan.style.color = "#1a1a2e";
       nameSpan.style.fontWeight = "600";
     }
@@ -355,6 +480,9 @@ function showProviderDetail(doc: Document, providerId: string | null) {
   if (baseUrlInput) baseUrlInput.value = provider.baseUrl;
   if (apiKeyInput) apiKeyInput.value = provider.apiKey;
 
+  // Show/hide auth section based on authMode
+  updateAuthSectionVisibility(doc, provider.authMode || "api_key");
+
   clearTestStatus(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
 }
 
@@ -434,8 +562,9 @@ function populateProviderDropdown(doc: Document, menulist: any, selectedProvider
 
   const providers = ConfigManager.getAllProviders();
   for (const provider of providers) {
-    // Only show configured providers: has API key or user-added
-    if (!provider.apiKey && provider.isPreset) continue;
+    // Only show configured providers: has API key, uses OAuth, or user-added
+    const isOAuth = provider.authMode && provider.authMode !== "api_key";
+    if (!provider.apiKey && provider.isPreset && !isOAuth) continue;
 
     const item = createXUL(doc, "menuitem");
     item.setAttribute("label", provider.name);
@@ -507,6 +636,14 @@ function bindProviderModelEvents(doc: Document) {
   bindProviderFieldSave(doc, "zoteroclaw-provider-apikey", "apiKey");
   bindProviderAdapterSave(doc);
 
+  // Auth buttons (Copilot login/logout)
+  doc.getElementById("zoteroclaw-auth-login-btn")?.addEventListener("click", async () => {
+    await handleCopilotLogin(doc);
+  });
+  doc.getElementById("zoteroclaw-auth-logout-btn")?.addEventListener("click", () => {
+    handleCopilotLogout(doc);
+  });
+
   // Model add button
   doc.getElementById("zoteroclaw-model-add-btn")?.addEventListener("click", () => {
     // Deselect any selected model
@@ -565,7 +702,8 @@ function populateModelFilter(doc: Document, menulist: any) {
 
   const providers = ConfigManager.getAllProviders();
   for (const provider of providers) {
-    if (!provider.apiKey && provider.isPreset) continue;
+    const isOAuth = provider.authMode && provider.authMode !== "api_key";
+    if (!provider.apiKey && provider.isPreset && !isOAuth) continue;
 
     const item = createXUL(doc, "menuitem");
     item.setAttribute("label", provider.name);
@@ -915,13 +1053,26 @@ async function testProviderConnection(doc: Document) {
   const adapter = (doc.getElementById("zoteroclaw-provider-adapter") as any)?.value || "openai";
   const baseUrl = (doc.getElementById("zoteroclaw-provider-baseurl") as HTMLInputElement)?.value?.trim();
   const apiKey = (doc.getElementById("zoteroclaw-provider-apikey") as HTMLInputElement)?.value?.trim();
+  const authMode = getProviderAuthMode(doc);
 
   if (!baseUrl) {
     showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", false, getString("pref-provider-fields-required"));
     return;
   }
-  if (!apiKey) {
+
+  // OAuth providers don't require apiKey in the field
+  if (authMode === "api_key" && !apiKey) {
     showConnectionResultGeneric(doc, "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message", false, getString("prefs-apikey-required"));
+    return;
+  }
+
+  // OAuth providers: test auth specifically
+  if (authMode === "copilot_auth") {
+    await testCopilotConnection(doc);
+    return;
+  }
+  if (authMode === "codex_auth") {
+    await testCodexConnection(doc);
     return;
   }
 
@@ -1023,6 +1174,52 @@ async function testProviderConnectivity(
   } catch (error: any) {
     const errorMsg = error?.message || String(error);
     showConnectionResultGeneric(doc, statusElId, messageElId, false, `${getString("pref-test-connection-error")} ${errorMsg}`);
+    return false;
+  }
+}
+
+/**
+ * Test Copilot connection by fetching JWT.
+ */
+async function testCopilotConnection(doc: Document) {
+  const statusElId = "zoteroclaw-provider-test-status";
+  const messageElId = "zoteroclaw-provider-test-message";
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  try {
+    await CopilotAuth.getValidJwt();
+    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+    return true;
+  } catch (e: any) {
+    showConnectionResultGeneric(doc, statusElId, messageElId, false,
+      `${getString("pref-test-connection-error")} ${e.message || String(e)}`);
+    return false;
+  }
+}
+
+/**
+ * Test Codex connection by reading auth.json.
+ */
+async function testCodexConnection(doc: Document) {
+  const statusElId = "zoteroclaw-provider-test-status";
+  const messageElId = "zoteroclaw-provider-test-message";
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  try {
+    await CodexAuth.getValidAccessToken();
+    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+    return true;
+  } catch (e: any) {
+    showConnectionResultGeneric(doc, statusElId, messageElId, false,
+      `${getString("pref-test-connection-error")} ${e.message || String(e)}`);
     return false;
   }
 }
