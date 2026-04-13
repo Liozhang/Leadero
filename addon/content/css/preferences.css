@@ -172,6 +172,9 @@ richlistitem[selected] > div .list-row-delete:active {
 .cat-search {
   border-left-color: #ff9800;
 }
+.cat-textproc {
+  border-left-color: #00bcd4;
+}
 .cat-automation {
   border-left-color: #9c27b0;
 }

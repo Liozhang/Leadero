@@ -91,7 +91,7 @@
         <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label">模型 ID</html:span>
         <html:span class="list-header-col" style="width: 100px;" data-l10n-id="pref-model-provider-label">所属供应商</html:span>
         <html:span class="list-header-col" style="width: 60px;">Temp</html:span>
-        <html:span class="list-header-col" style="width: 60px;">Tokens</html:span>
+        <html:span class="list-header-col" style="width: 60px;">Context</html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
       <richlistbox id="zoteroclaw-model-list" style="height: 200px;">
@@ -114,8 +114,8 @@
           <label data-l10n-id="pref-model-temperature-label">温度</label>
           <html:input type="number" id="zoteroclaw-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
 
-          <label data-l10n-id="pref-model-maxtokens-label">最大 Token 数</label>
-          <html:input type="number" id="zoteroclaw-model-maxtokens" min="256" max="200000" step="256" value="4096" style="width: 120px;" />
+          <label data-l10n-id="pref-model-contextwindow-label">上下文窗口</label>
+          <html:input type="number" id="zoteroclaw-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
 
           <label data-l10n-id="pref-tool-concurrency-label">工具并发数</label>
           <html:input type="number"
@@ -185,9 +185,9 @@
         </html:div>
 
         <html:div class="feature-row">
-          <label class="feature-name" data-l10n-id="pref-ai-feature-synthesize-label">综合 (Synthesize)</label>
-          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-synthesize-desc">多论文分析</html:span>
-          <menulist id="zoteroclaw-feature-synthesize" native="true">
+          <label class="feature-name" data-l10n-id="pref-ai-feature-metadata-label">论文分析 (Metadata)</label>
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-metadata-desc">论文元数据提取与结构化分析</html:span>
+          <menulist id="zoteroclaw-feature-metadata" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -689,6 +689,63 @@
           <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
         </hbox>
       </vbox>
+    </groupbox>
+
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: 文本处理 ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header cat-textproc"
+         data-action="toggle-category" data-category="textproc">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-textproc">文本处理</html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-textproc-desc">分词词典管理和关键词提取</html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="textproc">
+
+    <!-- ==================== Dictionary Manager ==================== -->
+    <groupbox aria-label="Dictionary">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-dict-title">分词词典管理</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-dict-description">
+        管理用于中文分词和关键词提取的词典。可下载各领域专业词典，也可导入本地词典文件。
+      </description>
+
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="width: 24px;"></html:span>
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-dict-col-name">词典名称</html:span>
+        <html:span class="list-header-col" style="width: 50px;" data-l10n-id="pref-dict-col-lang">语言</html:span>
+        <html:span class="list-header-col" style="width: 70px;" data-l10n-id="pref-dict-col-words">词条数</html:span>
+        <html:span class="list-header-col" style="width: 70px;" data-l10n-id="pref-dict-col-source">来源</html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-dict-col-license">许可证</html:span>
+        <html:span class="list-header-col" style="width: 80px;"></html:span>
+      </html:div>
+      <richlistbox id="zotero-prefpane-__addonRef__-dict-list"
+        style="height: 280px;">
+        <!-- Dynamically populated by renderDictList() -->
+      </richlistbox>
+
+      <hbox pack="end">
+        <html:span id="zotero-prefpane-__addonRef__-dict-stats"
+          style="margin-right: auto; color: var(--fill-secondary); font-size: 12px; align-self: center;"
+          data-l10n-id="pref-dict-stats-loading">加载中...</html:span>
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-dict-import" data-l10n-id="pref-dict-import">导入词典</html:div>
+      </hbox>
+
+      <!-- Custom words textarea -->
+      <label class="section-label" data-l10n-id="pref-dict-custom-title">自定义词汇</label>
+      <description class="pref-description" data-l10n-id="pref-dict-custom-desc">
+        添加自定义词汇（每行一个，中英文都支持，至少2个字符）。
+      </description>
+      <html:div style="display: flex; gap: 8px; align-items: flex-start;">
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-dict-custom-words"
+          rows="3"
+          style="flex: 1;"
+          placeholder="量子计算&#10;graph neural network&#10;纳米材料"></html:textarea>
+        <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-dict-save-custom"
+          style="margin-top: 4px;" data-l10n-id="pref-dict-save-custom">保存</html:div>
+      </html:div>
     </groupbox>
 
     </html:div>

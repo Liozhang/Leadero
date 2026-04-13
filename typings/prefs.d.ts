@@ -44,10 +44,9 @@ declare namespace _ZoteroTypes {
       "ai.selection.chat": string;
       "ai.selection.agent": string;
       "ai.selection.vision": string;
-      "ai.selection.synthesize": string;
+      "ai.selection.metadata": string;
       "ai.selection.embedding": string;
       "ai.temperature": number;
-      "ai.maxTokens": number;
       "ai.maxIterations": number;
       "ai.toolConcurrency": number;
       "ai.streaming": boolean;
@@ -193,6 +192,7 @@ declare namespace _ZoteroTypes {
       "ai.agent.permission.timeout": number;
       "ai.agent.ui.showProgress": boolean;
       "ai.agent.ui.compactMode": boolean;
+      "dict.selection": string;
     };
   }
 }
