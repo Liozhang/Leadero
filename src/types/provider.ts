@@ -60,6 +60,7 @@ export const PRESET_PROVIDERS: ProviderConfig[] = [
   { id: "baichuan", name: "\u767e\u5ddd (Baichuan)", adapter: "openai", baseUrl: "https://api.baichuan-ai.com/v1", apiKey: "", isPreset: true },
   { id: "yi", name: "\u96f6\u4e00\u4e07\u7269 (Yi)", adapter: "openai", baseUrl: "https://api.lingyiwanwu.com/v1", apiKey: "", isPreset: true },
   { id: "spark", name: "\u8baf\u98de\u661f\u706b (Spark)", adapter: "openai", baseUrl: "https://spark-api-open.xf-yun.com/v1", apiKey: "", isPreset: true },
+  { id: "modelscope", name: "\u9b54\u642d (ModelScope)", adapter: "openai", baseUrl: "https://api-inference.modelscope.cn/v1", apiKey: "", isPreset: true },
 
   // ===== Local =====
   { id: "ollama", name: "Ollama", adapter: "openai", baseUrl: "http://localhost:11434/v1", apiKey: "ollama", isPreset: true },
