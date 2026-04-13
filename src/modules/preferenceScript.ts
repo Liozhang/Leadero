@@ -119,6 +119,15 @@ function renderProviderList(doc: Document) {
   while (list.firstChild) list.removeChild(list.firstChild);
 
   const providers = ConfigManager.getAllProviders();
+
+  // Sort: active providers (has API key or tested) first, then alphabetically
+  providers.sort((a, b) => {
+    const aActive = (a.apiKey || (a.testedAt || 0) > 0) ? 0 : 1;
+    const bActive = (b.apiKey || (b.testedAt || 0) > 0) ? 0 : 1;
+    if (aActive !== bActive) return aActive - bActive;
+    return a.name.localeCompare(b.name);
+  });
+
   if (providers.length === 0) {
     const emptyItem = createXUL(doc, "richlistitem");
     emptyItem.setAttribute("disabled", "true");
@@ -141,6 +150,12 @@ function renderProviderList(doc: Document) {
     const nameSpan = doc.createElement("span");
     nameSpan.textContent = provider.name;
     nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+
+    // Highlight active providers (has API key or tested)
+    if (provider.apiKey || (provider.testedAt || 0) > 0) {
+      nameSpan.style.color = "#1a1a2e";
+      nameSpan.style.fontWeight = "600";
+    }
 
     const adapterSpan = doc.createElement("span");
     adapterSpan.textContent = ADAPTER_NAMES[provider.adapter] || provider.adapter;
@@ -717,6 +732,7 @@ async function handleAddProviderPersist(doc: Document) {
     baseUrl,
     apiKey: apiKey || "",
     isPreset: false,
+    testedAt: apiKey ? Date.now() : 0,
   };
 
   ConfigManager.addProvider(newProvider);
@@ -924,14 +940,22 @@ async function testProviderConnection(doc: Document) {
   if (!provider) return;
 
   const models = ConfigManager.getModelsByProvider(providerId);
+  let testSuccess = false;
   if (models.length > 0) {
-    await testModelConnection(
+    testSuccess = await testModelConnection(
       doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
       "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message"
     );
   } else {
-    await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
+    testSuccess = await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
       "zoteroclaw-provider-test-status", "zoteroclaw-provider-test-message");
+  }
+
+  // Persist test timestamp on success
+  if (testSuccess) {
+    provider.testedAt = Date.now();
+    ConfigManager.updateProvider(provider);
+    renderProviderList(doc);
   }
 }
 

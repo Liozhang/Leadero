@@ -676,4 +676,7 @@ research-complete = 研究完成 — 报告已保存。
 research-note-saved = 研究笔记已保存为 Zotero 独立笔记。
 research-note-open = 点击打开笔记
 research-bibliography = 参考文献
+research-iteration = 迭代
+research-status-executing = 执行工具
+research-status-responding = 生成回复
 research-edit-hint = 请输入修改内容后按 Enter 确认。

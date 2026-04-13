@@ -688,4 +688,7 @@ research-complete = Research complete — report saved.
 research-note-saved = Research note saved as a standalone Zotero note.
 research-note-open = Open note
 research-bibliography = References
+research-iteration = Iteration
+research-status-executing = Executing tools
+research-status-responding = Generating response
 research-edit-hint = Please type your modifications and press Enter to confirm.
