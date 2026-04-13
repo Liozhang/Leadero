@@ -414,6 +414,8 @@ function showModelForm(doc: Document, modelId?: string) {
   if (tempInput) tempInput.value = String(model.temperature);
   if (maxTokensInput) maxTokensInput.value = String(model.contextWindow);
   if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
+  const imageGenCheckbox = doc.getElementById("zoteroclaw-model-image-gen") as any;
+  if (imageGenCheckbox) imageGenCheckbox.checked = model.supportsImageGen || false;
 
   // Populate provider dropdown and select current
   populateProviderDropdown(doc, providerSelect, model.providerId);
@@ -664,6 +666,8 @@ function bindModelFieldSave(doc: Document) {
       if (!model) return;
 
       model.thinkingEnabled = thinkingCheckbox.checked;
+      const imageGenCheckbox = doc.getElementById("zoteroclaw-model-image-gen") as any;
+      model.supportsImageGen = imageGenCheckbox?.checked || false;
       ConfigManager.updateModel(model);
     });
   }
@@ -867,6 +871,7 @@ async function handleAddModel(doc: Document) {
     contextWindow: parseInt(maxTokensInput?.value || "128000") || 128000,
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
+    supportsImageGen: (doc.getElementById("zoteroclaw-model-image-gen") as any)?.checked || false,
   };
 
   ConfigManager.addModel(newModel);

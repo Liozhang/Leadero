@@ -214,6 +214,7 @@ pref-model-contextwindow-label = 上下文窗口
 pref-tool-concurrency-label = 工具並發數
 pref-model-thinking-enabled = 啟用深度思考
 pref-model-thinking-model-label = 思考模型
+pref-model-image-gen = 支援文生圖
 pref-model-add-confirm = 確認新增
 pref-model-cancel = 取消
 pref-model-save = 儲存
