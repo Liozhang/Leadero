@@ -1,6 +1,8 @@
-# zotero-claw
+# Leadero
 
-> 🦄 一个轻量级 AI Agent 插件，为 Zotero 8 带来智能对话、Soul 人格系统和多渠道通讯能力
+> **Leading open academic agent for Zotero**
+
+一个轻量级 AI Agent 插件，为 Zotero 8 带来智能对话、Soul 人格系统和多渠道通讯能力
 
 [![Zotero](https://img.shields.io/badge/Zotero-8.x-blue)](https://www.zotero.org/)
 [![License](https://img.shields.io/badge/License-AGPL--blue.svg)](LICENSE)

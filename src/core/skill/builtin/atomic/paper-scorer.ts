@@ -281,8 +281,8 @@ Output JSON format:
 }`;
 
   try {
-    const { default: AIProviderRegistry } = await import("../../../ai/AIProviderRegistry");
-    const provider = AIProviderRegistry.getActive();
+    const { default: modelRouter } = await import("../../../ai/ModelRouter");
+    const provider = modelRouter.resolve("bg.paper-scorer");
 
     if (!provider) {
       throw new Error("No AI provider configured");

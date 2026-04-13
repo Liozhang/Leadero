@@ -13,6 +13,7 @@
 
 import { z } from 'zod';
 import AIProviderRegistry from '../ai/AIProviderRegistry';
+import modelRouter from '../ai/ModelRouter';
 
 import { getPref } from '../../utils/prefs';
 import ConfigManager from '../../utils/config/ConfigManager';
@@ -255,8 +256,8 @@ class CodingPlanManagerClass {
     taskDescription: string,
     options: CodingPlanOptions
   ): Promise<{ plan: CodingPlan; usage: any }> {
-    // Use new three-tier architecture: resolve via feature or model ID
-    let aiProvider = AIProviderRegistry.getProviderForFeature("agent");
+    // Use model router for feature-based provider resolution
+    let aiProvider = modelRouter.resolve("plan.coding");
     if (!aiProvider) {
       // Fallback: try resolving by model ID
       aiProvider = AIProviderRegistry.getProviderForModel(model);

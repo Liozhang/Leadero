@@ -74,14 +74,14 @@ class ReaderIntegrationManager {
     this.createdElements.clear();
 
     const separator = doc.createElement("menuseparator");
-    separator.className = "zoteroclaw-separator";
+    separator.className = "leadero-separator";
     popup.appendChild(separator);
     this.createdElements.add(separator);
 
     // Add "Ask Claw" option
     const askItem = doc.createElement("menuitem");
     askItem.setAttribute("label", "Ask Claw");
-    askItem.setAttribute("class", "menuitem-iconic zoteroclaw-reader-action");
+    askItem.setAttribute("class", "menuitem-iconic leadero-reader-action");
     askItem.dataset.action = "ask-about-selection";
     askItem.addEventListener("command", () => {
       this.askAboutText(selectedText, event.itemID);
@@ -92,7 +92,7 @@ class ReaderIntegrationManager {
     // Add "Explain" option
     const explainItem = doc.createElement("menuitem");
     explainItem.setAttribute("label", "Explain with AI");
-    explainItem.setAttribute("class", "menuitem-iconic zoteroclaw-reader-action");
+    explainItem.setAttribute("class", "menuitem-iconic leadero-reader-action");
     explainItem.dataset.action = "explain-selection";
     explainItem.addEventListener("command", () => {
       this.explainText(selectedText, event.itemID);
@@ -103,7 +103,7 @@ class ReaderIntegrationManager {
     // Add "Translate" option
     const translateItem = doc.createElement("menuitem");
     translateItem.setAttribute("label", "Translate");
-    translateItem.setAttribute("class", "menuitem-iconic zoteroclaw-reader-action");
+    translateItem.setAttribute("class", "menuitem-iconic leadero-reader-action");
     translateItem.dataset.action = "translate-selection";
     translateItem.addEventListener("command", () => {
       this.translateText(selectedText, event.itemID);
@@ -114,7 +114,7 @@ class ReaderIntegrationManager {
     // Add "Summarize" option
     const summarizeItem = doc.createElement("menuitem");
     summarizeItem.setAttribute("label", "Summarize Selection");
-    summarizeItem.setAttribute("class", "menuitem-iconic zoteroclaw-reader-action");
+    summarizeItem.setAttribute("class", "menuitem-iconic leadero-reader-action");
     summarizeItem.dataset.action = "summarize-selection";
     summarizeItem.addEventListener("command", () => {
       this.summarizeText(selectedText, event.itemID);
@@ -128,7 +128,7 @@ class ReaderIntegrationManager {
 
 
     const separator = doc.createElement("menuseparator");
-    separator.className = "zoteroclaw-annotation-separator";
+    separator.className = "leadero-annotation-separator";
     popup.appendChild(separator);
     this.createdElements.add(separator);
 
@@ -153,7 +153,7 @@ class ReaderIntegrationManager {
 
     actions.forEach(({ id, label, action }) => {
       const menuItem = doc.createElement("menuitem");
-      menuItem.setAttribute("id", `zoteroclaw-${id}`);
+      menuItem.setAttribute("id", `leadero-${id}`);
       menuItem.setAttribute("label", label);
       menuItem.setAttribute("class", "menuitem-iconic");
       menuItem.addEventListener("command", action);

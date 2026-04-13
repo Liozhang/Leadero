@@ -237,8 +237,8 @@ class ChatWindowManager {
     // Open independent window as pure HTML (not XUL)
     // Use window.open instead of openDialog to avoid XUL document flattening
     const chatWin = mainWindow.open(
-      "chrome://zoteroclaw/content/chat/chatWindow.html",
-      "zoteroclaw-chat-window",
+      "chrome://leadero/content/chat/chatWindow.html",
+      "leadero-chat-window",
       "chrome=yes,centerscreen,resizable,width=800,height=600"
     );
 

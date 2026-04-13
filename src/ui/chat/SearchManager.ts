@@ -48,7 +48,7 @@ class SearchManager {
 
   private async loadSearchHistory(): Promise<void> {
     try {
-      const historyJson = Zotero.Prefs.get("extensions.zoteroclaw.searchHistory") as string;
+      const historyJson = Zotero.Prefs.get("extensions.zotero.leadero.searchHistory") as string;
       if (historyJson) {
         this.searchHistory = JSON.parse(historyJson);
       }
@@ -60,7 +60,7 @@ class SearchManager {
   private async saveSearchHistory(): Promise<void> {
     try {
       Zotero.Prefs.set(
-        "extensions.zoteroclaw.searchHistory",
+        "extensions.zotero.leadero.searchHistory",
         JSON.stringify(this.searchHistory.slice(0, this.maxHistorySize))
       );
     } catch (e) {

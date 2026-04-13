@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 
-const buildFile = '.scaffold/build/addon/content/scripts/zoteroclaw.js';
+const buildFile = '.scaffold/build/addon/content/scripts/leadero.js';
 
-console.log('Fixing console calls and removing problematic code in zoteroclaw.js...');
+console.log('Fixing console calls and removing problematic code in leadero.js...');
 
 let content = fs.readFileSync(buildFile, 'utf8');
 

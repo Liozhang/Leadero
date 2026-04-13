@@ -16,6 +16,7 @@
 
 import EmbeddingsManager from "../../ai/EmbeddingsManager";
 import AIProviderRegistry from "../../ai/AIProviderRegistry";
+import modelRouter from "../../ai/ModelRouter";
 import EmbeddingStore from "../../search/EmbeddingStore";
 import MetadataExtractor from "../../metadata/MetadataExtractor";
 import pdfFinder from "../../metadata/PDFFinder";
@@ -41,16 +42,16 @@ import { ClipboardManager } from "../../utils/ClipboardManager";
  *
  * Keys MUST be skill.id (kebab-case), NOT handler names (camelCase).
  * Only include skills whose handler calls getActive() internally.
- * - getPdfText uses getProviderForFeature("agent") directly → NOT listed
+ * - getPdfText uses modelRouter.resolve("extract.pdf-evidence") directly → NOT listed
  * - Skills returning data for agent processing (no AI call) → NOT listed
  */
 export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
-  // Chat: single-turn text tasks
-  "translate-text": "chat",
+  // Translation: dedicated language task
+  "translate-text": "translation",
   "extract-paper-keywords": "chat",
 
-  // Synthesize: multi-paper understanding, needs large context
-  "score-paper": "synthesize",
+  // Metadata: paper metadata extraction, structured output
+  "score-paper": "metadata",
 
   // Vision: image analysis (figures, charts)
   "analyze-paper-figures": "vision",
@@ -317,7 +318,7 @@ export const executeSkill = {
         }
 
         // Tongyi Visit mode: two-stage evidence extraction for long texts
-        const provider = AIProviderRegistry.getProviderForFeature("agent");
+        const provider = modelRouter.resolve("extract.pdf-evidence");
         if (provider) {
           try {
             const { z } = await import("zod");
@@ -2844,7 +2845,7 @@ Guidelines:
 
     try {
       // 获取 AI Provider
-      const provider = AIProviderRegistry.getActive();
+      const provider = modelRouter.resolve("translate.text");
       if (!provider) {
         return {
           success: false,
@@ -2974,7 +2975,7 @@ Guidelines:
     }
 
     // Step 3: Analyze each image with vision AI
-    const provider = AIProviderRegistry.getActive();
+    const provider = modelRouter.resolve("vision.paper-figures");
     if (!provider) {
       return {
         error: "No AI provider configured. Please set up your API key in Preferences → AI.",
@@ -3082,7 +3083,7 @@ Guidelines:
     if (args.useAI) {
       // AI-based keyword extraction
       try {
-        const provider = AIProviderRegistry.getActive();
+        const provider = modelRouter.resolve("bg.extract-keywords");
         if (!provider) {
           return { error: "AI provider not configured", itemId: args.itemId, keywords: [], method: "fallback-heuristic" };
         }

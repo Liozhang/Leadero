@@ -127,8 +127,8 @@ export class DiscordChannel extends WebSocketChannel {
           intents: 1 << 9, // MESSAGE_CONTENT intent
           properties: {
             os: "Zotero",
-            browser: "ZoteroClaw",
-            device: "ZoteroClaw",
+            browser: "Leadero",
+            device: "Leadero",
           },
         },
       });

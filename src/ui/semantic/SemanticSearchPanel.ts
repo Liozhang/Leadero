@@ -64,23 +64,23 @@ export class SemanticSearchPanel {
       el?.removeEventListener?.('click', fn);
     }
 
-    const input = this.panel?.getElementById('zoteroclaw-semantic-search-input');
+    const input = this.panel?.getElementById('leadero-semantic-search-input');
     if (input && this.boundHandlers.searchInput) {
       input.removeEventListener('input', this.boundHandlers.searchInput);
     }
 
-    const searchBtn = this.panel?.querySelector('#zoteroclaw-search-section button[label="Search"]');
+    const searchBtn = this.panel?.querySelector('#leadero-search-section button[label="Search"]');
     if (searchBtn && this.boundHandlers.searchBtnClick) {
       searchBtn.removeEventListener('click', this.boundHandlers.searchBtnClick);
     }
 
-    const clearBtn = this.panel?.querySelector('#zoteroclaw-search-section button[label="Clear"]');
+    const clearBtn = this.panel?.querySelector('#leadero-search-section button[label="Clear"]');
     if (clearBtn && this.boundHandlers.clearBtnClick) {
       clearBtn.removeEventListener('click', this.boundHandlers.clearBtnClick);
     }
 
     // Remove threshold slider listener
-    const slider = this.panel?.getElementById('zoteroclaw-similarity-threshold');
+    const slider = this.panel?.getElementById('leadero-similarity-threshold');
     if (slider && this.boundHandlers.thresholdChange) {
       slider.removeEventListener('input', this.boundHandlers.thresholdChange);
     }
@@ -91,12 +91,12 @@ export class SemanticSearchPanel {
     }
 
     // Remove results list dblclick listener
-    const list = this.panel?.getElementById('zoteroclaw-results-list');
+    const list = this.panel?.getElementById('leadero-results-list');
     if (list && this.boundHandlers.resultsDblclick) {
       list.removeEventListener('dblclick', this.boundHandlers.resultsDblclick);
     }
 
-    const scanBtn = this.panel?.querySelector('#zoteroclaw-results-list button');
+    const scanBtn = this.panel?.querySelector('#leadero-results-list button');
     if (scanBtn && this.boundHandlers.scanBtnClick) {
       scanBtn.removeEventListener('click', this.boundHandlers.scanBtnClick);
     }
@@ -116,12 +116,12 @@ export class SemanticSearchPanel {
   }
 
   private setupUI(): void {
-    if (this.panel.getElementById('zoteroclaw-semantic-search-panel')) {
+    if (this.panel.getElementById('leadero-semantic-search-panel')) {
       return;
     }
 
     const panel = this.panel.createElement('vbox');
-    panel.id = 'zoteroclaw-semantic-search-panel';
+    panel.id = 'leadero-semantic-search-panel';
     panel.setAttribute('style', 'padding: 10px;');
 
     const tabbox = this.panel.createElement('hbox');
@@ -160,13 +160,13 @@ export class SemanticSearchPanel {
 
   private createSearchSection(): any {
     const vbox = this.panel.createElement('vbox');
-    vbox.id = 'zoteroclaw-search-section';
+    vbox.id = 'leadero-search-section';
 
     const hbox = this.panel.createElement('hbox');
     hbox.setAttribute('align', 'center');
 
     const input = this.panel.createElement('textbox');
-    input.id = 'zoteroclaw-semantic-search-input';
+    input.id = 'leadero-semantic-search-input';
     input.setAttribute('flex', '1');
     input.setAttribute('placeholder', 'Enter search query...');
     this.boundHandlers.searchInput = (e: Event) => {
@@ -197,19 +197,19 @@ export class SemanticSearchPanel {
     thresholdLabel.setAttribute('value', 'Similarity Threshold:');
 
     const thresholdSlider = this.panel.createElement('scale');
-    thresholdSlider.id = 'zoteroclaw-similarity-threshold';
+    thresholdSlider.id = 'leadero-similarity-threshold';
     thresholdSlider.setAttribute('min', '50');
     thresholdSlider.setAttribute('max', '95');
     thresholdSlider.setAttribute('value', '75');
     thresholdSlider.setAttribute('flex', '1');
 
     const thresholdValue = this.panel.createElement('label');
-    thresholdValue.id = 'zoteroclaw-threshold-value';
+    thresholdValue.id = 'leadero-threshold-value';
     thresholdValue.setAttribute('value', '0.75');
 
     this.boundHandlers.thresholdChange = (e: Event) => {
       const value = Number((e.target as HTMLInputElement).value) / 100;
-      const tv = this.panel.getElementById('zoteroclaw-threshold-value');
+      const tv = this.panel.getElementById('leadero-threshold-value');
       if (tv) tv.setAttribute('value', value.toFixed(2));
     };
     thresholdSlider.addEventListener('input', this.boundHandlers.thresholdChange);
@@ -218,7 +218,7 @@ export class SemanticSearchPanel {
     limitLabel.setAttribute('value', 'Results:');
 
     const limitInput = this.panel.createElement('textbox');
-    limitInput.id = 'zoteroclaw-result-limit';
+    limitInput.id = 'leadero-result-limit';
     limitInput.setAttribute('width', '60');
     limitInput.setAttribute('value', '10');
 
@@ -235,17 +235,17 @@ export class SemanticSearchPanel {
 
   private createResultsSection(): any {
     const vbox = this.panel.createElement('vbox');
-    vbox.id = 'zoteroclaw-results-section';
+    vbox.id = 'leadero-results-section';
     vbox.setAttribute('flex', '1');
 
     const header = this.panel.createElement('label');
-    header.id = 'zoteroclaw-results-header';
+    header.id = 'leadero-results-header';
     header.setAttribute('value', 'Search Results');
     header.setAttribute('style', 'font-weight: bold; margin-top: 10px;');
     vbox.appendChild(header);
 
     const list = this.panel.createElement('richlistbox');
-    list.id = 'zoteroclaw-results-list';
+    list.id = 'leadero-results-list';
     list.setAttribute('flex', '1');
     list.setAttribute('style', 'min-height: 200px;');
 
@@ -263,7 +263,7 @@ export class SemanticSearchPanel {
   }
 
   private bindEvents(): void {
-    const input = this.panel.getElementById('zoteroclaw-semantic-search-input');
+    const input = this.panel.getElementById('leadero-semantic-search-input');
     if (input) {
       this.boundHandlers.inputKeypress = (e: KeyboardEvent) => {
         if (e.key === 'Enter') {
@@ -274,7 +274,7 @@ export class SemanticSearchPanel {
     }
 
     // Double-click on result to open item
-    const list = this.panel.getElementById('zoteroclaw-results-list');
+    const list = this.panel.getElementById('leadero-results-list');
     if (list) {
       this.boundHandlers.resultsDblclick = () => {
         const selectedItem = (list as any).selectedItem;
@@ -302,8 +302,8 @@ export class SemanticSearchPanel {
       }
     });
 
-    const searchSection = this.panel.getElementById('zoteroclaw-search-section');
-    const resultsHeader = this.panel.getElementById('zoteroclaw-results-header');
+    const searchSection = this.panel.getElementById('leadero-search-section');
+    const resultsHeader = this.panel.getElementById('leadero-results-header');
 
     switch (tabId) {
       case 'search':
@@ -330,8 +330,8 @@ export class SemanticSearchPanel {
       return;
     }
 
-    const thresholdSlider = this.panel.getElementById('zoteroclaw-similarity-threshold') as HTMLInputElement;
-    const limitInput = this.panel.getElementById('zoteroclaw-result-limit') as HTMLInputElement;
+    const thresholdSlider = this.panel.getElementById('leadero-similarity-threshold') as HTMLInputElement;
+    const limitInput = this.panel.getElementById('leadero-result-limit') as HTMLInputElement;
 
     const threshold = thresholdSlider ? Number(thresholdSlider.value) / 100 : 0.75;
     const limit = limitInput ? parseInt(limitInput.value) || 10 : 10;
@@ -384,7 +384,7 @@ export class SemanticSearchPanel {
   }
 
   private showDuplicateScanner(): void {
-    const list = this.panel.getElementById('zoteroclaw-results-list');
+    const list = this.panel.getElementById('leadero-results-list');
     if (!list) return;
 
     while (list.firstChild) {
@@ -443,14 +443,14 @@ export class SemanticSearchPanel {
     title?: string;
     type?: string;
   }>): void {
-    const list = this.panel.getElementById('zoteroclaw-results-list');
+    const list = this.panel.getElementById('leadero-results-list');
     if (!list) return;
 
     while (list.firstChild) {
       list.removeChild(list.firstChild);
     }
 
-    const header = this.panel.getElementById('zoteroclaw-results-header');
+    const header = this.panel.getElementById('leadero-results-header');
     if (header) {
       header.setAttribute('value', `Results (${results.length})`);
     }
@@ -505,14 +505,14 @@ export class SemanticSearchPanel {
     itemID: number;
     duplicateIDs: number[];
   }>): void {
-    const list = this.panel.getElementById('zoteroclaw-results-list');
+    const list = this.panel.getElementById('leadero-results-list');
     if (!list) return;
 
     while (list.firstChild) {
       list.removeChild(list.firstChild);
     }
 
-    const header = this.panel.getElementById('zoteroclaw-results-header');
+    const header = this.panel.getElementById('leadero-results-header');
     if (header) {
       header.setAttribute('value', `Duplicate Groups (${results.length})`);
     }
@@ -553,7 +553,7 @@ export class SemanticSearchPanel {
   }
 
   private showProgress(current: number, total: number): void {
-    const list = this.panel.getElementById('zoteroclaw-results-list');
+    const list = this.panel.getElementById('leadero-results-list');
     if (!list) return;
 
     while (list.firstChild) {
@@ -593,10 +593,10 @@ export class SemanticSearchPanel {
     this.state.searchResults = [];
     this.state.searchQuery = '';
 
-    const input = this.panel.getElementById('zoteroclaw-semantic-search-input') as HTMLInputElement;
+    const input = this.panel.getElementById('leadero-semantic-search-input') as HTMLInputElement;
     if (input) input.value = '';
 
-    const list = this.panel.getElementById('zoteroclaw-results-list');
+    const list = this.panel.getElementById('leadero-results-list');
     if (list) {
       while (list.firstChild) {
         list.removeChild(list.firstChild);
@@ -606,7 +606,7 @@ export class SemanticSearchPanel {
   }
 
   private showError(message: string): void {
-    const list = this.panel.getElementById('zoteroclaw-results-list');
+    const list = this.panel.getElementById('leadero-results-list');
     if (!list) return;
 
     while (list.firstChild) {
@@ -632,7 +632,7 @@ export class SemanticSearchPanel {
   }
 
   toggle(): void {
-    const panel = this.panel.getElementById('zoteroclaw-semantic-search-panel');
+    const panel = this.panel.getElementById('leadero-semantic-search-panel');
     if (panel) {
       const isHidden = panel.getAttribute('hidden') === 'true';
       panel.setAttribute('hidden', String(!isHidden));

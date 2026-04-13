@@ -6,10 +6,10 @@
 
 export enum RelationType {
   RELATED = "dc:relation",
-  SIMILAR = "zoteroclaw:similar",
-  CITES = "zoteroclaw:cites",
-  CITED_BY = "zoteroclaw:cited-by",
-  DISCUSSES = "zoteroclaw:discusses",
+  LEADERO_SIMILAR = "zoteroclaw:similar",
+  LEADERO_CITES = "zoteroclaw:cites",
+  LEADERO_CITED_BY = "zoteroclaw:cited-by",
+  LEADERO_DISCUSSES = "zoteroclaw:discusses",
 }
 
 export interface RelationMetadata {
@@ -124,7 +124,7 @@ class RelationManager {
       await this.addRelation(
         itemID,
         suggestion.relatedItemID,
-        RelationType.SIMILAR,
+        RelationType.LEADERO_SIMILAR,
         {
           confidence: suggestion.confidence,
           source: "ai",

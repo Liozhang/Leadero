@@ -226,7 +226,7 @@ class NoteTemplateManager {
 
   private async loadCustomTemplates(): Promise<void> {
     try {
-      const customTemplatesJSON = Zotero.Prefs.get("extensions.zoteroclaw.noteTemplates") as string;
+      const customTemplatesJSON = Zotero.Prefs.get("extensions.zotero.leadero.noteTemplates") as string;
       if (customTemplatesJSON) {
         const customTemplates = JSON.parse(customTemplatesJSON) as NoteTemplate[];
         for (const template of customTemplates) {
@@ -322,7 +322,7 @@ class NoteTemplateManager {
       const customTemplates = this.getAllTemplates().filter(
         t => !BUILTIN_TEMPLATES.some(bt => bt.id === t.id)
       );
-      Zotero.Prefs.set("extensions.zoteroclaw.noteTemplates", JSON.stringify(customTemplates));
+      Zotero.Prefs.set("extensions.zotero.leadero.noteTemplates", JSON.stringify(customTemplates));
     } catch (e) {
     }
   }

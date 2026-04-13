@@ -1,4 +1,4 @@
-pref-title = Zotero Claw 设置
+pref-title = Leadero 设置
 pref-help = { $name } v{ $version } 构建于 { $time }
 
 # 分区标题
@@ -160,7 +160,7 @@ pref-max-retries = 最大重试次数
 pref-queue-concurrency = 并发请求数
 
 # 快捷键
-pref-shortcuts-desc = 自定义 Zotero Claw 操作的键盘快捷键
+pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
 
 # 数据管理
 pref-data-management = 数据管理

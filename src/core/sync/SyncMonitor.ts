@@ -68,20 +68,20 @@ class SyncMonitor {
 
   private loadConfig(): void {
     this.config.enabled = Zotero.Prefs.get(
-      "extensions.zoteroclaw.syncMonitor.enabled",
+      "extensions.leadero.syncMonitor.enabled",
       true
     ) as boolean;
     this.config.analyzeAfterSync = Zotero.Prefs.get(
-      "extensions.zoteroclaw.syncMonitor.analyzeAfterSync",
+      "extensions.leadero.syncMonitor.analyzeAfterSync",
       true
     ) as boolean;
-    const delay = Zotero.Prefs.get("extensions.zoteroclaw.syncMonitor.delay");
+    const delay = Zotero.Prefs.get("extensions.leadero.syncMonitor.delay");
     this.config.delayAfterSync = (typeof delay === "number" ? delay : 5000) as number;
   }
 
   private async registerZotero8Observer(SyncAPI: any): Promise<void> {
     try {
-      await SyncAPI.addMonitor("zoteroclaw", {
+      await SyncAPI.addMonitor("leadero", {
         onChanges: async (changes: any[]) => {
           await this.handleSyncChanges(changes);
         },
@@ -128,7 +128,7 @@ class SyncMonitor {
           },
         },
         ["item", "collection", "tag", "relation"],
-        "zoteroclaw-sync-monitor"
+        "leadero-sync-monitor"
       );
 
       this.observerRegistered = true;
@@ -239,16 +239,16 @@ class SyncMonitor {
     this.config = { ...this.config, ...updates };
 
     if (updates.enabled !== undefined) {
-      Zotero.Prefs.set("extensions.zoteroclaw.syncMonitor.enabled", updates.enabled);
+      Zotero.Prefs.set("extensions.leadero.syncMonitor.enabled", updates.enabled);
     }
     if (updates.analyzeAfterSync !== undefined) {
       Zotero.Prefs.set(
-        "extensions.zoteroclaw.syncMonitor.analyzeAfterSync",
+        "extensions.leadero.syncMonitor.analyzeAfterSync",
         updates.analyzeAfterSync
       );
     }
     if (updates.delayAfterSync !== undefined) {
-      Zotero.Prefs.set("extensions.zoteroclaw.syncMonitor.delay", updates.delayAfterSync as any);
+      Zotero.Prefs.set("extensions.leadero.syncMonitor.delay", updates.delayAfterSync as any);
     }
 
   }

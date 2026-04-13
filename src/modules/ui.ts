@@ -40,7 +40,7 @@ export function unregisterStyleSheet(win: Window): void {
 
 export async function registerReaderItemPaneSection() {
   Zotero.ItemPaneManager.registerSection({
-    paneID: "zoteroclaw-reader",
+    paneID: "leadero-reader",
     pluginID: _globalThis.addon.data.config.addonID,
     header: {
       l10nID: getLocaleID("item-section-reader-head-text"),
@@ -55,7 +55,7 @@ export async function registerReaderItemPaneSection() {
       return true;
     },
     onRender: ({ body, item }) => {
-      body.innerHTML = `<div class="zoteroclaw-reader-container">
+      body.innerHTML = `<div class="leadero-reader-container">
         <p>${getString("reader-hint")}</p>
       </div>`;
     },
@@ -71,13 +71,13 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
   }
 
   const btn = doc.createXULElement("toolbarbutton");
-  btn.setAttribute("id", "zoteroclaw-toolbar-button");
+  btn.setAttribute("id", "leadero-toolbar-button");
   btn.setAttribute("class", "zotero-tb-button");
   btn.setAttribute("tooltiptext", getString("tools-open-chat") || "Open Claw Chat");
   // Use embedded addon icon instead of Zotero chrome URL
   btn.setAttribute(
     "style",
-    "list-style-image: url('chrome://zoteroclaw/content/icons/icon.svg')",
+    "list-style-image: url('chrome://leadero/content/icons/icon.svg')",
   );
 
   btn.addEventListener("command", () => {

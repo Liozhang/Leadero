@@ -32,7 +32,7 @@ class EmbeddingStore {
     try {
       await Zotero.DB.executeTransaction(async () => {
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS zotero_claw_embeddings (
+          CREATE TABLE IF NOT EXISTS leadero_embeddings (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             item_id INTEGER NOT NULL,
             item_type TEXT NOT NULL DEFAULT 'item',
@@ -48,12 +48,12 @@ class EmbeddingStore {
 
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_embeddings_model
-          ON zotero_claw_embeddings(model)
+          ON leadero_embeddings(model)
         `);
 
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_embeddings_item
-          ON zotero_claw_embeddings(item_id)
+          ON leadero_embeddings(item_id)
         `);
       });
 
@@ -86,7 +86,7 @@ class EmbeddingStore {
 
     try {
       await Zotero.DB.queryAsync(
-        `INSERT INTO zotero_claw_embeddings (item_id, item_type, embedding, model, dimension, search_text, created_at, updated_at)
+        `INSERT INTO leadero_embeddings (item_id, item_type, embedding, model, dimension, search_text, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(item_id, model) DO UPDATE SET
            embedding = excluded.embedding,
@@ -102,7 +102,7 @@ class EmbeddingStore {
   async getEmbedding(itemId: number, model: string): Promise<number[] | null> {
     try {
       const rows = await Zotero.DB.queryAsync(
-        `SELECT embedding FROM zotero_claw_embeddings WHERE item_id = ? AND model = ?`,
+        `SELECT embedding FROM leadero_embeddings WHERE item_id = ? AND model = ?`,
         [itemId, model],
       );
 
@@ -124,7 +124,7 @@ class EmbeddingStore {
     try {
       const placeholders = itemIds.map(() => '?').join(',');
       const rows = await Zotero.DB.queryAsync(
-        `SELECT item_id, embedding, search_text FROM zotero_claw_embeddings
+        `SELECT item_id, embedding, search_text FROM leadero_embeddings
          WHERE item_id IN (${placeholders}) AND model = ?`,
         [...itemIds, model],
       );
@@ -144,7 +144,7 @@ class EmbeddingStore {
   ): Promise<Array<{ itemId: number; embedding: number[]; searchText?: string }>> {
     try {
       const rows = await Zotero.DB.queryAsync(
-        `SELECT item_id, embedding, search_text FROM zotero_claw_embeddings WHERE model = ?`,
+        `SELECT item_id, embedding, search_text FROM leadero_embeddings WHERE model = ?`,
         [model],
       );
 
@@ -161,7 +161,7 @@ class EmbeddingStore {
   async deleteEmbedding(itemId: number, model: string): Promise<void> {
     try {
       await Zotero.DB.queryAsync(
-        `DELETE FROM zotero_claw_embeddings WHERE item_id = ? AND model = ?`,
+        `DELETE FROM leadero_embeddings WHERE item_id = ? AND model = ?`,
         [itemId, model],
       );
     } catch (e) {
@@ -172,11 +172,11 @@ class EmbeddingStore {
     try {
       if (model) {
         await Zotero.DB.queryAsync(
-          `DELETE FROM zotero_claw_embeddings WHERE model = ?`,
+          `DELETE FROM leadero_embeddings WHERE model = ?`,
           [model],
         );
       } else {
-        await Zotero.DB.queryAsync(`DELETE FROM zotero_claw_embeddings`);
+        await Zotero.DB.queryAsync(`DELETE FROM leadero_embeddings`);
       }
     } catch (e) {
     }
@@ -185,7 +185,7 @@ class EmbeddingStore {
   async getStats(): Promise<EmbeddingStats> {
     try {
       const rows = await Zotero.DB.queryAsync(
-        `SELECT model, COUNT(*) as count FROM zotero_claw_embeddings GROUP BY model`,
+        `SELECT model, COUNT(*) as count FROM leadero_embeddings GROUP BY model`,
         [],
       );
 
@@ -207,7 +207,7 @@ class EmbeddingStore {
       const rows = await Zotero.DB.queryAsync(
         `SELECT COUNT(*) as count FROM items
          WHERE itemID NOT IN (
-           SELECT item_id FROM zotero_claw_embeddings WHERE model = ?
+           SELECT item_id FROM leadero_embeddings WHERE model = ?
          )
          AND itemTypeID != 14`, // 14 = attachment, skip
         [model],

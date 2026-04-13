@@ -1,27 +1,27 @@
 <?xml version="1.0"?>
-<?xml-stylesheet href="chrome://zoteroclaw/content/chat/chatWindow.css" type="text/css"?>
-<?xml-stylesheet href="chrome://zoteroclaw/content/chat/chatInput.css" type="text/css"?>
-<?xml-stylesheet href="chrome://zoteroclaw/content/chat/chatSidebar.css" type="text/css"?>
-<?xml-stylesheet href="chrome://zoteroclaw/content/chat/exportDialog.css" type="text/css"?>
-<?xml-stylesheet href="chrome://zoteroclaw/content/css/markdown.css" type="text/css"?>
+<?xml-stylesheet href="chrome://leadero/content/chat/chatWindow.css" type="text/css"?>
+<?xml-stylesheet href="chrome://leadero/content/chat/chatInput.css" type="text/css"?>
+<?xml-stylesheet href="chrome://leadero/content/chat/chatSidebar.css" type="text/css"?>
+<?xml-stylesheet href="chrome://leadero/content/chat/exportDialog.css" type="text/css"?>
+<?xml-stylesheet href="chrome://leadero/content/css/markdown.css" type="text/css"?>
 <!--
-  Zotero Claw - Independent Chat Window
+  Leadero - Independent Chat Window
 -->
 <!DOCTYPE window>
 <window
-  id="zoteroclaw-chat-window"
+  id="leadero-chat-window"
   xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
   xmlns:html="http://www.w3.org/1999/xhtml"
-  title="Zotero Claw"
+  title="Leadero"
   width="800"
   height="600"
   persist="screenX screenY width height sizemode"
   lightweightthemes="true"
-  windowtype="zoteroclaw:chat">
+  windowtype="leadero:chat">
 
   <!-- XUL vbox fills window, html:div inside provides HTML layout context -->
   <vbox flex="1" style="overflow:hidden;">
-    <html:div id="zoteroclaw-chat-container"
+    <html:div id="leadero-chat-container"
       style="width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;">
       <!-- ChatWindow.initialize() injects HTML here -->
     </html:div>

@@ -29,7 +29,7 @@ export function registerMenus(): void {
       throw new Error("MenuManager not available");
     }
 
-    const clawLabel = getString("menuitem-claw-label") || "Claw";
+    const clawLabel = getString("menuitem-leadero-label") || "Leadero";
 
     // Register item tree context menu
     MenuManager.registerMenu({
@@ -39,12 +39,12 @@ export function registerMenus(): void {
       menus: [
         {
           menuType: "submenu",
-          l10nID: "menuitem-claw-label",
+          l10nID: "menuitem-leadero-label",
           icon: "chrome://zotero/skin/16/universal/chat.svg",
           menus: [
             {
               menuType: "menuitem",
-              l10nID: "menuitem-ask-claw",
+              l10nID: "menuitem-leadero-ask",
               icon: "chrome://zotero/skin/16/universal/chat.svg",
               onCommand: () => handleMenuAction("askClaw"),
             },
@@ -209,7 +209,7 @@ export function unregisterMenus(): void {
 
 // ==================== Tools Menu ====================
 
-const TOOLS_MENU_ID = "zoteroclaw-tools-menu";
+const TOOLS_MENU_ID = "leadero-tools-menu";
 
 interface ToolsMenuItemDef {
   id: string;
@@ -232,7 +232,7 @@ export function registerToolsMenu(win: Window): void {
 
   const menu = doc.createXULElement("menu");
   menu.id = TOOLS_MENU_ID;
-  menu.setAttribute("label", getString("menuitem-claw-label") || "Claw");
+  menu.setAttribute("label", getString("menuitem-leadero-label") || "Leadero");
 
   const menupopup = doc.createXULElement("menupopup");
   menupopup.id = `${TOOLS_MENU_ID}-popup`;
@@ -255,7 +255,7 @@ export function registerToolsMenu(win: Window): void {
       continue;
     }
     const menuitem = doc.createXULElement("menuitem");
-    menuitem.id = `zoteroclaw-tools-${item.id}`;
+    menuitem.id = `leadero-tools-${item.id}`;
     menuitem.setAttribute("label", getString(item.l10n as any) || item.id);
     menuitem.setAttribute(
       "oncommand",

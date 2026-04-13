@@ -43,12 +43,12 @@ export class CodingPlanPanel {
   }
 
   private setupUI(): void {
-    if (this.panel.getElementById('zoteroclaw-coding-plan-panel')) {
+    if (this.panel.getElementById('leadero-coding-plan-panel')) {
       return;
     }
 
     const panel = this.panel.createElement('vbox');
-    panel.id = 'zoteroclaw-coding-plan-panel';
+    panel.id = 'leadero-coding-plan-panel';
     panel.setAttribute('style', 'padding: 15px; max-width: 900px;');
 
     const header = this.createHeaderSection();
@@ -110,7 +110,7 @@ export class CodingPlanPanel {
     vbox.setAttribute('flex', '1');
 
     const textarea = this.panel.createElement('textarea');
-    textarea.id = 'zoteroclaw-cp-task-input';
+    textarea.id = 'leadero-cp-task-input';
     textarea.setAttribute('flex', '1');
     textarea.setAttribute('rows', '6');
     textarea.setAttribute('placeholder', 'Describe the coding task you want to plan...\n\nExample: "Add a new feature to allow users to export citations in BibTeX format with a custom template."');
@@ -143,7 +143,7 @@ export class CodingPlanPanel {
     providerLabel.setAttribute('style', 'width: 120px;');
 
     const providerList = this.panel.createElement('menulist');
-    providerList.id = 'zoteroclaw-cp-provider';
+    providerList.id = 'leadero-cp-provider';
     providerList.setAttribute('style', 'flex: 1;');
 
     const providers = CodingPlanManager.getSupportedProviders();
@@ -192,7 +192,7 @@ export class CodingPlanPanel {
     includeCodeHbox.setAttribute('style', 'padding: 5px;');
 
     const includeCodeCheck = this.panel.createElement('checkbox');
-    includeCodeCheck.id = 'zoteroclaw-cp-include-code';
+    includeCodeCheck.id = 'leadero-cp-include-code';
     includeCodeCheck.setAttribute('label', 'Include code in plan steps');
     includeCodeCheck.setAttribute('checked', 'false');
 
@@ -211,7 +211,7 @@ export class CodingPlanPanel {
     hbox.setAttribute('pack', 'center');
 
     const generateBtn = this.panel.createElement('button');
-    generateBtn.id = 'zoteroclaw-cp-generate';
+    generateBtn.id = 'leadero-cp-generate';
     generateBtn.setAttribute('label', 'Generate Plan');
     generateBtn.setAttribute('style', 'min-width: 150px; padding: 8px 20px;');
     generateBtn.addEventListener('click', () => this.generatePlan());
@@ -223,13 +223,13 @@ export class CodingPlanPanel {
 
   private createProgressSection(): any {
     const hbox = this.panel.createElement('hbox');
-    hbox.id = 'zoteroclaw-cp-progress-section';
+    hbox.id = 'leadero-cp-progress-section';
     hbox.setAttribute('hidden', 'true');
     hbox.setAttribute('align', 'center');
     hbox.setAttribute('style', 'margin-top: 15px;');
 
     const progressLabel = this.panel.createElement('label');
-    progressLabel.id = 'zoteroclaw-cp-progress-label';
+    progressLabel.id = 'leadero-cp-progress-label';
     progressLabel.setAttribute('value', 'Generating plan...');
     progressLabel.setAttribute('style', 'color: #1976d2;');
 
@@ -240,7 +240,7 @@ export class CodingPlanPanel {
 
   private createResultsSection(): any {
     const groupbox = this.panel.createElement('groupbox');
-    groupbox.id = 'zoteroclaw-cp-results';
+    groupbox.id = 'leadero-cp-results';
     groupbox.setAttribute('hidden', 'true');
     groupbox.setAttribute('style', 'margin-top: 15px;');
 
@@ -251,7 +251,7 @@ export class CodingPlanPanel {
     const vbox = this.panel.createElement('vbox');
 
     const summaryLabel = this.panel.createElement('label');
-    summaryLabel.id = 'zoteroclaw-cp-summary';
+    summaryLabel.id = 'leadero-cp-summary';
     summaryLabel.setAttribute('style', 'font-weight: bold; font-size: 14px; margin: 10px 0;');
     vbox.appendChild(summaryLabel);
 
@@ -270,7 +270,7 @@ export class CodingPlanPanel {
 
     const stepsPanel = this.panel.createElement('tabpanel');
     const stepsList = this.panel.createElement('richlistbox');
-    stepsList.id = 'zoteroclaw-cp-steps-list';
+    stepsList.id = 'leadero-cp-steps-list';
     stepsList.setAttribute('flex', '1');
     stepsList.setAttribute('style', 'min-height: 300px;');
     stepsPanel.appendChild(stepsList);
@@ -282,7 +282,7 @@ export class CodingPlanPanel {
 
     const approachesPanel = this.panel.createElement('tabpanel');
     const approachesText = this.panel.createElement('textarea');
-    approachesText.id = 'zoteroclaw-cp-approach';
+    approachesText.id = 'leadero-cp-approach';
     approachesText.setAttribute('readonly', 'true');
     approachesText.setAttribute('flex', '1');
     approachesText.setAttribute('style', 'min-height: 300px;');
@@ -295,7 +295,7 @@ export class CodingPlanPanel {
 
     const metadataPanel = this.panel.createElement('tabpanel');
     const metadataText = this.panel.createElement('textarea');
-    metadataText.id = 'zoteroclaw-cp-metadata';
+    metadataText.id = 'leadero-cp-metadata';
     metadataText.setAttribute('readonly', 'true');
     metadataText.setAttribute('flex', '1');
     metadataText.setAttribute('style', 'min-height: 300px; font-family: monospace;');
@@ -310,7 +310,7 @@ export class CodingPlanPanel {
 
   private createActionsSection(): any {
     const hbox = this.panel.createElement('hbox');
-    hbox.id = 'zoteroclaw-cp-actions';
+    hbox.id = 'leadero-cp-actions';
     hbox.setAttribute('hidden', 'true');
     hbox.setAttribute('align', 'center');
     hbox.setAttribute('style', 'margin-top: 10px;');
@@ -342,7 +342,7 @@ export class CodingPlanPanel {
 
   private bindEvents(): void {
     // Enter key in textarea triggers generation with Ctrl+Enter
-    const textarea = this.panel.getElementById('zoteroclaw-cp-task-input');
+    const textarea = this.panel.getElementById('leadero-cp-task-input');
     if (textarea) {
       textarea.addEventListener('keypress', (e: KeyboardEvent) => {
         if (e.key === 'Enter' && e.ctrlKey) {
@@ -364,7 +364,7 @@ export class CodingPlanPanel {
     this.updateUIState();
 
     try {
-      const includeCode = (this.panel.getElementById('zoteroclaw-cp-include-code') as any).checked;
+      const includeCode = (this.panel.getElementById('leadero-cp-include-code') as any).checked;
 
       const options: CodingPlanOptions = {
         provider: this.state.selectedProvider,
@@ -395,16 +395,16 @@ export class CodingPlanPanel {
   }
 
   private displayPlan(result: any): void {
-    const resultsGroup = this.panel.getElementById('zoteroclaw-cp-results');
-    const actionsHbox = this.panel.getElementById('zoteroclaw-cp-actions');
+    const resultsGroup = this.panel.getElementById('leadero-cp-results');
+    const actionsHbox = this.panel.getElementById('leadero-cp-actions');
 
     resultsGroup.setAttribute('hidden', 'false');
     actionsHbox.setAttribute('hidden', 'false');
 
-    const summaryLabel = this.panel.getElementById('zoteroclaw-cp-summary');
+    const summaryLabel = this.panel.getElementById('leadero-cp-summary');
     summaryLabel.setAttribute('value', `${result.plan.summary} (${result.provider}, ${result.duration}ms)`);
 
-    const stepsList = this.panel.getElementById('zoteroclaw-cp-steps-list');
+    const stepsList = this.panel.getElementById('leadero-cp-steps-list');
     while (stepsList.firstChild) {
       stepsList.removeChild(stepsList.firstChild);
     }
@@ -457,17 +457,17 @@ export class CodingPlanPanel {
       stepsList.appendChild(item);
     });
 
-    const approachText = this.panel.getElementById('zoteroclaw-cp-approach');
+    const approachText = this.panel.getElementById('leadero-cp-approach');
     approachText.setAttribute('value', result.plan.approach);
 
-    const metadataText = this.panel.getElementById('zoteroclaw-cp-metadata');
+    const metadataText = this.panel.getElementById('leadero-cp-metadata');
     metadataText.setAttribute('value', JSON.stringify(result, null, 2));
   }
 
   private updateUIState(): void {
-    const generateBtn = this.panel.getElementById('zoteroclaw-cp-generate');
-    const progressSection = this.panel.getElementById('zoteroclaw-cp-progress-section');
-    const progressLabel = this.panel.getElementById('zoteroclaw-cp-progress-label');
+    const generateBtn = this.panel.getElementById('leadero-cp-generate');
+    const progressSection = this.panel.getElementById('leadero-cp-progress-section');
+    const progressLabel = this.panel.getElementById('leadero-cp-progress-label');
 
     if (this.state.isGenerating) {
       generateBtn.setAttribute('disabled', 'true');
@@ -572,7 +572,7 @@ export class CodingPlanPanel {
 
     // Open dialog (implementation depends on Zotero version)
     window.openDialog(
-      'chrome://zoteroclaw/content/coding/comparison.xhtml',
+      'chrome://leadero/content/coding/comparison.xhtml',
       'CodingPlanComparison',
       features,
       dialogArgs
@@ -632,7 +632,7 @@ Keyboard Shortcuts:
   }
 
   toggle(): void {
-    const panel = this.panel.getElementById('zoteroclaw-coding-plan-panel');
+    const panel = this.panel.getElementById('leadero-coding-plan-panel');
     if (panel) {
       const isHidden = panel.getAttribute('hidden') === 'true';
       panel.setAttribute('hidden', String(!isHidden));

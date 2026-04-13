@@ -4,55 +4,55 @@
 
 // Mock store for preferences
 const prefStore: Record<string, any> = {
-  "extensions.zotero.zoteroclaw.ai.provider": "openai",
-  "extensions.zotero.zoteroclaw.ai.openai.apiKey": "test-key",
-  "extensions.zotero.zoteroclaw.ai.openai.model": "gpt-4o",
-  "extensions.zotero.zoteroclaw.ai.openai.baseUrl": "https://api.openai.com/v1",
-  "extensions.zotero.zoteroclaw.ai.claude.apiKey": "",
-  "extensions.zotero.zoteroclaw.ai.claude.model": "claude-sonnet-4-20250514",
-  "extensions.zotero.zoteroclaw.ai.claude.baseUrl": "https://api.anthropic.com",
-  "extensions.zotero.zoteroclaw.ai.zhipu.apiKey": "",
-  "extensions.zotero.zoteroclaw.ai.zhipu.model": "glm-4",
-  "extensions.zotero.zoteroclaw.ai.zhipu.baseUrl": "https://open.bigmodel.cn/api/paas/v4",
-  "extensions.zotero.zoteroclaw.ai.local.baseUrl": "http://localhost:11434",
-  "extensions.zotero.zoteroclaw.ai.local.model": "llama3",
-  "extensions.zotero.zoteroclaw.ai.temperature": 0.7,
-  "extensions.zotero.zoteroclaw.ai.maxTokens": 4096,
-  "extensions.zotero.zoteroclaw.ai.maxIterations": 10,
-  "extensions.zotero.zoteroclaw.soul.active": "default",
-  "extensions.zotero.zoteroclaw.channel.chat.enabled": true,
-  "extensions.zotero.zoteroclaw.channel.telegram.enabled": false,
-  "extensions.zotero.zoteroclaw.channel.telegram.botToken": "",
-  "extensions.zotero.zoteroclaw.channel.telegram.chatId": "",
-  "extensions.zotero.zoteroclaw.channel.wecom.enabled": false,
-  "extensions.zotero.zoteroclaw.channel.wecom.webhookUrl": "",
-  "extensions.zotero.zoteroclaw.channel.discord.enabled": false,
-  "extensions.zotero.zoteroclaw.channel.discord.botToken": "",
-  "extensions.zotero.zoteroclaw.channel.discord.channelId": "",
-  "extensions.zotero.zoteroclaw.channel.slack.enabled": false,
-  "extensions.zotero.zoteroclaw.channel.slack.botToken": "",
-  "extensions.zotero.zoteroclaw.channel.slack.channelId": "",
-  "extensions.zotero.zoteroclaw.mcp.enabled": false,
-  "extensions.zotero.zoteroclaw.mcp.port": 45823,
-  "extensions.zotero.zoteroclaw.advanced.debugLog": true,
-  "extensions.zotero.zoteroclaw.advanced.timeout": 30000,
+  "extensions.zotero.leadero.ai.provider": "openai",
+  "extensions.zotero.leadero.ai.openai.apiKey": "test-key",
+  "extensions.zotero.leadero.ai.openai.model": "gpt-4o",
+  "extensions.zotero.leadero.ai.openai.baseUrl": "https://api.openai.com/v1",
+  "extensions.zotero.leadero.ai.claude.apiKey": "",
+  "extensions.zotero.leadero.ai.claude.model": "claude-sonnet-4-20250514",
+  "extensions.zotero.leadero.ai.claude.baseUrl": "https://api.anthropic.com",
+  "extensions.zotero.leadero.ai.zhipu.apiKey": "",
+  "extensions.zotero.leadero.ai.zhipu.model": "glm-4",
+  "extensions.zotero.leadero.ai.zhipu.baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+  "extensions.zotero.leadero.ai.local.baseUrl": "http://localhost:11434",
+  "extensions.zotero.leadero.ai.local.model": "llama3",
+  "extensions.zotero.leadero.ai.temperature": 0.7,
+  "extensions.zotero.leadero.ai.maxTokens": 4096,
+  "extensions.zotero.leadero.ai.maxIterations": 10,
+  "extensions.zotero.leadero.soul.active": "default",
+  "extensions.zotero.leadero.channel.chat.enabled": true,
+  "extensions.zotero.leadero.channel.telegram.enabled": false,
+  "extensions.zotero.leadero.channel.telegram.botToken": "",
+  "extensions.zotero.leadero.channel.telegram.chatId": "",
+  "extensions.zotero.leadero.channel.wecom.enabled": false,
+  "extensions.zotero.leadero.channel.wecom.webhookUrl": "",
+  "extensions.zotero.leadero.channel.discord.enabled": false,
+  "extensions.zotero.leadero.channel.discord.botToken": "",
+  "extensions.zotero.leadero.channel.discord.channelId": "",
+  "extensions.zotero.leadero.channel.slack.enabled": false,
+  "extensions.zotero.leadero.channel.slack.botToken": "",
+  "extensions.zotero.leadero.channel.slack.channelId": "",
+  "extensions.zotero.leadero.mcp.enabled": false,
+  "extensions.zotero.leadero.mcp.port": 45823,
+  "extensions.zotero.leadero.advanced.debugLog": true,
+  "extensions.zotero.leadero.advanced.timeout": 30000,
   // Chat window preferences
-  "extensions.zotero.zoteroclaw.chat.window.rememberPosition": true,
-  "extensions.zotero.zoteroclaw.chat.window.defaultX": 100,
-  "extensions.zotero.zoteroclaw.chat.window.defaultY": 100,
-  "extensions.zotero.zoteroclaw.chat.window.defaultWidth": 800,
-  "extensions.zotero.zoteroclaw.chat.window.defaultHeight": 600,
-  "extensions.zotero.zoteroclaw.chat.window.showSidebar": true,
-  "extensions.zotero.zoteroclaw.chat.history.maxSessions": 100,
-  "extensions.zotero.zoteroclaw.chat.history.maxMessages": 50,
-  "extensions.zotero.zoteroclaw.chat.shortcuts.openChat": "",
-  "extensions.zotero.zoteroclaw.chat.shortcuts.newChat": "",
-  "extensions.zotero.zoteroclaw.chat.shortcuts.search": "",
-  "extensions.zotero.zoteroclaw.chat.shortcuts.clear": "",
-  "extensions.zotero.zoteroclaw.chat.shortcuts.export": "",
-  "extensions.zotero.zoteroclaw.chat.shortcuts.toggleSidebar": "",
-  "extensions.zotero.zoteroclaw.chat.shortcuts.focusInput": "",
-  "extensions.zotero.zoteroclaw.chat.shortcuts.switchSoul": "",
+  "extensions.zotero.leadero.chat.window.rememberPosition": true,
+  "extensions.zotero.leadero.chat.window.defaultX": 100,
+  "extensions.zotero.leadero.chat.window.defaultY": 100,
+  "extensions.zotero.leadero.chat.window.defaultWidth": 800,
+  "extensions.zotero.leadero.chat.window.defaultHeight": 600,
+  "extensions.zotero.leadero.chat.window.showSidebar": true,
+  "extensions.zotero.leadero.chat.history.maxSessions": 100,
+  "extensions.zotero.leadero.chat.history.maxMessages": 50,
+  "extensions.zotero.leadero.chat.shortcuts.openChat": "",
+  "extensions.zotero.leadero.chat.shortcuts.newChat": "",
+  "extensions.zotero.leadero.chat.shortcuts.search": "",
+  "extensions.zotero.leadero.chat.shortcuts.clear": "",
+  "extensions.zotero.leadero.chat.shortcuts.export": "",
+  "extensions.zotero.leadero.chat.shortcuts.toggleSidebar": "",
+  "extensions.zotero.leadero.chat.shortcuts.focusInput": "",
+  "extensions.zotero.leadero.chat.shortcuts.switchSoul": "",
 };
 
 // Mock Zotero global
@@ -596,7 +596,7 @@ const mockWindowMediator = {
     open: (url: string, name: string, features: string): any => {
       // Create mock iframe with contentDocument
       const mockIframe: any = {
-        id: "zoteroclaw-chat-iframe",
+        id: "leadero-chat-iframe",
         contentDocument: {
           readyState: "complete",
           body: {
@@ -620,12 +620,12 @@ const mockWindowMediator = {
             classList: { add: () => {}, remove: () => {}, toggle: () => true },
           }),
           getElementById: (id: string): any => {
-            if (id === "zoteroclaw-chat-container") {
+            if (id === "leadero-chat-container") {
               return {
-                id: "zoteroclaw-chat-container",
+                id: "leadero-chat-container",
                 classList: { add: () => {}, remove: () => {}, toggle: () => true, contains: () => false },
                 querySelector: (selector: string): any => {
-                  if (selector === "#zoteroclaw-chat-window") return null;
+                  if (selector === "#leadero-chat-window") return null;
                   return null;
                 },
                 querySelectorAll: (): any[] => [],
@@ -678,10 +678,10 @@ const mockWindowMediator = {
           classList: { add: () => {}, remove: () => {}, toggle: () => true },
         }),
         getElementById: (id: string): any => {
-          if (id === "zoteroclaw-chat-iframe") return iframe;
-          if (id === "zoteroclaw-chat-container") {
+          if (id === "leadero-chat-iframe") return iframe;
+          if (id === "leadero-chat-container") {
             return {
-              id: "zoteroclaw-chat-container",
+              id: "leadero-chat-container",
               classList: { add: () => {}, remove: () => {}, toggle: () => true, contains: () => false },
               querySelector: (): any => null,
               querySelectorAll: (): any[] => [],
@@ -733,7 +733,7 @@ const mockInterfaces = {
 (globalThis as any).Cu = { unload: () => {} };
 
 // Mock rootURI and addon
-(globalThis as any).rootURI = "chrome://zoteroclaw/content/";
+(globalThis as any).rootURI = "chrome://leadero/content/";
 (globalThis as any).__env__ = "test";
 
 // Mock DOMParser
@@ -879,10 +879,10 @@ const mockInterfaces = {
     alive: true,
     config: {
       addonName: "Zotero Claw",
-      addonID: "zoteroclaw@claw.dev",
-      addonRef: "zoteroclaw",
-      addonInstance: "ZoteroClaw",
-      prefsPrefix: "extensions.zotero.zoteroclaw",
+      addonID: "leadero@claw.dev",
+      addonRef: "leadero",
+      addonInstance: "Leadero",
+      prefsPrefix: "extensions.zotero.leadero",
     },
     env: "test" as const,
     initialized: false,
@@ -893,7 +893,7 @@ const mockInterfaces = {
 };
 
 // Mock Zotero global instance
-(Zotero as any).ZoteroClaw = (globalThis as any).addon;
+(Zotero as any).Leadero = (globalThis as any).addon;
 
 // Test utilities
 const testUtils = {

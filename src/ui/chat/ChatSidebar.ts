@@ -510,7 +510,7 @@ class ChatSidebar {
     this.groupBy = groupBy;
 
     Zotero.Prefs.set(
-      "extensions.zotero.zoteroclaw.chat.sidebar.groupBy",
+      "extensions.zotero.leadero.chat.sidebar.groupBy",
       groupBy,
       true
     );

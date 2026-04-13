@@ -5,7 +5,7 @@
  * across different items in the Zotero library.
  */
 
-const LINKS_TABLE = "zotero_claw_note_links";
+const LINKS_TABLE = "leadero_note_links";
 
 export interface NoteLink {
   fromNoteId: number;

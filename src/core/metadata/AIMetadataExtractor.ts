@@ -60,10 +60,10 @@ export class AIMetadataExtractor {
     if (this.provider) return;
 
     this.initPromise ??= (async () => {
-      const provider = AIProviderRegistry.getProviderForFeature("synthesize");
+      const provider = AIProviderRegistry.getProviderForFeature("metadata");
       if (!provider) {
         this.enabled = false;
-        throw new Error("No provider configured for paper analysis (synthesize feature)");
+        throw new Error("No provider configured for paper analysis (metadata feature)");
       }
       this.provider = provider;
     })();
@@ -400,7 +400,7 @@ Your task is to extract individual references from bibliography text.
   }
 
   isEnabled(): boolean {
-    return this.enabled && AIProviderRegistry.getProviderForFeature("synthesize") !== null;
+    return this.enabled && AIProviderRegistry.getProviderForFeature("metadata") !== null;
   }
 
   setEnabled(enabled: boolean): void {

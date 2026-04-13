@@ -33,7 +33,7 @@ class AgentSessionStore {
     if (this.initialized) return;
 
     const currentVersion = (Zotero.Prefs.get(
-      "extensions.zotero.zoteroclaw.agentSchemaVersion",
+      "extensions.zotero.leadero.agentSchemaVersion",
       true
     ) as number) || 0;
 
@@ -43,19 +43,19 @@ class AgentSessionStore {
 
     // Add missing columns (safe against version check bypass)
     const columns = (await Zotero.DB.queryAsync(
-      "PRAGMA table_info(zotero_claw_agent_sessions)"
+      "PRAGMA table_info(leadero_agent_sessions)"
     )) as any[];
     const columnNames = new Set(columns.map((c: any) => c.name));
     if (!columnNames.has("updated_at")) {
       await Zotero.DB.executeTransaction(async () => {
         await Zotero.DB.queryAsync(
-          "ALTER TABLE zotero_claw_agent_sessions ADD COLUMN updated_at INTEGER"
+          "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER"
         );
       });
     }
 
     Zotero.Prefs.set(
-      "extensions.zotero.zoteroclaw.agentSchemaVersion",
+      "extensions.zotero.leadero.agentSchemaVersion",
       SCHEMA_VERSION,
       true
     );
@@ -69,7 +69,7 @@ class AgentSessionStore {
     await Zotero.DB.executeTransaction(async () => {
       // agent_sessions 表
       await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS zotero_claw_agent_sessions (
+        CREATE TABLE IF NOT EXISTS leadero_agent_sessions (
           id TEXT PRIMARY KEY,
           leader_session_id TEXT NOT NULL,
           soul_id TEXT NOT NULL,
@@ -103,7 +103,7 @@ class AgentSessionStore {
 
       // agent_permissions 表
       await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS zotero_claw_agent_permissions (
+        CREATE TABLE IF NOT EXISTS leadero_agent_permissions (
           id TEXT PRIMARY KEY,
           session_id TEXT NOT NULL,
           leader_session_id TEXT NOT NULL,
@@ -122,37 +122,37 @@ class AgentSessionStore {
       // 索引
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_sessions_leader
-        ON zotero_claw_agent_sessions(leader_session_id)
+        ON leadero_agent_sessions(leader_session_id)
       `);
 
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_sessions_status
-        ON zotero_claw_agent_sessions(status)
+        ON leadero_agent_sessions(status)
       `);
 
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_sessions_created
-        ON zotero_claw_agent_sessions(created_at DESC)
+        ON leadero_agent_sessions(created_at DESC)
       `);
 
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_sessions_soul
-        ON zotero_claw_agent_sessions(soul_id)
+        ON leadero_agent_sessions(soul_id)
       `);
 
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_permissions_session
-        ON zotero_claw_agent_permissions(session_id)
+        ON leadero_agent_permissions(session_id)
       `);
 
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_permissions_status
-        ON zotero_claw_agent_permissions(status)
+        ON leadero_agent_permissions(status)
       `);
 
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_permissions_timeout
-        ON zotero_claw_agent_permissions(timeout_at)
+        ON leadero_agent_permissions(timeout_at)
       `);
 
       // 视图：活跃的子代理会话
@@ -161,8 +161,8 @@ class AgentSessionStore {
         SELECT
           s.*,
           l.name as leader_name
-        FROM zotero_claw_agent_sessions s
-        JOIN zotero_claw_agent_sessions l ON s.leader_session_id = l.id
+        FROM leadero_agent_sessions s
+        JOIN leadero_agent_sessions l ON s.leader_session_id = l.id
         WHERE s.status IN ('queued', 'waiting', 'running')
       `);
 
@@ -178,7 +178,7 @@ class AgentSessionStore {
           SUM(CASE WHEN status = 'timeout' THEN 1 ELSE 0 END) as timeout_count,
           AVG(CASE WHEN result_iterations IS NOT NULL THEN result_iterations END) as avg_iterations,
           SUM(CASE WHEN result_usage IS NOT NULL THEN json_extract(result_usage, '$.totalTokens') ELSE 0 END) as total_tokens
-        FROM zotero_claw_agent_sessions
+        FROM leadero_agent_sessions
         WHERE status IN ('completed', 'failed', 'timeout')
         GROUP BY leader_session_id, name
       `);
@@ -204,7 +204,7 @@ class AgentSessionStore {
 
     await Zotero.DB.queryAsync(
       `
-        INSERT INTO zotero_claw_agent_sessions
+        INSERT INTO leadero_agent_sessions
           (id, leader_session_id, soul_id, name, abbreviation, prompt, status,
            current_iteration, max_iterations, depends_on, depends_on_met,
            created_at, assigned_model, metadata)
@@ -259,7 +259,7 @@ class AgentSessionStore {
     await this.ensureInitialized();
 
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM zotero_claw_agent_sessions WHERE id = ?",
+      "SELECT * FROM leadero_agent_sessions WHERE id = ?",
       [id]
     )) as any[];
 
@@ -276,7 +276,7 @@ class AgentSessionStore {
   ): Promise<AgentSession[]> {
     await this.ensureInitialized();
 
-    let sql = "SELECT * FROM zotero_claw_agent_sessions WHERE leader_session_id = ?";
+    let sql = "SELECT * FROM leadero_agent_sessions WHERE leader_session_id = ?";
     const params: any[] = [leaderId];
 
     if (status) {
@@ -299,7 +299,7 @@ class AgentSessionStore {
   ): Promise<AgentSession[]> {
     await this.ensureInitialized();
 
-    let sql = "SELECT * FROM zotero_claw_agent_sessions WHERE status = ?";
+    let sql = "SELECT * FROM leadero_agent_sessions WHERE status = ?";
     const params: any[] = [status];
 
     if (limit) {
@@ -377,7 +377,7 @@ class AgentSessionStore {
     values.push(id);
 
     await Zotero.DB.queryAsync(
-      `UPDATE zotero_claw_agent_sessions SET ${setClauses.join(", ")} WHERE id = ?`,
+      `UPDATE leadero_agent_sessions SET ${setClauses.join(", ")} WHERE id = ?`,
       values
     );
   }
@@ -389,7 +389,7 @@ class AgentSessionStore {
     await this.ensureInitialized();
 
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_agent_sessions SET depends_on_met = ? WHERE id = ?",
+      "UPDATE leadero_agent_sessions SET depends_on_met = ? WHERE id = ?",
       [JSON.stringify(Array.from(met)), id]
     );
   }
@@ -401,7 +401,7 @@ class AgentSessionStore {
     await this.ensureInitialized();
 
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_agent_sessions SET depends_on = ? WHERE id = ?",
+      "UPDATE leadero_agent_sessions SET depends_on = ? WHERE id = ?",
       [JSON.stringify(dependsOn), sessionId]
     );
   }
@@ -413,7 +413,7 @@ class AgentSessionStore {
     await this.ensureInitialized();
 
     await Zotero.DB.queryAsync(
-      "UPDATE zotero_claw_agent_sessions SET current_iteration = ? WHERE id = ?",
+      "UPDATE leadero_agent_sessions SET current_iteration = ? WHERE id = ?",
       [iteration, id]
     );
   }
@@ -427,13 +427,13 @@ class AgentSessionStore {
     await Zotero.DB.executeTransaction(async () => {
       // 级联删除关联的权限记录
       await Zotero.DB.queryAsync(
-        "DELETE FROM zotero_claw_agent_permissions WHERE session_id = ? OR follower_id = ?",
+        "DELETE FROM leadero_agent_permissions WHERE session_id = ? OR follower_id = ?",
         [id, id]
       );
 
       // 删除会话本身
       await Zotero.DB.queryAsync(
-        "DELETE FROM zotero_claw_agent_sessions WHERE id = ?",
+        "DELETE FROM leadero_agent_sessions WHERE id = ?",
         [id]
       );
     });
@@ -446,7 +446,7 @@ class AgentSessionStore {
     await this.ensureInitialized();
 
     const rows = (await Zotero.DB.queryAsync(`
-      SELECT id FROM zotero_claw_agent_sessions
+      SELECT id FROM leadero_agent_sessions
       WHERE status IN ('completed', 'failed', 'timeout', 'cancelled')
       ORDER BY completed_at DESC
       LIMIT -1 OFFSET ?
@@ -458,11 +458,11 @@ class AgentSessionStore {
     await Zotero.DB.executeTransaction(async () => {
       for (const id of toDelete) {
         await Zotero.DB.queryAsync(
-          "DELETE FROM zotero_claw_agent_permissions WHERE session_id = ? OR follower_id = ?",
+          "DELETE FROM leadero_agent_permissions WHERE session_id = ? OR follower_id = ?",
           [id, id]
         );
         await Zotero.DB.queryAsync(
-          "DELETE FROM zotero_claw_agent_sessions WHERE id = ?",
+          "DELETE FROM leadero_agent_sessions WHERE id = ?",
           [id]
         );
       }
@@ -491,7 +491,7 @@ class AgentSessionStore {
 
     await Zotero.DB.queryAsync(
       `
-        INSERT INTO zotero_claw_agent_permissions
+        INSERT INTO leadero_agent_permissions
           (id, session_id, leader_session_id, follower_id, tool_name, tool_arguments,
            status, timeout_at, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -525,7 +525,7 @@ class AgentSessionStore {
 
     await Zotero.DB.queryAsync(
       `
-        UPDATE zotero_claw_agent_permissions
+        UPDATE leadero_agent_permissions
         SET status = ?, approver_id = ?, decision_at = ?, decision_note = ?
         WHERE id = ?
       `,
@@ -541,7 +541,7 @@ class AgentSessionStore {
 
     const rows = (await Zotero.DB.queryAsync(
       `
-        SELECT * FROM zotero_claw_agent_permissions
+        SELECT * FROM leadero_agent_permissions
         WHERE leader_session_id = ? AND status = 'pending' AND timeout_at > ?
         ORDER BY created_at ASC
       `,
@@ -559,7 +559,7 @@ class AgentSessionStore {
 
     const now = Date.now();
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT id FROM zotero_claw_agent_permissions WHERE status = 'pending' AND timeout_at < ?",
+      "SELECT id FROM leadero_agent_permissions WHERE status = 'pending' AND timeout_at < ?",
       [now]
     )) as { id: string }[];
 
@@ -569,7 +569,7 @@ class AgentSessionStore {
     if (toExpire.length > 0) {
       const placeholders = toExpire.map(() => "?").join(",");
       await Zotero.DB.queryAsync(
-        "UPDATE zotero_claw_agent_permissions SET status = 'timeout' WHERE id IN (" + placeholders + ")",
+        "UPDATE leadero_agent_permissions SET status = 'timeout' WHERE id IN (" + placeholders + ")",
         toExpire
       );
     }

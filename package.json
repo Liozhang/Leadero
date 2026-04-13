@@ -1,21 +1,21 @@
 {
-  "name": "zotero-claw",
+  "name": "leadero",
   "type": "module",
   "version": "0.1.0",
-  "description": "A lightweight AI Agent for Zotero 8 with Soul system, Skills, and multi-channel support",
+  "description": "Leading open academic agent for Zotero",
   "config": {
-    "addonName": "Zotero Claw",
-    "addonID": "zoteroclaw@claw.dev",
-    "addonRef": "zoteroclaw",
-    "addonInstance": "ZoteroClaw",
-    "prefsPrefix": "extensions.zotero.zoteroclaw"
+    "addonName": "Leadero",
+    "addonID": "leadero@leadero.dev",
+    "addonRef": "leadero",
+    "addonInstance": "Leadero",
+    "prefsPrefix": "extensions.zotero.leadero"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/user/zotero-claw.git"
+    "url": "git+https://github.com/user/leadero.git"
   },
-  "author": "Claw Team",
-  "homepage": "https://github.com/user/zotero-claw#readme",
+  "author": "Leadero Team",
+  "homepage": "https://github.com/user/leadero#readme",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "zotero-plugin serve",

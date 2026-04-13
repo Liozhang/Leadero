@@ -137,7 +137,7 @@ class AICacheManager {
     // Try to persist using CachedTypes API
     if (this.persistentCache) {
       try {
-        await this.persistentCache.set("zoteroclaw-ai-cache", key, entry);
+        await this.persistentCache.set("leadero-ai-cache", key, entry);
       } catch (e) {
         // Silently fail if persistent cache is not available
       }
@@ -167,7 +167,7 @@ class AICacheManager {
 
     if (deleted && this.persistentCache) {
       try {
-        this.persistentCache.delete("zoteroclaw-ai-cache", key);
+        this.persistentCache.delete("leadero-ai-cache", key);
       } catch (e) {
       }
     }
@@ -183,7 +183,7 @@ class AICacheManager {
 
     if (this.persistentCache) {
       try {
-        this.persistentCache.clear("zoteroclaw-ai-cache");
+        this.persistentCache.clear("leadero-ai-cache");
       } catch (e) {
       }
     }
@@ -265,7 +265,7 @@ class AICacheManager {
 
   private async loadFromStorage(): Promise<void> {
     try {
-      const cachedJSON = Zotero.Prefs.get("extensions.zoteroclaw.aiCache") as string;
+      const cachedJSON = Zotero.Prefs.get("extensions.zotero.leadero.aiCache") as string;
       if (cachedJSON) {
         const cached = JSON.parse(cachedJSON);
         const now = Date.now();
@@ -288,7 +288,7 @@ class AICacheManager {
     try {
       const cacheObj = Object.fromEntries(this.cache.entries());
       const cacheJSON = JSON.stringify(cacheObj);
-      Zotero.Prefs.set("extensions.zoteroclaw.aiCache", cacheJSON);
+      Zotero.Prefs.set("extensions.zotero.leadero.aiCache", cacheJSON);
     } catch (e) {
     }
   }
@@ -332,7 +332,7 @@ export const CacheKeys = {
   embedding: (itemID: number, model: string) => `ai:embedding:${itemID}:${model}`,
   summary: (itemID: number) => `ai:summary:${itemID}`,
   keywords: (itemID: number) => `ai:keywords:${itemID}`,
-  search: (query: string) => `ai:search:${Buffer.from(query).toString("base64")}`,
+  search: (query: string) => `ai:search:${btoa(unescape(encodeURIComponent(query)))}`,
   related: (itemID: number) => `ai:related:${itemID}`,
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
 };

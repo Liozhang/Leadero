@@ -124,7 +124,7 @@ pref("channel.relay.timeout", 10000);
 
 // Common channel settings
 pref("channel.commandPrefix", "/");
-pref("channel.mentionPrefix", "@Claw");
+pref("channel.mentionPrefix", "@Leadero");
 pref("channel.messageFormat", "markdown");
 pref("channel.rateLimit", 30);
 pref("channel.rateWindow", 60000);

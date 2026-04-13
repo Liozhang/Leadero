@@ -1,9 +1,9 @@
 <linkset>
   <html:link rel="localization" href="__addonRef__-preferences.ftl" />
-  <html:link rel="stylesheet" href="chrome://zoteroclaw/content/css/preferences.css" />
+  <html:link rel="stylesheet" href="chrome://leadero/content/css/preferences.css" />
 </linkset>
 
-<vbox id="zoteroclaw-prefs-container"
+<vbox id="leadero-prefs-container"
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });">
 
   <!-- ========== Category: AI 设置 ========== -->
@@ -22,7 +22,7 @@
 
       <hbox align="center" style="justify-content: space-between;">
         <html:span class="pref-description" data-l10n-id="pref-provider-desc">管理 AI 供应商连接配置</html:span>
-        <html:div class="pref-action-link" id="zoteroclaw-provider-add-btn" data-l10n-id="pref-provider-add">+ 添加</html:div>
+        <html:div class="pref-action-link" id="leadero-provider-add-btn" data-l10n-id="pref-provider-add">+ 添加</html:div>
       </hbox>
 
       <html:div class="list-header">
@@ -30,18 +30,18 @@
         <html:span class="list-header-col" style="width: 120px;" data-l10n-id="pref-provider-adapter-label">协议</html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
-      <richlistbox id="zoteroclaw-provider-list" style="height: 200px;">
+      <richlistbox id="leadero-provider-list" style="height: 200px;">
         <!-- Dynamically populated -->
       </richlistbox>
 
-      <html:div id="zoteroclaw-provider-detail" style="display: none;">
+      <html:div id="leadero-provider-detail" style="display: none;">
         <separator class="thin" />
         <html:div class="form-grid">
           <label data-l10n-id="pref-provider-name-label">名称</label>
-          <html:input type="text" id="zoteroclaw-provider-name" />
+          <html:input type="text" id="leadero-provider-name" />
 
           <label data-l10n-id="pref-provider-adapter-label">协议</label>
-          <menulist id="zoteroclaw-provider-adapter" native="true">
+          <menulist id="leadero-provider-adapter" native="true">
             <menupopup>
               <menuitem label="OpenAI Compatible" value="openai" />
               <menuitem label="Anthropic" value="anthropic" />
@@ -50,21 +50,21 @@
           </menulist>
 
           <label data-l10n-id="pref-provider-baseurl-label">Base URL</label>
-          <html:input type="text" id="zoteroclaw-provider-baseurl" />
+          <html:input type="text" id="leadero-provider-baseurl" />
 
-          <label id="zoteroclaw-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</label>
-          <html:input type="password" id="zoteroclaw-provider-apikey" />
+          <label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</label>
+          <html:input type="password" id="leadero-provider-apikey" />
 
           <!-- Auth section for OAuth providers (Copilot, Codex) -->
-          <html:div id="zoteroclaw-provider-auth-section" class="full-width" style="display: none;">
+          <html:div id="leadero-provider-auth-section" class="full-width" style="display: none;">
             <html:div style="display: flex; align-items: flex-start; gap: 12px;">
               <label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: 2px;">认证状态</label>
               <html:div class="auth-section" style="flex: 1;">
-                <html:span id="zoteroclaw-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
+                <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
                 <hbox align="center" style="gap: 10px; margin-top: 4px;">
-                  <html:div class="pref-action-link" id="zoteroclaw-auth-login-btn"
+                  <html:div class="pref-action-link" id="leadero-auth-login-btn"
                         data-l10n-id="pref-auth-login">Login</html:div>
-                  <html:div class="pref-action-link" id="zoteroclaw-auth-logout-btn"
+                  <html:div class="pref-action-link" id="leadero-auth-logout-btn"
                         data-l10n-id="pref-auth-logout" style="display: none;">Logout</html:div>
                 </hbox>
               </html:div>
@@ -73,13 +73,13 @@
 
           <html:div class="full-width" style="margin-top: 8px;">
             <hbox align="center" style="gap: 10px;">
-              <html:div class="pref-action-link" id="zoteroclaw-provider-confirm-btn" data-l10n-id="pref-provider-save">保存</html:div>
-              <html:div class="pref-action-link" id="zoteroclaw-provider-cancel-btn" data-l10n-id="pref-provider-cancel" style="display: none;">取消</html:div>
-              <html:span id="zoteroclaw-provider-test-status" class="connection-status"></html:span>
-              <html:span id="zoteroclaw-provider-test-message" class="connection-message"></html:span>
+              <html:div class="pref-action-link" id="leadero-provider-confirm-btn" data-l10n-id="pref-provider-save">保存</html:div>
+              <html:div class="pref-action-link" id="leadero-provider-cancel-btn" data-l10n-id="pref-provider-cancel" style="display: none;">取消</html:div>
+              <html:span id="leadero-provider-test-status" class="connection-status"></html:span>
+              <html:span id="leadero-provider-test-message" class="connection-message"></html:span>
             </hbox>
             <hbox align="center" style="gap: 10px; margin-top: 4px;">
-              <html:div class="pref-action-link" id="zoteroclaw-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
+              <html:div class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
             </hbox>
           </html:div>
         </html:div>
@@ -93,14 +93,14 @@
       <hbox align="center" style="justify-content: space-between;">
         <hbox align="center" style="gap: 6px;">
           <label data-l10n-id="pref-model-filter-label">筛选供应商:</label>
-          <menulist id="zoteroclaw-model-filter" native="true">
+          <menulist id="leadero-model-filter" native="true">
             <menupopup>
               <menuitem label="--" value="" />
               <!-- Dynamically populated with provider names -->
             </menupopup>
           </menulist>
         </hbox>
-        <html:div class="pref-action-link" id="zoteroclaw-model-add-btn" data-l10n-id="pref-model-add">+ 添加</html:div>
+        <html:div class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add">+ 添加</html:div>
       </hbox>
 
       <html:div class="list-header">
@@ -110,28 +110,28 @@
         <html:span class="list-header-col" style="width: 60px;">Context</html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
-      <richlistbox id="zoteroclaw-model-list" style="height: 200px;">
+      <richlistbox id="leadero-model-list" style="height: 200px;">
         <!-- Dynamically populated -->
       </richlistbox>
 
-      <html:div id="zoteroclaw-model-detail" style="display: none;">
+      <html:div id="leadero-model-detail" style="display: none;">
         <separator class="thin" />
         <html:div class="form-grid">
           <label data-l10n-id="pref-model-provider-label">所属供应商</label>
-          <menulist id="zoteroclaw-model-provider" native="true">
+          <menulist id="leadero-model-provider" native="true">
             <menupopup>
               <!-- Dynamically populated with provider names -->
             </menupopup>
           </menulist>
 
           <label data-l10n-id="pref-model-id-label">模型 ID</label>
-          <html:input type="text" id="zoteroclaw-model-modelid" />
+          <html:input type="text" id="leadero-model-modelid" />
 
           <label data-l10n-id="pref-model-temperature-label">温度</label>
-          <html:input type="number" id="zoteroclaw-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
+          <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
 
           <label data-l10n-id="pref-model-contextwindow-label">上下文窗口</label>
-          <html:input type="number" id="zoteroclaw-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
+          <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
 
           <label data-l10n-id="pref-tool-concurrency-label">工具并发数</label>
           <html:input type="number"
@@ -140,17 +140,17 @@
             style="width: 120px;" />
 
           <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
-          <checkbox id="zoteroclaw-model-thinking" native="true" />
+          <checkbox id="leadero-model-thinking" native="true" />
 
           <label data-l10n-id="pref-model-image-gen">支持文生图</label>
-          <checkbox id="zoteroclaw-model-image-gen" native="true" />
+          <checkbox id="leadero-model-image-gen" native="true" />
 
           <html:div class="full-width" style="margin-top: 8px;">
             <hbox align="center" style="gap: 10px;">
-              <html:div class="pref-action-link" id="zoteroclaw-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</html:div>
-              <html:div class="pref-action-link" id="zoteroclaw-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
-              <html:span id="zoteroclaw-model-test-status" class="connection-status"></html:span>
-              <html:span id="zoteroclaw-model-test-message" class="connection-message"></html:span>
+              <html:div class="pref-action-link" id="leadero-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</html:div>
+              <html:div class="pref-action-link" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
+              <html:span id="leadero-model-test-status" class="connection-status"></html:span>
+              <html:span id="leadero-model-test-message" class="connection-message"></html:span>
             </hbox>
           </html:div>
         </html:div>
@@ -166,7 +166,7 @@
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-translation-label">快速翻译 (Translate)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-translation-desc">选中文本快速翻译</html:span>
-          <menulist id="zoteroclaw-feature-translation" native="true">
+          <menulist id="leadero-feature-translation" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -176,7 +176,7 @@
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-chat-label">聊天 (Chat)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-chat-desc">简单文本任务</html:span>
-          <menulist id="zoteroclaw-feature-chat" native="true">
+          <menulist id="leadero-feature-chat" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -186,7 +186,7 @@
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-agent-label">智能体 (Agent)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-agent-desc">规划与编程任务</html:span>
-          <menulist id="zoteroclaw-feature-agent" native="true">
+          <menulist id="leadero-feature-agent" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -196,7 +196,7 @@
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-vision-label">视觉 (Vision)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc">图像分析</html:span>
-          <menulist id="zoteroclaw-feature-vision" native="true">
+          <menulist id="leadero-feature-vision" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -206,7 +206,7 @@
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-metadata-label">论文分析 (Metadata)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-metadata-desc">论文元数据提取与结构化分析</html:span>
-          <menulist id="zoteroclaw-feature-metadata" native="true">
+          <menulist id="leadero-feature-metadata" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -216,7 +216,7 @@
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-embedding-label">嵌入 (Embedding)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc">语义搜索</html:span>
-          <menulist id="zoteroclaw-feature-embedding" native="true">
+          <menulist id="leadero-feature-embedding" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -226,7 +226,7 @@
         <html:div class="feature-row">
           <label class="feature-name" data-l10n-id="pref-ai-feature-image-gen-label">文生图 (Image Gen)</label>
           <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-gen-desc">文本生成图片</html:span>
-          <menulist id="zoteroclaw-feature-image-gen" native="true">
+          <menulist id="leadero-feature-image-gen" native="true">
             <menupopup>
               <menuitem label="--" value="" />
             </menupopup>
@@ -1016,7 +1016,7 @@
     <groupbox aria-label="Shortcuts">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-shortcuts">快捷键</html:h2></label>
 
-      <description data-l10n-id="pref-shortcuts-desc">自定义 Zotero Claw 操作的键盘快捷键</description>
+      <description data-l10n-id="pref-shortcuts-desc">自定义 Leadero 操作的键盘快捷键</description>
 
       <html:div class="list-header">
         <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label">功能</html:span>

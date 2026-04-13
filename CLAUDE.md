@@ -1,8 +1,8 @@
-# Zotero Claw - Claude 开发指南
+# Leadero - Claude 开发指南
 
 ## 项目概述
 
-Zotero Claw 是一个 Zotero 插件，提供 AI 驱动的文献管理和对话功能。
+Leadero 是一个 Zotero 插件，提供 AI 驱动的文献管理和对话功能。Leading open academic agent for Zotero。
 
 ## 开发规则
 
