@@ -522,7 +522,6 @@ class UnifiedAIProvider implements IAIProvider {
           prompt,
           n: 1,
           size,
-          response_format: "b64_json",
         }),
         responseType: "text",
         timeout: 120000,
@@ -530,7 +529,8 @@ class UnifiedAIProvider implements IAIProvider {
     );
 
     const data = JSON.parse(response.response as string);
-    const img = data.data?.[0];
+    // OpenAI-compatible: data[].url, SiliconFlow: images[].url
+    const img = data.data?.[0] || data.images?.[0];
     if (!img) throw new Error("No image generated");
 
     return {

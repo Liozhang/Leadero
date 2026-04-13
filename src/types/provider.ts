@@ -31,6 +31,8 @@ export interface ModelConfig {
   contextWindow: number;
   thinkingEnabled: boolean;
   thinkingModel: string;
+  /** Whether this model supports text-to-image generation */
+  supportsImageGen?: boolean;
 }
 
 /** Preset providers (pre-populated on first use) */

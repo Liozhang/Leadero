@@ -224,6 +224,7 @@ pref-model-contextwindow-label = Context Limit
 pref-tool-concurrency-label = Tool Concurrency
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
+pref-model-image-gen = Supports Image Generation
 pref-model-add-confirm = Confirm Add
 pref-model-cancel = Cancel
 pref-model-save = Save
