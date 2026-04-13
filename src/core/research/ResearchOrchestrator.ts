@@ -66,7 +66,7 @@ class ResearchOrchestrator {
     this.activeSessionId = sessionId;
     this.cancelRequested = false;
     researchGraphTracker.reset();
-    researchGraphTracker.setSeedTerms(config.question);
+    await researchGraphTracker.setSeedTerms(config.question);
 
     await this.saveSession(sessionId, {
       sessionId,
@@ -144,6 +144,10 @@ class ResearchOrchestrator {
 
       // Check if cancelled during agent execution
       this.checkCancel();
+
+      // Build keyword network from all collected content (post-completion)
+      const allContent = this.collectResearchContent(config.question, result.actions || []);
+      await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
 
       // Build report from result
       const report_data = this.buildReport(sessionId, config.question, result.content, result.actions || []);
@@ -255,6 +259,35 @@ class ResearchOrchestrator {
   }
 
   // --- Report Building ---
+
+  /**
+   * Collect all research content (question + search queries + paper titles) for keyword network.
+   */
+  private collectResearchContent(question: string, actions: AgentAction[]): string {
+    const parts: string[] = [question];
+
+    for (const action of actions) {
+      if (action.toolName === "search-web" || action.toolName === "search-library" || action.toolName === "search-academic-literature") {
+        try {
+          const args = typeof action.arguments === "string" ? JSON.parse(action.arguments) : action.arguments;
+          if (args?.query) parts.push(args.query);
+        } catch { /* skip */ }
+
+        if (action.result && action.success) {
+          try {
+            const parsed = JSON.parse(action.result);
+            // Extract titles from search results
+            const items: any[] = parsed.results || parsed.items || parsed.articles || [];
+            for (const item of items.slice(0, 5)) {
+              if (item.title) parts.push(item.title);
+            }
+          } catch { /* skip */ }
+        }
+      }
+    }
+
+    return parts.join("\n");
+  }
 
   private buildReport(
     sessionId: string,

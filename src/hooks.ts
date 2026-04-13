@@ -129,6 +129,10 @@ async function onStartup() {
     try {
       const ResearchOrchestratorModule = await import("./core/research/ResearchOrchestrator");
       await ResearchOrchestratorModule.default.getInstance().initialize();
+
+      // 4.3 Dictionary manager for segmentation
+      const DictionaryManagerModule = await import("./core/research/DictionaryManager");
+      await DictionaryManagerModule.default.initialize();
     } catch (e) {
       // Research system optional - continue if fails
     }

@@ -49,12 +49,11 @@ pref("ai.customProviders", "[]");
 pref("ai.selection.chat", "openai");
 pref("ai.selection.agent", "glmcoding");
 pref("ai.selection.vision", "openai");
-pref("ai.selection.synthesize", "claude");
+pref("ai.selection.metadata", "claude");
 pref("ai.selection.embedding", "openai");
 
 // Common settings
 pref("ai.temperature", 0.7);
-pref("ai.maxTokens", 4096);
 pref("ai.maxIterations", 100);
 pref("ai.toolConcurrency", 3);
 pref("ai.streaming", true);
@@ -289,4 +288,7 @@ pref("ai.agent.permission.timeout", 60000);        // Permission approval timeou
 // UI settings
 pref("ai.agent.ui.showProgress", true);            // Show detailed progress
 pref("ai.agent.ui.compactMode", false);            // Compact UI mode
+
+// ==================== Dictionary Settings ====================
+pref("dict.selection", '{"enabled":["builtin-academic-cn","builtin-academic-en"],"customWords":[],"imported":[]}');
 

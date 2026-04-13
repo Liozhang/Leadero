@@ -4,9 +4,35 @@
  * Graph 1: Keyword Network — nodes = keywords, edges = co-occurrence in same query/paper
  * Graph 2: Search Flow — timeline of search queries with shared-keyword associations
  *
+ * During research execution, only search flow is rendered.
+ * Keyword network is computed once after research completes via buildKeywordNetworkFromContent().
+ *
  * Updated on each tool call via onIteration callback.
  * Generates mermaid source code for rendering via DiagramRenderer.
  */
+
+import dictionaryManager from "./DictionaryManager";
+
+// Module-level segmentation cache (populated once by ensureSegmentationLoaded)
+let _segDict: Set<string> | null = null;
+let _segMaxLen = 4;
+let _enCompounds: ReadonlySet<string> | null = null;
+
+/** Ensure segmentation dictionary is loaded from DictionaryManager (async, call once) */
+async function ensureSegmentationLoaded(): Promise<void> {
+  if (_segDict) return;
+  const { dict, maxLen } = await dictionaryManager.getSegmentationSet();
+  _segDict = dict;
+  _segMaxLen = maxLen;
+  _enCompounds = dictionaryManager.getEnglishCompounds();
+}
+
+/** Invalidate segmentation cache (called when dictionaries change) */
+function invalidateSegmentationCache(): void {
+  _segDict = null;
+  _segMaxLen = 4;
+  _enCompounds = null;
+}
 
 /** A keyword node in the graph */
 interface KeywordNode {
@@ -85,6 +111,8 @@ const STOP_WORDS = new Set([
   "有效", "目前", "已有", "方面", "问题", "技术", "应用", "领域",
   "效果", "性能", "数据", "训练", "测试", "一种", "本文", "我们",
   "他们", "可以", "对", "与", "及其", "该",
+  "对于", "关于", "利用", "或者", "然而", "由于", "除了",
+  "按照", "根据", "随着", "结合", "针对",
 ]);
 
 /**
@@ -94,6 +122,99 @@ const STOP_WORDS = new Set([
  * to avoid over-splitting valid compound terms.
  */
 const CJK_DELIMITERS = "的了在是我有和就不人都一个上也很到说要去你会着吗他她它与对及其中下等被把让给从向为以而或但又已于之则更最将能可所如此无没各自那这";
+
+/**
+ * Two-character CJK function words used as delimiters for segmentation.
+ * These are common academic prepositions/conjunctions/connectors that
+ * should not appear as keywords and should split surrounding content.
+ */
+const CJK_BIGRAM_DELIMITERS = [
+  "基于", "通过", "对于", "关于", "采用", "利用", "提出", "进行",
+  "以及", "其中", "或者", "然而", "因此", "所以", "虽然", "但是",
+  "如果", "由于", "除了", "按照", "根据", "随着", "结合", "针对",
+  "使用", "包括", "实现",
+];
+
+/**
+ * Forward Maximum Matching segmentation for CJK text.
+ *
+ * Scans left-to-right, greedily matching the longest dictionary term at each position.
+ * Unmatched characters are accumulated and passed through delimiter-based splitting.
+ *
+ * @returns Array of segmented terms (2+ chars), filtered by stop words.
+ */
+function segmentCJK(text: string): string[] {
+  const results: string[] = [];
+  const unmatched: string[] = []; // CJK chars not in dictionary
+  const dict = _segDict;
+  const maxDictLen = _segMaxLen;
+  let i = 0;
+
+  while (i < text.length) {
+    // Skip non-CJK characters (Latin, digits, punctuation)
+    const code = text.charCodeAt(i);
+    if (!((code >= 0x4e00 && code <= 0x9fff) || (code >= 0x3400 && code <= 0x4dbf))) {
+      // Flush unmatched CJK buffer through delimiter splitting
+      if (unmatched.length > 0) {
+        flushUnmatched(unmatched.join(""), results);
+        unmatched.length = 0;
+      }
+      i++;
+      continue;
+    }
+
+    // Try longest match from dictionary (max window = maxDictLen)
+    let matched = false;
+    const maxLen = Math.min(maxDictLen, text.length - i);
+    for (let len = maxLen; len >= 2; len--) {
+      const candidate = text.slice(i, i + len);
+      if (dict && dict.has(candidate)) {
+        // Flush unmatched buffer first
+        if (unmatched.length > 0) {
+          flushUnmatched(unmatched.join(""), results);
+          unmatched.length = 0;
+        }
+        if (!STOP_WORDS.has(candidate)) {
+          results.push(candidate);
+        }
+        i += len;
+        matched = true;
+        break;
+      }
+    }
+
+    if (!matched) {
+      unmatched.push(text[i]);
+      i++;
+    }
+  }
+
+  // Flush remaining unmatched
+  if (unmatched.length > 0) {
+    flushUnmatched(unmatched.join(""), results);
+  }
+
+  return results;
+}
+
+/**
+ * Process unmatched CJK characters through delimiter-based splitting.
+ * This handles common Chinese words not in the academic dictionary.
+ */
+function flushUnmatched(text: string, results: string[]): void {
+  if (text.length < 2) return;
+  if (text.length <= 6 && !STOP_WORDS.has(text)) {
+    results.push(text);
+    return;
+  }
+  // Split by delimiters for longer unmatched segments
+  const subs = splitByCjkDelimiters(text);
+  for (const sub of subs) {
+    if (sub.length >= 2 && sub.length <= 6 && !STOP_WORDS.has(sub)) {
+      results.push(sub);
+    }
+  }
+}
 
 // --- Module-level ID management ---
 
@@ -124,82 +245,57 @@ function escapeMermaidLabel(s: string): string {
 /**
  * Extract terms from a text string (typically a search query or paper title).
  *
- * CJK strategy: split by spaces/punctuation first, then by single-character
- * CJK function words (particles, conjunctions). This exploits the fact that
- * Chinese function words naturally separate content words, acting as a
- * minimal word segmentation without external libraries.
+ * CJK strategy (priority order):
+ *   1. Forward Maximum Matching against academic dictionary (~300 terms)
+ *   2. Delimiter-based splitting for unknown CJK (bigram + single-char function words)
  *
- * Latin strategy: split into words, keep single words + bigrams/trigrams.
+ * Latin strategy: split into words, keep single words + bigrams.
  *
  * Returns an array of meaningful terms, capped at 20 per call.
  */
 export function extractTerms(text: string): string[] {
   const terms: string[] = [];
 
-  // Split text into segments by spaces and punctuation
-  const segments = text.split(/[\s,.;:!?()\[\]{}""''\/\\|~`@#$%^*+=<>，。；：！？（）【】《》、]+/);
-
-  for (const segment of segments) {
-    if (!segment) continue;
-    if (terms.length >= 20) break;
-
-    // Check if segment contains CJK characters
-    const cjkChars = segment.replace(/[^\u4e00-\u9fff\u3400-\u4dbf]/g, "");
+  // === CJK segmentation via dictionary-based FMM ===
+  const cjkSegments = text.split(/[\s,.;:!?()\[\]{}""''\/\\|~`@#$%^*+=<>a-zA-Z0-9，。；：！？（）【】《》、]+/);
+  for (const seg of cjkSegments) {
+    if (!seg || terms.length >= 20) continue;
+    const cjkChars = seg.replace(/[^\u4e00-\u9fff\u3400-\u4dbf]/g, "");
     if (cjkChars.length < 2) continue;
 
-    if (cjkChars === segment) {
-      // Pure CJK segment
-      if (segment.length <= 4 && !STOP_WORDS.has(segment)) {
-        // Short CJK segment — likely a single term
-        terms.push(segment);
-      } else {
-        // Longer CJK segment — split by function words, then extract n-grams
-        const subSegments = splitByCjkDelimiters(segment);
-        for (const sub of subSegments) {
-          if (terms.length >= 20) break;
-          if (sub.length < 2 || STOP_WORDS.has(sub)) continue;
-
-          if (sub.length <= 4) {
-            terms.push(sub);
-          } else {
-            // Extract 3-6 char n-grams for longer segments
-            const maxNgram = Math.min(6, sub.length);
-            for (let len = 3; len <= maxNgram; len++) {
-              if (terms.length >= 20) break;
-              for (let i = 0; i <= sub.length - len; i++) {
-                if (terms.length >= 20) break;
-                const ngram = sub.slice(i, i + len);
-                if (/^[\u4e00-\u9fff\u3400-\u4dbf]+$/.test(ngram) && !STOP_WORDS.has(ngram)) {
-                  terms.push(ngram);
-                }
-              }
-            }
-          }
-        }
-      }
-    } else if (cjkChars.length >= 2) {
-      // Mixed segment (e.g. "BERT模型") — extract the CJK part if short enough
-      if (cjkChars.length <= 4 && !STOP_WORDS.has(cjkChars)) {
-        terms.push(cjkChars);
-      }
+    // Primary: dictionary-based FMM segmentation
+    const segmented = segmentCJK(seg);
+    for (const t of segmented) {
+      if (terms.length >= 20) break;
+      terms.push(t);
     }
   }
 
-  // Extract Latin words (alphanumeric)
+  // === Latin word extraction ===
   const latinText = text.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, " ");
   const words = latinText.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
 
-  // Add single words as terms
   for (const word of words) {
     if (terms.length >= 20) break;
     terms.push(word);
   }
 
-  // Word bigrams and trigrams
-  for (let len = 2; len <= Math.min(4, words.length); len++) {
-    for (let i = 0; i <= words.length - len; i++) {
+  // Word bigrams only (removed trigrams/quadgrams to reduce noise)
+  if (words.length >= 2) {
+    for (let i = 0; i < words.length - 1; i++) {
       if (terms.length >= 20) break;
-      terms.push(words.slice(i, i + len).join(" "));
+      terms.push(words[i] + " " + words[i + 1]);
+    }
+  }
+
+  // English academic compound terms from DictionaryManager
+  if (_enCompounds) {
+    const latinLower = latinText.toLowerCase();
+    for (const compound of _enCompounds) {
+      if (terms.length >= 20) break;
+      if (latinLower.includes(compound) && !terms.includes(compound)) {
+        terms.push(compound);
+      }
     }
   }
 
@@ -207,21 +303,34 @@ export function extractTerms(text: string): string[] {
 }
 
 /**
- * Split a CJK string by single-character function words.
+ * Split a CJK string by function words (bigram first, then single-char).
+ * Used as fallback for FMM-unmatched segments.
  * Returns sub-strings with delimiters removed.
  */
 function splitByCjkDelimiters(text: string): string[] {
   const result: string[] = [];
   let current = "";
-  for (const ch of text) {
-    if (CJK_DELIMITERS.includes(ch)) {
-      if (current.length >= 2) {
-        result.push(current);
+  let i = 0;
+  while (i < text.length) {
+    // Check bigram delimiter first (2-char function words)
+    if (i + 1 < text.length) {
+      const bigram = text.slice(i, i + 2);
+      if (CJK_BIGRAM_DELIMITERS.includes(bigram)) {
+        if (current.length >= 2) result.push(current);
+        current = "";
+        i += 2;
+        continue;
       }
+    }
+    // Check single-char delimiter
+    const ch = text[i];
+    if (CJK_DELIMITERS.includes(ch)) {
+      if (current.length >= 2) result.push(current);
       current = "";
     } else {
       current += ch;
     }
+    i++;
   }
   if (current.length >= 2) {
     result.push(current);
@@ -244,6 +353,15 @@ function freqToStrokeWidth(freq: number): string {
 }
 
 export class ResearchGraphTracker {
+  /** Color gradient for focus nodes by iteration phase (blue → green → yellow → pink → purple) */
+  private static readonly PHASE_COLORS = [
+    { fill: "#eff6ff", stroke: "#3b82f6" },
+    { fill: "#f0fdf4", stroke: "#22c55e" },
+    { fill: "#fefce8", stroke: "#eab308" },
+    { fill: "#fce7f3", stroke: "#ec4899" },
+    { fill: "#f3e8ff", stroke: "#a855f7" },
+  ];
+
   private state: GraphState = {
     keywordNodes: [],
     keywordEdges: [],
@@ -256,7 +374,6 @@ export class ResearchGraphTracker {
   private searchCounter = 0;
   private focusCounter = 0;
   private seedTerms = new Set<string>();
-  private recentResultTerms: string[][] = []; // titles terms from last N searches
 
   /** Reset state for a new research session */
   reset(): void {
@@ -271,7 +388,6 @@ export class ResearchGraphTracker {
     this.searchCounter = 0;
     this.focusCounter = 0;
     this.seedTerms.clear();
-    this.recentResultTerms = [];
     nodeIdCounter = 0;
     keywordToId.clear();
   }
@@ -280,7 +396,8 @@ export class ResearchGraphTracker {
    * Mark keywords from the user's original research question.
    * Called once at the start of a research session.
    */
-  setSeedTerms(question: string): void {
+  async setSeedTerms(question: string): Promise<void> {
+    await ensureSegmentationLoaded();
     const terms = extractTerms(question);
     for (const term of terms) {
       this.seedTerms.add(term);
@@ -291,11 +408,15 @@ export class ResearchGraphTracker {
   /**
    * Update graphs based on a tool call completion.
    * Called from onIteration callback with lastTool data.
+   *
+   * During execution: only updates search flow (focusNodes + searchNodes).
+   * Keyword network is computed once after research completes via buildKeywordNetworkFromContent().
    */
-  update(toolName: string, args: Record<string, any>, result: string, success: boolean, iteration: number): void {
+  async update(toolName: string, args: Record<string, any>, result: string, success: boolean, iteration: number): Promise<void> {
     const isSearchTool = toolName === "search-web" || toolName === "search-library" || toolName === "search-academic-literature";
 
     if (isSearchTool && success) {
+      await ensureSegmentationLoaded();
       const query = args.query || "";
       if (!query) return;
 
@@ -314,53 +435,12 @@ export class ResearchGraphTracker {
       };
       this.state.searchNodes.push(searchNode);
 
-      // Add terms as keyword nodes (weight edges between co-occurring terms)
-      for (const term of terms) {
-        const source = this.seedTerms.has(term) ? "question" : "search";
-        this.addKeyword(term, source);
-      }
-      for (let i = 0; i < terms.length; i++) {
-        for (let j = i + 1; j < terms.length; j++) {
-          this.addEdge(terms[i], terms[j], 2); // co-occurrence in same query = weight 2
-        }
-      }
-
-      // Parse result to extract paper titles for lighter edges
-      if (result) {
-        try {
-          const parsed = JSON.parse(result);
-          const titles = this.extractTitles(parsed).slice(0, 5);
-          // Collect result terms for focus parent determination
-          const resultTermsBatch: string[] = [];
-          for (const title of titles) {
-            const titleTerms = extractTerms(title).slice(0, 3);
-            resultTermsBatch.push(...titleTerms);
-            for (const tt of titleTerms) {
-              const ttSource = this.seedTerms.has(tt) ? "question" : "title";
-              this.addKeyword(tt, ttSource);
-              for (const qt of terms.slice(0, 5)) {
-                if (tt !== qt) {
-                  this.addEdge(tt, qt, 1); // query-title co-occurrence = weight 1
-                }
-              }
-            }
-          }
-          this.recentResultTerms.push(resultTermsBatch.slice(0, 10));
-          if (this.recentResultTerms.length > 5) {
-            this.recentResultTerms.shift();
-          }
-        } catch {
-          // result is not valid JSON — skip title extraction
-        }
-      }
-
       // Extract research focus for evolution graph
-      const focusText = typeof args.__focus === "string" && args.__focus.trim()
-        ? args.__focus.trim()
-        : terms.slice(0, 2).join(" "); // fallback: first 2 query terms
+      const focusText = terms.slice(0, 3).join(" ") || query.slice(0, 25);
       this.addFocusNode(focusText, query, iteration);
 
-      this.regenerateMermaid();
+      // During execution: only regenerate flow mermaid (keyword network deferred)
+      this.state.flowMermaid = this.buildFlowMermaid();
     }
   }
 
@@ -404,14 +484,28 @@ export class ResearchGraphTracker {
       return;
     }
 
-    if (this.state.keywordEdges.length >= 50) return;
+    if (this.state.keywordEdges.length >= 50) {
+      // Weight-based eviction: replace weakest edge if new edge is stronger
+      let minIdx = 0;
+      let minWeight = this.state.keywordEdges[0].weight;
+      for (let i = 1; i < this.state.keywordEdges.length; i++) {
+        if (this.state.keywordEdges[i].weight < minWeight) {
+          minWeight = this.state.keywordEdges[i].weight;
+          minIdx = i;
+        }
+      }
+      if (weight > minWeight) {
+        this.state.keywordEdges[minIdx] = { from: fromId, to: toId, weight };
+      }
+      return;
+    }
 
     this.state.keywordEdges.push({ from: fromId, to: toId, weight });
   }
 
   /**
    * Add a focus node to the evolution graph.
-   * Merges with the most recent focus if label overlap >= 60% (avoid duplicates from similar queries).
+   * Merges with the most recent focus if term-level Jaccard overlap >= 40%.
    */
   private addFocusNode(label: string, query: string, iteration: number): void {
     if (!label || label.length < 2) return;
@@ -422,8 +516,8 @@ export class ResearchGraphTracker {
       : null;
 
     if (existing) {
-      const overlap = this.computeTextOverlap(existing.label, label);
-      if (overlap >= 0.6) {
+      const overlap = this.computeTermOverlap(existing.label, label);
+      if (overlap >= 0.4) {
         // Merge: extend the existing focus
         existing.iterationEnd = iteration;
         existing.sourceQueries.push(query.length > 40 ? query.slice(0, 40) + "..." : query);
@@ -445,44 +539,53 @@ export class ResearchGraphTracker {
   }
 
   /**
-   * Determine parent focus based on keyword overlap with recent search results.
+   * Determine parent focus based on term-level Jaccard overlap with existing focuses.
+   * Compares new focus terms against each existing focus's accumulated terms (label + sourceQueries).
    * Returns null for the first focus or when overlap < 30%.
    */
   private determineParent(focusLabel: string): string | null {
     if (this.state.focusNodes.length === 0) return null;
 
-    const focusTerms = extractTerms(focusLabel);
-    if (focusTerms.length === 0) return null;
-
-    const allRecentTerms = this.recentResultTerms.flat();
-    if (allRecentTerms.length === 0) return null;
+    const newTerms = new Set(extractTerms(focusLabel));
+    if (newTerms.size === 0) return null;
 
     let bestParent: string | null = null;
-    let bestOverlap = 0.3; // 30% threshold
+    let bestScore = 0.3;
 
-    for (const focus of this.state.focusNodes) {
-      const parentTerms = extractTerms(focus.label);
-      const overlap = focusTerms.filter(t => allRecentTerms.includes(t)).length
-        / Math.max(1, focusTerms.length);
-      if (overlap > bestOverlap) {
-        bestOverlap = overlap;
-        bestParent = focus.id;
+    for (const existing of this.state.focusNodes) {
+      const existingTerms = new Set<string>();
+      for (const t of extractTerms(existing.label)) existingTerms.add(t);
+      for (const q of existing.sourceQueries) {
+        for (const t of extractTerms(q)) existingTerms.add(t);
+      }
+
+      let common = 0;
+      for (const t of newTerms) {
+        if (existingTerms.has(t)) common++;
+      }
+      const union = new Set([...newTerms, ...existingTerms]).size;
+      const jaccard = union > 0 ? common / union : 0;
+
+      if (jaccard > bestScore) {
+        bestScore = jaccard;
+        bestParent = existing.id;
       }
     }
 
     return bestParent;
   }
 
-  /** Simple character-level overlap ratio between two strings */
-  private computeTextOverlap(a: string, b: string): number {
-    if (!a || !b) return 0;
-    const setA = new Set(a.split(""));
-    const setB = new Set(b.split(""));
+  /** Term-level Jaccard similarity between two strings */
+  private computeTermOverlap(a: string, b: string): number {
+    const termsA = new Set(extractTerms(a));
+    const termsB = new Set(extractTerms(b));
+    if (termsA.size === 0 || termsB.size === 0) return 0;
     let common = 0;
-    for (const ch of setA) {
-      if (setB.has(ch)) common++;
+    for (const t of termsA) {
+      if (termsB.has(t)) common++;
     }
-    return common / Math.max(setA.size, setB.size);
+    const union = new Set([...termsA, ...termsB]).size;
+    return common / union;
   }
 
   /**
@@ -525,6 +628,95 @@ export class ResearchGraphTracker {
   private regenerateMermaid(): void {
     this.state.keywordMermaid = this.buildKeywordMermaid();
     this.state.flowMermaid = this.buildFlowMermaid();
+  }
+
+  /**
+   * Build keyword network from all collected research content.
+   * Called once after research completes (not during execution).
+   *
+   * @param allText - Concatenated text from question + all search queries + paper titles/abstracts
+   */
+  async buildKeywordNetworkFromContent(allText: string): Promise<void> {
+    await ensureSegmentationLoaded();
+
+    // Reset keyword state
+    this.state.keywordNodes = [];
+    this.state.keywordEdges = [];
+    nodeIdCounter = 0;
+    keywordToId.clear();
+
+    if (!allText || allText.length < 10) return;
+
+    // Extract terms from all content
+    const allTerms = extractTerms(allText);
+
+    // Count term frequencies across the full text
+    const termFreq = new Map<string, number>();
+    const termPositions = new Map<string, number[]>(); // track positions for co-occurrence
+
+    // Split text into chunks and extract terms from each
+    const chunks = allText.split(/[。\.\n]+/).filter(c => c.trim().length >= 10);
+    let pos = 0;
+    for (const chunk of chunks) {
+      const chunkTerms = extractTerms(chunk);
+      const seenInChunk = new Set<string>();
+      for (const term of chunkTerms) {
+        termFreq.set(term, (termFreq.get(term) || 0) + 1);
+        if (!seenInChunk.has(term)) {
+          seenInChunk.add(term);
+          if (!termPositions.has(term)) termPositions.set(term, []);
+          termPositions.get(term)!.push(pos);
+        }
+      }
+      pos++;
+    }
+
+    // Add seed terms as high-priority nodes
+    for (const seed of this.seedTerms) {
+      if (termFreq.has(seed)) {
+        this.addKeyword(seed, "question");
+      }
+    }
+
+    // Add top terms as nodes (sorted by frequency, cap at 60)
+    const sortedTerms = [...termFreq.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 60);
+
+    for (const [term, freq] of sortedTerms) {
+      const source = this.seedTerms.has(term) ? "question" : "search";
+      // Set frequency from actual count
+      const id = getKeywordId(term);
+      if (!this.state.keywordNodes.find(n => n.id === id)) {
+        this.state.keywordNodes.push({ id, label: term, frequency: freq, source });
+      }
+    }
+
+    // Build co-occurrence edges: terms appearing in same chunk
+    const edgeWeight = new Map<string, number>();
+    for (const chunk of chunks) {
+      const chunkTerms = extractTerms(chunk).slice(0, 8);
+      for (let i = 0; i < chunkTerms.length; i++) {
+        for (let j = i + 1; j < chunkTerms.length; j++) {
+          const a = chunkTerms[i];
+          const b = chunkTerms[j];
+          const key = a < b ? `${a}||${b}` : `${b}||${a}`;
+          edgeWeight.set(key, (edgeWeight.get(key) || 0) + 1);
+        }
+      }
+    }
+
+    // Add top edges (sorted by weight, cap at 50)
+    const sortedEdges = [...edgeWeight.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 50);
+
+    for (const [key, weight] of sortedEdges) {
+      const [from, to] = key.split("||");
+      this.addEdge(from, to, weight);
+    }
+
+    this.state.keywordMermaid = this.buildKeywordMermaid();
   }
 
   private buildKeywordMermaid(): string {
@@ -585,32 +777,91 @@ export class ResearchGraphTracker {
   private buildFlowMermaid(): string {
     if (this.state.focusNodes.length === 0) return "";
 
-    // Build evolution graph using flowchart TD (supports style/linkStyle)
     const lines: string[] = ["flowchart TD"];
+    const maxSearchPerFocus = 2;
+    const maxTotalNodes = 25;
+    let nodeCount = 0;
 
-    // Build parent → children map
-    const childrenOf = new Map<string | null, FocusNode[]>();
     for (const focus of this.state.focusNodes) {
-      const parent = focus.parentId;
-      if (!childrenOf.has(parent)) childrenOf.set(parent, []);
-      childrenOf.get(parent)!.push(focus);
+      const relatedSearches = this.state.searchNodes.filter(
+        s => s.iteration >= focus.iterationStart && s.iteration <= focus.iterationEnd,
+      );
+      const searchCount = relatedSearches.length;
+      const phaseColor = ResearchGraphTracker.PHASE_COLORS[
+        Math.min(ResearchGraphTracker.PHASE_COLORS.length - 1,
+          Math.floor((focus.iterationStart / Math.max(1, 100)) * ResearchGraphTracker.PHASE_COLORS.length))
+      ];
+
+      // Focus node: label + metadata
+      const focusLabel = `${escapeMermaidLabel(focus.label)}<br/><small>${searchCount} searches · iter ${focus.iterationStart}-${focus.iterationEnd}</small>`;
+      lines.push(`    ${focus.id}["${focusLabel}"]`);
+      lines.push(`    style ${focus.id} fill:${phaseColor.fill},stroke:${phaseColor.stroke},stroke-width:2px`);
+      nodeCount++;
+
+      // Search query nodes (most recent first, up to limit)
+      if (nodeCount < maxTotalNodes) {
+        const recentSearches = relatedSearches.slice(-maxSearchPerFocus);
+        for (const search of recentSearches) {
+          if (nodeCount >= maxTotalNodes) break;
+          lines.push(`    ${search.id}["${escapeMermaidLabel(search.query)}"]`);
+          lines.push(`    style ${search.id} fill:#f8fafc,stroke:#94a3b8,stroke-width:1px`);
+          lines.push(`    ${focus.id} --- ${search.id}`);
+          nodeCount++;
+        }
+      }
     }
 
-    // Render all nodes
-    for (const focus of this.state.focusNodes) {
-      lines.push(`    ${focus.id}["${escapeMermaidLabel(focus.label)}"]`);
-      lines.push(`    style ${focus.id} fill:#f8fafc,stroke:#6366f1,stroke-width:2px`);
-    }
-
-    // Render parent → child edges
+    // Parent → child edges with shared keyword labels
     for (const focus of this.state.focusNodes) {
       if (focus.parentId) {
-        lines.push(`    ${focus.parentId} --> ${focus.id}`);
+        const parent = this.state.focusNodes.find(f => f.id === focus.parentId);
+        if (parent) {
+          const sharedKw = this.findSharedKeywords(parent, focus.label);
+          if (sharedKw) {
+            lines.push(`    ${focus.parentId} -->|"${escapeMermaidLabel(sharedKw)}"| ${focus.id}`);
+          } else {
+            lines.push(`    ${focus.parentId} --> ${focus.id}`);
+          }
+        }
       }
     }
 
     return lines.join("\n");
   }
+
+  /** Find shared keywords between a parent focus and a child focus label */
+  private findSharedKeywords(parentFocus: FocusNode, childLabel: string): string {
+    const parentTerms = new Set<string>();
+    for (const t of extractTerms(parentFocus.label)) parentTerms.add(t);
+    for (const q of parentFocus.sourceQueries) {
+      for (const t of extractTerms(q)) parentTerms.add(t);
+    }
+    const childTerms = extractTerms(childLabel);
+    const shared = childTerms.filter(t => parentTerms.has(t));
+    return shared.slice(0, 2).join(", ");
+  }
 }
 
 export default new ResearchGraphTracker();
+
+// ========== Test Helpers (internal) ==========
+
+/** @internal Inject segmentation cache for testing */
+export function __setSegmentationCache(
+  dict: Set<string> | null,
+  maxLen: number,
+  enCompounds: ReadonlySet<string> | null,
+): void {
+  _segDict = dict;
+  _segMaxLen = maxLen;
+  _enCompounds = enCompounds;
+}
+
+/** @internal Reset module-level state for testing */
+export function __resetModuleState(): void {
+  _segDict = null;
+  _segMaxLen = 4;
+  _enCompounds = null;
+  nodeIdCounter = 0;
+  keywordToId.clear();
+}

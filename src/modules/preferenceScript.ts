@@ -85,6 +85,7 @@ async function updatePrefsUI() {
   // updateMCPUI(doc);
   updateSkillsList(doc);
   updatePromptsList(doc);
+  renderDictList(doc);
 }
 
 // ==================== AI Provider / Model / Feature ====================
@@ -217,7 +218,7 @@ function renderModelList(doc: Document, filterProviderId?: string) {
     tempSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
 
     const tokenSpan = doc.createElement("span");
-    tokenSpan.textContent = `${model.maxTokens}`;
+    tokenSpan.textContent = `${model.contextWindow}`;
     tokenSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
 
     const deleteSpan = doc.createElement("span");
@@ -244,7 +245,7 @@ function renderModelList(doc: Document, filterProviderId?: string) {
 // ---------- Feature Assignment ----------
 
 function renderFeatureAssignment(doc: Document) {
-  const features = ["translation", "chat", "agent", "vision", "synthesize", "embedding"] as const;
+  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding"] as const;
   const models = ConfigManager.getAllModels();
 
   for (const feature of features) {
@@ -360,12 +361,12 @@ function showModelForm(doc: Document, modelId?: string) {
     const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
     const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
     const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
-    const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
+    const maxTokensInput = doc.getElementById("zoteroclaw-model-contextwindow") as HTMLInputElement;
     const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
 
     if (modelIdInput) modelIdInput.value = "";
     if (tempInput) tempInput.value = "0.7";
-    if (maxTokensInput) maxTokensInput.value = "4096";
+    if (maxTokensInput) maxTokensInput.value = "128000";
     if (thinkingCheckbox) thinkingCheckbox.checked = false;
 
     // Populate provider dropdown
@@ -391,12 +392,12 @@ function showModelForm(doc: Document, modelId?: string) {
   const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
   const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
   const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
-  const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
+  const maxTokensInput = doc.getElementById("zoteroclaw-model-contextwindow") as HTMLInputElement;
   const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
 
   if (modelIdInput) modelIdInput.value = model.modelId;
   if (tempInput) tempInput.value = String(model.temperature);
-  if (maxTokensInput) maxTokensInput.value = String(model.maxTokens);
+  if (maxTokensInput) maxTokensInput.value = String(model.contextWindow);
   if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
 
   // Populate provider dropdown and select current
@@ -516,7 +517,7 @@ function bindProviderModelEvents(doc: Document) {
   }
 
   // Feature assignment menulists — save on change
-  const features = ["translation", "chat", "agent", "vision", "synthesize", "embedding"] as const;
+  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding"] as const;
   for (const feature of features) {
     const menulist = doc.getElementById(`zoteroclaw-feature-${feature}`) as any;
     if (menulist) {
@@ -599,7 +600,7 @@ function bindModelFieldSave(doc: Document) {
   const fields: Array<{ elementId: string; key: keyof ModelConfig; parse?: (v: string) => any }> = [
     { elementId: "zoteroclaw-model-modelid", key: "modelId" },
     { elementId: "zoteroclaw-model-temperature", key: "temperature", parse: parseFloat },
-    { elementId: "zoteroclaw-model-maxtokens", key: "maxTokens", parse: parseInt },
+    { elementId: "zoteroclaw-model-contextwindow", key: "contextWindow", parse: parseInt },
   ];
 
   for (const { elementId, key, parse } of fields) {
@@ -799,7 +800,7 @@ async function handleAddModel(doc: Document) {
   const providerSelect = doc.getElementById("zoteroclaw-model-provider") as any;
   const modelIdInput = doc.getElementById("zoteroclaw-model-modelid") as HTMLInputElement;
   const tempInput = doc.getElementById("zoteroclaw-model-temperature") as HTMLInputElement;
-  const maxTokensInput = doc.getElementById("zoteroclaw-model-maxtokens") as HTMLInputElement;
+  const maxTokensInput = doc.getElementById("zoteroclaw-model-contextwindow") as HTMLInputElement;
   const thinkingCheckbox = doc.getElementById("zoteroclaw-model-thinking") as any;
   const statusEl = doc.getElementById("zoteroclaw-model-test-status");
   const messageEl = doc.getElementById("zoteroclaw-model-test-message");
@@ -842,8 +843,9 @@ async function handleAddModel(doc: Document) {
     modelId,
     providerId,
     temperature: parseFloat(tempInput?.value || "0.7") || 0.7,
-    maxTokens: parseInt(maxTokensInput?.value || "4096") || 4096,
+    contextWindow: parseInt(maxTokensInput?.value || "128000") || 128000,
     thinkingEnabled: thinkingCheckbox?.checked || false,
+    thinkingModel: "",
   };
 
   ConfigManager.addModel(newModel);
@@ -1941,6 +1943,230 @@ function showFeedback(doc: Document, id: string, message: string, isError: boole
   el.textContent = message;
   el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "var(--color-danger, #dc3545)" : "var(--color-accent)"};`);
   setTimeout(() => { el.textContent = ""; el.removeAttribute("style"); }, 3000);
+}
+
+// ==================== Dictionary Manager ====================
+
+const DICT_LIST_ID = "zotero-prefpane-__addonRef__-dict-list";
+const DICT_STATS_ID = "zotero-prefpane-__addonRef__-dict-stats";
+const DICT_CUSTOM_ID = "zotero-prefpane-__addonRef__-dict-custom-words";
+const DICT_SAVE_CUSTOM_ID = "zotero-prefpane-__addonRef__-dict-save-custom";
+const DICT_IMPORT_ID = "zotero-prefpane-__addonRef__-dict-import";
+
+function getDictManager() {
+  return import("../core/research/DictionaryManager").then(m => m.default);
+}
+
+async function renderDictList(doc: Document) {
+  const list = doc.getElementById(DICT_LIST_ID);
+  if (!list) return;
+  while (list.firstChild) list.removeChild(list.firstChild);
+
+  const dm = await getDictManager();
+  const dicts = dm.getAllDictionaries();
+
+  for (const dict of dicts) {
+    const item = createXUL(doc, "richlistitem");
+    item.setAttribute("value", dict.id);
+
+    const wrapper = doc.createElement("div");
+    wrapper.style.display = "flex";
+    wrapper.style.alignItems = "center";
+
+    // Checkbox
+    const checkbox = doc.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = dm.isEnabled(dict.id);
+    checkbox.style.cssText = "width: 14px; height: 14px; margin: 0 4px;";
+    if (dict.source === "builtin") {
+      checkbox.checked = true; // always enabled
+    }
+    checkbox.addEventListener("click", (e: Event) => {
+      e.stopPropagation();
+      if (dict.source !== "builtin") {
+        dm.toggleDict(dict.id, (e.target as HTMLInputElement).checked);
+        updateDictStats(doc);
+      }
+    });
+    wrapper.appendChild(checkbox);
+
+    // Name
+    const nameSpan = doc.createElement("span");
+    nameSpan.textContent = dict.name;
+    nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+    wrapper.appendChild(nameSpan);
+
+    // Language
+    const langSpan = doc.createElement("span");
+    const langKey = dict.lang === "zh" ? "pref-dict-lang-zh" : dict.lang === "en" ? "pref-dict-lang-en" : "pref-dict-lang-mixed";
+    langSpan.textContent = getString(langKey) || dict.lang;
+    langSpan.style.cssText = "width: 50px; color: var(--fill-secondary); font-size: 12px; text-align: center; white-space: nowrap;";
+    wrapper.appendChild(langSpan);
+
+    // Word count
+    const wordsSpan = doc.createElement("span");
+    if (dict.source === "builtin") {
+      wordsSpan.textContent = String(dict.estimatedWords || 0);
+    } else if (dm.isInstalled(dict.id)) {
+      wordsSpan.textContent = "...";
+      dm.getWordCount(dict.id).then(count => {
+        wordsSpan.textContent = String(count);
+      }).catch(() => { wordsSpan.textContent = "-"; });
+    } else {
+      wordsSpan.textContent = "-";
+    }
+    wordsSpan.style.cssText = "width: 70px; font-size: 12px; text-align: center;";
+    wrapper.appendChild(wordsSpan);
+
+    // Source
+    const sourceSpan = doc.createElement("span");
+    if (dict.source === "builtin") {
+      sourceSpan.textContent = getString("pref-dict-source-builtin") || "Built-in";
+    } else if (dict.source === "imported") {
+      sourceSpan.textContent = getString("pref-dict-source-imported") || "Imported";
+    } else {
+      // Extract short source name from id (e.g., "thuocl-it" → "THUOCL")
+      const sourceName = dict.id.split("-")[0].toUpperCase();
+      sourceSpan.textContent = sourceName;
+    }
+    sourceSpan.style.cssText = "width: 70px; color: var(--fill-secondary); font-size: 11px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+    wrapper.appendChild(sourceSpan);
+
+    // License
+    const licenseSpan = doc.createElement("span");
+    licenseSpan.textContent = dict.license === "Built-in" ? "" : dict.license;
+    licenseSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 11px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+    wrapper.appendChild(licenseSpan);
+
+    // Action button area
+    const actionSpan = doc.createElement("span");
+    actionSpan.style.cssText = "width: 80px; text-align: center;";
+
+    if (dict.source === "builtin") {
+      // No action for built-in
+    } else if (!dm.isInstalled(dict.id) && dict.source === "downloadable") {
+      const downloadBtn = doc.createElement("span");
+      downloadBtn.textContent = getString("pref-dict-download") || "Download";
+      downloadBtn.style.cssText = "color: var(--color-accent); cursor: pointer; font-size: 12px;";
+      downloadBtn.addEventListener("click", async (e: Event) => {
+        e.stopPropagation();
+        downloadBtn.textContent = getString("pref-dict-downloading") || "Downloading...";
+        downloadBtn.style.pointerEvents = "none";
+        try {
+          await dm.downloadDictionary(dict.id, (msg: string) => {
+            downloadBtn.textContent = msg;
+          });
+          renderDictList(doc);
+          updateDictStats(doc);
+        } catch (err: any) {
+          downloadBtn.textContent = getString("pref-dict-download") || "Download";
+          downloadBtn.style.pointerEvents = "";
+          Services.prompt.alert(null, "Zotero Claw",
+            getString("pref-dict-download-failed", { args: { error: err.message } }) || `Download failed: ${err.message}`);
+        }
+      });
+      actionSpan.appendChild(downloadBtn);
+    } else if (dm.isInstalled(dict.id)) {
+      const deleteBtn = doc.createElement("span");
+      deleteBtn.textContent = getString("pref-dict-delete") || "Delete";
+      deleteBtn.style.cssText = "color: var(--color-danger, #dc3545); cursor: pointer; font-size: 12px;";
+      deleteBtn.addEventListener("click", async (e: Event) => {
+        e.stopPropagation();
+        const confirmed = Services.prompt.confirm(null, "Zotero Claw",
+          getString("pref-dict-delete-confirm", { args: { name: dict.name } }) || `Delete "${dict.name}"?`);
+        if (confirmed) {
+          await dm.deleteDictionary(dict.id);
+          renderDictList(doc);
+          updateDictStats(doc);
+        }
+      });
+      actionSpan.appendChild(deleteBtn);
+    }
+
+    wrapper.appendChild(actionSpan);
+    item.appendChild(wrapper);
+    list.appendChild(item);
+  }
+
+  updateDictStats(doc);
+  bindDictEvents(doc);
+}
+
+async function updateDictStats(doc: Document) {
+  const statsEl = doc.getElementById(DICT_STATS_ID);
+  if (!statsEl) return;
+
+  const dm = await getDictManager();
+  const prefs = dm.getPrefs();
+  const enabledCount = prefs.enabled.length;
+  let totalWords = 0;
+
+  for (const id of prefs.enabled) {
+    try {
+      const count = await dm.getWordCount(id);
+      totalWords += count;
+    } catch { /* skip */ }
+  }
+
+  statsEl.textContent = getString("pref-dict-stats", { args: { count: enabledCount, words: totalWords } })
+    || `${enabledCount} dictionaries enabled, ${totalWords} words total`;
+  statsEl.setAttribute("data-l10n-id", "");
+}
+
+function bindDictEvents(doc: Document) {
+  // Import button
+  const importBtn = doc.getElementById(DICT_IMPORT_ID);
+  if (importBtn && !importBtn.hasAttribute("data-bound")) {
+    importBtn.setAttribute("data-bound", "true");
+    importBtn.addEventListener("click", async () => {
+      try {
+        const { openFile } = await import("../utils/filePicker");
+        const filePath = await openFile({
+          title: getString("pref-dict-import-title") || "Import Dictionary",
+          filters: [{ name: "Text", extensions: ["txt", "csv", "tsv"] }],
+        });
+        if (!filePath) return;
+
+        // Ask for name
+        const nameInput = { value: "" };
+        const ok = Services.prompt.prompt(
+          null, "Zotero Claw",
+          getString("pref-dict-import-name-prompt") || "Enter dictionary name",
+          nameInput, null, null,
+        );
+        if (!ok || !nameInput.value.trim()) return;
+
+        const dm = await getDictManager();
+        const fileName = filePath.split(/[\\/]/).pop() || "dictionary.txt";
+        await dm.importDictionary(filePath, fileName, nameInput.value.trim(), "zh");
+        renderDictList(doc);
+        Services.prompt.alert(null, "Zotero Claw",
+          getString("pref-dict-import-success", { args: { name: nameInput.value.trim(), count: "?" } })
+          || `Dictionary "${nameInput.value.trim()}" imported`);
+      } catch (err: any) {
+        Services.prompt.alert(null, "Zotero Claw",
+          getString("pref-dict-import-failed", { args: { error: err.message } }) || `Import failed: ${err.message}`);
+      }
+    });
+  }
+
+  // Save custom words button
+  const saveBtn = doc.getElementById(DICT_SAVE_CUSTOM_ID);
+  if (saveBtn && !saveBtn.hasAttribute("data-bound")) {
+    saveBtn.setAttribute("data-bound", "true");
+    saveBtn.addEventListener("click", async () => {
+      const textarea = doc.getElementById(DICT_CUSTOM_ID) as HTMLTextAreaElement | null;
+      if (!textarea) return;
+
+      const words = textarea.value.split("\n")
+        .map(w => w.trim())
+        .filter(w => w.length >= 2);
+
+      const dm = await getDictManager();
+      dm.setCustomWords(words);
+      showFeedback(doc, DICT_SAVE_CUSTOM_ID, getString("pref-dict-saved") || "Saved", false);
+    });
+  }
 }
 
 // ========== List Filters ==========
