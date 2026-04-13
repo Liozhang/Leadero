@@ -319,6 +319,38 @@ export class ChatMessageList {
       const result = document.createElement("div");
       result.className = "tool-result";
 
+      // Special rendering for generate-image: show image inline + save button
+      if (tool.name === "generate-image" && tool.result) {
+        try {
+          const data = typeof tool.result === "string" ? JSON.parse(tool.result) : tool.result;
+          if (data.success && data.imageId) {
+            result.classList.add("tool-result-image");
+            result.innerHTML = `<span class="tool-icon">🎨</span><span class="tool-label">Image Generated</span>`;
+            div.appendChild(result);
+
+            const imageContainer = document.createElement("div");
+            imageContainer.className = "generated-image-container";
+
+            const placeholder = document.createElement("div");
+            placeholder.className = "generated-image-placeholder";
+            placeholder.textContent = "Loading image...";
+            imageContainer.appendChild(placeholder);
+
+            const saveBtn = document.createElement("button");
+            saveBtn.className = "generated-image-save-btn";
+            saveBtn.textContent = "Save to Zotero";
+            saveBtn.style.display = "none";
+            imageContainer.appendChild(saveBtn);
+
+            div.appendChild(imageContainer);
+
+            // Async load image from cache
+            this.loadGeneratedImage(data.imageId, imageContainer, saveBtn, placeholder);
+            return;
+          }
+        } catch { /* fall through to default rendering */ }
+      }
+
       const icon = this.getToolIcon(tool.name);
       const label = this.formatToolName(tool.name);
 
@@ -327,6 +359,107 @@ export class ChatMessageList {
     });
 
     return div;
+  }
+
+  /**
+   * Load a generated image from the in-memory cache and render it inline.
+   */
+  private async loadGeneratedImage(
+    imageId: string,
+    container: HTMLElement,
+    saveBtn: HTMLElement,
+    placeholder: HTMLElement,
+  ): Promise<void> {
+    try {
+      const { getCachedImage } = await import("../../core/skill/builtin/atomic/image-generator");
+      const cached = getCachedImage(imageId);
+
+      if (!cached) {
+        placeholder.textContent = "Image expired or not found";
+        return;
+      }
+
+      const src = cached.url || cached.base64;
+      if (!src) {
+        placeholder.textContent = "No image data available";
+        return;
+      }
+
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = cached.prompt || "Generated image";
+      img.className = "generated-image";
+      img.onload = () => {
+        if (placeholder.parentNode) {
+          placeholder.parentNode.removeChild(placeholder);
+        }
+      };
+      img.onerror = () => {
+        placeholder.textContent = "Failed to load image";
+      };
+
+      container.insertBefore(img, saveBtn);
+      saveBtn.style.display = "inline-block";
+
+      // Save button handler — capture saveBtn in closure
+      const btn = saveBtn;
+      saveBtn.addEventListener("click", () => this.saveGeneratedImage(imageId, cached, btn));
+    } catch {
+      placeholder.textContent = "Failed to load image";
+    }
+  }
+
+  /**
+   * Save a generated image as a Zotero standalone attachment.
+   */
+  private async saveGeneratedImage(
+    imageId: string,
+    cached: { base64?: string; url?: string; prompt?: string },
+    btn: HTMLElement,
+  ): Promise<void> {
+    try {
+      if (cached.url) {
+        // URL mode: download and attach
+        const attachment = await (Zotero as any).Attachments.importFromURL({
+          url: cached.url,
+          contentType: "image/png",
+          title: `Generated: ${(cached.prompt || "").slice(0, 50)}`,
+        });
+        if (attachment) {
+          btn.textContent = "Saved!";
+          setTimeout(() => { btn.textContent = "Save to Zotero"; }, 2000);
+        }
+      } else if (cached.base64) {
+        // Base64 mode: write to temp file then import
+        const base64Data = cached.base64.replace(/^data:image\/\w+;base64,/, "");
+        const rawBytes = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+
+        const tmpFile = PathUtils.join(
+          (Zotero as any).getTempDirectory().path,
+          `leadero-gen-${imageId}.png`
+        );
+
+        const IOUtils = (globalThis as any).IOUtils;
+        await IOUtils.write(tmpFile, rawBytes);
+
+        const attachment = await (Zotero as any).Attachments.importFromFile({
+          file: tmpFile,
+          contentType: "image/png",
+          title: `Generated: ${(cached.prompt || "").slice(0, 50)}`,
+        });
+
+        // Clean up temp file
+        try { await IOUtils.remove(tmpFile); } catch { /* ignore */ }
+
+        if (attachment) {
+          btn.textContent = "Saved!";
+          setTimeout(() => { btn.textContent = "Save to Zotero"; }, 2000);
+        }
+      }
+    } catch (e: any) {
+      btn.textContent = "Save failed";
+      setTimeout(() => { btn.textContent = "Save to Zotero"; }, 2000);
+    }
   }
 
   private renderAttachments(attachments: any[]): HTMLElement {

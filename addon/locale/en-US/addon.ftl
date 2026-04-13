@@ -471,6 +471,9 @@ skill-clipboard-read-desc = Read text from the system clipboard for processing.
 skill-translate-text-name = Translate Text
 skill-translate-text-desc = Translate text to a target language using AI. Supports independent model configuration.
 
+skill-generate-image-name = Generate Image
+skill-generate-image-desc = Generate an image from a text prompt using a text-to-image model (OpenAI-compatible API only, e.g. DALL-E, Flux, Stable Diffusion). The image will be displayed inline. Requires an image-gen model in Preferences.
+
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries
 # ============================================================
