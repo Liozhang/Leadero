@@ -359,7 +359,7 @@ async function handleAddToNotes(context: ReaderActionContext): Promise<void> {
 
 > ${context.text}
 
-*Added from PDF Reader via Zotero Claw*
+*Added from PDF Reader via Leadero*
 `;
 
     const note = Zotero.Items.get(noteID);

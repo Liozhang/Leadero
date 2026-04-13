@@ -1,7 +1,7 @@
 /**
  * ClaudeCodeAdapter - Adapter for claude-code integration
  *
- * Synchronizes claude-code configuration with zotero-claw.
+ * Synchronizes claude-code configuration with Leadero.
  * Imports skills, souls, and API settings from claude-code.
  *
  * @module core/claude/ClaudeCodeAdapter

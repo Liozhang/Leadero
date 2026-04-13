@@ -1,5 +1,5 @@
 /**
- * AppState - Unified State Management for Zotero Claw
+ * AppState - Unified State Management for Leadero
  *
  * Based on Claude Code's 35-line Store pattern:
  * - Publish-subscribe pattern
@@ -261,7 +261,7 @@ export function createStore<T extends Record<string, any>>(
 // ============================================================================
 // ============================================================================
 
-const PREF_PREFIX = "extensions.zotero-claw.state.";
+const PREF_PREFIX = "extensions.zotero.leadero.state.";
 
 function loadState<T>(key: string): T | null {
   try {

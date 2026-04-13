@@ -2,7 +2,7 @@
  * ClaudeCodeConfig - Claude Code configuration integration
  *
  * Reads and uses claude-code configuration files and settings.
- * Allows zotero-claw to share API keys and settings with claude-code.
+ * Allows Leadero to share API keys and settings with claude-code.
  *
  * @module core/claude/ClaudeCodeConfig
  */
@@ -253,9 +253,9 @@ export class ClaudeCodeConfig {
     try {
       const content = await fileManager.getContentsAsync(skillPath);
 
-      // Check if it has zotero-claw format frontmatter
+      // Check if it has leadero format frontmatter
       if (content.match(/^---\s*\n.*id:/s)) {
-        // Already in zotero-claw format
+        // Already in leadero format
         return content;
       }
 
@@ -265,7 +265,7 @@ export class ClaudeCodeConfig {
       const title = lines[0]?.replace(/^#+\s*/, "") || "Imported Skill";
       const description = lines[1]?.trim() || "Imported from claude-code";
 
-      // Wrap in zotero-claw format
+      // Wrap in leadero format
       const skillId = `claude-${title.toLowerCase().replace(/\s+/g, "-")}`;
 
       const converted = `---

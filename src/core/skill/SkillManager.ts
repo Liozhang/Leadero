@@ -59,7 +59,7 @@ export class SkillManager {
 
               // 【ID 冲突检测】禁止自定义技能 ID 与已存在的技能（内置/预设）冲突
               if (this.skills.has(skillId)) {
-                Zotero.debug?.(`[Claw] Custom skill ID "${skillId}" conflicts with existing skill, skipping`);
+                Zotero.debug?.(`[Leadero] Custom skill ID "${skillId}" conflicts with existing skill, skipping`);
                 continue;
               }
 

@@ -2,7 +2,7 @@
  * MCP (Model Context Protocol) Client
  *
  * Connects to external MCP servers to use their tools, resources, and prompts.
- * This allows Zotero-Claw to extend its capabilities by connecting to external services.
+ * This allows Leadero to extend its capabilities by connecting to external services.
  *
  * MCP Specification: https://spec.modelcontextprotocol.io/
  */
@@ -276,7 +276,7 @@ class MCPClient {
           sampling: {},
         },
         clientInfo: {
-          name: "zotero-claw",
+          name: "leadero",
           version: "0.1.0",
         },
       },

@@ -67,7 +67,7 @@ class TaskStore {
 
   private getDbPath(): string {
     const Zotero = (globalThis as any).Zotero;
-    return PathUtils.join(Zotero.Profile.dir, "claw_tasks.sqlite");
+    return PathUtils.join(Zotero.Profile.dir, "leadero_tasks.sqlite");
   }
 
   async init(): Promise<void> {

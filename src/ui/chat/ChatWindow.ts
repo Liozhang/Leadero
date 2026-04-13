@@ -281,7 +281,7 @@ class ChatWindow {
         }
       } catch (e) {
         // Last resort
-        Services.prompt.alert(null, "Zotero Claw", `Claw Chat Error: ${error.message}`);
+        Services.prompt.alert(null, "Leadero", `Leadero Chat Error: ${error.message}`);
       }
       throw error;
     }
@@ -541,7 +541,7 @@ class ChatWindow {
       const provider = AIProviderRegistry.getActive();
 
       if (!provider) {
-        await this.addSystemMessage("No AI provider configured. Please configure an AI provider in Zotero Claw preferences.");
+        await this.addSystemMessage("No AI provider configured. Please configure an AI provider in Leadero preferences.");
         return;
       }
 
@@ -1452,7 +1452,7 @@ class ChatWindow {
     const emptyStateHTML = `
       <div class="chat-empty-state">
         <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
-        <div class="empty-state-title">Zotero Claw</div>
+        <div class="empty-state-title">Leadero</div>
         <div class="empty-state-text">Ask me anything about your library</div>
         <div class="quick-skills">
           <div class="quick-skill-card" data-prompt="Summarize the selected items in my library">
@@ -1731,7 +1731,7 @@ class ChatWindow {
       const emptyStateHTML = `
         <div class="chat-empty-state">
           <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
-          <div class="empty-state-title">Zotero Claw</div>
+          <div class="empty-state-title">Leadero</div>
           <div class="empty-state-text">Ask me anything about your library</div>
         </div>
       `;
@@ -2339,7 +2339,7 @@ class ChatWindow {
             <div class="chat-messages">
               <div class="chat-empty-state">
                 <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
-                <div class="empty-state-title">Zotero Claw</div>
+                <div class="empty-state-title">Leadero</div>
                 <div class="empty-state-text">Ask me anything about your library</div>
               </div>
             </div>

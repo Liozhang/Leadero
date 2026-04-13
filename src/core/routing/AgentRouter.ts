@@ -1,5 +1,5 @@
 /**
- * Agent Router - Context-based agent routing for Zotero Claw
+ * Agent Router - Context-based agent routing for Leadero
  *
  * Routes messages to different agents/souls based on:
  * 1. Command keyword match (highest priority)
@@ -206,8 +206,8 @@ class AgentRouter {
       // Fallback: create a single default agent
       await AgentStore.saveAgent({
         id: "default",
-        name: "Claw Assistant",
-        description: "Default Zotero Claw assistant",
+        name: "Leadero Assistant",
+        description: "Default Leadero assistant",
         soulId: "default",
         default: true,
       });

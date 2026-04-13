@@ -1,5 +1,5 @@
 /**
- * AppStateManager - Singleton State Manager for Zotero Claw
+ * AppStateManager - Singleton State Manager for Leadero
  *
  * Provides a centralized state management system with:
  * - Single source of truth for application state

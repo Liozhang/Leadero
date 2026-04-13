@@ -193,7 +193,7 @@ export class DingTalkChannel extends HTTPPollingChannel {
     }
   }
 
-  async sendMarkdown(markdown: string, chatId: string, title: string = "Claw Message"): Promise<void> {
+  async sendMarkdown(markdown: string, chatId: string, title: string = "Leadero Message"): Promise<void> {
     if (!this.webhookUrl) {
       return;
     }

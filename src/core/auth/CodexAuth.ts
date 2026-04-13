@@ -16,8 +16,8 @@ const OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token";
 const DEVICE_VERIFICATION_URL = "https://auth.openai.com/codex/device";
 const DEVICE_REDIRECT_URI = "https://auth.openai.com/deviceauth/callback";
 
-const PREF_ACCESS_TOKEN = "extensions.zotero-claw.ai.codex.accessToken";
-const PREF_REFRESH_TOKEN = "extensions.zotero-claw.ai.codex.refreshToken";
+const PREF_ACCESS_TOKEN = "extensions.zotero.leadero.ai.codex.accessToken";
+const PREF_REFRESH_TOKEN = "extensions.zotero.leadero.ai.codex.refreshToken";
 
 // ==================== Token Persistence (Zotero Prefs) ====================
 

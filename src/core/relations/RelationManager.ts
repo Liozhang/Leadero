@@ -6,10 +6,10 @@
 
 export enum RelationType {
   RELATED = "dc:relation",
-  LEADERO_SIMILAR = "zoteroclaw:similar",
-  LEADERO_CITES = "zoteroclaw:cites",
-  LEADERO_CITED_BY = "zoteroclaw:cited-by",
-  LEADERO_DISCUSSES = "zoteroclaw:discusses",
+  LEADERO_SIMILAR = "leadero:similar",
+  LEADERO_CITES = "leadero:cites",
+  LEADERO_CITED_BY = "leadero:cited-by",
+  LEADERO_DISCUSSES = "leadero:discusses",
 }
 
 export interface RelationMetadata {

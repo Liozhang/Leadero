@@ -26,7 +26,7 @@ class MemoryStore {
 
         // Index for fast soul+tier queries
         await Zotero.DB.queryAsync(`
-          CREATE INDEX IF NOT EXISTS idx_claw_memory_soul_tier
+          CREATE INDEX IF NOT EXISTS idx_leadero_memory_soul_tier
           ON leadero_memory (soul_id, tier)
         `);
 

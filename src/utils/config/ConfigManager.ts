@@ -1,5 +1,5 @@
 /**
- * Configuration Manager for Zotero Claw
+ * Configuration Manager for Leadero
  *
  * Dynamic provider/model system with three-tier architecture:
  * Provider (connection) -> Model (params) -> Feature Assignment

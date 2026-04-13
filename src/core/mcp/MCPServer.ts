@@ -195,7 +195,7 @@ class MCPServer {
               tools: {},
             },
             serverInfo: {
-              name: "zotero-claw",
+              name: "leadero",
               version: "0.1.0",
             },
           },
@@ -276,7 +276,7 @@ class MCPServer {
         return result;
       }
 
-      case "ask_claw":
+      case "ask_leadero":
         return await AgentEngine.execute({
           message: args.message,
           soulId: args.soul_id,

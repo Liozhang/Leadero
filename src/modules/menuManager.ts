@@ -29,8 +29,6 @@ export function registerMenus(): void {
       throw new Error("MenuManager not available");
     }
 
-    const clawLabel = getString("menuitem-leadero-label") || "Leadero";
-
     // Register item tree context menu
     MenuManager.registerMenu({
       menuID: "item-context-menu",
@@ -46,7 +44,7 @@ export function registerMenus(): void {
               menuType: "menuitem",
               l10nID: "menuitem-leadero-ask",
               icon: "chrome://zotero/skin/16/universal/chat.svg",
-              onCommand: () => handleMenuAction("askClaw"),
+              onCommand: () => handleMenuAction("askLeadero"),
             },
             {
               menuType: "menuitem",
@@ -237,7 +235,7 @@ export function registerToolsMenu(win: Window): void {
   const menupopup = doc.createXULElement("menupopup");
   menupopup.id = `${TOOLS_MENU_ID}-popup`;
 
-  // 已清理: 移除 command-mode (Command Mode) 和 ask-claw (Ask Claw)
+  // 已清理: 移除 command-mode (Command Mode) 和 ask-leadero (Ask Leadero)
   const items: ToolsMenuItemDef[] = [
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
     { id: "sep-1", type: "separator" },
