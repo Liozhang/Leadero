@@ -212,13 +212,12 @@ class AgentEngine {
     await MemoryManager.addHistoryEntry("user", input.message);
 
     // Both chat and agent mode use the same multi-step tool loop.
-    // chat mode: 1 iteration (AI can return content + tool_calls in one response)
-    // agent mode: full multi-step loop for complex tool-based tasks
-    const maxIterations = input.maxIterations ?? (mode === "chat"
-      ? 1
-      : (getPref("ai.maxIterations") || 100));
+    // Both modes use the same iteration limit — controls how many AI round-trips
+    // (including tool call → result → next AI call) within a single user request
+    const maxIterations = input.maxIterations ?? (getPref("ai.maxIterations") || 100);
 
     const actions: AgentAction[] = [];
+    const thinkingSteps: string[] = [];
     this.updateState({
       status: "thinking",
       currentIteration: 0,
@@ -279,6 +278,7 @@ class AgentEngine {
         return {
           content: `Error: ${this.extractErrorMessage(e)}`,
           actions,
+          thinkingSteps,
           iterations: currentIteration,
           soulId,
           modelId,
@@ -303,6 +303,14 @@ class AgentEngine {
 
       if (response.toolCalls && response.toolCalls.length > 0) {
         this.updateState({ status: "executing" });
+
+        // Collect intermediate thinking content
+        if (response.content) {
+          thinkingSteps.push(response.content);
+        }
+        if (response.reasoning) {
+          thinkingSteps.push(response.reasoning);
+        }
 
         // Add assistant message with tool calls to conversation
         messages.push({
@@ -441,6 +449,7 @@ class AgentEngine {
       return {
         content: finalContent,
         actions,
+        thinkingSteps,
         iterations: currentIteration,
         soulId,
         modelId,
@@ -455,6 +464,7 @@ class AgentEngine {
       return {
         content: "",
         actions,
+        thinkingSteps,
         iterations: maxIterations,
         soulId,
         modelId,
@@ -474,6 +484,7 @@ class AgentEngine {
         lastContent +
         "\n\n" + getString("agent-max-iterations-reached"),
       actions,
+      thinkingSteps,
       iterations: maxIterations,
       soulId,
       modelId,

@@ -378,6 +378,9 @@ class UnifiedAIProvider implements IAIProvider {
       return {
         content: result.text,
         toolCalls,
+        reasoning: (result as any).reasoning
+          || (result as any).providerMetadata?.anthropic?.reasoning
+          || undefined,
         usage: result.usage ? {
           promptTokens: result.usage.promptTokens,
           completionTokens: result.usage.completionTokens,

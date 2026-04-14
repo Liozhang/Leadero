@@ -13,12 +13,16 @@ export interface ChatMessageMetadata {
     total: number;
   };
 
+  /** Intermediate AI thinking texts from each iteration */
+  thinkingSteps?: string[];
+
   /** Tool calls made during message generation */
   toolCalls?: Array<{
     id: string;
     name: string;
     arguments: any;
     result?: any;
+    success?: boolean;
   }>;
 
   /** File or Zotero item attachments */

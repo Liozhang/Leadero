@@ -221,6 +221,7 @@ pref-model-id-label = 模型 ID
 pref-model-temperature-label = 温度
 pref-model-contextwindow-label = 上下文窗口
 pref-tool-concurrency-label = 工具并发数
+pref-max-iterations-label = 最大迭代次数
 pref-model-thinking-enabled = 启用深度思考
 pref-model-thinking-model-label = 思考模型
 pref-model-image-gen = 支持文生图

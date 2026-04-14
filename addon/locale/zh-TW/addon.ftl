@@ -109,6 +109,14 @@ chat-status-thinking = 思考中...
 chat-status-error = 错误
 chat-quote-block = [引用: { $role } { $time }]
 
+# 思考過程與工具呼叫
+chat-thinking-label = 思考過程
+chat-thinking-and-tools = 思考過程 & 工具呼叫 ({ $count })
+chat-tool-calls-label = 工具呼叫 ({ $count })
+chat-tool-calls-summary = 工具呼叫 ({ $count} 次，{ $success} 成功，{ $failed} 失敗)
+chat-tool-args = 參數
+chat-tool-result = 結果
+
 # Chat Input
 chat-input-placeholder = 输入消息... (Enter 发送, Shift+Enter 换行)
 chat-input-attach-file = 附加文件

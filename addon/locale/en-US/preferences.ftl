@@ -222,6 +222,7 @@ pref-model-id-label = Model ID
 pref-model-temperature-label = Temperature
 pref-model-contextwindow-label = Context Limit
 pref-tool-concurrency-label = Tool Concurrency
+pref-max-iterations-label = Max Iterations
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
 pref-model-image-gen = Supports Image Generation

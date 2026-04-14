@@ -751,11 +751,13 @@ class ChatWindow {
         {
           model: result.usage ? "unknown" : undefined,
           tokens: result.usage,
+          thinkingSteps: result.thinkingSteps,
           toolCalls: (result.actions ?? []).map((a) => ({
             id: a.toolCallId,
             name: a.toolName,
             arguments: a.arguments,
             result: a.result,
+            success: a.success,
           })),
         }
       );
@@ -2754,6 +2756,10 @@ class ChatWindow {
             case "toggleSource":
               this.toggleMessageSource(messageId);
               break;
+            case "toggleThinkingTools":
+              const ttSection = messageEl.querySelector(".thinking-tools-section") as HTMLElement;
+              ttSection?.classList.toggle("expanded");
+              break;
             case "skip":
             case "confirm":
             case "start":
@@ -3390,6 +3396,7 @@ class ChatWindow {
           <span class="message-time">${this.formatTime(message.timestamp)}</span>
         </div>
         <div class="message-content leadero-markdown">${contentHtml}</div>
+        ${this.renderThinkingAndToolsSection(message)}
         ${this.renderMessageActions(message)}
         ${tokenFooter}
       </div>
@@ -3431,6 +3438,92 @@ class ChatWindow {
 
     const messageEl = this.renderMessageItem({ id: message.id, data: message }, 0);
     this.messagesContainer.appendChild(messageEl);
+  }
+
+  /**
+   * Render collapsible thinking & tool calls section for assistant messages.
+   */
+  private renderThinkingAndToolsSection(message: ChatMessage): string {
+    const toolCalls = message.metadata?.toolCalls;
+    const thinkingSteps = message.metadata?.thinkingSteps;
+    const hasThinking = thinkingSteps && thinkingSteps.length > 0;
+    const hasTools = toolCalls && toolCalls.length > 0;
+
+    if (!hasThinking && !hasTools) return "";
+
+    // Build summary text
+    let summaryText = "";
+    if (hasThinking && hasTools) {
+      summaryText = getString("chat-thinking-and-tools", {
+        args: { count: String(toolCalls!.length) },
+      });
+    } else if (hasThinking) {
+      summaryText = getString("chat-thinking-label");
+    } else {
+      const successCount = toolCalls!.filter(tc => tc.success !== false).length;
+      const failCount = toolCalls!.length - successCount;
+      summaryText = getString("chat-tool-calls-summary", {
+        args: {
+          count: String(toolCalls!.length),
+          success: String(successCount),
+          failed: String(failCount),
+        },
+      });
+    }
+
+    // Build content
+    let contentHtml = "";
+
+    if (hasThinking) {
+      const thinkingHtml = thinkingSteps!.map(step =>
+        `<div class="thinking-block">${this.escapeHtml(step)}</div>`
+      ).join("");
+      contentHtml += `<div class="thinking-label">${getString("chat-thinking-label")}</div>${thinkingHtml}`;
+    }
+
+    if (hasTools) {
+      const maxArgLen = 200;
+      const maxResultLen = 300;
+      const toolCardsHtml = toolCalls!.map(tc => {
+        const isSuccess = tc.success !== false;
+        const statusClass = isSuccess ? "success" : "failed";
+        const statusIcon = isSuccess ? "\u2713" : "\u2717";
+
+        let argsStr = "";
+        if (tc.arguments !== undefined) {
+          try {
+            const json = typeof tc.arguments === "string" ? tc.arguments : JSON.stringify(tc.arguments, null, 2);
+            argsStr = json.length > maxArgLen ? json.substring(0, maxArgLen) + "..." : json;
+          } catch {
+            argsStr = String(tc.arguments).substring(0, maxArgLen);
+          }
+        }
+
+        let resultStr = "";
+        if (tc.result !== undefined) {
+          const raw = typeof tc.result === "string" ? tc.result : JSON.stringify(tc.result, null, 2);
+          resultStr = raw.length > maxResultLen ? raw.substring(0, maxResultLen) + "..." : raw;
+        }
+
+        return `<div class="tool-call-card ${statusClass}">
+          <div class="tool-call-header">
+            <span class="tool-call-name">${this.escapeHtml(tc.name)}</span>
+            <span class="tool-call-status">${statusIcon}</span>
+          </div>
+          ${argsStr ? `<div class="tool-call-detail"><span class="tool-call-detail-label">${getString("chat-tool-args")}</span><pre class="tool-call-pre">${this.escapeHtml(argsStr)}</pre></div>` : ""}
+          ${resultStr ? `<div class="tool-call-detail"><span class="tool-call-detail-label">${getString("chat-tool-result")}</span><pre class="tool-call-pre">${this.escapeHtml(resultStr)}</pre></div>` : ""}
+        </div>`;
+      }).join("");
+
+      contentHtml += `<div class="tools-label">${getString("chat-tool-calls-label", {
+        args: { count: String(toolCalls!.length) },
+      })}</div>${toolCardsHtml}`;
+    }
+
+    return `<div class="thinking-tools-section" data-action="toggleThinkingTools">
+      <div class="thinking-tools-summary">${summaryText}</div>
+      <div class="thinking-tools-content">${contentHtml}</div>
+    </div>`;
   }
 
   /**
