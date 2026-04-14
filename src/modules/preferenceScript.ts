@@ -64,7 +64,7 @@ async function updatePrefsUI() {
   if (!doc) return;
 
   // Make action links keyboard-accessible
-  doc.querySelectorAll<HTMLElement>(".pref-action-link").forEach(el => {
+  doc.querySelectorAll(".pref-action-link").forEach((el: HTMLElement) => {
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
     el.addEventListener("keydown", (e: KeyboardEvent) => {
@@ -1504,7 +1504,7 @@ function renderSoulList(doc: Document) {
     soulList.appendChild(item);
   });
 
-  soulList.onselect = () => {
+  (soulList as any).onselect = () => {
     if (soulFormIsNew) {
       soulFormIsNew = false;
       const cancelBtn = doc.getElementById(`${PREFIX}-soul-cancel-btn`) as HTMLElement | null;
@@ -1601,8 +1601,8 @@ function switchToSoulEdit(doc: Document) {
   viewLayer.style.display = "none";
   editLayer.style.display = "";
   confirmBtn.textContent = getString("pref-soul-save");
-  confirmBtn.style.display = "";
-  if (cancelBtn) cancelBtn.style.display = "";
+  (confirmBtn as HTMLElement).style.display = "";
+  if (cancelBtn) (cancelBtn as HTMLElement).style.display = "";
 }
 
 function handleSoulConfirm(doc: Document) {
@@ -2531,8 +2531,9 @@ function bindDictEvents(doc: Document) {
         if (!ok || !nameInput.value.trim()) return;
 
         const dm = await getDictManager();
-        const fileName = filePath.split(/[\\/]/).pop() || "dictionary.txt";
-        await dm.importDictionary(filePath, fileName, nameInput.value.trim(), "zh");
+        const pathStr = Array.isArray(filePath) ? filePath[0] : filePath;
+        const fileName = pathStr.split(/[\\/]/).pop() || "dictionary.txt";
+        await dm.importDictionary(pathStr, fileName, nameInput.value.trim(), "zh");
         renderDictList(doc);
         Services.prompt.alert(null, "Leadero",
           getString("pref-dict-import-success", { args: { name: nameInput.value.trim(), count: "?" } })

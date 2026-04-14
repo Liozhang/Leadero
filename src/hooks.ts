@@ -119,7 +119,7 @@ async function onStartup() {
       // Agent system optional - continue if fails
     }
 
-    // 4. Skill system
+    // 4. Skill system (tools + workflow skills)
     await SkillManager.initialize();
 
     // 4.1 Prompt templates

@@ -158,6 +158,10 @@ declare namespace _ZoteroTypes {
       "command.history": string;
       "skills.customDir": string;
       "skills.disabled": string;
+      "security.codeExec.enabled": boolean;
+      "security.codeExec.timeout": number;
+      "security.codeExec.whitelist": string;
+      "security.codeExec.maxOutputLength": number;
       "prompts.customDir": string;
       "scihub.mirrors": string;
       "translate.enabled": boolean;
@@ -201,9 +205,8 @@ declare namespace _ZoteroTypes {
       "pdfParser.mineru.lang": string;
       "pdfParser.mineru.formulaEnable": boolean;
       "pdfParser.mineru.tableEnable": boolean;
-      "pdfParser.mineru.timeout": number;
       "pdfParser.mineru.returnImages": boolean;
-      "pdfFinder.customSources": string;
+      "pdfParser.mineru.timeout": number;
     };
   }
 }

@@ -213,29 +213,33 @@ declare namespace Zotero {
 
   // Notifier
   namespace Notifier {
+    type NotifierObserverLike = {
+      notify: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void | Promise<void>;
+    } | ((event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void | Promise<void>);
+
     /**
      * Register observer for events
-     * @param observer - callback function
+     * @param observer - callback function or object with notify method
      * @param types - array of event types or null for all
      * @param id - observer identifier
      * @param priority - priority number
      */
     function registerObserver(
-      observer: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void,
+      observer: NotifierObserverLike,
       types: string[] | null,
       id?: string,
       priority?: number
-    ): void;
+    ): string;
 
     /**
-     * Unregister observer
-     * @param observer - callback function
-     * @param types - array of event types
-     * @param id - observer identifier
+     * Unregister observer by ID or by reference
+     * @param observerOrId - observer ID string or observer reference
+     * @param types - array of event types (optional when using ID)
+     * @param id - observer identifier (optional)
      */
     function unregisterObserver(
-      observer: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => void,
-      types: string[],
+      observerOrId: string | NotifierObserverLike,
+      types?: string[],
       id?: string
     ): void;
 
@@ -270,6 +274,7 @@ declare namespace Zotero {
     eraseTx(): Promise<void>;
     isNote(): boolean;
     isAttachment(): boolean;
+    getDisplayName(): string;
   }
 
   // Collection class
@@ -280,23 +285,43 @@ declare namespace Zotero {
     libraryID: number;
 
     addItem(item: Item): Promise<boolean>;
+    addItems(itemIDs: number[]): Promise<void>;
     getItems(): Promise<Item[]>;
+    removeItems(itemIDs: number[]): Promise<void>;
     saveTx(): Promise<void>;
     eraseTx(): Promise<void>;
   }
 
   // Search class
   class Search {
+    name: string;
+    id: number;
     constructor();
     addCondition(field: string, operator: string, value: any): void;
     search(): Promise<number[]>;
+    saveTx(): Promise<void>;
   }
 
   // Attachments
   namespace Attachments {
     function getByItem(itemID: number): Promise<Attachment[]>;
+    function importFromFile(options: {
+      file: any;
+      parentItemID?: number;
+      fileContentType?: string;
+      fileTitle?: string;
+    }): Promise<any>;
     const LINK_MODE_LINKED_FILE: number;
     const LINK_MODE_IMPORTED_FILE: number;
+  }
+
+  // FullText (Zotero uses both FullText and Fulltext)
+  namespace FullText {
+    function getItemText(item: any): Promise<string>;
+  }
+
+  namespace Fulltext {
+    function getItemText(item: any): Promise<string>;
   }
 
   interface Attachment extends Item {
@@ -325,6 +350,13 @@ declare namespace Zotero {
 
   // HTTP
   namespace HTTP {
+    interface HTTPResponse {
+      status: number;
+      response: any;
+      statusText?: string;
+      responseText?: string;
+      getResponseHeader(name: string): string | null;
+    }
     function request(
       method: string,
       url: string,
@@ -334,7 +366,7 @@ declare namespace Zotero {
         headers?: Record<string, string>;
         timeout?: number;
       }
-    ): Promise<{ status: number; response: any; statusText?: string; responseText?: string }>;
+    ): Promise<HTTPResponse>;
   }
 
   // File
@@ -348,6 +380,8 @@ declare namespace Zotero {
 
   // Utilities
   function debug(message: string, ...args: any[]): void;
+  function getSelectedCollection(): any;
+  function getGlobal(key: string): any;
 }
 
 // ZoteroPane global (window.ZoteroPane)

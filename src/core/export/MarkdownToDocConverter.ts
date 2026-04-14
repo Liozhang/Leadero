@@ -30,8 +30,20 @@ import {
 // Re-export for handler dynamic import
 export { MarkdownToDocConverter };
 
-interface TokenWithDepth extends marked.Token {
+// marked library version differences make Token types unstable;
+// use a plain interface with the properties we actually access.
+interface TokenWithDepth {
+  type: string;
+  raw?: string;
+  text?: string;
   depth?: number;
+  lang?: string;
+  tokens?: TokenWithDepth[];
+  ordered?: boolean;
+  items?: TokenWithDepth[];
+  rows?: Array<Array<{ text: string }>>;
+  header?: Array<{ text: string }>;
+  [key: string]: any;
 }
 
 class MarkdownToDocConverter {
@@ -81,7 +93,7 @@ class MarkdownToDocConverter {
       switch (token.type) {
         case "heading": {
           const depth = token.depth || 1;
-          const headingMap: Record<number, HeadingLevel> = {
+          const headingMap: Record<number, typeof HeadingLevel[keyof typeof HeadingLevel]> = {
             1: HeadingLevel.HEADING_1,
             2: HeadingLevel.HEADING_2,
             3: HeadingLevel.HEADING_3,
@@ -246,19 +258,19 @@ class MarkdownToDocConverter {
       ],
     });
 
-    return Packer.toUint8Array(doc);
+    return (Packer as any).toUint8Array(doc);
   }
 }
 
 /**
  * Parse inline tokens (bold, italic, code, links, etc.) into TextRun array.
  */
-function parseInlineTokens(tokens: marked.Token[], fallbackText: string): TextRun[] {
+function parseInlineTokens(tokens: TokenWithDepth[], fallbackText: string): (TextRun | ExternalHyperlink)[] {
   if (!tokens || tokens.length === 0) {
     return [new TextRun(fallbackText)];
   }
 
-  const runs: TextRun[] = [];
+  const runs: (TextRun | ExternalHyperlink)[] = [];
 
   for (const token of tokens) {
     switch (token.type) {
@@ -362,7 +374,7 @@ function parseInlineTokens(tokens: marked.Token[], fallbackText: string): TextRu
 /**
  * Extract serializable props from a TextRun for cloning with overrides.
  */
-function getRunProps(run: TextRun): Record<string, any> {
+function getRunProps(run: TextRun | ExternalHyperlink): Record<string, any> {
   const props: Record<string, any> = {};
   if ((run as any).text) props.text = (run as any).text;
   if ((run as any).font) props.font = (run as any).font;
