@@ -344,6 +344,37 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "parse-pdf-to-markdown",
+        name: "Parse PDF to Markdown (MinerU)",
+        description:
+          "Convert a PDF to structured Markdown using MinerU, preserving tables, formulas, and images. Requires MinerU server configured in preferences.",
+        category: "read",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID",
+            required: true,
+          },
+          {
+            name: "startPage",
+            type: "number",
+            description: "Start page (0-indexed)",
+            required: false,
+          },
+          {
+            name: "endPage",
+            type: "number",
+            description: "End page (0-indexed)",
+            required: false,
+          },
+        ],
+        handler: "parsePdfToMarkdown",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 
       // === Note Management (CRUD) ===
       {
@@ -890,19 +921,44 @@ export class SkillManager {
         id: "find-and-attach-pdf",
         name: "Find and Attach PDF",
         description:
-          "Automatically find and download an open-access PDF for a library item. Queries Unpaywall, OpenAlex, Semantic Scholar, arXiv, bioRxiv, and Sci-Hub. Skips if the item already has a PDF attachment (unless force=true).",
+          "Automatically find and download an open-access PDF for library item(s). Queries Unpaywall, OpenAlex, Crossref, Semantic Scholar, arXiv, bioRxiv, PubMed Central, and Sci-Hub. Supports batch mode for collections.",
         category: "write",
         parameters: [
           {
             name: "itemId",
             type: "number",
-            description: "Zotero item ID to find PDF for",
-            required: true,
+            description: "Zotero item ID to find PDF for (single item mode)",
+            required: false,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID — find PDFs for all items in the collection (batch mode)",
+            required: false,
+          },
+          {
+            name: "itemIds",
+            type: "array",
+            itemType: "number",
+            description: "List of item IDs for batch processing",
+            required: false,
           },
           {
             name: "force",
             type: "boolean",
             description: "Download even if a PDF already exists",
+            required: false,
+          },
+          {
+            name: "batchMode",
+            type: "string",
+            description: "Batch execution mode: 'sequential', 'smart' (concurrent, default), or 'parallel'",
+            required: false,
+          },
+          {
+            name: "concurrency",
+            type: "number",
+            description: "Max concurrent requests in smart mode (default: 2)",
             required: false,
           },
           {
