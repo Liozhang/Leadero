@@ -20,8 +20,13 @@ class ContextBuilder {
     const memoryContext = await MemoryManager.buildMemoryContext();
     const profileContext = await ProfileManager.buildProfileContext();
     const skillSummary = this.buildSkillSummary(mode || "chat");
+    const skillContext = skillManager.toSkillContext();
 
     let prompt = `${soulPrompt}${memoryContext}${profileContext}\n\n${skillSummary}`;
+
+    if (skillContext) {
+      prompt += `\n\n## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools:\n\n${skillContext}`;
+    }
 
     if (customInstructions) {
       prompt += `\n\n## Additional Instructions\n${customInstructions}`;

@@ -21,6 +21,7 @@ interface DictionaryMeta {
   id: string;
   name: string;
   nameEn: string;
+  description?: string;
   lang: "zh" | "en" | "mixed";
   source: "builtin" | "downloadable" | "imported";
   license: string;
@@ -534,7 +535,7 @@ class DictionaryManager {
 
   // --- Prefs ---
 
-  private getPrefs(): DictionaryPrefs {
+  getPrefs(): DictionaryPrefs {
     const raw = getPrefDynamic("dict.selection") as string;
     try {
       const parsed = JSON.parse(raw);

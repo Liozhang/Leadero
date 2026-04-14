@@ -1,22 +1,45 @@
 import type {
   SkillConfig,
   SkillExecutionResult,
+  Skill,
 } from "../../types/skill";
 import type { AITool, AIToolCall } from "../../types/ai";
-import { parseSkillMarkdown, skillFromParsed } from "./SkillParser";
+import { parseSkillMarkdown, parseSkillDoc, skillFromParsed } from "./SkillParser";
 
 import { executeSkill, SKILL_FEATURE_MAP } from "./builtin/registry";
 import { getPref, setPref } from "../../utils/prefs";
+import { resolveHomeDir } from "../../utils/path";
 import progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { AIFeature } from "../../types/config";
 import { getString } from "../../utils/locale";
 import toolResultCache from "../cache/ToolResultCache";
+import {
+  translateAndSummarize,
+  deepLiteratureReview,
+  citationChainAnalysis,
+  batchAnnotate,
+  paperGapAnalysis,
+  autoTagging,
+  draftPeerReview,
+} from "./builtin/skills";
 
 export class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
+  private skills_docs: Map<string, Skill> = new Map();
   private initialized = false;
+
+  // Builtin skill content (multi-step workflows)
+  private static readonly BUILTIN_SKILLS: Array<{ id: string; content: string }> = [
+    { id: "translate-and-summarize", content: translateAndSummarize },
+    { id: "deep-literature-review", content: deepLiteratureReview },
+    { id: "citation-chain-analysis", content: citationChainAnalysis },
+    { id: "batch-annotate", content: batchAnnotate },
+    { id: "paper-gap-analysis", content: paperGapAnalysis },
+    { id: "auto-tagging", content: autoTagging },
+    { id: "draft-peer-review", content: draftPeerReview },
+  ];
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -30,10 +53,18 @@ export class SkillManager {
     this.registerBuiltinSkills();
 
     // Load custom skills from user-configured directory
-    const customDir = getPref("skills.customDir") as string;
-    if (customDir) {
-      await this.loadCustomSkills(customDir);
+    let customDir = getPref("skills.customDir") as string;
+    if (!customDir) {
+      // Default to ~/.claude/skills/ if not configured
+      customDir = resolveHomeDir() + "/.claude/skills";
+      setPref("skills.customDir", customDir);
     }
+    if (customDir) {
+      await this.loadCustomSkills(resolveHomeDir(customDir));
+    }
+
+    // Load builtin skills (multi-step workflows)
+    this.loadSkillDocs();
 
     this.initialized = true;
   }
@@ -53,6 +84,22 @@ export class SkillManager {
           try {
             const filePath = file.path as string;
             const content = await Zotero.File.getContentsAsync(filePath);
+
+            // Try parsing as a workflow skill (has allowed-tools) first
+            if (content.includes("allowed-tools")) {
+              try {
+                const doc = parseSkillDoc(content as string, "custom");
+                if (!this.skills_docs.has(doc.id)) {
+                  this.skills_docs.set(doc.id, doc);
+                }
+                count++;
+                continue;
+              } catch {
+                // Not a valid workflow skill — fall through to tool parsing
+              }
+            }
+
+            // Parse as a tool (SkillConfig)
             const parsed = parseSkillMarkdown(content as string);
             if (parsed.frontmatter.id) {
               const skillId = parsed.frontmatter.id;
@@ -78,6 +125,49 @@ export class SkillManager {
     }
   }
 
+  // ── Skill（多步工作流）管理 ──
+
+  private loadSkillDocs(): void {
+    for (const entry of SkillManager.BUILTIN_SKILLS) {
+      try {
+        const doc = parseSkillDoc(entry.content, "builtin");
+        this.skills_docs.set(doc.id, doc);
+      } catch {
+        // Malformed builtin skill — skip
+      }
+    }
+  }
+
+  getSkillDoc(id: string): Skill | undefined {
+    return this.skills_docs.get(id);
+  }
+
+  /**
+   * Generate skill descriptions for injection into the AI system prompt.
+   */
+  toSkillContext(): string {
+    const docs = Array.from(this.skills_docs.values());
+    if (docs.length === 0) return "";
+
+    return docs
+      .map((s) => {
+        let section = `### ${s.id}\n${s.description}`;
+        if (s.whenToUse) {
+          section += `\n**When to use**: ${s.whenToUse}`;
+        }
+        if (s.arguments && s.arguments.length > 0) {
+          const args = s.arguments
+            .map((a) => `${a.name}${a.required ? " (required)" : " (optional)"}`)
+            .join(", ");
+          section += `\n**Arguments**: ${args}`;
+        }
+        section += `\n**Available tools**: ${s.allowedTools.join(", ")}`;
+        section += `\n**Steps**:\n${s.body}`;
+        return section;
+      })
+      .join("\n\n");
+  }
+
   async reload(): Promise<void> {
     // One-time migration: rename old skill IDs in skills.disabled preference
     try {
@@ -99,6 +189,7 @@ export class SkillManager {
     }
 
     this.skills.clear();
+    this.skills_docs.clear();
     this.initialized = false;
     await this.initialize();
   }
@@ -939,7 +1030,7 @@ export class SkillManager {
           {
             name: "itemIds",
             type: "array",
-            itemType: "number",
+            items: { type: "number" },
             description: "List of item IDs for batch processing",
             required: false,
           },
@@ -2386,6 +2477,80 @@ export class SkillManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+
+      // === Code Execution ===
+      {
+        id: "execute-code",
+        name: "Execute Code",
+        description:
+          "Execute code in JavaScript, Python, Node.js, PowerShell, or Bash. User confirmation is required unless the command is whitelisted in preferences. Use for calculations, data processing, file operations, or any task requiring code execution.",
+        category: "utility",
+        parameters: [
+          {
+            name: "language",
+            type: "string",
+            description: "Programming language to execute",
+            required: true,
+            enum: ["javascript", "python", "node", "powershell", "bash"],
+          },
+          {
+            name: "code",
+            type: "string",
+            description: "Source code to execute",
+            required: true,
+          },
+          {
+            name: "timeout",
+            type: "number",
+            description: "Timeout in milliseconds (default: 300000 = 5min, configurable in preferences)",
+            required: false,
+          },
+        ],
+        handler: "executeCode",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === Dynamic Skill Creation ===
+      {
+        id: "create-skill",
+        name: "Create Skill",
+        description:
+          "Create a new custom skill or tool by writing a .md file. Immediately available after creation. Three modes: (1) Code-based tool: provide language + code; (2) Workflow skill: provide allowedTools + body with step-by-step instructions; (3) Plain tool: just id + name + description.",
+        category: "utility",
+        parameters: [
+          { name: "id", type: "string", description: "Unique skill ID in kebab-case (e.g., my-analysis-skill)", required: true },
+          { name: "name", type: "string", description: "Human-readable skill name", required: true },
+          { name: "description", type: "string", description: "What the skill does — used as the AI tool description", required: true },
+          { name: "category", type: "string", description: "Skill category (default: custom)", required: false },
+          { name: "language", type: "string", description: "Programming language for code-based skills", required: false, enum: ["javascript", "python", "node", "powershell", "bash"] },
+          { name: "code", type: "string", description: "Source code to execute when the skill is invoked", required: false },
+          { name: "allowedTools", type: "array", description: "For workflow skills: list of tool IDs this skill may call (e.g., [search-library, get-item, create-note])", required: false, items: { type: "string" } },
+          { name: "body", type: "string", description: "For workflow skills: markdown body with step-by-step instructions describing how to orchestrate tools", required: false },
+          {
+            name: "parameters",
+            type: "array",
+            description: "Skill parameters definition",
+            required: false,
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                type: { type: "string" },
+                description: { type: "string" },
+                required: { type: "boolean" },
+                enum: { type: "array", items: { type: "string" } },
+                default: {},
+              },
+            },
+          },
+        ],
+        handler: "createSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
     ];
 
     for (const skill of builtinSkills) {
@@ -2418,6 +2583,7 @@ export class SkillManager {
     "update-item-field", "export-notes", "export-docx", "import-article",
     "find-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
     "synthesize-notes", "task-create", "task-update", "task-delete",
+    "execute-code", "create-skill",
   ]);
 
   /**
@@ -2562,6 +2728,24 @@ export class SkillManager {
           // Restore previous provider
           registry.setActiveProvider(previousProviderId);
         }
+      }
+
+      // === Code-based custom skill execution ===
+      // If the skill has language + code but no registered handler,
+      // execute via the code execution system (with permission check)
+      if (!skill.handler && skill.language && skill.code) {
+        const { executeCodeSkill } = await import("./builtin/atomic/code-executor");
+        const result = await executeCodeSkill({
+          language: skill.language,
+          code: skill.code,
+          inputArgs: args, // pass AI tool call arguments to the script
+        });
+        const executionResult: SkillExecutionResult = {
+          success: result.success,
+          data: result,
+          error: result.success ? undefined : result.stderr,
+        };
+        return executionResult;
       }
 
       return {

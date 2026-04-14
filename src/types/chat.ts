@@ -1,5 +1,8 @@
 
 export interface ChatMessageMetadata {
+  /** Message type classification */
+  type?: string;
+
   /** The AI model used for this message (assistant messages only) */
   model?: string;
 

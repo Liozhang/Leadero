@@ -289,6 +289,24 @@ pref("ai.agent.permission.timeout", 60000);        // Permission approval timeou
 pref("ai.agent.ui.showProgress", true);            // Show detailed progress
 pref("ai.agent.ui.compactMode", false);            // Compact UI mode
 
+// ==================== Code Execution Security ====================
+pref("security.codeExec.enabled", false);           // Master switch for code execution
+pref("security.codeExec.timeout", 300000);           // Default timeout (ms), 300s
+pref("security.codeExec.whitelist", "[]");           // JSON array of {pattern: "language:glob"}
+pref("security.codeExec.maxOutputLength", 100000);   // Max stdout/stderr chars before truncation
+
 // ==================== Dictionary Settings ====================
 pref("dict.selection", '{"enabled":["builtin-academic-cn","builtin-academic-en"],"customWords":[],"imported":[]}');
+
+// ==================== MinerU PDF Parser Settings ====================
+pref("pdfParser.mineru.enabled", false);
+pref("pdfParser.mineru.serverUrl", "");
+pref("pdfParser.mineru.apiKey", "");
+pref("pdfParser.mineru.backend", "auto");
+pref("pdfParser.mineru.parseMethod", "auto");
+pref("pdfParser.mineru.lang", "ch");
+pref("pdfParser.mineru.formulaEnable", true);
+pref("pdfParser.mineru.tableEnable", true);
+pref("pdfParser.mineru.returnImages", false);
+pref("pdfParser.mineru.timeout", 60);
 

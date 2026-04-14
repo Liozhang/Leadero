@@ -59,6 +59,14 @@ class AgentEngine {
 
     this.cancelToken = { aborted: false };
 
+    // Clear session-level permission cache for each new execution
+    try {
+      const { default: PermissionManager } = await import("../security/PermissionManager");
+      PermissionManager.clearSessionCache();
+    } catch {
+      // PermissionManager may not be available in all builds
+    }
+
     // Idle timeout: reset after each progress step (AI response or tool execution)
     // Only triggers if no progress is made for the configured duration
     const idleTimeoutMs = (getPref("advanced.timeout") as number) || 120000;

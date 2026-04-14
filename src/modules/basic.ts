@@ -12,11 +12,11 @@ export function registerPrefs() {
 }
 
 export function registerNotifier() {
-  const callback = {
+  const callback: { notify: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => Promise<void> } = {
     notify: async (
       event: string,
       type: string,
-      ids: number[] | string[],
+      ids: (string | number)[],
       extraData: { [key: string]: any },
     ) => {
       if (!addon?.data.alive) {

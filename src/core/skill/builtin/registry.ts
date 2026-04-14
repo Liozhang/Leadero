@@ -627,8 +627,9 @@ export const executeSkill = {
       throw new Error(`Target collection ${args.toCollectionId} not found`);
     }
 
+    let fromCollection: any = null;
     if (args.fromCollectionId) {
-      const fromCollection = await Zotero.Collections.getAsync(args.fromCollectionId);
+      fromCollection = await Zotero.Collections.getAsync(args.fromCollectionId);
       if (!fromCollection) {
         throw new Error(`Source collection ${args.fromCollectionId} not found`);
       }
@@ -636,8 +637,8 @@ export const executeSkill = {
 
     // Batch all operations in a single transaction
     await Zotero.DB.executeTransaction(async () => {
-      if (args.fromCollectionId) {
-        await (fromCollection as any).removeItems(args.itemIds);
+      if (args.fromCollectionId && fromCollection) {
+        await fromCollection.removeItems(args.itemIds);
       }
       await targetCollection.addItems(args.itemIds);
     });
@@ -3038,6 +3039,22 @@ Guidelines:
         message: e?.message || "Image generation failed",
       };
     }
+  },
+
+  // ==================== Code Execution ====================
+
+  async executeCode(args: {
+    language: string;
+    code: string;
+    timeout?: number;
+  }): Promise<any> {
+    const { executeCodeSkill } = await import("./atomic/code-executor");
+    return executeCodeSkill(args);
+  },
+
+  async createSkill(args: any): Promise<any> {
+    const { createSkill } = await import("./atomic/skill-creator");
+    return createSkill(args);
   },
 
   // ==================== Deep Paper Analysis ====================

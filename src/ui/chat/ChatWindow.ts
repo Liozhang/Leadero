@@ -83,6 +83,9 @@ class ChatWindow {
 
   // Store iframe document reference for creating DOM elements in correct context
   private iframeDoc: Document | null = null;
+  // Temperature slider elements
+  private tempSlider: HTMLInputElement | null = null;
+  private tempValue: HTMLElement | null = null;
 
   // Data
   private messages: ChatMessage[] = [];

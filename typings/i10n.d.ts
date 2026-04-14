@@ -701,6 +701,8 @@ export type FluentMessageId =
   | 'skill-generate-bibliography-name'
   | 'skill-generate-hypotheses-desc'
   | 'skill-generate-hypotheses-name'
+  | 'skill-generate-image-desc'
+  | 'skill-generate-image-name'
   | 'skill-get-annotations-desc'
   | 'skill-get-annotations-name'
   | 'skill-get-citation-chain-desc'
