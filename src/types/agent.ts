@@ -49,6 +49,8 @@ export interface AgentInput {
 export interface AgentOutput {
   content: string;
   actions: AgentAction[];
+  /** Intermediate AI thinking texts from each iteration (before tool calls) */
+  thinkingSteps?: string[];
   iterations: number;
   soulId: string;
   modelId?: string;

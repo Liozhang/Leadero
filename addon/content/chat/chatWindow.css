@@ -1521,3 +1521,140 @@ div > .btn-fallback:first-child, button > .btn-fallback:first-child {
   font-size: 13px;
 }
 
+/* ==================== Thinking & Tool Calls Section ==================== */
+.thinking-tools-section {
+  margin-top: 6px;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.thinking-tools-summary {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--chat-fg-muted, #999999);
+  cursor: pointer;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  transition: background 0.15s;
+  user-select: none;
+}
+
+.thinking-tools-summary:hover {
+  background: var(--chat-hover-bg, #e8e8e8);
+}
+
+.thinking-tools-content {
+  display: none;
+  padding: 8px 10px;
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.thinking-tools-section.expanded .thinking-tools-content {
+  display: block;
+}
+
+/* Thinking block */
+.thinking-label,
+.tools-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--chat-fg-secondary, #666666);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  margin-top: 8px;
+}
+
+.thinking-label:first-child,
+.tools-label:first-child {
+  margin-top: 0;
+}
+
+.thinking-block {
+  font-style: italic;
+  color: var(--chat-fg-secondary, #666666);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 6px 8px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  border-radius: 4px;
+  margin-bottom: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Tool call cards */
+.tool-call-card {
+  border-left: 3px solid var(--chat-border, #e0e0e0);
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 0 4px 4px 0;
+  background: var(--chat-bg-primary, #ffffff);
+}
+
+.tool-call-card:last-child {
+  margin-bottom: 0;
+}
+
+.tool-call-card.success {
+  border-left-color: #4caf50;
+}
+
+.tool-call-card.failed {
+  border-left-color: #f44336;
+}
+
+.tool-call-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tool-call-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--chat-fg-primary, #1a1a1a);
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+}
+
+.tool-call-status {
+  font-size: 14px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.tool-call-card.success .tool-call-status {
+  color: #4caf50;
+}
+
+.tool-call-card.failed .tool-call-status {
+  color: #f44336;
+}
+
+.tool-call-detail {
+  margin-top: 4px;
+}
+
+.tool-call-detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--chat-fg-muted, #999999);
+  text-transform: uppercase;
+}
+
+.tool-call-pre {
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--chat-fg-secondary, #666666);
+  background: var(--chat-bg-secondary, #f5f5f5);
+  padding: 4px 8px;
+  border-radius: 4px;
+  margin-top: 2px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+

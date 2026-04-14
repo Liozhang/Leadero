@@ -15,6 +15,8 @@ export interface AIResponse {
   toolCalls?: AIToolCall[];
   usage?: AIUsage;
   finishReason?: string;
+  /** Model reasoning/thinking content (e.g. OpenAI o1 reasoning, Claude extended thinking) */
+  reasoning?: string;
 }
 
 export interface AIMessage {

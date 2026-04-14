@@ -116,6 +116,14 @@ chat-status-thinking = Thinking...
 chat-status-error = Error
 chat-quote-block = [Quote: { $role } { $time }]
 
+# Thinking & Tool Calls
+chat-thinking-label = Thinking
+chat-thinking-and-tools = Thinking & Tool Calls ({ $count })
+chat-tool-calls-label = Tool Calls ({ $count })
+chat-tool-calls-summary = Tool Calls ({ $count }, { $success } succeeded, { $failed } failed)
+chat-tool-args = Arguments
+chat-tool-result = Result
+
 # Chat Input
 chat-input-placeholder = Type a message... (Enter to send, Shift+Enter for new line)
 chat-input-attach-file = Attach file

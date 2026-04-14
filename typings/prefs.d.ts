@@ -158,10 +158,6 @@ declare namespace _ZoteroTypes {
       "command.history": string;
       "skills.customDir": string;
       "skills.disabled": string;
-      "security.codeExec.enabled": boolean;
-      "security.codeExec.timeout": number;
-      "security.codeExec.whitelist": string;
-      "security.codeExec.maxOutputLength": number;
       "prompts.customDir": string;
       "scihub.mirrors": string;
       "translate.enabled": boolean;
@@ -196,6 +192,10 @@ declare namespace _ZoteroTypes {
       "ai.agent.permission.timeout": number;
       "ai.agent.ui.showProgress": boolean;
       "ai.agent.ui.compactMode": boolean;
+      "security.codeExec.enabled": boolean;
+      "security.codeExec.timeout": number;
+      "security.codeExec.whitelist": string;
+      "security.codeExec.maxOutputLength": number;
       "dict.selection": string;
       "pdfParser.mineru.enabled": boolean;
       "pdfParser.mineru.serverUrl": string;
