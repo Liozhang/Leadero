@@ -6,6 +6,10 @@
  */
 
 import { getPrefDynamic } from "../../utils/prefs";
+import pdfCache from "./PDFCache";
+import { queryPubMedCentral } from "./PubMedCentralClient";
+import { queryCrossref } from "./CrossrefClient";
+import type { CustomPDFSource } from "../../types/pdf";
 
 export interface PDFFinderResult {
   url: string;
@@ -20,6 +24,44 @@ export interface FindPDFOptions {
 }
 
 const delay = (ms: number) => new Promise((r) => (globalThis as any).setTimeout(r, ms));
+
+/**
+ * Verify a URL actually serves a PDF.
+ * Exported as standalone function for reuse by other modules (e.g., PubMedCentralClient).
+ */
+export async function verifyPdfUrl(url: string): Promise<boolean> {
+  const headers: Record<string, string> = {
+    "User-Agent": "Mozilla/5.0 (compatible; Zotero/7)",
+    Range: "bytes=0-0",
+  };
+
+  try {
+    const resp = await Zotero.HTTP.request("HEAD", url, {
+      timeout: 10000,
+      headers,
+    } as any);
+    const ct = resp.getResponseHeader?.("content-type") || "";
+    if (resp.status === 200 || resp.status === 206) {
+      return ct.includes("application/pdf") || ct.includes("application/octet-stream");
+    }
+  } catch {
+    // HEAD failed, try GET with Range as fallback
+  }
+
+  try {
+    const resp = await Zotero.HTTP.request("GET", url, {
+      timeout: 15000,
+      headers,
+    } as any);
+    const ct = resp.getResponseHeader?.("content-type") || "";
+    if (resp.status === 200 || resp.status === 206) {
+      return ct.includes("application/pdf") || ct.includes("application/octet-stream");
+    }
+  } catch {
+  }
+
+  return false;
+}
 
 function resolveUrl(baseUrl: string, relative: string): string {
   if (relative.startsWith("http")) return relative;
@@ -118,46 +160,6 @@ class PDFFinder {
   }
 
   /**
-   * Verify a URL actually serves a PDF.
-   * HEAD first, then GET with Range header as fallback (some servers reject HEAD).
-   */
-  private async verifyPdfUrl(url: string): Promise<boolean> {
-    const headers: Record<string, string> = {
-      "User-Agent": "Mozilla/5.0 (compatible; Zotero/7)",
-      Range: "bytes=0-0",
-    };
-
-    // Try HEAD first
-    try {
-      const resp = await Zotero.HTTP.request("HEAD", url, {
-        timeout: 10000,
-        headers,
-      } as any);
-      const ct = resp.getResponseHeader?.("content-type") || "";
-      if (resp.status === 200 || resp.status === 206) {
-        return ct.includes("application/pdf") || ct.includes("application/octet-stream");
-      }
-    } catch {
-      // HEAD failed, try GET with Range as fallback
-    }
-
-    // Fallback: GET with Range (only downloads first byte)
-    try {
-      const resp = await Zotero.HTTP.request("GET", url, {
-        timeout: 15000,
-        headers,
-      } as any);
-      const ct = resp.getResponseHeader?.("content-type") || "";
-      if (resp.status === 200 || resp.status === 206) {
-        return ct.includes("application/pdf") || ct.includes("application/octet-stream");
-      }
-    } catch {
-    }
-
-    return false;
-  }
-
-  /**
    * Construct arXiv PDF URL from arXiv ID and verify it exists.
    */
   async constructArxivUrl(arxivId: string): Promise<PDFFinderResult | null> {
@@ -167,7 +169,7 @@ class PDFFinder {
       .replace(/v\d+$/, ""); // strip version suffix
     if (!cleanId.match(/^\d{4}\.\d{4,5}$/)) return null;
     const url = `https://arxiv.org/pdf/${cleanId}.pdf`;
-    const valid = await this.verifyPdfUrl(url);
+    const valid = await verifyPdfUrl(url);
     if (!valid) return null;
     return { url, source: "arXiv" };
   }
@@ -240,39 +242,53 @@ class PDFFinder {
 
         const html = resp.responseText;
 
-        // Pattern 1: <embed src="...pdf...">
-        const embedMatch = html.match(/<embed[^>]+src=["']([^"']+)/i);
-        if (embedMatch) {
-          const url = resolveUrl(baseUrl, embedMatch[1]);
-          if (url.includes(".pdf")) return { url, source: `Sci-Hub (${mirror})` };
-        }
+        // Structured patterns (ordered by specificity, precise → broad)
+        const patterns: Array<{
+          re: RegExp;
+          extract?: (match: RegExpMatchArray) => string;
+        }> = [
+          // 1. <embed src="...pdf...">
+          { re: /<embed[^>]+src=["']([^"']+\.pdf[^"']*)/i },
+          // 2. <iframe src="...pdf...">
+          { re: /<iframe[^>]+src=["']([^"']+\.pdf[^"']*)/i },
+          // 3. href="/downloads/..."
+          { re: /href=["']([^"']*\/downloads\/[^"']+)/i },
+          // 4. location.href = '...pdf...'
+          { re: /location\.href\s*=\s*["']([^"']+\.pdf[^"']*)/i },
+          // 5. button onclick containing .pdf URL
+          { re: /onclick=["'][^"']*\.pdf[^"']*["']/i,
+            extract: (m) => (m[0].match(/https?:\/\/[^"']+\.pdf[^"']*/i) || [])[1] || "" },
+          // 6. redirect()/open()/window.location function calls
+          { re: /(?:redirect|open|window\.location)\s*\(\s*["']([^"']+\.pdf[^"']*)["']\s*\)/i },
+          // 7. <meta refresh> redirect
+          { re: /<meta[^>]+content=["']\d+;\s*url=([^"']+\.pdf[^"']*)["']/i },
+          // 8. JS variable assignment var/let/const x = "...pdf..."
+          { re: /(?:var|let|const)\s+\w+\s*=\s*["']([^"']+\.pdf[^"']*)["']/i },
+          // 9. fallback href with .pdf (must contain download/pdf context to avoid nav links)
+          { re: /href=["']([^"']+\.pdf[^"']*)["']/i },
+        ];
 
-        // Pattern 2: <iframe src="...pdf...">
-        const iframeMatch = html.match(/<iframe[^>]+src=["']([^"']+)/i);
-        if (iframeMatch) {
-          const url = resolveUrl(baseUrl, iframeMatch[1]);
-          if (url.includes(".pdf")) return { url, source: `Sci-Hub (${mirror})` };
-        }
+        for (let i = 0; i < patterns.length; i++) {
+          const { re, extract } = patterns[i];
+          const match = html.match(re);
+          if (!match) continue;
 
-        // Pattern 3: /downloads/... link
-        const dlMatch = html.match(/href=["']([^"']*\/downloads\/[^"']+)/i);
-        if (dlMatch) {
-          const url = resolveUrl(baseUrl, dlMatch[1]);
-          if (url.includes(".pdf")) return { url, source: `Sci-Hub (${mirror})` };
-        }
+          let url: string;
+          if (extract) {
+            url = extract(match);
+          } else {
+            url = match[1];
+          }
+          if (!url) continue;
 
-        // Pattern 4: location.href = '...pdf...' in inline script
-        const locMatch = html.match(/location\.href\s*=\s*["']([^"']+\.pdf[^"']*)/i);
-        if (locMatch) {
-          const url = resolveUrl(baseUrl, locMatch[1]);
-          return { url, source: `Sci-Hub (${mirror})` };
-        }
+          url = resolveUrl(baseUrl, url);
 
-        // Pattern 5: src="...pdf..." in any tag (broad fallback)
-        const anySrcMatch = html.match(/src=["']([^"']*\.pdf[^"']*)/i);
-        if (anySrcMatch) {
-          const url = resolveUrl(baseUrl, anySrcMatch[1]);
-          return { url, source: `Sci-Hub (${mirror})` };
+          // Pattern 9 safety: verify surrounding context contains download/pdf keywords
+          if (i === 8 && !/download|pdf/i.test(match[0])) continue;
+
+          if (url.includes(".pdf") && (url.startsWith("http://") || url.startsWith("https://"))) {
+            return { url, source: `Sci-Hub (${mirror})` };
+          }
         }
       } catch {
         continue;
@@ -303,6 +319,38 @@ class PDFFinder {
   }
 
   /**
+   * Query user-defined custom PDF sources.
+   * Replaces {doi} in URL template, then verifies the URL serves a PDF.
+   */
+  async queryCustomSources(doi: string): Promise<PDFFinderResult | null> {
+    const sourcesStr = getPrefDynamic("pdfFinder.customSources") as string;
+    if (!sourcesStr?.trim()) return null;
+
+    let sources: CustomPDFSource[];
+    try {
+      sources = JSON.parse(sourcesStr);
+      if (!Array.isArray(sources)) return null;
+    } catch {
+      return null;
+    }
+
+    const enabled = sources
+      .filter((s: any) => s && typeof s === "object" && typeof s.urlTemplate === "string" && s.urlTemplate.includes("{doi}") && s.enabled)
+      .filter((s) => s.enabled && s.urlTemplate.includes("{doi}"))
+      .sort((a, b) => a.priority - b.priority);
+
+    for (const source of enabled) {
+      const url = source.urlTemplate.replace("{doi}", encodeURIComponent(doi));
+      const valid = await verifyPdfUrl(url);
+      if (valid) {
+        return { url, source: `Custom (${source.name})` };
+      }
+    }
+
+    return null;
+  }
+
+  /**
    * Check if an item already has a PDF attachment.
    */
   itemHasPDF(itemId: number): boolean {
@@ -321,6 +369,10 @@ class PDFFinder {
   /**
    * Find a PDF from multiple sources, ordered by reliability.
    * Returns the first successful result.
+   *
+   * Two-phase architecture:
+   * - Phase 1 (parallel): OpenAlex + arXiv + bioRxiv — no rate limits, no config deps
+   * - Phase 2 (sequential): Unpaywall → Semantic Scholar → Sci-Hub — needs config or rate-limited
    */
   async findPDF(options: FindPDFOptions): Promise<PDFFinderResult | null> {
     const { doi, arxivId, includeSciHub = true } = options;
@@ -328,48 +380,94 @@ class PDFFinder {
     // Derive arXiv ID from DOI or options
     let resolvedArxivId = arxivId;
     if (!resolvedArxivId && doi) {
-      resolvedArxivId =
-        this.extractArxivIdFromDoi(doi) ||
-        (options.title ? null : null);
+      resolvedArxivId = this.extractArxivIdFromDoi(doi);
     }
 
-    // 1. Try Unpaywall (needs configured email)
+    // Check cache
+    const cacheKey = doi || arxivId;
+    if (cacheKey) {
+      const cached = pdfCache.get(cacheKey);
+      if (cached) return cached;
+    }
+
+    // ========== Phase 1: Parallel (no rate limits, no config) ==========
+    const parallelTasks: Promise<PDFFinderResult | null>[] = [];
+
+    if (doi) {
+      parallelTasks.push(this.queryOpenAlex(doi).catch((): null => null));
+    }
+
+    if (resolvedArxivId) {
+      parallelTasks.push(this.constructArxivUrl(resolvedArxivId).catch((): null => null));
+    }
+
+    if (doi && doi.startsWith("10.1101/")) {
+      parallelTasks.push(this.queryBiorxiv(doi).catch((): null => null));
+    }
+
+    // PubMed Central (free, no rate limit)
+    if (doi) {
+      parallelTasks.push(queryPubMedCentral(doi).catch((): null => null));
+    }
+
+    if (parallelTasks.length > 0) {
+      const results = await Promise.all(parallelTasks);
+      const firstSuccess = results.find(r => r !== null);
+      if (firstSuccess) {
+        if (cacheKey) pdfCache.set(cacheKey, firstSuccess);
+        return firstSuccess;
+      }
+      // Delay between phases to avoid triggering rate limits
+      await delay(300);
+    }
+
+    // ========== Phase 2: Sequential (needs config or rate-limited) ==========
+    // Custom sources (user-defined, verified)
+    if (doi) {
+      const result = await this.queryCustomSources(doi);
+      if (result) {
+        if (cacheKey) pdfCache.set(cacheKey, result);
+        return result;
+      }
+    }
+
+    // Unpaywall (needs configured email)
     if (doi) {
       const result = await this.queryUnpaywall(doi);
-      if (result) return result;
+      if (result) {
+        if (cacheKey) pdfCache.set(cacheKey, result);
+        return result;
+      }
       await delay(300);
     }
 
-    // 2. Try OpenAlex (most reliable)
+    // Crossref (publisher links, polite pool)
     if (doi) {
-      const result = await this.queryOpenAlex(doi);
-      if (result) return result;
+      const result = await queryCrossref(doi);
+      if (result) {
+        if (cacheKey) pdfCache.set(cacheKey, result);
+        return result;
+      }
       await delay(300);
     }
 
-    // 3. Try Semantic Scholar (with retry for rate limits)
+    // Semantic Scholar (429 rate limit, has retry logic)
     if (doi) {
       const result = await this.querySemanticScholar(doi);
-      if (result) return result;
+      if (result) {
+        if (cacheKey) pdfCache.set(cacheKey, result);
+        return result;
+      }
       await delay(300);
     }
 
-    // 4. Try arXiv (URL construction + HEAD verification)
-    if (resolvedArxivId) {
-      const result = await this.constructArxivUrl(resolvedArxivId);
-      if (result) return result;
-    }
-
-    // 5. Try bioRxiv (API verification + URL construction)
-    if (doi) {
-      const result = await this.queryBiorxiv(doi);
-      if (result) return result;
-    }
-
-    // 6. Try Sci-Hub
+    // Sci-Hub (last resort, multi-mirror rotation)
     if (doi && includeSciHub) {
       const result = await this.querySciHub(doi);
-      if (result) return result;
+      if (result) {
+        if (cacheKey) pdfCache.set(cacheKey, result);
+        return result;
+      }
     }
 
     return null;

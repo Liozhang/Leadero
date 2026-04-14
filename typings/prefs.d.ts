@@ -193,6 +193,17 @@ declare namespace _ZoteroTypes {
       "ai.agent.ui.showProgress": boolean;
       "ai.agent.ui.compactMode": boolean;
       "dict.selection": string;
+      "pdfParser.mineru.enabled": boolean;
+      "pdfParser.mineru.serverUrl": string;
+      "pdfParser.mineru.apiKey": string;
+      "pdfParser.mineru.backend": string;
+      "pdfParser.mineru.parseMethod": string;
+      "pdfParser.mineru.lang": string;
+      "pdfParser.mineru.formulaEnable": boolean;
+      "pdfParser.mineru.tableEnable": boolean;
+      "pdfParser.mineru.timeout": number;
+      "pdfParser.mineru.returnImages": boolean;
+      "pdfFinder.customSources": string;
     };
   }
 }
