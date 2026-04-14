@@ -427,8 +427,13 @@ class AgentEngine {
           success: r.success,
           result: r.result,
         }));
+
+        // Collect thinking text from this iteration
+        const iterationThinking = thinkingSteps.length > 0 ? thinkingSteps[thinkingSteps.length - 1] : undefined;
+
         input.onIteration?.(currentIteration, {
           status: "executing",
+          thinking: iterationThinking,
           tools: iterationTools,
           lastTool: iterationTools[iterationTools.length - 1],
         });

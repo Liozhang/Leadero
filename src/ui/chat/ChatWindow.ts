@@ -704,6 +704,83 @@ class ChatWindow {
     this.updateState("thinking");
     this.userCancelled = false;
 
+    // Create live progress element for real-time tool call display
+    const doc = this.iframeDoc;
+    let liveEl: HTMLElement | null = null;
+    const liveSteps: Array<{ type: "thinking" | "tool"; content: string; name?: string; success?: boolean; args?: string; result?: string }> = [];
+
+    const createLiveElement = () => {
+      if (!doc || !this.messagesContainer) return;
+      liveEl = doc.createElement("div");
+      liveEl.className = "chat-message message-assistant live-progress";
+      liveEl.id = "live-tool-progress";
+      liveEl.innerHTML = `
+        <div class="message-avatar">🤖</div>
+        <div class="message-body">
+          <div class="message-header">
+            <span class="message-role">${this.getRoleName("assistant")}</span>
+            <span class="live-progress-indicator" style="font-size:11px;color:var(--chat-fg-muted,#999)">...</span>
+          </div>
+          <div class="live-progress-content"></div>
+        </div>
+      `;
+      this.messagesContainer.appendChild(liveEl);
+      this.scrollToBottom();
+    };
+
+    const updateLiveElement = () => {
+      if (!liveEl || !doc) return;
+      const contentDiv = liveEl.querySelector(".live-progress-content") as HTMLElement;
+      if (!contentDiv) return;
+
+      let html = "";
+      for (const step of liveSteps) {
+        if (step.type === "thinking" && step.content) {
+          html += `<div class="live-thinking-step">${this.escapeHtml(step.content)}</div>`;
+        } else if (step.type === "tool") {
+          const statusIcon = step.success === false ? "✗" : "✓";
+          const statusClass = step.success === false ? "failed" : "success";
+
+          // Show args (truncated)
+          let argsHtml = "";
+          if (step.args) {
+            try {
+              const parsed = JSON.parse(step.args);
+              const summary = Object.entries(parsed)
+                .map(([k, v]) => `${k}: ${typeof v === "string" ? (v.length > 40 ? v.slice(0, 40) + "…" : v) : JSON.stringify(v)}`)
+                .join(", ");
+              argsHtml = `<div class="live-tool-args">${this.escapeHtml(summary)}</div>`;
+            } catch {
+              argsHtml = step.args.length > 80
+                ? `<div class="live-tool-args">${this.escapeHtml(step.args.slice(0, 80))}…</div>`
+                : `<div class="live-tool-args">${this.escapeHtml(step.args)}</div>`;
+            }
+          }
+
+          // Show error detail on failure
+          let errorHtml = "";
+          if (step.success === false && step.result) {
+            const errMsg = typeof step.result === "string" ? step.result : JSON.stringify(step.result);
+            errorHtml = `<div class="live-tool-error">${this.escapeHtml(errMsg.length > 120 ? errMsg.slice(0, 120) + "…" : errMsg)}</div>`;
+          }
+
+          html += `<div class="live-tool-step ${statusClass}">
+            <span class="live-tool-name">🔧 ${this.escapeHtml(step.name || "")} ${statusIcon}</span>
+            ${argsHtml}${errorHtml}
+          </div>`;
+        }
+      }
+      contentDiv.innerHTML = html;
+      this.scrollToBottom();
+    };
+
+    const removeLiveElement = () => {
+      if (liveEl && liveEl.parentNode) {
+        liveEl.parentNode.removeChild(liveEl);
+      }
+      liveEl = null;
+    };
+
     try {
       // Execute via AgentEngine
       // Convert image attachments to AIMessage images format
@@ -733,14 +810,40 @@ class ChatWindow {
         context: {
           sessionId: this.sessionId,
         },
+        onIteration: (iteration, info) => {
+          // Create live element on first iteration with activity
+          if (!liveEl) {
+            createLiveElement();
+          }
+          if (info.thinking) {
+            liveSteps.push({ type: "thinking", content: info.thinking });
+          }
+          if (info.tools) {
+            for (const tool of info.tools) {
+              liveSteps.push({
+                type: "tool",
+                content: tool.name,
+                name: tool.name,
+                success: tool.success,
+                args: typeof tool.arguments === "string" ? tool.arguments : JSON.stringify(tool.arguments),
+                result: tool.result,
+              });
+            }
+          }
+          updateLiveElement();
+        },
       });
 
       // User cancelled — skip adding message
       if (this.userCancelled) {
+        removeLiveElement();
         this.userCancelled = false;
         this.updateState("idle");
         return;
       }
+
+      // Remove live progress element
+      removeLiveElement();
 
       // Add assistant message
       const assistantMessage = await chatHistoryStore.addMessage(
@@ -772,6 +875,7 @@ class ChatWindow {
       this.updateState("idle");
 
     } catch (e: any) {
+      removeLiveElement();
       if (this.userCancelled) {
         this.userCancelled = false;
         this.updateState("idle");
@@ -2727,6 +2831,15 @@ class ChatWindow {
     // Message actions (delegation)
     this.messagesContainer?.addEventListener("click", (e: Event) => {
       const target = e.target as HTMLElement;
+      const messageEl = target.closest(".chat-message") as HTMLElement;
+
+      // Handle thinking/tools section toggle (outside .action-btn)
+      const ttSection = target.closest(".thinking-tools-section") as HTMLElement;
+      if (ttSection && !target.closest(".action-btn")) {
+        ttSection.classList.toggle("expanded");
+        return;
+      }
+
       const actionBtn = target.closest(".action-btn") as HTMLElement;
       if (actionBtn) {
         const action = actionBtn.getAttribute("data-action");
@@ -2755,10 +2868,6 @@ class ChatWindow {
               break;
             case "toggleSource":
               this.toggleMessageSource(messageId);
-              break;
-            case "toggleThinkingTools":
-              const ttSection = messageEl.querySelector(".thinking-tools-section") as HTMLElement;
-              ttSection?.classList.toggle("expanded");
               break;
             case "skip":
             case "confirm":
@@ -3388,6 +3497,10 @@ class ChatWindow {
       </div>
     ` : "";
 
+    // Separate thinking-tools HTML from the main string to prevent DOMParser
+    // from mangling it when contentHtml (markdown) contains unclosed tags.
+    const thinkingToolsHtml = this.renderThinkingAndToolsSection(message);
+
     const htmlString = `
       <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
       <div class="message-body">
@@ -3396,7 +3509,6 @@ class ChatWindow {
           <span class="message-time">${this.formatTime(message.timestamp)}</span>
         </div>
         <div class="message-content leadero-markdown">${contentHtml}</div>
-        ${this.renderThinkingAndToolsSection(message)}
         ${this.renderMessageActions(message)}
         ${tokenFooter}
       </div>
@@ -3411,6 +3523,33 @@ class ChatWindow {
       for (const child of children) {
         const imported = doc.importNode(child, true);
         messageEl.appendChild(imported);
+      }
+    }
+
+    // Append thinking-tools section via separate DOMParser call to isolate it
+    // from any malformed HTML in markdown content
+    if (thinkingToolsHtml) {
+      const ttParser = new doc.defaultView!.DOMParser();
+      const ttDoc = ttParser.parseFromString(`<div>${thinkingToolsHtml}</div>`, "text/html");
+      const ttSource = ttDoc.body.firstChild as HTMLElement;
+      if (ttSource) {
+        // Find the .message-body element and insert before .message-actions
+        const messageBody = messageEl.querySelector(".message-body");
+        const actionsEl = messageEl.querySelector(".message-actions") as HTMLElement;
+        if (messageBody && actionsEl) {
+          const ttChildren = Array.from(ttSource.childNodes);
+          for (const child of ttChildren) {
+            const imported = doc.importNode(child, true);
+            messageBody.insertBefore(imported, actionsEl);
+          }
+        } else if (messageBody) {
+          // Fallback: just append to message-body
+          const ttChildren = Array.from(ttSource.childNodes);
+          for (const child of ttChildren) {
+            const imported = doc.importNode(child, true);
+            messageBody.appendChild(imported);
+          }
+        }
       }
     }
 

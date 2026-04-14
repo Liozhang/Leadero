@@ -29,6 +29,8 @@ export interface AgentInput {
   /** Callback invoked after each agent iteration */
   onIteration?: (iteration: number, info: {
     status: string;
+    /** AI thinking/reasoning text from this iteration */
+    thinking?: string;
     /** All tool calls executed in this iteration (when status is "executing") */
     tools?: Array<{
       name: string;
