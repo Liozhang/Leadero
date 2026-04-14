@@ -4133,89 +4133,77 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     const dims = args.dimensions || ["year", "publicationType", "creator", "tag"];
     const result: any = {};
 
-    // Base WHERE clause for collection filtering
-    let collectionFilter = "";
-    const params: any[] = [];
+    // Collect items via Zotero API (Zotero 8 compatible)
+    let items: any[];
     if (args.collectionId) {
-      collectionFilter = `WHERE i.itemID IN (SELECT itemID FROM collectionItems WHERE collectionID = ?)`;
-      params.push(args.collectionId);
+      const col = (Zotero as any).Collections.get(args.collectionId);
+      if (!col) throw new Error(`Collection ${args.collectionId} not found`);
+      items = col.getChildItems();
+    } else {
+      items = (Zotero as any).Items.getAll().filter((i: any) => i.isRegularItem());
     }
+
+    result.totalItems = items.length;
 
     // Year distribution
     if (dims.includes("year")) {
-      const yearSQL = `SELECT substr(idv.value, 1, 4) as year, COUNT(*) as count
-        FROM items i ${collectionFilter ? "JOIN (" + collectionFilter.replace("SELECT itemID", "SELECT i.itemID as itemID") + ") c ON c.itemID = i.itemID" : ""}
-        JOIN itemData id ON i.itemID = id.itemID
-        JOIN itemDataValues idv ON id.valueID = idv.valueID
-        JOIN fields f ON id.fieldID = f.fieldID AND f.fieldName = 'date'
-        WHERE i.itemID NOT IN (SELECT itemID FROM deletedItems)
-        ${args.collectionId ? "AND i.itemID IN (SELECT itemID FROM collectionItems WHERE collectionID = ?)" : ""}
-        AND idv.value LIKE '2%'
-        GROUP BY year
-        ORDER BY year`;
-      const yearParams = args.collectionId ? [args.collectionId] : [];
-      const yearRows = await Zotero.DB.queryAsync(yearSQL, yearParams) as any[];
-      result.yearDistribution = yearRows.map((r: any) => ({ year: r.year, count: r.count }));
+      const yearMap = new Map<string, number>();
+      for (const item of items) {
+        const date = (item.getField("date") || "").slice(0, 4);
+        if (/^\d{4}$/.test(date)) {
+          yearMap.set(date, (yearMap.get(date) || 0) + 1);
+        }
+      }
+      result.yearDistribution = Array.from(yearMap.entries())
+        .map(([year, count]) => ({ year, count }))
+        .sort((a, b) => a.year.localeCompare(b.year));
     }
 
     // Publication type distribution
     if (dims.includes("publicationType")) {
-      const typeSQL = `SELECT it.itemTypeName, COUNT(*) as count
-        FROM items i
-        JOIN itemTypes it ON i.itemTypeID = it.itemTypeID
-        WHERE i.itemID NOT IN (SELECT itemID FROM deletedItems)
-        ${args.collectionId ? "AND i.itemID IN (SELECT itemID FROM collectionItems WHERE collectionID = ?)" : ""}
-        GROUP BY it.itemTypeName
-        ORDER BY count DESC
-        LIMIT 20`;
-      const typeParams = args.collectionId ? [args.collectionId] : [];
-      const typeRows = await Zotero.DB.queryAsync(typeSQL, typeParams) as any[];
-      result.typeDistribution = typeRows.map((r: any) => ({ type: r.itemTypeName, count: r.count }));
+      const typeMap = new Map<string, number>();
+      for (const item of items) {
+        const typeName = item.getItemType(true) || "other";
+        typeMap.set(typeName, (typeMap.get(typeName) || 0) + 1);
+      }
+      result.typeDistribution = Array.from(typeMap.entries())
+        .map(([type, count]) => ({ type, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 20);
     }
 
     // Top authors
     if (dims.includes("creator")) {
-      const authorSQL = `SELECT c.firstName, c.lastName, COUNT(*) as count
-        FROM itemCreators ic
-        JOIN creators c ON ic.creatorID = c.creatorID
-        JOIN creatorTypes ct ON ic.creatorTypeID = ct.creatorTypeID AND ct.creatorTypeName = 'author'
-        JOIN items i ON ic.itemID = i.itemID
-        WHERE i.itemID NOT IN (SELECT itemID FROM deletedItems)
-        ${args.collectionId ? "AND i.itemID IN (SELECT itemID FROM collectionItems WHERE collectionID = ?)" : ""}
-        GROUP BY c.creatorID
-        ORDER BY count DESC
-        LIMIT 20`;
-      const authorParams = args.collectionId ? [args.collectionId] : [];
-      const authorRows = await Zotero.DB.queryAsync(authorSQL, authorParams) as any[];
-      result.topAuthors = authorRows.map((r: any) => ({
-        name: [r.lastName, r.firstName].filter(Boolean).join(", "),
-        count: r.count,
-      }));
+      const authorMap = new Map<string, number>();
+      for (const item of items) {
+        const creators = item.getCreators?.() || [];
+        for (const c of creators) {
+          if (c.creatorTypeID === (Zotero as any).CreatorTypes.getID("author")) {
+            const name = [c.lastName, c.firstName].filter(Boolean).join(", ");
+            if (name) authorMap.set(name, (authorMap.get(name) || 0) + 1);
+          }
+        }
+      }
+      result.topAuthors = Array.from(authorMap.entries())
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 20);
     }
 
     // Top tags
     if (dims.includes("tag")) {
-      const tagSQL = `SELECT t.name, COUNT(*) as count
-        FROM itemTags it
-        JOIN tags t ON it.tagID = t.tagID
-        JOIN items i ON it.itemID = i.itemID
-        WHERE i.itemID NOT IN (SELECT itemID FROM deletedItems)
-        ${args.collectionId ? "AND i.itemID IN (SELECT itemID FROM collectionItems WHERE collectionID = ?)" : ""}
-        GROUP BY t.tagID
-        ORDER BY count DESC
-        LIMIT 30`;
-      const tagParams = args.collectionId ? [args.collectionId] : [];
-      const tagRows = await Zotero.DB.queryAsync(tagSQL, tagParams) as any[];
-      result.topTags = tagRows.map((r: any) => ({ tag: r.name, count: r.count }));
+      const tagMap = new Map<string, number>();
+      for (const item of items) {
+        const tags = item.getTags?.() || [];
+        for (const t of tags) {
+          tagMap.set(t.tag, (tagMap.get(t.tag) || 0) + 1);
+        }
+      }
+      result.topTags = Array.from(tagMap.entries())
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 30);
     }
-
-    // Total items
-    const totalSQL = `SELECT COUNT(*) as total FROM items i
-      WHERE i.itemID NOT IN (SELECT itemID FROM deletedItems)
-      AND i.itemTypeID NOT IN (SELECT itemTypeID FROM itemTypes WHERE itemTypeName IN ('attachment', 'note'))
-      ${args.collectionId ? "AND i.itemID IN (SELECT itemID FROM collectionItems WHERE collectionID = ?)" : ""}`;
-    const totalParams = args.collectionId ? [args.collectionId] : [];
-    result.totalItems = (await Zotero.DB.valueQueryAsync(totalSQL, totalParams)) || 0;
 
     return result;
   },
