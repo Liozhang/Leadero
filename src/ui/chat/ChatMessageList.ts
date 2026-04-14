@@ -298,9 +298,9 @@ export class ChatMessageList {
       content.appendChild(body);
     }
 
-    if (message.metadata?.toolCalls && message.metadata.toolCalls.length > 0) {
-      const toolDiv = this.renderToolCalls(message.metadata.toolCalls);
-      content.appendChild(toolDiv);
+    const thinkingSection = this.renderThinkingAndToolsSection(message.metadata);
+    if (thinkingSection) {
+      content.appendChild(thinkingSection);
     }
 
     if (message.metadata?.attachments && message.metadata.attachments.length > 0) {
@@ -311,54 +311,144 @@ export class ChatMessageList {
     return content;
   }
 
-  private renderToolCalls(toolCalls: any[]): HTMLElement {
-    const div = document.createElement("div");
-    div.className = "tool-results";
+  private renderThinkingAndToolsSection(metadata: ChatMessageMetadata | undefined): HTMLElement | null {
+    const thinkingSteps = metadata?.thinkingSteps;
+    const toolCalls = metadata?.toolCalls;
 
-    toolCalls.forEach((tool) => {
-      const result = document.createElement("div");
-      result.className = "tool-result";
+    if ((!thinkingSteps || thinkingSteps.length === 0) && (!toolCalls || toolCalls.length === 0)) {
+      return null;
+    }
 
-      // Special rendering for generate-image: show image inline + save button
-      if (tool.name === "generate-image" && tool.result) {
-        try {
-          const data = typeof tool.result === "string" ? JSON.parse(tool.result) : tool.result;
-          if (data.success && data.imageId) {
-            result.classList.add("tool-result-image");
-            result.innerHTML = `<span class="tool-icon">🎨</span><span class="tool-label">Image Generated</span>`;
-            div.appendChild(result);
+    const section = document.createElement("div");
+    section.className = "thinking-tools-section";
 
-            const imageContainer = document.createElement("div");
-            imageContainer.className = "generated-image-container";
+    // Summary line (always visible, clickable)
+    const summary = document.createElement("div");
+    summary.className = "thinking-tools-summary";
 
-            const placeholder = document.createElement("div");
-            placeholder.className = "generated-image-placeholder";
-            placeholder.textContent = "Loading image...";
-            imageContainer.appendChild(placeholder);
+    const hasThinking = thinkingSteps && thinkingSteps.length > 0;
+    const hasTools = toolCalls && toolCalls.length > 0;
 
-            const saveBtn = document.createElement("button");
-            saveBtn.className = "generated-image-save-btn";
-            saveBtn.textContent = "Save to Zotero";
-            saveBtn.style.display = "none";
-            imageContainer.appendChild(saveBtn);
+    if (hasThinking && hasTools) {
+      summary.textContent = `💭 ${getString("chat-thinking-label")} & 🔧 ${toolCalls!.length} ${getString("chat-tool-calls-label").replace(`(${toolCalls!.length})`, "")}`;
+    } else if (hasThinking) {
+      summary.textContent = `💭 ${getString("chat-thinking-label")}`;
+    } else {
+      const successCount = toolCalls!.filter(t => t.success !== false).length;
+      const failCount = toolCalls!.length - successCount;
+      summary.textContent = `🔧 ${getString("chat-tool-calls-summary")
+        .replace("{ $count}", String(toolCalls!.length))
+        .replace("{ $success}", String(successCount))
+        .replace("{ $failed}", String(failCount))}`;
+    }
 
-            div.appendChild(imageContainer);
-
-            // Async load image from cache
-            this.loadGeneratedImage(data.imageId, imageContainer, saveBtn, placeholder);
-            return;
-          }
-        } catch { /* fall through to default rendering */ }
-      }
-
-      const icon = this.getToolIcon(tool.name);
-      const label = this.formatToolName(tool.name);
-
-      result.innerHTML = `<span class="tool-icon">${icon}</span><span class="tool-label">${label}</span>`;
-      div.appendChild(result);
+    summary.addEventListener("click", () => {
+      section.classList.toggle("expanded");
     });
 
-    return div;
+    section.appendChild(summary);
+
+    // Detail content (hidden by default)
+    const content = document.createElement("div");
+    content.className = "thinking-tools-content";
+
+    // Thinking blocks
+    if (hasThinking) {
+      thinkingSteps!.forEach((step) => {
+        const block = document.createElement("div");
+        block.className = "thinking-block";
+        const label = document.createElement("div");
+        label.className = "thinking-block-label";
+        label.textContent = `💭 ${getString("chat-thinking-label")}`;
+        block.appendChild(label);
+
+        const text = document.createElement("div");
+        text.className = "thinking-block-text";
+        text.textContent = step;
+        block.appendChild(text);
+
+        content.appendChild(block);
+      });
+    }
+
+    // Tool call cards
+    if (hasTools) {
+      toolCalls!.forEach((tool) => {
+        // Special rendering for generate-image
+        if (tool.name === "generate-image" && tool.result) {
+          try {
+            const data = typeof tool.result === "string" ? JSON.parse(tool.result) : tool.result;
+            if (data.success && data.imageId) {
+              const imageContainer = document.createElement("div");
+              imageContainer.className = "generated-image-container";
+
+              const placeholder = document.createElement("div");
+              placeholder.className = "generated-image-placeholder";
+              placeholder.textContent = "Loading image...";
+              imageContainer.appendChild(placeholder);
+
+              const saveBtn = document.createElement("button");
+              saveBtn.className = "generated-image-save-btn";
+              saveBtn.textContent = "Save to Zotero";
+              saveBtn.style.display = "none";
+              imageContainer.appendChild(saveBtn);
+
+              content.appendChild(imageContainer);
+              this.loadGeneratedImage(data.imageId, imageContainer, saveBtn, placeholder);
+              return;
+            }
+          } catch { /* fall through */ }
+        }
+
+        const card = document.createElement("div");
+        const isSuccess = tool.success !== false;
+        card.className = `tool-call-card ${isSuccess ? "success" : "failed"}`;
+
+        // Tool name + status
+        const nameRow = document.createElement("div");
+        nameRow.className = "tool-call-name";
+        const icon = this.getToolIcon(tool.name);
+        const statusIcon = isSuccess ? "✓" : "✗";
+        nameRow.textContent = `${icon} ${this.formatToolName(tool.name)} ${statusIcon}`;
+        card.appendChild(nameRow);
+
+        // Arguments
+        if (tool.arguments !== undefined) {
+          const argsLabel = document.createElement("div");
+          argsLabel.className = "tool-call-label";
+          argsLabel.textContent = getString("chat-tool-args");
+          card.appendChild(argsLabel);
+
+          const argsPre = document.createElement("pre");
+          argsPre.className = "tool-call-pre";
+          argsPre.textContent = typeof tool.arguments === "string"
+            ? tool.arguments
+            : JSON.stringify(tool.arguments, null, 2);
+          card.appendChild(argsPre);
+        }
+
+        // Result
+        if (tool.result !== undefined) {
+          const resLabel = document.createElement("div");
+          resLabel.className = "tool-call-label";
+          resLabel.textContent = getString("chat-tool-result");
+          card.appendChild(resLabel);
+
+          const resPre = document.createElement("pre");
+          resPre.className = "tool-call-pre";
+          const resultStr = typeof tool.result === "string"
+            ? tool.result
+            : JSON.stringify(tool.result, null, 2);
+          resPre.textContent = resultStr.length > 2000 ? resultStr.slice(0, 2000) + "\n..." : resultStr;
+          card.appendChild(resPre);
+        }
+
+        content.appendChild(card);
+      });
+    }
+
+    section.appendChild(content);
+    return section;
   }
 
   /**

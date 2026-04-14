@@ -1658,3 +1658,71 @@ div > .btn-fallback:first-child, button > .btn-fallback:first-child {
   word-break: break-all;
 }
 
+/* ==================== Live Progress (real-time during execution) ==================== */
+.live-progress {
+  opacity: 0.85;
+}
+
+.live-progress-indicator {
+  animation: live-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.live-progress-content {
+  padding: 4px 0;
+}
+
+.live-thinking-step {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--chat-fg-secondary, #666666);
+  padding: 3px 8px;
+  border-left: 2px solid var(--chat-border, #e0e0e0);
+  margin-bottom: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 60px;
+  overflow: hidden;
+}
+
+.live-tool-step {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-left: 2px solid var(--chat-border, #e0e0e0);
+  margin-bottom: 3px;
+  color: var(--chat-fg-secondary, #666666);
+}
+
+.live-tool-step.success {
+  border-left-color: #4caf50;
+}
+
+.live-tool-step.failed {
+  border-left-color: #f44336;
+}
+
+.live-tool-name {
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-weight: 500;
+}
+
+.live-tool-args {
+  font-size: 11px;
+  color: var(--chat-fg-muted, #999);
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  margin-top: 1px;
+  padding-left: 2px;
+  word-break: break-all;
+}
+
+.live-tool-error {
+  font-size: 11px;
+  color: #d32f2f;
+  margin-top: 1px;
+  padding-left: 2px;
+  word-break: break-all;
+}
