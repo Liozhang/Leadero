@@ -31,6 +31,11 @@ export class SkillManager {
   private skills_docs: Map<string, Skill> = new Map();
   private initialized = false;
 
+  /** Return raw markdown content of a builtin skill, or undefined if not builtin. */
+  getBuiltinSkillContent(id: string): string | undefined {
+    return SkillManager.BUILTIN_SKILLS.find(s => s.id === id)?.content;
+  }
+
   // Builtin skill content (multi-step workflows)
   private static readonly BUILTIN_SKILLS: Array<{ id: string; content: string }> = [
     { id: "translate-and-summarize", content: translateAndSummarize },
@@ -2513,6 +2518,51 @@ export class SkillManager {
         updatedAt: Date.now(),
       },
 
+      // === Skill Editing ===
+      {
+        id: "get-skill",
+        name: "Get Skill",
+        description:
+          "Read the raw markdown content of an existing skill (builtin or custom). Use before editing a skill.",
+        category: "tools",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to read", required: true },
+        ],
+        handler: "getSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "edit-skill",
+        name: "Edit Skill",
+        description:
+          "Update an existing custom skill by providing the complete new markdown content. Builtin skills cannot be edited.",
+        category: "write",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to edit", required: true },
+          { name: "content", type: "string", description: "Complete new skill markdown content (frontmatter + body)", required: true },
+        ],
+        handler: "editSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "delete-skill",
+        name: "Delete Skill",
+        description:
+          "Delete a custom skill permanently. Builtin skills cannot be deleted.",
+        category: "write",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to delete", required: true },
+        ],
+        handler: "deleteSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
       // === Dynamic Skill Creation ===
       {
         id: "create-skill",
@@ -2585,6 +2635,7 @@ export class SkillManager {
     "find-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
     "synthesize-notes", "task-create", "task-update", "task-delete",
     "execute-code", "create-skill",
+    "edit-skill", "delete-skill",
   ]);
 
   /**

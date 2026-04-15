@@ -192,6 +192,16 @@ export type SessionGroupBy = "date" | "soul" | "paper" | "none";
 
 export type MessageAction = "copy" | "regenerate" | "delete" | "edit";
 
+/**
+ * A search result spanning session + matching message snippet.
+ */
+export interface SessionSearchResult {
+  session: ChatSession;
+  matchSnippet: string;
+  matchRole: string;
+  matchTimestamp: number;
+}
+
 export interface ChatWindowOptions {
   /** Session to load (creates new if not specified) */
   sessionId?: string;

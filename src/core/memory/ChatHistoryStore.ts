@@ -9,6 +9,7 @@ import type {
   ChatSessionContext,
   ChatHistoryStats,
   ExportFormat,
+  SessionSearchResult,
 } from "../../types/chat";
 
 interface ChatSessionRow {
@@ -402,6 +403,70 @@ class ChatHistoryStore {
 
     const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatSessionRow[];
     return (rows || []).map((r) => this.rowToSession(r));
+  }
+
+  /**
+   * Full-text search across session titles AND message content.
+   * Returns deduplicated sessions with a match snippet from the best message hit.
+   */
+  async searchSessionsWithSnippets(query: string, soulId?: string): Promise<SessionSearchResult[]> {
+    const escaped = query
+      .replace(/\\/g, "\\\\")
+      .replace(/%/g, "\\%")
+      .replace(/_/g, "\\_");
+
+    let sql = `
+      SELECT s.*, m.content AS match_content, m.role AS match_role, m.timestamp AS match_timestamp
+      FROM leadero_chat_sessions s
+      INNER JOIN leadero_chat_messages m ON s.id = m.session_id
+      WHERE (s.title LIKE ? ESCAPE '\\' OR m.content LIKE ? ESCAPE '\\')
+    `;
+    const params: any[] = [`%${escaped}%`, `%${escaped}%`];
+
+    if (soulId) {
+      sql += " AND s.soul_id = ?";
+      params.push(soulId);
+    }
+
+    sql += " ORDER BY s.updated_at DESC";
+
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
+    if (!rows || rows.length === 0) return [];
+
+    // Deduplicate: keep first hit per session (already ordered by updated_at DESC)
+    const seen = new Set<string>();
+    const results: SessionSearchResult[] = [];
+
+    for (const row of rows) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+
+      results.push({
+        session: this.rowToSession(row),
+        matchSnippet: this.extractSnippet(row.match_content, query),
+        matchRole: row.match_role || "user",
+        matchTimestamp: row.match_timestamp || row.updated_at,
+      });
+    }
+
+    return results;
+  }
+
+  /** Extract a short snippet around the first occurrence of query in text. */
+  private extractSnippet(text: string, query: string): string {
+    if (!text) return "";
+    const lowerText = text.toLowerCase();
+    const lowerQuery = query.toLowerCase();
+    const idx = lowerText.indexOf(lowerQuery);
+    if (idx === -1) return text.slice(0, 120) + (text.length > 120 ? "..." : "");
+
+    const start = Math.max(0, idx - 40);
+    const end = Math.min(text.length, idx + query.length + 80);
+    let snippet = "";
+    if (start > 0) snippet += "...";
+    snippet += text.slice(start, end);
+    if (end < text.length) snippet += "...";
+    return snippet;
   }
 
   async deleteMessage(id: string): Promise<void> {

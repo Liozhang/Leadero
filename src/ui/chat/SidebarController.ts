@@ -17,6 +17,7 @@ import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import Icons, { IconName } from "../../utils/icons";
 import { escapeHtml, formatTime } from "./utils";
 import type { ChatWindowContext } from "./ChatWindowContext";
+import type { SessionSearchResult } from "../../types/chat";
 
 export class SidebarController {
   private ctx: ChatWindowContext;
@@ -102,6 +103,68 @@ export class SidebarController {
 
   filterSessions(query: string): void {
     this.renderSidebarSessions(query);
+  }
+
+  /** Render search results with message snippets (replaces normal session list). */
+  renderSearchResults(results: SessionSearchResult[], query: string): void {
+    const container = this.ctx.container?.querySelector(".sidebar-sessions");
+    if (!container) return;
+
+    const doc = this.ctx.iframeDoc || container.ownerDocument;
+    if (!doc || !doc.defaultView) return;
+
+    // Clear container safely (XUL)
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
+    if (results.length === 0) {
+      const div = doc.createElement("div");
+      div.className = "session-search-empty";
+      div.textContent = `No results for "${query}"`;
+      container.appendChild(div);
+      return;
+    }
+
+    const htmlString = results
+      .map(
+        (r) => `
+      <div class="session-item ${r.session.id === this.ctx.sessionId ? "active" : ""}"
+           data-session-id="${r.session.id}">
+        <div class="session-icon">${Icons.get(IconName.Search, { size: 12 })}</div>
+        <div class="session-info">
+          <div class="session-title">${this.highlightMatch(escapeHtml(r.session.title), query)}</div>
+          <div class="session-search-snippet">${escapeHtml(r.matchSnippet)}</div>
+          <div class="session-time">${formatTime(r.matchTimestamp)}</div>
+        </div>
+        <div class="session-count">${r.session.messageCount}</div>
+      </div>
+    `
+      )
+      .join("");
+
+    const parser = new doc.defaultView.DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
+    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+    if (sourceDiv) {
+      const children = Array.from(sourceDiv.childNodes);
+      for (const child of children) {
+        const imported = doc.importNode(child, true);
+        container.appendChild(imported);
+      }
+    }
+  }
+
+  /** Highlight matched text in a string with <mark> tags. */
+  highlightMatch(text: string, query: string): string {
+    if (!query) return text;
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return text.replace(new RegExp(`(${escaped})`, "gi"), "<mark>$1</mark>");
+  }
+
+  /** Restore normal session list (clear search state). */
+  clearSearch(): void {
+    this.renderSidebarSessions();
   }
 
   startEditSessionTitle(sessionId: string, titleEl: HTMLElement): void {
