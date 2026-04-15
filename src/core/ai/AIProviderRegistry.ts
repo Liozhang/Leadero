@@ -358,6 +358,8 @@ class UnifiedAIProvider implements IAIProvider {
         maxSteps: request.maxSteps, // Enable automatic multi-step tool calling
         ...(request.maxTokens ? { maxTokens: request.maxTokens } : {}),
         tools: Object.keys(tools).length > 0 ? tools : undefined,
+        // Disable AI SDK built-in retry — RequestQueue handles network-level retries
+        maxRetries: 0,
       });
 
       // Convert tool calls back to our format
@@ -429,6 +431,8 @@ class UnifiedAIProvider implements IAIProvider {
           content: msg.content,
         })),
         temperature: request.temperature ?? this.modelTemperature,
+        // Disable AI SDK built-in retry — RequestQueue handles network-level retries
+        maxRetries: 0,
       });
 
       return {

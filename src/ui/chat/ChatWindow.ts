@@ -2692,10 +2692,21 @@ class ChatWindow implements ChatWindowContext {
       }
     });
 
-    // Sidebar: Search input
+    // Sidebar: Search input — debounced global search
+    let searchTimer: ReturnType<typeof setTimeout> | null = null;
     this.searchInput?.addEventListener("input", (e: Event) => {
-      const query = (e.target as HTMLInputElement).value;
-      this.filterSessions(query);
+      const query = (e.target as HTMLInputElement).value.trim();
+      if (searchTimer) {
+        globalThis.clearTimeout(searchTimer);
+        searchTimer = null;
+      }
+      if (!query) {
+        this.sidebarController.clearSearch();
+        return;
+      }
+      searchTimer = globalThis.setTimeout(() => {
+        this.executeGlobalSearch(query);
+      }, 300);
     });
 
     // Quick skill cards in empty state
@@ -2937,6 +2948,16 @@ class ChatWindow implements ChatWindowContext {
 
   private filterSessions(query: string): void {
     this.sidebarController.filterSessions(query);
+  }
+
+  /** Execute full-text search across sessions + messages, render results. */
+  private async executeGlobalSearch(query: string): Promise<void> {
+    try {
+      const results = await chatHistoryStore.searchSessionsWithSnippets(query);
+      this.sidebarController.renderSearchResults(results, query);
+    } catch {
+      this.sidebarController.clearSearch();
+    }
   }
 
   /**

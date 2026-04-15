@@ -27,6 +27,8 @@ import { getString } from "../../utils/locale";
 import appStateManager from "../state/AppStateManager";
 
 class AgentEngine {
+  private static readonly MAX_RETRIES = 3;
+
   private state: AgentState = {
     status: "idle",
     currentIteration: 0,
@@ -37,6 +39,7 @@ class AgentEngine {
   private cancelExecution: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
   private currentApprovalUICallback?: AgentInput["onToolApproval"];
+  private retryCount = 0;
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -61,6 +64,7 @@ class AgentEngine {
 
     this.cancelToken = { aborted: false };
     this.currentApprovalUICallback = input.onToolApproval;
+    this.retryCount = 0;
 
     // Clear session-level permission cache for each new execution
     try {
@@ -261,14 +265,42 @@ class AgentEngine {
         );
       } catch (e: any) {
         if (this.isRecoverableError(e) && !this.cancelToken?.aborted) {
+          this.retryCount++;
+          if (this.retryCount > AgentEngine.MAX_RETRIES) {
+            // Exhausted retries — fall through to error return
+            this.updateState({
+              status: "error",
+              lastError: `${e.message} (retries exhausted)`,
+            });
+            await MemoryManager.addHistoryEntry(
+              "assistant",
+              `[Error] ${this.extractErrorMessage(e)} (retries exhausted)`,
+            );
+            return {
+              content: `Error: ${this.extractErrorMessage(e)} (retries exhausted)`,
+              actions,
+              thinkingSteps,
+              iterations: currentIteration,
+              soulId,
+              modelId,
+              error: this.extractErrorMessage(e),
+              usage: totalUsage,
+            };
+          }
+
           callsAvailable++; // refund this iteration
-          const waitMs = this.getRetryDelay(e);
+          const waitMs = this.getRetryDelay(e, this.retryCount);
           this.updateState({
             status: "error",
-            lastError: `${e.message} (retrying in ${Math.round(waitMs / 1000)}s)`,
+            lastError: `[Retry ${this.retryCount}/${AgentEngine.MAX_RETRIES}] ${e.message} (waiting ${Math.round(waitMs / 1000)}s)`,
           });
-          await Zotero.Promise.delay(waitMs);
-          continue;
+          // Interruptible delay: check cancel token every 1s
+          const steps = Math.ceil(waitMs / 1000);
+          for (let s = 0; s < steps; s++) {
+            if (this.cancelToken?.aborted) break;
+            await Zotero.Promise.delay(1000);
+          }
+          if (!this.cancelToken?.aborted) continue;
         }
 
         this.updateState({
@@ -544,21 +576,54 @@ class AgentEngine {
 
   private isRecoverableError(e: any): boolean {
     const msg = (e.message || "").toLowerCase();
+    const statusCode = e.statusCode || e.status;
+
+    // Client errors — never retry
+    if ([400, 401, 403, 404, 422].includes(statusCode)) return false;
+
+    // Context/token limit exceeded — retrying won't help
+    if (
+      msg.includes("context_length_exceeded") ||
+      msg.includes("context window") ||
+      msg.includes("max.*token") ||
+      msg.includes("token limit")
+    ) return false;
+
+    // Rate limit — recoverable
     if (msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制")) return true;
-    if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused")) return true;
-    if (msg.includes("500") || msg.includes("502") || msg.includes("503")) return true;
+
+    // Network errors — recoverable
+    if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused") || msg.includes("fetch failed")) return true;
+
+    // Server errors — only 502/503 are transient; 500 is usually a bug
+    if (statusCode === 502 || statusCode === 503) return true;
+    if (msg.includes("502") || msg.includes("503")) return true;
+
     return false;
   }
 
   /**
-   * Calculate retry delay based on error type.
+   * Calculate retry delay with exponential backoff and jitter.
    */
-  private getRetryDelay(e: any): number {
-    const msg = (e.message || "").toLowerCase();
-    if (msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制")) {
-      return 10000;
+  private getRetryDelay(e: any, attempt: number): number {
+    // Honor Retry-After header if present (Vercel AI SDK APICallError)
+    const headers = e.responseHeaders as Record<string, string> | undefined;
+    const retryAfter = headers?.["retry-after"];
+    if (retryAfter) {
+      const seconds = parseInt(retryAfter, 10);
+      if (!isNaN(seconds) && seconds > 0 && seconds <= 120) {
+        return seconds * 1000;
+      }
     }
-    return 3000;
+
+    const msg = (e.message || "").toLowerCase();
+    const isRateLimit = msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
+    const baseDelay = isRateLimit ? 5000 : 2000;
+    const maxDelay = 60000;
+    const delay = Math.min(maxDelay, baseDelay * Math.pow(2, attempt - 1));
+
+    // Jitter: ±20% to avoid thundering herd
+    return delay * (0.8 + Math.random() * 0.4);
   }
 
   /**

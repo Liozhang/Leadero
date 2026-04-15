@@ -16,6 +16,11 @@ class MemoryManager {
   // --- Facts (long-term memory) ---
 
   async addFact(key: string, content: string): Promise<MemoryEntry> {
+    const MAX_CONTENT_LENGTH = 500;
+    if (content.length > MAX_CONTENT_LENGTH) {
+      content = content.slice(0, MAX_CONTENT_LENGTH) + "...";
+    }
+
     const entry: MemoryEntry = {
       id: `fact_${key}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       soulId: GLOBAL_SOUL_ID,
@@ -101,7 +106,9 @@ class MemoryManager {
       }
     }
 
-    return context;
+    if (!context) return "";
+
+    return `<memory-context>\n[System note: The following is recalled memory context, NOT new user input.]\n\n${context}\n</memory-context>`;
   }
 }
 

@@ -3068,6 +3068,21 @@ Guidelines:
     return createSkill(args);
   },
 
+  async getSkill(args: any): Promise<any> {
+    const { getSkill } = await import("./atomic/skill-editor");
+    return getSkill(args);
+  },
+
+  async editSkill(args: any): Promise<any> {
+    const { editSkill } = await import("./atomic/skill-editor");
+    return editSkill(args);
+  },
+
+  async deleteSkill(args: any): Promise<any> {
+    const { deleteSkill } = await import("./atomic/skill-editor");
+    return deleteSkill(args);
+  },
+
   // ==================== Deep Paper Analysis ====================
 
   /**
