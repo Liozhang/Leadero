@@ -1,0 +1,224 @@
+.profile-root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --text-primary: #1a1a1a;
+  --text-secondary: #666666;
+  --border-color: #e5e7eb;
+  --accent: #3b82f6;
+  --accent-light: rgba(59, 130, 246, 0.1);
+  --score-fill: #3b82f6;
+  --score-bg: #e5e7eb;
+
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  color: var(--text-primary);
+}
+
+/* Header */
+.profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+.profile-header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.profile-header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Buttons */
+.profile-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.profile-btn:hover {
+  background: var(--bg-secondary);
+}
+.profile-btn.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.profile-btn.primary:hover {
+  opacity: 0.9;
+}
+.profile-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Main layout */
+.profile-content {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+.profile-left {
+  flex: 0 0 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.profile-right {
+  flex: 1;
+  min-width: 0;
+}
+
+/* SVG Radar */
+.profile-radar-container {
+  width: 320px;
+  height: 320px;
+}
+
+/* Right panels */
+.profile-section {
+  margin-bottom: 20px;
+}
+.profile-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+
+/* Overall summary */
+.profile-overall {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+/* Dimension list */
+.profile-dimension {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+}
+.profile-dim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.profile-dim-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.profile-dim-score {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.profile-dim-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* Score bar */
+.profile-score-bar {
+  width: 80px;
+  height: 6px;
+  background: var(--score-bg);
+  border-radius: 3px;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 8px;
+}
+.profile-score-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--score-fill);
+  transition: width 0.3s ease;
+}
+
+/* Facts */
+.profile-facts {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+.profile-fact-item {
+  margin-bottom: 4px;
+}
+.profile-fact-key {
+  font-weight: 500;
+}
+
+/* Empty state */
+.profile-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-secondary);
+}
+.profile-empty p {
+  margin: 8px 0;
+}
+.profile-empty .profile-btn {
+  margin-top: 16px;
+}
+
+/* Status bar */
+.profile-status {
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  gap: 16px;
+}
+
+/* Progress */
+.profile-progress {
+  text-align: center;
+  padding: 40px 20px;
+}
+.profile-progress-bar {
+  width: 100%;
+  max-width: 300px;
+  height: 6px;
+  background: var(--score-bg);
+  border-radius: 3px;
+  margin: 12px auto;
+  overflow: hidden;
+}
+.profile-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+/* Error */
+.profile-error {
+  padding: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  font-size: 13px;
+  margin-bottom: 16px;
+}

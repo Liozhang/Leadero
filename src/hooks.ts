@@ -354,17 +354,6 @@ async function onMainWindowUnload(win: Window): Promise<void> {
 }
 
 async function onShutdown(): Promise<void> {
-  // Extract profile from active chat sessions before closing
-  try {
-    const ProfileManager = await import("./core/memory/ProfileManager").then(m => m.default);
-    const states = chatWindowManager.getAllWindowStates();
-    for (const state of states) {
-      if (state.sessionId && state.soulId) {
-        await ProfileManager.extractFromSession(state.sessionId);
-      }
-    }
-  } catch (e) {}
-
   // Save chat window states and close all windows
   chatWindowManager.saveWindowState();
   chatWindowManager.closeAll();
@@ -530,6 +519,27 @@ async function onShortcuts(type: string) {
     case "openChat":
       await chatWindowManager.openChat();
       break;
+
+    case "openProfile": {
+      const wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+        .getService(Components.interfaces.nsIWindowMediator);
+      const mainWindow = wm.getMostRecentWindow("navigator:browser");
+      if (mainWindow) {
+        const profileWin = mainWindow.open(
+          "chrome://leadero/content/profile/profileWindow.html",
+          "leadero-profile-window",
+          "chrome=yes,centerscreen,resizable,width=900,height=600",
+        );
+        if (profileWin) {
+          profileWin.addEventListener("load", async () => {
+            const { ProfileWindow } = await import("./ui/profile/ProfileWindow");
+            const pw = new ProfileWindow(profileWin);
+            await pw.initialize();
+          }, { once: true });
+        }
+      }
+      break;
+    }
 
     // === Batch Operations (no AI, direct execution) ===
     case "batchNormalize": {
