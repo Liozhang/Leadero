@@ -21,6 +21,7 @@ interface AutoAnalyzerConfig {
   delay: number;
   autoScan: boolean;
   autoScanCreateNote: boolean;
+  autoMinerU: boolean;
 }
 
 class AutoAnalyzer {
@@ -31,12 +32,15 @@ class AutoAnalyzer {
     delay: 2000,
     autoScan: false,
     autoScanCreateNote: true,
+    autoMinerU: false,
   };
 
   private pendingAnalyses: Set<number> = new Set();
   private timers: Map<string, number> = new Map();
   private scanQueue: number[] = [];
   private isScanning: boolean = false;
+  private minerUQueue: number[] = [];
+  private isMinerUProcessing: boolean = false;
 
   updateConfig(config: Partial<AutoAnalyzerConfig>): void {
     this.config = { ...this.config, ...config };
@@ -54,6 +58,12 @@ class AutoAnalyzer {
     if (this.config.autoScan) {
       for (const id of ids) {
         this.scheduleAutoScan(id);
+      }
+    }
+
+    if (this.config.autoMinerU) {
+      for (const id of ids) {
+        this.scheduleMinerU(id);
       }
     }
   }
@@ -325,6 +335,86 @@ Respond in JSON format:
 
   // ==================== End Auto-Scan ====================
 
+  // ==================== MinerU Auto-Watch ====================
+
+  private scheduleMinerU(itemID: number): void {
+    const key = `mineru-${itemID}`;
+    if (this.timers.has(key)) {
+      clearTimeout(this.timers.get(key)!);
+    }
+    const timer = (globalThis as any).setTimeout(() => {
+      this.minerUQueue.push(itemID);
+      this.processMinerUQueue();
+    }, 10000);
+    this.timers.set(key, timer);
+  }
+
+  private async processMinerUQueue(): Promise<void> {
+    if (this.isMinerUProcessing || this.minerUQueue.length === 0) return;
+    this.isMinerUProcessing = true;
+
+    while (this.minerUQueue.length > 0) {
+      const itemID = this.minerUQueue.shift()!;
+      await this.executeMinerUParse(itemID);
+    }
+
+    this.isMinerUProcessing = false;
+  }
+
+  private async executeMinerUParse(itemID: number, attempt: number = 0): Promise<void> {
+    const MAX_ATTEMPTS = 5;
+    const BACKOFF_BASE = 5000;
+
+    try {
+      const item = await Zotero.Items.getAsync(itemID);
+      if (!item || item.isNote() || item.isAttachment() || item.isAnnotation()) return;
+
+      const AICache = (await import("./cache/AICache")).default;
+      const { CacheKeys } = await import("./cache/AICache");
+
+      const existing = await AICache.get<string>(CacheKeys.mineruMarkdown(itemID));
+      if (existing) return;
+
+      const enabled = getPref("pdfParser.mineru.enabled") as boolean;
+      if (!enabled) return;
+
+      const attIDs: number[] = item.getAttachments?.() || [];
+      let pdfAttachment: Zotero.Item | null = null;
+      for (const attID of attIDs) {
+        const att = Zotero.Items.get(attID);
+        if (att && att.isPDFAttachment()) {
+          pdfAttachment = att;
+          break;
+        }
+      }
+
+      if (!pdfAttachment) {
+        if (attempt < MAX_ATTEMPTS) {
+          const delay = Math.min(60000, BACKOFF_BASE * Math.pow(2, attempt));
+          const key = `mineru-retry-${itemID}`;
+          const timer = (globalThis as any).setTimeout(() => {
+            this.executeMinerUParse(itemID, attempt + 1);
+          }, delay);
+          this.timers.set(key, timer);
+          return;
+        }
+        return;
+      }
+
+      const { parseItemPdfToMarkdown } = await import("./skill/builtin/atomic/mineru-pdf-parser");
+      const result = await parseItemPdfToMarkdown(itemID);
+
+      if (result.success && result.markdown) {
+        const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+        await AICache.set(CacheKeys.mineruMarkdown(itemID), result.markdown, SEVEN_DAYS);
+      }
+    } catch {
+      // MinerU auto-watch should never crash the plugin
+    }
+  }
+
+  // ==================== End MinerU Auto-Watch ====================
+
   cancelAnalysis(itemID: number): void {
     const key = `analysis-${itemID}`;
     if (this.timers.has(key)) {
@@ -342,6 +432,8 @@ Respond in JSON format:
     this.pendingAnalyses.clear();
     this.scanQueue.length = 0;
     this.isScanning = false;
+    this.minerUQueue.length = 0;
+    this.isMinerUProcessing = false;
   }
 
   getPending(): number[] {

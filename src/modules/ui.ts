@@ -2,12 +2,16 @@ import { getLocaleID, getString } from "../utils/locale";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
 
 export { registerItemPaneSection } from "./itemPaneSection";
+export { registerNoteEditSection } from "./noteEditSection";
 
 /** Track created stylesheet elements per window for cleanup */
 const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
 
 /** Track created toolbar button elements per window for cleanup */
 const windowToolbarButtons = new WeakMap<Window, Element[]>();
+
+/** Track reader pane event listener to avoid duplication */
+let readerPaneListenerAttached = false;
 
 export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const doc = win.document;
@@ -57,9 +61,46 @@ export async function registerReaderItemPaneSection() {
       return true;
     },
     onRender: ({ body, item }) => {
-      body.innerHTML = `<div class="leadero-reader-container">
+      body.innerHTML = `<div class="leadero-reader-container" data-item-id="${item.id}">
         <p>${getString("reader-hint")}</p>
+        <div class="leadero-pane-actions">
+          <div class="leadero-pane-btn leadero-pane-btn-primary" data-action="send-selection">${getString("reader-send-selection")}</div>
+          <div class="leadero-pane-btn" data-action="ask-about-paper">${getString("reader-ask-about-paper")}</div>
+        </div>
       </div>`;
+
+      // Event delegation at document level — avoid listener accumulation on re-render
+      if (!readerPaneListenerAttached) {
+        readerPaneListenerAttached = true;
+        (globalThis as any).document?.addEventListener("click", async (e: Event) => {
+          const container = (e.target as HTMLElement).closest(".leadero-reader-container") as HTMLElement | null;
+          if (!container) return;
+          const actionEl = (e.target as HTMLElement).closest("[data-action]") as HTMLElement | null;
+          if (!actionEl) return;
+          const action = actionEl.dataset.action;
+          const itemId = parseInt(container.dataset.itemId || "0", 10);
+          if (!itemId) return;
+
+          if (action === "send-selection") {
+            try {
+              const win = Zotero.getMainWindow();
+              const tabID = (win as any).Zotero_Tabs?.selectedID;
+              const reader = (Zotero as any).Reader.getByTabID(tabID);
+              if (!reader?._iframeWindow) return;
+              const sel = reader._iframeWindow.getSelection();
+              const text = sel?.toString()?.trim();
+              if (!text) return;
+              chatWindowManager.openChat({
+                context: { itemId, selectedText: text },
+              });
+            } catch {
+              // Reader access may fail
+            }
+          } else if (action === "ask-about-paper") {
+            chatWindowManager.openChat({ context: { itemId } });
+          }
+        });
+      }
     },
   });
 }

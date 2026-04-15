@@ -1,0 +1,245 @@
+/**
+ * Context Budget Manager
+ *
+ * Allocates context window budget across multiple sources when the user
+ * attaches multiple papers. Produces a structured context block that
+ * includes metadata, abstracts, and budgeted full-text excerpts.
+ *
+ * Budget strategy:
+ * - Reserve systemPrompt (~3000 tokens) + outputReserve (~4096 tokens)
+ * - Subtract conversation history estimate
+ * - Remaining budget split across attached items
+ * - Per-item: abstract first, then fulltext excerpt
+ * - Items beyond maxItems get metadata-only treatment
+ */
+
+import { getPref } from "../../utils/prefs";
+
+interface BudgetAllocation {
+  systemPrompt: number;
+  history: number;
+  attachedItems: number;
+  outputReserve: number;
+}
+
+interface ResolvedItemContext {
+  itemId: number;
+  title: string;
+  metadata: string;
+  abstract: string;
+  excerpt: string;
+  budgetUsed: number;
+}
+
+const SYSTEM_PROMPT_RESERVE = 3000;
+const OUTPUT_RESERVE = 4096;
+const CHARS_PER_TOKEN = 3; // Conservative: 1 token ≈ 3 chars
+
+class ContextBudgetManager {
+  /**
+   * Allocate context window budget across categories.
+   */
+  allocateBudget(
+    contextWindow: number,
+    historyTokenEstimate: number,
+    itemCount: number,
+  ): BudgetAllocation {
+    const systemPrompt = SYSTEM_PROMPT_RESERVE;
+    const outputReserve = OUTPUT_RESERVE;
+    const history = historyTokenEstimate;
+    const attachedItems = Math.max(0, contextWindow - systemPrompt - history - outputReserve);
+
+    return { systemPrompt, history, attachedItems, outputReserve };
+  }
+
+  /**
+   * Resolve a single item's context within a token budget.
+   * Checks AICache for MinerU markdown first, falls back to Zotero fulltext.
+   */
+  async resolveItemContext(
+    itemId: number,
+    budgetTokens: number,
+  ): Promise<ResolvedItemContext> {
+    let title = "";
+    let metadata = "";
+    let abstractText = "";
+    let excerpt = "";
+    let budgetUsed = 0;
+
+    try {
+      const item = await Zotero.Items.getAsync(itemId);
+      if (!item) return this.emptyContext(itemId);
+
+      title = item.getField("title") || "Untitled";
+
+      const creators = (item.getCreators() || [])
+        .slice(0, 3)
+        .map((c: any) => c.lastName || c.name || "")
+        .filter(Boolean)
+        .join(", ");
+      const year = (item.getField("date") || "").substring(0, 4);
+      const journal = item.getField("publicationTitle") || "";
+
+      metadata = [creators, year, journal].filter(Boolean).join(" · ");
+
+      abstractText = item.getField("abstract") || "";
+      budgetUsed += Math.ceil(abstractText.length / CHARS_PER_TOKEN);
+
+      // Remaining budget for full text excerpt
+      const abstractBudget = (getPref("context.budget.abstractTokens") as number) || 500;
+      const fulltextBudget = Math.max(
+        0,
+        budgetTokens - Math.min(budgetUsed, abstractBudget),
+      );
+
+      if (fulltextBudget > 100) {
+        const fulltextContent = await this.getItemFullText(itemId);
+        if (fulltextContent) {
+          const maxChars = fulltextBudget * CHARS_PER_TOKEN;
+          excerpt = this.smartTruncate(fulltextContent, maxChars);
+          budgetUsed += Math.ceil(excerpt.length / CHARS_PER_TOKEN);
+        }
+      }
+    } catch {
+      // Item may have been deleted
+    }
+
+    return { itemId, title, metadata, abstract: abstractText, excerpt, budgetUsed };
+  }
+
+  /**
+   * Build a budgeted context block for multiple attached items.
+   */
+  async buildBudgetedContext(
+    itemIds: number[],
+    contextWindow: number,
+    historyEstimate: number,
+  ): Promise<string> {
+    if (itemIds.length === 0) return "";
+
+    const maxItems = (getPref("context.budget.maxItems") as number) || 5;
+    const allocation = this.allocateBudget(contextWindow, historyEstimate, itemIds.length);
+
+    if (allocation.attachedItems <= 0) {
+      // Budget exhausted — metadata only
+      return this.buildMetadataOnlyContext(itemIds);
+    }
+
+    const perItemBudget = Math.floor(allocation.attachedItems / Math.min(itemIds.length, maxItems));
+    const parts: string[] = [];
+
+    for (let i = 0; i < itemIds.length; i++) {
+      const itemId = itemIds[i];
+      const isFull = i < maxItems;
+      const budget = isFull ? perItemBudget : 0;
+
+      if (isFull) {
+        const ctx = await this.resolveItemContext(itemId, budget);
+        parts.push(this.formatItemContext(ctx, i + 1, itemIds.length));
+      } else {
+        parts.push(await this.formatMetadataOnly(itemId));
+      }
+    }
+
+    return parts.join("\n\n");
+  }
+
+  /**
+   * Get item full text. Checks AICache for MinerU markdown first.
+   */
+  private async getItemFullText(itemId: number): Promise<string | null> {
+    try {
+      const { default: AICache, CacheKeys } = await import("../cache/AICache");
+
+      // Check MinerU cache first (higher quality)
+      const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(itemId));
+      if (mineruMd) return mineruMd;
+
+      // Fallback to Zotero fulltext
+      const item = await Zotero.Items.getAsync(itemId);
+      if (!item) return null;
+
+      const attIDs: number[] = item.getAttachments?.() || [];
+      for (const attID of attIDs) {
+        const att = Zotero.Items.get(attID);
+        if (!att || !att.isPDFAttachment()) continue;
+
+        const Fulltext = (Zotero as any).Fulltext;
+        if (!Fulltext) continue;
+
+        const text = await Fulltext.getFullText(attID);
+        if (text && text.length > 100) return text;
+      }
+    } catch {
+      // Fulltext API may fail
+    }
+
+    return null;
+  }
+
+  /**
+   * Smart truncation: prioritize beginning (abstract/intro) and end (conclusion).
+   */
+  private smartTruncate(text: string, maxChars: number): string {
+    if (text.length <= maxChars) return text;
+
+    const halfBudget = Math.floor(maxChars / 2);
+    const beginning = text.substring(0, halfBudget);
+    const ending = text.substring(text.length - halfBudget);
+
+    return `${beginning}\n\n[...truncated...]\n\n${ending}`;
+  }
+
+  private formatItemContext(ctx: ResolvedItemContext, index: number, total: number): string {
+    let block = `[Attached Paper ${index}/${total}: "${ctx.title}"]`;
+    if (ctx.metadata) block += `\n${ctx.metadata}`;
+
+    if (ctx.abstract) {
+      block += `\n\nAbstract: ${ctx.abstract}`;
+    }
+
+    if (ctx.excerpt) {
+      block += `\n\nKey excerpts:\n${ctx.excerpt}`;
+    }
+
+    return block;
+  }
+
+  private async formatMetadataOnly(itemId: number): Promise<string> {
+    try {
+      const item = await Zotero.Items.getAsync(itemId);
+      if (!item) return `[Attached Paper: Item ${itemId}]`;
+
+      const title = item.getField("title") || "Untitled";
+      const creators = (item.getCreators() || [])
+        .slice(0, 3)
+        .map((c: any) => c.lastName || c.name || "")
+        .filter(Boolean)
+        .join(", ");
+      const year = (item.getField("date") || "").substring(0, 4);
+
+      return `[Attached Paper (metadata only): "${title}" (${year}) by ${creators}]`;
+    } catch {
+      return `[Attached Paper: Item ${itemId}]`;
+    }
+  }
+
+  private buildMetadataOnlyContext(itemIds: number[]): string {
+    return itemIds
+      .map(id => `[Attached Paper (metadata only): Item ${id}]`)
+      .join("\n");
+  }
+
+  private emptyContext(itemId: number): ResolvedItemContext {
+    return {
+      itemId,
+      title: `Item ${itemId}`,
+      metadata: "",
+      abstract: "",
+      excerpt: "",
+      budgetUsed: 0,
+    };
+  }
+}
+
+export default new ContextBudgetManager();

@@ -37,7 +37,9 @@ item-section-reader-head-text =
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Leadero 阅读器助手
 reader-hint = 在阅读器中选择文本以与 Leadero 交互。
-error-no-selection = 请先选择一个条目
+reader-send-selection = 發送選取文字到對話
+reader-ask-about-paper = 關於論文提問
+error-no-selection = 請先選擇一個條目
 
 # Relative time
 time-just-now = 刚刚
@@ -562,6 +564,27 @@ research-status-executing = 執行工具
 research-status-responding = 產生回覆
 research-edit-hint = 請輸入修改內容後按 Enter 確認。
 
+# Approval Card
+approval-card-block = 阻止
+approval-card-allow-once = 允許一次
+approval-card-allow-session = 本次會話允許
+
+# Setup Wizard
+setup-wizard-header = 歡迎使用 Leadero
+setup-wizard-desc = 開始使用前，請設定 AI 提供商和 API 金鑰。
+setup-wizard-enter-key = 輸入 { $provider } API 金鑰...
+setup-wizard-model = 模型：
+setup-wizard-test = 測試連線
+setup-wizard-save = 儲存並開始
+setup-wizard-skip = 跳過
+setup-wizard-no-key = 請輸入 API 金鑰。
+setup-wizard-provider-not-found = 找不到提供商。
+setup-wizard-testing = 正在測試連線...
+setup-wizard-test-success = 連線成功！
+setup-wizard-no-model = 尚未分配模型。請先選擇模型並儲存。
+setup-wizard-test-failed = 連線失敗：{ $error }
+setup-wizard-configured = AI 提供商設定成功！
+
 prompt-rss-review-name = RSS 订阅回顾
 prompt-rss-review-desc = 快速浏览所有 RSS/Atom 订阅的最新内容，生成结构化摘要。
 
@@ -679,3 +702,50 @@ claudecode-skills-available = 从 Claude Code 导入 { $count } 个技能
 
 # LINE Channel
 line-auto-reply = 收到你的消息："{ $message }"
+
+# Font Scale
+chat-font-decrease = 減小字體
+chat-font-increase = 增大字體
+
+# Agent Undo
+undo-toast-message = 寫入操作已完成
+undo-action-label = 撤銷
+undo-success = 撤銷成功
+undo-failed = 撤銷失敗
+
+# Citation Jump Navigation
+citation-not-found = 無法找到引用的論文或PDF頁面
+
+# Query Rewrite
+search-query-rewrite-enabled = 啟用查詢改寫
+search-query-rewrite-desc = 在檢索前將模糊問題改寫為最佳化搜尋關鍵字
+
+# Send PDF Page
+chat-input-send-pdf-page = 發送目前PDF頁面
+chat-pdf-page-no-content = 目前PDF頁面未找到文字內容
+chat-pdf-page-no-reader = 目前沒有開啟PDF閱讀器
+chat-input-pdf-screenshot = 截圖PDF區域
+chat-pdf-screenshot-failed = 截圖失敗
+
+# Review Card
+review-card-title = 搜尋結果
+review-card-select-all = 全選
+review-card-deselect-all = 取消全選
+review-card-import = 匯入選取
+review-card-save-note = 儲存為筆記
+review-card-cancel = 取消
+review-card-importing = 正在匯入
+
+# Diff Preview
+diff-accept = 接受修改
+diff-reject = 拒絕
+
+# Note Edit Section
+note-edit-section-head = AI 編輯
+note-edit-section-sidenav-tooltip = 使用 AI 編輯筆記
+note-edit-btn = AI 編輯
+note-edit-instruction-placeholder = 例如：使其更簡潔、改進語法...
+note-edit-generating = AI 正在改寫...
+note-edit-accept = 接受修改
+note-edit-reject = 拒絕
+note-edit-no-text = 沒有可編輯的文字

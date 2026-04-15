@@ -335,6 +335,7 @@ export const CacheKeys = {
   search: (query: string) => `ai:search:${btoa(unescape(encodeURIComponent(query)))}`,
   related: (itemID: number) => `ai:related:${itemID}`,
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
+  mineruMarkdown: (itemID: number) => `content:mineru:${itemID}`,
 };
 
 export async function cacheAIAnalysis(

@@ -209,6 +209,12 @@ declare namespace _ZoteroTypes {
       "pdfParser.mineru.tableEnable": boolean;
       "pdfParser.mineru.returnImages": boolean;
       "pdfParser.mineru.timeout": number;
+      "pdfParser.mineru.autoWatch": boolean;
+      "chat.fontScale": number;
+      "search.queryRewrite": boolean;
+      "context.budget.maxItems": number;
+      "context.budget.abstractTokens": number;
+      "context.budget.fulltextTokens": number;
     };
   }
 }

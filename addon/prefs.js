@@ -313,4 +313,16 @@ pref("pdfParser.mineru.formulaEnable", true);
 pref("pdfParser.mineru.tableEnable", true);
 pref("pdfParser.mineru.returnImages", false);
 pref("pdfParser.mineru.timeout", 60);
+pref("pdfParser.mineru.autoWatch", false);
+
+// ==================== Chat Font Scale ====================
+pref("chat.fontScale", 100);
+
+// ==================== Search Query Rewrite ====================
+pref("search.queryRewrite", true);
+
+// ==================== Context Budget ====================
+pref("context.budget.maxItems", 5);
+pref("context.budget.abstractTokens", 500);
+pref("context.budget.fulltextTokens", 2000);
 

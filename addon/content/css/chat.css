@@ -30,6 +30,7 @@
 
 /* ==================== Container ==================== */
 .leadero-chat-container {
+  --chat-font-scale: 1;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -37,7 +38,7 @@
   gap: 8px;
   background: var(--chat-bg-primary);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 14px;
+  font-size: calc(14px * var(--chat-font-scale));
   color: var(--chat-fg-primary);
   box-sizing: border-box;
 }
@@ -571,4 +572,58 @@
   font-size: 12px;
   color: var(--chat-fg-muted);
   padding: 4px 0;
+}
+
+/* ==================== Diff Preview (Item Pane) ==================== */
+.leadero-diff-preview {
+  max-height: 400px;
+  overflow-y: auto;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 4px;
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+.diff-line {
+  padding: 2px 8px;
+  font-family: monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff-add {
+  background: var(--chat-diff-add-bg, #e6ffec);
+  color: var(--chat-diff-add-fg, #22863a);
+}
+
+.diff-remove {
+  background: var(--chat-diff-remove-bg, #ffeef0);
+  color: var(--chat-diff-remove-fg, #cb2431);
+}
+
+.diff-unchanged {
+  color: var(--chat-fg-muted, #999);
+}
+
+@media (prefers-color-scheme: dark) {
+  .diff-add {
+    background: var(--chat-diff-add-bg, #14532d);
+    color: var(--chat-diff-add-fg, #86efac);
+  }
+  .diff-remove {
+    background: var(--chat-diff-remove-bg, #450a0a);
+    color: var(--chat-diff-remove-fg, #fca5a5);
+  }
+}
+
+/* Note Edit Section */
+.leadero-note-edit-container {
+  padding: 4px 0;
+}
+
+.leadero-note-edit-hint {
+  font-size: 11px;
+  color: var(--chat-fg-muted, #999);
+  margin-top: 8px;
 }

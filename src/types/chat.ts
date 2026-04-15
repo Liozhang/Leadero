@@ -65,6 +65,9 @@ export interface ChatSessionContext {
   /** Associated Zotero item ID */
   itemId?: number;
 
+  /** Associated paper item ID (for paper-grouped sessions) */
+  paperItemId?: number;
+
   /** Associated collection ID */
   collectionId?: number;
 
@@ -185,7 +188,7 @@ export interface SendOptions {
  */
 export type ExportFormat = "json" | "markdown" | "txt" | "html";
 
-export type SessionGroupBy = "date" | "soul" | "none";
+export type SessionGroupBy = "date" | "soul" | "paper" | "none";
 
 export type MessageAction = "copy" | "regenerate" | "delete" | "edit";
 

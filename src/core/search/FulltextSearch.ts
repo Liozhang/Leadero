@@ -4,6 +4,8 @@
  * Full-text search capabilities for AI-powered content analysis
  */
 
+import { rewriteQuery } from './QueryRewriter';
+
 export interface FulltextResult {
   itemID: number;
   text: string;
@@ -30,6 +32,9 @@ class FulltextSearch {
 
     try {
 
+      // Rewrite vague queries for better retrieval
+      const effectiveQuery = await rewriteQuery(query);
+
       const results: FulltextResult[] = [];
 
       let itemIDs: number[] = [];
@@ -50,7 +55,7 @@ class FulltextSearch {
       }
 
       for (const itemID of itemIDs) {
-        const itemResults = await this.searchInItem(itemID, query, options);
+        const itemResults = await this.searchInItem(itemID, effectiveQuery, options);
         results.push(...itemResults);
 
         if (options.maxResults && results.length >= options.maxResults) {

@@ -73,6 +73,12 @@ function detectIdentifierType(id: string): "doi" | "arxiv" | "pmid" | "isbn" | "
 }
 
 export const executeSkill = {
+
+  // === Undo Support ===
+  // capturePreState() is called BEFORE handler execution to snapshot pre-operation state.
+  // captureUndo() is called AFTER handler execution to build revert closures using pre-state.
+  // SkillManager orchestrates the two-phase capture.
+
   // === Search and Retrieval ===
 
   async searchLibrary(args: { query: string; maxResults?: number }): Promise<any> {
@@ -101,6 +107,34 @@ export const executeSkill = {
       total: ids.length,
       returned: items.length,
       items,
+    };
+  },
+
+  async deleteItem(args: { itemIds: number[] }): Promise<any> {
+    const results: any[] = [];
+    await Zotero.DB.executeTransaction(async () => {
+      for (const itemId of args.itemIds) {
+        try {
+          const item = await Zotero.Items.getAsync(itemId);
+          if (!item) {
+            results.push({ itemId, success: false, error: "Item not found" });
+            continue;
+          }
+          const title = item.getField("title") || `Item ${itemId}`;
+          // Soft delete: move to trash instead of permanent erase
+          item.deleted = true;
+          await item.save();
+          results.push({ itemId, title, success: true, deleted: true });
+        } catch (e: any) {
+          results.push({ itemId, success: false, error: e.message });
+        }
+      }
+    });
+    return {
+      total: args.itemIds.length,
+      succeeded: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
     };
   },
 
@@ -419,39 +453,14 @@ export const executeSkill = {
       throw new Error(`Item ${args.noteId} is not a note`);
     }
 
-    await note.eraseTx();
+    // Soft delete: move to trash instead of permanent erase
+    note.deleted = true;
+    await note.saveTx();
 
     return {
       id: args.noteId,
       success: true,
       deleted: true,
-    };
-  },
-
-  async deleteItem(args: { itemIds: number[] }): Promise<any> {
-    const results: any[] = [];
-    await Zotero.DB.executeTransaction(async () => {
-      for (const itemId of args.itemIds) {
-        try {
-          const item = await Zotero.Items.getAsync(itemId);
-          if (!item) {
-            results.push({ itemId, success: false, error: "Item not found" });
-            continue;
-          }
-          const title = item.getField("title") || `Item ${itemId}`;
-          // Use erase() not eraseTx() — we're already inside executeTransaction
-          await item.erase();
-          results.push({ itemId, title, success: true, deleted: true });
-        } catch (e: any) {
-          results.push({ itemId, success: false, error: e.message });
-        }
-      }
-    });
-    return {
-      total: args.itemIds.length,
-      succeeded: results.filter((r) => r.success).length,
-      failed: results.filter((r) => !r.success).length,
-      results,
     };
   },
 
@@ -658,13 +667,15 @@ export const executeSkill = {
 
     const name = collection.name;
     const childItems = collection.getChildItems();
-    await collection.eraseTx();
+    // Soft delete: move to trash instead of permanent erase
+    collection.deleted = true;
+    await collection.saveTx();
 
     return {
       id: args.collectionId,
       name,
       success: true,
-      note: "Collection deleted. Items inside are preserved in the library.",
+      note: "Collection moved to trash. Items inside are preserved in the library.",
       affectedItemCount: childItems.length,
     };
   },
@@ -5129,6 +5140,238 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
       return { success: !!bibliography, bibliography };
     } catch {
       return { success: false };
+    }
+  },
+
+  // === Undo Support ===
+  // Pre-state snapshots captured BEFORE write operations execute.
+  // capturePreState() runs before the handler, captureUndo() runs after.
+  // captureUndo receives the pre-state to build correct revert closures.
+
+  async capturePreState(toolName: string, args: any): Promise<any> {
+    try {
+      switch (toolName) {
+        case "update-tags": {
+          const itemIds: number[] = args.itemIds || [];
+          const states: Array<{ id: number; tags: string[] }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (item) {
+              states.push({ id, tags: item.getTags().map((t: any) => t.tag) });
+            }
+          }
+          return states;
+        }
+        case "update-item-field": {
+          const itemIds: number[] = args.itemIds || [];
+          const field: string = args.field || "";
+          const states: Array<{ id: number; value: string }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (item) {
+              states.push({ id, value: item.getField(field) });
+            }
+          }
+          return states;
+        }
+        case "update-note":
+        case "append-to-note": {
+          const note = await Zotero.Items.getAsync(args.noteId);
+          return note ? note.getNote() : null;
+        }
+        case "move-to-collection": {
+          const itemIds: number[] = args.itemIds || [];
+          const collections: Array<{ itemId: number; collectionIds: number[] }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (item) {
+              collections.push({ itemId: id, collectionIds: item.getCollections() });
+            }
+          }
+          return collections;
+        }
+        default:
+          // delete-*, create-*, import-* don't need pre-state
+          return null;
+      }
+    } catch {
+      return null;
+    }
+  },
+
+  async captureUndo(toolName: string, args: any, result: any, preState: any): Promise<{ description: string; revert: () => Promise<void> } | null> {
+    try {
+      switch (toolName) {
+        case "update-tags": {
+          const states: Array<{ id: number; tags: string[] }> = preState || [];
+          return {
+            description: `Update tags on ${(args.itemIds || []).length} item(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const state of states) {
+                  const item = await Zotero.Items.getAsync(state.id);
+                  if (!item) continue;
+                  const currentTags = item.getTags();
+                  for (const t of currentTags) item.removeTag(t.tag);
+                  for (const tag of state.tags) item.addTag(tag);
+                  await item.save();
+                }
+              });
+            },
+          };
+        }
+        case "update-item-field": {
+          const states: Array<{ id: number; value: string }> = preState || [];
+          const field: string = args.field || "";
+          return {
+            description: `Update ${field} on ${(args.itemIds || []).length} item(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const state of states) {
+                  const item = await Zotero.Items.getAsync(state.id);
+                  if (!item) continue;
+                  item.setField(field, state.value);
+                  await item.save();
+                }
+              });
+            },
+          };
+        }
+        case "update-note": {
+          const originalContent: string = preState;
+          if (originalContent === null) return null;
+          return {
+            description: "Update note",
+            revert: async () => {
+              const n = await Zotero.Items.getAsync(args.noteId);
+              if (n) { n.setNote(originalContent); await n.saveTx(); }
+            },
+          };
+        }
+        case "append-to-note": {
+          const originalContent: string = preState || "";
+          return {
+            description: "Append to note",
+            revert: async () => {
+              const n = await Zotero.Items.getAsync(args.noteId);
+              if (n) { n.setNote(originalContent); await n.saveTx(); }
+            },
+          };
+        }
+        case "delete-item": {
+          const deletedIds: number[] = (result?.results || [])
+            .filter((r: any) => r.success)
+            .map((r: any) => r.itemId);
+          return {
+            description: `Delete ${deletedIds.length} item(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const id of deletedIds) {
+                  const item = await Zotero.Items.getAsync(id);
+                  if (item) { item.deleted = false; await item.save(); }
+                }
+              });
+            },
+          };
+        }
+        case "delete-note": {
+          const noteId: number = args.noteId;
+          return {
+            description: "Delete note",
+            revert: async () => {
+              const note = await Zotero.Items.getAsync(noteId);
+              if (note) { note.deleted = false; await note.saveTx(); }
+            },
+          };
+        }
+        case "create-collection": {
+          const collectionId: number = result?.id;
+          if (!collectionId) return null;
+          return {
+            description: `Create collection "${result?.name || ""}"`,
+            revert: async () => {
+              const c = await Zotero.Collections.getAsync(collectionId);
+              if (c) { c.deleted = true; await c.saveTx(); }
+            },
+          };
+        }
+        case "delete-collection": {
+          const collectionId: number = args.collectionId;
+          return {
+            description: `Delete collection "${result?.name || args.collectionId || ""}"`,
+            revert: async () => {
+              const c = await Zotero.Collections.getAsync(collectionId);
+              if (c) { c.deleted = false; await c.saveTx(); }
+            },
+          };
+        }
+        case "move-to-collection": {
+          const itemIds: number[] = args.itemIds || [];
+          const toCollectionId: number = args.toCollectionId;
+          const preCollections: Array<{ itemId: number; collectionIds: number[] }> = preState || [];
+          return {
+            description: `Move ${itemIds.length} item(s) to collection`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                const target = await Zotero.Collections.getAsync(toCollectionId);
+                if (target) await target.removeItems(itemIds);
+                // Restore original collection memberships
+                for (const pre of preCollections) {
+                  const item = await Zotero.Items.getAsync(pre.itemId);
+                  if (!item) continue;
+                  // Remove from any new collections not in original set
+                  const currentCols = new Set(item.getCollections());
+                  const originalCols = new Set(pre.collectionIds);
+                  for (const colId of currentCols) {
+                    if (!originalCols.has(colId)) {
+                      const col = await Zotero.Collections.getAsync(colId);
+                      if (col) await col.removeItem(item.id);
+                    }
+                  }
+                  // Add back to any original collections no longer present
+                  for (const colId of originalCols) {
+                    if (!currentCols.has(colId)) {
+                      const col = await Zotero.Collections.getAsync(colId);
+                      if (col) await col.addItem(item.id);
+                    }
+                  }
+                }
+              });
+            },
+          };
+        }
+        case "import-article": {
+          const importedIds: number[] = (result?.results || [])
+            .filter((r: any) => r.success)
+            .map((r: any) => r.itemId);
+          return {
+            description: `Import ${importedIds.length} article(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const id of importedIds) {
+                  const item = await Zotero.Items.getAsync(id);
+                  if (item) { item.deleted = true; await item.save(); }
+                }
+              });
+            },
+          };
+        }
+        case "create-note": {
+          const noteId: number = result?.id;
+          if (!noteId) return null;
+          return {
+            description: "Create note",
+            revert: async () => {
+              const note = await Zotero.Items.getAsync(noteId);
+              if (note) { note.deleted = true; await note.saveTx(); }
+            },
+          };
+        }
+        default:
+          return null;
+      }
+    } catch {
+      return null;
     }
   },
 };
