@@ -18,6 +18,7 @@ import { getPref, getPrefDynamic } from "../../utils/prefs";
 
 import agentSessionManager from "./AgentSessionManager";
 import contextCompactor from "./ContextCompactor";
+import tokenBudgetEstimator from "./TokenBudgetEstimator";
 import modelRouter from "../ai/ModelRouter";
 import costTracker from "../ai/CostTracker";
 import permissionManager, { PermissionManager } from "../security/PermissionManager";
@@ -217,8 +218,6 @@ class AgentEngine {
       ...(input.images?.length ? { images: input.images } : {}),
     });
 
-    await MemoryManager.addHistoryEntry("user", input.message);
-
     // Both chat and agent mode use the same multi-step tool loop.
     // Both modes use the same iteration limit — controls how many AI round-trips
     // (including tool call → result → next AI call) within a single user request
@@ -272,10 +271,6 @@ class AgentEngine {
               status: "error",
               lastError: `${e.message} (retries exhausted)`,
             });
-            await MemoryManager.addHistoryEntry(
-              "assistant",
-              `[Error] ${this.extractErrorMessage(e)} (retries exhausted)`,
-            );
             return {
               content: `Error: ${this.extractErrorMessage(e)} (retries exhausted)`,
               actions,
@@ -308,11 +303,6 @@ class AgentEngine {
           lastError: this.extractErrorMessage(e),
         });
 
-        await MemoryManager.addHistoryEntry(
-          "assistant",
-          `[Error] ${this.extractErrorMessage(e)}`,
-        );
-
         return {
           content: `Error: ${this.extractErrorMessage(e)}`,
           actions,
@@ -333,6 +323,20 @@ class AgentEngine {
         const sessionId = input.context?.sessionId;
         if (sessionId) {
           costTracker.recordUsage(sessionId, response.usage, modelId || "");
+        }
+
+        // Calibrate token estimation ratio from actual API response
+        if (response.usage.promptTokens > 0) {
+          let totalChars = 0;
+          for (const m of messages) {
+            totalChars += (m.content || "").length;
+            if (m.toolCalls) {
+              for (const tc of m.toolCalls) {
+                totalChars += (tc.function?.arguments || "").length;
+              }
+            }
+          }
+          tokenBudgetEstimator.calibrate(totalChars, response.usage.promptTokens);
         }
       }
 
@@ -409,34 +413,58 @@ class AgentEngine {
         // Check cancel before expensive context management
         if (this.cancelToken?.aborted) break;
 
-        // === Tongyi context management (only when enabled) ===
-        if (input.enableContextCompression || input.enableForceAnswer) {
-          const estimatedTokens = estimateTokens(messages);
+        // === Context management: compression + force answer ===
+        {
+          let totalChars = 0;
+          for (const m of messages) {
+            totalChars += (m.content || "").length;
+            if (m.toolCalls) {
+              for (const tc of m.toolCalls) {
+                totalChars += (tc.function?.arguments || "").length;
+              }
+            }
+          }
+          const estimatedTokens = tokenBudgetEstimator.estimate(totalChars);
           const contextLimit = provider.getContextWindow?.() ?? (getPref("ai.model.maxContext") as number) ?? 128000;
 
-          // Tongyi WebResummer: compress at 90% context limit
-          if (input.enableContextCompression && estimatedTokens >= contextLimit * 0.9 && callsAvailable > 1) {
-            const summary = await this.summarizeConversation(input.message, messages.slice(1));
-            if (summary) {
-              messages = [
-                messages[0], // keep system prompt
-                {
-                  role: "user" as const,
-                  content: [
-                    `Question: ${input.message}`,
-                    "Below is a summary of the previous conversation. This summary condenses key information from earlier steps, so please consider it carefully. Assess whether the summary provides enough information to answer the question and use it as the basis for further reasoning and information gathering.",
-                    `Summary: ${summary}`,
-                  ].join("\n"),
-                },
-              ];
-              onProgress?.();
-              continue;
+          // Compress at 85% context limit (auto-trigger) or when manually requested
+          const shouldCompress = (estimatedTokens >= contextLimit * 0.85 && callsAvailable > 1)
+            || input.forceCompress;
+          if (shouldCompress) {
+            const KEEP_RECENT_ROUNDS = 5;
+            const keepRecentCount = KEEP_RECENT_ROUNDS * 2;
+            const history = messages.slice(1); // exclude system
+
+            if (history.length > keepRecentCount) {
+              const oldMessages = history.slice(0, -keepRecentCount);
+              const recentMessages = history.slice(-keepRecentCount);
+              const summary = await this.summarizeConversation(input.message, oldMessages);
+              if (summary) {
+                messages = [
+                  messages[0], // keep system prompt
+                  {
+                    role: "user" as const,
+                    content: [
+                      `Question: ${input.message}`,
+                      "Below is a summary of the earlier conversation. Consider it carefully alongside the recent messages that follow.",
+                      `Earlier Summary: ${summary}`,
+                    ].join("\n"),
+                  },
+                  ...recentMessages,
+                ];
+                input.onIteration?.(currentIteration, {
+                  status: "executing",
+                  compaction: { truncatedCount: oldMessages.length, savedChars: totalChars - summary.length },
+                });
+                onProgress?.();
+                continue;
+              }
             }
           }
 
-          // Tongyi force answer: at 95% context limit, force synthesis without tools
+          // Force answer: at 95% context limit, force synthesis without tools
           if (this.cancelToken?.aborted) break;
-          if (input.enableForceAnswer && estimatedTokens >= contextLimit * 0.95) {
+          if (estimatedTokens >= contextLimit * 0.95) {
             messages.push({
               role: "user" as const,
               content: "You have now reached the maximum context length you can handle. " +
@@ -453,7 +481,6 @@ class AgentEngine {
             );
 
             const finalContent = finalResponse.content || "";
-            await MemoryManager.addHistoryEntry("assistant", finalContent);
             this.updateState({ status: "idle" });
 
             return {
@@ -493,9 +520,6 @@ class AgentEngine {
       input.onIteration?.(currentIteration, { status: "responding" });
       const finalContent = response.content || "";
 
-      // Store assistant response in memory
-      await MemoryManager.addHistoryEntry("assistant", finalContent);
-
       this.updateState({ status: "idle" });
 
       return {
@@ -526,10 +550,6 @@ class AgentEngine {
     }
 
     const lastContent = messages[messages.length - 1]?.content || "";
-    await MemoryManager.addHistoryEntry(
-      "assistant",
-      lastContent + "\n[Max iterations reached]",
-    );
 
     return {
       content:
@@ -716,11 +736,16 @@ class AgentEngine {
   }
 
   /**
-   * Tongyi WebResummer: compress conversation history into structured summary.
-   * Resets messages to [system, user_with_summary] so the agent can continue working.
+   * Compress conversation history into structured summary.
+   * Works across all providers (not just Tongyi).
+   * Returns empty string on failure (graceful degradation).
    */
   private async summarizeConversation(question: string, history: AIMessage[]): Promise<string> {
-    const provider = modelRouter.resolve("ctx.summarize");
+    // Try configured compress model first, then Tongyi, then chat provider
+    let provider = modelRouter.resolve("ctx.summarize");
+    if (!provider) {
+      provider = AIProviderRegistry.getProviderForFeature("chat");
+    }
     if (!provider) return "";
 
     const recentHistory = history.slice(-20);
@@ -746,42 +771,35 @@ class AgentEngine {
         keyFindings: z.array(z.string()),
         sourcesVisited: z.array(z.string()),
         pendingQuestions: z.array(z.string()),
+        zoteroItems: z.array(z.number()).optional(),
+        pendingTasks: z.array(z.string()).optional(),
         summary: z.string(),
       });
       const result = await RequestQueue.enqueue(() =>
         provider.generateObject(
-          { messages: [{ role: "user" as const, content: `Compress the following research conversation into a structured summary.\n\nQuestion: ${question}\n\nConversation:\n${historyStr}` }] },
+          { messages: [{ role: "user" as const, content: `Compress the following research conversation into a structured summary.\n\nQuestion: ${question}\n\nConversation:\n${historyStr}\n\nAlso extract any Zotero item IDs mentioned (patterns like [[itemId:123]] or explicit references) and any pending/incomplete tasks.` }] },
           schema,
         ),
       );
 
-      return [
+      const parts: string[] = [
         `Key Findings: ${result.object.keyFindings.join("; ")}`,
         `Sources: ${result.object.sourcesVisited.join("; ")}`,
         `Pending: ${result.object.pendingQuestions.join("; ")}`,
-        `Summary: ${result.object.summary}`,
-      ].join("\n");
+      ];
+      if (result.object.zoteroItems?.length) {
+        parts.push(`Zotero Items: ${result.object.zoteroItems.join(", ")}`);
+      }
+      if (result.object.pendingTasks?.length) {
+        parts.push(`Pending Tasks: ${result.object.pendingTasks.join("; ")}`);
+      }
+      parts.push(`Summary: ${result.object.summary}`);
+
+      return parts.join("\n");
     } catch {
       return "";
     }
   }
-}
-
-/**
- * Estimate token count for messages (conservative: 1 token ≈ 3 chars).
- * Cannot use tiktoken in Zotero plugin environment.
- */
-function estimateTokens(messages: AIMessage[]): number {
-  let totalChars = 0;
-  for (const m of messages) {
-    totalChars += (m.content || "").length;
-    if (m.toolCalls) {
-      for (const tc of m.toolCalls) {
-        totalChars += (tc.function?.arguments || "").length;
-      }
-    }
-  }
-  return Math.ceil(totalChars / 3);
 }
 
 export default new AgentEngine();
