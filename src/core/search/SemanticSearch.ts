@@ -10,6 +10,7 @@
 import EmbeddingsManager, { type SimilarItem } from '../ai/EmbeddingsManager';
 
 import { getEmbedding, storeEmbedding, findNearby } from '../cache/AICache';
+import { rewriteQuery } from './QueryRewriter';
 
 export interface SemanticSearchResult {
   itemID: number;
@@ -57,6 +58,9 @@ export class SemanticSearch {
     } = options;
 
     try {
+      // Rewrite vague queries for better retrieval
+      const effectiveQuery = await rewriteQuery(query);
+
       let items: Zotero.Item[];
       if (collectionID) {
         const collection = await Zotero.Collections.getAsync(collectionID);
@@ -69,7 +73,7 @@ export class SemanticSearch {
 
       // Find similar items using embeddings
       const similarItems = await this.embeddings.findSimilarItems(
-        query,
+        effectiveQuery,
         itemIDs,
         threshold,
         limit

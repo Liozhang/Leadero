@@ -1,0 +1,212 @@
+/**
+ * Builtin skill (workflow) content.
+ *
+ * The canonical source is the .md files in the skills/ subdirectory.
+ * This file exports the content as string constants for runtime use.
+ * When editing skills, update both the .md file and this index.
+ */
+
+export const translateAndSummarize = `---
+id: translate-and-summarize
+name: Translate & Summarize
+description: Translate a paper's content to a target language and generate a concise summary in that language.
+allowed-tools: [get-item, get-pdf-text, translate-text, create-note]
+when_to_use: When the user wants to both translate and summarize a paper or item
+arguments:
+  - name: itemKey
+    description: Zotero item key of the paper
+    required: true
+  - name: targetLanguage
+    description: Target language code (e.g. zh-CN, en, ja)
+    required: false
+context: inline
+---
+
+## Steps
+
+1. Use \`get-item\` to retrieve the paper's metadata (title, abstract, authors).
+2. Use \`get-pdf-text\` to extract the full text content of the paper.
+3. Use \`translate-text\` to translate the abstract and key sections to the target language.
+4. Based on the translated content, compose a concise summary (300-500 words) covering:
+   - Research objective
+   - Methodology
+   - Key findings
+   - Significance
+5. Use \`create-note\` to save the translated summary as a child note of the item, with a clear title indicating it is a translated summary.`;
+
+export const deepLiteratureReview = `---
+id: deep-literature-review
+name: Deep Literature Review
+description: Conduct a comprehensive literature review on a topic by searching, reading, and synthesizing multiple papers.
+allowed-tools: [search-library, search-academic-literature, get-item, get-pdf-text, extract-paper-keywords, summarize-paper, create-note]
+when_to_use: When the user asks for a literature review, survey, or comprehensive analysis of research on a topic
+arguments:
+  - name: topic
+    description: The research topic or question to review
+    required: true
+  - name: maxPapers
+    description: Maximum number of papers to include (default 10)
+    required: false
+context: inline
+---
+
+## Steps
+
+1. Use \`search-library\` to find relevant papers in the user's Zotero library related to the topic.
+2. Use \`search-academic-literature\` to find additional papers from academic databases if the library results are insufficient.
+3. For each relevant paper:
+   a. Use \`get-item\` to retrieve metadata.
+   b. Use \`summarize-paper\` to generate a concise summary.
+   c. Use \`extract-paper-keywords\` to identify key terms and concepts.
+4. Synthesize the findings across all papers, identifying:
+   - Common themes and research trends
+   - Key methodological approaches
+   - Consensus and disagreements in the field
+   - Research gaps and future directions
+5. Use \`create-note\` to save the literature review as a structured note with sections: Introduction, Methodology Review, Key Findings, Gaps, and References.`;
+
+export const citationChainAnalysis = `---
+id: citation-chain-analysis
+name: Citation Chain Analysis
+description: Analyze the citation chain of a paper to understand its research context, influence, and connections.
+allowed-tools: [get-citation-chain, get-item, get-pdf-text, search-annotations, create-note]
+when_to_use: When the user wants to understand the citation context of a paper, trace its intellectual lineage, or find connected research
+arguments:
+  - name: itemKey
+    description: Zotero item key of the paper to analyze
+    required: true
+context: inline
+---
+
+## Steps
+
+1. Use \`get-citation-chain\` with the itemKey to retrieve:
+   - Papers cited by this work (references)
+   - Papers that cite this work (citations)
+2. Use \`get-item\` to retrieve metadata for the focal paper.
+3. For the most frequently cited references (top 5-10):
+   - Use \`get-item\` to get their metadata
+   - Identify common themes and foundational theories
+4. For papers that cite this work (top 5-10):
+   - Use \`get-item\` to get their metadata
+   - Identify how the focal paper has been built upon or challenged
+5. Use \`search-annotations\` to find any user annotations related to the focal paper and its key references.
+6. Synthesize the analysis into a citation network overview:
+   - Foundational works the paper builds on
+   - How the paper has influenced subsequent research
+   - Key clusters of related work
+7. Use \`create-note\` to save the analysis as a child note of the focal paper.`;
+
+export const batchAnnotate = `---
+id: batch-annotate
+name: Batch Annotate Papers
+description: Batch process multiple papers to extract keywords, score relevance, and update metadata fields.
+allowed-tools: [search-library, get-item, extract-paper-keywords, score-paper, update-item-field, batch-update-item-fields]
+when_to_use: When the user wants to process, annotate, or score multiple papers at once (e.g. all papers in a collection, search results)
+arguments:
+  - name: query
+    description: Search query or collection name to select papers
+    required: true
+  - name: actions
+    description: Comma-separated list of actions to perform: keywords, score, tag
+    required: false
+context: inline
+---
+
+## Steps
+
+1. Use \`search-library\` to find papers matching the query.
+2. For each paper found:
+   a. If "keywords" is in actions:
+      - Use \`extract-paper-keywords\` to get keywords
+      - Use \`update-item-field\` to add keywords to the paper's extra field or tags
+   b. If "score" is in actions:
+      - Use \`score-paper\` to calculate a relevance score
+      - Use \`update-item-field\` to store the score
+   c. If "tag" is in actions:
+      - Use \`suggest-tags\` to get tag suggestions
+      - Use \`update-tags\` to apply the suggested tags
+3. Report the results: how many papers were processed, any errors encountered.`;
+
+export const paperGapAnalysis = `---
+id: paper-gap-analysis
+name: Research Gap Analysis
+description: Analyze a set of papers to identify research gaps, contradictions, and opportunities for future work.
+allowed-tools: [search-library, get-item, get-pdf-text, find-research-gaps, create-note]
+when_to_use: When the user wants to identify research gaps, contradictions across papers, or opportunities for new research
+arguments:
+  - name: topic
+    description: The research topic or domain to analyze for gaps
+    required: true
+context: inline
+---
+
+## Steps
+
+1. Use \`search-library\` to find papers related to the topic in the user's library.
+2. For each relevant paper (up to 10):
+   - Use \`get-item\` to retrieve metadata
+   - Use \`get-pdf-text\` to get full text if available
+3. Use \`find-research-gaps\` on the collected papers to identify:
+   - Underexplored research questions
+   - Methodological limitations
+   - Contradictory findings
+   - Topics with few citations but high potential
+4. Organize the findings into a structured gap analysis:
+   - Summary of current research landscape
+   - Identified gaps (prioritized by potential impact)
+   - Suggested research directions for each gap
+5. Use \`create-note\` to save the analysis as a note with clear sections.`;
+
+export const autoTagging = `---
+id: auto-tagging
+name: Auto-Tagging
+description: Automatically generate and apply relevant tags to papers based on their content.
+allowed-tools: [search-library, get-item, suggest-tags, update-tags, batch-update-item-fields]
+when_to_use: When the user wants to automatically tag papers, clean up tags, or apply consistent tagging to a set of items
+arguments:
+  - name: query
+    description: Search query or "all" to select papers for tagging
+    required: true
+context: inline
+---
+
+## Steps
+
+1. Use \`search-library\` to find papers to tag. If query is "all", use a broad search.
+2. For each paper (up to 20 at a time to avoid overwhelming):
+   a. Use \`get-item\` to retrieve the paper's metadata and current tags.
+   b. Use \`suggest-tags\` to get tag suggestions based on the paper's content.
+   c. Use \`update-tags\` to apply the suggested tags, merging with existing tags.
+3. After processing all papers, report:
+   - Number of papers tagged
+   - Most common new tags applied
+   - Any papers that could not be tagged`;
+
+export const draftPeerReview = `---
+id: draft-peer-review
+name: Draft Peer Review
+description: Generate a comprehensive peer review report for a paper, simulating the review process.
+allowed-tools: [get-item, get-pdf-text, analyze-paper-figures, create-note]
+when_to_use: When the user wants a peer review, critique, or critical analysis of a paper
+arguments:
+  - name: itemKey
+    description: Zotero item key of the paper to review
+    required: true
+context: inline
+---
+
+## Steps
+
+1. Use \`get-item\` to retrieve the paper's metadata (title, authors, journal, year).
+2. Use \`get-pdf-text\` to extract the full text.
+3. Use \`analyze-paper-figures\` to evaluate the quality and clarity of figures and tables.
+4. Compose a structured peer review covering:
+   - **Summary**: Brief overview of the paper's contribution
+   - **Strengths**: Key contributions and well-executed aspects
+   - **Weaknesses**: Methodological concerns, unclear explanations, missing controls
+   - **Figures & Tables**: Quality assessment of visual elements
+   - **Writing Quality**: Clarity, organization, and style
+   - **Questions for Authors**: Specific questions that need addressing
+   - **Recommendation**: Accept / Minor Revision / Major Revision / Reject
+5. Use \`create-note\` to save the review as a child note of the paper.`;

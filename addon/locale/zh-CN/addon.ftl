@@ -37,6 +37,8 @@ item-section-reader-head-text =
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Leadero 阅读器助手
 reader-hint = 在阅读器中选择文本以与 Leadero 交互。
+reader-send-selection = 发送选中文本到对话
+reader-ask-about-paper = 关于论文提问
 error-no-selection = 请先选择一个条目
 
 # Relative time
@@ -703,3 +705,71 @@ research-iteration = 迭代
 research-status-executing = 执行工具
 research-status-responding = 生成回复
 research-edit-hint = 请输入修改内容后按 Enter 确认。
+
+# Approval Card
+approval-card-block = 阻止
+approval-card-allow-once = 允许一次
+approval-card-allow-session = 本次会话允许
+
+# Setup Wizard
+setup-wizard-header = 欢迎使用 Leadero
+setup-wizard-desc = 开始使用前，请配置 AI 提供商和 API 密钥。
+setup-wizard-enter-key = 输入 { $provider } API 密钥...
+setup-wizard-model = 模型：
+setup-wizard-test = 测试连接
+setup-wizard-save = 保存并开始
+setup-wizard-skip = 跳过
+setup-wizard-no-key = 请输入 API 密钥。
+setup-wizard-provider-not-found = 未找到提供商。
+setup-wizard-testing = 正在测试连接...
+setup-wizard-test-success = 连接成功！
+setup-wizard-no-model = 未分配模型。请先选择模型并保存。
+setup-wizard-test-failed = 连接失败：{ $error }
+setup-wizard-configured = AI 提供商配置成功！
+
+# Font Scale
+chat-font-decrease = 减小字体
+chat-font-increase = 增大字体
+
+# Agent Undo
+undo-toast-message = 写操作已完成
+undo-action-label = 撤销
+undo-success = 撤销成功
+undo-failed = 撤销失败
+
+# Citation Jump Navigation
+citation-not-found = 无法找到引用的论文或PDF页面
+
+# Query Rewrite
+search-query-rewrite-enabled = 启用查询改写
+search-query-rewrite-desc = 在检索前将模糊问题改写为优化的搜索关键词
+
+# Send PDF Page
+chat-input-send-pdf-page = 发送当前PDF页面
+chat-pdf-page-no-content = 当前PDF页面未找到文本内容
+chat-pdf-page-no-reader = 当前没有打开PDF阅读器
+chat-input-pdf-screenshot = 截图PDF区域
+chat-pdf-screenshot-failed = 截图失败
+
+# Review Card
+review-card-title = 搜索结果
+review-card-select-all = 全选
+review-card-deselect-all = 取消全选
+review-card-import = 导入选中
+review-card-save-note = 保存为笔记
+review-card-cancel = 取消
+review-card-importing = 正在导入
+
+# Diff Preview
+diff-accept = 接受修改
+diff-reject = 拒绝
+
+# Note Edit Section
+note-edit-section-head = AI 编辑
+note-edit-section-sidenav-tooltip = 使用 AI 编辑笔记
+note-edit-btn = AI 编辑
+note-edit-instruction-placeholder = 例如：使其更简洁、改进语法...
+note-edit-generating = AI 正在改写...
+note-edit-accept = 接受修改
+note-edit-reject = 拒绝
+note-edit-no-text = 没有可编辑的文本

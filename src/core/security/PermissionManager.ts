@@ -1,0 +1,351 @@
+/**
+ * Permission manager for code execution.
+ *
+ * Security model inspired by Claude Code:
+ * 1. Settings whitelist (persistent, editable in preferences)
+ * 2. Runtime confirmation dialog (3 options: block / allow once / allow for session)
+ * 3. Session-level cache (cleared on new conversation)
+ */
+
+import { getPref, setPref } from "../../utils/prefs";
+
+// ── Types ────────────────────────────────────────────────
+
+export type PermissionDecision = "block" | "allow_once" | "allow_session";
+
+export interface WhitelistEntry {
+  pattern: string;   // e.g. "python:*", "powershell:Get-*"
+}
+
+// ── PermissionManager ────────────────────────────────────
+
+export class PermissionManager {
+  private static instance: PermissionManager;
+  private sessionAllowCache: Set<string> = new Set();
+
+  static getInstance(): PermissionManager {
+    if (!PermissionManager.instance) {
+      PermissionManager.instance = new PermissionManager();
+    }
+    return PermissionManager.instance;
+  }
+
+  /**
+   * Check whether a code execution is permitted.
+   * Returns { allowed, decision }.
+   */
+  async checkPermission(
+    language: string,
+    command: string,
+    displayCommand: string,
+  ): Promise<{ allowed: boolean; decision: PermissionDecision }> {
+    // 1. Whitelist check
+    if (this.isWhitelisted(language, command)) {
+      return { allowed: true, decision: "allow_once" };
+    }
+
+    // 2. Session cache check
+    if (this.isSessionAllowed(language, command)) {
+      return { allowed: true, decision: "allow_session" };
+    }
+
+    // 3. Show confirmation dialog
+    const decision = this.showConfirmDialog(language, displayCommand);
+
+    if (decision === "allow_session") {
+      // Cache the pattern for this session
+      this.sessionAllowCache.add(`${language}:*`);
+    }
+
+    return { allowed: decision !== "block", decision };
+  }
+
+  /** Check against persistent whitelist from preferences */
+  isWhitelisted(language: string, command: string): boolean {
+    const rules = this.getWhitelist();
+    for (const entry of rules) {
+      const pattern = entry.pattern;
+      if (this.matchRule(pattern, language, command)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Check against session-allowed patterns */
+  isSessionAllowed(language: string, command: string): boolean {
+    for (const cached of this.sessionAllowCache) {
+      if (this.matchRule(cached, language, command)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Clear session-level cache (call on new conversation) */
+  clearSessionCache(): void {
+    this.sessionAllowCache.clear();
+  }
+
+  // ── Tool-call approval ──────────────────────────────
+
+  /** Skills that have their own permission flow and should not trigger tool approval */
+  static readonly TOOL_APPROVAL_EXCLUDED = new Set(["execute-code"]);
+
+  /**
+   * Check whether an agent tool-call (write operation) is approved by the user.
+   * Used by AgentEngine before executing write skills.
+   *
+   * Session cache key is `tool:{skillId}` (exact, no wildcard) so that
+   * "Allow for Session" only applies to that specific skill.
+   *
+   * @param uiCallback Optional in-chat UI callback for visual approval card.
+   *                   When provided, renders an approval card in the chat window
+   *                   instead of a native dialog. Falls back to native dialog if
+   *                   the callback is not provided (e.g., AutoAnalyzer).
+   */
+  async checkToolApproval(
+    skillId: string,
+    argsJson: string,
+    uiCallback?: (skillId: string, argsSummary: string) => Promise<PermissionDecision>,
+  ): Promise<boolean> {
+    const cacheKey = `tool:${skillId}`;
+
+    // 1. Session cache (exact match)
+    if (this.sessionAllowCache.has(cacheKey)) {
+      return true;
+    }
+
+    // 2. Show confirmation — use in-chat UI or native dialog
+    let decision: PermissionDecision;
+    if (uiCallback) {
+      decision = await uiCallback(skillId, this.summarizeArgs(skillId, argsJson));
+    } else {
+      decision = this.showToolApprovalDialog(skillId, argsJson);
+    }
+
+    if (decision === "allow_session") {
+      this.sessionAllowCache.add(cacheKey);
+    }
+
+    return decision !== "block";
+  }
+
+  /** Whether a skill should be excluded from tool approval (has its own permission flow) */
+  static isToolApprovalExcluded(skillId: string): boolean {
+    return PermissionManager.TOOL_APPROVAL_EXCLUDED.has(skillId);
+  }
+
+  /**
+   * Human-readable descriptions for write skills.
+   */
+  private static readonly TOOL_DESCRIPTIONS: Record<string, string> = {
+    "update-note": "Update a note",
+    "delete-note": "Delete a note",
+    "delete-item": "Delete a Zotero item",
+    "append-to-note": "Append content to a note",
+    "update-tags": "Modify item tags",
+    "create-collection": "Create a new collection",
+    "delete-collection": "Delete a collection",
+    "add-to-collection": "Add items to a collection",
+    "remove-from-collection": "Remove items from a collection",
+    "move-to-collection": "Move items between collections",
+    "update-item-field": "Modify item metadata fields",
+    "export-notes": "Export notes",
+    "export-docx": "Export to Word document",
+    "import-article": "Import an article",
+    "find-and-attach-pdf": "Find and attach a PDF",
+    "download-pdf-from-url": "Download PDF from URL",
+    "attach-web-snapshot": "Attach a web snapshot",
+    "synthesize-notes": "Synthesize multiple notes",
+    "task-create": "Create a task",
+    "task-update": "Update a task",
+    "task-delete": "Delete a task",
+    "create-skill": "Create a custom skill",
+  };
+
+  /**
+   * Build a human-readable summary of the tool arguments.
+   */
+  private summarizeArgs(skillId: string, argsJson: string): string {
+    try {
+      const args = JSON.parse(argsJson);
+      const parts: string[] = [];
+
+      // Extract item IDs / item counts for display
+      if (args.itemId) parts.push(`Item: ${args.itemId}`);
+      if (args.itemIds && Array.isArray(args.itemIds)) {
+        parts.push(`${args.itemIds.length} item(s)`);
+      }
+      if (args.noteId) parts.push(`Note: ${args.noteId}`);
+      if (args.collectionId) parts.push(`Collection: ${args.collectionId}`);
+      if (args.collectionName) parts.push(`Collection: "${args.collectionName}"`);
+      if (args.tag) parts.push(`Tag: ${args.tag}`);
+      if (args.tags && Array.isArray(args.tags)) {
+        parts.push(`Tags: ${args.tags.join(", ")}`);
+      }
+      if (args.field) parts.push(`Field: ${args.field}`);
+      if (args.url) parts.push(`URL: ${args.url}`);
+      if (args.query) parts.push(`Query: "${String(args.query).slice(0, 80)}"`);
+
+      return parts.length > 0 ? parts.join("\n") : argsJson.slice(0, 200);
+    } catch {
+      return argsJson.slice(0, 200);
+    }
+  }
+
+  /**
+   * Show a native confirmation dialog for tool-call approval.
+   */
+  private showToolApprovalDialog(skillId: string, argsJson: string): PermissionDecision {
+    const Ci = Components.interfaces as any;
+    const Services = (globalThis as any).Services as any;
+
+    const BUTTON_TITLE_IS_STRING = 2;
+    const flags =
+      Ci.nsIPrompt.BUTTON_POS_0 * BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_1 * BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_2 * BUTTON_TITLE_IS_STRING;
+
+    const description = PermissionManager.TOOL_DESCRIPTIONS[skillId] || skillId;
+    const argsSummary = this.summarizeArgs(skillId, argsJson);
+
+    const message =
+      `The AI agent wants to perform a write operation:\n\n` +
+      `${description}\n\n` +
+      `Details:\n${argsSummary}\n\n` +
+      `Block = deny this operation (will stop all pending operations)\n` +
+      `Allow Once = run this one time\n` +
+      `Allow for Session = allow "${skillId}" for the rest of this conversation`;
+
+    const result = Services.prompt.confirmEx(
+      null,
+      `Leadero — Tool Approval (${skillId})`,
+      message,
+      flags,
+      "Block",
+      "Allow Once",
+      "Allow for Session",
+      null,
+      {},
+    );
+
+    const decisions: PermissionDecision[] = ["block", "allow_once", "allow_session"];
+    return decisions[result] || "block";
+  }
+
+  // ── Whitelist CRUD ────────────────────────────────────
+
+  getWhitelist(): WhitelistEntry[] {
+    try {
+      const raw = (getPref("security.codeExec.whitelist") as string) || "[]";
+      return JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+
+  setWhitelist(rules: WhitelistEntry[]): void {
+    setPref("security.codeExec.whitelist", JSON.stringify(rules));
+  }
+
+  addWhitelistPattern(pattern: string): void {
+    const rules = this.getWhitelist();
+    if (!rules.some((r) => r.pattern === pattern)) {
+      rules.push({ pattern });
+      this.setWhitelist(rules);
+    }
+  }
+
+  removeWhitelistPattern(pattern: string): void {
+    const rules = this.getWhitelist().filter((r) => r.pattern !== pattern);
+    this.setWhitelist(rules);
+  }
+
+  // ── Pattern matching ──────────────────────────────────
+
+  /**
+   * Match a rule against a language + command.
+   * Rule format: "{language}:{glob-pattern}"
+   * Examples: "python:*", "powershell:Get-*", "node:test_*"
+   */
+  private matchRule(rule: string, language: string, command: string): boolean {
+    const colonIdx = rule.indexOf(":");
+    if (colonIdx === -1) return false;
+
+    const ruleLang = rule.substring(0, colonIdx);
+    const rulePattern = rule.substring(colonIdx + 1);
+
+    if (ruleLang !== language) return false;
+
+    // Use first line of code as command identifier for matching
+    const cmdId = command.split("\n")[0].trim();
+
+    return this.matchGlob(rulePattern, cmdId);
+  }
+
+  /**
+   * Simple glob matching supporting only trailing wildcard (*).
+   * "Get-*" matches "Get-Process", "Get-ChildItem"
+   * "*" matches everything
+   * "test_*" matches "test_run", "test_data"
+   */
+  private matchGlob(pattern: string, value: string): boolean {
+    if (pattern === "*") return true;
+
+    if (pattern.endsWith("*")) {
+      const prefix = pattern.slice(0, -1);
+      return value.startsWith(prefix);
+    }
+
+    return pattern === value;
+  }
+
+  // ── Confirmation dialog ───────────────────────────────
+
+  /**
+   * Show a native confirmation dialog using Services.prompt.confirmEx().
+   * Returns the user's decision.
+   */
+  private showConfirmDialog(language: string, displayCommand: string): PermissionDecision {
+    const Ci = Components.interfaces as any;
+    const Services = (globalThis as any).Services as any;
+
+    // Build button flags: 3 custom string buttons
+    const BUTTON_TITLE_IS_STRING = 2;
+    const flags =
+      Ci.nsIPrompt.BUTTON_POS_0 * BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_1 * BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_2 * BUTTON_TITLE_IS_STRING;
+
+    // Truncate display command for readability
+    const truncated = displayCommand.length > 500
+      ? displayCommand.substring(0, 500) + "\n..."
+      : displayCommand;
+
+    const message =
+      `Allow execution of the following ${language} code?\n\n` +
+      `${truncated}\n\n` +
+      `Block = permanently deny this execution\n` +
+      `Allow Once = run this one time\n` +
+      `Allow for Session = allow all ${language} in this conversation`;
+
+    const result = Services.prompt.confirmEx(
+      null,
+      `Leadero — Code Execution (${language})`,
+      message,
+      flags,
+      "Block",
+      "Allow Once",
+      "Allow for Session",
+      null, // no checkbox
+      {},
+    );
+
+    // result: 0 = Block, 1 = Allow Once, 2 = Allow for Session
+    const decisions: PermissionDecision[] = ["block", "allow_once", "allow_session"];
+    return decisions[result] || "block";
+  }
+}
+
+export default PermissionManager.getInstance();

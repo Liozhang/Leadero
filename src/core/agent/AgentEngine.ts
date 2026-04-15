@@ -36,6 +36,7 @@ class AgentEngine {
   private cancelToken: { aborted: boolean } | null = null;
   private cancelExecution: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
+  private currentApprovalUICallback?: AgentInput["onToolApproval"];
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -59,6 +60,7 @@ class AgentEngine {
     this.executionLock = new Promise<void>(resolve => { releaseLock = resolve; });
 
     this.cancelToken = { aborted: false };
+    this.currentApprovalUICallback = input.onToolApproval;
 
     // Clear session-level permission cache for each new execution
     try {
@@ -121,6 +123,7 @@ class AgentEngine {
     } finally {
       if (idleTimer) clearTimeout(idleTimer);
       this.cancelExecution = null;
+      this.currentApprovalUICallback = undefined;
       releaseLock();
       this.executionLock = null;
     }
@@ -334,7 +337,7 @@ class AgentEngine {
             id: tc.id,
             type: "function",
             function: { name: tc.name, arguments: tc.arguments },
-          }),
+          }, input.context?.sessionId),
         );
 
         for (const r of toolResults) {
@@ -590,7 +593,7 @@ class AgentEngine {
               };
             }
 
-            const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments);
+            const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments, this.currentApprovalUICallback);
             if (!approved) {
               // Abort remaining operations in this batch
               this.cancelToken = { aborted: true };

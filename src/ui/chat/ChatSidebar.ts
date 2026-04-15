@@ -235,6 +235,34 @@ class ChatSidebar {
       }));
     }
 
+    if (this.groupBy === "paper") {
+      const groupsMap = new Map<string, ChatSession[]>();
+
+      for (const session of sorted) {
+        const paperId = session.context?.paperItemId || session.context?.itemId;
+        let paperTitle: string;
+        if (paperId) {
+          try {
+            const item = Zotero.Items.get(paperId);
+            paperTitle = item?.getDisplayName() || `Item ${paperId}`;
+          } catch {
+            paperTitle = `Item ${paperId}`;
+          }
+        } else {
+          paperTitle = getString("chat-sidebar-group-all");
+        }
+        if (!groupsMap.has(paperTitle)) {
+          groupsMap.set(paperTitle, []);
+        }
+        groupsMap.get(paperTitle)!.push(session);
+      }
+
+      return Array.from(groupsMap.entries()).map(([title, sessions]) => ({
+        label: title,
+        sessions,
+      }));
+    }
+
     const groupsMap = new Map<string, ChatSession[]>();
     const now = Date.now();
     const oneDay = 24 * 60 * 60 * 1000;

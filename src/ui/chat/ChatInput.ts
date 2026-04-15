@@ -288,6 +288,12 @@ class ChatInput {
         <div class="btn-zotero" data-action="zotero" title="${getString("chat-input-attach-zotero-item")}">
           ${Icons.get(IconName.Bot, { size: 16 })}
         </div>
+        <div class="btn-pdf-page" data-action="pdf-page" title="${getString("chat-input-send-pdf-page")}">
+          ${Icons.get(IconName.Note, { size: 16 })}
+        </div>
+        <div class="btn-pdf-screenshot" data-action="pdf-screenshot" title="${getString("chat-input-pdf-screenshot")}">
+          ${Icons.get(IconName.AlertCircle, { size: 16 })}
+        </div>
         <div class="btn-clear" data-action="clear" title="${getString("chat-input-clear")}">
           ${Icons.get(IconName.Trash, { size: 16 })}
         </div>
@@ -523,6 +529,12 @@ class ChatInput {
       case "zotero":
         this.triggerZoteroAttach();
         break;
+      case "pdf-page":
+        this.triggerPdfPageAttach();
+        break;
+      case "pdf-screenshot":
+        this.triggerPdfScreenshot();
+        break;
     }
   }
 
@@ -567,6 +579,47 @@ class ChatInput {
     // This could open a Zotero item picker
     // For now, show a message
     this.showSystemMessage("Drag and drop a Zotero item to attach it");
+  }
+
+  private async triggerPdfPageAttach(): Promise<void> {
+    try {
+      const { getCurrentPageText } = await import("../../core/pdf/PageExtractor");
+      const pageCtx = await getCurrentPageText();
+      if (!pageCtx || !pageCtx.text) {
+        this.showSystemMessage(getString("chat-pdf-page-no-content"));
+        return;
+      }
+
+      // Prepend page context to the textarea
+      const prefix = `[Page ${pageCtx.pageNumber} of "${pageCtx.title}"]\n${pageCtx.text}\n\n`;
+      if (this.textarea) {
+        const current = this.textarea.value;
+        this.textarea.value = prefix + current;
+        this.adjustHeight();
+        this.updateCharCount();
+      }
+    } catch {
+      this.showSystemMessage(getString("chat-pdf-page-no-reader"));
+    }
+  }
+
+  private async triggerPdfScreenshot(): Promise<void> {
+    try {
+      const { capturePdfRegion } = await import("../chat/PDFScreenshot");
+      const result = await capturePdfRegion();
+      if (!result) return;
+
+      // Add as image attachment
+      this.addAttachment({
+        type: "image",
+        content: result.dataUrl,
+        name: `screenshot-${Date.now()}.png`,
+        size: result.width * result.height,
+        mimeType: "image/png",
+      });
+    } catch {
+      this.showSystemMessage(getString("chat-pdf-screenshot-failed"));
+    }
   }
 
   private addAttachment(attachment: Attachment): void {

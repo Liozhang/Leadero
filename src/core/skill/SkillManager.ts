@@ -3,6 +3,7 @@ import type {
   SkillExecutionResult,
   Skill,
 } from "../../types/skill";
+import undoStore from "../agent/UndoStore";
 import type { AITool, AIToolCall } from "../../types/ai";
 import { parseSkillMarkdown, parseSkillDoc, skillFromParsed } from "./SkillParser";
 
@@ -2680,6 +2681,7 @@ export class SkillManager {
    */
   async executeToolCall(
     toolCall: AIToolCall,
+    sessionId?: string,
   ): Promise<SkillExecutionResult> {
     const toolName = toolCall.function.name;
     const toolArgs = toolCall.function.arguments;
@@ -2715,8 +2717,36 @@ export class SkillManager {
         registry.setActiveProvider(modelId);
 
         try {
+          // Capture pre-state BEFORE execution for undo support
+          let preState: any = null;
+          if (isWrite && sessionId && (executeSkill as any).capturePreState) {
+            try {
+              preState = await (executeSkill as any).capturePreState(toolName, args);
+            } catch {
+              // Pre-state capture failure should not break tool execution
+            }
+          }
+
           const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);
           const executionResult: SkillExecutionResult = { success: true, data: result };
+
+          // Record undo entry for successful write operations
+          if (isWrite && sessionId && (executeSkill as any).captureUndo) {
+            try {
+              const undoEntry = await (executeSkill as any).captureUndo(toolName, args, result, preState);
+              if (undoEntry) {
+                undoStore.push(sessionId, {
+                  toolCallId: toolCall.id || `tc-${Date.now()}`,
+                  toolName,
+                  description: undoEntry.description || toolName,
+                  timestamp: Date.now(),
+                  undoAction: undoEntry.revert,
+                });
+              }
+            } catch {
+              // Undo capture failure should not break tool execution
+            }
+          }
 
           // 2. Cache successful non-write results
           if (!isWrite) {

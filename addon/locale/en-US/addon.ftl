@@ -32,6 +32,8 @@ item-section-reader-head-text =
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Leadero Reader Assistant
 reader-hint = Select text in the reader to interact with Leadero.
+reader-send-selection = Send Selection to Chat
+reader-ask-about-paper = Ask about Paper
 error-no-selection = Please select an item first
 
 # Relative time
@@ -715,3 +717,71 @@ research-iteration = Iteration
 research-status-executing = Executing tools
 research-status-responding = Generating response
 research-edit-hint = Please type your modifications and press Enter to confirm.
+
+# Approval Card
+approval-card-block = Block
+approval-card-allow-once = Allow Once
+approval-card-allow-session = Allow for Session
+
+# Setup Wizard
+setup-wizard-header = Welcome to Leadero
+setup-wizard-desc = To get started, configure an AI provider and API key.
+setup-wizard-enter-key = Enter { $provider } API key...
+setup-wizard-model = Model:
+setup-wizard-test = Test Connection
+setup-wizard-save = Save & Start
+setup-wizard-skip = Skip
+setup-wizard-no-key = Please enter an API key.
+setup-wizard-provider-not-found = Provider not found.
+setup-wizard-testing = Testing connection...
+setup-wizard-test-success = Connection successful!
+setup-wizard-no-model = No model assigned. Please select a model and save first.
+setup-wizard-test-failed = Connection failed: { $error }
+setup-wizard-configured = AI provider configured successfully!
+
+# Font Scale
+chat-font-decrease = Decrease font size
+chat-font-increase = Increase font size
+
+# Agent Undo
+undo-toast-message = Write operation completed
+undo-action-label = Undo
+undo-success = Undo successful
+undo-failed = Undo failed
+
+# Citation Jump Navigation
+citation-not-found = Could not find the referenced paper or PDF page
+
+# Query Rewrite
+search-query-rewrite-enabled = Enable query rewriting for search
+search-query-rewrite-desc = Rewrites vague questions into search-optimized keywords before retrieval
+
+# Send PDF Page
+chat-input-send-pdf-page = Send current PDF page
+chat-pdf-page-no-content = No text content found on the current PDF page
+chat-pdf-page-no-reader = No PDF reader is currently active
+chat-input-pdf-screenshot = Screenshot PDF region
+chat-pdf-screenshot-failed = Failed to capture screenshot
+
+# Review Card
+review-card-title = Search Results
+review-card-select-all = Select all
+review-card-deselect-all = Deselect all
+review-card-import = Import Selected
+review-card-save-note = Save as Note
+review-card-cancel = Cancel
+review-card-importing = Importing
+
+# Diff Preview
+diff-accept = Accept Changes
+diff-reject = Reject
+
+# Note Edit Section
+note-edit-section-head = AI Edit
+note-edit-section-sidenav-tooltip = Edit note with AI
+note-edit-btn = Edit with AI
+note-edit-instruction-placeholder = e.g., Make it more concise, Improve grammar...
+note-edit-generating = AI is rewriting...
+note-edit-accept = Accept Changes
+note-edit-reject = Reject
+note-edit-no-text = No text to edit

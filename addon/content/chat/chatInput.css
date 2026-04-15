@@ -160,6 +160,8 @@
 /* Special buttons */
 .btn-attach,
 .btn-zotero,
+.btn-pdf-page,
+.btn-pdf-screenshot,
 .btn-clear {
   padding: 8px;
 }

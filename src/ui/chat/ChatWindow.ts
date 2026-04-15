@@ -20,10 +20,13 @@ import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
 import costTracker from "../../core/ai/CostTracker";
 import toastManager from "../../ui/notification/ToastManager";
+import undoStore from "../../core/agent/UndoStore";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import ProfileManager from "../../core/memory/ProfileManager";
 import MemoryManager from "../../core/memory/MemoryManager";
 import { markdownToHtml } from "../../utils/markdown";
+import { jumpToCitation } from "../../utils/citationJump";
+import { renderReviewCard } from "./ReviewCardRenderer";
 import { getString, formatRelativeTime } from "../../utils/locale";
 import Icons, { IconName } from "../../utils/icons";
 import type {
@@ -36,6 +39,7 @@ import type { AgentOutput } from "../../types/agent";
 import type { FollowerSummary } from "../../types/agentSession";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import modelRouter from "../../core/ai/ModelRouter";
+import ConfigManager from "../../utils/config/ConfigManager";
 import SkillManager from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
@@ -61,6 +65,7 @@ class ChatWindow {
   soulId: string;
   internalState: ChatWindowInternalState = "idle";
   userCancelled = false;
+  private approvalResolver: ((decision: "block" | "allow_once" | "allow_session") => void) | null = null;
   // Window state for persistence (bounds, etc.)
   state: WindowState | null = null;
 
@@ -270,6 +275,12 @@ class ChatWindow {
 
       // Set initial state
       this.updateState("idle");
+
+      // Apply font scale from preferences
+      this.applyFontScale();
+
+      // Show setup wizard if no AI provider is configured
+      this.maybeShowSetupWizard();
 
       // Setup window event listeners
       this.setupWindowListeners();
@@ -542,11 +553,33 @@ class ChatWindow {
       let finalContent = content;
       this.pendingItemIds = [];
       if (this.attachedItems.length > 0) {
-        const refs = this.attachedItems.map((item) => {
+        const itemIds = this.attachedItems.map((item) => {
           this.pendingItemIds.push(item.id);
-          return `[Item: "${item.title}" (${item.year}) by ${item.creators}]`;
-        }).join("\n");
-        finalContent = refs + "\n" + content;
+          return item.id;
+        });
+
+        // Set paper context on session for paper-grouped sidebar
+        if (this.sessionId) {
+          const paperId = itemIds[0];
+          await chatHistoryStore.updateSessionContext(this.sessionId, { paperItemId: paperId } as any);
+        }
+
+        // Build budgeted context with paper metadata, abstracts, and excerpts
+        try {
+          const { default: budgetManager } = await import("../../core/agent/ContextBudgetManager");
+          const contextWindow = (getPrefDynamic("ai.model.maxContext") as number) || 128000;
+          const historyEstimate = this.messages
+            .filter(m => m.role === "user" || m.role === "assistant")
+            .reduce((sum, m) => sum + Math.ceil((m.content || "").length / 3), 0);
+          finalContent = await budgetManager.buildBudgetedContext(itemIds, contextWindow, historyEstimate) + "\n" + content;
+        } catch {
+          // Budget manager unavailable — fallback to simple refs
+          const refs = this.attachedItems.map(item =>
+            `[Item: "${item.title}" (${item.year}) by ${item.creators}]`
+          ).join("\n");
+          finalContent = refs + "\n" + content;
+        }
+
         this.clearAttachedItems();
       }
 
@@ -863,6 +896,7 @@ class ChatWindow {
           sessionId: this.sessionId,
           ...(this.pendingItemIds.length > 0 ? { selectedItems: this.pendingItemIds } : {}),
         },
+        onToolApproval: (skillId, argsSummary) => this.showApprovalCard(skillId, argsSummary),
         onIteration: (iteration, info) => {
           // Create live element on first iteration with activity
           if (!liveEl) {
@@ -881,6 +915,61 @@ class ChatWindow {
                 args: typeof tool.arguments === "string" ? tool.arguments : JSON.stringify(tool.arguments),
                 result: tool.result,
               });
+              // Show review card for literature search results
+              if (tool.success && tool.name === "search-academic-literature" && tool.result && this.messagesContainer) {
+                try {
+                  const data = typeof tool.result === "string" ? JSON.parse(tool.result) : tool.result;
+                  if (data?.articles?.length > 0) {
+                    const articles = data.articles.slice(0, 20);
+                    renderReviewCard(
+                      articles,
+                      async (selected) => {
+                        for (const article of selected) {
+                          try {
+                            const id = article.doi || article.url || article.title;
+                            if (id) {
+                              await SkillManager.executeToolCall({
+                                id: `import-${Date.now()}`,
+                                type: "function",
+                                function: { name: "import-article", arguments: JSON.stringify({ identifier: id }) },
+                              });
+                            }
+                          } catch { /* skip */ }
+                        }
+                      },
+                      (selected) => {
+                        const text = selected.map(a => `- ${a.title || "Untitled"} (${a.year || ""}) ${a.doi ? `DOI: ${a.doi}` : ""}`).join("\n");
+                        this.sendMessage(text);
+                      },
+                      () => {},
+                      this.messagesContainer,
+                    );
+                  }
+                } catch { /* not JSON, skip */ }
+              }
+              // Show undo toast for successful write operations
+              if (tool.success && tool.name && this.sessionId && (SkillManager as any).isWriteSkill(tool.name)) {
+                const depth = undoStore.getDepth(this.sessionId);
+                if (depth > 0) {
+                  toastManager.show(getString("undo-toast-message"), {
+                    type: "info",
+                    duration: 10000,
+                    action: {
+                      label: getString("undo-action-label"),
+                      callback: () => {
+                        const entry = undoStore.pop(this.sessionId);
+                        if (entry) {
+                          entry.undoAction().then(() => {
+                            toastManager.success(getString("undo-success"));
+                          }).catch(() => {
+                            toastManager.error(getString("undo-failed"));
+                          });
+                        }
+                      },
+                    },
+                  });
+                }
+              }
             }
           }
           if (info.compaction) {
@@ -1611,6 +1700,8 @@ class ChatWindow {
     if (chatMsgCount === 2) {
       this.autoGenerateTitle();
     }
+
+    this.updateStatusBar();
   }
 
   /**
@@ -2312,6 +2403,17 @@ class ChatWindow {
     this.searchInput = null;
     this.skillSelect = null;
 
+    // Resolve any pending approval card as "block" to unblock AgentEngine
+    if (this.approvalResolver) {
+      this.approvalResolver("block");
+      this.approvalResolver = null;
+    }
+
+    // Clear undo stack for this session
+    if (this.sessionId) {
+      undoStore.clear(this.sessionId);
+    }
+
     // Destroy math renderer (P0-3)
     if (this.mathRenderer) {
       this.mathRenderer.destroy();
@@ -2576,6 +2678,18 @@ class ChatWindow {
             <!-- Scroll to bottom indicator -->
             <div class="scroll-to-bottom-btn" style="display:none;" data-action="scrollToBottom">
               <span>↓</span>
+            </div>
+
+            <!-- Status Bar -->
+            <div class="chat-status-bar" id="chat-status-bar">
+              <span class="status-bar-item status-bar-model" id="status-bar-model"></span>
+              <span class="status-bar-item status-bar-tokens" id="status-bar-tokens"></span>
+              <span class="status-bar-item status-bar-cost" id="status-bar-cost"></span>
+              <span class="status-bar-item status-bar-connection status-idle" id="status-bar-connection"></span>
+              <div class="font-scale-controls">
+                <div class="font-scale-btn" data-action="font-decrease" title="${getString("chat-font-decrease")}" role="button" tabindex="0">A-</div>
+                <div class="font-scale-btn" data-action="font-increase" title="${getString("chat-font-increase")}" role="button" tabindex="0">A+</div>
+              </div>
             </div>
 
             <!-- Input -->
@@ -2937,18 +3051,39 @@ class ChatWindow {
       if (citationLink) {
         e.preventDefault();
         e.stopPropagation();
-        const itemId = parseInt(citationLink.getAttribute("data-item-id") || "", 10);
-        if (itemId) {
-          try {
-            const item = Zotero.Items.get(itemId);
-            if (item) {
-              const pane = Zotero.getMainWindow()?.ZoteroPane;
-              if (pane) {
-                (pane as any).selectItem(item.id);
-              }
-            }
-          } catch {
-            // Item may have been deleted
+
+        // Extract context from surrounding text for page location
+        const messageContent = citationLink.closest(".message-content") as HTMLElement;
+        const surroundingText = messageContent?.textContent?.slice(0, 200) || "";
+
+        if (citationLink.classList.contains("citation-author-year")) {
+          // (Author, Year) format — resolve via author+year search
+          const author = citationLink.getAttribute("data-author") || "";
+          const year = citationLink.getAttribute("data-year") || "";
+          if (author && year) {
+            jumpToCitation({ author, year, searchText: surroundingText })
+              .then((ok) => {
+                if (!ok) {
+                  toastManager.error(getString("citation-not-found"));
+                }
+              })
+              .catch(() => {
+                toastManager.error(getString("citation-not-found"));
+              });
+          }
+        } else {
+          // [[itemId:N]] format — navigate directly
+          const itemId = parseInt(citationLink.getAttribute("data-item-id") || "", 10);
+          if (itemId) {
+            jumpToCitation({ itemId, searchText: surroundingText })
+              .then((ok) => {
+                if (!ok) {
+                  toastManager.error(getString("citation-not-found"));
+                }
+              })
+              .catch(() => {
+                toastManager.error(getString("citation-not-found"));
+              });
           }
         }
         return;
@@ -3054,6 +3189,14 @@ class ChatWindow {
     this.container?.querySelector("[data-action='scrollToBottom']")?.addEventListener("click", () => {
       this.virtualList?.scrollToBottom();
       this.hideScrollIndicator();
+    });
+
+    // Font scale controls
+    this.container?.querySelector("[data-action='font-decrease']")?.addEventListener("click", () => {
+      this.changeFontScale(-10);
+    });
+    this.container?.querySelector("[data-action='font-increase']")?.addEventListener("click", () => {
+      this.changeFontScale(10);
     });
 
     // Agent events - multi-agent coordination
@@ -3864,6 +4007,63 @@ class ChatWindow {
         if (statusText) statusText.textContent = getString("chat-status-error");
         break;
     }
+
+    this.updateStatusBar();
+  }
+
+  /**
+   * Update the status bar with current model, tokens, cost, and connection status.
+   */
+  private updateStatusBar(): void {
+    const doc = this.iframeDoc;
+    if (!doc) return;
+
+    const feature = this.chatMode === "agent" ? "agent" : "chat";
+    const modelId = ConfigManager.getModelForFeature(feature);
+    const modelEl = doc.getElementById("status-bar-model");
+    if (modelEl) {
+      modelEl.textContent = modelId ? modelId.split("/").pop() || modelId : "";
+    }
+
+    const stats = costTracker.getTotal(this.sessionId);
+    const tokensEl = doc.getElementById("status-bar-tokens");
+    if (tokensEl) {
+      if (stats) {
+        const total = (stats.inputTokens || 0) + (stats.outputTokens || 0);
+        tokensEl.textContent = total > 0 ? `${(total / 1000).toFixed(1)}K tokens` : "";
+      } else {
+        tokensEl.textContent = "";
+      }
+    }
+
+    const costEl = doc.getElementById("status-bar-cost");
+    if (costEl) {
+      costEl.textContent = stats ? costTracker.formatCost(this.sessionId) : "";
+    }
+
+    const connEl = doc.getElementById("status-bar-connection");
+    if (connEl) {
+      connEl.className = `status-bar-item status-bar-connection status-${this.internalState}`;
+      connEl.textContent = this.internalState === "thinking" ? "Processing" :
+                            this.internalState === "error" ? "Error" : "Ready";
+    }
+  }
+
+  /**
+   * Apply font scale from preferences to the chat UI.
+   */
+  private applyFontScale(): void {
+    const doc = this.iframeDoc;
+    if (!doc) return;
+    const scale = Math.max(80, Math.min(180, getPrefDynamic("chat.fontScale") as number || 100));
+    (doc.documentElement as HTMLElement).style.setProperty("--chat-font-scale", (scale / 100).toString());
+  }
+
+  private changeFontScale(delta: number): void {
+    const current = (getPrefDynamic("chat.fontScale") as number) || 100;
+    const next = Math.max(80, Math.min(180, current + delta));
+    setPrefDynamic("chat.fontScale", next);
+    this.applyFontScale();
   }
 
   // --- Tool Badge Management ---
@@ -4191,6 +4391,302 @@ class ChatWindow {
 
     // Full date
     return date.toLocaleDateString();
+  }
+
+  /**
+   * Check if setup wizard should be shown (no API key configured).
+   */
+  private maybeShowSetupWizard(): void {
+    const modelForChat = ConfigManager.getModelForFeature("chat");
+    if (!modelForChat) {
+      this.showSetupWizard();
+    }
+  }
+
+  /**
+   * Show a setup wizard card in the messages area to guide first-time configuration.
+   */
+  private showSetupWizard(): void {
+    const doc = this.iframeDoc;
+    if (!doc || !this.messagesContainer) return;
+
+    // Remove existing wizard if any
+    const existing = doc.getElementById("setup-wizard-card");
+    if (existing) existing.remove();
+
+    const card = doc.createElement("div");
+    card.className = "setup-wizard";
+    card.id = "setup-wizard-card";
+
+    // Header
+    const header = doc.createElement("div");
+    header.className = "setup-wizard-header";
+    header.textContent = getString("setup-wizard-header");
+    card.appendChild(header);
+
+    // Description
+    const desc = doc.createElement("div");
+    desc.className = "setup-wizard-desc";
+    desc.textContent = getString("setup-wizard-desc");
+    card.appendChild(desc);
+
+    // Provider list (top providers with API key auth)
+    const providers = ConfigManager.getAllProviders()
+      .filter(p => !p.authMode || p.authMode === "api_key")
+      .slice(0, 8);
+
+    const providerList = doc.createElement("div");
+    providerList.className = "setup-wizard-providers";
+
+    let selectedProviderId = providers[0]?.id || "";
+
+    for (const provider of providers) {
+      const item = doc.createElement("div");
+      item.className = `setup-wizard-provider${provider.id === selectedProviderId ? " selected" : ""}`;
+      item.dataset.providerId = provider.id;
+      item.textContent = provider.name;
+      item.addEventListener("click", () => {
+        // Deselect all
+        for (const el of providerList.querySelectorAll(".setup-wizard-provider")) {
+          el.classList.remove("selected");
+        }
+        item.classList.add("selected");
+        selectedProviderId = provider.id;
+        // Update placeholder
+        if (keyInput) {
+          keyInput.placeholder = getString("setup-wizard-enter-key", { args: { provider: provider.name } });
+        }
+      });
+      providerList.appendChild(item);
+    }
+    card.appendChild(providerList);
+
+    // API Key input
+    const keyInput = doc.createElement("input");
+    keyInput.type = "password";
+    keyInput.className = "setup-wizard-input";
+    keyInput.placeholder = getString("setup-wizard-enter-key", { args: { provider: providers[0]?.name || "provider" } });
+    card.appendChild(keyInput);
+
+    // Model selector
+    const modelRow = doc.createElement("div");
+    modelRow.className = "setup-wizard-model-row";
+    const modelLabel = doc.createElement("span");
+    modelLabel.className = "setup-wizard-model-label";
+    modelLabel.textContent = getString("setup-wizard-model");
+    const modelSelect = doc.createElement("select");
+    modelSelect.className = "setup-wizard-select";
+    const populateModels = (providerId: string) => {
+      const models = ConfigManager.getModelsByProvider(providerId);
+      modelSelect.textContent = "";
+      for (const model of models) {
+        const opt = doc.createElement("option");
+        opt.value = model.id;
+        opt.textContent = model.name;
+        modelSelect.appendChild(opt);
+      }
+    };
+    populateModels(selectedProviderId);
+    modelRow.appendChild(modelLabel);
+    modelRow.appendChild(modelSelect);
+    card.appendChild(modelRow);
+
+    // Status message
+    const statusEl = doc.createElement("div");
+    statusEl.className = "setup-wizard-status";
+    card.appendChild(statusEl);
+
+    // Action buttons
+    const actions = doc.createElement("div");
+    actions.className = "setup-wizard-actions";
+
+    const testBtn = doc.createElement("div");
+    testBtn.setAttribute("role", "button");
+    testBtn.setAttribute("tabindex", "0");
+    testBtn.className = "setup-wizard-btn setup-wizard-btn-test";
+    testBtn.textContent = getString("setup-wizard-test");
+
+    const saveBtn = doc.createElement("div");
+    saveBtn.setAttribute("role", "button");
+    saveBtn.setAttribute("tabindex", "0");
+    saveBtn.className = "setup-wizard-btn setup-wizard-btn-save";
+    saveBtn.textContent = getString("setup-wizard-save");
+
+    const dismissBtn = doc.createElement("div");
+    dismissBtn.setAttribute("role", "button");
+    dismissBtn.setAttribute("tabindex", "0");
+    dismissBtn.className = "setup-wizard-btn setup-wizard-btn-dismiss";
+    dismissBtn.textContent = getString("setup-wizard-skip");
+
+    // Helper to repopulate models when provider changes
+    const origProviderClick = (el: HTMLElement) => {
+      el.addEventListener("click", () => {
+        populateModels(el.dataset.providerId || "");
+      });
+    };
+    for (const el of providerList.querySelectorAll(".setup-wizard-provider")) {
+      origProviderClick(el as HTMLElement);
+    }
+
+    let isTesting = false;
+    testBtn.addEventListener("click", async () => {
+      if (isTesting) return;
+      const apiKey = keyInput.value.trim();
+      if (!apiKey) {
+        statusEl.textContent = getString("setup-wizard-no-key");
+        statusEl.className = "setup-wizard-status status-error";
+        return;
+      }
+      isTesting = true;
+      testBtn.style.opacity = "0.5";
+      testBtn.style.pointerEvents = "none";
+      statusEl.textContent = getString("setup-wizard-testing");
+      statusEl.className = "setup-wizard-status status-loading";
+      try {
+        const provider = ConfigManager.getProvider(selectedProviderId);
+        if (!provider) {
+          statusEl.textContent = getString("setup-wizard-provider-not-found");
+          statusEl.className = "setup-wizard-status status-error";
+          return;
+        }
+        // Save temporarily for test — use updateProvider to avoid mutation issues
+        const origKey = provider.apiKey;
+        provider.apiKey = apiKey;
+        AIProviderRegistry.invalidateAll();
+        try {
+          const testProvider = AIProviderRegistry.getProviderForFeature("chat");
+          if (testProvider) {
+            await testProvider.execute({ messages: [{ role: "user", content: "Hi" }] });
+            statusEl.textContent = getString("setup-wizard-test-success");
+            statusEl.className = "setup-wizard-status status-success";
+          } else {
+            statusEl.textContent = getString("setup-wizard-no-model");
+            statusEl.className = "setup-wizard-status status-error";
+          }
+        } finally {
+          provider.apiKey = origKey;
+          AIProviderRegistry.invalidateAll();
+        }
+      } catch (e: any) {
+        statusEl.textContent = getString("setup-wizard-test-failed", { args: { error: (e?.message || String(e)).slice(0, 80) } });
+        statusEl.className = "setup-wizard-status status-error";
+      } finally {
+        isTesting = false;
+        testBtn.style.opacity = "";
+        testBtn.style.pointerEvents = "";
+      }
+    });
+
+    saveBtn.addEventListener("click", () => {
+      const apiKey = keyInput.value.trim();
+      if (!apiKey) {
+        statusEl.textContent = getString("setup-wizard-no-key");
+        statusEl.className = "setup-wizard-status status-error";
+        return;
+      }
+      const provider = ConfigManager.getProvider(selectedProviderId);
+      if (provider) {
+        provider.apiKey = apiKey;
+        ConfigManager.updateProvider(provider);
+      }
+      const modelId = modelSelect.value;
+      if (modelId) {
+        ConfigManager.setModelForFeature("chat", modelId);
+        ConfigManager.setModelForFeature("agent", modelId);
+      }
+      AIProviderRegistry.invalidateAll();
+      card.remove();
+      this.updateStatusBar();
+      toastManager.success(getString("setup-wizard-configured"));
+    });
+
+    dismissBtn.addEventListener("click", () => {
+      card.remove();
+    });
+
+    actions.appendChild(testBtn);
+    actions.appendChild(saveBtn);
+    actions.appendChild(dismissBtn);
+    card.appendChild(actions);
+
+    this.messagesContainer.appendChild(card);
+    this.scrollToBottom();
+  }
+
+  /**
+   * Show an in-chat approval card for tool call permission.
+   * Returns a Promise that resolves when the user clicks a button.
+   */
+  private showApprovalCard(skillId: string, argsSummary: string): Promise<"block" | "allow_once" | "allow_session"> {
+    return new Promise((resolve) => {
+      this.approvalResolver = resolve;
+
+      const doc = this.iframeDoc;
+      if (!doc || !this.messagesContainer) {
+        resolve("block");
+        return;
+      }
+
+      // Auto-resolve as "block" after 5 minutes if user doesn't respond
+      const timeout = (globalThis as any).setTimeout(() => {
+        if (this.approvalResolver === resolve) {
+          this.approvalResolver = null;
+          const expiredCard = doc?.getElementById("approval-card-active");
+          if (expiredCard) expiredCard.remove();
+          resolve("block");
+        }
+      }, 300000);
+      if (timeout.unref) timeout.unref();
+
+      // Remove any existing approval card
+      const existing = doc.getElementById("approval-card-active");
+      if (existing) existing.remove();
+
+      const card = doc.createElement("div");
+      card.className = "approval-card";
+      card.id = "approval-card-active";
+
+      const header = doc.createElement("div");
+      header.className = "approval-card-header";
+      header.textContent = `${skillId}`;
+
+      const desc = doc.createElement("div");
+      desc.className = "approval-card-desc";
+      desc.textContent = argsSummary;
+
+      const actions = doc.createElement("div");
+      actions.className = "approval-card-actions";
+
+      const buttons: Array<{ label: string; value: "block" | "allow_once" | "allow_session"; cls: string }> = [
+        { label: getString("approval-card-block"), value: "block", cls: "approval-btn-block" },
+        { label: getString("approval-card-allow-once"), value: "allow_once", cls: "approval-btn-once" },
+        { label: getString("approval-card-allow-session"), value: "allow_session", cls: "approval-btn-session" },
+      ];
+
+      for (const btn of buttons) {
+        const el = doc.createElement("div");
+        el.setAttribute("role", "button");
+        el.setAttribute("tabindex", "0");
+        el.className = `approval-btn ${btn.cls}`;
+        el.textContent = btn.label;
+        el.addEventListener("click", () => {
+          (globalThis as any).clearTimeout(timeout);
+          card.remove();
+          this.approvalResolver = null;
+          resolve(btn.value);
+        });
+        el.addEventListener("keydown", (e) => {
+          if ((e as KeyboardEvent).key === "Enter") el.click();
+        });
+        actions.appendChild(el);
+      }
+
+      card.appendChild(header);
+      card.appendChild(desc);
+      card.appendChild(actions);
+      this.messagesContainer.appendChild(card);
+      this.scrollToBottom();
+    });
   }
 
   /**
