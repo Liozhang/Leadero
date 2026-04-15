@@ -149,6 +149,10 @@ pref("autoAnalyze.tagChange", false);
 pref("autoAnalyze.annotation", false);
 pref("autoAnalyze.delay", 2000);
 
+// Auto-scan settings
+pref("autoScan.enabled", false);
+pref("autoScan.createNote", true);
+
 // Command mode settings
 pref("command.enabled", true);
 pref("command.autoConfirm", false);

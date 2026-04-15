@@ -11,7 +11,7 @@ import ConfigManager from "../../utils/config/ConfigManager";
 import type { AIFeature } from "../../types/config";
 import RequestQueue from "../ai/RequestQueue";
 import ContextBuilder from "./ContextBuilder";
-import SkillManager from "../skill/SkillManager";
+import skillManager, { SkillManager } from "../skill/SkillManager";
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
 import { getPref, getPrefDynamic } from "../../utils/prefs";
@@ -20,6 +20,7 @@ import agentSessionManager from "./AgentSessionManager";
 import contextCompactor from "./ContextCompactor";
 import modelRouter from "../ai/ModelRouter";
 import costTracker from "../ai/CostTracker";
+import permissionManager, { PermissionManager } from "../security/PermissionManager";
 
 import progressTracker from "../progress/ProgressTracker";
 import { getString } from "../../utils/locale";
@@ -164,8 +165,8 @@ class AgentEngine {
 
     // Select tools based on mode
     const tools = mode === "agent"
-      ? SkillManager.toAITools()
-      : SkillManager.toReadOnlyTools();
+      ? skillManager.toAITools()
+      : skillManager.toReadOnlyTools();
 
     // Build messages with mode-specific context
     const chatRounds = mode === "chat"
@@ -232,6 +233,8 @@ class AgentEngine {
       completionTokens: 0,
       totalTokens: 0,
     };
+
+    const compactedNotified = new Set<string>();
 
     try {
     let callsAvailable = maxIterations;
@@ -327,7 +330,7 @@ class AgentEngine {
             arguments: tc.function.arguments,
           })),
           concurrency,
-          (tc) => SkillManager.executeToolCall({
+          (tc) => skillManager.executeToolCall({
             id: tc.id,
             type: "function",
             function: { name: tc.name, arguments: tc.arguments },
@@ -354,7 +357,16 @@ class AgentEngine {
 
         // Progressive context compaction — truncate old tool results (all modes)
         if (callsAvailable > 1) {
-          contextCompactor.compact(messages);
+          contextCompactor.compact(messages, (truncatedCount, savedChars) => {
+            const key = `${truncatedCount}-${savedChars}`;
+            if (!compactedNotified.has(key)) {
+              compactedNotified.add(key);
+              input.onIteration?.(currentIteration, {
+                status: "executing",
+                compaction: { truncatedCount, savedChars },
+              });
+            }
+          });
         }
 
         onProgress?.();
@@ -562,6 +574,36 @@ class AgentEngine {
       const batch = toolCalls.slice(i, i + concurrency);
       const batchResults = await Promise.all(
         batch.map(async (tc) => {
+          // Pre-approval gate for write operations
+          if (
+            SkillManager.isWriteSkill(tc.name) &&
+            !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
+          ) {
+            // Check if already aborted by a previous rejection in this batch
+            if (this.cancelToken?.aborted) {
+              return {
+                id: tc.id,
+                name: tc.name,
+                arguments: {},
+                result: "Cancelled: previous operation was blocked by user",
+                success: false,
+              };
+            }
+
+            const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments);
+            if (!approved) {
+              // Abort remaining operations in this batch
+              this.cancelToken = { aborted: true };
+              return {
+                id: tc.id,
+                name: tc.name,
+                arguments: {},
+                result: `Blocked by user: ${tc.name} operation was denied`,
+                success: false,
+              };
+            }
+          }
+
           const progressId = progressTracker.start({
             type: "tool",
             name: tc.name,

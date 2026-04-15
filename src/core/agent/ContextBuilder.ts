@@ -24,6 +24,11 @@ class ContextBuilder {
 
     let prompt = `${soulPrompt}${memoryContext}${profileContext}\n\n${skillSummary}`;
 
+    // Citation format instruction for agent mode
+    if (mode === "agent") {
+      prompt += "\n\n## Citation Format\nWhen referencing Zotero library items in your response, use the format [[itemId:{id}]] where {id} is the numeric item ID. This creates clickable links for the user.";
+    }
+
     if (skillContext) {
       prompt += `\n\n## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools:\n\n${skillContext}`;
     }

@@ -779,6 +779,13 @@
   color: var(--chat-fg-secondary, #666);
 }
 
+/* Drag-over visual feedback */
+.drag-over .chat-input-container,
+.drag-over .attachment-preview-area {
+  border-color: var(--chat-accent, #4a90d9) !important;
+  background: var(--chat-bg-tertiary, #eaf2fb) !important;
+}
+
 .chat-input-container textarea {
   flex: 1;
   min-height: 36px;
@@ -884,6 +891,26 @@
   background: var(--chat-fg-muted, #999999);
 }
 
+/* Sidebar jump to session */
+.sidebar-jump {
+  padding: 6px 8px;
+  border-top: 1px solid var(--chat-border, #e0e0e0);
+}
+.sidebar-jump-input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 12px;
+  border: 1px solid var(--chat-border, #e0e0e0);
+  border-radius: 4px;
+  background: var(--chat-bg-secondary, #f5f5f5);
+  color: var(--chat-fg-primary, #1a1a1a);
+  outline: none;
+  box-sizing: border-box;
+}
+.sidebar-jump-input:focus {
+  border-color: var(--chat-primary, #0066cc);
+}
+
 /* ==================== Markdown Content ==================== */
 .message-content h1,
 .message-content h2,
@@ -979,6 +1006,81 @@
 .message-content .md-bold { font-weight: bold; }
 .message-content .md-italic { font-style: italic; }
 .message-content .md-strike { text-decoration: line-through; opacity: 0.7; }
+
+/* Citation link — clickable reference to Zotero item */
+.message-content .citation-link {
+  color: var(--chat-primary);
+  cursor: pointer;
+  font-size: 0.9em;
+  border-bottom: 1px dotted var(--chat-primary);
+  transition: opacity 0.15s;
+}
+.message-content .citation-link:hover {
+  opacity: 0.7;
+}
+
+/* ==================== Toast Notifications ==================== */
+#toast-container {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--chat-fg-primary);
+  background: var(--chat-bg-primary);
+  border: 1px solid var(--chat-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: toast-slide-in 0.3s ease-out;
+  pointer-events: auto;
+}
+.toast--info { border-left: 3px solid #2196f3; }
+.toast--success { border-left: 3px solid #4caf50; }
+.toast--warning { border-left: 3px solid #ff9800; }
+.toast--error { border-left: 3px solid #f44336; }
+
+.toast--dismissing {
+  animation: toast-slide-out 0.3s ease-in forwards;
+}
+
+.toast-message {
+  flex: 1;
+  word-break: break-word;
+}
+
+.toast-dismiss {
+  cursor: pointer;
+  opacity: 0.5;
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px;
+}
+.toast-dismiss:hover {
+  opacity: 1;
+}
+
+@keyframes toast-slide-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes toast-slide-out {
+  from { opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
 
 /* ==================== Responsive ==================== */
 @media (max-width: 420px) {
@@ -1687,6 +1789,14 @@ div > .btn-fallback:first-child, button > .btn-fallback:first-child {
   word-break: break-word;
   max-height: 60px;
   overflow: hidden;
+}
+
+.live-system-step {
+  font-size: 11px;
+  color: var(--chat-fg-secondary, #888888);
+  padding: 2px 8px;
+  border-left: 2px dashed var(--chat-border, #cccccc);
+  margin-bottom: 3px;
 }
 
 .live-tool-step {

@@ -109,6 +109,8 @@ declare namespace _ZoteroTypes {
       "autoAnalyze.tagChange": boolean;
       "autoAnalyze.annotation": boolean;
       "autoAnalyze.delay": number;
+      "autoScan.enabled": boolean;
+      "autoScan.createNote": boolean;
       "command.enabled": boolean;
       "command.autoConfirm": boolean;
       "command.showThinking": boolean;
