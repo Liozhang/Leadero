@@ -45,6 +45,11 @@ export interface AgentInput {
       success: boolean;
       result: string;
     };
+    /** Context compaction occurred */
+    compaction?: {
+      truncatedCount: number;
+      savedChars: number;
+    };
   }) => void;
 }
 

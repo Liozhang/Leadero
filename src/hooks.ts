@@ -8,6 +8,7 @@ import {
   registerStyleSheet,
   unregisterStyleSheet,
   registerReaderItemPaneSection,
+  registerItemPaneSection,
   registerToolbarButton,
   unregisterToolbarButton,
 } from "./modules/ui";
@@ -185,6 +186,8 @@ async function onStartup() {
       analyzeOnTagChange: getPref("autoAnalyze.tagChange") || false,
       analyzeOnAnnotation: getPref("autoAnalyze.annotation") || false,
       delay: getPref("autoAnalyze.delay") || 2000,
+      autoScan: getPref("autoScan.enabled") as boolean,
+      autoScanCreateNote: getPref("autoScan.createNote") as boolean,
     });
 
     // 6.6 Initialize new Zotero 8 API integrations
@@ -298,6 +301,7 @@ async function onStartup() {
   registerMenus();
   registerShortcuts();
   await registerReaderItemPaneSection();
+  await registerItemPaneSection();
   registerItemTreeColumns();
   registerContextPane();
   registerAIInfoRows();

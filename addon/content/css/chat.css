@@ -475,3 +475,100 @@
     background: color-mix(in srgb, var(--chat-primary) 15%, transparent);
   }
 }
+
+/* ==================== AI Item Pane Section ==================== */
+.leadero-ai-pane {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--chat-fg-primary);
+}
+
+.leadero-pane-note-content {
+  max-height: 400px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.leadero-pane-note-content h1 {
+  font-size: 15px;
+  margin: 0 0 8px 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.leadero-pane-note-content h2 {
+  font-size: 14px;
+  margin: 12px 0 4px 0;
+}
+
+.leadero-pane-note-content p {
+  margin: 4px 0;
+}
+
+.leadero-pane-note-content ul,
+.leadero-pane-note-content ol {
+  padding-left: 20px;
+  margin: 4px 0;
+}
+
+.leadero-pane-note-content hr {
+  border: none;
+  border-top: 1px solid var(--chat-border);
+  margin: 12px 0;
+}
+
+.leadero-pane-note-header {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--chat-fg-secondary);
+  margin-bottom: 4px;
+}
+
+.leadero-pane-placeholder {
+  text-align: center;
+  padding: 20px 12px;
+  color: var(--chat-fg-muted);
+  font-size: 12px;
+}
+
+.leadero-pane-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--chat-border);
+}
+
+.leadero-pane-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--chat-border);
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--chat-fg-secondary);
+  background: var(--chat-bg-secondary);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.leadero-pane-btn:hover {
+  background: var(--chat-hover-bg);
+  border-color: var(--chat-fg-muted);
+}
+
+.leadero-pane-btn-primary {
+  background: var(--chat-primary);
+  color: #ffffff;
+  border-color: var(--chat-primary);
+}
+
+.leadero-pane-btn-primary:hover {
+  background: var(--chat-primary-hover);
+  border-color: var(--chat-primary-hover);
+}
+
+.leadero-pane-status {
+  font-size: 12px;
+  color: var(--chat-fg-muted);
+  padding: 4px 0;
+}

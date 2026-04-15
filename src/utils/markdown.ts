@@ -22,6 +22,18 @@ const renderer = {
 
 marked.use({ renderer, gfm: true });
 
+/**
+ * Replace [[itemId:123]] citation markers with clickable spans.
+ * Must run BEFORE marked.parse() because marked escapes square brackets.
+ */
+function replaceCitationLinks(md: string): string {
+  return md.replace(
+    /\[\[itemId:(\d+)\]\]/g,
+    '<span class="citation-link" data-item-id="$1">[$1]</span>',
+  );
+}
+
 export function markdownToHtml(md: string): string {
-  return marked.parse(md, { async: false }) as string;
+  const preprocessed = replaceCitationLinks(md);
+  return marked.parse(preprocessed, { async: false }) as string;
 }

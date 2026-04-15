@@ -1,6 +1,8 @@
 import { getLocaleID, getString } from "../utils/locale";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
 
+export { registerItemPaneSection } from "./itemPaneSection";
+
 /** Track created stylesheet elements per window for cleanup */
 const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
 

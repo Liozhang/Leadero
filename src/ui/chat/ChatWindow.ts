@@ -18,6 +18,8 @@ declare const Components: {
 import AgentEngine from "../../core/agent/AgentEngine";
 import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
+import costTracker from "../../core/ai/CostTracker";
+import toastManager from "../../ui/notification/ToastManager";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import ProfileManager from "../../core/memory/ProfileManager";
 import MemoryManager from "../../core/memory/MemoryManager";
@@ -93,7 +95,9 @@ class ChatWindow {
   private sessions: ChatSession[] = [];
   private sidebarVisible = false;
 
-  private attachedItem: { id: number; title: string; creators: string; year: string; abstract: string; itemType: string } | null = null;
+  private attachedItems: Array<{ id: number; title: string; creators: string; year: string; abstract: string; itemType: string }> = [];
+  /** Item IDs queued for inclusion in the next agent context (cleared after send) */
+  private pendingItemIds: number[] = [];
 
   // Event handler references for cleanup
   private boundHandlers: Map<string, any> = new Map();
@@ -198,6 +202,12 @@ class ChatWindow {
       }
 
       this.container = (container.querySelector("#leadero-chat-window") || container.firstElementChild) as HTMLElement;
+
+      // Initialize toast notification container
+      const toastContainer = doc.createElement("div");
+      toastContainer.id = "toast-container";
+      doc.body.appendChild(toastContainer);
+      toastManager.init(toastContainer);
 
       // Cache DOM references - use container for queries since elements are inside it
       this.cacheDOMReferences(container);
@@ -366,6 +376,16 @@ class ChatWindow {
     // Scroll to bottom
     this.scrollToBottom();
 
+    // Show resume prompt if previous execution was cancelled
+    const lastUserMessage = (session.context as any)?.lastUserMessage;
+    if (lastUserMessage && typeof lastUserMessage === "string" && this.inputElement) {
+      await this.addSystemMessage("Previous conversation was interrupted. Your last message has been restored in the input area.");
+      this.inputElement.value = lastUserMessage;
+      // Auto-resize textarea
+      this.inputElement.style.height = "auto";
+      this.inputElement.style.height = Math.min(this.inputElement.scrollHeight, 200) + "px";
+    }
+
     // Update title
     this.updateTitle(session.title);
 
@@ -452,6 +472,9 @@ class ChatWindow {
       return;
     }
 
+    // Clear any saved lastUserMessage when user sends a new message
+    chatHistoryStore.updateSessionContext(this.sessionId, { lastUserMessage: null }).catch(() => {});
+
     try {
       // Check for slash commands
       const command = content.trim().toLowerCase();
@@ -517,10 +540,14 @@ class ChatWindow {
 
       // Inject attached item context into message
       let finalContent = content;
-      if (this.attachedItem) {
-        const item = this.attachedItem;
-        finalContent = `[Referenced Item: "${item.title}" (${item.year}) by ${item.creators}]\nType: ${item.itemType}\n${item.abstract ? `Abstract: ${item.abstract}\n` : ""}\n${content}`;
-        this.clearAttachedItem();
+      this.pendingItemIds = [];
+      if (this.attachedItems.length > 0) {
+        const refs = this.attachedItems.map((item) => {
+          this.pendingItemIds.push(item.id);
+          return `[Item: "${item.title}" (${item.year}) by ${item.creators}]`;
+        }).join("\n");
+        finalContent = refs + "\n" + content;
+        this.clearAttachedItems();
       }
 
       // Clear input
@@ -571,26 +598,35 @@ class ChatWindow {
         return;
       }
 
-      const item = items[0];
-      if (!item || item.isNote() || item.isAttachment()) {
+      const MAX_ATTACH = 10;
+      const attachable = items
+        .filter((item: any) => item && !item.isNote() && !item.isAttachment())
+        .slice(0, MAX_ATTACH);
+
+      if (attachable.length === 0) {
         await this.addSystemMessage("Please select a library item (not a note or attachment).");
         return;
       }
 
-      const creators = item.getCreators?.()
-        ?.map((c: any) => c.ref?.lastName || c.ref?.name || "")
-        ?.filter(Boolean)
-        ?.slice(0, 3)
-        ?.join(", ") || "Unknown";
+      for (const item of attachable) {
+        const creators = item.getCreators?.()
+          ?.map((c: any) => c.ref?.lastName || c.ref?.name || "")
+          ?.filter(Boolean)
+          ?.slice(0, 3)
+          ?.join(", ") || "Unknown";
 
-      this.attachedItem = {
-        id: item.id,
-        title: item.getField("title") || "Untitled",
-        creators,
-        year: item.getField("year") || item.getField("date")?.slice(0, 4) || "",
-        abstract: item.getField("abstractNote") || "",
-        itemType: item.itemType || "unknown",
-      };
+        // Avoid duplicates
+        if (this.attachedItems.some(a => a.id === item.id)) continue;
+
+        this.attachedItems.push({
+          id: item.id,
+          title: item.getField("title") || "Untitled",
+          creators,
+          year: item.getField("year") || item.getField("date")?.slice(0, 4) || "",
+          abstract: item.getField("abstractNote") || "",
+          itemType: item.itemType || "unknown",
+        });
+      }
 
       this.renderAttachmentPreview();
     } catch (e: any) {
@@ -603,27 +639,31 @@ class ChatWindow {
    */
   private renderAttachmentPreview(): void {
     const previewArea = this.container?.querySelector(".attachment-preview-area") as HTMLElement;
-    if (!previewArea || !this.attachedItem) return;
+    if (!previewArea || this.attachedItems.length === 0) return;
 
     const doc = this.iframeDoc;
     if (!doc) return;
 
     previewArea.style.display = "flex";
 
-    // XUL-safe: use DOMParser + importNode
-    const htmlString = `
-      <div class="item-preview-tag">
-        <span class="item-preview-title">${this.escapeHtml(this.attachedItem.title)}</span>
-        <div class="item-preview-remove" title="Remove">✕</div>
-      </div>
-    `;
-    const parser = new doc.defaultView!.DOMParser();
-    const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
-    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
-
+    // Clear existing previews safely (XUL-compatible)
     while (previewArea.firstChild) {
       previewArea.removeChild(previewArea.firstChild);
     }
+
+    // Build HTML for all attached items
+    const tagsHtml = this.attachedItems.map((item, idx) => `
+      <div class="item-preview-tag" data-attach-index="${idx}">
+        <span class="item-preview-title">${this.escapeHtml(item.title)}</span>
+        <div class="item-preview-remove" data-attach-index="${idx}" title="Remove">✕</div>
+      </div>
+    `).join("");
+
+    // XUL-safe: use DOMParser + importNode
+    const parser = new doc.defaultView!.DOMParser();
+    const parsedDoc = parser.parseFromString(`<div>${tagsHtml}</div>`, "text/html");
+    const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
+
     if (sourceDiv) {
       const children = Array.from(sourceDiv.childNodes);
       for (const child of children) {
@@ -632,16 +672,26 @@ class ChatWindow {
       }
     }
 
-    previewArea.querySelector(".item-preview-remove")?.addEventListener("click", () => {
-      this.clearAttachedItem();
+    // Event delegation for remove buttons
+    previewArea.addEventListener("click", (e) => {
+      const removeBtn = (e.target as HTMLElement).closest?.(".item-preview-remove");
+      if (removeBtn) {
+        const idx = parseInt(removeBtn.getAttribute("data-attach-index") || "0", 10);
+        this.attachedItems.splice(idx, 1);
+        if (this.attachedItems.length === 0) {
+          this.clearAttachedItems();
+        } else {
+          this.renderAttachmentPreview();
+        }
+      }
     });
   }
 
   /**
    * Clear the attached item
    */
-  private clearAttachedItem(): void {
-    this.attachedItem = null;
+  private clearAttachedItems(): void {
+    this.attachedItems = [];
     const previewArea = this.container?.querySelector(".attachment-preview-area") as HTMLElement;
     if (previewArea) {
       previewArea.style.display = "none";
@@ -707,7 +757,7 @@ class ChatWindow {
     // Create live progress element for real-time tool call display
     const doc = this.iframeDoc;
     let liveEl: HTMLElement | null = null;
-    const liveSteps: Array<{ type: "thinking" | "tool"; content: string; name?: string; success?: boolean; args?: string; result?: string }> = [];
+    const liveSteps: Array<{ type: "thinking" | "tool" | "system"; content: string; name?: string; success?: boolean; args?: string; result?: string }> = [];
 
     const createLiveElement = () => {
       if (!doc || !this.messagesContainer) return;
@@ -737,6 +787,8 @@ class ChatWindow {
       for (const step of liveSteps) {
         if (step.type === "thinking" && step.content) {
           html += `<div class="live-thinking-step">${this.escapeHtml(step.content)}</div>`;
+        } else if (step.type === "system" && step.content) {
+          html += `<div class="live-system-step">${this.escapeHtml(step.content)}</div>`;
         } else if (step.type === "tool") {
           const statusIcon = step.success === false ? "✗" : "✓";
           const statusClass = step.success === false ? "failed" : "success";
@@ -809,6 +861,7 @@ class ChatWindow {
           }),
         context: {
           sessionId: this.sessionId,
+          ...(this.pendingItemIds.length > 0 ? { selectedItems: this.pendingItemIds } : {}),
         },
         onIteration: (iteration, info) => {
           // Create live element on first iteration with activity
@@ -830,13 +883,23 @@ class ChatWindow {
               });
             }
           }
+          if (info.compaction) {
+            liveSteps.push({
+              type: "system",
+              content: `Context compacted: ${info.compaction.truncatedCount} results truncated (saved ${(info.compaction.savedChars / 1000).toFixed(1)}K chars)`,
+            });
+          }
           updateLiveElement();
         },
       });
 
-      // User cancelled — skip adding message
+      // User cancelled — save last message for potential resume
       if (this.userCancelled) {
         removeLiveElement();
+        // Save the last user message so user can resume later
+        try {
+          await chatHistoryStore.updateSessionContext(this.sessionId, { lastUserMessage: content });
+        } catch { /* ignore */ }
         this.userCancelled = false;
         this.updateState("idle");
         return;
@@ -867,10 +930,18 @@ class ChatWindow {
 
       await this.addMessage(assistantMessage);
 
+      // Clear pending item IDs after agent execution
+      this.pendingItemIds = [];
+
       // Agent reached iteration limit — prompt user to continue
       if (result.needsMore) {
         await this.addSystemMessage(getString("chat-agent-max-iterations"));
       }
+
+      // Clear saved lastUserMessage on successful completion
+      try {
+        await chatHistoryStore.updateSessionContext(this.sessionId, { lastUserMessage: null });
+      } catch { /* ignore */ }
 
       this.updateState("idle");
 
@@ -2436,6 +2507,9 @@ class ChatWindow {
               </div>
             </div>
             <div class="sidebar-sessions"></div>
+            <div class="sidebar-jump">
+              <input type="text" class="sidebar-jump-input" placeholder="Jump to session ID..." data-action="jumpSession" />
+            </div>
           </div>
 
           <!-- Chat Area -->
@@ -2790,6 +2864,24 @@ class ChatWindow {
       }
     });
 
+    // Sidebar: Jump to session by ID
+    const jumpInput = this.container?.querySelector(".sidebar-jump-input") as HTMLInputElement;
+    jumpInput?.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const sessionId = jumpInput.value.trim();
+        jumpInput.value = "";
+        if (sessionId) {
+          this.loadSession(sessionId).then(() => {
+            this.sidebarVisible = false;
+            if (this.sidebar) this.sidebar.classList.remove("visible");
+          }).catch(() => {
+            toastManager.warning("Session not found: " + sessionId);
+          });
+        }
+      }
+    });
+
     // Sidebar: Session title double-click to edit
     sessionsContainer?.addEventListener("dblclick", (e: Event) => {
       const target = e.target as HTMLElement;
@@ -2837,6 +2929,28 @@ class ChatWindow {
       const ttSection = target.closest(".thinking-tools-section") as HTMLElement;
       if (ttSection && !target.closest(".action-btn")) {
         ttSection.classList.toggle("expanded");
+        return;
+      }
+
+      // Handle citation link clicks
+      const citationLink = target.closest(".citation-link") as HTMLElement;
+      if (citationLink) {
+        e.preventDefault();
+        e.stopPropagation();
+        const itemId = parseInt(citationLink.getAttribute("data-item-id") || "", 10);
+        if (itemId) {
+          try {
+            const item = Zotero.Items.get(itemId);
+            if (item) {
+              const pane = Zotero.getMainWindow()?.ZoteroPane;
+              if (pane) {
+                (pane as any).selectItem(item.id);
+              }
+            }
+          } catch {
+            // Item may have been deleted
+          }
+        }
         return;
       }
 
@@ -3491,11 +3605,19 @@ class ChatWindow {
       contentHtml = this.mathRenderer.renderText(contentHtml);
     }
 
-    const tokenFooter = message.metadata?.tokens ? `
-      <div class="message-footer">
-        <span class="token-usage">${message.metadata.tokens.prompt || 0} in / ${message.metadata.tokens.completion || 0} out</span>
-      </div>
-    ` : "";
+    const tokenFooter = message.metadata?.tokens ? (() => {
+      const parts = [`${message.metadata.tokens.prompt || 0} in / ${message.metadata.tokens.completion || 0} out`];
+      const costStr = costTracker.formatCost(this.sessionId);
+      const costNum = costTracker.estimateCost(this.sessionId);
+      if (costNum > 0) {
+        parts.push(costStr);
+      }
+      return `
+        <div class="message-footer">
+          <span class="token-usage">${parts.join(" · ")}</span>
+        </div>
+      `;
+    })() : "";
 
     // Separate thinking-tools HTML from the main string to prevent DOMParser
     // from mangling it when contentHtml (markdown) contains unclosed tags.
@@ -3860,6 +3982,125 @@ class ChatWindow {
       // Update window bounds in state
     };
     this.nativeWindow.addEventListener("resize", this.windowResizeHandler);
+
+    // Drag-and-drop for Zotero items (on outer document to catch cross-window drags)
+    this.setupDragDrop();
+  }
+
+  /**
+   * Setup drag-and-drop for Zotero items on the outer window document.
+   * Zotero drags use application/x-moz-item-id or text/x-moz-url data.
+   */
+  private setupDragDrop(): void {
+    const outerDoc = this.nativeWindow?.document;
+    if (!outerDoc) return;
+
+    const handleDragOver = (e: DragEvent) => {
+      // Check if drag data contains Zotero item identifiers
+      const types = Array.from(e.dataTransfer?.types || []);
+      const hasZoteroItem = types.some(t =>
+        t === "application/x-moz-item-id" ||
+        t === "text/x-moz-url" ||
+        t === "application/x-moz-file-promise"
+      );
+      if (hasZoteroItem) {
+        e.preventDefault();
+        e.dataTransfer!.dropEffect = "copy";
+        // Add visual feedback to the input area
+        this.container?.classList.add("drag-over");
+      }
+    };
+
+    const handleDragLeave = (e: DragEvent) => {
+      this.container?.classList.remove("drag-over");
+    };
+
+    const handleDrop = async (e: DragEvent) => {
+      this.container?.classList.remove("drag-over");
+
+      const dt = e.dataTransfer;
+      if (!dt) return;
+
+      e.preventDefault();
+
+      const itemIds: number[] = [];
+
+      // Try application/x-moz-item-id first (Zotero-specific)
+      const mozItemId = dt.getData("application/x-moz-item-id");
+      if (mozItemId) {
+        const id = parseInt(mozItemId, 10);
+        if (id) itemIds.push(id);
+      }
+
+      // Try text/x-moz-url (may contain zotero://select/item/{id})
+      if (itemIds.length === 0) {
+        const mozUrl = dt.getData("text/x-moz-url");
+        if (mozUrl) {
+          const match = mozUrl.match(/zotero:\/\/select\/items\/(\d+)/);
+          if (match) itemIds.push(parseInt(match[1], 10));
+        }
+      }
+
+      // Try extracting item IDs from text/plain as last resort
+      if (itemIds.length === 0) {
+        const text = dt.getData("text/plain");
+        if (text) {
+          const matches = text.matchAll(/zotero:\/\/select\/items\/(\d+)/g);
+          for (const m of matches) {
+            itemIds.push(parseInt(m[1], 10));
+          }
+        }
+      }
+
+      if (itemIds.length > 0) {
+        this.addAttachedItems(itemIds);
+      }
+    };
+
+    outerDoc.addEventListener("dragover", handleDragOver);
+    outerDoc.addEventListener("dragleave", handleDragLeave);
+    outerDoc.addEventListener("drop", handleDrop);
+
+    // Store references for cleanup
+    this.boundHandlers.set("dragover", handleDragOver);
+    this.boundHandlers.set("dragleave", handleDragLeave);
+    this.boundHandlers.set("drop", handleDrop);
+  }
+
+  /**
+   * Add Zotero items by ID to the attachment list (used by drag-drop and external APIs)
+   */
+  addAttachedItems(itemIds: number[]): void {
+    const MAX_ATTACH = 10;
+    let added = 0;
+
+    for (const id of itemIds) {
+      if (added >= MAX_ATTACH) break;
+      if (this.attachedItems.some(a => a.id === id)) continue;
+
+      const item = Zotero.Items.get(id);
+      if (!item || item.isNote() || item.isAttachment()) continue;
+
+      const creators = item.getCreators?.()
+        ?.map((c: any) => c.ref?.lastName || c.ref?.name || "")
+        ?.filter(Boolean)
+        ?.slice(0, 3)
+        ?.join(", ") || "Unknown";
+
+      this.attachedItems.push({
+        id: item.id,
+        title: item.getField("title") || "Untitled",
+        creators,
+        year: item.getField("year") || item.getField("date")?.slice(0, 4) || "",
+        abstract: item.getField("abstractNote") || "",
+        itemType: item.itemType || "unknown",
+      });
+      added++;
+    }
+
+    if (added > 0) {
+      this.renderAttachmentPreview();
+    }
   }
 
   /**

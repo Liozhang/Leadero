@@ -1,40 +1,60 @@
 /**
  * Auto Analyzer
  *
- * Automatically triggers AI analysis based on Zotero events
+ * Automatically triggers AI analysis based on Zotero events.
+ * Supports two modes:
+ * - Metadata analysis (existing): title/abstract/creators → setItemAIStatus
+ * - Auto-scan (new): Full PDF content analysis → create Zotero note with "AI-Summary" tag
  */
 
 import AgentEngine from "./agent/AgentEngine";
 import { setItemAIStatus } from "../modules/itemTree";
+import AIProviderRegistry from "./ai/AIProviderRegistry";
+import { markdownToHtml } from "../utils/markdown";
+import { extractPdfTextByPage } from "./skill/builtin/atomic/pdf-text-extractor";
+import { getPref } from "../utils/prefs";
 
 interface AutoAnalyzerConfig {
-  analyzeOnNew: boolean; // Analyze new items automatically
-  analyzeOnTagChange: boolean; // Re-analyze when tags change
-  analyzeOnAnnotation: boolean; // Analyze when annotations are added
-  delay: number; // Delay in ms before triggering analysis
+  analyzeOnNew: boolean;
+  analyzeOnTagChange: boolean;
+  analyzeOnAnnotation: boolean;
+  delay: number;
+  autoScan: boolean;
+  autoScanCreateNote: boolean;
 }
 
 class AutoAnalyzer {
   private config: AutoAnalyzerConfig = {
-    analyzeOnNew: false, // Disabled by default to avoid spam
+    analyzeOnNew: false,
     analyzeOnTagChange: false,
     analyzeOnAnnotation: false,
-    delay: 2000, // 2 seconds
+    delay: 2000,
+    autoScan: false,
+    autoScanCreateNote: true,
   };
 
   private pendingAnalyses: Set<number> = new Set();
-  private timers: Map<number, number> = new Map();
+  private timers: Map<string, number> = new Map();
+  private scanQueue: number[] = [];
+  private isScanning: boolean = false;
 
   updateConfig(config: Partial<AutoAnalyzerConfig>): void {
     this.config = { ...this.config, ...config };
   }
 
   async onItemAdded(itemIDs: number | number[]): Promise<void> {
-    if (!this.config.analyzeOnNew) return;
-
     const ids = Array.isArray(itemIDs) ? itemIDs : [itemIDs];
-    for (const id of ids) {
-      this.scheduleAnalysis(id, "new-item");
+
+    if (this.config.analyzeOnNew) {
+      for (const id of ids) {
+        this.scheduleAnalysis(id, "new-item");
+      }
+    }
+
+    if (this.config.autoScan) {
+      for (const id of ids) {
+        this.scheduleAutoScan(id);
+      }
     }
   }
 
@@ -57,8 +77,9 @@ class AutoAnalyzer {
   }
 
   private scheduleAnalysis(itemID: number, reason: string): void {
-    if (this.timers.has(itemID)) {
-      clearTimeout(this.timers.get(itemID)!);
+    const key = `analysis-${itemID}`;
+    if (this.timers.has(key)) {
+      clearTimeout(this.timers.get(key)!);
     }
 
     this.pendingAnalyses.add(itemID);
@@ -67,12 +88,12 @@ class AutoAnalyzer {
       this.executeAnalysis(itemID, reason);
     }, this.config.delay);
 
-    this.timers.set(itemID, timer);
+    this.timers.set(key, timer);
   }
 
   private async executeAnalysis(itemID: number, reason: string): Promise<void> {
     this.pendingAnalyses.delete(itemID);
-    this.timers.delete(itemID);
+    this.timers.delete(`analysis-${itemID}`);
 
     try {
 
@@ -163,10 +184,152 @@ Respond in JSON format:
     };
   }
 
+  // ==================== Auto-Scan Methods ====================
+
+  private scheduleAutoScan(itemID: number): void {
+    const key = `autoscan-${itemID}`;
+    if (this.timers.has(key)) {
+      clearTimeout(this.timers.get(key)!);
+    }
+    const timer = (globalThis as any).setTimeout(() => {
+      this.scanQueue.push(itemID);
+      this.processScanQueue();
+    }, 5000);
+    this.timers.set(key, timer);
+  }
+
+  private async processScanQueue(): Promise<void> {
+    if (this.isScanning || this.scanQueue.length === 0) return;
+    this.isScanning = true;
+
+    while (this.scanQueue.length > 0) {
+      const itemID = this.scanQueue.shift()!;
+      await this.executeAutoScan(itemID);
+    }
+
+    this.isScanning = false;
+  }
+
+  private async executeAutoScan(itemID: number, attempt: number = 0): Promise<void> {
+    const MAX_ATTEMPTS = 5;
+    const BACKOFF_BASE = 2000;
+
+    try {
+      const item = await Zotero.Items.getAsync(itemID);
+      if (!item || item.isNote() || item.isAttachment() || item.isAnnotation()) return;
+
+      if (this.hasAINote(item)) return;
+
+      const hasPDF = await this.hasUsablePDF(item);
+      if (!hasPDF) {
+        if (attempt < MAX_ATTEMPTS) {
+          const delay = Math.min(30000, BACKOFF_BASE * Math.pow(2, attempt));
+          const key = `autoscan-retry-${itemID}`;
+          const timer = (globalThis as any).setTimeout(() => {
+            this.executeAutoScan(itemID, attempt + 1);
+          }, delay);
+          this.timers.set(key, timer);
+          return;
+        }
+        // Give up — try metadata-only fallback
+      }
+
+      const title = item.getField("title") || "Untitled";
+      const abstract = item.getField("abstract") || "";
+      let pdfText = "";
+
+      if (hasPDF) {
+        const result = await extractPdfTextByPage(itemID, 50);
+        if (result.success && result.totalChars > 200) {
+          pdfText = result.pages.map(p => p.text).join("\n");
+        }
+      }
+
+      // If no PDF text available, use metadata-only
+      const contentToAnalyze = pdfText.length > 200
+        ? pdfText.substring(0, 30000)
+        : `Title: ${title}\n\nAbstract: ${abstract || "Not available"}`;
+
+      if (contentToAnalyze.length < 50) return;
+
+      const provider = AIProviderRegistry.getProviderForFeature("chat");
+      if (!provider) return;
+
+      const response = await provider.execute({
+        messages: [
+          {
+            role: "system",
+            content: "You are a research paper analyzer. Provide a structured summary in markdown format.",
+          },
+          {
+            role: "user",
+            content: pdfText.length > 200
+              ? `Title: ${title}\n\nAbstract: ${abstract}\n\nFull text:\n${contentToAnalyze}\n\nPlease provide:\n## Summary\n(2-3 paragraph summary)\n\n## Key Findings\n(bullet points)\n\n## Methodology\n(brief description)\n\n## Limitations\n(bullet points)`
+              : `Title: ${title}\n\nAbstract: ${abstract || "Not available"}\n\nPlease provide a brief summary of this item.`,
+          },
+        ],
+        temperature: 0.3,
+      });
+
+      if (response.content && this.config.autoScanCreateNote) {
+        const htmlContent = markdownToHtml(response.content);
+
+        const note = new Zotero.Item("note");
+        note.libraryID = item.libraryID;
+        note.parentID = item.id;
+        note.setNote(`<h1>AI Summary: ${this.escapeHtml(title)}</h1>${htmlContent}<hr><p><em>Generated by Leadero Auto-Scan</em></p>`);
+        note.addTag("AI-Summary");
+        await note.saveTx();
+      }
+    } catch {
+      // Auto-scan should never crash the plugin — silent fail
+    }
+  }
+
+  private hasAINote(item: Zotero.Item): boolean {
+    const noteIDs = item.getNotes();
+    for (const noteID of noteIDs) {
+      const note = Zotero.Items.get(noteID);
+      if (!note || !note.isNote()) continue;
+      const tags: Array<{ tag: string }> = (note as any).getTags?.() || [];
+      if (tags.some(t => t.tag === "AI-Summary")) return true;
+    }
+    return false;
+  }
+
+  private async hasUsablePDF(item: Zotero.Item): Promise<boolean> {
+    try {
+      const attIDs: number[] = item.getAttachments?.() || [];
+      for (const attID of attIDs) {
+        const att = Zotero.Items.get(attID);
+        if (!att || !att.isAttachment()) continue;
+        const sql = "SELECT content FROM fulltextItems WHERE itemID = ?";
+        const rows = await (Zotero.DB as any).queryAsync(sql, [attID]) as Array<{ content: string }>;
+        if (rows && rows.length > 0 && rows[0].content && rows[0].content.length > 100) {
+          return true;
+        }
+      }
+    } catch {
+      // DB query may fail during shutdown
+    }
+    return false;
+  }
+
+  private escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ==================== End Auto-Scan ====================
+
   cancelAnalysis(itemID: number): void {
-    if (this.timers.has(itemID)) {
-      clearTimeout(this.timers.get(itemID)!);
-      this.timers.delete(itemID);
+    const key = `analysis-${itemID}`;
+    if (this.timers.has(key)) {
+      clearTimeout(this.timers.get(key)!);
+      this.timers.delete(key);
     }
     this.pendingAnalyses.delete(itemID);
   }
@@ -177,6 +340,8 @@ Respond in JSON format:
     }
     this.timers.clear();
     this.pendingAnalyses.clear();
+    this.scanQueue.length = 0;
+    this.isScanning = false;
   }
 
   getPending(): number[] {
