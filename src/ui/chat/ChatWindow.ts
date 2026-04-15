@@ -36,7 +36,6 @@ import type {
   ChatWindowState as WindowState,
 } from "../../types/chat";
 import type { AgentOutput } from "../../types/agent";
-import type { FollowerSummary } from "../../types/agentSession";
 import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import modelRouter from "../../core/ai/ModelRouter";
 import ConfigManager from "../../utils/config/ConfigManager";
@@ -2348,10 +2347,7 @@ class ChatWindow {
    */
   destroy(): void {
     // Remove Zotero global event listeners (agent events) BEFORE clearing boundHandlers
-    const followerUpdateHandler = this.boundHandlers.get("agent:followerUpdate");
-    if (followerUpdateHandler) {
-      agentEvents.off("agent:leader:followerUpdate", followerUpdateHandler as any);
-    }
+
 
     // Unbind all DOM events
     for (const [selector, handler] of this.boundHandlers) {
@@ -2452,98 +2448,6 @@ class ChatWindow {
 
   // ==================== Multi-Agent UI ====================
 
-  /**
-   * Update follower summary display
-   */
-  private updateFollowerSummary(summaries: FollowerSummary[]): void {
-    const followerBar = this.boundHandlers.get("follower-bar") as HTMLElement | undefined;
-    const container = this.boundHandlers.get("follower-summary-container") as HTMLElement | undefined;
-
-    if (!followerBar || !container) return;
-
-    if (summaries.length === 0) {
-      followerBar.style.display = "none";
-      return;
-    }
-
-    followerBar.style.display = "flex";
-
-    // Clear existing (XUL-compatible)
-    while (container.firstChild) {
-      container.removeChild(container.firstChild);
-    }
-
-    for (const summary of summaries) {
-      const el = this.createFollowerSummaryElement(summary);
-      container.appendChild(el);
-    }
-  }
-
-  /**
-   * Create a single follower summary element
-   */
-  private createFollowerSummaryElement(summary: FollowerSummary): HTMLElement {
-    const doc = this.iframeDoc || document;
-    const div = doc.createElement("div");
-    div.className = `follower-status follower-status-${summary.status}`;
-    div.dataset.sessionId = summary.id;
-
-    const nameSpan = doc.createElement("span");
-    nameSpan.className = "follower-name";
-    nameSpan.textContent = summary.name;
-
-    const abbrSpan = doc.createElement("span");
-    abbrSpan.className = "follower-abbr";
-    abbrSpan.textContent = `(${summary.abbreviation})`;
-
-    const statusSpan = doc.createElement("span");
-    statusSpan.className = "follower-state";
-    statusSpan.textContent = this.getFollowerStatusLabel(summary.status);
-
-    const progressSpan = doc.createElement("span");
-    progressSpan.className = "follower-progress";
-    if (summary.progress) {
-      progressSpan.textContent = `${summary.progress.currentStep} iters`;
-    }
-
-    div.appendChild(nameSpan);
-    div.appendChild(abbrSpan);
-    div.appendChild(statusSpan);
-    if (summary.progress) {
-      div.appendChild(progressSpan);
-    }
-
-    // Click to expand details (future)
-    div.addEventListener("click", () => {
-      this.showFollowerDetails(summary);
-    });
-
-    return div;
-  }
-
-  /**
-   * Get human-readable status label
-   */
-  private getFollowerStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      queued: "Queued",
-      waiting: "Waiting",
-      running: "Running",
-      completed: "Done",
-      failed: "Failed",
-      timeout: "Timeout",
-      cancelled: "Cancelled",
-    };
-    return labels[status] || status;
-  }
-
-  /**
-   * Show follower details popup (placeholder)
-   */
-  private showFollowerDetails(summary: any): void {
-    // TODO: Implement detailed view (logs, actions, result)
-  }
-
   // ==================== Private Methods ====================
 
   /**
@@ -2628,11 +2532,6 @@ class ChatWindow {
             </div>
 
             <!-- Follower Status Bar (multi-agent) -->
-            <div class="follower-bar" style="display: none;">
-              <label class="follower-bar-label">Agents:</label>
-              <div class="follower-summary-container"></div>
-            </div>
-
             <!-- Status -->
             <div class="chat-status status-idle">
               <span class="status-dot"></span>
@@ -2713,9 +2612,6 @@ class ChatWindow {
     // Progress container
     this.boundHandlers.set("progress-container", root.querySelector(".progress-container-wrapper"));
     // Follower status bar
-    this.boundHandlers.set("follower-bar", root.querySelector(".follower-bar"));
-    this.boundHandlers.set("follower-summary-container", root.querySelector(".follower-summary-container"));
-
     // Get skill select
     let skillElem = root.querySelector("#leadero-skill-select");
 
@@ -3185,19 +3081,6 @@ class ChatWindow {
     });
 
 
-
-    // Agent events - multi-agent coordination
-    const handleFollowerUpdate = (event: string, data: { leaderId: string; summary: any[] }) => {
-      // Only update if this window's session is the leader
-      if (data.leaderId === this.sessionId) {
-        this.updateFollowerSummary(data.summary);
-      }
-    };
-
-    agentEvents.on("agent:leader:followerUpdate", handleFollowerUpdate as any);
-
-    // Store bound handlers for cleanup
-    this.boundHandlers.set("agent:followerUpdate", handleFollowerUpdate);
 
     // Temperature control
     const handleTempChange = () => {
