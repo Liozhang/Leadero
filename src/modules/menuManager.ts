@@ -243,6 +243,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "generate-notes", l10n: "menuitem-generate-notes", action: "generateNotes" },
     { id: "find-related", l10n: "menuitem-find-related", action: "findRelated" },
     { id: "sep-2", type: "separator" },
+    { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },
     { id: "preferences", l10n: "tools-open-prefs", action: "openPrefs" },
   ];
 

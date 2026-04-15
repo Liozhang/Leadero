@@ -239,6 +239,7 @@ itemtree-no-related = 暂无相关条目
 tools-open-chat = 打开 Leadero 聊天
 tools-command-mode = 命令模式
 tools-open-prefs = Leadero 偏好设置
+tools-open-profile = 用戶模型
 reader-explain = 解释选中文本
 reader-translate = 翻译选中文本
 tools-open-cron-manager = 打开定时任务管理器

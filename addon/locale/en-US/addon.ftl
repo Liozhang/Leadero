@@ -251,6 +251,7 @@ itemtree-no-related = No related items
 tools-open-chat = Open Leadero Chat
 tools-command-mode = Command Mode
 tools-open-prefs = Leadero Preferences
+tools-open-profile = User Model
 reader-explain = Explain selection
 reader-translate = Translate selection
 tools-open-cron-manager = Open Cron Manager

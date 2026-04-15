@@ -7,7 +7,6 @@
 
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import SoulManager from "../../core/soul/SoulManager";
-import ProfileManager from "../../core/memory/ProfileManager";
 import modelRouter from "../../core/ai/ModelRouter";
 import type { ChatSession } from "../../types/chat";
 import type { ChatWindowContext } from "./ChatWindowContext";
@@ -20,12 +19,6 @@ export class SessionManager {
    * and triggers UI refresh via context callbacks.
    */
   async loadSession(sessionId: string): Promise<void> {
-    // Extract profile from previous session before switching (fire-and-forget)
-    const prevSessionId = this.ctx.sessionId;
-    if (prevSessionId && prevSessionId !== sessionId && this.ctx.soulId) {
-      ProfileManager.extractFromSession(prevSessionId).catch(() => {});
-    }
-
     // Delegate actual session loading to ChatWindow (handles VirtualList, empty state, etc.)
     await this.ctx.loadSession(sessionId);
   }

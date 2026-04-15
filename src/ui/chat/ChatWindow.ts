@@ -320,12 +320,6 @@ class ChatWindow implements ChatWindowContext {
    * Load a chat session
    */
   async loadSession(sessionId: string): Promise<void> {
-    // Extract profile from previous session before switching (fire-and-forget)
-    const prevSessionId = this.sessionId;
-    if (prevSessionId && prevSessionId !== sessionId && this.soulId) {
-      ProfileManager.extractFromSession(prevSessionId).catch(() => {});
-    }
-
     this.sessionId = sessionId;
 
     const session = await chatHistoryStore.getSession(sessionId);
@@ -2129,10 +2123,6 @@ class ChatWindow implements ChatWindowContext {
    * Close window
    */
   close(): void {
-    // Extract profile before closing (fire-and-forget)
-    if (this.sessionId && this.soulId) {
-      ProfileManager.extractFromSession(this.sessionId).catch(() => {});
-    }
     this.destroy();
     if (this.nativeWindow) {
       this.nativeWindow.close();
