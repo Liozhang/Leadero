@@ -26,6 +26,8 @@ export interface AgentInput {
   enableContextCompression?: boolean;
   /** Enable force answer (Tongyi) — inject forced synthesis at 95% context limit */
   enableForceAnswer?: boolean;
+  /** Manually trigger context compression regardless of threshold */
+  forceCompress?: boolean;
   /** Optional callback for in-chat tool approval UI (replaces native dialog) */
   onToolApproval?: (skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">;
   /** Callback invoked after each agent iteration */

@@ -2,6 +2,7 @@ import type { MemoryEntry, MemoryStats } from "../../types/memory";
 import MemoryStore from "./MemoryStore";
 
 const GLOBAL_SOUL_ID = "__global__";
+const RULES_SOFT_LIMIT = 200;
 
 class MemoryManager {
   private initialized = false;
@@ -13,9 +14,40 @@ class MemoryManager {
     this.initialized = true;
   }
 
+  // --- Rules (always-injected behavioral rules) ---
+
+  async addRule(content: string): Promise<{ success: boolean; id?: string; warning?: string }> {
+    const count = await MemoryStore.getCount(GLOBAL_SOUL_ID, "rules");
+    if (count >= RULES_SOFT_LIMIT) {
+      return { success: false, warning: "rules_exceeded" };
+    }
+
+    const id = `rule_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    await MemoryStore.create({
+      id,
+      soulId: GLOBAL_SOUL_ID,
+      tier: "rules",
+      key: id,
+      content,
+      timestamp: Date.now(),
+    });
+    return { success: true, id };
+  }
+
+  async removeRule(id: string): Promise<void> {
+    await MemoryStore.delete(id);
+  }
+
+  async getRules(): Promise<MemoryEntry[]> {
+    return MemoryStore.query({
+      soulId: GLOBAL_SOUL_ID,
+      tier: "rules",
+    });
+  }
+
   // --- Facts (long-term memory) ---
 
-  async addFact(key: string, content: string): Promise<MemoryEntry> {
+  async addFact(key: string, content: string, expiresAt?: number): Promise<MemoryEntry> {
     const MAX_CONTENT_LENGTH = 500;
     if (content.length > MAX_CONTENT_LENGTH) {
       content = content.slice(0, MAX_CONTENT_LENGTH) + "...";
@@ -29,6 +61,7 @@ class MemoryManager {
       content,
       timestamp: Date.now(),
       updatedAt: Date.now(),
+      expiresAt,
     };
 
     await MemoryStore.create(entry);
@@ -39,39 +72,16 @@ class MemoryManager {
     return MemoryStore.getFacts(GLOBAL_SOUL_ID);
   }
 
+  async getFactByKey(key: string): Promise<MemoryEntry | undefined> {
+    return MemoryStore.getByKey(GLOBAL_SOUL_ID, key, "facts");
+  }
+
   async updateFact(id: string, content: string): Promise<void> {
     await MemoryStore.update(id, { content });
   }
 
   async removeFact(id: string): Promise<void> {
     await MemoryStore.delete(id);
-  }
-
-  // --- History (short-term conversation log) ---
-
-  async addHistoryEntry(role: string, content: string): Promise<MemoryEntry> {
-    const entry: MemoryEntry = {
-      id: `hist_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      soulId: GLOBAL_SOUL_ID,
-      tier: "history",
-      key: role,
-      content,
-      timestamp: Date.now(),
-      updatedAt: Date.now(),
-    };
-
-    await MemoryStore.create(entry);
-
-    const historyCount = (await MemoryStore.getRecentHistory(GLOBAL_SOUL_ID, 1000)).length;
-    if (historyCount > this.maxHistory) {
-      await MemoryStore.consolidateHistory(GLOBAL_SOUL_ID, this.maxHistory);
-    }
-
-    return entry;
-  }
-
-  async getRecentHistory(limit: number = 20): Promise<MemoryEntry[]> {
-    return MemoryStore.getRecentHistory(GLOBAL_SOUL_ID, limit);
   }
 
   // --- Stats & Cleanup ---
@@ -84,31 +94,41 @@ class MemoryManager {
     await MemoryStore.clearAllMemory();
   }
 
-  async buildMemoryContext(): Promise<string> {
-    const facts = await this.getFacts();
-    const history = await this.getRecentHistory(10);
+  async buildRulesContext(): Promise<string> {
+    const rules = await this.getRules();
+    if (rules.length === 0) return "";
 
-    let context = "";
+    // Hard cap: keep most recent rules when exceeding limit
+    const MAX_RULES_IN_PROMPT = 100;
+    const active = rules.length > MAX_RULES_IN_PROMPT
+      ? rules.slice(-MAX_RULES_IN_PROMPT)
+      : rules;
 
-    if (facts.length > 0) {
-      context += "\n## Things Remembered About the User\n";
-      context += "The following was learned from previous conversations. Use it if relevant to the current task, ignore otherwise.\n";
-      for (const fact of facts) {
-        context += `- ${fact.key}: ${fact.content}\n`;
-      }
-    }
+    const lines = active.map((r) => `- ${r.content}`);
+    return `\n\n<user-rules>\nThe following are behavioral rules about this user. Always follow them:\n${lines.join("\n")}\n</user-rules>`;
+  }
 
-    if (history.length > 0) {
-      context += "\n## Recent Conversation\n";
-      for (const entry of history.slice(-6)) {
-        const role = entry.key === "user" ? "User" : "Assistant";
-        context += `${role}: ${entry.content.slice(0, 200)}${entry.content.length > 200 ? "..." : ""}\n`;
-      }
-    }
+  // --- Summaries (session-level summaries) ---
 
-    if (!context) return "";
+  async addSummary(sessionId: string, summary: string, topics: string[]): Promise<void> {
+    const content = JSON.stringify({ summary, topics });
+    const id = `summary_${sessionId}_${Date.now()}`;
+    await MemoryStore.create({
+      id,
+      soulId: GLOBAL_SOUL_ID,
+      tier: "summary",
+      key: sessionId,
+      content,
+      timestamp: Date.now(),
+    });
+  }
 
-    return `<memory-context>\n[System note: The following is recalled memory context, NOT new user input.]\n\n${context}\n</memory-context>`;
+  async getRecentSummaries(limit: number = 10): Promise<MemoryEntry[]> {
+    return MemoryStore.query({
+      soulId: GLOBAL_SOUL_ID,
+      tier: "summary",
+      limit,
+    });
   }
 }
 

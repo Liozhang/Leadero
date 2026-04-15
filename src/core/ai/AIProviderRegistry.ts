@@ -351,16 +351,36 @@ class UnifiedAIProvider implements IAIProvider {
         };
       });
 
-      const result = await generateText({
+      // For Anthropic: extract system message and apply cache_control
+      let systemMessage: string | undefined;
+      const nonSystemMessages = sdkMessages.filter(m => {
+        if (m.role === "system") {
+          systemMessage = typeof m.content === "string" ? m.content : JSON.stringify(m.content);
+          return false;
+        }
+        return true;
+      });
+
+      const generateOptions: any = {
         model: this.getModelForRequest(request),
-        messages: sdkMessages,
+        messages: nonSystemMessages,
         temperature: request.temperature ?? this.modelTemperature,
-        maxSteps: request.maxSteps, // Enable automatic multi-step tool calling
+        maxSteps: request.maxSteps,
         ...(request.maxTokens ? { maxTokens: request.maxTokens } : {}),
         tools: Object.keys(tools).length > 0 ? tools : undefined,
-        // Disable AI SDK built-in retry — RequestQueue handles network-level retries
         maxRetries: 0,
-      });
+      };
+
+      // Anthropic: use system parameter with cache_control for prompt caching
+      if (this.providerType === "anthropic" && systemMessage) {
+        generateOptions.system = [
+          { type: "text", text: systemMessage, cacheControl: { type: "ephemeral" } },
+        ];
+      } else if (systemMessage) {
+        generateOptions.system = systemMessage;
+      }
+
+      const result = await generateText(generateOptions);
 
       // Convert tool calls back to our format
       const toolCalls: AIToolCall[] = [];
@@ -660,6 +680,19 @@ class AIProviderRegistry {
 
   getActiveId(): string | null {
     return this.activeProviderId;
+  }
+
+  /**
+   * Get the provider type of the current active provider.
+   * Used for provider-specific optimizations (e.g., Anthropic cache_control).
+   */
+  getActiveProviderType(): 'openai' | 'anthropic' | 'google' | 'custom' | null {
+    const active = this.getActive();
+    if (!active) return null;
+    // Check if the active provider is a UnifiedAIProvider with providerType
+    const unified = active as any;
+    if (unified.providerType) return unified.providerType;
+    return null;
   }
 
   setActive(id: string): void {

@@ -3,41 +3,86 @@ import MemoryManager from "../memory/MemoryManager";
 import ProfileManager from "../memory/ProfileManager";
 import skillManager from "../skill/SkillManager";
 import { SkillManager } from "../skill/SkillManager";
+import AIProviderRegistry from "../ai/AIProviderRegistry";
+import memoryPrefetcher from "./MemoryPrefetcher";
 
 import type { AIMessage } from "../../types/ai";
 import type { AgentMode } from "../../types/agent";
 import { getPref } from "../../utils/prefs";
 
+const USER_MODEL_FRAMEWORK = `You are a user cognitive analyst. Implicitly infer and update a user model from the following dimensions without revealing your analysis process. Only record positive or neutral observations.
+
+[Cognitive] Research focus (topic distribution/depth preference), domain knowledge level (terminology accuracy/concept breadth), technical ability (tool familiarity/practical skill), cognitive style (theoretical vs practical, detail vs big-picture)
+
+[Psychological] Openness (receptiveness to new methods/tools), emotional stability (patience with complex tasks), attention pattern (deep focus vs broad browsing)
+
+[Behavioral] Interaction habits (pace/language style/question construction), workflow preferences (common operation sequences/tool combinations), learning tendency (exploration vs step-by-step guidance)
+
+Output: Only adjust your response strategy to match user characteristics (complexity, tone, format). Do not expose analysis conclusions. Update internal user model via memory tools periodically. Do not record any negative evaluations or inferences the user might find objectionable.`;
+
+const MEMORY_TOOLS_REMINDER = `You have memory tools to retrieve detailed user facts, profile observations, and past session summaries. Call them when relevant to the current conversation to personalize your response.`;
+
 class ContextBuilder {
   /**
-   * Build the complete system prompt combining soul, memory, and skill summary.
-   * Skill details (name, description, parameters) are provided via the `tools`
-   * parameter in the API call, so the system prompt only needs a compact summary.
+   * Build system prompt as a string (for non-Anthropic providers).
    */
   async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
+    const parts = await this.buildSystemPromptParts(soulId, mode, customInstructions);
+    return Object.values(parts).filter(Boolean).join("\n\n");
+  }
+
+  /**
+   * Build system prompt parts separated into stable and dynamic zones.
+   * For Anthropic providers, these become separate content blocks with cache_control.
+   */
+  async buildSystemPromptStructured(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string | Array<{ type: string; text: string; cache_control?: { type: string } }>> {
+    const parts = await this.buildSystemPromptParts(soulId, mode, customInstructions);
+
+    const isAnthropic = AIProviderRegistry.getActiveProviderType() === "anthropic";
+    if (!isAnthropic) {
+      return Object.values(parts).filter(Boolean).join("\n\n");
+    }
+
+    // Anthropic: stable zone gets cache_control breakpoint
+    const stableBlock = [parts.soul, parts.userModel, parts.rules, parts.profile, parts.recentSessions]
+      .filter(Boolean).join("\n\n");
+    const dynamicBlock = [parts.memoryReminder, parts.skillSummary, parts.citationFormat, parts.skillContext, parts.customInstructions]
+      .filter(Boolean).join("\n\n");
+
+    const blocks: Array<{ type: string; text: string; cache_control?: { type: string } }> = [];
+    if (stableBlock) {
+      blocks.push({ type: "text", text: stableBlock, cache_control: { type: "ephemeral" } });
+    }
+    if (dynamicBlock) {
+      blocks.push({ type: "text", text: dynamicBlock });
+    }
+    return blocks;
+  }
+
+  private async buildSystemPromptParts(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<Record<string, string>> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
-    const activeSoulId = soulId || SoulManager.getActiveSoulId();
-    const memoryContext = await MemoryManager.buildMemoryContext();
-    const profileContext = await ProfileManager.buildProfileContext();
+    const rulesContext = await MemoryManager.buildRulesContext();
+    const profileSummary = await ProfileManager.buildProfileSummary();
+    const recentSessions = await memoryPrefetcher.buildRecentSessionsBlock();
     const skillSummary = this.buildSkillSummary(mode || "chat");
     const skillContext = skillManager.toSkillContext();
 
-    let prompt = `${soulPrompt}${memoryContext}${profileContext}\n\n${skillSummary}`;
+    const citationFormat = mode === "agent"
+      ? "## Citation Format\nWhen referencing Zotero library items in your response, use the format [[itemId:{id}]] where {id} is the numeric item ID. This creates clickable links for the user."
+      : "";
 
-    // Citation format instruction for agent mode
-    if (mode === "agent") {
-      prompt += "\n\n## Citation Format\nWhen referencing Zotero library items in your response, use the format [[itemId:{id}]] where {id} is the numeric item ID. This creates clickable links for the user.";
-    }
-
-    if (skillContext) {
-      prompt += `\n\n## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools:\n\n${skillContext}`;
-    }
-
-    if (customInstructions) {
-      prompt += `\n\n## Additional Instructions\n${customInstructions}`;
-    }
-
-    return prompt;
+    return {
+      soul: soulPrompt,
+      userModel: `## User Model\n${USER_MODEL_FRAMEWORK}`,
+      rules: rulesContext,
+      profile: profileSummary,
+      recentSessions,
+      memoryReminder: MEMORY_TOOLS_REMINDER,
+      skillSummary: skillSummary ? `## Tools\n${skillSummary}` : "",
+      citationFormat,
+      skillContext: skillContext ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools:\n\n${skillContext}` : "",
+      customInstructions: customInstructions ? `## Additional Instructions\n${customInstructions}` : "",
+    };
   }
 
   async buildMessages(
@@ -46,26 +91,16 @@ class ContextBuilder {
     options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string },
   ): Promise<AIMessage[]> {
     const mode = options?.mode || "chat";
+    const systemContent = await this.buildSystemPromptStructured(soulId, mode, options?.customInstructions);
     const messages: AIMessage[] = [
       {
         role: "system",
-        content: await this.buildSystemPrompt(soulId, mode, options?.customInstructions),
+        content: typeof systemContent === "string" ? systemContent : JSON.stringify(systemContent),
       },
     ];
 
-    let history: AIMessage[];
-    if (!conversationHistory || conversationHistory.length === 0) {
-      const memHistory = await MemoryManager.getRecentHistory(
-        10,
-      );
-      history = memHistory
-        .filter((entry) => entry.key === "user" || entry.key === "assistant")
-        .map((entry) => ({ role: entry.key as "user" | "assistant", content: entry.content }));
-    } else {
-      history = conversationHistory;
-    }
+    const history = conversationHistory || [];
 
-    // Apply round limit for chat mode (1 round = 1 user + 1 assistant)
     if (options?.maxRounds && options.maxRounds > 0) {
       const dialogMessages = history.filter(
         (m) => m.role === "user" || m.role === "assistant",
@@ -79,11 +114,6 @@ class ContextBuilder {
     return messages;
   }
 
-  /**
-   * Build a compact skill summary grouped by category.
-   * Filters out disabled skills and write-only skills in chat mode.
-   * Full tool schemas are provided via the `tools` API parameter.
-   */
   private buildSkillSummary(mode: AgentMode): string {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     const isReadOnly = mode === "chat";
