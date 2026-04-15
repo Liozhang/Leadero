@@ -41,6 +41,7 @@ import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import modelRouter from "../../core/ai/ModelRouter";
 import ConfigManager from "../../utils/config/ConfigManager";
 import SkillManager from "../../core/skill/SkillManager";
+import { SkillManager as _SkillManagerClass } from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
@@ -275,9 +276,6 @@ class ChatWindow {
 
       // Set initial state
       this.updateState("idle");
-
-      // Apply font scale from preferences
-      this.applyFontScale();
 
       // Show setup wizard if no AI provider is configured
       this.maybeShowSetupWizard();
@@ -948,7 +946,7 @@ class ChatWindow {
                 } catch { /* not JSON, skip */ }
               }
               // Show undo toast for successful write operations
-              if (tool.success && tool.name && this.sessionId && (SkillManager as any).isWriteSkill(tool.name)) {
+              if (tool.success && tool.name && this.sessionId && _SkillManagerClass.isWriteSkill(tool.name)) {
                 const depth = undoStore.getDepth(this.sessionId);
                 if (depth > 0) {
                   toastManager.show(getString("undo-toast-message"), {
@@ -1722,9 +1720,9 @@ class ChatWindow {
 
     const emptyStateHTML = `
       <div class="chat-empty-state">
-        <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+        <div class="empty-state-icon"><img src="chrome://leadero/content/icons/icon.svg" style="width:48px;height:48px;" /></div>
         <div class="empty-state-title">Leadero</div>
-        <div class="empty-state-text">Ask me anything about your library</div>
+        <div class="empty-state-text">Leading open academic agent for Zotero</div>
         <div class="quick-skills">
           <div class="quick-skill-card" data-prompt="Summarize the selected items in my library">
             ${Icons.get(IconName.Search, { size: 16 })}
@@ -2001,9 +1999,9 @@ class ChatWindow {
     if (this.messagesContainer) {
       const emptyStateHTML = `
         <div class="chat-empty-state">
-          <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+          <div class="empty-state-icon"><img src="chrome://leadero/content/icons/icon.svg" style="width:48px;height:48px;" /></div>
           <div class="empty-state-title">Leadero</div>
-          <div class="empty-state-text">Ask me anything about your library</div>
+          <div class="empty-state-text">Leading open academic agent for Zotero</div>
         </div>
       `;
       const parser = new DOMParser();
@@ -2623,9 +2621,9 @@ class ChatWindow {
             <!-- Messages -->
             <div class="chat-messages">
               <div class="chat-empty-state">
-                <div class="empty-state-icon">${Icons.get(IconName.Bot, { size: 40 })}</div>
+                <div class="empty-state-icon"><img src="chrome://leadero/content/icons/icon.svg" style="width:48px;height:48px;" /></div>
                 <div class="empty-state-title">Leadero</div>
-                <div class="empty-state-text">Ask me anything about your library</div>
+                <div class="empty-state-text">Leading open academic agent for Zotero</div>
               </div>
             </div>
 
@@ -2640,6 +2638,11 @@ class ChatWindow {
               <span class="status-dot"></span>
               <span class="status-text">Ready</span>
               <span class="tool-badges"></span>
+              <span class="status-meta">
+                <span class="status-meta-model" id="status-meta-model"></span>
+                <span class="status-meta-tokens" id="status-meta-tokens"></span>
+                <span class="status-meta-cost" id="status-meta-cost"></span>
+              </span>
             </div>
 
             <!-- Toolbar -->
@@ -2680,23 +2683,13 @@ class ChatWindow {
               <span>↓</span>
             </div>
 
-            <!-- Status Bar -->
-            <div class="chat-status-bar" id="chat-status-bar">
-              <span class="status-bar-item status-bar-model" id="status-bar-model"></span>
-              <span class="status-bar-item status-bar-tokens" id="status-bar-tokens"></span>
-              <span class="status-bar-item status-bar-cost" id="status-bar-cost"></span>
-              <span class="status-bar-item status-bar-connection status-idle" id="status-bar-connection"></span>
-              <div class="font-scale-controls">
-                <div class="font-scale-btn" data-action="font-decrease" title="${getString("chat-font-decrease")}" role="button" tabindex="0">A-</div>
-                <div class="font-scale-btn" data-action="font-increase" title="${getString("chat-font-increase")}" role="button" tabindex="0">A+</div>
-              </div>
-            </div>
-
             <!-- Input -->
             <div class="chat-input-container">
               <div class="attachment-preview-area" style="display:none;"></div>
-              <textarea placeholder="${getString("chat-placeholder")}" rows="1"></textarea>
-              <div class="send-btn" data-action="send" title="${getString("chat-action-send")}">${Icons.get(IconName.Send, { size: 18 })}</div>
+              <div class="chat-input-row">
+                <textarea placeholder="${getString("chat-placeholder")}" rows="1"></textarea>
+                <div class="send-btn" data-action="send" title="${getString("chat-action-send")}">${Icons.get(IconName.Send, { size: 18 })}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -3191,13 +3184,7 @@ class ChatWindow {
       this.hideScrollIndicator();
     });
 
-    // Font scale controls
-    this.container?.querySelector("[data-action='font-decrease']")?.addEventListener("click", () => {
-      this.changeFontScale(-10);
-    });
-    this.container?.querySelector("[data-action='font-increase']")?.addEventListener("click", () => {
-      this.changeFontScale(10);
-    });
+
 
     // Agent events - multi-agent coordination
     const handleFollowerUpdate = (event: string, data: { leaderId: string; summary: any[] }) => {
@@ -4012,7 +3999,7 @@ class ChatWindow {
   }
 
   /**
-   * Update the status bar with current model, tokens, cost, and connection status.
+   * Update the status meta (model name, tokens, cost) in the status bar.
    */
   private updateStatusBar(): void {
     const doc = this.iframeDoc;
@@ -4020,13 +4007,18 @@ class ChatWindow {
 
     const feature = this.chatMode === "agent" ? "agent" : "chat";
     const modelId = ConfigManager.getModelForFeature(feature);
-    const modelEl = doc.getElementById("status-bar-model");
+    const modelEl = doc.getElementById("status-meta-model");
     if (modelEl) {
-      modelEl.textContent = modelId ? modelId.split("/").pop() || modelId : "";
+      if (modelId) {
+        const fullConfig = ConfigManager.getModelFullConfig(modelId);
+        modelEl.textContent = fullConfig?.model.name || modelId.split("/").pop() || modelId;
+      } else {
+        modelEl.textContent = "";
+      }
     }
 
     const stats = costTracker.getTotal(this.sessionId);
-    const tokensEl = doc.getElementById("status-bar-tokens");
+    const tokensEl = doc.getElementById("status-meta-tokens");
     if (tokensEl) {
       if (stats) {
         const total = (stats.inputTokens || 0) + (stats.outputTokens || 0);
@@ -4036,34 +4028,10 @@ class ChatWindow {
       }
     }
 
-    const costEl = doc.getElementById("status-bar-cost");
+    const costEl = doc.getElementById("status-meta-cost");
     if (costEl) {
       costEl.textContent = stats ? costTracker.formatCost(this.sessionId) : "";
     }
-
-    const connEl = doc.getElementById("status-bar-connection");
-    if (connEl) {
-      connEl.className = `status-bar-item status-bar-connection status-${this.internalState}`;
-      connEl.textContent = this.internalState === "thinking" ? "Processing" :
-                            this.internalState === "error" ? "Error" : "Ready";
-    }
-  }
-
-  /**
-   * Apply font scale from preferences to the chat UI.
-   */
-  private applyFontScale(): void {
-    const doc = this.iframeDoc;
-    if (!doc) return;
-    const scale = Math.max(80, Math.min(180, getPrefDynamic("chat.fontScale") as number || 100));
-    (doc.documentElement as HTMLElement).style.setProperty("--chat-font-scale", (scale / 100).toString());
-  }
-
-  private changeFontScale(delta: number): void {
-    const current = (getPrefDynamic("chat.fontScale") as number) || 100;
-    const next = Math.max(80, Math.min(180, current + delta));
-    setPrefDynamic("chat.fontScale", next);
-    this.applyFontScale();
   }
 
   // --- Tool Badge Management ---
