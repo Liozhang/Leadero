@@ -1,7 +1,9 @@
 /**
  * Zotero 8 MenuManager Integration
  *
- * Uses Z8's new MenuManager API for cleaner menu registration
+ * Uses Z8's new MenuManager API for cleaner menu registration.
+ * NOTE: l10nID doesn't resolve correctly with plugin Fluent bundles,
+ * so we use label + getString() for reliable i18n.
  */
 
 import { getString } from "../utils/locale";
@@ -30,30 +32,30 @@ export function registerMenus(): void {
       menus: [
         {
           menuType: "submenu",
-          l10nID: "menuitem-leadero-label",
+          label: getString("menuitem-leadero-label"),
           icon: "chrome://zotero/skin/16/universal/chat.svg",
           menus: [
             {
               menuType: "menuitem",
-              l10nID: "menuitem-leadero-ask",
+              label: getString("menuitem-leadero-ask"),
               icon: "chrome://zotero/skin/16/universal/chat.svg",
               onCommand: () => handleMenuAction("askLeadero"),
             },
             {
               menuType: "menuitem",
-              l10nID: "menuitem-summarize",
+              label: getString("menuitem-summarize"),
               icon: "chrome://zotero/skin/16/universal/document.svg",
               onCommand: () => handleMenuAction("summarize"),
             },
             {
               menuType: "menuitem",
-              l10nID: "menuitem-generate-notes",
+              label: getString("menuitem-generate-notes"),
               icon: "chrome://zotero/skin/16/universal/note.svg",
               onCommand: () => handleMenuAction("generateNotes"),
             },
             {
               menuType: "menuitem",
-              l10nID: "menuitem-find-related",
+              label: getString("menuitem-find-related"),
               icon: "chrome://zotero/skin/16/universal/search.svg",
               onCommand: () => handleMenuAction("findRelated"),
             },
@@ -62,41 +64,41 @@ export function registerMenus(): void {
             },
             {
               menuType: "submenu",
-              l10nID: "menuitem-batch-operations",
+              label: getString("menuitem-batch-operations"),
               menus: [
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-batch-normalize",
+                  label: getString("menuitem-batch-normalize"),
                   onCommand: () => handleMenuAction("batchNormalize"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-batch-format-creators",
+                  label: getString("menuitem-batch-format-creators"),
                   onCommand: () => handleMenuAction("batchFormatCreators"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-batch-rename-attachments",
+                  label: getString("menuitem-batch-rename-attachments"),
                   onCommand: () => handleMenuAction("batchRenameAttachments"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-batch-check-attachments",
+                  label: getString("menuitem-batch-check-attachments"),
                   onCommand: () => handleMenuAction("batchCheckAttachments"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-merge-duplicates",
+                  label: getString("menuitem-merge-duplicates"),
                   onCommand: () => handleMenuAction("mergeDuplicates"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-batch-replace-field",
+                  label: getString("menuitem-batch-replace-field"),
                   onCommand: () => handleMenuAction("batchReplaceField"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-batch-move-attachments",
+                  label: getString("menuitem-batch-move-attachments"),
                   onCommand: () => handleMenuAction("batchMoveAttachments"),
                 },
               ],
@@ -106,41 +108,41 @@ export function registerMenus(): void {
             },
             {
               menuType: "submenu",
-              l10nID: "menuitem-analysis-operations",
+              label: getString("menuitem-analysis-operations"),
               menus: [
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-suggest-tags",
+                  label: getString("menuitem-suggest-tags"),
                   onCommand: () => handleMenuAction("suggestTags"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-find-backlinks",
+                  label: getString("menuitem-find-backlinks"),
                   onCommand: () => handleMenuAction("findBacklinks"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-research-trends",
+                  label: getString("menuitem-research-trends"),
                   onCommand: () => handleMenuAction("researchTrends"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-smart-recommend",
+                  label: getString("menuitem-smart-recommend"),
                   onCommand: () => handleMenuAction("smartRecommend"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-smart-summary",
+                  label: getString("menuitem-smart-summary"),
                   onCommand: () => handleMenuAction("smartSummary"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-build-graph",
+                  label: getString("menuitem-build-graph"),
                   onCommand: () => handleMenuAction("buildGraph"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-fulltext-qa",
+                  label: getString("menuitem-fulltext-qa"),
                   onCommand: () => handleMenuAction("fulltextQA"),
                 },
               ],
@@ -150,31 +152,31 @@ export function registerMenus(): void {
             },
             {
               menuType: "submenu",
-              l10nID: "menuitem-annotation-operations",
+              label: getString("menuitem-annotation-operations"),
               menus: [
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-sync-annotation-tags",
+                  label: getString("menuitem-sync-annotation-tags"),
                   onCommand: () => handleMenuAction("syncAnnotationTags"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-export-annotations-grouped",
+                  label: getString("menuitem-export-annotations-grouped"),
                   onCommand: () => handleMenuAction("exportAnnotationsGrouped"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-export-annotations-structured",
+                  label: getString("menuitem-export-annotations-structured"),
                   onCommand: () => handleMenuAction("exportAnnotationsStructured"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-export-image-annotations",
+                  label: getString("menuitem-export-image-annotations"),
                   onCommand: () => handleMenuAction("exportImageAnnotations"),
                 },
                 {
                   menuType: "menuitem",
-                  l10nID: "menuitem-detect-external-annotations",
+                  label: getString("menuitem-detect-external-annotations"),
                   onCommand: () => handleMenuAction("detectExternalAnnotations"),
                 },
               ],
@@ -183,20 +185,14 @@ export function registerMenus(): void {
               menuType: "separator",
             },
             {
-              menuType: "submenu",
-              l10nID: "menuitem-quick-actions",
-              menus: [
-                {
-                  menuType: "menuitem",
-                  l10nID: "menuitem-check-retraction",
-                  onCommand: () => handleMenuAction("checkRetraction"),
-                },
-                {
-                  menuType: "menuitem",
-                  l10nID: "menuitem-find-pdf",
-                  onCommand: () => handleMenuAction("findPdf"),
-                },
-              ],
+              menuType: "menuitem",
+              label: getString("menuitem-check-retraction"),
+              onCommand: () => handleMenuAction("checkRetraction"),
+            },
+            {
+              menuType: "menuitem",
+              label: getString("menuitem-find-pdf"),
+              onCommand: () => handleMenuAction("findPdf"),
             },
           ],
         },
@@ -251,13 +247,8 @@ export function registerToolsMenu(win: Window): void {
   const items: ToolsMenuItemDef[] = [
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
     { id: "sep-1", type: "separator" },
-    { id: "summarize", l10n: "menuitem-summarize", action: "summarize" },
-    { id: "generate-notes", l10n: "menuitem-generate-notes", action: "generateNotes" },
-    { id: "find-related", l10n: "menuitem-find-related", action: "findRelated" },
-    { id: "sep-2", type: "separator" },
     { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },
     { id: "library-health-check", l10n: "tools-library-health-check", action: "libraryHealthCheck" },
-    { id: "preferences", l10n: "tools-open-prefs", action: "openPrefs" },
   ];
 
   for (const item of items) {
@@ -302,4 +293,3 @@ export function getSelectedItemIds(): number[] {
 
   return selectedItems.map((item: Zotero.Item) => item.id);
 }
-
