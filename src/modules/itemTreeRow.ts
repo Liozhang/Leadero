@@ -7,7 +7,7 @@
 import { getItemAIData } from "./itemTree";
 import { getString } from "../utils/locale";
 
-export type AIStatus = "pending" | "analyzing" | "analyzed" | "error";
+type AIStatus = "pending" | "analyzing" | "analyzed" | "error";
 
 export function registerCustomRow(): void {
   const ItemTreeManager = (Zotero as any).ItemTreeManager;
@@ -346,9 +346,8 @@ async function copySummary(itemID: number): Promise<void> {
   }
 }
 
-function showAnalysisDetails(itemID: number): void {
-  // Could open a dialog with full analysis
-  // Implementation depends on UI framework
+function showAnalysisDetails(_itemID: number): void {
+  // noop - was placeholder for future dialog
 }
 
 function openPDF(itemID: number): void {
@@ -392,8 +391,8 @@ async function findRelatedItems(itemID: number): Promise<void> {
   }
 }
 
-function showAllRelatedItems(itemID: number): void {
-  // Could navigate to related items or show a dialog
+function showAllRelatedItems(_itemID: number): void {
+  // noop - was placeholder for future navigation
 }
 
 function getReadingProgress(itemID: number): {
@@ -464,4 +463,4 @@ function escapeHtml(text: string): string {
   return div.innerHTML;
 }
 
-export default { registerCustomRow };
+export default { registerCustomRow } as const;

@@ -750,3 +750,9 @@ note-edit-generating = AI 正在改寫...
 note-edit-accept = 接受修改
 note-edit-reject = 拒絕
 note-edit-no-text = 沒有可編輯的文字
+
+# Quick Actions (LLM-free)
+menuitem-quick-actions = 快捷操作
+menuitem-check-retraction = 檢查撤回
+menuitem-find-pdf = 尋找 PDF
+tools-library-health-check = 庫健康檢查

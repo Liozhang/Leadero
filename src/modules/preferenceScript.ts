@@ -13,7 +13,6 @@ import type { ProviderConfig, ModelConfig, AdapterType, AuthMode } from "../type
 import { generateProviderId, generateModelId, ADAPTER_NAMES } from "../types/provider";
 import * as CopilotAuth from "../core/auth/CopilotAuth";
 import * as CodexAuth from "../core/auth/CodexAuth";
-// import MCPServer from "../core/mcp/MCPServer";
 
 // Global declarations for browser APIs
 declare const alert: (message: string) => void;
@@ -22,9 +21,6 @@ const PREFIX = `zotero-prefpane-${config.addonRef}`;
 
 // Local logger functions for preferences window context
 // The preferences window has isolated JavaScript context, so we need local definitions
-function log(...args: any[]) {
-  Zotero.debug(`[Leadero Prefs] ${args.map(String).join(" ")}`);
-}
 function logError(...args: any[]) {
   Zotero.debug(`[Leadero Prefs ERROR] ${args.map(String).join(" ")}`, 1);
 }

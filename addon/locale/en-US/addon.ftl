@@ -786,3 +786,9 @@ note-edit-generating = AI is rewriting...
 note-edit-accept = Accept Changes
 note-edit-reject = Reject
 note-edit-no-text = No text to edit
+
+# Quick Actions (LLM-free)
+menuitem-quick-actions = Quick Actions
+menuitem-check-retraction = Check Retraction
+menuitem-find-pdf = Find PDF
+tools-library-health-check = Library Health Check

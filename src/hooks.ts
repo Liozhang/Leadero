@@ -3,6 +3,8 @@ import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerNotifier, registerPrefs } from "./modules/basic";
 import { registerShortcuts } from "./modules/keys";
+import mcpClient from "./core/mcp/MCPClient";
+import { MCPManager } from "./core/mcp/MCPManager";
 import appStateManager from "./core/state/AppStateManager";
 import {
   registerStyleSheet,
@@ -29,11 +31,6 @@ import pdfRecognizer from "./core/pdf/PDFRecognizer";
 import readerStateManager from "./core/reader/ReaderState";
 import attachmentConverter from "./core/attachments/AttachmentConverter";
 
-// MCP modules - temporarily disabled
-// import MCPServer from "./core/mcp/MCPServer";
-// import mcpClient from "./core/mcp/MCPClient";
-// import mcpInstaller from "./core/mcp/MCPInstaller";
-
 import chatHistoryStore from "./core/memory/ChatHistoryStore";
 import chatWindowManager from "./ui/chat/ChatWindowManager";
 import shortcutManager, { registerDefaultShortcuts } from "./ui/shortcuts/ShortcutManager";
@@ -42,12 +39,10 @@ import SemanticSearchPanel from "./ui/semantic/SemanticSearchPanel";
 
 // Additional API managers (kept - used by other modules)
 import metadataExtractor from "./core/metadata/MetadataExtractor";
-import advancedSearch from "./core/search/AdvancedSearch";
 import progressWindowManager from "./core/progress/ProgressWindowManager";
 
 // Newly implemented Zotero 8 API managers
 import fileManager from "./core/files/FileManager";
-import recognizeManager from "./core/recognize/RecognizeManager";
 import fulltextManager from "./core/fulltext/FulltextManager";
 import translateManager from "./core/translate/TranslateManager";
 import citeManager from "./core/cite/CiteManager";
@@ -71,6 +66,9 @@ import ReaderIntegration from "./ui/ReaderIntegration";
 import RelationManager from "./core/relations/RelationManager";
 import FulltextSearch from "./core/search/FulltextSearch";
 import AutoAnalyzer from "./core/AutoAnalyzer";
+import RetractionAdapter from "./core/zotero/retractionAdapter";
+import DuplicateAdapter from "./core/zotero/duplicateAdapter";
+import AutoActions from "./core/AutoActions";
 
 // Multi-Agent System
 import AgentSessionManager from "./core/agent/AgentSessionManager";
@@ -124,7 +122,17 @@ async function onStartup() {
     // 4. Skill system (tools + workflow skills)
     await SkillManager.initialize();
 
-    // 4.1 Prompt templates
+    // 4.1 MCP Client — connect to external MCP servers (optional)
+    let mcpManager: MCPManager | null = null;
+    if (getPrefDynamic("mcp.client.enabled")) {
+      try {
+        await mcpClient.initialize();
+        mcpManager = new MCPManager(mcpClient);
+      } catch (e) {
+      }
+    }
+
+    // 4.2 Prompt templates
     await promptTemplateManager.initialize();
 
     // 4.2 Research system (AutoDeepResearch)
@@ -142,43 +150,6 @@ async function onStartup() {
     // 5. Channels
     await ChannelManager.initialize();
 
-    // 6. MCP modules - temporarily disabled
-    // // 6. MCP Server (if enabled)
-    // if (getPref("mcp.enabled")) {
-    //   log("Step 6: Starting MCP Server...");
-    //   try {
-    //     await MCPServer.start();
-    //     log("Step 6: MCP Server started ✓");
-    //   } catch (e) {
-    //     logError("Failed to start MCP Server:", e);
-    //   }
-    // } else {
-    //   log("Step 6: MCP Server disabled in prefs, skipping");
-    // }
-
-    // // 6.1 MCP Client (if enabled)
-    // if (getPref("mcp.client.enabled")) {
-    //   log("Step 6.1: Initializing MCP Client...");
-    //   try {
-    //     await mcpClient.initialize();
-    //     const status = mcpClient.getStatus();
-    //     log(`Step 6.1: MCP Client initialized ✓ (${status.length} servers connected)`);
-    //   } catch (e) {
-    //     logError("Failed to initialize MCP Client:", e);
-    //   }
-    // } else {
-    //   log("Step 6.1: MCP Client disabled in prefs, skipping");
-    // }
-
-    // // 6.2 MCP Installer (load server registry)
-    // log("Step 6.2: Loading MCP server registry...");
-    // try {
-    //   const availableServers = await mcpInstaller.getAvailableServers();
-    //   log(`Step 6.2: MCP server registry loaded ✓ (${availableServers.length} servers available)`);
-    // } catch (e) {
-    //   logError("Failed to load MCP server registry:", e);
-    // }
-
     // 6.5 Initialize AI enhancements
     RelationManager; // Initialize relation manager
     FulltextSearch; // Initialize fulltext search
@@ -190,6 +161,14 @@ async function onStartup() {
       autoScan: getPref("autoScan.enabled") as boolean,
       autoScanCreateNote: getPref("autoScan.createNote") as boolean,
       autoMinerU: getPref("pdfParser.mineru.autoWatch") as boolean,
+    });
+
+    AutoActions.updateConfig({
+      retractionCheckOnNew: getPref("autoActions.retractionCheck") as boolean,
+      annotationTagSync: getPref("autoActions.annotationTagSync") as boolean,
+      duplicateCheckOnNew: getPref("autoActions.duplicateCheck") as boolean,
+      delay: getPref("autoActions.delay") as number || 3000,
+      retractionTagName: getPref("autoActions.retractionTagName") as string || "retracted",
     });
 
     // 6.6 Initialize new Zotero 8 API integrations
@@ -206,9 +185,6 @@ async function onStartup() {
     // 6.8 Initialize newly implemented API managers
     try {
       fileManager;
-
-      // PDF recognition and metadata extraction
-      recognizeManager;
 
       // Full-text indexing and search
       if (fulltextManager.initialize) {
@@ -359,6 +335,9 @@ async function onShutdown(): Promise<void> {
   chatWindowManager.closeAll();
   shortcutManager.destroy();
 
+  // Disconnect MCP servers
+  try { await mcpClient.disconnectAll(); } catch (e) {}
+
   // Destroy P0 utility singletons (if initialized)
   try {
     const { ClipboardManager } = await import("./core/utils/ClipboardManager");
@@ -388,13 +367,6 @@ async function onShutdown(): Promise<void> {
 
   try { await ChannelManager.stopAll(); } catch (e) {}
 
-  // Stop MCP modules - temporarily disabled
-  // // Stop MCP server
-  // try { await MCPServer.stop(); } catch (e) {}
-
-  // // Disconnect MCP Client
-  // try { await mcpClient.disconnectAll(); } catch (e) {}
-
   try { await syncMonitor.shutdown(); } catch (e) {}
   try { await syncManager.shutdown?.(); } catch (e) {}
   readerStateManager.cleanup();
@@ -404,6 +376,7 @@ async function onShutdown(): Promise<void> {
 
   // Cancel pending auto-analyses
   try { AutoAnalyzer.cancelAll(); } catch (e) {}
+  try { AutoActions.cancelAll(); } catch (e) {}
 
   try { unregisterMenus(); } catch (e) {}
 
@@ -848,14 +821,150 @@ async function onShortcuts(type: string) {
       }
       break;
     }
+
+    // === Quick Actions (LLM-free) ===
+    case "checkRetraction": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw18 = await chatWindowManager.openChat();
+      if (!cw18) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw18.addSystemMessage(`**Retraction Check** — checking ${Math.min(ids.length, 20)} item(s)...\n`);
+      await RetractionAdapter.checkItem(ids[0]); // triggers init internally
+      const retractionResults: any[] = [];
+      for (const id of ids.slice(0, 20)) {
+        try {
+          const r = await RetractionAdapter.checkItem(id);
+          const item = Zotero.Items.get(id);
+          retractionResults.push({
+            id,
+            title: item ? item.getField("title") : `Item ${id}`,
+            isRetracted: r.isRetracted,
+            reason: r.reason,
+            source: r.source,
+          });
+        } catch (e: any) {
+          retractionResults.push({ id, error: e.message });
+        }
+      }
+      const retracted = retractionResults.filter(r => r.isRetracted);
+      const clean = retractionResults.filter(r => !r.isRetracted && !r.error);
+      let retMsg = `Checked: ${retractionResults.length} | Retracted: ${retracted.length} | Clean: ${clean.length}`;
+      if (retracted.length > 0) {
+        retMsg += `\n\n**Retracted:**\n`;
+        retMsg += retracted.map(r =>
+          `- [${r.id}] **${r.title}**: ${r.reason} (${r.source})`
+        ).join("\n");
+      } else {
+        retMsg += `\n\nAll checked items are clean.`;
+      }
+      await cw18.addSystemMessage(retMsg);
+      break;
+    }
+    case "findPdf": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw19 = await chatWindowManager.openChat();
+      if (!cw19) break;
+      await new Promise(r => setTimeout(r, 500));
+      await cw19.addSystemMessage(`**Finding PDFs** for ${Math.min(ids.length, 5)} item(s)...\n`);
+      for (const id of ids.slice(0, 5)) {
+        try {
+          const result = await executeSkill.findAndAttachPDF({ itemId: id });
+          const item = Zotero.Items.get(id);
+          const title = item ? item.getField("title") : `Item ${id}`;
+          if (result.success) {
+            await cw19.addSystemMessage(`- [${id}] **${title}**: PDF attached`);
+          } else {
+            await cw19.addSystemMessage(`- [${id}] **${title}**: ${result.reason || "PDF not found"}`);
+          }
+        } catch (e: any) {
+          await cw19.addSystemMessage(`- [${id}] Error: ${e.message}`);
+        }
+      }
+      break;
+    }
+    case "libraryHealthCheck": {
+      const cw20 = await chatWindowManager.openChat();
+      if (!cw20) break;
+      await new Promise(r => setTimeout(r, 500));
+
+      // 1. Duplicate detection
+      await cw20.addSystemMessage("**Library Health Check**\n\n**1/4 Duplicates...**");
+      try {
+        const dupResult = await DuplicateAdapter.findDuplicates(0, 50);
+        if (dupResult.length === 0) {
+          await cw20.addSystemMessage("  No duplicates found.");
+        } else {
+          const list = dupResult.slice(0, 10).map((s: any) =>
+            `  Set ${s.setID}: ${s.items.map((i: any) => `[${i.id}] ${i.title}`).join(" / ")}`
+          ).join("\n");
+          await cw20.addSystemMessage(`  Found ${dupResult.length} duplicate set(s):\n${list}${dupResult.length > 10 ? "\n  ..." : ""}`);
+        }
+      } catch (e: any) {
+        await cw20.addSystemMessage(`  Failed: ${e.message}`);
+      }
+
+      // 2. Missing PDFs
+      await cw20.addSystemMessage("\n**2/4 Missing PDFs...**");
+      try {
+        const missResult = await executeSkill.listMissingPdfs({ maxResults: 20 });
+        if (missResult.total === 0) {
+          await cw20.addSystemMessage("  All items have PDFs.");
+        } else {
+          const list = missResult.items.slice(0, 10).map((i: any) =>
+            `  - [${i.id}] ${i.title} (${i.firstCreator}, ${i.year || "N/A"})`
+          ).join("\n");
+          await cw20.addSystemMessage(`  ${missResult.total} item(s) missing PDFs:\n${list}${missResult.total > 10 ? "\n  ..." : ""}`);
+        }
+      } catch (e: any) {
+        await cw20.addSystemMessage(`  Failed: ${e.message}`);
+      }
+
+      // 3. Attachment health
+      await cw20.addSystemMessage("\n**3/4 Attachment Health...**");
+      try {
+        const attResult = await executeSkill.batchCheckAttachments({ maxResults: 100 });
+        if (attResult.problemItems.length === 0) {
+          await cw20.addSystemMessage("  All attachments are healthy.");
+        } else {
+          const list = attResult.problemItems.slice(0, 10).map((p: any) =>
+            `  - [${p.parentId}] ${p.parentTitle}: ${p.issues.join(", ")}`
+          ).join("\n");
+          await cw20.addSystemMessage(
+            `  ${attResult.problemItems.length} issue(s) (missing: ${attResult.issues.missing}, empty type: ${attResult.issues.emptyType}):\n${list}${attResult.problemItems.length > 10 ? "\n  ..." : ""}`
+          );
+        }
+      } catch (e: any) {
+        await cw20.addSystemMessage(`  Failed: ${e.message}`);
+      }
+
+      // 4. Retraction scan
+      await cw20.addSystemMessage("\n**4/4 Retractions...**");
+      try {
+        const retResult = await RetractionAdapter.scanLibrary(0);
+        if (retResult.retracted === 0) {
+          await cw20.addSystemMessage("  No retracted items found.");
+        } else {
+          const list = retResult.items.slice(0, 10).map((i: any) =>
+            `  - [${i.id}] ${i.title} (${i.doi || "no DOI"}): ${i.reason}`
+          ).join("\n");
+          await cw20.addSystemMessage(`  ${retResult.retracted} retracted item(s):\n${list}${retResult.retracted > 10 ? "\n  ..." : ""}`);
+        }
+      } catch (e: any) {
+        await cw20.addSystemMessage(`  Failed: ${e.message}`);
+      }
+
+      await cw20.addSystemMessage("\n**Health check complete.**");
+      break;
+    }
+
     default:
       // Unknown action type - ignore
   }
 }
 
 // ==================== Data Export/Import Helpers ====================
-
-const SENSITIVE_KEY_PATTERNS = ["apiKey", "token", "configPath", "secret", "password"];
 
 // Export hooks object for addon
 export default {

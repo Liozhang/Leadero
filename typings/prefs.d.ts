@@ -105,6 +105,10 @@ declare namespace _ZoteroTypes {
       "channel.messageFormat": string;
       "channel.rateLimit": number;
       "channel.rateWindow": number;
+      "mcp.client.enabled": boolean;
+      "mcp.client.servers": string;
+      "mcp.client.relayUrl": string;
+      "mcp.client.relayToken": string;
       "autoAnalyze.new": boolean;
       "autoAnalyze.tagChange": boolean;
       "autoAnalyze.annotation": boolean;
@@ -215,6 +219,11 @@ declare namespace _ZoteroTypes {
       "context.budget.maxItems": number;
       "context.budget.abstractTokens": number;
       "context.budget.fulltextTokens": number;
+      "autoActions.retractionCheck": boolean;
+      "autoActions.annotationTagSync": boolean;
+      "autoActions.duplicateCheck": boolean;
+      "autoActions.delay": number;
+      "autoActions.retractionTagName": string;
     };
   }
 }

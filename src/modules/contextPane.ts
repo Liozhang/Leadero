@@ -4,9 +4,10 @@
  * Displays AI analysis results in the right sidebar
  */
 
-import { getLocaleID, getString } from "../utils/locale";
+import { getString } from "../utils/locale";
 
 import { getItemAIData } from "./itemTree";
+import { setHtmlContent } from "./_dom";
 
 export function registerContextPane(): void {
   const ContextPane = (Zotero as any).ContextPane;
@@ -75,11 +76,11 @@ export function registerContextPane(): void {
 async function renderAIAnalysis(body: HTMLElement, item: Zotero.Item): Promise<void> {
   const aiData = getItemAIData(item.id);
 
-  body.innerHTML = `
+  setHtmlContent(body, `
     <div class="leadero-context-pane">
       ${aiData ? renderAnalyzedContent(item, aiData) : renderNotAnalyzedContent(item)}
     </div>
-  `;
+  `);
 
   const analyzeBtn = body.querySelector(".leadero-analyze-btn");
   if (analyzeBtn) {
@@ -153,14 +154,14 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
   const relatedItems = (item as any).getRelatedItems?.() || [];
 
   if (relatedItems.length === 0) {
-    body.innerHTML = `
+    setHtmlContent(body, `
       <div class="leadero-no-related">
         <p class="leadero-empty-text">${getString("context-pane-no-related")}</p>
         <div class="leadero-find-related-btn">${getString("context-pane-find-related")}</div>
       </div>
-    `;
+    `);
   } else {
-    body.innerHTML = `
+    setHtmlContent(body, `
       <div class="leadero-related-list">
         <h4>${getString("context-pane-related-heading", { args: { count: relatedItems.length } })}</h4>
         <ul class="leadero-related-items">
@@ -182,7 +183,7 @@ async function renderRelatedItems(body: HTMLElement, item: Zotero.Item): Promise
           <div class="leadero-show-all-btn">${getString("context-pane-show-all", { args: { count: relatedItems.length } })}</div>
         ` : ""}
       </div>
-    `;
+    `);
   }
 
   // Add event listener for "Find Related with AI" button

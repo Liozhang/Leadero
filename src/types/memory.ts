@@ -1,7 +1,7 @@
 
-export type MemoryTier = "facts" | "history" | "profile";
+export type MemoryTier = "facts" | "history" | "profile" | "rules" | "summary";
 
-export type ProfileDimension = "preferences" | "interests" | "emotions" | "comprehension" | "ideas";
+export type ProfileDimension = "research_context" | "cognitive_profile" | "psychological_traits" | "behavioral_patterns" | "workflow_preferences";
 
 export interface ProfileData {
   observations: string[];
@@ -17,6 +17,11 @@ export interface UserProfile {
   emotions: ProfileData;
   comprehension: ProfileData;
   ideas: ProfileData;
+  research_context: ProfileData;
+  cognitive_profile: ProfileData;
+  psychological_traits: ProfileData;
+  behavioral_patterns: ProfileData;
+  workflow_preferences: ProfileData;
   updatedAt: number;
 }
 
@@ -28,6 +33,7 @@ export interface MemoryEntry {
   content: string;
   timestamp: number;
   updatedAt: number;
+  expiresAt?: number;
 }
 
 export interface MemoryQuery {
@@ -42,5 +48,7 @@ export interface MemoryStats {
   totalFacts: number;
   totalHistory: number;
   totalProfile: number;
-  bySoul: Record<string, { facts: number; history: number; profile: number }>;
+  totalRules: number;
+  totalSummary: number;
+  bySoul: Record<string, { facts: number; history: number; profile: number; rules: number; summary: number }>;
 }

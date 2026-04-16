@@ -474,4 +474,3 @@ class NoteTemplateManager {
 const manager = new NoteTemplateManager();
 
 export default manager;
-export { NoteTemplateManager, BUILTIN_TEMPLATES };

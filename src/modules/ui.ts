@@ -1,5 +1,6 @@
 import { getLocaleID, getString } from "../utils/locale";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
+import { setHtmlContent } from "./_dom";
 
 export { registerItemPaneSection } from "./itemPaneSection";
 export { registerNoteEditSection } from "./noteEditSection";
@@ -61,13 +62,13 @@ export async function registerReaderItemPaneSection() {
       return true;
     },
     onRender: ({ body, item }) => {
-      body.innerHTML = `<div class="leadero-reader-container" data-item-id="${item.id}">
+      setHtmlContent(body, `<div class="leadero-reader-container" data-item-id="${item.id}">
         <p>${getString("reader-hint")}</p>
         <div class="leadero-pane-actions">
           <div class="leadero-pane-btn leadero-pane-btn-primary" data-action="send-selection">${getString("reader-send-selection")}</div>
           <div class="leadero-pane-btn" data-action="ask-about-paper">${getString("reader-ask-about-paper")}</div>
         </div>
-      </div>`;
+      </div>`);
 
       // Event delegation at document level — avoid listener accumulation on re-render
       if (!readerPaneListenerAttached) {

@@ -774,3 +774,9 @@ note-edit-generating = AI 正在改写...
 note-edit-accept = 接受修改
 note-edit-reject = 拒绝
 note-edit-no-text = 没有可编辑的文本
+
+# Quick Actions (LLM-free)
+menuitem-quick-actions = 快捷操作
+menuitem-check-retraction = 检查撤稿
+menuitem-find-pdf = 查找 PDF
+tools-library-health-check = 库健康检查

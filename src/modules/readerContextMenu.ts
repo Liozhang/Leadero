@@ -475,8 +475,5 @@ function showNotification(message: string): void {
 
 export default {
   registerReaderContextMenu,
-  addReaderAction,
-  removeReaderAction,
-  getReaderActions,
 };
 export type { ReaderAction, ReaderActionContext };

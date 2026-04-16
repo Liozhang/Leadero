@@ -20,7 +20,7 @@ interface MCPClientConfig {
   enabled: boolean;
 }
 
-interface MCPToolDefinition {
+export interface MCPToolDefinition {
   name: string;
   description?: string;
   inputSchema?: any;
@@ -43,7 +43,7 @@ interface MCPPrompt {
   }>;
 }
 
-interface MCPToolCallResult {
+export interface MCPToolCallResult {
   content: Array<{
     type: "text" | "image" | "resource";
     text?: string;

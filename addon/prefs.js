@@ -129,19 +129,11 @@ pref("channel.messageFormat", "markdown");
 pref("channel.rateLimit", 30);
 pref("channel.rateWindow", 60000);
 
-// MCP settings - temporarily disabled
-// pref("mcp.enabled", false);
-// pref("mcp.port", 45823);
-
-// // MCP Client settings
-// pref("mcp.client.enabled", false);
-// pref("mcp.client.servers", "");
-// pref("mcp.client.relayUrl", "");
-// pref("mcp.client.relayToken", "");
-
-// // MCP Installer settings
-// pref("mcp.installer.autoUpdate", true);
-// pref("mcp.installer.cacheExpiry", 3600000);
+// MCP Client settings
+pref("mcp.client.enabled", false);
+pref("mcp.client.servers", "");
+pref("mcp.client.relayUrl", "");
+pref("mcp.client.relayToken", "");
 
 // Auto-analysis settings
 pref("autoAnalyze.new", false);
@@ -325,4 +317,11 @@ pref("search.queryRewrite", true);
 pref("context.budget.maxItems", 5);
 pref("context.budget.abstractTokens", 500);
 pref("context.budget.fulltextTokens", 2000);
+
+// ==================== Auto Actions (LLM-free) ====================
+pref("autoActions.retractionCheck", false);
+pref("autoActions.annotationTagSync", false);
+pref("autoActions.duplicateCheck", false);
+pref("autoActions.delay", 3000);
+pref("autoActions.retractionTagName", "retracted");
 
