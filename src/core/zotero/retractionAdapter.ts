@@ -158,11 +158,13 @@ class RetractionAdapterClass {
   ): Promise<RetractionScanResult> {
     await this.ensureReady();
 
-    // Get all non-attachment items (attachments don't have DOIs)
-    const items = await (Zotero as AnyZotero).Items.getByLibrary(libraryID, {
-      type: "attachment",
-      typeMode: "not",
-    }) as Zotero.Item[];
+    // Get all non-attachment, non-note items (attachments don't have DOIs)
+    const s = new Zotero.Search();
+    s.addCondition("itemType", "isNot", "attachment");
+    s.addCondition("itemType", "isNot", "note");
+    s.addCondition("itemType", "isNot", "annotation");
+    const ids = await s.search();
+    const items = ids.map((id: number) => Zotero.Items.get(id)).filter(Boolean) as Zotero.Item[];
 
     const retracted: RetractedItem[] = [];
     const total = items.length;
