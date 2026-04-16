@@ -276,7 +276,7 @@ async function onStartup() {
 
   registerPrefs();
   registerNotifier();
-  registerMenus();
+  // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
   registerShortcuts();
   await registerReaderItemPaneSection();
   await registerItemPaneSection();
@@ -306,6 +306,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 
   registerStyleSheet(win);
   registerToolbarButton(win);
+  registerMenus(win);
   registerToolsMenu(win);
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
@@ -325,6 +326,7 @@ async function onMainWindowUnload(win: Window): Promise<void> {
   unregisterToolbarButton(win);
   unregisterStyleSheet(win);
   unregisterToolsMenu(win);
+  unregisterMenus(win);
   ReaderIntegration.unregisterAll();
   _globalThis.addon.data.dialog?.window?.close();
 }
@@ -378,7 +380,11 @@ async function onShutdown(): Promise<void> {
   try { AutoAnalyzer.cancelAll(); } catch (e) {}
   try { AutoActions.cancelAll(); } catch (e) {}
 
-  try { unregisterMenus(); } catch (e) {}
+  try {
+    for (const win of Zotero.getMainWindows()) {
+      unregisterMenus(win);
+    }
+  } catch (e) {}
 
   try { ReaderIntegration.unregisterAll(); } catch (e) {}
 
