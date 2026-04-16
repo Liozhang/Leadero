@@ -13,6 +13,26 @@ export interface SkillConfig {
   isPreset: boolean;
   createdAt: number;
   updatedAt: number;
+
+  // --- Claude Code compatible prompt skill fields ---
+  /** "code" (default) | "prompt" (Claude-style prompt skill) */
+  format?: "code" | "prompt";
+  /** Raw YAML frontmatter fields from the .md file */
+  rawFrontmatter?: Record<string, any>;
+  /** Shell type for !`cmd` blocks: "bash" | "powershell" */
+  shell?: string;
+  /** Argument hint text for display */
+  argumentHint?: string;
+  /** When to use this skill (from when_to_use frontmatter) */
+  whenToUse?: string;
+  /** Allowed tool names for shell execution */
+  allowedTools?: string[];
+  /** Model override for AI invocation */
+  model?: string;
+  /** The full prompt body (markdown content after frontmatter) */
+  promptBody?: string;
+  /** Named argument definitions from frontmatter */
+  argNames?: string[];
 }
 
 export interface SkillParameter {

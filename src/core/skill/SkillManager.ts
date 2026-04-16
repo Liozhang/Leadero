@@ -5,7 +5,7 @@ import type {
 } from "../../types/skill";
 import undoStore from "../agent/UndoStore";
 import type { AITool, AIToolCall } from "../../types/ai";
-import { parseSkillMarkdown, parseSkillDoc, skillFromParsed } from "./SkillParser";
+import { parseSkillMarkdown, parseSkillDoc, skillFromParsed, extractFrontmatter, parseClaudeSkill } from "./SkillParser";
 
 import { executeSkill, SKILL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
@@ -92,7 +92,45 @@ export class SkillManager {
             const filePath = file.path as string;
             const content = await Zotero.File.getContentsAsync(filePath);
 
-            // Try parsing as a workflow skill (has allowed-tools) first
+            // === 1. Claude Code compatible prompt skill (no id, has description) ===
+            const fm = extractFrontmatter(content as string);
+            if (fm && !fm.frontmatter.id && fm.frontmatter.description) {
+              try {
+                const parsed = parseClaudeSkill(content as string, file.leafName);
+                const skillId = parsed.frontmatter.id;
+
+                if (this.skills.has(skillId)) {
+                  Zotero.debug?.(`[Leadero] Prompt skill "${skillId}" conflicts with existing skill, skipping`);
+                  continue;
+                }
+
+                const skill = skillFromParsed(parsed, false);
+                skill.format = "prompt";
+                skill.category = "claude";
+                skill.rawFrontmatter = parsed.rawFrontmatter;
+                skill.shell = parsed.shell;
+                skill.argumentHint = parsed.argumentHint;
+                skill.whenToUse = parsed.whenToUse;
+                skill.allowedTools = parsed.allowedTools;
+                skill.model = parsed.model;
+                skill.promptBody = parsed.body;
+                skill.argNames = parsed.argNames;
+                skill.parameters = [{
+                  name: "query",
+                  type: "string",
+                  description: parsed.argumentHint || "Input query for the skill",
+                  required: true,
+                }];
+
+                this.skills.set(skill.id, skill);
+                count++;
+                continue;
+              } catch (e) {
+                // Not a valid Claude skill, fall through
+              }
+            }
+
+            // === 2. Workflow skill (has allowed-tools) — original logic ===
             if (content.includes("allowed-tools")) {
               try {
                 const doc = parseSkillDoc(content as string, "custom");
@@ -106,7 +144,7 @@ export class SkillManager {
               }
             }
 
-            // Parse as a tool (SkillConfig)
+            // === 3. Code-based custom skill (has id) — original logic ===
             const parsed = parseSkillMarkdown(content as string);
             if (parsed.frontmatter.id) {
               const skillId = parsed.frontmatter.id;
@@ -313,6 +351,14 @@ export class SkillManager {
     return Array.from(this.skills.values())
       .filter((s) => !disabled.includes(s.id))
       .map((skill) => {
+        // Prompt skills: enhance description with whenToUse context
+        const desc = skill.format === "prompt" && skill.whenToUse
+          ? `${skill.description}\n\nWhen to use: ${skill.whenToUse}`
+          : skill.description;
+        const description = skill.format === "prompt"
+          ? `[Prompt Skill] ${desc}`
+          : desc;
+
         const schema = {
           type: "object" as const,
           properties: Object.fromEntries(
@@ -331,7 +377,7 @@ export class SkillManager {
           type: "function" as const,
           function: {
             name: skill.id,
-            description: skill.description,
+            description,
             parameters: schema,
             inputSchema: schema,
           },
@@ -471,6 +517,17 @@ export class SkillManager {
           // Restore previous provider
           registry.setActiveProvider(previousProviderId);
         }
+      }
+
+      // === Claude prompt skill execution ===
+      if (skill.format === "prompt") {
+        const { executeClaudeSkill } = await import("./ClaudeSkillExecutor");
+        const result = await executeClaudeSkill(skill, args);
+        return {
+          success: result.success,
+          data: result.data,
+          error: result.error,
+        };
       }
 
       // === Code-based custom skill execution ===
