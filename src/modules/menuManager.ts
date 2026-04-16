@@ -51,12 +51,6 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "find-pdf", l10n: "menuitem-find-pdf", action: "findPdf" },
 ];
 
-function handleMenuAction(action: string): void {
-  if (addon && addon.hooks && addon.hooks.onShortcuts) {
-    addon.hooks.onShortcuts(action).catch(() => {});
-  }
-}
-
 /**
  * Register the Leadero submenu in the item context menu using XUL DOM.
  * Must be called per-window (from onMainWindowLoad).

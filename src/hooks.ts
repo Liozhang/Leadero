@@ -17,7 +17,7 @@ import {
 } from "./modules/ui";
 import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu, getSelectedItemIds } from "./modules/menuManager";
 import { executeSkill } from "./core/skill/builtin/registry";
-import { registerCollectionMenu } from "./ui/MenuRegistration";
+import { registerCollectionMenu, unregisterCollectionMenu } from "./ui/MenuRegistration";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerContextPane } from "./modules/contextPane";
 import { registerAIInfoRows } from "./modules/infoRow";
@@ -311,7 +311,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
-  registerCollectionMenu();
+  registerCollectionMenu(win);
 
   await chatWindowManager.initialize();
   shortcutManager.initialize();
@@ -327,6 +327,7 @@ async function onMainWindowUnload(win: Window): Promise<void> {
   unregisterStyleSheet(win);
   unregisterToolsMenu(win);
   unregisterMenus(win);
+  unregisterCollectionMenu(win);
   ReaderIntegration.unregisterAll();
   _globalThis.addon.data.dialog?.window?.close();
 }
