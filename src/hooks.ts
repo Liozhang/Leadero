@@ -742,16 +742,6 @@ async function onShortcuts(type: string) {
       await cw11.addSystemMessage(graphMsg);
       break;
     }
-    case "fulltextQA": {
-      const cw12 = await chatWindowManager.openChat();
-      if (!cw12) break;
-      await new Promise(r => setTimeout(r, 500));
-      await cw12.addSystemMessage(
-        "**Full-text Q&A**\n\nPlease ask your question in the chat.\n" +
-        "The AI will search within your PDF full-text index to find relevant passages."
-      );
-      break;
-    }
 
     // === Annotation Management (no AI, direct execution) ===
     case "syncAnnotationTags": {

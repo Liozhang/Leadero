@@ -1,14 +1,57 @@
 /**
  * Zotero 8 MenuManager Integration
  *
- * Uses Z8's new MenuManager API for cleaner menu registration.
- * NOTE: l10nID doesn't resolve correctly with plugin Fluent bundles,
- * so we use label + getString() for reliable i18n.
+ * Uses Z8's new MenuManager API for menu structure (icons, submenus, grouping).
+ * MenuManager sets data-l10n-id on elements, but plugin FTL bundles are NOT
+ * registered with Zotero's global Fluent system, so l10nID resolution always
+ * returns blank text. We work around this by patching label attributes via
+ * getString() after MenuManager creates the DOM elements on popupshowing.
  */
 
-import { getString } from "../utils/locale";
+import { getLocaleID, getString } from "../utils/locale";
+import type { FluentMessageId } from "../../typings/i10n";
 
 import { config } from "../../package.json";
+
+const L10N_PREFIX = `${config.addonRef}-`;
+
+// ==================== Label Patching ====================
+
+/**
+ * Recursively set label attribute on all elements with data-l10n-id
+ * starting with the plugin prefix. MenuManager sets data-l10n-id but
+ * Zotero's Fluent can't resolve plugin FTL keys, so we patch labels
+ * manually using getString().
+ */
+function patchLabelsInPopup(popup: Element): void {
+  const elements = popup.querySelectorAll(`[data-l10n-id^="${L10N_PREFIX}"]`);
+  for (const elem of elements) {
+    const l10nId = elem.getAttribute("data-l10n-id");
+    if (!l10nId) continue;
+    // Strip "leadero-" prefix to get the original FTL key
+    const originalKey = l10nId.substring(L10N_PREFIX.length) as FluentMessageId;
+    const label = getString(originalKey);
+    if (label) {
+      elem.setAttribute("label", label);
+    }
+  }
+}
+
+/**
+ * Set up a popupshowing listener that patches menu labels after
+ * MenuManager.updateMenuPopup() has created the DOM elements.
+ * Must be called once per window.
+ */
+export function initMenuLabelPatcher(win: Window): void {
+  win.document.addEventListener("popupshowing", (event: Event) => {
+    const target = event.target as Element;
+    if (!(target instanceof win.XULElement)) return;
+    // Run after MenuManager's updateMenuPopup has populated the popup
+    win.setTimeout(() => {
+      patchLabelsInPopup(target);
+    }, 0);
+  });
+}
 
 function handleMenuAction(action: string): void {
 
@@ -24,6 +67,13 @@ export function registerMenus(): void {
       throw new Error("MenuManager not available");
     }
 
+    // Patch labels on popupshowing since MenuManager's l10nID can't
+    // resolve plugin FTL keys (not registered with global Fluent)
+    const win = Zotero.getMainWindow();
+    if (win) {
+      initMenuLabelPatcher(win);
+    }
+
     // Register item tree context menu
     MenuManager.registerMenu({
       menuID: "item-context-menu",
@@ -32,73 +82,49 @@ export function registerMenus(): void {
       menus: [
         {
           menuType: "submenu",
-          label: getString("menuitem-leadero-label"),
+          l10nID: getLocaleID("menuitem-leadero-label"),
           icon: "chrome://zotero/skin/16/universal/chat.svg",
           menus: [
-            {
-              menuType: "menuitem",
-              label: getString("menuitem-leadero-ask"),
-              icon: "chrome://zotero/skin/16/universal/chat.svg",
-              onCommand: () => handleMenuAction("askLeadero"),
-            },
-            {
-              menuType: "menuitem",
-              label: getString("menuitem-summarize"),
-              icon: "chrome://zotero/skin/16/universal/document.svg",
-              onCommand: () => handleMenuAction("summarize"),
-            },
-            {
-              menuType: "menuitem",
-              label: getString("menuitem-generate-notes"),
-              icon: "chrome://zotero/skin/16/universal/note.svg",
-              onCommand: () => handleMenuAction("generateNotes"),
-            },
-            {
-              menuType: "menuitem",
-              label: getString("menuitem-find-related"),
-              icon: "chrome://zotero/skin/16/universal/search.svg",
-              onCommand: () => handleMenuAction("findRelated"),
-            },
             {
               menuType: "separator",
             },
             {
               menuType: "submenu",
-              label: getString("menuitem-batch-operations"),
+              l10nID: getLocaleID("menuitem-batch-operations"),
               menus: [
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-batch-normalize"),
+                  l10nID: getLocaleID("menuitem-batch-normalize"),
                   onCommand: () => handleMenuAction("batchNormalize"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-batch-format-creators"),
+                  l10nID: getLocaleID("menuitem-batch-format-creators"),
                   onCommand: () => handleMenuAction("batchFormatCreators"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-batch-rename-attachments"),
+                  l10nID: getLocaleID("menuitem-batch-rename-attachments"),
                   onCommand: () => handleMenuAction("batchRenameAttachments"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-batch-check-attachments"),
+                  l10nID: getLocaleID("menuitem-batch-check-attachments"),
                   onCommand: () => handleMenuAction("batchCheckAttachments"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-merge-duplicates"),
+                  l10nID: getLocaleID("menuitem-merge-duplicates"),
                   onCommand: () => handleMenuAction("mergeDuplicates"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-batch-replace-field"),
+                  l10nID: getLocaleID("menuitem-batch-replace-field"),
                   onCommand: () => handleMenuAction("batchReplaceField"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-batch-move-attachments"),
+                  l10nID: getLocaleID("menuitem-batch-move-attachments"),
                   onCommand: () => handleMenuAction("batchMoveAttachments"),
                 },
               ],
@@ -108,42 +134,37 @@ export function registerMenus(): void {
             },
             {
               menuType: "submenu",
-              label: getString("menuitem-analysis-operations"),
+              l10nID: getLocaleID("menuitem-analysis-operations"),
               menus: [
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-suggest-tags"),
+                  l10nID: getLocaleID("menuitem-suggest-tags"),
                   onCommand: () => handleMenuAction("suggestTags"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-find-backlinks"),
+                  l10nID: getLocaleID("menuitem-find-backlinks"),
                   onCommand: () => handleMenuAction("findBacklinks"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-research-trends"),
+                  l10nID: getLocaleID("menuitem-research-trends"),
                   onCommand: () => handleMenuAction("researchTrends"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-smart-recommend"),
+                  l10nID: getLocaleID("menuitem-smart-recommend"),
                   onCommand: () => handleMenuAction("smartRecommend"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-smart-summary"),
+                  l10nID: getLocaleID("menuitem-smart-summary"),
                   onCommand: () => handleMenuAction("smartSummary"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-build-graph"),
+                  l10nID: getLocaleID("menuitem-build-graph"),
                   onCommand: () => handleMenuAction("buildGraph"),
-                },
-                {
-                  menuType: "menuitem",
-                  label: getString("menuitem-fulltext-qa"),
-                  onCommand: () => handleMenuAction("fulltextQA"),
                 },
               ],
             },
@@ -152,46 +173,43 @@ export function registerMenus(): void {
             },
             {
               menuType: "submenu",
-              label: getString("menuitem-annotation-operations"),
+              l10nID: getLocaleID("menuitem-annotation-operations"),
               menus: [
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-sync-annotation-tags"),
+                  l10nID: getLocaleID("menuitem-sync-annotation-tags"),
                   onCommand: () => handleMenuAction("syncAnnotationTags"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-export-annotations-grouped"),
+                  l10nID: getLocaleID("menuitem-export-annotations-grouped"),
                   onCommand: () => handleMenuAction("exportAnnotationsGrouped"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-export-annotations-structured"),
+                  l10nID: getLocaleID("menuitem-export-annotations-structured"),
                   onCommand: () => handleMenuAction("exportAnnotationsStructured"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-export-image-annotations"),
+                  l10nID: getLocaleID("menuitem-export-image-annotations"),
                   onCommand: () => handleMenuAction("exportImageAnnotations"),
                 },
                 {
                   menuType: "menuitem",
-                  label: getString("menuitem-detect-external-annotations"),
+                  l10nID: getLocaleID("menuitem-detect-external-annotations"),
                   onCommand: () => handleMenuAction("detectExternalAnnotations"),
                 },
               ],
             },
             {
-              menuType: "separator",
-            },
-            {
               menuType: "menuitem",
-              label: getString("menuitem-check-retraction"),
+              l10nID: getLocaleID("menuitem-check-retraction"),
               onCommand: () => handleMenuAction("checkRetraction"),
             },
             {
               menuType: "menuitem",
-              label: getString("menuitem-find-pdf"),
+              l10nID: getLocaleID("menuitem-find-pdf"),
               onCommand: () => handleMenuAction("findPdf"),
             },
           ],
@@ -243,7 +261,6 @@ export function registerToolsMenu(win: Window): void {
   const menupopup = doc.createXULElement("menupopup");
   menupopup.id = `${TOOLS_MENU_ID}-popup`;
 
-  // 已清理: 移除 command-mode (Command Mode) 和 ask-leadero (Ask Leadero)
   const items: ToolsMenuItemDef[] = [
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
     { id: "sep-1", type: "separator" },
