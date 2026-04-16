@@ -12,7 +12,7 @@ interface ReaderAction {
   label: string;
   icon?: string;
   tooltip?: string;
-  handler: (context: ReaderActionContext) => void | Promise<void>;
+  handler: (context: ReaderActionContext) => Promise<void> | void;
 }
 
 interface ReaderActionContext {
@@ -131,7 +131,7 @@ export async function registerReaderContextMenu(): Promise<void> {
             label: action.label,
             icon: action.icon,
             onCommand: (event: Event, context: ReaderActionContext) => {
-              action.handler(context);
+              Promise.resolve(action.handler(context)).catch(() => {});
             },
           })),
         ],
@@ -199,11 +199,11 @@ function registerFallbackContextMenu(Reader: any): void {
         }
 
         menuItem.addEventListener("command", () => {
-          action.handler({
+          Promise.resolve(action.handler({
             itemType: "selection",
             text: event.selectedText,
             itemID: event.itemID,
-          });
+          })).catch(() => {});
         });
 
         popup.appendChild(menuItem);
@@ -233,12 +233,12 @@ function registerFallbackContextMenu(Reader: any): void {
         }
 
         menuItem.addEventListener("command", () => {
-          action.handler({
+          Promise.resolve(action.handler({
             itemType: "annotation",
             itemID: event.itemID,
             annotationID: event.annotationID,
             annotationType: event.type,
-          });
+          })).catch(() => {});
         });
 
         popup.appendChild(menuItem);
