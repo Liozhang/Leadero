@@ -10,6 +10,7 @@ import { getLocaleID, getString } from "../utils/locale";
 import { computeDiff, diffToHtml } from "../utils/diffPreview";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
 import AgentEngine from "../core/agent/AgentEngine";
+import { setHtmlContent } from "./_dom";
 
 let currentNoteId: number | null = null;
 let originalText: string = "";
@@ -80,7 +81,7 @@ function renderNoteEditPane(body: HTMLElement, item: Zotero.Item): void {
   const noteHtml = (item as any).getNote?.() || "";
   const hasNoteContent = stripHtml(noteHtml).length > 0;
 
-  body.innerHTML = `
+  setHtmlContent(body, `
     <div class="leadero-note-edit-container">
       <div class="leadero-note-edit-actions">
         <div class="leadero-pane-btn leadero-pane-btn-primary"
@@ -104,7 +105,7 @@ function renderNoteEditPane(body: HTMLElement, item: Zotero.Item): void {
         </div>
       ` : ''}
     </div>
-  `;
+  `);
 }
 
 function renderDiffSection(): string {
@@ -137,7 +138,7 @@ async function handleEditWithAI(item: Zotero.Item, body: HTMLElement): Promise<v
   if (container) {
     const actionsArea = container.querySelector(".leadero-note-edit-actions") as HTMLElement;
     if (actionsArea) {
-      actionsArea.innerHTML = `<div class="leadero-pane-status">${getString("note-edit-generating")}</div>`;
+      setHtmlContent(actionsArea, `<div class="leadero-pane-status">${getString("note-edit-generating")}</div>`);
     }
   }
 
@@ -271,10 +272,5 @@ function escapeRegExp(text: string): string {
 }
 
 function stripHtml(html: string): string {
-  const tmp = (globalThis as any).document?.createElement("div");
-  if (tmp) {
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || "";
-  }
   return html.replace(/<[^>]*>/g, "");
 }

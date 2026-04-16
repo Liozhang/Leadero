@@ -1,8 +1,8 @@
 /**
  * ProfileExtractor - LLM-based user profile extraction from conversation transcripts
  *
- * Uses Vercel AI SDK's generateObject for structured extraction of user
- * preferences, interests, emotions, and comprehension level.
+ * Uses Vercel AI SDK's generateObject for structured extraction across 5 dimensions.
+ * Only extracts positive/neutral observations to avoid user discomfort.
  *
  * Architecture: Called by ProfileManager.extractFromSession() (mode 2)
  */
@@ -12,25 +12,25 @@ import type { ProfileDimension } from "../../types/memory";
 import { z } from "zod";
 
 const ProfileSchema = z.object({
-  preferences: z.object({
-    observations: z.array(z.string()).describe("User preferences detected in the conversation"),
-    summary: z.string().optional().describe("One-sentence summary of preferences"),
+  research_context: z.object({
+    observations: z.array(z.string()).describe("Research field, methodology, institution, domain expertise"),
+    summary: z.string().optional().describe("One-sentence summary of research context"),
   }),
-  interests: z.object({
-    observations: z.array(z.string()).describe("Research topics or domains the user cares about"),
-    summary: z.string().optional().describe("One-sentence summary of research interests"),
+  cognitive_profile: z.object({
+    observations: z.array(z.string()).describe("Cognitive strengths, thinking patterns, technical proficiency"),
+    summary: z.string().optional().describe("One-sentence summary of cognitive profile"),
   }),
-  emotions: z.object({
-    observations: z.array(z.string()).describe("Emotional signals: frustration, excitement, confusion, satisfaction"),
-    summary: z.string().optional().describe("One-sentence summary of emotional patterns"),
+  psychological_traits: z.object({
+    observations: z.array(z.string()).describe("Positive/neutral traits: openness to new methods, patience with complexity, attention patterns"),
+    summary: z.string().optional().describe("One-sentence summary of psychological traits"),
   }),
-  comprehension: z.object({
-    observations: z.array(z.string()).describe("Level of understanding: expert, intermediate, beginner in specific domains"),
-    summary: z.string().optional().describe("One-sentence summary of comprehension level"),
+  behavioral_patterns: z.object({
+    observations: z.array(z.string()).describe("Interaction habits, query patterns, language style, learning tendencies"),
+    summary: z.string().optional().describe("One-sentence summary of behavioral patterns"),
   }),
-  ideas: z.object({
-    observations: z.array(z.string()).describe("Research ideas, hypotheses, questions, or inspirations mentioned by the user"),
-    summary: z.string().optional().describe("One-sentence summary of research ideas"),
+  workflow_preferences: z.object({
+    observations: z.array(z.string()).describe("Workflow habits, tool preferences, output format preferences, common operation sequences"),
+    summary: z.string().optional().describe("One-sentence summary of workflow preferences"),
   }),
   facts: z.object({
     observations: z.array(z.object({
@@ -39,9 +39,6 @@ const ProfileSchema = z.object({
     })).describe("Key-value facts learned from the conversation"),
   }),
 });
-
-type DimensionData = { observations: string[]; summary?: string };
-type ProfileExtraction = Record<string, DimensionData>;
 
 export interface FactObservation {
   key: string;
@@ -53,15 +50,34 @@ export interface ProfileExtractionResult {
   facts: FactObservation[];
 }
 
-const SYSTEM_PROMPT = `You are a user profile analyzer. Given a conversation transcript between a User and an AI assistant (about academic research in Zotero), extract observations about the user across five dimensions, plus key-value facts.
+const SYSTEM_PROMPT = `You are a user cognitive analyst. Analyze the conversation transcript and extract observations across five dimensions, plus key-value facts.
+
+IMPORTANT: Only record positive or neutral observations. Do NOT record cognitive biases, negative emotions, personality flaws, or anything the user might find uncomfortable or offensive.
+
+Dimensions:
+- research_context: Research field, methodology, institution, domain knowledge level
+- cognitive_profile: Cognitive strengths, thinking patterns (theoretical vs practical, detail vs big-picture), technical proficiency
+- psychological_traits: Openness to new methods/tools, patience with complex tasks, attention patterns (deep focus vs broad browsing). ONLY positive/neutral.
+- behavioral_patterns: Interaction habits (session rhythm, language style, question construction), learning tendencies (exploration vs step-by-step)
+- workflow_preferences: Common operation sequences, tool combinations, output format preferences
 
 Rules:
 - Only extract observations with clear evidence from the conversation
 - Each observation should be a single concise sentence
 - If no evidence exists for a dimension, return empty observations array
 - Do not hallucinate or infer beyond what is explicitly stated
-- Focus on actionable signals that would help personalize future responses
-- For facts: extract concrete, verifiable facts (e.g. research topic, tool preference, methodology). Use short kebab-case keys. Limit to 10 most important facts.`;
+- For facts: extract concrete, verifiable facts (e.g. research topic, tool preference). Use short kebab-case keys. Limit to 10 most important facts.`;
+
+const DIMS: ProfileDimension[] = ["research_context", "cognitive_profile", "psychological_traits", "behavioral_patterns", "workflow_preferences"];
+
+// Map old dimension names that the LLM might still output
+const OLD_DIM_MAP: Record<string, ProfileDimension> = {
+  preferences: "workflow_preferences",
+  interests: "research_context",
+  emotions: "psychological_traits",
+  comprehension: "cognitive_profile",
+  ideas: "behavioral_patterns",
+};
 
 export class ProfileExtractor {
   static async extract(
@@ -90,7 +106,6 @@ export class ProfileExtractor {
         );
         obj = result.object;
       } else {
-        // Fallback for providers without generateObject (e.g. native GLMCodingProvider)
         const jsonHint = "\n\nIMPORTANT: Respond ONLY with valid JSON. No markdown, no code fences.";
         const response = await provider.execute({
           messages: [
@@ -104,14 +119,20 @@ export class ProfileExtractor {
         const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
         obj = JSON.parse(cleaned);
       }
+
+      const dimensions: Record<ProfileDimension, { observations: string[]; summary?: string }> = {} as any;
+      for (const dim of DIMS) {
+        dimensions[dim] = obj[dim] || { observations: [] };
+      }
+      // Map any old keys that the LLM might still output
+      for (const [oldKey, newKey] of Object.entries(OLD_DIM_MAP)) {
+        if (obj[oldKey] && !obj[newKey]) {
+          dimensions[newKey] = obj[oldKey];
+        }
+      }
+
       return {
-        dimensions: {
-          preferences: obj.preferences || { observations: [] },
-          interests: obj.interests || { observations: [] },
-          emotions: obj.emotions || { observations: [] },
-          comprehension: obj.comprehension || { observations: [] },
-          ideas: obj.ideas || { observations: [] },
-        },
+        dimensions,
         facts: Array.isArray(obj.facts?.observations) ? obj.facts.observations : [],
       };
     } catch {
@@ -122,11 +143,11 @@ export class ProfileExtractor {
   private static emptyExtraction(): ProfileExtractionResult {
     return {
       dimensions: {
-        preferences: { observations: [] },
-        interests: { observations: [] },
-        emotions: { observations: [] },
-        comprehension: { observations: [] },
-        ideas: { observations: [] },
+        research_context: { observations: [] },
+        cognitive_profile: { observations: [] },
+        psychological_traits: { observations: [] },
+        behavioral_patterns: { observations: [] },
+        workflow_preferences: { observations: [] },
       },
       facts: [],
     };

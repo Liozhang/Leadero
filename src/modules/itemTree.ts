@@ -97,7 +97,7 @@ export function registerItemTreeColumns(): void {
           return;
         }
 
-        cell.innerHTML = "";
+        while (cell.firstChild) cell.removeChild(cell.firstChild);
         const fragment = doc.createDocumentFragment();
 
         aiData.keywords.slice(0, 3).forEach((keyword) => {
@@ -169,21 +169,6 @@ export function getItemAIData(itemID: number): typeof itemAIData extends Map<num
   return itemAIData.get(itemID);
 }
 
-export function clearItemAIData(itemID: number): void {
-  itemAIData.delete(itemID);
-  triggerTreeRefresh();
-}
-
-export function getItemsByStatus(status: AIStatus): number[] {
-  const results: number[] = [];
-  for (const [itemID, data] of itemAIData.entries()) {
-    if (data.status === status) {
-      results.push(itemID);
-    }
-  }
-  return results;
-}
-
 function triggerTreeRefresh(): void {
   const win = Zotero.getMainWindow();
   if (win && win.ZoteroPane) {
@@ -191,75 +176,5 @@ function triggerTreeRefresh(): void {
     if (itemTree && itemTree.refresh) {
       itemTree.refresh();
     }
-  }
-}
-
-export function batchSetAIStatus(
-  itemIDs: number[],
-  status: AIStatus,
-  data?: {
-    summary?: string;
-    keywords?: string[];
-  }
-): void {
-  for (const itemID of itemIDs) {
-    itemAIData.set(itemID, {
-      status,
-      ...data,
-      lastAnalyzed: Date.now(),
-    });
-  }
-  triggerTreeRefresh();
-}
-
-export function getAIStats(): {
-  total: number;
-  analyzing: number;
-  analyzed: number;
-  error: number;
-} {
-  let analyzing = 0;
-  let analyzed = 0;
-  let error = 0;
-
-  for (const data of itemAIData.values()) {
-    switch (data.status) {
-      case "analyzing":
-        analyzing++;
-        break;
-      case "analyzed":
-        analyzed++;
-        break;
-      case "error":
-        error++;
-        break;
-    }
-  }
-
-  return {
-    total: itemAIData.size,
-    analyzing,
-    analyzed,
-    error,
-  };
-}
-
-export function cleanupOldAIData(): void {
-  const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-  const now = Date.now();
-  const toDelete: number[] = [];
-
-  for (const [itemID, data] of itemAIData.entries()) {
-    if (data.lastAnalyzed && now - data.lastAnalyzed > thirtyDays) {
-      toDelete.push(itemID);
-    }
-  }
-
-  for (const itemID of toDelete) {
-    itemAIData.delete(itemID);
-  }
-
-  if (toDelete.length > 0) {
-    triggerTreeRefresh();
   }
 }

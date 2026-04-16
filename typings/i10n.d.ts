@@ -859,6 +859,7 @@ export type FluentMessageId =
   | 'tools-open-chat'
   | 'tools-open-cron-manager'
   | 'tools-open-prefs'
+  | 'tools-open-profile'
   | 'tools-route-add'
   | 'tools-route-disable'
   | 'tools-route-enable'

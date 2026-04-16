@@ -6,6 +6,7 @@
 
 import { getLocaleID, getString } from "../utils/locale";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
+import { setHtmlContent } from "./_dom";
 
 let currentRenderItemId: number | null = null;
 
@@ -40,7 +41,7 @@ async function renderAIContentPane(body: HTMLElement, item: Zotero.Item): Promis
 
   const aiNote = findAINote(item);
 
-  body.innerHTML = `
+  setHtmlContent(body, `
     <div class="leadero-ai-pane">
       <div class="leadero-pane-note-content">
         ${aiNote
@@ -54,7 +55,7 @@ async function renderAIContentPane(body: HTMLElement, item: Zotero.Item): Promis
         <div class="leadero-pane-btn" data-action="generate-note">${getString("ai-pane-generate-note")}</div>
       </div>
     </div>
-  `;
+  `);
 
   if (aiNote) {
     renderNoteContent(body, aiNote);
@@ -109,10 +110,13 @@ async function handleAction(action: string, item: Zotero.Item, body: HTMLElement
 
   const AgentEngine = (await import("../core/agent/AgentEngine")).default;
   const actionsArea = body.querySelector(".leadero-pane-actions") as HTMLElement | null;
-  const originalHTML = actionsArea?.innerHTML || "";
+  const savedFragment = actionsArea?.ownerDocument?.createDocumentFragment();
+  if (savedFragment && actionsArea) {
+    while (actionsArea.firstChild) savedFragment.appendChild(actionsArea.firstChild);
+  }
 
   if (actionsArea) {
-    actionsArea.innerHTML = `<div class="leadero-pane-status">${getString("ai-pane-generating")}</div>`;
+    setHtmlContent(actionsArea, `<div class="leadero-pane-status">${getString("ai-pane-generating")}</div>`);
   }
 
   try {
@@ -131,8 +135,9 @@ async function handleAction(action: string, item: Zotero.Item, body: HTMLElement
     // Agent execution may fail silently
   }
 
-  if (actionsArea && currentRenderItemId === item.id) {
-    actionsArea.innerHTML = originalHTML;
+  if (actionsArea && currentRenderItemId === item.id && savedFragment) {
+    while (actionsArea.firstChild) actionsArea.removeChild(actionsArea.firstChild);
+    actionsArea.appendChild(savedFragment);
   }
 
   refreshItemPane();

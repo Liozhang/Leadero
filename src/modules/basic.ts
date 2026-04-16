@@ -1,6 +1,7 @@
 import { getString } from "../utils/locale";
 
 import AutoAnalyzer from "../core/AutoAnalyzer";
+import AutoActions from "../core/AutoActions";
 
 export function registerPrefs() {
   Zotero.PreferencePanes.register({
@@ -42,6 +43,7 @@ export function registerNotifier() {
             const parentID = item.parentID;
             if (parentID) {
               AutoAnalyzer.onAnnotationAdded(parentID);
+              AutoActions.onAnnotationAdded(parentID);
             }
           }
         }
@@ -59,6 +61,7 @@ export function registerNotifier() {
         }
         if (nonAnnotationItems.length > 0) {
           AutoAnalyzer.onItemAdded(nonAnnotationItems);
+          AutoActions.onItemAdded(nonAnnotationItems);
         }
       }
 
@@ -85,6 +88,7 @@ export function registerNotifier() {
       if (id === addon.data.config.addonID) {
         Zotero.Notifier.unregisterObserver(notifierID);
         AutoAnalyzer.cancelAll();
+        AutoActions.cancelAll();
       }
     },
   });

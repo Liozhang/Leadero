@@ -2,11 +2,38 @@ import MemoryStore from "./MemoryStore";
 import chatHistoryStore from "./ChatHistoryStore";
 import MemoryManager from "./MemoryManager";
 import SoulManager from "../soul/SoulManager";
+import { textSimilarity } from "./textSimilarity";
 import type { ProfileData, ProfileDimension, UserProfile, MemoryEntry } from "../../types/memory";
 
 const MAX_OBSERVATIONS_PER_DIMENSION = 10;
 const DEDUP_SIMILARITY_THRESHOLD = 0.8;
 const GLOBAL_SOUL_ID = "__global__";
+const RULE_PROMOTION_THRESHOLD = 3;
+
+const DIMENSIONS: ProfileDimension[] = [
+  "research_context",
+  "cognitive_profile",
+  "psychological_traits",
+  "behavioral_patterns",
+  "workflow_preferences",
+];
+
+const DIMENSION_LABELS: Record<ProfileDimension, string> = {
+  research_context: "Research Context",
+  cognitive_profile: "Cognitive Profile",
+  psychological_traits: "Psychological Traits",
+  behavioral_patterns: "Behavioral Patterns",
+  workflow_preferences: "Workflow Preferences",
+};
+
+// Map old dimension keys to new ones for backward compat
+const OLD_TO_NEW_DIM: Record<string, ProfileDimension> = {
+  interests: "research_context",
+  comprehension: "cognitive_profile",
+  emotions: "psychological_traits",
+  ideas: "behavioral_patterns",
+  preferences: "workflow_preferences",
+};
 
 class ProfileManager {
   private extractionLocks: Map<string, Promise<void>> = new Map();
@@ -44,7 +71,9 @@ class ProfileManager {
     const dialogMessages = messages.filter(
       (m) => m.role === "user" || m.role === "assistant",
     );
-    if (dialogMessages.length < 3) return;
+    if (dialogMessages.length < 15) return;
+    const sessionDuration = session ? (session.updatedAt - session.createdAt) : 0;
+    if (sessionDuration < 60_000) return;
 
     const prevLock = this.extractionLocks.get(sessionId);
     if (prevLock) await prevLock;
@@ -68,13 +97,20 @@ class ProfileManager {
       emotions: this.emptyProfileData(),
       comprehension: this.emptyProfileData(),
       ideas: this.emptyProfileData(),
+      research_context: this.emptyProfileData(),
+      cognitive_profile: this.emptyProfileData(),
+      psychological_traits: this.emptyProfileData(),
+      behavioral_patterns: this.emptyProfileData(),
+      workflow_preferences: this.emptyProfileData(),
       updatedAt: 0,
     };
 
     for (const entry of entries) {
       try {
         const data = JSON.parse(entry.content) as ProfileData;
-        const dim = entry.key as ProfileDimension;
+        const rawKey = entry.key;
+        // Map old dimension keys to new ones; keep new keys as-is
+        const dim = OLD_TO_NEW_DIM[rawKey] || (rawKey as ProfileDimension);
         if (dim in profile) {
           (profile as any)[dim] = data;
         }
@@ -89,43 +125,21 @@ class ProfileManager {
     return profile;
   }
 
-  async buildProfileContext(): Promise<string> {
+  async buildProfileSummary(): Promise<string> {
     const profile = await this.getProfile();
     if (!profile) return "";
 
     const parts: string[] = [];
-    const dimensions: Array<{
-      key: ProfileDimension;
-      label: string;
-      data: ProfileData;
-    }> = [
-      { key: "preferences", label: "Preferences", data: profile.preferences },
-      { key: "interests", label: "Research Interests", data: profile.interests },
-      { key: "emotions", label: "Emotional Patterns", data: profile.emotions },
-      {
-        key: "comprehension",
-        label: "Comprehension Level",
-        data: profile.comprehension,
-      },
-      { key: "ideas", label: "Research Ideas", data: profile.ideas },
-    ];
-
-    for (const dim of dimensions) {
-      if (dim.data.observations.length === 0) continue;
-
-      const obsList = dim.data.observations
-        .slice(0, 5)
-        .map((o) => `- ${o}`)
-        .join("\n");
-      const summary = dim.data.summary
-        ? ` Summary: ${dim.data.summary}`
-        : "";
-      parts.push(`### ${dim.label}\n${obsList}${summary}`);
+    for (const dim of DIMENSIONS) {
+      const data = (profile as any)[dim] as ProfileData;
+      if (!data || data.observations.length === 0) continue;
+      const summary = data.summary || data.observations[0];
+      parts.push(`- ${DIMENSION_LABELS[dim]}: ${summary}`);
     }
 
     if (parts.length === 0) return "";
 
-    return `\n\n## Things Remembered About the User\nThe following was learned from previous conversations. Apply it if relevant to your role and the current task, ignore otherwise.\n\n${parts.join("\n\n")}`;
+    return `\n\n<user-profile-summary>\nKey observations about the user (use memory tools for details):\n${parts.join("\n")}\n</user-profile-summary>`;
   }
 
   async clearProfile(): Promise<void> {
@@ -142,8 +156,17 @@ class ProfileManager {
     messages: Array<{ role: string; content: string }>,
   ): Promise<void> {
     try {
+      // Context filtering: only include user messages and relevant assistant content
+      const filtered = this.filterExtractionContext(messages);
+
+      // Check user input threshold
+      const totalUserChars = filtered
+        .filter((m) => m.role === "user")
+        .reduce((sum, m) => sum + m.content.length, 0);
+      if (totalUserChars < 200) return;
+
       const { ProfileExtractor } = await import("./ProfileExtractor");
-      const transcript = messages
+      const transcript = filtered
         .map(
           (m) =>
             `${m.role === "user" ? "User" : "Assistant"}: ${m.content.slice(0, 500)}`,
@@ -155,6 +178,18 @@ class ProfileManager {
       const extraction = await ProfileExtractor.extract(transcript, systemPrompt);
       await this.mergeAndSave(extraction.dimensions, extraction.facts);
 
+      // Generate session summary
+      try {
+        const { SessionSummarizer } = await import("./SessionSummarizer");
+        const summaryResult = await SessionSummarizer.summarize(transcript);
+        if (summaryResult.summary) {
+          const MemoryManager = (await import("./MemoryManager")).default;
+          await MemoryManager.addSummary(sessionId, summaryResult.summary, summaryResult.topics);
+        }
+      } catch {
+        // Summary generation is best-effort
+      }
+
       await chatHistoryStore.updateSessionContext(sessionId, {
         profileExtracted: true,
       });
@@ -163,33 +198,60 @@ class ProfileManager {
     }
   }
 
+  /**
+   * Filter messages for profile extraction context.
+   * INCLUDE: user messages, assistant replies mentioning user-related content
+   * EXCLUDE: tool results, code blocks, system messages, pure confirmations
+   */
+  private filterExtractionContext(messages: Array<{ role: string; content: string }>): Array<{ role: string; content: string }> {
+    return messages.filter((m) => {
+      if (m.role !== "user" && m.role !== "assistant") return false;
+      const content = m.content.trim();
+      // Skip empty or very short messages
+      if (content.length < 5) return false;
+      // Skip pure confirmations
+      if (/^(thanks|thank you|ok|okay|sure|yes|no|great|good|perfect|got it|understood)[\s!.?]*$/i.test(content)) return false;
+      // Skip tool results (typically JSON-heavy or error messages)
+      if (m.role === "assistant" && /^(error|failed|result|output)[:\s]/i.test(content.slice(0, 30))) return false;
+      // Skip messages that are predominantly code
+      const codeBlockCount = (content.match(/```/g) || []).length;
+      if (codeBlockCount >= 2 && content.split("```").length > 3) return false;
+      return true;
+    });
+  }
+
   private async mergeAndSave(
     extraction: Record<ProfileDimension, { observations: string[]; summary?: string }>,
     facts: Array<{ key: string; value: string }> = [],
   ): Promise<void> {
-    const dimensions: ProfileDimension[] = [
-      "preferences",
-      "interests",
-      "emotions",
-      "comprehension",
-      "ideas",
-    ];
-
-    for (const dim of dimensions) {
+    for (const dim of DIMENSIONS) {
       const newObs = extraction[dim]?.observations || [];
       if (newObs.length === 0) continue;
 
       const existing = await this.getDimensionData(dim);
       const merged = this.mergeObservations(existing.observations, newObs);
+      const newSourceCount = existing.sourceCount + 1;
 
       const data: ProfileData = {
         observations: merged,
-        sourceCount: existing.sourceCount + 1,
+        sourceCount: newSourceCount,
         lastObserved: Date.now(),
         summary: extraction[dim]?.summary || existing.summary,
       };
 
       await this.saveDimensionData(dim, data);
+
+      // Rule promotion: when sourceCount reaches threshold, promote summary to a rule
+      if (newSourceCount >= RULE_PROMOTION_THRESHOLD && data.summary) {
+        try {
+          const result = await MemoryManager.addRule(data.summary);
+          if (!result.success && result.warning === "rules_exceeded") {
+            // Rules full — skip promotion silently
+          }
+        } catch {
+          // Best-effort promotion
+        }
+      }
     }
 
     if (facts.length > 0) {
@@ -264,13 +326,7 @@ class ProfileManager {
   }
 
   private similarity(a: string, b: string): number {
-    const setA = new Set(a.toLowerCase().split(""));
-    const setB = new Set(b.toLowerCase().split(""));
-    let intersection = 0;
-    for (const ch of setA) {
-      if (setB.has(ch)) intersection++;
-    }
-    return intersection / Math.max(setA.size, setB.size);
+    return textSimilarity(a, b);
   }
 
   private emptyProfileData(): ProfileData {

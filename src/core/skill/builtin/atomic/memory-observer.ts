@@ -1,7 +1,7 @@
 /**
  * Memory Observer Atomic Capability
  *
- * Read/write/search user memory (facts, profile observations).
+ * Read/write/search user memory (facts, profile observations, summaries).
  * Called by skill handlers to let the AI actively manage user memory.
  *
  * Architecture: Atomic Capability → Used by skill handlers
@@ -9,51 +9,10 @@
 import MemoryManager from "../../../memory/MemoryManager";
 import ProfileManager from "../../../memory/ProfileManager";
 import type { ProfileDimension } from "../../../../types/memory";
-
-// --- Common English/Chinese stopwords ---
-const STOPWORDS = new Set([
-  "a","an","the","and","or","but","in","on","at","to","for","of","with","by",
-  "from","as","is","was","are","were","be","been","being","have","has","had",
-  "do","does","did","will","would","should","could","may","might","must",
-  "this","that","these","those","i","you","he","she","it","we","they",
-  "what","which","who","whom","whose","where","when","why","how",
-  "all","each","every","both","few","more","most","other","some","such",
-  "no","nor","not","only","own","same","so","than","too","very","just",
-  "can","now","also","thus","however","about","into","over","after",
-  "的","了","在","是","和","与","等","这","那","其","我们","用户","一个",
-]);
-
-function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter(w => w.length > 1 && !STOPWORDS.has(w));
-}
-
-/**
- * Compute relevance score between a query and a text.
- * Uses token overlap ratio: |query_tokens ∩ text_tokens| / |query_tokens|
- */
-function relevanceScore(query: string, text: string): number {
-  const qTokens = new Set(tokenize(query));
-  if (qTokens.size === 0) return 0;
-  const tTokens = new Set(tokenize(text));
-  let hits = 0;
-  for (const t of qTokens) {
-    if (tTokens.has(t)) hits++;
-    // Partial match: query token is a substring of a text token
-    if (!tTokens.has(t)) {
-      for (const tt of tTokens) {
-        if (tt.includes(t) || t.includes(tt)) { hits += 0.6; break; }
-      }
-    }
-  }
-  return Math.min(hits / qTokens.size, 1);
-}
+import { textSimilarity } from "../../../memory/textSimilarity";
 
 export interface MemorySearchResult {
-  source: "fact" | "profile";
+  source: "fact" | "profile" | "summary";
   dimension?: string;
   id?: string;
   key?: string;
@@ -61,11 +20,75 @@ export interface MemorySearchResult {
   score: number;
 }
 
+/**
+ * Patterns that indicate ephemeral/snapshot facts likely to become outdated.
+ */
+const EPHEMERAL_PATTERNS = [
+  /\b\d+\s*(篇|个|条|项|本|份|人|次|篇文献|个收藏|个集合|个标注|条笔记)/,
+  /\b(count|total|number|size)\s*[:=]\s*\d+/i,
+  /\b(has|have|contains?|owns?)\s+\d+/i,
+  /(?:当前|目前|现在|最近|currently|now|recently|at present)\s/,
+  /\b(library|collection|folder|item|paper|annotation|note)\s*(size|count|total)/i,
+];
+
+function isEphemeralFact(key: string, content: string): boolean {
+  const text = `${key} ${content}`;
+  return EPHEMERAL_PATTERNS.some(p => p.test(text));
+}
+
+const TTL_MAP: Record<string, number> = {
+  "30d": 30 * 24 * 60 * 60 * 1000,
+  "90d": 90 * 24 * 60 * 60 * 1000,
+  "1y": 365 * 24 * 60 * 60 * 1000,
+};
+
+function parseTTL(ttl: string): number | undefined {
+  return TTL_MAP[ttl];
+}
+
+const SIMILARITY_THRESHOLD = 0.5;
+
+const DIMENSIONS: ProfileDimension[] = [
+  "research_context",
+  "cognitive_profile",
+  "psychological_traits",
+  "behavioral_patterns",
+  "workflow_preferences",
+];
+
 export async function rememberFact(
   key: string,
   content: string,
-): Promise<{ id: string }> {
-  const entry = await MemoryManager.addFact(key, content);
+  ttl?: string,
+): Promise<{ id: string; rejected?: string; autoRenamed?: boolean; newKey?: string }> {
+  if (isEphemeralFact(key, content)) {
+    return { id: "", rejected: "Ephemeral data (counts, current state, quantitative snapshots) should not be memorized — look it up live instead." };
+  }
+
+  const expiresAt = ttl ? (Date.now() + parseTTL(ttl)) : undefined;
+
+  // Check for existing fact with same key
+  const existing = await MemoryManager.getFactByKey(key);
+  if (existing) {
+    const similarity = textSimilarity(content, existing.content);
+    if (similarity >= SIMILARITY_THRESHOLD) {
+      // Similar content → silent update
+      await MemoryManager.updateFact(existing.id, content);
+      return { id: existing.id };
+    } else {
+      // Different content → auto-rename with suffix
+      let newKey = `${key}-2`;
+      let counter = 2;
+      while (await MemoryManager.getFactByKey(newKey)) {
+        counter++;
+        newKey = `${key}-${counter}`;
+      }
+      const entry = await MemoryManager.addFact(newKey, content, expiresAt);
+      return { id: entry.id, autoRenamed: true, newKey };
+    }
+  }
+
+  const entry = await MemoryManager.addFact(key, content, expiresAt);
   return { id: entry.id };
 }
 
@@ -88,12 +111,9 @@ export async function getProfileSummary(): Promise<Record<string, string[]>> {
   if (!profile) return {};
 
   const result: Record<string, string[]> = {};
-  const dimensions: ProfileDimension[] = [
-    "preferences", "interests", "emotions", "comprehension", "ideas",
-  ];
-  for (const dim of dimensions) {
-    const obs = profile[dim].observations;
-    if (obs.length > 0) {
+  for (const dim of DIMENSIONS) {
+    const obs = (profile as any)[dim]?.observations;
+    if (obs && obs.length > 0) {
       result[dim] = obs;
     }
   }
@@ -101,14 +121,15 @@ export async function getProfileSummary(): Promise<Record<string, string[]>> {
 }
 
 /**
- * Search user memory by query.
- * Searches both facts (key + content) and profile observations, returns ranked results.
+ * Search user memory by multiple keywords.
+ * Searches facts (key + content), profile observations, and session summaries.
+ * Returns results ranked by max similarity across all keywords.
  */
 export async function searchMemory(
-  query: string,
+  keywords: string[],
   options?: { limit?: number; dimension?: string },
 ): Promise<MemorySearchResult[]> {
-  if (!query || query.trim().length === 0) return [];
+  if (!keywords || keywords.length === 0 || keywords.every(k => !k || k.trim().length === 0)) return [];
 
   const limit = options?.limit || 10;
   const targetDimension = options?.dimension;
@@ -118,7 +139,7 @@ export async function searchMemory(
   const facts = await MemoryManager.getFacts();
   for (const fact of facts) {
     const text = `${fact.key} ${fact.content}`;
-    const score = relevanceScore(query, text);
+    const score = maxSimilarity(keywords, text);
     if (score > 0) {
       results.push({
         source: "fact",
@@ -133,18 +154,16 @@ export async function searchMemory(
   // Search profile observations
   const profile = await ProfileManager.getProfile();
   if (profile) {
-    const dimensions: ProfileDimension[] = [
-      "preferences", "interests", "emotions", "comprehension", "ideas",
-    ];
-    for (const dim of dimensions) {
+    for (const dim of DIMENSIONS) {
       if (targetDimension && dim !== targetDimension) continue;
-      for (const obs of profile[dim].observations) {
-        const score = relevanceScore(query, obs);
+      const obs = (profile as any)[dim]?.observations || [];
+      for (const o of obs) {
+        const score = maxSimilarity(keywords, o);
         if (score > 0) {
           results.push({
             source: "profile",
             dimension: dim,
-            content: obs,
+            content: o,
             score,
           });
         }
@@ -152,7 +171,38 @@ export async function searchMemory(
     }
   }
 
+  // Search session summaries
+  const summaries = await MemoryManager.getRecentSummaries(20);
+  for (const entry of summaries) {
+    try {
+      const parsed = JSON.parse(entry.content);
+      const text = `${parsed.summary || ""} ${(parsed.topics || []).join(" ")}`;
+      const score = maxSimilarity(keywords, text);
+      if (score > 0) {
+        results.push({
+          source: "summary",
+          id: entry.id,
+          key: entry.key,
+          content: parsed.summary || text,
+          score,
+        });
+      }
+    } catch {
+      // Skip malformed summary entries
+    }
+  }
+
   // Sort by score descending, return top N
   results.sort((a, b) => b.score - a.score);
   return results.slice(0, limit);
+}
+
+function maxSimilarity(keywords: string[], text: string): number {
+  let maxScore = 0;
+  for (const kw of keywords) {
+    if (!kw || kw.trim().length === 0) continue;
+    const score = textSimilarity(kw, text);
+    if (score > maxScore) maxScore = score;
+  }
+  return maxScore;
 }

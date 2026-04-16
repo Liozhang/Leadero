@@ -6,11 +6,15 @@ import type { MemoryEntry, MemoryQuery, MemoryStats } from "../../types/memory";
  */
 class MemoryStore {
   private initialized = false;
+  private static readonly SCHEMA_VERSION = 2;
+  private static readonly PREF_KEY = "extensions.zotero.leadero.memorySchemaVersion";
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
     try {
+      const currentVersion = Zotero.Prefs.get(MemoryStore.PREF_KEY, true) as number || 0;
+
       await Zotero.DB.executeTransaction(async () => {
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_memory (
@@ -38,8 +42,20 @@ class MemoryStore {
             deleted INTEGER NOT NULL DEFAULT 0
           )
         `);
+
+        // Schema v2: add expires_at column
+        if (currentVersion < 2) {
+          const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
+          const hasExpiresAt = cols.some((c: any) => c.name === "expires_at");
+          if (!hasExpiresAt) {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_memory ADD COLUMN expires_at INTEGER",
+            );
+          }
+        }
       });
 
+      Zotero.Prefs.set(MemoryStore.PREF_KEY, MemoryStore.SCHEMA_VERSION, true);
       this.initialized = true;
     } catch (e) {
       throw e;
@@ -129,21 +145,46 @@ class MemoryStore {
     return (rows || []).map((r) => this.rowToEntry(r));
   }
 
-  async getRecentHistory(
-    soulId: string,
-    limit: number = 20,
-  ): Promise<MemoryEntry[]> {
+  async getRules(soulId: string, limit?: number): Promise<MemoryEntry[]> {
     return this.query({
       soulId,
-      tier: "history",
+      tier: "rules",
       limit,
     });
   }
 
   async getFacts(soulId: string): Promise<MemoryEntry[]> {
+    const now = Date.now();
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_memory WHERE soul_id = ? AND tier = ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY timestamp DESC`,
+      [soulId, "facts", now],
+    )) as Array<any>;
+    return (rows || []).map((r) => this.rowToEntry(r));
+  }
+
+  async getByKey(soulId: string, key: string, tier: string): Promise<MemoryEntry | undefined> {
+    const rows = (await Zotero.DB.queryAsync(
+      "SELECT * FROM leadero_memory WHERE soul_id = ? AND tier = ? AND key = ? ORDER BY updated_at DESC LIMIT 1",
+      [soulId, tier, key],
+    )) as Array<any>;
+    if (!rows || rows.length === 0) return undefined;
+    return this.rowToEntry(rows[0]);
+  }
+
+  async getCount(soulId: string, tier: string): Promise<number> {
+    const now = Date.now();
+    const rows = (await Zotero.DB.queryAsync(
+      "SELECT COUNT(*) as cnt FROM leadero_memory WHERE soul_id = ? AND tier = ? AND (expires_at IS NULL OR expires_at > ?)",
+      [soulId, tier, now],
+    )) as Array<any>;
+    return rows?.[0]?.cnt || 0;
+  }
+
+  async getSummaries(soulId: string, limit: number = 10): Promise<MemoryEntry[]> {
     return this.query({
       soulId,
-      tier: "facts",
+      tier: "summary",
+      limit,
     });
   }
 
@@ -158,12 +199,14 @@ class MemoryStore {
       totalFacts: 0,
       totalHistory: 0,
       totalProfile: 0,
+      totalRules: 0,
+      totalSummary: 0,
       bySoul: {},
     };
 
     for (const row of rows || []) {
       if (!stats.bySoul[row.soul_id]) {
-        stats.bySoul[row.soul_id] = { facts: 0, history: 0, profile: 0 };
+        stats.bySoul[row.soul_id] = { facts: 0, history: 0, profile: 0, rules: 0, summary: 0 };
       }
       if (row.tier === "facts") {
         stats.totalFacts += row.count;
@@ -171,6 +214,12 @@ class MemoryStore {
       } else if (row.tier === "profile") {
         stats.totalProfile += row.count;
         stats.bySoul[row.soul_id].profile = row.count;
+      } else if (row.tier === "rules") {
+        stats.totalRules += row.count;
+        stats.bySoul[row.soul_id].rules = row.count;
+      } else if (row.tier === "summary") {
+        stats.totalSummary += row.count;
+        stats.bySoul[row.soul_id].summary = row.count;
       } else {
         stats.totalHistory += row.count;
         stats.bySoul[row.soul_id].history = row.count;
@@ -193,30 +242,6 @@ class MemoryStore {
     await Zotero.DB.queryAsync("DELETE FROM leadero_memory");
   }
 
-  /**
-   * Consolidate history: keep only the last N entries, extract key facts from older ones.
-   */
-  async consolidateHistory(
-    soulId: string,
-    keepCount: number = 20,
-  ): Promise<void> {
-    const allHistory = await this.query({
-      soulId,
-      tier: "history",
-    });
-
-    if (allHistory.length <= keepCount) return;
-
-    // allHistory is sorted DESC (newest first at index 0)
-    // We want to keep the N most recent entries, which are the first keepCount entries
-    // So we remove entries from index keepCount onwards (the oldest ones)
-    const toRemove = allHistory.slice(keepCount);
-    for (const entry of toRemove) {
-      await this.delete(entry.id);
-    }
-
-  }
-
   private rowToEntry(row: any): MemoryEntry {
     return {
       id: row.id,
@@ -226,6 +251,7 @@ class MemoryStore {
       content: row.content,
       timestamp: row.timestamp,
       updatedAt: row.updated_at,
+      expiresAt: row.expires_at || undefined,
     };
   }
 }

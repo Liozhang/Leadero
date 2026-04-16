@@ -8,13 +8,6 @@ import { getString } from "../utils/locale";
 
 import { config } from "../../package.json";
 
-interface MenuItem {
-  id: string;
-  label: string;
-  action: string;
-  icon?: string;
-}
-
 function handleMenuAction(action: string): void {
 
   if (addon && addon.hooks && addon.hooks.onShortcuts) {
@@ -186,6 +179,25 @@ export function registerMenus(): void {
                 },
               ],
             },
+            {
+              menuType: "separator",
+            },
+            {
+              menuType: "submenu",
+              l10nID: "menuitem-quick-actions",
+              menus: [
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-check-retraction",
+                  onCommand: () => handleMenuAction("checkRetraction"),
+                },
+                {
+                  menuType: "menuitem",
+                  l10nID: "menuitem-find-pdf",
+                  onCommand: () => handleMenuAction("findPdf"),
+                },
+              ],
+            },
           ],
         },
       ],
@@ -244,6 +256,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "find-related", l10n: "menuitem-find-related", action: "findRelated" },
     { id: "sep-2", type: "separator" },
     { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },
+    { id: "library-health-check", l10n: "tools-library-health-check", action: "libraryHealthCheck" },
     { id: "preferences", l10n: "tools-open-prefs", action: "openPrefs" },
   ];
 
@@ -290,13 +303,3 @@ export function getSelectedItemIds(): number[] {
   return selectedItems.map((item: Zotero.Item) => item.id);
 }
 
-export function getReaderSelection(): { text: string; itemID: number } | null {
-  const reader = (Zotero as any).Reader._getSelectedReader();
-  if (!reader) return null;
-
-  const selectedText = reader.getSelectedText();
-  if (!selectedText) return null;
-
-  const itemID = reader.itemID;
-  return { text: selectedText, itemID };
-}

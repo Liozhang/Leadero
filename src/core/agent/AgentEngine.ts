@@ -12,6 +12,7 @@ import type { AIFeature } from "../../types/config";
 import RequestQueue from "../ai/RequestQueue";
 import ContextBuilder from "./ContextBuilder";
 import skillManager, { SkillManager } from "../skill/SkillManager";
+import { MCPManager } from "../mcp/MCPManager";
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
 import { getPref, getPrefDynamic } from "../../utils/prefs";
@@ -171,10 +172,12 @@ class AgentEngine {
       modelOverride = modelConfig.thinkingModel;
     }
 
-    // Select tools based on mode
-    const tools = mode === "agent"
+    // Select tools based on mode, merge MCP tools if available
+    const baseTools = mode === "agent"
       ? skillManager.toAITools()
       : skillManager.toReadOnlyTools();
+    const mcpTools = MCPManager.instance?.toAITools() || [];
+    const tools = [...baseTools, ...mcpTools];
 
     // Build messages with mode-specific context
     const chatRounds = mode === "chat"
@@ -369,7 +372,9 @@ class AgentEngine {
             arguments: tc.function.arguments,
           })),
           concurrency,
-          (tc) => skillManager.executeToolCall({
+          (tc) => MCPManager.instance?.isMCPTool(tc.name)
+            ? MCPManager.instance.executeToolCall(tc)
+            : skillManager.executeToolCall({
             id: tc.id,
             type: "function",
             function: { name: tc.name, arguments: tc.arguments },
