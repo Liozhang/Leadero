@@ -239,6 +239,7 @@ export type FluentMessageId =
   | 'menuitem-export-annotations-grouped'
   | 'menuitem-export-annotations-structured'
   | 'menuitem-export-image-annotations'
+  | 'menuitem-export-note-as-docx'
   | 'menuitem-find-backlinks'
   | 'menuitem-find-pdf'
   | 'menuitem-find-related'

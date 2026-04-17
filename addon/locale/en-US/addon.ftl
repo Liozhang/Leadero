@@ -25,6 +25,7 @@ menuitem-sync-annotation-tags = Sync Annotation Tags
 menuitem-export-annotations-grouped = Export Annotations (Grouped)
 menuitem-export-annotations-structured = Export Annotations (Structured)
 menuitem-export-image-annotations = Export Image Annotations
+menuitem-export-note-as-docx = Export Note as DOCX
 menuitem-detect-external-annotations = Detect External Annotations
 prefs-title = Leadero
 item-section-reader-head-text =
