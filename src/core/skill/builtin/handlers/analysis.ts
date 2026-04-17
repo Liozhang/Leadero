@@ -1,0 +1,608 @@
+/** analysis skill handlers. */
+
+import EmbeddingsManager from "../../../ai/EmbeddingsManager";
+import FulltextSearch from "../../../search/FulltextSearch";
+
+const handlers = {
+  async suggestTags(args: {
+    itemId: number;
+    maxTags?: number;
+    source?: "keyword" | "fulltext" | "similar";
+  }): Promise<any> {
+    const maxTags = args.maxTags || 10;
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const existingTags = new Set(item.getTags().map((t: any) => t.tag.toLowerCase()));
+    const suggestions: any[] = [];
+
+    // Source 1: keyword extraction from title + abstract
+    if (!args.source || args.source === "keyword" || args.source === "similar") {
+      const { extractPaperKeywords } = await import("../atomic/keyword-extractor");
+      const keywords = extractPaperKeywords(
+        item.getField("title") || "",
+        item.getField("abstractNote") || "",
+        undefined,
+        maxTags * 2,
+      );
+      for (const kw of keywords) {
+        if (!existingTags.has(kw.keyword.toLowerCase())) {
+          suggestions.push({ tag: kw.keyword, score: kw.score, source: "keyword" });
+        }
+      }
+    }
+
+    // Source 2: tags from similar items
+    if (!args.source || args.source === "similar") {
+      const similar = await FulltextSearch.findSimilar(args.itemId, 10);
+      const tagCounts: Map<string, number> = new Map();
+      for (const s of similar) {
+        const simItem = Zotero.Items.get(s.itemID);
+        if (!simItem) continue;
+        for (const t of simItem.getTags()) {
+          const tag = (t as any).tag || t;
+          if (!existingTags.has(tag.toLowerCase())) {
+            tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+          }
+        }
+      }
+      for (const [tag, count] of tagCounts) {
+        suggestions.push({ tag, score: count / 10, source: "similar" });
+      }
+    }
+
+    // Deduplicate and sort
+    const seen = new Set<string>();
+    const unique: any[] = [];
+    for (const s of suggestions.sort((a, b) => b.score - a.score)) {
+      if (!seen.has(s.tag.toLowerCase())) {
+        seen.add(s.tag.toLowerCase());
+        unique.push(s);
+        if (unique.length >= maxTags) break;
+      }
+    }
+
+    return { itemId: args.itemId, suggestions: unique };
+  },
+
+  async findBacklinks(args: {
+    itemId: number;
+    includeTransitive?: boolean;
+  }): Promise<any> {
+    const item = Zotero.Items.get(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const itemURI = Zotero.URI.getItemURI(item);
+
+    // Direct: find items whose relations point to us
+    const sql = `SELECT itemID FROM itemRelations WHERE object = ?`;
+    const rows = await Zotero.DB.queryAsync(sql, [itemURI]) as any[];
+
+    const backlinks: any[] = [];
+    for (const row of rows) {
+      const sourceItem = Zotero.Items.get(row.itemID);
+      if (!sourceItem || sourceItem.isNote() || sourceItem.isAttachment()) continue;
+
+      // Find which predicate links to us
+      const rels = sourceItem.getRelations();
+      let relationType = "dc:relation";
+      for (const [pred, objs] of Object.entries(rels)) {
+        if ((objs as string[]).includes(itemURI)) {
+          relationType = pred;
+          break;
+        }
+      }
+
+      backlinks.push({
+        itemId: sourceItem.id,
+        title: sourceItem.getField("title"),
+        firstCreator: sourceItem.getField("firstCreator"),
+        relationType,
+        date: sourceItem.getField("date"),
+      });
+    }
+
+    // Transitive: BFS depth 2
+    if (args.includeTransitive) {
+      const visited = new Set<number>([args.itemId]);
+      const queue = [...backlinks.map(b => b.itemId)];
+      while (queue.length > 0) {
+        const currentId = queue.shift()!;
+        if (visited.has(currentId)) continue;
+        visited.add(currentId);
+        const currentItem = Zotero.Items.get(currentId);
+        if (!currentItem) continue;
+        const currentURI = Zotero.URI.getItemURI(currentItem);
+        const tRows = await Zotero.DB.queryAsync(sql, [currentURI]) as any[];
+        for (const tRow of tRows) {
+          if (visited.has(tRow.itemID)) continue;
+          const tItem = Zotero.Items.get(tRow.itemID);
+          if (!tItem || tItem.isNote() || tItem.isAttachment()) continue;
+          if (!backlinks.find(b => b.itemId === tItem.id)) {
+            backlinks.push({
+              itemId: tItem.id,
+              title: tItem.getField("title"),
+              firstCreator: tItem.getField("firstCreator"),
+              relationType: "transitive",
+              date: tItem.getField("date"),
+            });
+          }
+          queue.push(tItem.id);
+        }
+        if (visited.size > 100) break; // Safety limit
+      }
+    }
+
+    return { itemId: args.itemId, total: backlinks.length, backlinks };
+  },
+
+  async researchTrends(args: {
+    collectionId?: number;
+    dimensions?: string[];
+  }): Promise<any> {
+    const dims = args.dimensions || ["year", "publicationType", "creator", "tag"];
+    const result: any = {};
+
+    // Collect items via Zotero API (Zotero 8 compatible)
+    let items: any[];
+    if (args.collectionId) {
+      const col = (Zotero as any).Collections.get(args.collectionId);
+      if (!col) throw new Error(`Collection ${args.collectionId} not found`);
+      items = col.getChildItems();
+    } else {
+      items = (Zotero as any).Items.getAll().filter((i: any) => i.isRegularItem());
+    }
+
+    result.totalItems = items.length;
+
+    // Year distribution
+    if (dims.includes("year")) {
+      const yearMap = new Map<string, number>();
+      for (const item of items) {
+        const date = (item.getField("date") || "").slice(0, 4);
+        if (/^\d{4}$/.test(date)) {
+          yearMap.set(date, (yearMap.get(date) || 0) + 1);
+        }
+      }
+      result.yearDistribution = Array.from(yearMap.entries())
+        .map(([year, count]) => ({ year, count }))
+        .sort((a, b) => a.year.localeCompare(b.year));
+    }
+
+    // Publication type distribution
+    if (dims.includes("publicationType")) {
+      const typeMap = new Map<string, number>();
+      for (const item of items) {
+        const typeName = item.getItemType(true) || "other";
+        typeMap.set(typeName, (typeMap.get(typeName) || 0) + 1);
+      }
+      result.typeDistribution = Array.from(typeMap.entries())
+        .map(([type, count]) => ({ type, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 20);
+    }
+
+    // Top authors
+    if (dims.includes("creator")) {
+      const authorMap = new Map<string, number>();
+      for (const item of items) {
+        const creators = item.getCreators?.() || [];
+        for (const c of creators) {
+          if (c.creatorTypeID === (Zotero as any).CreatorTypes.getID("author")) {
+            const name = [c.lastName, c.firstName].filter(Boolean).join(", ");
+            if (name) authorMap.set(name, (authorMap.get(name) || 0) + 1);
+          }
+        }
+      }
+      result.topAuthors = Array.from(authorMap.entries())
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 20);
+    }
+
+    // Top tags
+    if (dims.includes("tag")) {
+      const tagMap = new Map<string, number>();
+      for (const item of items) {
+        const tags = item.getTags?.() || [];
+        for (const t of tags) {
+          tagMap.set(t.tag, (tagMap.get(t.tag) || 0) + 1);
+        }
+      }
+      result.topTags = Array.from(tagMap.entries())
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 30);
+    }
+
+    return result;
+  },
+
+  async recommendPapers(args: {
+    itemId: number;
+    strategy?: "keyword" | "fulltext" | "citation" | "hybrid";
+    maxResults?: number;
+  }): Promise<any> {
+    const strategy = args.strategy || "hybrid";
+    const maxResults = args.maxResults || 10;
+    const item = Zotero.Items.get(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const scoreMap = new Map<number, { score: number; strategy: string }>();
+    const seedId = args.itemId;
+
+    // Strategy: fulltext similarity
+    if (strategy === "fulltext" || strategy === "hybrid") {
+      try {
+        const similar = await FulltextSearch.findSimilar(seedId, maxResults * 2);
+        for (const s of similar) {
+          if (s.itemID === seedId) continue;
+          const existing = scoreMap.get(s.itemID);
+          const newScore = existing ? existing.score + s.similarity * 0.4 : s.similarity * 0.4;
+          scoreMap.set(s.itemID, { score: newScore, strategy: "fulltext" });
+        }
+      } catch {
+        // FulltextSearch may fail if no index
+      }
+    }
+
+    // Strategy: keyword matching
+    if (strategy === "keyword" || strategy === "hybrid") {
+      const { extractPaperKeywords } = await import("../atomic/keyword-extractor");
+      const keywords = extractPaperKeywords(
+        item.getField("title") || "",
+        item.getField("abstractNote") || "",
+        undefined,
+        10,
+      );
+      const searchTerms = keywords.map(k => k.keyword).join(" ");
+      const s = new Zotero.Search();
+      s.addCondition("quicksearch-titleCreatorYear", "contains", searchTerms);
+      s.addCondition("itemType", "isNot", "attachment");
+      s.addCondition("itemType", "isNot", "note");
+      const ids = await s.search();
+      for (const id of ids) {
+        if (id === seedId) continue;
+        const existing = scoreMap.get(id);
+        const newScore = existing ? existing.score + 0.3 : 0.3;
+        scoreMap.set(id, { score: newScore, strategy: "keyword" });
+      }
+    }
+
+    // Strategy: citation network
+    if (strategy === "citation" || strategy === "hybrid") {
+      try {
+        const { default: CitationNetwork } = await import("../../../research/CitationNetwork");
+        const influential = await CitationNetwork.getInfluentialPapers([seedId], maxResults);
+        for (const paper of influential) {
+          if (paper.itemId === seedId) continue;
+          const existing = scoreMap.get(paper.itemId);
+          const newScore = existing ? existing.score + 0.3 : 0.3;
+          scoreMap.set(paper.itemId, { score: newScore, strategy: "citation" });
+        }
+      } catch {
+        // CitationNetwork may not be available
+      }
+    }
+
+    // Sort and return
+    const sorted = [...scoreMap.entries()]
+      .sort((a, b) => b[1].score - a[1].score)
+      .slice(0, maxResults);
+
+    return {
+      itemId: seedId,
+      strategy,
+      recommendations: sorted.map(([itemId, data]) => {
+        const recItem = Zotero.Items.get(itemId);
+        return {
+          itemId,
+          title: recItem ? recItem.getField("title") : "Unknown",
+          firstCreator: recItem ? recItem.getField("firstCreator") : "",
+          score: Math.round(data.score * 100) / 100,
+          matchedBy: data.strategy,
+        };
+      }),
+    };
+  },
+
+  async summarizePaper(args: {
+    itemId: number;
+    mode?: "extractive" | "abstractive";
+    maxLength?: number;
+  }): Promise<any> {
+    const mode = args.mode || "extractive";
+    const maxLength = args.maxLength || 500;
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const title = item.getField("title") || "";
+    const abstract = item.getField("abstractNote") || "";
+    const firstCreator = item.getField("firstCreator") || "";
+    const date = item.getField("date") || "";
+
+    if (mode === "extractive") {
+      // Extract key sentences from abstract based on keyword scoring
+      const sentences = abstract.split(/(?<=[.!?])\s+/).filter(s => s.length > 20);
+      if (sentences.length === 0) {
+        return { itemId: args.itemId, mode, summary: abstract.substring(0, maxLength) || "No abstract available" };
+      }
+
+      const { extractKeywords } = await import("../atomic/keyword-extractor");
+      const keywords = extractKeywords(title + " " + abstract, 15, 0.05);
+      const kwSet = new Set(keywords.map(k => k.keyword.toLowerCase()));
+
+      // Score each sentence by keyword density
+      const scored = sentences.map(sentence => {
+        const lower = sentence.toLowerCase();
+        let hits = 0;
+        for (const kw of kwSet) {
+          if (lower.includes(kw)) hits++;
+        }
+        return { sentence, score: hits / Math.max(sentence.length / 50, 1) };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      const topSentences = scored.slice(0, 5);
+      // Re-order by original position
+      const selected = topSentences.map(s => s.sentence);
+      let summary = selected.join(" ");
+      if (summary.length > maxLength) {
+        summary = summary.substring(0, maxLength).replace(/\s+\S*$/, "...");
+      }
+
+      return {
+        itemId: args.itemId,
+        mode: "extractive",
+        title,
+        firstCreator,
+        date,
+        sentencesUsed: selected.length,
+        totalSentences: sentences.length,
+        summary,
+      };
+    } else {
+      // Abstractive: return metadata for AI to generate summary
+      return {
+        itemId: args.itemId,
+        mode: "abstractive",
+        title,
+        firstCreator,
+        date,
+        DOI: item.getField("DOI"),
+        abstract,
+        abstractLength: abstract.length,
+        instruction: "Generate a concise summary of this paper based on the provided metadata and abstract.",
+      };
+    }
+  },
+
+  async buildRelationshipGraph(args: {
+    seedItemIds?: number[];
+    depth?: number;
+    types?: string[];
+    maxNodes?: number;
+  }): Promise<any> {
+    const maxNodes = args.maxNodes || 50;
+    const depth = args.depth || 1;
+    const types = args.types || ["relation", "author-cooccurrence", "tag-cooccurrence", "publication", "publisher"];
+    const seeds = args.seedItemIds || [];
+
+    const nodes = new Map<string, { id: string; title: string; type: string }>();
+    const edges: Array<{ source: string; target: string; type: string; weight: number }> = [];
+    const visitedItems = new Set<number>(seeds);
+
+    function addNode(id: string, title: string, type: string) {
+      if (!nodes.has(id) && nodes.size < maxNodes) {
+        nodes.set(id, { id, title, type });
+      }
+    }
+    function addEdge(source: string, target: string, type: string, weight: number = 1) {
+      if (nodes.has(source) && nodes.has(target)) {
+        edges.push({ source, target, type, weight });
+      }
+    }
+
+    // Add seed nodes
+    for (const id of seeds) {
+      const item = Zotero.Items.get(id);
+      if (item) {
+        addNode(`item-${id}`, item.getField("title") || `Item ${id}`, "item");
+      }
+    }
+
+    // BFS
+    let frontier = [...seeds];
+    for (let d = 0; d < depth && frontier.length > 0 && nodes.size < maxNodes; d++) {
+      const nextFrontier: number[] = [];
+
+      for (const itemId of frontier) {
+        const item = Zotero.Items.get(itemId);
+        if (!item) continue;
+
+        // 1. Zotero relations
+        if (types.includes("relation")) {
+          try {
+            const rels = item.getRelations();
+            for (const [pred, objs] of Object.entries(rels)) {
+              for (const obj of objs as string[]) {
+                const match = obj.match(/items\/([A-Z0-9]+)/);
+                if (match) {
+                  const relatedItem = await Zotero.Items.getByLibraryAndKeyAsync(
+                    Zotero.Libraries.userLibraryID, match[1]
+                  );
+                  if (relatedItem && !visitedItems.has(relatedItem.id)) {
+                    visitedItems.add(relatedItem.id);
+                    nextFrontier.push(relatedItem.id);
+                    addNode(`item-${relatedItem.id}`, relatedItem.getField("title") || `Item ${relatedItem.id}`, "item");
+                    addEdge(`item-${itemId}`, `item-${relatedItem.id}`, "relation");
+                  }
+                }
+              }
+            }
+          } catch {
+            // Relations may fail
+          }
+        }
+
+        // 2. Author co-occurrence
+        if (types.includes("author-cooccurrence")) {
+          const creators = item.getCreators();
+          for (const c of creators) {
+            const authorName = [c.lastName, c.firstName].filter(Boolean).join(", ");
+            if (!authorName) continue;
+            const authorKey = `author-${authorName}`;
+            addNode(authorKey, authorName, "author");
+            addEdge(`item-${itemId}`, authorKey, "authored-by");
+
+            // Find other items by this author
+            try {
+              const creatorID = await (Zotero as any).Creators.getIDFromData(
+                { firstName: c.firstName || "", lastName: c.lastName || "", fieldMode: c.fieldMode || 0 },
+                false,
+              );
+              if (creatorID) {
+                const coItems = await (Zotero as any).Creators.getItemsWithCreator(creatorID);
+                for (const coId of coItems as number[]) {
+                  if (coId !== itemId && !visitedItems.has(coId) && nodes.size < maxNodes) {
+                    visitedItems.add(coId);
+                    nextFrontier.push(coId);
+                    const coItem = Zotero.Items.get(coId);
+                    if (coItem) {
+                      addNode(`item-${coId}`, coItem.getField("title") || `Item ${coId}`, "item");
+                      addEdge(`item-${coId}`, authorKey, "authored-by");
+                    }
+                  }
+                }
+              }
+            } catch {
+              // Creator lookup may fail
+            }
+          }
+        }
+
+        // 3. Tag co-occurrence
+        if (types.includes("tag-cooccurrence")) {
+          for (const t of item.getTags()) {
+            const tagName = (t as any).tag || t;
+            addNode(`tag-${tagName}`, tagName, "tag");
+            addEdge(`item-${itemId}`, `tag-${tagName}`, "has-tag");
+          }
+        }
+
+        // 4. Publication / Journal
+        if (types.includes("publication")) {
+          const pub = item.getField("publicationTitle");
+          if (pub) {
+            addNode(`journal-${pub}`, pub, "journal");
+            addEdge(`item-${itemId}`, `journal-${pub}`, "published-in");
+          }
+        }
+
+        // 5. Publisher
+        if (types.includes("publisher")) {
+          const publisher = item.getField("publisher");
+          if (publisher) {
+            addNode(`publisher-${publisher}`, publisher, "publisher");
+            addEdge(`item-${itemId}`, `publisher-${publisher}`, "published-by");
+          }
+        }
+      }
+
+      frontier = nextFrontier;
+    }
+
+    return {
+      totalNodes: nodes.size,
+      totalEdges: edges.length,
+      nodes: [...nodes.values()],
+      edges,
+    };
+  },
+
+  async fulltextQA(args: {
+    question: string;
+    itemId?: number;
+    collectionId?: number;
+    maxPassages?: number;
+  }): Promise<any> {
+    const maxPassages = args.maxPassages || 5;
+
+    // Determine search scope
+    let attachmentIds: number[] = [];
+    if (args.itemId) {
+      const item = Zotero.Items.get(args.itemId);
+      if (!item) throw new Error(`Item ${args.itemId} not found`);
+      attachmentIds = item.getAttachments().filter((id: number) => {
+        const att = Zotero.Items.get(id);
+        return att && att.isPDFAttachment();
+      });
+    } else {
+      // Search all items (optionally scoped by collection)
+      const s = new Zotero.Search();
+      s.addCondition("itemType", "is", "attachment");
+      s.addCondition("contentType", "is", "application/pdf");
+      if (args.collectionId) {
+        s.addCondition("collectionID", "is", String(args.collectionId));
+      }
+      attachmentIds = await s.search();
+      attachmentIds = attachmentIds.slice(0, 200); // Limit scope
+    }
+
+    // Full-text search
+    const Fulltext = (Zotero as any).Fulltext;
+    const passages: any[] = [];
+
+    if (Fulltext && Fulltext.findTextInItems && attachmentIds.length > 0) {
+      const items = attachmentIds.map((id: number) => Zotero.Items.get(id)).filter(Boolean);
+      try {
+        const matches = await Fulltext.findTextInItems(items, args.question, "phrase");
+        for (const m of matches as any[]) {
+          const att = Zotero.Items.get(m.id);
+          if (!att) continue;
+          const parent = att.parentItem;
+          const snippet = (m.match || "").trim();
+          if (snippet.length > 0) {
+            passages.push({
+              itemId: parent ? parent.id : att.id,
+              title: parent ? parent.getField("title") : att.getField("title"),
+              snippet,
+              source: "fulltext",
+              page: m.page || null,
+            });
+          }
+        }
+      } catch {
+        // Fulltext search may fail
+      }
+    }
+
+    // Sort by relevance (snippet length and question keyword overlap)
+    const questionTerms = new Set(args.question.toLowerCase().split(/\s+/).filter(w => w.length > 2));
+    passages.sort((a, b) => {
+      const aScore = questionTerms.size > 0
+        ? [...questionTerms].filter(t => a.snippet.toLowerCase().includes(t)).length
+        : a.snippet.length;
+      const bScore = questionTerms.size > 0
+        ? [...questionTerms].filter(t => b.snippet.toLowerCase().includes(t)).length
+        : b.snippet.length;
+      return bScore - aScore;
+    });
+
+    const topPassages = passages.slice(0, maxPassages);
+
+    return {
+      question: args.question,
+      totalMatches: passages.length,
+      returnedPassages: topPassages.length,
+      passages: topPassages,
+      instruction: topPassages.length > 0
+        ? `Based on the ${topPassages.length} passages above, answer the question: "${args.question}". Cite the source title for each claim.`
+        : "No relevant passages found in the full-text index. Try rephrasing the question or checking if the PDFs are indexed.",
+    };
+  },
+
+  // ==================== Annotation Management ====================
+};
+
+export default handlers;
