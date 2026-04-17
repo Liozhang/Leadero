@@ -70,28 +70,13 @@
   gap: 8px;
 }
 
-.soul-quick-select {
+.soul-select {
   width: 100%;
-  background: var(--chat-bg-primary, #ffffff);
-  border: 1px solid var(--chat-border, #e0e0e0);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 12px;
-  color: var(--chat-fg-primary, #1a1a1a);
-  cursor: pointer;
-  outline: none;
-  transition: border-color 0.15s;
 }
 
-.soul-quick-select:focus {
-  border-color: var(--chat-primary, #0066cc);
-  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
-}
-
-.soul-quick-select option {
-  background: var(--chat-bg-primary, #ffffff);
-  color: var(--chat-fg-primary, #1a1a1a);
-  padding: 4px 8px;
+.soul-select .custom-select-options {
+  max-height: 200px;
+  overflow-y: auto;
 }
 
 .sidebar-search {
