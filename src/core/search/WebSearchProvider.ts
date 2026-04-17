@@ -7,6 +7,7 @@
  */
 
 import { getPrefDynamic } from "../../utils/prefs";
+import providerHealthChecker from "./ProviderHealthChecker";
 
 export interface WebSearchResult {
   title: string;
@@ -35,6 +36,16 @@ class WebSearchProvider {
   }> {
     const provider = options.provider || this.getDefaultProvider();
     const maxResults = Math.min(options.maxResults || 10, 20);
+
+    // Defense-in-depth: reject providers that failed connectivity test
+    if (providerHealthChecker.getStatus(provider) === "unreachable") {
+      return {
+        error: `Provider "${provider}" is unreachable (connectivity test failed at startup). Try another provider.`,
+        returned: 0,
+        source: provider,
+        results: [] as WebSearchResult[],
+      };
+    }
 
     try {
       switch (provider) {

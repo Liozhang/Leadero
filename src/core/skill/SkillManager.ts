@@ -17,6 +17,7 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { AIFeature } from "../../types/config";
 import { getString } from "../../utils/locale";
 import toolResultCache from "../cache/ToolResultCache";
+import providerHealthChecker from "../search/ProviderHealthChecker";
 import {
   translateAndSummarize,
   deepLiteratureReview,
@@ -348,7 +349,7 @@ export class SkillManager {
    */
   toAITools(): AITool[] {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
-    return Array.from(this.skills.values())
+    const tools: AITool[] = Array.from(this.skills.values())
       .filter((s) => !disabled.includes(s.id))
       .map((skill) => {
         // Prompt skills: enhance description with whenToUse context
@@ -383,6 +384,8 @@ export class SkillManager {
           },
         };
       });
+
+    return this._applyProviderHealth(tools);
   }
 
   /**
@@ -391,7 +394,7 @@ export class SkillManager {
    */
   toReadOnlyTools(): AITool[] {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
-    return Array.from(this.skills.values())
+    const tools: AITool[] = Array.from(this.skills.values())
       .filter((s) =>
         !disabled.includes(s.id)
         && !SkillManager.WRITE_SKILL_IDS.has(s.id)
@@ -422,6 +425,29 @@ export class SkillManager {
           },
         };
       });
+
+    return this._applyProviderHealth(tools);
+  }
+
+  /**
+   * Apply provider health status to tool definitions.
+   * Appends unreachable provider info to search-web description,
+   * and filters dimensions from search-academic-literature sources enum.
+   */
+  private _applyProviderHealth(tools: AITool[]): AITool[] {
+    const unavailable = providerHealthChecker.getUnavailableWebProviders();
+    for (const tool of tools) {
+      if (tool.function.name === "search-web" && unavailable.length > 0) {
+        tool.function.description += `\n\nCurrently unreachable providers (do not use): ${unavailable.join(", ")}`;
+      }
+      if (tool.function.name === "search-academic-literature" && typeof tool.function.parameters === "object") {
+        const sourcesParam = (tool.function.parameters as any).properties?.sources;
+        if (sourcesParam?.enum && providerHealthChecker.getStatus("dimensions") === "unreachable") {
+          sourcesParam.enum = sourcesParam.enum.filter((s: string) => s !== "dimensions");
+        }
+      }
+    }
+    return tools;
   }
 
   /**
