@@ -39,4 +39,5 @@ export interface ChatWindowContext {
   updateStatusBar(): void;
   escapeHtml(text: string): string;
   updateTitle(title: string): void;
+  switchSoul(soulId: string): Promise<void>;
 }

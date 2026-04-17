@@ -2311,7 +2311,13 @@ class ChatWindow implements ChatWindowContext {
                 <span class="search-icon">${Icons.get(IconName.Search, { size: 14 })}</span>
                 <input type="text" placeholder="Search sessions..." />
               </div>
-              <select class="soul-quick-select"></select>
+              <div class="custom-select soul-select" id="leadero-soul-select" data-value="">
+                <div class="custom-select-trigger">
+                  <span class="custom-select-text">Soul</span>
+                  <span class="custom-select-arrow">&#9662;</span>
+                </div>
+                <div class="custom-select-options"></div>
+              </div>
             </div>
             <div class="sidebar-actions">
               <div class="new-session-btn" data-action="newSession">
@@ -2419,7 +2425,7 @@ class ChatWindow implements ChatWindowContext {
     this.inputElement = root.querySelector(".chat-input-container textarea");
     this.sendButton = root.querySelector(".chat-input-container .send-btn");
     this.statusElement = root.querySelector(".chat-status");
-    this.soulSelect = root.querySelector(".soul-quick-select");
+    this.soulSelect = root.querySelector("#leadero-soul-select");
     this.sidebar = root.querySelector(".chat-sidebar");
     this.sidebarToggle = root.querySelector(".sidebar-toggle-btn");
     this.searchInput = root.querySelector(".sidebar-search input");
@@ -2560,13 +2566,17 @@ class ChatWindow implements ChatWindowContext {
     this.boundHandlers.set("textarea-resize", handleTextareaInput);
     this.inputElement?.addEventListener("input", handleTextareaInput);
 
-    // Soul select change
-    const handleSoulChange = (e: Event) => {
-      const soulId = (e.target as HTMLSelectElement).value;
-      this.switchSoul(soulId);
-    };
-    this.boundHandlers.set(".soul-quick-select", handleSoulChange);
-    this.soulSelect?.addEventListener("change", handleSoulChange);
+    // Soul select dropdown toggle
+    const soulDropdown = this.container?.querySelector("#leadero-soul-select") as HTMLElement;
+    if (soulDropdown) {
+      const soulTrigger = soulDropdown.querySelector(".custom-select-trigger") as HTMLElement;
+      const handleSoulToggle = (e: Event) => {
+        e.stopPropagation();
+        this.toggleDropdown(soulDropdown);
+      };
+      this.boundHandlers.set("#leadero-soul-select", handleSoulToggle);
+      soulTrigger?.addEventListener("click", handleSoulToggle);
+    }
 
     // Titlebar buttons
     const titlebarButtons = this.container.querySelectorAll(".titlebar-btn");

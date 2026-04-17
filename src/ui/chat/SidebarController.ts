@@ -222,25 +222,36 @@ export class SidebarController {
 
   // ── Soul Selector ─────────────────────────────────────────────
 
-  updateSoulSelector(soulSelect: HTMLSelectElement | null): void {
+  updateSoulSelector(soulSelect: HTMLElement | null): void {
     if (!soulSelect) return;
 
     const souls = SoulManager.listSouls();
-
-    while (soulSelect.options.length > 0) {
-      soulSelect.remove(0);
+    const optionsContainer = soulSelect.querySelector(".custom-select-options") as HTMLElement;
+    if (!optionsContainer) return;
+    while (optionsContainer.firstChild) {
+      optionsContainer.removeChild(optionsContainer.firstChild);
     }
 
     const doc = this.ctx.iframeDoc || soulSelect.ownerDocument || document;
     for (const soul of souls) {
-      const option = doc.createElement("option") as HTMLOptionElement;
-      option.value = soul.id;
+      const option = doc.createElement("div");
+      option.className = "custom-select-option";
+      option.setAttribute("data-value", soul.id);
       option.textContent = soul.name;
       if (soul.id === this.ctx.soulId) {
-        option.selected = true;
+        option.style.fontWeight = "600";
       }
-      soulSelect.add(option);
+      option.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        this.ctx.switchSoul(soul.id);
+        this.closeAllDropdowns();
+      });
+      optionsContainer.appendChild(option);
     }
+
+    const activeSoul = souls.find((s) => s.id === this.ctx.soulId);
+    const textEl = soulSelect.querySelector(".custom-select-text") as HTMLElement;
+    if (textEl) textEl.textContent = activeSoul?.name || "Soul";
   }
 
   // ── Skill Selector ────────────────────────────────────────────
