@@ -65,6 +65,9 @@ export async function startDeviceFlow(): Promise<DeviceFlowResult> {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
       },
       body: JSON.stringify({
         client_id: COPILOT_CLIENT_ID,
@@ -116,6 +119,9 @@ export async function pollDeviceAuth(params: {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
         },
         body: JSON.stringify({
           client_id: COPILOT_CLIENT_ID,
@@ -181,6 +187,9 @@ async function fetchJwt(githubToken: string): Promise<string> {
             "Editor-Version": "vscode/1.96.0",
             "Editor-Plugin-Version": "copilot-chat/0.24.2",
             "User-Agent": "GithubCopilot/1.246.0",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
           },
           responseType: "text",
           timeout: 30000,
@@ -286,7 +295,12 @@ export async function fetchModelList(): Promise<CopilotModelInfo[]> {
     "GET" as any,
     MODELS_URL,
     {
-      headers: buildCopilotHeaders(jwt),
+      headers: {
+        ...buildCopilotHeaders(jwt),
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
+      },
       responseType: "text",
       timeout: 30000,
     },

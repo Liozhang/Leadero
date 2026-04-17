@@ -144,7 +144,12 @@ class SkillHub {
     try {
       const response = await Zotero.HTTP.request("GET", registryUrl, {
         responseType: "text",
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
       });
 
       if (response.status !== 200) {

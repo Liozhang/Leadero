@@ -21,7 +21,12 @@ export async function queryCrossref(doi: string): Promise<PDFFinderResult | null
     }
 
     const resp = await Zotero.HTTP.request("GET", url, {
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
+      },
       timeout: 15000,
     } as any);
 

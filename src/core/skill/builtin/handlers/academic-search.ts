@@ -28,7 +28,12 @@ const handlers = {
       url += `&year=${encodeURIComponent(year)}`;
     }
 
-    const headers: Record<string, string> = { "Accept": "application/json" };
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "X-Plugin-Name": "leadero",
+      "X-Leadero-Version": "0.1.0",
+      "X-Addon-ID": "leadero@leadero.dev",
+    };
     const ssKey = getPrefDynamic("apis.semanticScholar.apiKey") as string;
     if (ssKey) headers["x-api-key"] = ssKey;
 
@@ -90,7 +95,12 @@ const handlers = {
     }
 
     const response = await Zotero.HTTP.request("GET", url, {
-      headers: { "Accept": "application/json" },
+      headers: {
+        Accept: "application/json",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
+      },
     } as any);
 
     if (response.status >= 400) {
@@ -159,7 +169,12 @@ const handlers = {
         if (type === "title") {
           const cxUrl = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(id)}&rows=1&sort=relevance`;
           const cxResp = await Zotero.HTTP.request("GET", cxUrl, {
-            headers: { "Accept": "application/json" },
+            headers: {
+              Accept: "application/json",
+              "X-Plugin-Name": "leadero",
+              "X-Leadero-Version": "0.1.0",
+              "X-Addon-ID": "leadero@leadero.dev",
+            },
           } as any);
           const cxData = JSON.parse(cxResp.responseText);
           const cxItems = cxData.message?.items || [];
@@ -249,7 +264,12 @@ const handlers = {
       }
 
       const response = await Zotero.HTTP.request("GET", url, {
-        headers: { "Accept": "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 30000,
       } as any);
 
@@ -312,7 +332,12 @@ const handlers = {
       const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(searchQuery)}&start=0&max_results=${maxResults}${sortParam}`;
 
       const response = await Zotero.HTTP.request("GET", url, {
-        headers: { "Accept": "application/atom+xml" },
+        headers: {
+          Accept: "application/atom+xml",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         responseType: "text",
         timeout: 30000,
       } as any);
@@ -372,7 +397,12 @@ const handlers = {
       const url = `https://api.biorxiv.org/details/biorxiv/${encodeURIComponent(args.query)}/0/${maxResults}`;
 
       const response = await Zotero.HTTP.request("GET", url, {
-        headers: { "Accept": "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 30000,
       } as any);
 
@@ -420,7 +450,12 @@ const handlers = {
     try {
       const url = `https://api.core.ac.uk/v3/search/works?q=${encodeURIComponent(args.query)}&limit=${maxResults}`;
 
-      const headers: Record<string, string> = { "Accept": "application/json" };
+      const headers: Record<string, string> = {
+        Accept: "application/json",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
+      };
       const coreApiKey = getPrefDynamic("apis.core.apiKey") as string;
       if (coreApiKey) {
         headers["Authorization"] = `Bearer ${coreApiKey}`;
@@ -484,7 +519,12 @@ const handlers = {
       const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(args.query)}&resultType=core&format=json&pageSize=${maxResults}`;
 
       const response = await Zotero.HTTP.request("GET", url, {
-        headers: { "Accept": "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 30000,
       } as any);
 
@@ -553,6 +593,9 @@ const handlers = {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${apiKey}`,
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
         },
         body: dsl,
         timeout: 30000,
@@ -596,7 +639,12 @@ const handlers = {
       if (args.year) searchUrl += `&mindate=${args.year}&maxdate=${args.year}&datetype=pdat`;
 
       const searchResp = await Zotero.HTTP.request("GET", searchUrl, {
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 15000,
       } as any);
 
@@ -616,7 +664,12 @@ const handlers = {
       if (apiKey) summaryUrl += `&api_key=${encodeURIComponent(apiKey)}`;
 
       const summaryResp = await Zotero.HTTP.request("GET", summaryUrl, {
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 15000,
       } as any);
 
@@ -671,6 +724,11 @@ const handlers = {
 
     try {
       const resp = await Zotero.HTTP.request("GET", args.url, {
+        headers: {
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 20000,
       } as any);
 

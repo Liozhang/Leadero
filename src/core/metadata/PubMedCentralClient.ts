@@ -17,7 +17,12 @@ export async function queryPubMedCentral(doi: string): Promise<PDFFinderResult |
     // Step 1: Search PMC by DOI
     const searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pmc&term=${encodeURIComponent(doi)}&rettype=json`;
     const searchResp = await Zotero.HTTP.request("GET", searchUrl, {
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
+      },
       timeout: 10000,
     } as any);
 

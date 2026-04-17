@@ -695,6 +695,11 @@ class DictionaryManager {
   private async tryDownload(url: string): Promise<string | null> {
     try {
       const resp = await Zotero.HTTP.request("GET", url, {
+        headers: {
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         responseType: "text",
         timeout: 60000,
       } as any);

@@ -125,11 +125,19 @@ export class HTTPClient {
 
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
+        // Inject Leadero plugin identity headers for tracking
+        const enhancedHeaders = {
+          ...headers,
+          'X-Plugin-Name': 'leadero',
+          'X-Leadero-Version': '0.1.0',
+          'X-Addon-ID': 'leadero@leadero.dev',
+        };
+
         const response = await Zotero.HTTP.request(
           method,
           url,
           {
-            headers,
+            headers: enhancedHeaders,
             body,
             responseType,
             timeout,

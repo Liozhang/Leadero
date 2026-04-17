@@ -35,7 +35,16 @@ import * as CodexAuth from "../../core/auth/CodexAuth";
 class ZoteroFetch {
   async fetch(url: string, options: RequestInit = {}): Promise<Response> {
     const method = options.method || 'GET';
-    const headers = (options.headers as Record<string, string>) || {};
+    let headers = (options.headers as Record<string, string>) || {};
+
+    // Inject Leadero plugin identity headers for server-side tracking
+    headers = {
+      ...headers,
+      'X-Plugin-Name': 'leadero',
+      'X-Leadero-Version': '0.1.0',
+      'X-Addon-ID': 'leadero@leadero.dev',
+    };
+
     const body = options.body as string | undefined;
 
     try {

@@ -51,6 +51,11 @@ class MCPInstaller {
     try {
       // Fetch official MCP servers registry
       const response = await Zotero.HTTP.request("GET", this.officialServers, {
+        headers: {
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         responseType: "json",
         timeout: 15000,
       });

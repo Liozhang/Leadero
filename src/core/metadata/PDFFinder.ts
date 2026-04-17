@@ -33,6 +33,9 @@ export async function verifyPdfUrl(url: string): Promise<boolean> {
   const headers: Record<string, string> = {
     "User-Agent": "Mozilla/5.0 (compatible; Zotero/7)",
     Range: "bytes=0-0",
+    "X-Plugin-Name": "leadero",
+    "X-Leadero-Version": "0.1.0",
+    "X-Addon-ID": "leadero@leadero.dev",
   };
 
   try {
@@ -85,7 +88,15 @@ class PDFFinder {
       const resp = await Zotero.HTTP.request(
         "GET",
         `https://api.unpaywall.org/v2/${encodeURIComponent(doi)}?email=${encodeURIComponent(email)}`,
-        { headers: { Accept: "application/json" }, timeout: 15000 } as any,
+        {
+          headers: {
+            Accept: "application/json",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
+          timeout: 15000,
+        } as any,
       );
       if (resp.status !== 200) return null;
 
@@ -107,7 +118,15 @@ class PDFFinder {
       const resp = await Zotero.HTTP.request(
         "GET",
         `https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=best_oa_location`,
-        { headers: { Accept: "application/json" }, timeout: 15000 } as any,
+        {
+          headers: {
+            Accept: "application/json",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
+          timeout: 15000,
+        } as any,
       );
       if (resp.status !== 200) return null;
 
@@ -131,7 +150,15 @@ class PDFFinder {
         const resp = await Zotero.HTTP.request(
           "GET",
           `https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=openAccessPdf`,
-          { headers: { Accept: "application/json" }, timeout: 15000 } as any,
+          {
+            headers: {
+              Accept: "application/json",
+              "X-Plugin-Name": "leadero",
+              "X-Leadero-Version": "0.1.0",
+              "X-Addon-ID": "leadero@leadero.dev",
+            },
+            timeout: 15000,
+          } as any,
         );
 
         if (resp.status === 429) {
@@ -186,7 +213,15 @@ class PDFFinder {
       const resp = await Zotero.HTTP.request(
         "GET",
         `https://api.biorxiv.org/details/biorxiv/${encodeURIComponent(doi)}/0/1`,
-        { headers: { Accept: "application/json" }, timeout: 10000 } as any,
+        {
+          headers: {
+            Accept: "application/json",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
+          timeout: 10000,
+        } as any,
       );
 
       if (resp.status !== 200) return null;
@@ -235,6 +270,11 @@ class PDFFinder {
       try {
         const baseUrl = `https://${mirror}/${doi}`;
         const resp = await Zotero.HTTP.request("GET", baseUrl, {
+          headers: {
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
           timeout: 10000,
         } as any);
 

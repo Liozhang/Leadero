@@ -70,6 +70,9 @@ export async function startDeviceFlow(): Promise<CodexDeviceFlowResult> {
     {
       headers: {
         "Content-Type": "application/json",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
       },
       body: JSON.stringify({ client_id: CODEX_CLIENT_ID }),
       responseType: "text",
@@ -121,6 +124,9 @@ export async function pollDeviceAuth(params: {
       {
         headers: {
           "Content-Type": "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
         },
         body: JSON.stringify({
           device_auth_id: params.deviceAuthId,
@@ -160,6 +166,9 @@ export async function pollDeviceAuth(params: {
       {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
         },
         body: [
           "grant_type=authorization_code",
@@ -211,6 +220,9 @@ async function refreshAccessToken(): Promise<{ accessToken: string; refreshToken
     {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
       },
       body: [
         "grant_type=refresh_token",
