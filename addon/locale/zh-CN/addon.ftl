@@ -30,6 +30,7 @@ menuitem-sync-annotation-tags = 同步标注标签
 menuitem-export-annotations-grouped = 导出标注（分组）
 menuitem-export-annotations-structured = 导出标注（结构化）
 menuitem-export-image-annotations = 导出图片标注
+menuitem-export-note-as-docx = 导出笔记为 DOCX
 menuitem-detect-external-annotations = 检测外部标注
 prefs-title = Leadero
 item-section-reader-head-text =

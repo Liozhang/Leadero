@@ -956,6 +956,37 @@ async function onShortcuts(type: string) {
       break;
     }
 
+    // === Export ===
+    case "exportNoteAsDocx": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const { MarkdownToDocConverter } = await import("./core/export/MarkdownToDocConverter");
+      const { exportBinaryToFile } = await import("./utils/filePicker");
+      for (const id of ids.slice(0, 10)) {
+        try {
+          const item = Zotero.Items.get(id);
+          if (!item || !item.isNote()) continue;
+          const noteContent = item.getNote() || "";
+          const uint8array = await MarkdownToDocConverter.convert(noteContent);
+          const filePath = await exportBinaryToFile(uint8array, `${item.getField("title") || "note"}.docx`);
+          const cw21 = await chatWindowManager.openChat();
+          if (cw21) {
+            await new Promise(r => setTimeout(r, 300));
+            await cw21.addSystemMessage(filePath
+              ? `**Export Note**: Saved as \`${filePath}\``
+              : `**Export Note**: Cancelled.`);
+          }
+        } catch (e: any) {
+          const cw22 = await chatWindowManager.openChat();
+          if (cw22) {
+            await new Promise(r => setTimeout(r, 300));
+            await cw22.addSystemMessage(`**Export Note**: Failed — ${e.message}`);
+          }
+        }
+      }
+      break;
+    }
+
     default:
       // Unknown action type - ignore
   }
