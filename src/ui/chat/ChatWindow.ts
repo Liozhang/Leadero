@@ -287,6 +287,9 @@ class ChatWindow implements ChatWindowContext {
       // Show setup wizard if no AI provider is configured
       this.maybeShowSetupWizard();
 
+      // Test search provider connectivity (non-blocking)
+      void this.runProviderHealthCheck();
+
       // Setup window event listeners
       this.setupWindowListeners();
 
@@ -1771,6 +1774,30 @@ class ChatWindow implements ChatWindowContext {
       await this.addSystemMessage("Message edited");
     } catch (e: any) {
       await this.addSystemMessage(`Error editing message: ${e.message || "Unknown error"}`);
+    }
+  }
+
+  /**
+   * Test search provider connectivity and notify user of unreachable ones.
+   * Runs asynchronously, does not block chat window.
+   */
+  private async runProviderHealthCheck(): Promise<void> {
+    try {
+      const { default: providerHealthChecker } = await import("../../core/search/ProviderHealthChecker");
+      await providerHealthChecker.runAllTests();
+
+      const unavailableWeb = providerHealthChecker.getUnavailableWebProviders();
+      const unavailableAcademic = providerHealthChecker.getUnavailableProviders()
+        .filter(id => !unavailableWeb.includes(id));
+
+      if (unavailableWeb.length > 0 || unavailableAcademic.length > 0) {
+        const parts: string[] = [];
+        if (unavailableWeb.length > 0) parts.push(`Web: ${unavailableWeb.join(", ")}`);
+        if (unavailableAcademic.length > 0) parts.push(`Academic: ${unavailableAcademic.join(", ")}`);
+        await this.addSystemMessage(`Unreachable search providers (disabled in this session): ${parts.join("; ")}`);
+      }
+    } catch {
+      // Silently ignore — health check failure should not break chat
     }
   }
 
