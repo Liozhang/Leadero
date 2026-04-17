@@ -203,6 +203,9 @@ class MCPClient {
         responseType: "text",
         headers: {
           Accept: "text/event-stream",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
         },
       });
 
@@ -248,6 +251,9 @@ class MCPClient {
       }),
       headers: {
         "Content-Type": "application/json",
+        "X-Plugin-Name": "leadero",
+        "X-Leadero-Version": "0.1.0",
+        "X-Addon-ID": "leadero@leadero.dev",
       },
     });
 
@@ -429,6 +435,9 @@ class MCPClient {
         body,
         headers: {
           "Content-Type": "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
         },
       });
 
@@ -441,6 +450,9 @@ class MCPClient {
         body,
         headers: {
           "Content-Type": "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
         },
       });
 

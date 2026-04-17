@@ -66,7 +66,12 @@ const handlers = {
       try {
         const searchUrl = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(args.paperTitle)}&limit=1&fields=paperId,externalIds`;
         const resp = await Zotero.HTTP.request("GET", searchUrl, {
-          headers: { "Accept": "application/json" },
+          headers: {
+            Accept: "application/json",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
         } as any);
         if (resp.status >= 400) {
           return { error: `Search failed: ${resp.status}` };
@@ -89,7 +94,12 @@ const handlers = {
       if (direction === "references" || direction === "both") {
         const refUrl = `https://api.semanticscholar.org/graph/v1/paper/${paperId}/references?limit=${maxResults}&fields=paperId,title,authors,year,externalIds,citationCount`;
         const refResp = await Zotero.HTTP.request("GET", refUrl, {
-          headers: { "Accept": "application/json" },
+          headers: {
+            Accept: "application/json",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
         } as any);
         if (refResp.status < 400) {
           const refData = JSON.parse(refResp.responseText);
@@ -107,7 +117,12 @@ const handlers = {
       if (direction === "citations" || direction === "both") {
         const citeUrl = `https://api.semanticscholar.org/graph/v1/paper/${paperId}/citations?limit=${maxResults}&fields=paperId,title,authors,year,externalIds,citationCount`;
         const citeResp = await Zotero.HTTP.request("GET", citeUrl, {
-          headers: { "Accept": "application/json" },
+          headers: {
+            Accept: "application/json",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
         } as any);
         if (citeResp.status < 400) {
           const citeData = JSON.parse(citeResp.responseText);

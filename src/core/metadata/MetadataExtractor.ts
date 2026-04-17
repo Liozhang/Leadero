@@ -172,7 +172,14 @@ class MetadataExtractor {
       const response = await Zotero.HTTP.request(
         "GET",
         `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`,
-        { headers: { Accept: "application/json" } }
+        {
+          headers: {
+            Accept: "application/json",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
+        }
       );
 
       if (response.status === 200 && response.responseText) {
@@ -207,7 +214,12 @@ class MetadataExtractor {
     try {
       const url = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${encodeURIComponent(pmid)}&retmode=json`;
       const response = await Zotero.HTTP.request("GET", url, {
-        headers: { "Accept": "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 15000,
       } as any);
 
