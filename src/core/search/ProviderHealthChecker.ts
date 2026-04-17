@@ -31,7 +31,12 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     test: async (keys) => {
       const url = `https://serpapi.com/search.json?engine=google&q=test&api_key=${encodeURIComponent(keys["search.web.serpapi.apiKey"])}&num=1`;
       const resp = await Zotero.HTTP.request("GET", url, {
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 5000,
       } as any);
       return resp.status < 400;
@@ -43,7 +48,13 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     prefKeys: ["search.web.serper.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://google.serper.dev/search", {
-        headers: { "Content-Type": "application/json", "X-API-KEY": keys["search.web.serper.apiKey"] },
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": keys["search.web.serper.apiKey"],
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         body: JSON.stringify({ q: "test", num: 1 }),
         timeout: 5000,
       } as any);
@@ -56,7 +67,13 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     prefKeys: ["search.web.brave.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("GET", "https://api.search.brave.com/res/v1/web/search?q=test&count=1", {
-        headers: { Accept: "application/json", "X-Subscription-Token": keys["search.web.brave.apiKey"] },
+        headers: {
+          Accept: "application/json",
+          "X-Subscription-Token": keys["search.web.brave.apiKey"],
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 5000,
       } as any);
       return resp.status < 400;
@@ -68,7 +85,12 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     prefKeys: ["search.web.tavily.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.tavily.com/search", {
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         body: JSON.stringify({ api_key: keys["search.web.tavily.apiKey"], query: "test", max_results: 1 }),
         timeout: 5000,
       } as any);
@@ -82,7 +104,12 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     test: async (keys) => {
       const url = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(keys["search.web.google.apiKey"])}&cx=${encodeURIComponent(keys["search.web.google.cx"])}&q=test&num=1`;
       const resp = await Zotero.HTTP.request("GET", url, {
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 5000,
       } as any);
       return resp.status < 400;
@@ -94,7 +121,13 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     prefKeys: ["search.web.perplexity.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.perplexity.ai/chat/completions", {
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${keys["search.web.perplexity.apiKey"]}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${keys["search.web.perplexity.apiKey"]}`,
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         body: JSON.stringify({ model: "sonar", messages: [{ role: "user", content: "hi" }], max_tokens: 1 }),
         timeout: 5000,
       } as any);
@@ -107,7 +140,13 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     prefKeys: ["search.web.exa.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.exa.ai/search", {
-        headers: { "Content-Type": "application/json", "x-api-key": keys["search.web.exa.apiKey"] },
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": keys["search.web.exa.apiKey"],
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         body: JSON.stringify({ query: "test", numResults: 1, type: "auto" }),
         timeout: 5000,
       } as any);
@@ -120,7 +159,13 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     prefKeys: ["search.web.bing.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("GET", "https://api.bing.microsoft.com/v7.0/search?q=test&count=1", {
-        headers: { Accept: "application/json", "Ocp-Apim-Subscription-Key": keys["search.web.bing.apiKey"] },
+        headers: {
+          Accept: "application/json",
+          "Ocp-Apim-Subscription-Key": keys["search.web.bing.apiKey"],
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 5000,
       } as any);
       return resp.status < 400;
@@ -135,6 +180,11 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
       if (!instanceUrl.endsWith("/search")) instanceUrl += "/search";
       if (!/^https?:\/\//.test(instanceUrl)) return false;
       const resp = await Zotero.HTTP.request("GET", `${instanceUrl}?q=test&format=json`, {
+        headers: {
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         timeout: 5000,
       } as any);
       return resp.status < 400;
@@ -147,7 +197,13 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     prefKeys: ["apis.dimensions.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.dimensions.ai/dsl/v2", {
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${keys["apis.dimensions.apiKey"]}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${keys["apis.dimensions.apiKey"]}`,
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
         body: JSON.stringify({ type: "documents", limit: 1, search_documents: "test" }),
         timeout: 5000,
       } as any);
