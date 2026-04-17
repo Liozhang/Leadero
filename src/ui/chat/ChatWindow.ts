@@ -2519,6 +2519,7 @@ class ChatWindow implements ChatWindowContext {
       modeSelector.querySelectorAll(".mode-btn").forEach((btn: Element) => {
         btn.classList.toggle("active", btn === target);
       });
+      this.updateStatusBar();
     });
 
     // Input: Enter to send, Shift+Enter for newline, Up/Down for history
