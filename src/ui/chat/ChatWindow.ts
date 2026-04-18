@@ -20,7 +20,6 @@ import { agentEvents } from "../../core/agent/AgentEventBus";
 import SoulManager from "../../core/soul/SoulManager";
 import costTracker from "../../core/ai/CostTracker";
 import toastManager from "../../ui/notification/ToastManager";
-import undoStore from "../../core/agent/UndoStore";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import ProfileManager from "../../core/memory/ProfileManager";
 import MemoryManager from "../../core/memory/MemoryManager";
@@ -56,6 +55,15 @@ import { MessageRenderer } from "./MessageRenderer";
 import { ToolProgressManager } from "./ToolProgressManager";
 import { escapeHtml as escapeHtmlUtil, getRoleAvatar as getRoleAvatarUtil, getRoleName as getRoleNameUtil, formatTime as formatTimeUtil } from "./utils";
 import type { ChatWindowContext, ChatWindowInternalState } from "./ChatWindowContext";
+import { buildChatWindowHTML } from "./templates/chatWindowTemplate";
+import { injectStylesheets } from "./StyleInjector";
+import { EventBinder } from "./EventBinder";
+import { MessageActionsController } from "./MessageActionsController";
+import { AgentExecutor } from "./AgentExecutor";
+import { ResearchController } from "./ResearchController";
+import { SetupWizard } from "./SetupWizard";
+import { ApprovalCard } from "./ApprovalCard";
+import { ChatWindowInitializer } from "./ChatWindowInitializer";
 
 /**
  * Chat window state
@@ -143,6 +151,13 @@ class ChatWindow implements ChatWindowContext {
   private sidebarController: SidebarController;
   private messageRenderer: MessageRenderer;
   private toolProgressManager: ToolProgressManager;
+  private _eventBinder: EventBinder;
+  private _messageActionsController: MessageActionsController;
+  private _agentExecutor: AgentExecutor;
+  private _researchController: ResearchController;
+  private _setupWizard: SetupWizard;
+  private _approvalCard: ApprovalCard;
+  private _initializer: ChatWindowInitializer;
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -153,6 +168,13 @@ class ChatWindow implements ChatWindowContext {
     this.sidebarController = new SidebarController(this);
     this.messageRenderer = new MessageRenderer(this);
     this.toolProgressManager = new ToolProgressManager();
+    this._eventBinder = new EventBinder(this);
+    this._messageActionsController = new MessageActionsController(this);
+    this._agentExecutor = new AgentExecutor(this);
+    this._researchController = new ResearchController(this);
+    this._setupWizard = new SetupWizard(this);
+    this._approvalCard = new ApprovalCard(this);
+    this._initializer = new ChatWindowInitializer(this);
   }
 
   /**
@@ -188,7 +210,7 @@ class ChatWindow implements ChatWindowContext {
       this.iframeDoc = doc;
 
       // Inject CSS stylesheets into the iframe document
-      this.injectStylesheets(doc);
+      injectStylesheets(doc);
 
       // Build and inject UI into the designated container
       const container = doc.getElementById("leadero-chat-container") as HTMLElement | null;
@@ -196,7 +218,7 @@ class ChatWindow implements ChatWindowContext {
         throw new Error("container #leadero-chat-container not found");
       }
 
-      const htmlString = `<div id="wrapper">${this.buildHTML()}</div>`;
+      const htmlString = `<div id="wrapper">${buildChatWindowHTML()}</div>`;
       // Use DOMParser + importNode to preserve namespace info
       const parser = new DOMParser();
       const parsedDoc = parser.parseFromString(htmlString, "text/html");
@@ -489,10 +511,10 @@ class ChatWindow implements ChatWindowContext {
       if (command.startsWith("/research")) {
         const question = content.trim().slice("/research".length).trim();
         if (!question) {
-          await this.addSystemMessage(this.rs("research-usage"));
+          await this.addSystemMessage(getString("research-usage" as any));
           return;
         }
-        await this.handleResearchCommand(question);
+        await this._researchController.handleResearchCommand(question);
         return;
       }
 
@@ -558,7 +580,7 @@ class ChatWindow implements ChatWindowContext {
         return;
       }
 
-      await this.sendMessageNonStream(finalContent, options);
+      await this._agentExecutor.execute(finalContent, options);
     } catch (e: any) {
       await this.addSystemMessage(`Error: ${e.message || "Failed to send message"}`);
     }
@@ -583,322 +605,6 @@ class ChatWindow implements ChatWindowContext {
    */
   private clearAttachedItems(): void {
     this.inputController.clearAttachedItems();
-  }
-
-  /**
-   * Build a compact summary of tool calls from assistant message metadata.
-   * Used to preserve agent context when continuing after max iterations.
-   */
-  private buildToolCallSummary(message: ChatMessage): string {
-    const toolCalls = message.metadata?.toolCalls;
-    if (!toolCalls || toolCalls.length === 0) return "";
-
-    const maxShow = 20;
-    const maxResultLen = 200;
-    const maxTotalLen = 5000;
-
-    const total = toolCalls.length;
-    const recent = toolCalls.slice(-maxShow);
-    const omitted = total - recent.length;
-
-    const lines: string[] = [];
-    let totalChars = 0;
-
-    for (const tc of recent) {
-      let resultStr = "";
-      if (typeof tc.result === "string") {
-        resultStr = tc.result.length > maxResultLen
-          ? tc.result.substring(0, maxResultLen) + "..."
-          : tc.result;
-      } else if (tc.result !== undefined) {
-        const json = JSON.stringify(tc.result);
-        resultStr = json.length > maxResultLen
-          ? json.substring(0, maxResultLen) + "..."
-          : json;
-      }
-      const line = `- ${tc.name}: ${resultStr}`;
-      totalChars += line.length;
-      if (totalChars > maxTotalLen) break;
-      lines.push(line);
-    }
-
-    let header = `[Previous round: ${total} tool calls executed`;
-    if (omitted > 0) header += `, showing last ${lines.length}`;
-    header += "]";
-
-    return header + "\n" + lines.join("\n");
-  }
-
-  /**
-   * Send message without streaming
-   */
-  private async sendMessageNonStream(content: string, options: SendOptions): Promise<void> {
-    // Set thinking state
-    this.updateState("thinking");
-    this.userCancelled = false;
-
-    // Create live progress element for real-time tool call display
-    const doc = this.iframeDoc;
-    let liveEl: HTMLElement | null = null;
-    const liveSteps: Array<{ type: "thinking" | "tool" | "system"; content: string; name?: string; success?: boolean; args?: string; result?: string }> = [];
-
-    const createLiveElement = () => {
-      if (!doc || !this.messagesContainer) return;
-      liveEl = doc.createElement("div");
-      liveEl.className = "chat-message message-assistant live-progress";
-      liveEl.id = "live-tool-progress";
-      liveEl.innerHTML = `
-        <div class="message-avatar">🤖</div>
-        <div class="message-body">
-          <div class="message-header">
-            <span class="message-role">${this.getRoleName("assistant")}</span>
-            <span class="live-progress-indicator" style="font-size:11px;color:var(--chat-fg-muted,#999)">...</span>
-          </div>
-          <div class="live-progress-content"></div>
-        </div>
-      `;
-      this.messagesContainer.appendChild(liveEl);
-      this.scrollToBottom();
-    };
-
-    const updateLiveElement = () => {
-      if (!liveEl || !doc) return;
-      const contentDiv = liveEl.querySelector(".live-progress-content") as HTMLElement;
-      if (!contentDiv) return;
-
-      let html = "";
-      for (const step of liveSteps) {
-        if (step.type === "thinking" && step.content) {
-          html += `<div class="live-thinking-step">${this.escapeHtml(step.content)}</div>`;
-        } else if (step.type === "system" && step.content) {
-          html += `<div class="live-system-step">${this.escapeHtml(step.content)}</div>`;
-        } else if (step.type === "tool") {
-          const statusIcon = step.success === false ? "✗" : "✓";
-          const statusClass = step.success === false ? "failed" : "success";
-
-          // Show args (truncated)
-          let argsHtml = "";
-          if (step.args) {
-            try {
-              const parsed = JSON.parse(step.args);
-              const summary = Object.entries(parsed)
-                .map(([k, v]) => `${k}: ${typeof v === "string" ? (v.length > 40 ? v.slice(0, 40) + "…" : v) : JSON.stringify(v)}`)
-                .join(", ");
-              argsHtml = `<div class="live-tool-args">${this.escapeHtml(summary)}</div>`;
-            } catch {
-              argsHtml = step.args.length > 80
-                ? `<div class="live-tool-args">${this.escapeHtml(step.args.slice(0, 80))}…</div>`
-                : `<div class="live-tool-args">${this.escapeHtml(step.args)}</div>`;
-            }
-          }
-
-          // Show error detail on failure
-          let errorHtml = "";
-          if (step.success === false && step.result) {
-            const errMsg = typeof step.result === "string" ? step.result : JSON.stringify(step.result);
-            errorHtml = `<div class="live-tool-error">${this.escapeHtml(errMsg.length > 120 ? errMsg.slice(0, 120) + "…" : errMsg)}</div>`;
-          }
-
-          html += `<div class="live-tool-step ${statusClass}">
-            <span class="live-tool-name">🔧 ${this.escapeHtml(step.name || "")} ${statusIcon}</span>
-            ${argsHtml}${errorHtml}
-          </div>`;
-        }
-      }
-      contentDiv.innerHTML = html;
-      this.scrollToBottom();
-    };
-
-    const removeLiveElement = () => {
-      if (liveEl && liveEl.parentNode) {
-        liveEl.parentNode.removeChild(liveEl);
-      }
-      liveEl = null;
-    };
-
-    try {
-      // Execute via AgentEngine
-      // Convert image attachments to AIMessage images format
-      const images = (options.attachments || [])
-        .filter(a => a.type === "image")
-        .map(a => ({ type: "image_url" as const, dataUrl: a.content }));
-
-      const result = await AgentEngine.execute({
-        message: content,
-        soulId: this.soulId,
-        mode: this.chatMode,
-        ...(images.length > 0 ? { images } : {}),
-        customInstructions: this.customInstructions || undefined,
-        conversationHistory: this.messages
-          .filter((m) => m.role === "user" || m.role === "assistant")
-          .map((m) => {
-            const base = { role: m.role as "user" | "assistant", content: m.content };
-            // Agent mode: inject tool call summary for context continuity
-            if (this.chatMode === "agent" && m.role === "assistant" && m.metadata?.toolCalls?.length) {
-              const summary = this.buildToolCallSummary(m);
-              if (summary) {
-                base.content = summary + "\n\n" + m.content;
-              }
-            }
-            return base;
-          }),
-        context: {
-          sessionId: this.sessionId,
-          ...(this.activeItemIds.length > 0 ? { selectedItems: this.activeItemIds } : {}),
-        },
-        onToolApproval: (skillId, argsSummary) => this.showApprovalCard(skillId, argsSummary),
-        onIteration: (iteration, info) => {
-          // Create live element on first iteration with activity
-          if (!liveEl) {
-            createLiveElement();
-          }
-          if (info.thinking) {
-            liveSteps.push({ type: "thinking", content: info.thinking });
-          }
-          if (info.tools) {
-            for (const tool of info.tools) {
-              liveSteps.push({
-                type: "tool",
-                content: tool.name,
-                name: tool.name,
-                success: tool.success,
-                args: typeof tool.arguments === "string" ? tool.arguments : JSON.stringify(tool.arguments),
-                result: tool.result,
-              });
-              // Show review card for literature search results
-              if (tool.success && tool.name === "search-academic-literature" && tool.result && this.messagesContainer) {
-                try {
-                  const data = typeof tool.result === "string" ? JSON.parse(tool.result) : tool.result;
-                  if (data?.articles?.length > 0) {
-                    const articles = data.articles.slice(0, 20);
-                    renderReviewCard(
-                      articles,
-                      async (selected) => {
-                        for (const article of selected) {
-                          try {
-                            const id = article.doi || article.url || article.title;
-                            if (id) {
-                              await SkillManager.executeToolCall({
-                                id: `import-${Date.now()}`,
-                                type: "function",
-                                function: { name: "import-article", arguments: JSON.stringify({ identifier: id }) },
-                              });
-                            }
-                          } catch { /* skip */ }
-                        }
-                      },
-                      (selected) => {
-                        const text = selected.map(a => `- ${a.title || "Untitled"} (${a.year || ""}) ${a.doi ? `DOI: ${a.doi}` : ""}`).join("\n");
-                        this.sendMessage(text);
-                      },
-                      () => {},
-                      this.messagesContainer,
-                    );
-                  }
-                } catch { /* not JSON, skip */ }
-              }
-              // Show undo toast for successful write operations
-              if (tool.success && tool.name && this.sessionId && _SkillManagerClass.isWriteSkill(tool.name)) {
-                const depth = undoStore.getDepth(this.sessionId);
-                if (depth > 0) {
-                  toastManager.show(getString("undo-toast-message"), {
-                    type: "info",
-                    duration: 10000,
-                    action: {
-                      label: getString("undo-action-label"),
-                      callback: () => {
-                        const entry = undoStore.pop(this.sessionId);
-                        if (entry) {
-                          entry.undoAction().then(() => {
-                            toastManager.success(getString("undo-success"));
-                          }).catch(() => {
-                            toastManager.error(getString("undo-failed"));
-                          });
-                        }
-                      },
-                    },
-                  });
-                }
-              }
-            }
-          }
-          if (info.compaction) {
-            liveSteps.push({
-              type: "system",
-              content: `Context compacted: ${info.compaction.truncatedCount} results truncated (saved ${(info.compaction.savedChars / 1000).toFixed(1)}K chars)`,
-            });
-          }
-          updateLiveElement();
-        },
-      });
-
-      // User cancelled — save last message for potential resume
-      if (this.userCancelled) {
-        removeLiveElement();
-        // Save the last user message so user can resume later
-        try {
-          await chatHistoryStore.updateSessionContext(this.sessionId, { lastUserMessage: content });
-        } catch { /* ignore */ }
-        this.userCancelled = false;
-        this.updateState("idle");
-        return;
-      }
-
-      // Remove live progress element
-      removeLiveElement();
-
-      // Add assistant message
-      const assistantMessage = await chatHistoryStore.addMessage(
-        this.sessionId,
-        this.soulId,
-        "assistant",
-        result.content || "",
-        {
-          model: result.usage ? "unknown" : undefined,
-          tokens: result.usage,
-          thinkingSteps: result.thinkingSteps,
-          toolCalls: (result.actions ?? []).map((a) => ({
-            id: a.toolCallId,
-            name: a.toolName,
-            arguments: a.arguments,
-            result: a.result,
-            success: a.success,
-          })),
-        }
-      );
-
-      await this.addMessage(assistantMessage);
-      this.activeItemIds = [];
-
-      // Agent reached iteration limit — prompt user to continue
-      if (result.needsMore) {
-        await this.addSystemMessage(getString("chat-agent-max-iterations"));
-      }
-
-      // Clear saved lastUserMessage on successful completion
-      try {
-        await chatHistoryStore.updateSessionContext(this.sessionId, { lastUserMessage: null });
-      } catch { /* ignore */ }
-
-      this.updateState("idle");
-
-    } catch (e: any) {
-      removeLiveElement();
-      if (this.userCancelled) {
-        this.userCancelled = false;
-        this.updateState("idle");
-        return;
-      }
-      const errorMessage = await chatHistoryStore.addMessage(
-        this.sessionId,
-        this.soulId,
-        "error",
-        `Error: ${e.message || "Failed to get response"}`
-      );
-
-      await this.addMessage(errorMessage);
-      this.updateState("error");
-    }
   }
 
   /**
@@ -1029,7 +735,7 @@ class ChatWindow implements ChatWindowContext {
 
   /** Shorthand for research i18n strings (keys added in i18n step) */
   private rs(key: string, args?: any): string {
-    return getString(key as any, args);
+    return this._researchController.rs(key, args);
   }
 
   /**
@@ -1359,132 +1065,21 @@ class ChatWindow implements ChatWindowContext {
    * Raw format: "iter-1-executing", "正在启动深度研究 agent..."
    */
   private localizeResearchDetail(event: ResearchProgressEvent): string {
-    const d = event.detail;
-    const iterMatch = d.match(/^iter-(\d+)-(.+)$/);
-    if (iterMatch && event.statusCode) {
-      const iter = iterMatch[1];
-      const key = `research-status-${event.statusCode}`;
-      const statusText = this.rs(key);
-      // If no translation found, rs() returns the key itself
-      const display = statusText.startsWith("research-status-") ? event.statusCode : statusText;
-      return `${this.rs("research-iteration")} ${iter}: ${display}`;
-    }
-    // Non-iteration detail (e.g. "正在启动深度研究 agent...") — return as-is
-    return d;
+    return this._researchController.localizeResearchDetail(event);
   }
 
   /**
    * Update research progress message in-place
    */
   private updateResearchProgress(event: ResearchProgressEvent): Promise<void> {
-    if (!this.researchState?.progressMessageId) return Promise.resolve();
-
-    const messageId = this.researchState.progressMessageId;
-
-    // Translate raw detail (e.g. "iter-1-executing") to localized text
-    const localizedDetail = this.localizeResearchDetail(event);
-
-    if (event.type === "graph" && (event.keywordGraph || event.flowGraph)) {
-      // Build content with mermaid diagrams (no status text in message body)
-      const parts: string[] = [];
-
-      if (event.flowGraph) {
-        parts.push("**研究方向演化**");
-        parts.push("```mermaid");
-        parts.push(event.flowGraph);
-        parts.push("```");
-        parts.push("");
-      }
-
-      if (event.keywordGraph) {
-        parts.push("**关键词网络**");
-        parts.push("```mermaid");
-        parts.push(event.keywordGraph);
-        parts.push("```");
-        parts.push("");
-      }
-
-      const content = parts.join("\n");
-
-      // Update message data + VirtualList item
-      const msg = this.messages.find(m => m.id === messageId);
-      if (msg) {
-        msg.content = content;
-        msg.isHtml = false;
-        this.virtualList?.updateItem(messageId, { content, isHtml: false });
-      }
-
-      // Render mermaid diagrams via DiagramRenderer
-      if (this.diagramRenderer?.isReady()) {
-        // Bump version so stale renders are discarded
-        const renderVersion = ++this.researchState.graphRenderVersion;
-        this.diagramRenderer
-          .renderTextAsync(content)
-          .then((rendered: string) => {
-            // Discard if a newer render has been started
-            if (renderVersion !== this.researchState?.graphRenderVersion) return;
-            if (rendered !== content) {
-              const m = this.messages.find(m2 => m2.id === messageId);
-              if (m) {
-                m.content = rendered;
-                m.isHtml = true;
-                this.virtualList?.updateItem(messageId, { content: rendered, isHtml: true });
-              }
-            }
-          })
-          .catch(() => {});
-      }
-    }
-
-    if (event.type === "detail") {
-      // Update status bar with iteration progress
-      if (this.statusElement && localizedDetail) {
-        const statusText = this.statusElement.querySelector(".status-text");
-        if (statusText) {
-          statusText.textContent = localizedDetail;
-          this.statusElement.className = "chat-status status-thinking";
-        }
-      }
-
-      // Plain text progress — skip if message already shows graphs
-      const msg = this.messages.find(m => m.id === messageId);
-      if (msg && !msg.content.includes("```mermaid") && !msg.content.includes('class="mermaid"')) {
-        const text = localizedDetail || event.detail;
-        msg.content = text;
-        this.virtualList?.updateItem(messageId, { content: text });
-      }
-    }
-
-    return Promise.resolve();
+    return this._researchController.updateResearchProgress(event);
   }
 
   /**
    * Handle research card button clicks (delegated from event handler)
    */
   private async handleResearchAction(action: string): Promise<void> {
-    if (!this.researchState) return;
-
-    switch (action) {
-      case "skip":
-        // Skip clarification, start research with original question
-        await this.startDeepResearch({ question: this.researchState.originalQuestion });
-        break;
-      case "confirm":
-        await this.handleResearchConfirm();
-        break;
-      case "start":
-        if (this.researchState.researchConfig) {
-          await this.startDeepResearch(this.researchState.researchConfig);
-        }
-        break;
-      case "research-edit":
-        if (this.researchState?.clarificationQuestions?.length) {
-          this.researchState.phase = "awaiting-answer";
-          this.researchState.researchConfig = null;
-          await this.renderClarificationCard(this.researchState.clarificationQuestions);
-        }
-        break;
-    }
+    return this._researchController.handleResearchAction(action);
   }
 
   /**
@@ -1609,68 +1204,14 @@ class ChatWindow implements ChatWindowContext {
    * Copy message content to clipboard
    */
   async copyMessage(messageId: string): Promise<void> {
-    const message = this.messages.find((m) => m.id === messageId);
-    if (message) {
-      try {
-        // Try Zotero's clipboard helper
-        const Zotero = (this.nativeWindow as any)?.Zotero || (globalThis as any).Zotero;
-        if (Zotero?.Clipboard) {
-          Zotero.Clipboard.copy(message.content);
-        } else if (this.nativeWindow?.navigator?.clipboard) {
-          await this.nativeWindow.navigator.clipboard.writeText(message.content);
-        } else {
-          // Fallback: use hidden textarea
-          const doc = this.nativeWindow?.document;
-          if (doc) {
-            const ta = doc.createElement("textarea");
-            ta.value = message.content;
-            ta.style.cssText = "position:fixed;left:-9999px";
-            doc.body.appendChild(ta);
-            ta.select();
-            doc.execCommand("copy");
-            ta.remove();
-          }
-        }
-        await this.addSystemMessage("Copied to clipboard");
-      } catch (e: any) {
-        await this.addSystemMessage(`Failed to copy: ${e.message || "Unknown error"}`);
-      }
-    }
+    return this._messageActionsController.copyMessage(messageId);
   }
 
   /**
    * Quote a message — inserts a blockquote into the input
    */
   private quoteMessage(messageId: string): void {
-    const message = this.messages.find((m) => m.id === messageId);
-    if (!message || !this.inputElement) return;
-
-    // Truncate long messages for quote
-    const maxQuoteLength = 300;
-    let quotedText = message.content;
-    if (quotedText.length > maxQuoteLength) {
-      quotedText = quotedText.substring(0, maxQuoteLength) + "...";
-    }
-
-    // Format as Markdown blockquote with role label
-    const roleLabel = message.role === "user" ? getString("chat-msg-role-user") : getString("chat-msg-role-assistant");
-    const timestamp = new Date(message.timestamp).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    const quoteBlock = getString("chat-quote-block", { args: { role: roleLabel, time: timestamp } }) + `\n> ${quotedText.replace(/\n/g, "\n> ")}\n`;
-
-    // Insert at cursor position
-    const textarea = this.inputElement;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const before = textarea.value.substring(0, start);
-    const after = textarea.value.substring(end);
-
-    textarea.value = before + quoteBlock + after;
-    textarea.selectionStart = textarea.selectionEnd = start + quoteBlock.length;
-    textarea.focus();
-    this.adjustHeightInput();
+    this._messageActionsController.quoteMessage(messageId);
   }
 
   /**
@@ -1713,68 +1254,7 @@ class ChatWindow implements ChatWindowContext {
    * Updates the message content in the database and refreshes the display
    */
   async editMessage(messageId: string, newContent: string): Promise<void> {
-    try {
-      // Update in database
-      const updatedMessage = await chatHistoryStore.updateMessage(messageId, newContent);
-      if (!updatedMessage) {
-        await this.addSystemMessage("Error: Message not found.");
-        return;
-      }
-
-      // Update in local messages array
-      const index = this.messages.findIndex((m) => m.id === messageId);
-      if (index !== -1) {
-        this.messages[index] = updatedMessage;
-      }
-
-      // Re-render the message
-      if (this.messagesContainer) {
-        const messageEl = this.messagesContainer.querySelector(`[data-message-id="${messageId}"]`) as HTMLElement;
-        if (messageEl) {
-          // Get the message to render
-          const message = this.messages.find(m => m.id === messageId);
-          // Use iframe document for consistency
-          const doc = this.iframeDoc || this.nativeWindow?.document;
-          if (message && doc) {
-            const newMessageEl = doc.createElement("div");
-            newMessageEl.className = `chat-message message-${message.role}`;
-            newMessageEl.dataset.messageId = message.id;
-
-            const contentHtml = this.escapeHtml(message.content);
-
-            const htmlString = `
-              <div class="message-avatar">${this.getRoleAvatar(message.role)}</div>
-              <div class="message-body">
-                <div class="message-header">
-                  <span class="message-role">${this.getRoleName(message.role)}</span>
-                  <span class="message-time">${this.formatTime(message.timestamp)}</span>
-                </div>
-                <div class="message-content leadero-markdown">${contentHtml}</div>
-                ${this.renderMessageActions(message)}
-              </div>
-            `;
-
-            // XUL-safe: Use DOMParser + importNode
-            const parser = new doc.defaultView!.DOMParser();
-            const parsedDoc = parser.parseFromString(`<div>${htmlString}</div>`, "text/html");
-            const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
-            if (sourceDiv) {
-              const children = Array.from(sourceDiv.childNodes);
-              for (const child of children) {
-                const imported = doc.importNode(child, true);
-                newMessageEl.appendChild(imported);
-              }
-            }
-
-            messageEl.replaceWith(newMessageEl);
-          }
-        }
-      }
-
-      await this.addSystemMessage("Message edited");
-    } catch (e: any) {
-      await this.addSystemMessage(`Error editing message: ${e.message || "Unknown error"}`);
-    }
+    return this._messageActionsController.editMessage(messageId, newContent);
   }
 
   /**
@@ -1918,7 +1398,7 @@ class ChatWindow implements ChatWindowContext {
       this.scrollToBottom();
 
       // Re-send the user prompt
-      await this.sendMessageNonStream(userPrompt.content, {});
+      await this._agentExecutor.execute(userPrompt.content, {});
 
     } catch (e: any) {
       await this.addSystemMessage(`Error regenerating message: ${e.message || "Unknown error"}`);
@@ -1929,157 +1409,21 @@ class ChatWindow implements ChatWindowContext {
    * Start inline editing a user message
    */
   private startEditMessage(messageId: string): void {
-    const message = this.messages.find(m => m.id === messageId);
-    if (!message || message.role !== "user") return;
-
-    const messageEl = this.messagesContainer?.querySelector(
-      `[data-message-id="${messageId}"]`
-    ) as HTMLElement;
-    if (!messageEl) return;
-
-    const contentEl = messageEl.querySelector(".message-content") as HTMLElement;
-    if (!contentEl) return;
-
-    // Use iframe document for consistency
-    const doc = this.iframeDoc || this.nativeWindow?.document;
-    if (!doc) return;
-
-    // Create edit textarea
-    const textarea = doc.createElement("textarea");
-    textarea.className = "message-edit-textarea";
-    textarea.value = message.content;
-
-    // Auto-resize
-    textarea.style.height = "auto";
-    textarea.style.height = Math.min(textarea.scrollHeight, 120) + "px";
-    textarea.addEventListener("input", () => {
-      textarea.style.height = "auto";
-      textarea.style.height = Math.min(textarea.scrollHeight, 120) + "px";
-    });
-
-    // Save/cancel handlers
-    const save = async () => {
-      const newContent = textarea.value.trim();
-      if (!newContent) return;
-      await this.editMessage(messageId, newContent);
-    };
-
-    const cancel = () => {
-      // Restore original content
-      contentEl.classList.remove("hidden");
-      const editContainer = messageEl.querySelector(".message-edit-container");
-      editContainer?.remove();
-    };
-
-    textarea.addEventListener("keydown", (e: KeyboardEvent) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        save();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        cancel();
-      }
-    });
-
-    // Create edit container with save/cancel buttons
-    const editContainer = doc.createElement("div");
-    editContainer.className = "message-edit-container";
-    editContainer.appendChild(textarea);
-
-    const btnRow = doc.createElement("div");
-    btnRow.style.cssText = "display:flex;gap:4px;margin-top:4px;";
-
-    const saveBtn = doc.createElement("button");
-    saveBtn.className = "action-btn btn-save";
-    saveBtn.textContent = "Save (Ctrl+Enter)";
-    saveBtn.addEventListener("click", save);
-
-    const cancelBtn = doc.createElement("button");
-    cancelBtn.className = "action-btn btn-cancel";
-    cancelBtn.textContent = "Cancel";
-    cancelBtn.addEventListener("click", cancel);
-
-    btnRow.appendChild(saveBtn);
-    btnRow.appendChild(cancelBtn);
-    editContainer.appendChild(btnRow);
-
-    // Hide original content, show editor
-    contentEl.classList.add("hidden");
-    contentEl.insertAdjacentElement("afterend", editContainer);
-    textarea.focus();
-    textarea.select();
+    this._messageActionsController.startEditMessage(messageId);
   }
 
   /**
    * Save a message as a Zotero note
    */
   private async saveMessageAsNote(messageId: string): Promise<void> {
-    const message = this.messages.find(m => m.id === messageId);
-    if (!message || message.role !== "assistant") return;
-
-    try {
-      const noteContent = markdownToHtml(message.content);
-
-      const note = new (Zotero as any).Item("note");
-      note.setNote(noteContent);
-
-      // Attach to parent item if session has context
-      const session = this.sessions.find(s => s.id === this.sessionId);
-      if (session?.context?.itemId) {
-        const parent = await (Zotero as any).Items.getAsync(session.context.itemId);
-        if (parent) {
-          note.parentID = parent.id;
-        }
-      }
-
-      await note.saveTx();
-      await this.addSystemMessage(`Saved as Zotero note (ID: ${note.id})`);
-    } catch (e: any) {
-      await this.addSystemMessage(`Failed to save: ${e.message || "Unknown error"}`);
-    }
+    return this._messageActionsController.saveMessageAsNote(messageId);
   }
 
   /**
    * Toggle between rendered and source (raw markdown) view
    */
   private toggleMessageSource(messageId: string): void {
-    const messageEl = this.messagesContainer?.querySelector(
-      `[data-message-id="${messageId}"]`
-    ) as HTMLElement;
-    if (!messageEl) return;
-
-    const contentEl = messageEl.querySelector(".message-content") as HTMLElement;
-    if (!contentEl) return;
-
-    const message = this.messages.find(m => m.id === messageId);
-    if (!message) return;
-
-    if (contentEl.classList.contains("source-mode")) {
-      contentEl.classList.remove("source-mode");
-      const html = markdownToHtml(message.content || "");
-      const doc = this.iframeDoc || contentEl.ownerDocument;
-      if (doc?.defaultView) {
-        const parser = new doc.defaultView.DOMParser();
-        const parsedDoc = parser.parseFromString(`<div>${html}</div>`, "text/html");
-        const sourceDiv = parsedDoc.body.firstChild as HTMLElement;
-        while (contentEl.firstChild) {
-          contentEl.removeChild(contentEl.firstChild);
-        }
-        if (sourceDiv) {
-          const children = Array.from(sourceDiv.childNodes);
-          for (const child of children) {
-            const imported = doc.importNode(child, true);
-            contentEl.appendChild(imported);
-          }
-        }
-      }
-    } else {
-      contentEl.classList.add("source-mode");
-      while (contentEl.firstChild) {
-        contentEl.removeChild(contentEl.firstChild);
-      }
-      contentEl.textContent = message.content;
-    }
+    this._messageActionsController.toggleMessageSource(messageId);
   }
 
   /**
@@ -2160,79 +1504,7 @@ class ChatWindow implements ChatWindowContext {
    * Destroy the window and cleanup
    */
   destroy(): void {
-    // Remove Zotero global event listeners (agent events) BEFORE clearing boundHandlers
-
-
-    // Unbind all DOM events
-    for (const [selector, handler] of this.boundHandlers) {
-      // Skip non-DOM handlers (like "agent:*" which are already handled)
-      if (selector.startsWith("agent:")) continue;
-      const element = this.container?.querySelector(selector);
-      if (element) {
-        element.removeEventListener("click", handler as EventListener);
-      }
-    }
-    this.boundHandlers.clear();
-
-    // Remove window-level event listeners
-    if (this.nativeWindow) {
-      if (this.windowUnloadHandler) {
-        this.nativeWindow.removeEventListener("beforeunload", this.windowUnloadHandler);
-        this.windowUnloadHandler = null;
-      }
-      if (this.windowResizeHandler) {
-        this.nativeWindow.removeEventListener("resize", this.windowResizeHandler);
-        this.windowResizeHandler = null;
-      }
-    }
-
-    // Unsubscribe from progress tracker
-    if (this.progressUnsubscribe) {
-      this.progressUnsubscribe();
-      this.progressUnsubscribe = null;
-    }
-
-    // Destroy virtual list
-    if (this.virtualList) {
-      this.virtualList.destroy();
-      this.virtualList = null;
-    }
-
-    // Clear references
-    this.container = null;
-    this.messagesContainer = null;
-    this.iframeDoc = null;
-    this.inputElement = null;
-    this.sendButton = null;
-    this.statusElement = null;
-    this.soulSelect = null;
-    this.sidebar = null;
-    this.sidebarToggle = null;
-    this.searchInput = null;
-    this.skillSelect = null;
-
-    // Resolve any pending approval card as "block" to unblock AgentEngine
-    if (this.approvalResolver) {
-      this.approvalResolver("block");
-      this.approvalResolver = null;
-    }
-
-    // Clear undo stack for this session
-    if (this.sessionId) {
-      undoStore.clear(this.sessionId);
-    }
-
-    // Destroy math renderer (P0-3)
-    if (this.mathRenderer) {
-      this.mathRenderer.destroy();
-      this.mathRenderer = null;
-    }
-
-    // Destroy diagram renderer (mermaid)
-    if (this.diagramRenderer) {
-      this.diagramRenderer.destroy();
-      this.diagramRenderer = null;
-    }
+    this._initializer.destroy();
   }
 
   /**
@@ -2265,670 +1537,17 @@ class ChatWindow implements ChatWindowContext {
   // ==================== Private Methods ====================
 
   /**
-   * Inject CSS stylesheets into the XUL window document
-   * Required because <?xml-stylesheet?> doesn't reliably style HTML-ns elements in XUL
-   */
-  private injectStylesheets(doc: Document): void {
-    const XHTML_NS = "http://www.w3.org/1999/xhtml";
-    const cssFiles = [
-      "chrome://leadero/content/css/chat.css",
-      "chrome://leadero/content/chat/chatWindow.css",
-      "chrome://leadero/content/chat/chatInput.css",
-      "chrome://leadero/content/chat/chatSidebar.css",
-      "chrome://leadero/content/chat/exportDialog.css",
-      "chrome://leadero/content/css/markdown.css",
-    ];
-
-    // Append to doc.head (HTML windows) or documentElement (XUL windows).
-    // Never append inside a content container - that position is unreliable in XUL.
-    const target = doc.head || doc.documentElement;
-
-    for (const href of cssFiles) {
-      try {
-        const link = doc.createElementNS(XHTML_NS, "link");
-        link.setAttribute("rel", "stylesheet");
-        link.setAttribute("href", href);
-        link.setAttribute("type", "text/css");
-        target.appendChild(link);
-      } catch (e) {
-        // Silently ignore stylesheet injection failures
-      }
-    }
-  }
-
-  /**
-   * Build the HTML for the chat window
-   */
-  buildHTML(): string {
-    return `
-      <div id="leadero-chat-window">
-        <!-- Main Content Area -->
-        <div class="chat-main">
-          <!-- Sidebar (floating overlay) -->
-          <div class="chat-sidebar">
-            <div class="sidebar-header">
-              <div class="sidebar-search">
-                <span class="search-icon">${Icons.get(IconName.Search, { size: 14 })}</span>
-                <input type="text" placeholder="Search sessions..." />
-              </div>
-              <div class="custom-select soul-select" id="leadero-soul-select" data-value="">
-                <div class="custom-select-trigger">
-                  <span class="custom-select-text">Soul</span>
-                  <span class="custom-select-arrow">&#9662;</span>
-                </div>
-                <div class="custom-select-options"></div>
-              </div>
-            </div>
-            <div class="sidebar-actions">
-              <div class="new-session-btn" data-action="newSession">
-                ${Icons.get(IconName.Plus, { size: 14 })} New Chat
-              </div>
-              <div class="sidebar-btn" data-action="export" title="Export chat">
-                ${Icons.get(IconName.Download, { size: 14 })}
-              </div>
-              <div class="sidebar-btn" data-action="import" title="Import history">
-                ${Icons.get(IconName.Download, { size: 14 })}
-              </div>
-            </div>
-            <div class="sidebar-sessions"></div>
-            <div class="sidebar-jump">
-              <input type="text" class="sidebar-jump-input" placeholder="Jump to session ID..." data-action="jumpSession" />
-            </div>
-          </div>
-
-          <!-- Chat Area -->
-          <div class="chat-area">
-            <div class="sidebar-toggle-btn" data-action="toggleSidebar" title="Toggle sidebar">
-              <span>☰</span>
-            </div>
-
-            <!-- Messages -->
-            <div class="chat-messages">
-              <div class="chat-empty-state">
-                <div class="empty-state-icon"><img src="chrome://leadero/content/icons/icon.svg" style="width:48px;height:48px;" /></div>
-                <div class="empty-state-title">Leadero</div>
-                <div class="empty-state-text">Leading open academic agent for Zotero</div>
-              </div>
-            </div>
-
-            <!-- Follower Status Bar (multi-agent) -->
-            <!-- Status -->
-            <div class="chat-status status-idle">
-              <span class="status-dot"></span>
-              <span class="status-text">Ready</span>
-              <span class="tool-badges"></span>
-              <span class="status-meta">
-                <span class="status-meta-model" id="status-meta-model"></span>
-                <span class="status-meta-tokens" id="status-meta-tokens"></span>
-                <span class="status-meta-cost" id="status-meta-cost"></span>
-              </span>
-            </div>
-
-            <!-- Toolbar -->
-            <div class="chat-toolbar">
-              <div class="mode-selector">
-                <div class="mode-btn active" data-mode="chat" title="${getString("chat-mode-chat")}">Chat</div>
-                <div class="mode-btn" data-mode="agent" title="${getString("chat-mode-agent")}">Agent</div>
-              </div>
-              <div class="custom-select dropdown-up" id="leadero-skill-select" data-value="">
-                <div class="custom-select-trigger">
-                  <span class="custom-select-text">Skills...</span>
-                  <span class="custom-select-arrow">&#9662;</span>
-                </div>
-                <div class="custom-select-options"></div>
-              </div>
-              <div class="custom-select dropdown-up" id="leadero-prompt-select" data-value="">
-                <div class="custom-select-trigger">
-                  <span class="custom-select-text">Prompts...</span>
-                  <span class="custom-select-arrow">&#9662;</span>
-                </div>
-                <div class="custom-select-options"></div>
-              </div>
-              <div class="prompt-toggle-btn" data-action="togglePrompt" title="${getString("chat-prompt-toggle")}">
-                <span>&#9998;</span>
-              </div>
-              <div class="attachment-btn" data-action="attachItem" title="${getString("chat-attach-item")}">
-                <span>📎</span>
-              </div>
-            </div>
-
-            <!-- Custom Instructions Panel (collapsible) -->
-            <div class="chat-prompt-panel" style="display:none;">
-              <textarea class="custom-instructions-input" placeholder="${getString("chat-custom-instructions-placeholder")}" rows="3"></textarea>
-            </div>
-
-            <!-- Scroll to bottom indicator -->
-            <div class="scroll-to-bottom-btn" style="display:none;" data-action="scrollToBottom">
-              <span>↓</span>
-            </div>
-
-            <!-- Input -->
-            <div class="chat-input-container">
-              <div class="attachment-preview-area" style="display:none;"></div>
-              <div class="chat-input-row">
-                <textarea placeholder="${getString("chat-placeholder")}" rows="1"></textarea>
-                <div class="send-btn" data-action="send" title="${getString("chat-action-send")}">${Icons.get(IconName.Send, { size: 18 })}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
    * Cache DOM element references
    */
   cacheDOMReferences(root: Element | Document): void {
-    // Use root.querySelector for reliable element finding
-    this.messagesContainer = root.querySelector(".chat-messages");
-    this.inputElement = root.querySelector(".chat-input-container textarea");
-    this.sendButton = root.querySelector(".chat-input-container .send-btn");
-    this.statusElement = root.querySelector(".chat-status");
-    this.soulSelect = root.querySelector("#leadero-soul-select");
-    this.sidebar = root.querySelector(".chat-sidebar");
-    this.sidebarToggle = root.querySelector(".sidebar-toggle-btn");
-    this.searchInput = root.querySelector(".sidebar-search input");
-    // Progress container
-    this.boundHandlers.set("progress-container", root.querySelector(".progress-container-wrapper"));
-    // Follower status bar
-    // Get skill select
-    let skillElem = root.querySelector("#leadero-skill-select");
-
-    // If not found in root, try in document (for iframe context)
-    if (!skillElem && 'document' in root) {
-      skillElem = (root as Document).getElementById("leadero-skill-select");
-    }
-
-    this.skillSelect = skillElem as HTMLElement;
+    this._initializer.cacheDOMReferences(root);
   }
 
   /**
    * Bind event listeners
    */
   bindEvents(): void {
-    if (!this.container) {
-      return;
-    }
-
-    // Send/Stop button (unified handler)
-    const handleSendOrStop = () => {
-      const action = this.sendButton?.getAttribute("data-action");
-      if (action === "stop") {
-        this.userCancelled = true;
-        AgentEngine.cancelStream();
-        // Cancel active research if running
-        if (this.researchState?.phase === "executing") {
-          ResearchOrchestrator.getInstance().cancel();
-          // Don't switch to idle yet — let orchestrator's catch block handle state
-        } else {
-          this.updateState("idle");
-        }
-      } else if (this.inputElement) {
-        const pendingImages = this.inputController.getPendingImages();
-        const attachments = pendingImages.length > 0
-          ? pendingImages.map(img => ({ type: "image" as const, content: img.dataUrl, name: img.name }))
-          : undefined;
-        this.sendMessage(this.inputElement.value, { attachments });
-        this.clearPendingImages();
-      }
-    };
-    this.boundHandlers.set(".send-btn", handleSendOrStop);
-    if (!this.sendButton) {
-      // sendButton not found - will be checked at runtime
-    } else {
-      this.sendButton.addEventListener("click", handleSendOrStop as EventListener);
-    }
-
-    // Attachment button - attach Zotero item
-    const attachBtn = this.container.querySelector(".attachment-btn");
-    const handleAttach = () => {
-      this.attachSelectedItem();
-    };
-    this.boundHandlers.set(".attachment-btn", handleAttach);
-    attachBtn?.addEventListener("click", handleAttach as EventListener);
-
-    // Image paste on textarea
-    if (this.inputElement) {
-      this.inputElement.addEventListener("paste", (e: ClipboardEvent) => {
-        const files = e.clipboardData?.files;
-        if (!files?.length) return;
-        for (const file of files) {
-          if (file.type.startsWith("image/")) {
-            e.preventDefault();
-            this.addImageFromFile(file);
-          }
-        }
-      });
-
-      // Image drop on textarea
-      this.inputElement.addEventListener("drop", (e: DragEvent) => {
-        const files = e.dataTransfer?.files;
-        if (!files?.length) return;
-        for (const file of files) {
-          if (file.type.startsWith("image/")) {
-            e.preventDefault();
-            this.addImageFromFile(file);
-          }
-        }
-      });
-    }
-
-    // Mode selector (chat / agent)
-    const modeSelector = this.container.querySelector(".mode-selector");
-    modeSelector?.addEventListener("click", (e: Event) => {
-      const target = (e.target as HTMLElement).closest(".mode-btn");
-      if (!target) return;
-      const mode = target.getAttribute("data-mode") as "chat" | "agent";
-      if (!mode) return;
-      this.chatMode = mode;
-      modeSelector.querySelectorAll(".mode-btn").forEach((btn: Element) => {
-        btn.classList.toggle("active", btn === target);
-      });
-      this.updateStatusBar();
-    });
-
-    // Input: Enter to send, Shift+Enter for newline, Up/Down for history
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleSendOrStop();
-        return;
-      }
-      if (e.key === "ArrowUp" && this.inputElement) {
-        const beforeCursor = this.inputElement.value.substring(0, this.inputElement.selectionStart);
-        if (beforeCursor.indexOf("\n") === -1) {
-          e.preventDefault();
-          this.navigateInputHistory("up");
-        }
-        return;
-      }
-      if (e.key === "ArrowDown" && this.inputElement) {
-        const afterCursor = this.inputElement.value.substring(this.inputElement.selectionEnd);
-        if (afterCursor.indexOf("\n") === -1) {
-          e.preventDefault();
-          this.navigateInputHistory("down");
-        }
-        return;
-      }
-    };
-    this.boundHandlers.set("textarea", handleKeyDown);
-    this.inputElement?.addEventListener("keydown", handleKeyDown);
-
-    // Textarea auto-resize
-    const handleTextareaInput = () => {
-      if (this.inputElement) {
-        this.inputElement.style.height = "auto";
-        this.inputElement.style.height =
-          Math.min(this.inputElement.scrollHeight, 120) + "px";
-      }
-    };
-    this.boundHandlers.set("textarea-resize", handleTextareaInput);
-    this.inputElement?.addEventListener("input", handleTextareaInput);
-
-    // Soul select dropdown toggle
-    const soulDropdown = this.container?.querySelector("#leadero-soul-select") as HTMLElement;
-    if (soulDropdown) {
-      const soulTrigger = soulDropdown.querySelector(".custom-select-trigger") as HTMLElement;
-      const handleSoulToggle = (e: Event) => {
-        e.stopPropagation();
-        this.toggleDropdown(soulDropdown);
-      };
-      this.boundHandlers.set("#leadero-soul-select", handleSoulToggle);
-      soulTrigger?.addEventListener("click", handleSoulToggle);
-    }
-
-    // Titlebar buttons
-    const titlebarButtons = this.container.querySelectorAll(".titlebar-btn");
-    titlebarButtons.forEach((btn: Element) => {
-      const action = btn.getAttribute("data-action");
-      if (action) {
-        const handler = () => {
-          switch (action) {
-            case "export":
-              this.showExportDialog();
-              break;
-            case "minimize":
-              this.minimize();
-              break;
-            case "maximize":
-              this.maximize();
-              break;
-            case "close":
-              this.close();
-              break;
-          }
-        };
-        this.boundHandlers.set(`.titlebar-btn[data-action="${action}"]`, handler);
-        btn.addEventListener("click", handler as EventListener);
-      }
-    });
-
-    // Sidebar toggle button
-    this.sidebarToggle?.addEventListener("click", () => {
-      this.toggleSidebar();
-    });
-
-    // Close sidebar when clicking in chat area
-    const chatArea = this.container.querySelector(".chat-area");
-    chatArea?.addEventListener("click", (e: Event) => {
-      if (this.sidebarController.isSidebarVisible) {
-        const target = e.target as HTMLElement;
-        if (!target.closest(".sidebar-toggle-btn")) {
-          this.sidebarController.toggleSidebar();
-        }
-      }
-    });
-
-    // Sidebar: Export button
-    const exportBtn = this.container.querySelector(".sidebar-btn[data-action='export']");
-    if (exportBtn) {
-      const handler = () => this.showExportDialog();
-      this.boundHandlers.set(".sidebar-btn[data-action='export']", handler);
-      exportBtn.addEventListener("click", handler as EventListener);
-    }
-
-    // Sidebar: Import button
-    const importBtn = this.container.querySelector(".sidebar-btn[data-action='import']");
-    if (importBtn) {
-      const handler = () => this.importHistory();
-      this.boundHandlers.set(".sidebar-btn[data-action='import']", handler);
-      importBtn.addEventListener("click", handler as EventListener);
-    }
-
-    // Sidebar: New session button
-    const newSessionBtn = this.container.querySelector(".new-session-btn");
-    if (newSessionBtn) {
-      const handler = () => this.createNewSession();
-      this.boundHandlers.set(".new-session-btn", handler);
-      newSessionBtn.addEventListener("click", handler as EventListener);
-    }
-
-    // Sidebar: Session actions (delegation) - click, delete, pin, title edit
-    const sessionsContainer = this.container.querySelector(".sidebar-sessions");
-    sessionsContainer?.addEventListener("click", (e: Event) => {
-      const target = e.target as HTMLElement;
-
-      // Delete button
-      const deleteBtn = target.closest(".session-action-btn.delete-btn") as HTMLElement;
-      if (deleteBtn) {
-        e.stopPropagation();
-        const sessionItem = deleteBtn.closest(".session-item") as HTMLElement;
-        const sid = sessionItem?.dataset.sessionId;
-        if (sid) this.deleteSession(sid);
-        return;
-      }
-
-      // Pin button
-      const pinBtn = target.closest(".session-action-btn.pin-btn") as HTMLElement;
-      if (pinBtn) {
-        e.stopPropagation();
-        const sessionItem = pinBtn.closest(".session-item") as HTMLElement;
-        const sid = sessionItem?.dataset.sessionId;
-        if (sid) this.toggleSessionPin(sid);
-        return;
-      }
-
-      // Clear button (clear messages, keep session)
-      const clearBtn = target.closest(".session-action-btn.clear-btn") as HTMLElement;
-      if (clearBtn) {
-        e.stopPropagation();
-        this.clearMessages();
-        return;
-      }
-
-      // Session click (load session)
-      const sessionItem = target.closest(".session-item") as HTMLElement;
-      if (sessionItem) {
-        const sessionId = sessionItem.dataset.sessionId;
-        if (sessionId) {
-          this.loadSession(sessionId);
-          // Close sidebar after selecting
-          if (this.sidebarController.isSidebarVisible) {
-            this.sidebarController.toggleSidebar();
-          }
-        }
-      }
-    });
-
-    // Sidebar: Jump to session by ID
-    const jumpInput = this.container?.querySelector(".sidebar-jump-input") as HTMLInputElement;
-    jumpInput?.addEventListener("keydown", (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        const sessionId = jumpInput.value.trim();
-        jumpInput.value = "";
-        if (sessionId) {
-          this.loadSession(sessionId).then(() => {
-            if (this.sidebarController.isSidebarVisible) {
-              this.sidebarController.toggleSidebar();
-            }
-          }).catch(() => {
-            toastManager.warning("Session not found: " + sessionId);
-          });
-        }
-      }
-    });
-
-    // Sidebar: Session title double-click to edit
-    sessionsContainer?.addEventListener("dblclick", (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (target.classList.contains("session-title")) {
-        const sessionItem = target.closest(".session-item") as HTMLElement;
-        const sid = sessionItem?.dataset.sessionId;
-        if (sid) this.startEditSessionTitle(sid, target as HTMLElement);
-      }
-    });
-
-    // Sidebar: Search input — debounced global search
-    let searchTimer: ReturnType<typeof setTimeout> | null = null;
-    this.searchInput?.addEventListener("input", (e: Event) => {
-      const query = (e.target as HTMLInputElement).value.trim();
-      if (searchTimer) {
-        globalThis.clearTimeout(searchTimer);
-        searchTimer = null;
-      }
-      if (!query) {
-        this.sidebarController.clearSearch();
-        return;
-      }
-      searchTimer = globalThis.setTimeout(() => {
-        this.executeGlobalSearch(query);
-      }, 300);
-    });
-
-    // Quick skill cards in empty state
-    this.messagesContainer?.addEventListener("click", (e: Event) => {
-      const quickSkillCard = (e.target as HTMLElement).closest(".quick-skill-card") as HTMLElement;
-      if (quickSkillCard) {
-        const prompt = quickSkillCard.dataset.prompt;
-        if (prompt && this.inputElement) {
-          this.inputElement.value = prompt;
-          this.sendMessage(prompt);
-        }
-        return;
-      }
-    });
-
-    // Research clarification input persistence (VirtualList compatible)
-    this.messagesContainer?.addEventListener("input", (e: Event) => {
-      const input = e.target as HTMLInputElement;
-      const qid = input.getAttribute("data-qid");
-      if (qid && this.researchState) {
-        this.researchState.userAnswers.set(qid, input.value);
-      }
-    });
-
-    // Message actions (delegation)
-    this.messagesContainer?.addEventListener("click", (e: Event) => {
-      const target = e.target as HTMLElement;
-      const messageEl = target.closest(".chat-message") as HTMLElement;
-
-      // Handle thinking/tools section toggle (outside .action-btn)
-      const ttSection = target.closest(".thinking-tools-section") as HTMLElement;
-      if (ttSection && !target.closest(".action-btn")) {
-        ttSection.classList.toggle("expanded");
-        return;
-      }
-
-      // Handle citation link clicks
-      const citationLink = target.closest(".citation-link") as HTMLElement;
-      if (citationLink) {
-        e.preventDefault();
-        e.stopPropagation();
-
-        // Extract context from surrounding text for page location
-        const messageContent = citationLink.closest(".message-content") as HTMLElement;
-        const surroundingText = messageContent?.textContent?.slice(0, 200) || "";
-
-        if (citationLink.classList.contains("citation-author-year")) {
-          // (Author, Year) format — resolve via author+year search
-          const author = citationLink.getAttribute("data-author") || "";
-          const year = citationLink.getAttribute("data-year") || "";
-          if (author && year) {
-            jumpToCitation({ author, year, searchText: surroundingText })
-              .then((ok) => {
-                if (!ok) {
-                  toastManager.error(getString("citation-not-found"));
-                }
-              })
-              .catch(() => {
-                toastManager.error(getString("citation-not-found"));
-              });
-          }
-        } else {
-          // [[itemId:N]] format — navigate directly
-          const itemId = parseInt(citationLink.getAttribute("data-item-id") || "", 10);
-          if (itemId) {
-            jumpToCitation({ itemId, searchText: surroundingText })
-              .then((ok) => {
-                if (!ok) {
-                  toastManager.error(getString("citation-not-found"));
-                }
-              })
-              .catch(() => {
-                toastManager.error(getString("citation-not-found"));
-              });
-          }
-        }
-        return;
-      }
-
-      const actionBtn = target.closest(".action-btn") as HTMLElement;
-      if (actionBtn) {
-        const action = actionBtn.getAttribute("data-action");
-        const messageEl = target.closest(".chat-message") as HTMLElement;
-        const messageId = messageEl?.dataset.messageId;
-
-        if (action && messageId) {
-          e.preventDefault();
-          e.stopPropagation();
-
-          switch (action) {
-            case "copy":
-              this.copyMessage(messageId);
-              break;
-            case "quote":
-              this.quoteMessage(messageId);
-              break;
-            case "edit":
-              this.startEditMessage(messageId);
-              break;
-            case "regenerate":
-              this.regenerateMessage(messageId);
-              break;
-            case "saveAsNote":
-              this.saveMessageAsNote(messageId);
-              break;
-            case "toggleSource":
-              this.toggleMessageSource(messageId);
-              break;
-            case "skip":
-            case "confirm":
-            case "start":
-            case "research-edit":
-              this.handleResearchAction(action);
-              break;
-          }
-        }
-      }
-
-      // Research tag clicks (fill per-question input)
-      const researchTag = (e.target as HTMLElement).closest(".research-tag") as HTMLElement;
-      if (researchTag) {
-        e.preventDefault();
-        e.stopPropagation();
-        const qid = researchTag.getAttribute("data-qid");
-        const value = researchTag.getAttribute("data-value");
-        if (qid && value && this.researchState) {
-          const input = this.messagesContainer?.querySelector(`input[data-qid="${qid}"]`) as HTMLInputElement;
-          if (input) {
-            input.value = value;
-            this.researchState.userAnswers.set(qid, value);
-          }
-        }
-      }
-    });
-
-    // Handle edit action (from ChatMessageList callback)
-    // The edit action is handled differently - it's triggered when user clicks save in edit mode
-
-    // Custom dropdown: Skill select toggle
-    const skillDropdown = this.container?.querySelector("#leadero-skill-select") as HTMLElement;
-    if (skillDropdown) {
-      const trigger = skillDropdown.querySelector(".custom-select-trigger") as HTMLElement;
-      trigger?.addEventListener("click", (e: Event) => {
-        e.stopPropagation();
-        this.toggleDropdown(skillDropdown);
-      });
-    }
-
-    // Prompt template dropdown
-    const promptDropdown = this.container?.querySelector("#leadero-prompt-select") as HTMLElement;
-    if (promptDropdown) {
-      const promptTrigger = promptDropdown.querySelector(".custom-select-trigger") as HTMLElement;
-      promptTrigger?.addEventListener("click", (e: Event) => {
-        e.stopPropagation();
-        this.toggleDropdown(promptDropdown);
-      });
-    }
-
-    // Close dropdowns when clicking outside
-    this.nativeWindow?.document.addEventListener("click", () => {
-      this.closeAllDropdowns();
-    });
-
-    // Custom instructions toggle
-    this.container?.querySelector("[data-action='togglePrompt']")?.addEventListener("click", () => {
-      this.togglePromptPanel();
-    });
-
-    // Custom instructions save on blur
-    const instructionsInput = this.container?.querySelector(".custom-instructions-input") as HTMLTextAreaElement | null;
-    instructionsInput?.addEventListener("blur", () => {
-      this.customInstructions = instructionsInput.value.trim();
-      chatHistoryStore.updateSessionContext(this.sessionId, { customInstructions: this.customInstructions || undefined });
-    });
-
-    // Scroll to bottom indicator
-    this.container?.querySelector("[data-action='scrollToBottom']")?.addEventListener("click", () => {
-      this.virtualList?.scrollToBottom();
-      this.hideScrollIndicator();
-    });
-
-
-
-    // Temperature control
-    const handleTempChange = () => {
-      if (this.tempSlider && this.tempValue) {
-        const val = parseInt(this.tempSlider.value, 10);
-        const normalized = val / 100;
-        this.tempValue.textContent = `${val}%`;
-        this.tempSlider.title = `Temperature: ${normalized.toFixed(2)}`;
-        // Save to dynamic pref
-        setPrefDynamic("ai.temperature", normalized);
-      }
-    };
+    this._eventBinder.bindAll();
   }
 
   /**
@@ -2936,30 +1555,11 @@ class ChatWindow implements ChatWindowContext {
    * Lazy-load KaTeX and enable LaTeX rendering in messages
    */
   private async initMathRenderer(): Promise<void> {
-    try {
-      const { MathRenderer } = await import("../../core/utils/MathRenderer");
-      this.mathRenderer = MathRenderer.getInstance();
-      await this.mathRenderer.initialize();
-    } catch (error) {
-      this.mathRenderer = null;
-    }
+    return this._initializer.initMathRenderer();
   }
 
-  /**
-   * Initialize DiagramRenderer (mermaid)
-   * Lazy-load Mermaid and enable diagram rendering in messages
-   */
   private async initDiagramRenderer(): Promise<void> {
-    if (!this.iframeDoc) return;
-
-    try {
-      const { DiagramRenderer } = await import("../../core/utils/DiagramRenderer");
-      this.diagramRenderer = DiagramRenderer.getInstance();
-      this.diagramRenderer.setHtmlDocument(this.iframeDoc);
-      await this.diagramRenderer.initialize();
-    } catch (error) {
-      this.diagramRenderer = null;
-    }
+    return this._initializer.initDiagramRenderer();
   }
 
   /**
@@ -3219,22 +1819,7 @@ class ChatWindow implements ChatWindowContext {
    * Setup window event listeners
    */
   private setupWindowListeners(): void {
-    if (!this.nativeWindow) return;
-
-    // Save state before closing
-    this.windowUnloadHandler = () => {
-      // Window state will be saved by ChatWindowManager
-    };
-    this.nativeWindow.addEventListener("beforeunload", this.windowUnloadHandler);
-
-    // Handle window resize
-    this.windowResizeHandler = () => {
-      // Update window bounds in state
-    };
-    this.nativeWindow.addEventListener("resize", this.windowResizeHandler);
-
-    // Drag-and-drop for Zotero items (on outer document to catch cross-window drags)
-    this.setupDragDrop();
+    this._initializer.setupWindowListeners();
   }
 
   /**
@@ -3242,79 +1827,7 @@ class ChatWindow implements ChatWindowContext {
    * Zotero drags use application/x-moz-item-id or text/x-moz-url data.
    */
   private setupDragDrop(): void {
-    const outerDoc = this.nativeWindow?.document;
-    if (!outerDoc) return;
-
-    const handleDragOver = (e: DragEvent) => {
-      // Check if drag data contains Zotero item identifiers
-      const types = Array.from(e.dataTransfer?.types || []);
-      const hasZoteroItem = types.some(t =>
-        t === "application/x-moz-item-id" ||
-        t === "text/x-moz-url" ||
-        t === "application/x-moz-file-promise"
-      );
-      if (hasZoteroItem) {
-        e.preventDefault();
-        e.dataTransfer!.dropEffect = "copy";
-        // Add visual feedback to the input area
-        this.container?.classList.add("drag-over");
-      }
-    };
-
-    const handleDragLeave = (e: DragEvent) => {
-      this.container?.classList.remove("drag-over");
-    };
-
-    const handleDrop = async (e: DragEvent) => {
-      this.container?.classList.remove("drag-over");
-
-      const dt = e.dataTransfer;
-      if (!dt) return;
-
-      e.preventDefault();
-
-      const itemIds: number[] = [];
-
-      // Try application/x-moz-item-id first (Zotero-specific)
-      const mozItemId = dt.getData("application/x-moz-item-id");
-      if (mozItemId) {
-        const id = parseInt(mozItemId, 10);
-        if (id) itemIds.push(id);
-      }
-
-      // Try text/x-moz-url (may contain zotero://select/item/{id})
-      if (itemIds.length === 0) {
-        const mozUrl = dt.getData("text/x-moz-url");
-        if (mozUrl) {
-          const match = mozUrl.match(/zotero:\/\/select\/items\/(\d+)/);
-          if (match) itemIds.push(parseInt(match[1], 10));
-        }
-      }
-
-      // Try extracting item IDs from text/plain as last resort
-      if (itemIds.length === 0) {
-        const text = dt.getData("text/plain");
-        if (text) {
-          const matches = text.matchAll(/zotero:\/\/select\/items\/(\d+)/g);
-          for (const m of matches) {
-            itemIds.push(parseInt(m[1], 10));
-          }
-        }
-      }
-
-      if (itemIds.length > 0) {
-        this.addAttachedItems(itemIds);
-      }
-    };
-
-    outerDoc.addEventListener("dragover", handleDragOver);
-    outerDoc.addEventListener("dragleave", handleDragLeave);
-    outerDoc.addEventListener("drop", handleDrop);
-
-    // Store references for cleanup
-    this.boundHandlers.set("dragover", handleDragOver);
-    this.boundHandlers.set("dragleave", handleDragLeave);
-    this.boundHandlers.set("drop", handleDrop);
+    this._initializer.setupDragDrop();
   }
 
   /**
@@ -3352,296 +1865,15 @@ class ChatWindow implements ChatWindowContext {
    * Check if setup wizard should be shown (no API key configured).
    */
   private maybeShowSetupWizard(): void {
-    const modelForChat = ConfigManager.getModelForFeature("chat");
-    if (!modelForChat) {
-      this.showSetupWizard();
-    }
+    this._setupWizard.maybeShow();
   }
 
-  /**
-   * Show a setup wizard card in the messages area to guide first-time configuration.
-   */
   private showSetupWizard(): void {
-    const doc = this.iframeDoc;
-    if (!doc || !this.messagesContainer) return;
-
-    // Remove existing wizard if any
-    const existing = doc.getElementById("setup-wizard-card");
-    if (existing) existing.remove();
-
-    const card = doc.createElement("div");
-    card.className = "setup-wizard";
-    card.id = "setup-wizard-card";
-
-    // Header
-    const header = doc.createElement("div");
-    header.className = "setup-wizard-header";
-    header.textContent = getString("setup-wizard-header");
-    card.appendChild(header);
-
-    // Description
-    const desc = doc.createElement("div");
-    desc.className = "setup-wizard-desc";
-    desc.textContent = getString("setup-wizard-desc");
-    card.appendChild(desc);
-
-    // Provider list (top providers with API key auth)
-    const providers = ConfigManager.getAllProviders()
-      .filter(p => !p.authMode || p.authMode === "api_key")
-      .slice(0, 8);
-
-    const providerList = doc.createElement("div");
-    providerList.className = "setup-wizard-providers";
-
-    let selectedProviderId = providers[0]?.id || "";
-
-    for (const provider of providers) {
-      const item = doc.createElement("div");
-      item.className = `setup-wizard-provider${provider.id === selectedProviderId ? " selected" : ""}`;
-      item.dataset.providerId = provider.id;
-      item.textContent = provider.name;
-      item.addEventListener("click", () => {
-        // Deselect all
-        for (const el of providerList.querySelectorAll(".setup-wizard-provider")) {
-          el.classList.remove("selected");
-        }
-        item.classList.add("selected");
-        selectedProviderId = provider.id;
-        // Update placeholder
-        if (keyInput) {
-          keyInput.placeholder = getString("setup-wizard-enter-key", { args: { provider: provider.name } });
-        }
-      });
-      providerList.appendChild(item);
-    }
-    card.appendChild(providerList);
-
-    // API Key input
-    const keyInput = doc.createElement("input");
-    keyInput.type = "password";
-    keyInput.className = "setup-wizard-input";
-    keyInput.placeholder = getString("setup-wizard-enter-key", { args: { provider: providers[0]?.name || "provider" } });
-    card.appendChild(keyInput);
-
-    // Model selector
-    const modelRow = doc.createElement("div");
-    modelRow.className = "setup-wizard-model-row";
-    const modelLabel = doc.createElement("span");
-    modelLabel.className = "setup-wizard-model-label";
-    modelLabel.textContent = getString("setup-wizard-model");
-    const modelSelect = doc.createElement("select");
-    modelSelect.className = "setup-wizard-select";
-    const populateModels = (providerId: string) => {
-      const models = ConfigManager.getModelsByProvider(providerId);
-      modelSelect.textContent = "";
-      for (const model of models) {
-        const opt = doc.createElement("option");
-        opt.value = model.id;
-        opt.textContent = model.name;
-        modelSelect.appendChild(opt);
-      }
-    };
-    populateModels(selectedProviderId);
-    modelRow.appendChild(modelLabel);
-    modelRow.appendChild(modelSelect);
-    card.appendChild(modelRow);
-
-    // Status message
-    const statusEl = doc.createElement("div");
-    statusEl.className = "setup-wizard-status";
-    card.appendChild(statusEl);
-
-    // Action buttons
-    const actions = doc.createElement("div");
-    actions.className = "setup-wizard-actions";
-
-    const testBtn = doc.createElement("div");
-    testBtn.setAttribute("role", "button");
-    testBtn.setAttribute("tabindex", "0");
-    testBtn.className = "setup-wizard-btn setup-wizard-btn-test";
-    testBtn.textContent = getString("setup-wizard-test");
-
-    const saveBtn = doc.createElement("div");
-    saveBtn.setAttribute("role", "button");
-    saveBtn.setAttribute("tabindex", "0");
-    saveBtn.className = "setup-wizard-btn setup-wizard-btn-save";
-    saveBtn.textContent = getString("setup-wizard-save");
-
-    const dismissBtn = doc.createElement("div");
-    dismissBtn.setAttribute("role", "button");
-    dismissBtn.setAttribute("tabindex", "0");
-    dismissBtn.className = "setup-wizard-btn setup-wizard-btn-dismiss";
-    dismissBtn.textContent = getString("setup-wizard-skip");
-
-    // Helper to repopulate models when provider changes
-    const origProviderClick = (el: HTMLElement) => {
-      el.addEventListener("click", () => {
-        populateModels(el.dataset.providerId || "");
-      });
-    };
-    for (const el of providerList.querySelectorAll(".setup-wizard-provider")) {
-      origProviderClick(el as HTMLElement);
-    }
-
-    let isTesting = false;
-    testBtn.addEventListener("click", async () => {
-      if (isTesting) return;
-      const apiKey = keyInput.value.trim();
-      if (!apiKey) {
-        statusEl.textContent = getString("setup-wizard-no-key");
-        statusEl.className = "setup-wizard-status status-error";
-        return;
-      }
-      isTesting = true;
-      testBtn.style.opacity = "0.5";
-      testBtn.style.pointerEvents = "none";
-      statusEl.textContent = getString("setup-wizard-testing");
-      statusEl.className = "setup-wizard-status status-loading";
-      try {
-        const provider = ConfigManager.getProvider(selectedProviderId);
-        if (!provider) {
-          statusEl.textContent = getString("setup-wizard-provider-not-found");
-          statusEl.className = "setup-wizard-status status-error";
-          return;
-        }
-        // Save temporarily for test — use updateProvider to avoid mutation issues
-        const origKey = provider.apiKey;
-        provider.apiKey = apiKey;
-        AIProviderRegistry.invalidateAll();
-        try {
-          const testProvider = AIProviderRegistry.getProviderForFeature("chat");
-          if (testProvider) {
-            await testProvider.execute({ messages: [{ role: "user", content: "Hi" }] });
-            statusEl.textContent = getString("setup-wizard-test-success");
-            statusEl.className = "setup-wizard-status status-success";
-          } else {
-            statusEl.textContent = getString("setup-wizard-no-model");
-            statusEl.className = "setup-wizard-status status-error";
-          }
-        } finally {
-          provider.apiKey = origKey;
-          AIProviderRegistry.invalidateAll();
-        }
-      } catch (e: any) {
-        statusEl.textContent = getString("setup-wizard-test-failed", { args: { error: (e?.message || String(e)).slice(0, 80) } });
-        statusEl.className = "setup-wizard-status status-error";
-      } finally {
-        isTesting = false;
-        testBtn.style.opacity = "";
-        testBtn.style.pointerEvents = "";
-      }
-    });
-
-    saveBtn.addEventListener("click", () => {
-      const apiKey = keyInput.value.trim();
-      if (!apiKey) {
-        statusEl.textContent = getString("setup-wizard-no-key");
-        statusEl.className = "setup-wizard-status status-error";
-        return;
-      }
-      const provider = ConfigManager.getProvider(selectedProviderId);
-      if (provider) {
-        provider.apiKey = apiKey;
-        ConfigManager.updateProvider(provider);
-      }
-      const modelId = modelSelect.value;
-      if (modelId) {
-        ConfigManager.setModelForFeature("chat", modelId);
-        ConfigManager.setModelForFeature("agent", modelId);
-      }
-      AIProviderRegistry.invalidateAll();
-      card.remove();
-      this.updateStatusBar();
-      toastManager.success(getString("setup-wizard-configured"));
-    });
-
-    dismissBtn.addEventListener("click", () => {
-      card.remove();
-    });
-
-    actions.appendChild(testBtn);
-    actions.appendChild(saveBtn);
-    actions.appendChild(dismissBtn);
-    card.appendChild(actions);
-
-    this.messagesContainer.appendChild(card);
-    this.scrollToBottom();
+    this._setupWizard.show();
   }
 
-  /**
-   * Show an in-chat approval card for tool call permission.
-   * Returns a Promise that resolves when the user clicks a button.
-   */
   private showApprovalCard(skillId: string, argsSummary: string): Promise<"block" | "allow_once" | "allow_session"> {
-    return new Promise((resolve) => {
-      this.approvalResolver = resolve;
-
-      const doc = this.iframeDoc;
-      if (!doc || !this.messagesContainer) {
-        resolve("block");
-        return;
-      }
-
-      // Auto-resolve as "block" after 5 minutes if user doesn't respond
-      const timeout = (globalThis as any).setTimeout(() => {
-        if (this.approvalResolver === resolve) {
-          this.approvalResolver = null;
-          const expiredCard = doc?.getElementById("approval-card-active");
-          if (expiredCard) expiredCard.remove();
-          resolve("block");
-        }
-      }, 300000);
-      if (timeout.unref) timeout.unref();
-
-      // Remove any existing approval card
-      const existing = doc.getElementById("approval-card-active");
-      if (existing) existing.remove();
-
-      const card = doc.createElement("div");
-      card.className = "approval-card";
-      card.id = "approval-card-active";
-
-      const header = doc.createElement("div");
-      header.className = "approval-card-header";
-      header.textContent = `${skillId}`;
-
-      const desc = doc.createElement("div");
-      desc.className = "approval-card-desc";
-      desc.textContent = argsSummary;
-
-      const actions = doc.createElement("div");
-      actions.className = "approval-card-actions";
-
-      const buttons: Array<{ label: string; value: "block" | "allow_once" | "allow_session"; cls: string }> = [
-        { label: getString("approval-card-block"), value: "block", cls: "approval-btn-block" },
-        { label: getString("approval-card-allow-once"), value: "allow_once", cls: "approval-btn-once" },
-        { label: getString("approval-card-allow-session"), value: "allow_session", cls: "approval-btn-session" },
-      ];
-
-      for (const btn of buttons) {
-        const el = doc.createElement("div");
-        el.setAttribute("role", "button");
-        el.setAttribute("tabindex", "0");
-        el.className = `approval-btn ${btn.cls}`;
-        el.textContent = btn.label;
-        el.addEventListener("click", () => {
-          (globalThis as any).clearTimeout(timeout);
-          card.remove();
-          this.approvalResolver = null;
-          resolve(btn.value);
-        });
-        el.addEventListener("keydown", (e) => {
-          if ((e as KeyboardEvent).key === "Enter") el.click();
-        });
-        actions.appendChild(el);
-      }
-
-      card.appendChild(header);
-      card.appendChild(desc);
-      card.appendChild(actions);
-      this.messagesContainer.appendChild(card);
-      this.scrollToBottom();
-    });
+    return this._approvalCard.show(skillId, argsSummary);
   }
 
   /**
