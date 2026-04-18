@@ -1,0 +1,385 @@
+import { getString } from "../../utils/locale";
+import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import SkillManager from "../../core/skill/SkillManager";
+import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
+import shortcutManager from "../../ui/shortcuts/ShortcutManager";
+import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter } from "./prefUtils";
+import { renderSoulList, showSoulDetail, switchToSoulEdit, handleSoulConfirm, handleSoulCancel } from "./prefSoul";
+import { updateSkillsList } from "./prefSkills";
+import { updatePromptsList } from "./prefPrompts";
+import { updateShortcutsUI } from "./prefShortcuts";
+import { parseSoulMarkdown, soulFromParsed } from "../../core/soul/SoulParser";
+import SoulManager from "../../core/soul/SoulManager";
+
+// ==================== Event Binding ====================
+
+export function bindPrefEvents() {
+  const doc = addon.data.prefs?.window.document;
+  if (!doc) return;
+
+  // Soul add button
+  doc.getElementById(`${PREFIX}-soul-add-btn`)?.addEventListener("click", () => {
+    const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
+    if (soulList) soulList.clearSelection();
+    showSoulDetail(doc);
+  });
+
+  // Soul edit button (switch from view to edit mode)
+  doc.getElementById(`${PREFIX}-soul-edit-btn`)?.addEventListener("click", () => {
+    switchToSoulEdit(doc);
+  });
+
+  // Soul confirm button
+  doc.getElementById(`${PREFIX}-soul-confirm-btn`)?.addEventListener("click", () => {
+    handleSoulConfirm(doc);
+  });
+
+  // Soul cancel button
+  doc.getElementById(`${PREFIX}-soul-cancel-btn`)?.addEventListener("click", () => {
+    handleSoulCancel(doc);
+  });
+
+  // Soul import button
+  doc.getElementById(`${PREFIX}-soul-import-btn`)?.addEventListener("click", async () => {
+    try {
+      const { openFile } = await import("../../utils/filePicker");
+      const filePath = await openFile({
+        title: getString("prefs-select-soul-file"),
+        filters: [{ name: "Markdown", extensions: ["md"] }],
+      });
+      if (!filePath) return;
+
+      const content = await Zotero.File.getContentsAsync(filePath as string);
+      try {
+        const parsed = parseSoulMarkdown(content as string);
+        const soul = soulFromParsed(parsed, false);
+        await SoulManager.addCustomSoul(soul);
+        renderSoulList(doc);
+      } catch (e) {
+        Services.prompt.alert(null, "Leadero", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
+      }
+    } catch (e) {
+    }
+  });
+}
+
+export function bindButtonEvents() {
+  const doc = addon.data.prefs?.window.document;
+  if (!doc) return;
+
+  // Skills: Browse directory button
+  const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
+  browseDirBtn?.addEventListener("click", async () => {
+    try {
+      const { selectFolder } = await import("../../utils/filePicker");
+      const dirPath = await selectFolder(getString("prefs-select-skills-dir"));
+      if (!dirPath) return;
+
+      const dirInput = doc.getElementById(`${PREFIX}-skills-custom-dir`) as HTMLInputElement | null;
+      if (dirInput) {
+        dirInput.value = dirPath as string;
+        setPref("skills.customDir", dirPath as string);
+      }
+    } catch (e) {
+      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to select directory");
+    }
+  });
+
+  // Skills: CORE API Key
+  function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
+    const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
+    if (!input) return;
+    input.value = (getPrefDynamic(prefKey) as string) || "";
+    input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
+  }
+
+  // API Keys
+  bindApiKeyField(doc, "search-web-serpapi", "search.web.serpapi.apiKey");
+  bindApiKeyField(doc, "search-web-serper", "search.web.serper.apiKey");
+  bindApiKeyField(doc, "search-web-brave", "search.web.brave.apiKey");
+  bindApiKeyField(doc, "search-web-tavily", "search.web.tavily.apiKey");
+  bindApiKeyField(doc, "search-web-google", "search.web.google.apiKey");
+  bindApiKeyField(doc, "search-web-google-cx", "search.web.google.cx");
+  bindApiKeyField(doc, "search-web-perplexity", "search.web.perplexity.apiKey");
+  bindApiKeyField(doc, "search-web-exa", "search.web.exa.apiKey");
+  bindApiKeyField(doc, "search-web-bing", "search.web.bing.apiKey");
+  bindApiKeyField(doc, "search-web-searxng", "search.web.searxng.instanceUrl");
+  bindApiKeyField(doc, "apis-core-apiKey", "apis.core.apiKey");
+  bindApiKeyField(doc, "apis-semanticscholar-apiKey", "apis.semanticScholar.apiKey");
+  bindApiKeyField(doc, "apis-openalex-apiKey", "apis.openalex.apiKey");
+  bindApiKeyField(doc, "apis-dimensions-apiKey", "apis.dimensions.apiKey");
+  bindApiKeyField(doc, "apis-pubmed-apiKey", "apis.pubmed.apiKey");
+
+  // ── PDF Finder Custom Sources ──
+  {
+    const customSources = doc.getElementById(`${PREFIX}-pdffinder-custom-sources`) as HTMLTextAreaElement | null;
+    if (customSources) {
+      customSources.value = (getPrefDynamic("pdfFinder.customSources") as string) || "";
+      customSources.addEventListener("input", () => setPrefDynamic("pdfFinder.customSources", customSources.value));
+    }
+  }
+
+  // ── MinerU PDF Parser ──
+  {
+    const mineruEnabled = doc.getElementById(`${PREFIX}-mineru-enabled`) as HTMLInputElement | null;
+    if (mineruEnabled) {
+      mineruEnabled.checked = (getPref("pdfParser.mineru.enabled") as boolean) ?? false;
+      mineruEnabled.addEventListener("change", () => setPref("pdfParser.mineru.enabled", mineruEnabled.checked));
+    }
+
+    const mineruUrl = doc.getElementById(`${PREFIX}-mineru-server-url`) as HTMLInputElement | null;
+    if (mineruUrl) {
+      mineruUrl.value = (getPref("pdfParser.mineru.serverUrl") as string) || "http://127.0.0.1:8000";
+      mineruUrl.addEventListener("input", () => setPref("pdfParser.mineru.serverUrl", mineruUrl.value));
+    }
+
+    bindApiKeyField(doc, "mineru-api-key", "pdfParser.mineru.apiKey");
+
+    function bindMenulist(elementId: string, prefKey: string, defaultValue: string) {
+      const el = doc.getElementById(`${PREFIX}-${elementId}`) as any;
+      if (!el) return;
+      el.value = (getPref(prefKey as any) as string) || defaultValue;
+      el.addEventListener("command", () => setPref(prefKey as any, el.value));
+    }
+
+    bindMenulist("mineru-backend", "pdfParser.mineru.backend", "hybrid-auto-engine");
+    bindMenulist("mineru-parse-method", "pdfParser.mineru.parseMethod", "auto");
+    bindMenulist("mineru-lang", "pdfParser.mineru.lang", "ch");
+
+    const mineruFormula = doc.getElementById(`${PREFIX}-mineru-formula`) as HTMLInputElement | null;
+    if (mineruFormula) {
+      mineruFormula.checked = (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? true;
+      mineruFormula.addEventListener("change", () => setPref("pdfParser.mineru.formulaEnable", mineruFormula.checked));
+    }
+
+    const mineruTable = doc.getElementById(`${PREFIX}-mineru-table`) as HTMLInputElement | null;
+    if (mineruTable) {
+      mineruTable.checked = (getPref("pdfParser.mineru.tableEnable") as boolean) ?? true;
+      mineruTable.addEventListener("change", () => setPref("pdfParser.mineru.tableEnable", mineruTable.checked));
+    }
+
+    const mineruImages = doc.getElementById(`${PREFIX}-mineru-images`) as HTMLInputElement | null;
+    if (mineruImages) {
+      mineruImages.checked = (getPref("pdfParser.mineru.returnImages") as boolean) ?? false;
+      mineruImages.addEventListener("change", () => setPref("pdfParser.mineru.returnImages", mineruImages.checked));
+    }
+
+    const mineruTimeout = doc.getElementById(`${PREFIX}-mineru-timeout`) as HTMLInputElement | null;
+    if (mineruTimeout) {
+      mineruTimeout.value = String((getPref("pdfParser.mineru.timeout") as number) || 300);
+      mineruTimeout.addEventListener("input", () => setPref("pdfParser.mineru.timeout", Number(mineruTimeout.value) || 300));
+    }
+
+    // MinerU: Test connection
+    const testBtn = doc.getElementById(`${PREFIX}-mineru-test-btn`);
+    testBtn?.addEventListener("click", async () => {
+      const url = mineruUrl?.value?.trim() || "";
+      if (!url) {
+        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, "请填写服务地址");
+        return;
+      }
+
+      clearTestStatus(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`);
+      try {
+        const { checkHealth } = await import("../../core/pdf/MinerUClient");
+        const result = await checkHealth(url);
+        if (result.healthy) {
+          const ver = result.version ? ` (v${result.version})` : "";
+          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, true, `连接成功${ver}`);
+        } else {
+          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, result.error || "服务不健康");
+        }
+      } catch (e: any) {
+        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, (e as Error).message || "连接失败");
+      }
+    });
+  }
+
+  // Skills: Enable all
+  const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
+  enableAllBtn?.addEventListener("click", () => {
+    setPref("skills.disabled", "[]");
+    updateSkillsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-skills-list`);
+  });
+
+  // Skills: Disable all
+  const disableAllBtn = doc.getElementById(`${PREFIX}-skills-disable-all`);
+  disableAllBtn?.addEventListener("click", () => {
+    const allSkills = SkillManager.listSkills();
+    setPref("skills.disabled", JSON.stringify(allSkills.map(s => s.id)));
+    updateSkillsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-skills-list`);
+  });
+
+  // Skills: Import
+  const importSkillBtn = doc.getElementById(`${PREFIX}-skills-import`);
+  importSkillBtn?.addEventListener("click", async () => {
+    try {
+      const { openFile } = await import("../../utils/filePicker");
+      const filePath = await openFile({
+        title: getString("prefs-select-skill-file"),
+        filters: [{ name: "Markdown", extensions: ["md"] }],
+      });
+      if (!filePath) return;
+
+      const content = await Zotero.File.getContentsAsync(filePath as string);
+
+      const customDir = getPref("skills.customDir") as string;
+      if (!customDir) {
+        Services.prompt.alert(null, "Leadero", getString("prefs-skills-dir-required"));
+        return;
+      }
+
+      try {
+        const destDir = Zotero.File.pathToFile(customDir);
+        if (!destDir || !destDir.isDirectory()) {
+          destDir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
+        }
+        const destFile = destDir.clone();
+        const fileName = (filePath as string).split(/[/\\]/).pop() || "skill.md";
+        destFile.append(fileName);
+        await Zotero.File.putContentsAsync(destFile, content as string);
+        await SkillManager.reload();
+        updateSkillsList(doc);
+      } catch (e) {
+        Services.prompt.alert(null, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
+      }
+    } catch (e) {
+      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to open file picker");
+    }
+  });
+
+  // Skills: Refresh
+  const refreshBtn = doc.getElementById(`${PREFIX}-skills-refresh`);
+  refreshBtn?.addEventListener("click", async () => {
+    await SkillManager.reload();
+    updateSkillsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-skills-list`);
+  });
+
+  // ==================== Prompt Templates ====================
+
+  // Prompts: Browse directory
+  const browsePromptsDirBtn = doc.getElementById(`${PREFIX}-prompts-browse-dir`);
+  browsePromptsDirBtn?.addEventListener("click", async () => {
+    try {
+      const { selectFolder } = await import("../../utils/filePicker");
+      const dirPath = await selectFolder(getString("prefs-select-prompt-dir"));
+      if (!dirPath) return;
+      setPrefDynamic("prompts.customDir", dirPath as string);
+      await promptTemplateManager.reload();
+      updatePromptsList(doc);
+    } catch (e) {
+      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to select directory");
+    }
+  });
+
+  // Prompts: Refresh
+  const refreshPromptsBtn = doc.getElementById(`${PREFIX}-prompts-refresh`);
+  refreshPromptsBtn?.addEventListener("click", async () => {
+    await promptTemplateManager.reload();
+    updatePromptsList(doc);
+    reapplyListFilter(doc, `${PREFIX}-prompts-list`);
+  });
+
+  // Shortcuts: Reset (needs JS handler for confirm dialog)
+  const resetShortcutsBtn = doc.getElementById(`${PREFIX}-shortcuts-reset`);
+  resetShortcutsBtn?.addEventListener("click", () => {
+    const confirmed = Services.prompt.confirm(
+      null,
+      "Leadero",
+      getString("prefs-shortcuts-reset-confirm"),
+    );
+    if (confirmed) {
+      shortcutManager.resetAllToDefaults();
+      updateShortcutsUI(doc);
+    }
+  });
+
+  // Shortcuts: Edit (needs JS handler for prompt dialog)
+  const editShortcutBtn = doc.getElementById(`${PREFIX}-shortcuts-edit`);
+  editShortcutBtn?.addEventListener("click", () => {
+    const shortcutsList = doc.getElementById(`${PREFIX}-shortcuts-list`) as any;
+    if (shortcutsList?.selectedItem) {
+      const shortcutId = shortcutsList.selectedItem.value;
+      const input = { value: "" };
+      const ok = Services.prompt.prompt(
+        null,
+        "Leadero",
+        getString("prefs-shortcut-enter"),
+        input,
+        null,
+        null,
+      );
+      if (ok && input.value) {
+        const success = shortcutManager.updateKey(shortcutId, input.value);
+        if (success) {
+          updateShortcutsUI(doc);
+        } else {
+          Services.prompt.alert(null, "Leadero", getString("prefs-shortcut-update-failed"));
+        }
+      }
+    } else {
+      Services.prompt.alert(null, "Leadero", getString("prefs-shortcut-select-required"));
+    }
+  });
+}
+
+export function bindListFilters(doc: Document) {
+  doc.querySelectorAll(".pref-list-filter").forEach((input: Element) => {
+    (input as HTMLInputElement).addEventListener("input", () => {
+      const targetId = (input as HTMLInputElement).dataset.filterTarget;
+      if (!targetId) return;
+      const list = doc.getElementById(targetId);
+      if (!list) return;
+      const query = (input as HTMLInputElement).value.toLowerCase();
+      Array.from(list.children).forEach((item) => {
+        const text = item.textContent?.toLowerCase() || "";
+        (item as HTMLElement).style.display = text.includes(query) ? "" : "none";
+      });
+    });
+  });
+}
+
+// ========== Collapsible Panels ==========
+
+export function initCollapsiblePanels(doc: Document) {
+  const defaultCollapsed = ["search", "automation", "system"];
+  const saved = getPrefDynamic("ui.collapsedCategories") as string;
+  const collapsed = saved ? safeJsonParse<string[]>(saved, defaultCollapsed) : defaultCollapsed;
+
+  // Restore collapsed state
+  collapsed.forEach((name) => {
+    const content = doc.querySelector(`[data-category-content="${name}"]`);
+    if (content) content.setAttribute("collapsed", "");
+    const chevron = doc.querySelector(`[data-category="${name}"] .pref-category-chevron`);
+    if (chevron) chevron.textContent = "\u25B6";
+  });
+
+  // Bind toggle clicks
+  doc.querySelectorAll("[data-action='toggle-category']").forEach((header: Element) => {
+    header.addEventListener("click", () => {
+      const name = (header as HTMLElement).dataset.category!;
+      const content = doc.querySelector(`[data-category-content="${name}"]`);
+      const chevron = header.querySelector(".pref-category-chevron");
+      if (!content) return;
+
+      const isCollapsed = content.hasAttribute("collapsed");
+      if (isCollapsed) {
+        content.removeAttribute("collapsed");
+        if (chevron) chevron.textContent = "\u25BC";
+      } else {
+        content.setAttribute("collapsed", "");
+        if (chevron) chevron.textContent = "\u25B6";
+      }
+
+      // Persist state
+      const names: string[] = [];
+      doc.querySelectorAll("[data-category-content][collapsed]").forEach((el: Element) => {
+        names.push((el as HTMLElement).dataset.categoryContent!);
+      });
+      setPrefDynamic("ui.collapsedCategories", JSON.stringify(names));
+    });
+  });
+}
