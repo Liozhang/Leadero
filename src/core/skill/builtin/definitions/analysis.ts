@@ -1,0 +1,182 @@
+import type { SkillConfig } from "../../../../types/skill";
+
+const definitions: SkillConfig[] = [
+      // === Analysis & Recommendation ===
+      {
+        id: "suggest-tags",
+        name: "Suggest Tags",
+        description: "Suggest tags for an item based on keyword extraction and similar items' tags. Zero-cost, no AI required.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Item ID to suggest tags for", required: true },
+          { name: "maxTags", type: "number", description: "Maximum tags to suggest (default: 10)", required: false },
+          { name: "source", type: "string", description: "Tag source: keyword, fulltext, similar (default: keyword)", required: false, enum: ["keyword", "fulltext", "similar"] },
+        ],
+        handler: "suggestTags",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "find-backlinks",
+        name: "Find Backlinks",
+        description: "Find all items that have a relation pointing to the given item. Optionally include transitive (indirect) backlinks.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Item ID to find backlinks for", required: true },
+          { name: "includeTransitive", type: "boolean", description: "Include indirect backlinks via BFS (default: false)", required: false },
+        ],
+        handler: "findBacklinks",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "research-trends",
+        name: "Research Trends Analysis",
+        description: "Analyze research trends in the library or a collection. Returns year distribution, publication type breakdown, top authors, and top tags. Pure SQL aggregation, no AI required.",
+        category: "analysis",
+        parameters: [
+          { name: "collectionId", type: "number", description: "Collection ID (omit for entire library)", required: false },
+          { name: "dimensions", type: "array", description: "Analysis dimensions: year, publicationType, creator, tag", items: { type: "string" }, required: false },
+        ],
+        handler: "researchTrends",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "recommend-papers",
+        name: "Recommend Papers",
+        description: "Recommend similar papers based on a SINGLE paper's content. Strategies: keyword matching, fulltext similarity, citation network, or hybrid. No AI required for recommendation.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Source item ID", required: true },
+          { name: "strategy", type: "string", description: "Recommendation strategy", required: false, enum: ["keyword", "fulltext", "citation", "hybrid"] },
+          { name: "maxResults", type: "number", description: "Maximum recommendations (default: 10)", required: false },
+        ],
+        handler: "recommendPapers",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "summarize-paper",
+        name: "Summarize Paper",
+        description: "Generate a summary for an ENTIRE paper. Extractive mode selects key sentences using TF-IDF scoring (no AI). Abstractive mode delegates to AI for generation. For section-level summary, use summarize-section.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Item ID to summarize", required: true },
+          { name: "mode", type: "string", description: "Summary mode", required: false, enum: ["extractive", "abstractive"] },
+          { name: "maxLength", type: "number", description: "Maximum summary length in characters (default: 500)", required: false },
+        ],
+        handler: "summarizePaper",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "build-relationship-graph",
+        name: "Build Relationship Graph",
+        description: "Build a relationship graph from seed items. Nodes include items, authors, tags, journals, and publishers. Edges represent relations, co-authorship, shared tags, and publication venues. No AI required.",
+        category: "analysis",
+        parameters: [
+          { name: "seedItemIds", type: "array", description: "Seed item IDs to start graph from", items: { type: "number" }, required: false },
+          { name: "depth", type: "number", description: "BFS depth (default: 1)", required: false },
+          { name: "types", type: "array", description: "Edge types to include", items: { type: "string" }, required: false },
+          { name: "maxNodes", type: "number", description: "Maximum nodes (default: 50)", required: false },
+        ],
+        handler: "buildRelationshipGraph",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "fulltext-qa",
+        name: "Full-text Q&A",
+        description: "Full-text retrieval + QA: search within PDF full-text index to find relevant passages for a question. Returns passages for AI to answer. Retrieval is local (no AI), answer generation uses AI.",
+        category: "analysis",
+        parameters: [
+          { name: "question", type: "string", description: "Question to answer", required: true },
+          { name: "itemId", type: "number", description: "Scope to a specific item's PDFs", required: false },
+          { name: "collectionId", type: "number", description: "Scope to a collection", required: false },
+          { name: "maxPassages", type: "number", description: "Maximum passages to return (default: 5)", required: false },
+        ],
+        handler: "fulltextQA",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === Deep Paper Analysis ===
+      {
+        id: "analyze-paper-figures",
+        name: "Analyze Paper Figures",
+        description:
+          "Extract and analyze all figures from a paper's PDF using vision AI. Returns each image with AI-generated descriptions, labels, and interpretations. Useful for understanding methodology and results visualizations.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID of the paper", required: true },
+          {
+            name: "maxImages",
+            type: "number",
+            description: "Maximum images to analyze (default: 10, for cost control)",
+            required: false,
+            default: 10,
+          },
+          {
+            name: "includeCaptions",
+            type: "boolean",
+            description: "Also extract figure captions from text (default: true)",
+            required: false,
+            default: true,
+          },
+          {
+            name: "visionModel",
+            type: "string",
+            description: "Vision model to use (default: configured AI provider)",
+            required: false,
+          },
+        ],
+        handler: "analyzePaperFigures",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "score-paper",
+        name: "Score Paper Quality",
+        description:
+          "Evaluate a paper's quality, impact, and relevance using heuristic metrics (citation count, recency, venue) or AI assessment.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "dimensions",
+            type: "array",
+            description: "Which scoring dimensions to evaluate (default: all)",
+            items: { type: "string", enum: ["overall", "quality", "impact", "novelty", "relevance"] },
+            required: false,
+          },
+          {
+            name: "useAI",
+            type: "boolean",
+            description: "Use AI for scoring (more accurate but costs API call)",
+            required: false,
+            default: false,
+          },
+          {
+            name: "againstQuery",
+            type: "string",
+            description: "Optional: score relevance to a specific research question/topic",
+            required: false,
+          },
+        ],
+        handler: "scorePaper",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+];
+
+export default definitions;

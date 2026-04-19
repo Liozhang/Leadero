@@ -1,0 +1,96 @@
+import type { SkillConfig } from "../../../../types/skill";
+
+const definitions: SkillConfig[] = [
+      {
+        id: "sync-annotation-tags-to-parent",
+        name: "Sync Annotation Tags to Parent",
+        description: "Sync annotation tags to their parent item. Add mode: add new tags from annotations. Sync mode: add new and remove orphaned. Remove mode: remove tags only on annotations. No AI required.",
+        category: "annotation",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
+          { name: "mode", type: "string", description: "Sync mode", required: false, enum: ["add", "sync", "remove"] },
+          { name: "filterTypes", type: "array", description: "Only process these annotation types", items: { type: "string" }, required: false },
+        ],
+        handler: "syncAnnotationTagsToParent",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "export-annotations-plain",
+        name: "Export Plain Annotations",
+        description: "Export annotation text and comments in plain format. No metadata by default. Supports markdown, txt, and json output.",
+        category: "annotation",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
+          { name: "includeMetadata", type: "boolean", description: "Include page/label/color metadata", required: false },
+          { name: "separator", type: "string", description: "Separator between items (default: ---)", required: false },
+          { name: "format", type: "string", description: "Output format", required: false, enum: ["markdown", "txt", "json"] },
+        ],
+        handler: "exportAnnotationsPlain",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "export-annotations-grouped",
+        name: "Export Grouped Annotations",
+        description: "Export annotations grouped by color, tag, type, or page. Supports markdown, json, and csv output.",
+        category: "annotation",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
+          { name: "groupBy", type: "string", description: "Grouping field", required: false, enum: ["color", "tag", "type", "page"] },
+          { name: "format", type: "string", description: "Output format", required: false, enum: ["markdown", "json", "csv"] },
+          { name: "filterTypes", type: "array", description: "Only include these annotation types", items: { type: "string" }, required: false },
+        ],
+        handler: "exportAnnotationsGrouped",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "export-annotations-structured",
+        name: "Export Structured Annotations",
+        description: "Export annotations in structured formats with custom columns. Supports markdown table, CSV (Excel-compatible with UTF-8 BOM), TSV, and JSON.",
+        category: "annotation",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
+          { name: "format", type: "string", description: "Output format", required: true, enum: ["markdown", "csv", "json", "tsv"] },
+          { name: "columns", type: "array", description: "Columns to export", items: { type: "string" }, required: false },
+          { name: "includeImageAnnotations", type: "boolean", description: "Include image annotations (default: false)", required: false },
+        ],
+        handler: "exportAnnotationsStructured",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "export-image-annotations",
+        name: "Export Image Annotations to Notes",
+        description: "Export image annotations as child notes with embedded images. Each image annotation becomes a child note of the parent item with the page info and comment.",
+        category: "annotation",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
+          { name: "noteTitle", type: "string", description: "Custom note title", required: false },
+        ],
+        handler: "exportImageAnnotations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "detect-external-annotations",
+        name: "Detect External Annotations",
+        description: "Detect annotations from external PDF readers (isExternal=1). Read-only diagnostic. Shows which items have external annotations and their author names.",
+        category: "annotation",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs (omit for 50 most recent)", items: { type: "number" }, required: false },
+        ],
+        handler: "detectExternalAnnotations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+];
+
+export default definitions;

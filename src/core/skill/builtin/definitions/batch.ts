@@ -1,0 +1,137 @@
+import type { SkillConfig } from "../../../../types/skill";
+
+const definitions: SkillConfig[] = [
+      // === Batch Operations ===
+      {
+        id: "batch-update-item-fields",
+        name: "Batch Update Item Fields",
+        description: "Update fields on multiple items in a single operation. Each update specifies an itemId, field name, and new value. All updates execute atomically in one transaction.",
+        category: "batch",
+        parameters: [
+          {
+            name: "updates",
+            type: "array",
+            description: "Array of updates: [{itemId, field, value}, ...]",
+            items: {
+              type: "object",
+              properties: {
+                itemId: { type: "number" },
+                field: { type: "string", description: "Field name (title, abstractNote, DOI, url, date, etc.)" },
+                value: { type: "string" },
+              },
+              required: ["itemId", "field", "value"],
+            },
+            required: true,
+          },
+        ],
+        handler: "batchUpdateItemFields",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "batch-replace-field",
+        name: "Batch Replace Field Content",
+        description: "Search and replace text within a specific field across multiple items. Performs partial string replacement (unlike batch-update-item-fields which replaces the entire field value).",
+        category: "batch",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs to process", items: { type: "number" }, required: true },
+          { name: "field", type: "string", description: "Field name (title, abstractNote, DOI, url, date, etc.)", required: true },
+          { name: "search", type: "string", description: "Text to search for", required: true },
+          { name: "replace", type: "string", description: "Replacement text", required: true },
+          { name: "caseSensitive", type: "boolean", description: "Case sensitive search (default: false)", required: false },
+        ],
+        handler: "batchReplaceField",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "batch-format-creators",
+        name: "Batch Format Creator Names",
+        description: "Reformat author/editor names across multiple items. Supports switching between 'Last, First', 'First Last', and 'F. Last' formats. Cleans up orphaned creator entries after operation.",
+        category: "batch",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs to process", items: { type: "number" }, required: true },
+          { name: "format", type: "string", description: "Target format", required: true, enum: ["last-first", "first-last", "initial-last"] },
+          { name: "creatorTypes", type: "array", description: "Creator types to affect (e.g. ['author', 'editor']). Omit for all types.", items: { type: "string" }, required: false },
+        ],
+        handler: "batchFormatCreators",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "batch-normalize-metadata",
+        name: "Batch Normalize Metadata",
+        description: "Normalize citation metadata across multiple items. Default rules: strip DOI URL prefix, normalize date format to YYYY-MM-DD, clean page ranges, trim whitespace. Custom rules can be specified.",
+        category: "batch",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs to process", items: { type: "number" }, required: true },
+          { name: "rules", type: "array", description: "Custom normalization rules (omit for defaults). Each: {field, operation, value?}. Operations: strip-doi-prefix, normalize-date, normalize-pages, trim-whitespace.", items: { type: "object" }, required: false },
+        ],
+        handler: "batchNormalizeMetadata",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "batch-check-attachments",
+        name: "Batch Check Attachment Integrity",
+        description: "Scan items for attachment issues: missing files, empty content types, invalid paths. Read-only diagnostic, does not modify any data.",
+        category: "batch",
+        parameters: [
+          { name: "collectionId", type: "number", description: "Collection ID to scope scan (omit for entire library)", required: false },
+          { name: "maxResults", type: "number", description: "Maximum items to scan (default: 200)", required: false },
+        ],
+        handler: "batchCheckAttachments",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "batch-rename-attachments",
+        name: "Batch Rename Attachments",
+        description: "Rename attachment files based on parent item metadata. Supports pattern with {author}, {year}, {title} placeholders. Default pattern: '{author}_{year}_{title}'.",
+        category: "batch",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs whose attachments to rename", items: { type: "number" }, required: true },
+          { name: "pattern", type: "string", description: "Filename pattern with {author}, {year}, {title} placeholders (default: '{author}_{year}_{title}')", required: false },
+        ],
+        handler: "batchRenameAttachments",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "batch-move-attachments",
+        name: "Batch Move Attachment Storage",
+        description: "Change attachment storage location. Modes: linked-to-embedded (import linked files into Zotero storage), embedded-to-linked (move stored files to linked location), relink (update linked file paths).",
+        category: "batch",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs whose attachments to move", items: { type: "number" }, required: true },
+          { name: "mode", type: "string", description: "Conversion mode", required: true, enum: ["linked-to-embedded", "embedded-to-linked", "relink"] },
+          { name: "baseDir", type: "string", description: "Base directory for linked files (required for embedded-to-link and relink)", required: false },
+        ],
+        handler: "batchMoveAttachments",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "merge-all-duplicates",
+        name: "Merge All Duplicate Items",
+        description: "Automatically detect and merge ALL duplicate items in the library. Uses Zotero's duplicate detection algorithm. Defaults to dry-run mode (preview only). Set dryRun=false to actually merge.",
+        category: "batch",
+        parameters: [
+          { name: "libraryID", type: "number", description: "Library ID (default: 0 for local)", required: false },
+          { name: "dryRun", type: "boolean", description: "Preview mode, no actual changes (default: true)", required: false },
+        ],
+        handler: "mergeAllDuplicates",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+];
+
+export default definitions;

@@ -1,0 +1,61 @@
+import type { SkillConfig } from "../../../../types/skill";
+
+const definitions: SkillConfig[] = [
+      // === Skill Editing ===
+      {
+        id: "get-skill",
+        name: "Get Skill",
+        description:
+          "Read the raw markdown content of an existing skill (builtin or custom). Use before editing a skill.",
+        category: "tools",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to read", required: true },
+        ],
+        handler: "getSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
+      // === Dynamic Skill Creation ===
+      {
+        id: "create-skill",
+        name: "Create Skill",
+        description:
+          "Create a new custom skill or tool by writing a .md file. Immediately available after creation. Three modes: (1) Code-based tool: provide language + code; (2) Workflow skill: provide allowedTools + body with step-by-step instructions; (3) Plain tool: just id + name + description.",
+        category: "utility",
+        parameters: [
+          { name: "id", type: "string", description: "Unique skill ID in kebab-case (e.g., my-analysis-skill)", required: true },
+          { name: "name", type: "string", description: "Human-readable skill name", required: true },
+          { name: "description", type: "string", description: "What the skill does — used as the AI tool description", required: true },
+          { name: "category", type: "string", description: "Skill category (default: custom)", required: false },
+          { name: "language", type: "string", description: "Programming language for code-based skills", required: false, enum: ["javascript", "python", "node", "powershell", "bash"] },
+          { name: "code", type: "string", description: "Source code to execute when the skill is invoked", required: false },
+          { name: "allowedTools", type: "array", description: "For workflow skills: list of tool IDs this skill may call (e.g., [search-library, get-item, create-note])", required: false, items: { type: "string" } },
+          { name: "body", type: "string", description: "For workflow skills: markdown body with step-by-step instructions describing how to orchestrate tools", required: false },
+          {
+            name: "parameters",
+            type: "array",
+            description: "Skill parameters definition",
+            required: false,
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                type: { type: "string" },
+                description: { type: "string" },
+                required: { type: "boolean" },
+                enum: { type: "array", items: { type: "string" } },
+                default: {},
+              },
+            },
+          },
+        ],
+        handler: "createSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+];
+
+export default definitions;
