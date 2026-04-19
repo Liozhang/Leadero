@@ -433,14 +433,22 @@ export class SkillManager {
 
   /**
    * Apply provider health status to tool definitions.
-   * Appends unreachable provider info to search-web description,
+   * Appends available/unreachable provider info to search-web description,
    * and filters dimensions from search-academic-literature sources enum.
    */
   private _applyProviderHealth(tools: AITool[]): AITool[] {
+    const available = providerHealthChecker.getAvailableWebProviders();
     const unavailable = providerHealthChecker.getUnavailableWebProviders();
     for (const tool of tools) {
-      if (tool.function.name === "search-web" && unavailable.length > 0) {
-        tool.function.description += `\n\nCurrently unreachable providers (do not use): ${unavailable.join(", ")}`;
+      if (tool.function.name === "search-web") {
+        let hint = "";
+        if (available.length > 0) {
+          hint += `\n\nAvailable providers with confirmed connectivity (prefer these): ${available.join(", ")}`;
+        }
+        if (unavailable.length > 0) {
+          hint += `\nCurrently unreachable providers (do not use): ${unavailable.join(", ")}`;
+        }
+        if (hint) tool.function.description += hint;
       }
       if (tool.function.name === "search-academic-literature" && typeof tool.function.parameters === "object") {
         const sourcesParam = (tool.function.parameters as any).properties?.sources;

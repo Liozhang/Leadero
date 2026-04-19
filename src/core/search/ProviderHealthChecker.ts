@@ -264,6 +264,16 @@ const providerHealthChecker = {
     }
     return result;
   },
+
+  getAvailableWebProviders(): string[] {
+    const result: string[] = [];
+    for (const config of PROVIDER_TESTS) {
+      if (config.category === "web" && this.status.get(config.id) === "ok") {
+        result.push(config.id);
+      }
+    }
+    return result;
+  },
 };
 
 export default providerHealthChecker;

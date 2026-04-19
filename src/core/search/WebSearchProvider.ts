@@ -24,7 +24,12 @@ export interface WebSearchOptions {
 
 class WebSearchProvider {
   private getDefaultProvider(): string {
-    return (getPrefDynamic("search.web.defaultProvider") as string) || "duckduckgo";
+    const configured = (getPrefDynamic("search.web.defaultProvider") as string);
+    if (configured) return configured;
+    // Auto-select first available provider if user hasn't explicitly chosen one
+    const available = providerHealthChecker.getAvailableWebProviders();
+    if (available.length > 0) return available[0];
+    return "duckduckgo";
   }
 
   async search(options: WebSearchOptions): Promise<{
