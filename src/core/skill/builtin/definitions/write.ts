@@ -1,0 +1,342 @@
+import type { SkillConfig } from "../../../../types/skill";
+
+const definitions: SkillConfig[] = [
+      {
+        id: "create-note",
+        name: "Create Note",
+        description: "Create a new note in the Zotero library.",
+        category: "write",
+        parameters: [
+          {
+            name: "content",
+            type: "string",
+            description: "HTML content of the note",
+            required: true,
+          },
+          {
+            name: "parentItemId",
+            type: "number",
+            description:
+              "Parent item ID to attach the note to (optional)",
+            required: false,
+          },
+        ],
+        handler: "createNote",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "update-note",
+        name: "Update Note",
+        description: "Update the content of an existing note.",
+        category: "write",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to update",
+            required: true,
+          },
+          {
+            name: "content",
+            type: "string",
+            description: "New HTML content for the note",
+            required: true,
+          },
+        ],
+        handler: "updateNote",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "delete-note",
+        name: "Delete Note",
+        description: "Delete a note by its ID.",
+        category: "write",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to delete",
+            required: true,
+          },
+        ],
+        handler: "deleteNote",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "delete-item",
+        name: "Delete Item",
+        description: "Permanently delete one or more items from the Zotero library. This action cannot be undone. Supports batch operation. IMPORTANT: You MUST confirm with the user before deleting.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Item IDs to permanently delete (supports batch)",
+            items: { type: "number" },
+            required: true,
+          },
+        ],
+        handler: "deleteItem",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "append-to-note",
+        name: "Append to Note",
+        description: "Append content to an existing note.",
+        category: "write",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to append to",
+            required: true,
+          },
+          {
+            name: "content",
+            type: "string",
+            description: "HTML content to append",
+            required: true,
+          },
+        ],
+        handler: "appendToNote",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "import-article",
+        name: "Import Article",
+        description:
+          "Import a research article or book into the Zotero library. Supports DOI, arXiv ID, PubMed ID, ISBN, URL, or title (searches CrossRef). Supports batch import via identifiers array. Creates new library items with full metadata. IMPORTANT: You MUST confirm with the user before importing.",
+        category: "write",
+        parameters: [
+          {
+            name: "identifiers",
+            type: "array",
+            description: "One or more identifiers (DOIs, arXiv IDs, PMIDs, ISBNs, or URLs). For single title import, use 'type: title' and put the title in identifiers[0].",
+            items: { type: "string" },
+            required: true,
+          },
+          {
+            name: "type",
+            type: "string",
+            description: "Identifier type. Auto-detected if omitted. Options: 'doi', 'arxiv', 'pmid', 'isbn', 'url', 'title'",
+            required: false,
+            enum: ["doi", "arxiv", "pmid", "isbn", "url", "title"],
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Optional collection ID to add the imported items to",
+            required: false,
+          },
+        ],
+        handler: "importArticle",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "find-and-attach-pdf",
+        name: "Find and Attach PDF",
+        description:
+          "Automatically find and download an open-access PDF for library item(s). Queries Unpaywall, OpenAlex, Crossref, Semantic Scholar, arXiv, bioRxiv, PubMed Central, and Sci-Hub. Supports batch mode for collections.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to find PDF for (single item mode)",
+            required: false,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Collection ID — find PDFs for all items in the collection (batch mode)",
+            required: false,
+          },
+          {
+            name: "itemIds",
+            type: "array",
+            items: { type: "number" },
+            description: "List of item IDs for batch processing",
+            required: false,
+          },
+          {
+            name: "force",
+            type: "boolean",
+            description: "Download even if a PDF already exists",
+            required: false,
+          },
+          {
+            name: "batchMode",
+            type: "string",
+            description: "Batch execution mode: 'sequential', 'smart' (concurrent, default), or 'parallel'",
+            required: false,
+          },
+          {
+            name: "concurrency",
+            type: "number",
+            description: "Max concurrent requests in smart mode (default: 2)",
+            required: false,
+          },
+          {
+            name: "includeSciHub",
+            type: "boolean",
+            description: "Include Sci-Hub in search sources (default: true)",
+            required: false,
+          },
+        ],
+        handler: "findAndAttachPDF",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "download-pdf-from-url",
+        name: "Download PDF from URL",
+        description:
+          "Download a PDF file from a known URL and attach it to a Zotero item.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to attach the PDF to",
+            required: true,
+          },
+          {
+            name: "url",
+            type: "string",
+            description: "Direct URL to the PDF file",
+            required: true,
+          },
+          {
+            name: "title",
+            type: "string",
+            description: "Title for the attachment (default: auto-generated from URL)",
+            required: false,
+          },
+        ],
+        handler: "downloadPdfFromUrl",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "attach-web-snapshot",
+        name: "Attach Web Snapshot",
+        description:
+          "Save a web page snapshot (HTML) as an attachment to a Zotero item.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to attach the snapshot to",
+            required: true,
+          },
+          {
+            name: "url",
+            type: "string",
+            description: "URL of the web page to snapshot",
+            required: true,
+          },
+          {
+            name: "title",
+            type: "string",
+            description: "Title for the attachment (default: auto-generated)",
+            required: false,
+          },
+        ],
+        handler: "attachWebSnapshot",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "update-item-field",
+        name: "Update Item Field",
+        description: "Update a specific field on an item.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Item ID to update",
+            required: true,
+          },
+          {
+            name: "field",
+            type: "string",
+            description: "Field name to update (e.g., title, abstractNote, DOI, url, date, publicationTitle, etc.)",
+            required: true,
+            enum: ["title", "abstractNote", "DOI", "url", "accessDate", "date", "publicationTitle", "journalAbbreviation", "volume", "issue", "pages", "series", "seriesTitle", "place", "publisher"],
+          },
+          {
+            name: "value",
+            type: "string",
+            description: "New value for the field",
+            required: true,
+          },
+        ],
+        handler: "updateItemField",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "generate-image",
+        name: "Generate Image",
+        description:
+          "Generate an image from a text prompt using a text-to-image model (OpenAI-compatible API only, e.g. DALL-E, Flux, Stable Diffusion). The user must have an image-gen model configured in Preferences. The image will be displayed inline.",
+        category: "write",
+        parameters: [
+          { name: "prompt", type: "string", description: "Text prompt describing the image to generate", required: true },
+          { name: "size", type: "string", description: "Image size: 1024x1024, 1024x1792, or 1792x1024", required: false, default: "1024x1024" },
+        ],
+        handler: "generateImage",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "edit-skill",
+        name: "Edit Skill",
+        description:
+          "Update an existing custom skill by providing the complete new markdown content. Builtin skills cannot be edited.",
+        category: "write",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to edit", required: true },
+          { name: "content", type: "string", description: "Complete new skill markdown content (frontmatter + body)", required: true },
+        ],
+        handler: "editSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "delete-skill",
+        name: "Delete Skill",
+        description:
+          "Delete a custom skill permanently. Builtin skills cannot be deleted.",
+        category: "write",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to delete", required: true },
+        ],
+        handler: "deleteSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+];
+
+export default definitions;
