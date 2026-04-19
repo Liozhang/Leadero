@@ -714,9 +714,12 @@ const handlers = {
   },
 
   async searchWeb(args: { query: string; provider?: string; maxResults?: number }): Promise<any> {
-    // Dynamic import to avoid issues at load time
-    const webSearch = (await import("../../../search/WebSearchProvider")).default;
-    return webSearch.search(args);
+    try {
+      const webSearch = (await import("../../../search/WebSearchProvider")).default;
+      return webSearch.search(args);
+    } catch (e: any) {
+      return { error: e.message || "Web search failed", returned: 0, source: args.provider || "unknown", results: [] };
+    }
   },
 
   async visitWebpage(args: { url: string; goal?: string; maxLength?: number }): Promise<any> {

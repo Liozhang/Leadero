@@ -196,7 +196,7 @@ const definitions: SkillConfig[] = [
         id: "get-citation-chain",
         name: "Get Citation Chain",
         description:
-          "Trace the citation chain of a paper (both forward and backward): find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library.",
+          "Trace the citation chain of a paper (both forward and backward): find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library. Provide either 'doi' or 'paperTitle' to identify the paper.",
         category: "search",
         parameters: [
           {

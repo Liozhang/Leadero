@@ -75,6 +75,7 @@ export class VirtualList<T = any> {
   private spacerAfter: HTMLElement;
   private viewport: HTMLElement;
   private itemMap: Map<string, HTMLElement> = new Map();
+  private pinnedElements = new Set<string>();
 
 
   // Data
@@ -276,7 +277,28 @@ export class VirtualList<T = any> {
     }
 
     this.clearRenderedItems();
+    this.pinnedElements.clear();
     this.viewport.remove();
+  }
+
+  /**
+   * Append a pre-rendered DOM element to the viewport (before spacerAfter).
+   * Pinned elements are never removed by renderRange().
+   */
+  appendRawElement(el: HTMLElement): void {
+    const id = `raw-${Date.now()}`;
+    el.dataset.virtualId = id;
+    el.style.width = "100%";
+    el.style.boxSizing = "border-box";
+    this.itemMap.set(id, el);
+    this.pinnedElements.add(id);
+    this.viewport.insertBefore(el, this.spacerAfter);
+
+    // Measure and cache height
+    const h = el.offsetHeight;
+    if (h > 0) {
+      this.itemHeights.set(id, h);
+    }
   }
 
   // ========================================================================
@@ -489,9 +511,9 @@ export class VirtualList<T = any> {
       }
     }
 
-    // Remove items outside the range
+    // Remove items outside the range (skip pinned elements)
     for (const [id, element] of this.itemMap) {
-      if (!idsToKeep.has(id)) {
+      if (!idsToKeep.has(id) && !this.pinnedElements.has(id)) {
         element.remove();
         this.itemMap.delete(id);
       }

@@ -135,7 +135,7 @@ const definitions: SkillConfig[] = [
             type: "string",
             description: "What to compare",
             required: false,
-            enum: ["methods", "conclusions", "findings", "methodology", "overall"],
+            enum: ["conclusions", "findings", "methodology", "overall"],
           },
         ],
         handler: "comparePapers",

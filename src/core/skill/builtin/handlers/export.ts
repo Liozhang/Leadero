@@ -65,10 +65,12 @@ const handlers = {
     }
   },
 
-  async generateBibliography(args: { itemIds: string; style?: string }): Promise<{ success: boolean; bibliography?: string }> {
+  async generateBibliography(args: { itemIds: number[] | string; style?: string }): Promise<{ success: boolean; bibliography?: string }> {
     try {
       const CiteManager = (await import("../../../cite/CiteManager")).default;
-      const ids = args.itemIds.split(",").map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+      const ids: number[] = typeof args.itemIds === "string"
+        ? args.itemIds.split(",").map(s => parseInt(s.trim())).filter((n): n is number => !isNaN(n))
+        : args.itemIds;
       if (ids.length === 0) return { success: false };
       const bibliography = await CiteManager.makeBibliography(ids, args.style || "apa");
       return { success: !!bibliography, bibliography };

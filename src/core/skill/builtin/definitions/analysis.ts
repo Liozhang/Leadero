@@ -78,7 +78,7 @@ const definitions: SkillConfig[] = [
       {
         id: "build-relationship-graph",
         name: "Build Relationship Graph",
-        description: "Build a relationship graph from seed items. Nodes include items, authors, tags, journals, and publishers. Edges represent relations, co-authorship, shared tags, and publication venues. No AI required.",
+        description: "Build a relationship graph from seed items. Nodes include items, authors, tags, journals, and publishers. Edges represent relations, co-authorship, shared tags, and publication venues. No AI required. Without seedItemIds, returns an empty graph.",
         category: "analysis",
         parameters: [
           { name: "seedItemIds", type: "array", description: "Seed item IDs to start graph from", items: { type: "number" }, required: false },

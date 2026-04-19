@@ -281,8 +281,18 @@ export class AgentExecutor {
         return;
       }
 
-      // Remove live progress element
-      removeLiveElement();
+      // Finalize live progress: transfer DOM to VirtualList so tool steps stay visible
+      const liveFinalized = !!(liveEl && cw.virtualList);
+      if (liveFinalized) {
+        liveEl!.classList.remove("live-progress");
+        liveEl!.removeAttribute("id");
+        const indicator = liveEl!.querySelector(".live-progress-indicator");
+        if (indicator) indicator.remove();
+        cw.virtualList.appendRawElement(liveEl!);
+        liveEl = null;
+      } else {
+        removeLiveElement();
+      }
 
       // Add assistant message
       const assistantMessage = await chatHistoryStore.addMessage(
@@ -293,8 +303,10 @@ export class AgentExecutor {
         {
           model: result.usage ? "unknown" : undefined,
           tokens: result.usage,
-          thinkingSteps: result.thinkingSteps,
-          toolCalls: (result.actions ?? []).map((a: any) => ({
+          // Skip thinkingSteps/toolCalls when live progress was finalized
+          // to avoid duplicate display
+          thinkingSteps: liveFinalized ? undefined : result.thinkingSteps,
+          toolCalls: liveFinalized ? undefined : (result.actions ?? []).map((a: any) => ({
             id: a.toolCallId,
             name: a.toolName,
             arguments: a.arguments,

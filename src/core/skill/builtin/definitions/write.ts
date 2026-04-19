@@ -148,7 +148,7 @@ const definitions: SkillConfig[] = [
         id: "find-and-attach-pdf",
         name: "Find and Attach PDF",
         description:
-          "Automatically find and download an open-access PDF for library item(s). Queries Unpaywall, OpenAlex, Crossref, Semantic Scholar, arXiv, bioRxiv, PubMed Central, and Sci-Hub. Supports batch mode for collections.",
+          "Automatically find and download an open-access PDF for library item(s). Queries Unpaywall, OpenAlex, Crossref, Semantic Scholar, arXiv, bioRxiv, PubMed Central, and Sci-Hub. Supports batch mode for collections. At least one of itemId, collectionId, or itemIds must be provided.",
         category: "write",
         parameters: [
           {
