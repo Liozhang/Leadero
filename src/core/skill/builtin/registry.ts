@@ -28,6 +28,7 @@ import generationHandlers from "./handlers/generation";
 import batchHandlers from "./handlers/batch";
 import analysisHandlers from "./handlers/analysis";
 import annotationsHandlers from "./handlers/annotations";
+import memoryHandlers from "./handlers/memory";
 
 // External skill modules (already split before this refactoring)
 import feedSkills from "./feedSkills";
@@ -79,6 +80,7 @@ export const executeSkill = {
   ...batchHandlers,
   ...analysisHandlers,
   ...annotationsHandlers,
+  ...memoryHandlers,
 
   // ── Feed / Duplicate / Retraction forwarding ────────────────────
 

@@ -319,12 +319,14 @@ export class SkillManager {
   }
 
   private static readonly WRITE_SKILL_IDS = new Set([
+    "create-note",
     "update-note", "delete-note", "delete-item", "append-to-note",
     "update-tags",
     "create-collection", "delete-collection", "add-to-collection",
     "remove-from-collection", "move-to-collection",
     "update-item-field", "export-notes", "export-docx", "import-article",
     "find-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
+    "generate-image",
     "synthesize-notes", "task-create", "task-update", "task-delete",
     "execute-code", "create-skill",
     "edit-skill", "delete-skill",
