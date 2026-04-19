@@ -72,7 +72,7 @@ const definitions: SkillConfig[] = [
         description: "Generate a formatted bibliography for multiple items",
         category: "export",
         parameters: [
-          { name: "itemIds", type: "string", description: "Comma-separated Zotero item IDs", required: true },
+          { name: "itemIds", type: "array", description: "Zotero item IDs", items: { type: "number" }, required: true },
           { name: "style", type: "string", description: "Citation style ID", required: false },
         ],
         handler: "generateBibliography",
