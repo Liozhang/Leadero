@@ -1717,16 +1717,20 @@ class ChatWindow implements ChatWindowContext {
 
     // Update send/stop button appearance (guard against detached elements in XUL/iframe)
     if (this.sendButton?.isConnected) {
+      const sendIcon = this.sendButton.querySelector(".icon-send") as HTMLElement | null;
+      const stopIcon = this.sendButton.querySelector(".icon-stop") as HTMLElement | null;
       if (state === "thinking") {
         this.sendButton.setAttribute("data-action", "stop");
         this.sendButton.title = getString("chat-action-stop");
         this.sendButton.classList.add("stop-btn");
-        this.setButtonIcon(IconName.Square, 14);
+        if (sendIcon) sendIcon.style.display = "none";
+        if (stopIcon) stopIcon.style.display = "";
       } else {
         this.sendButton.setAttribute("data-action", "send");
         this.sendButton.title = getString("chat-action-send");
         this.sendButton.classList.remove("stop-btn");
-        this.setButtonIcon(IconName.Send, 18);
+        if (sendIcon) sendIcon.style.display = "";
+        if (stopIcon) stopIcon.style.display = "none";
       }
     }
 
@@ -1754,22 +1758,6 @@ class ChatWindow implements ChatWindowContext {
     }
 
     this.updateStatusBar();
-  }
-
-  /** Set send button icon via safe DOM insertion (avoids innerHTML NS_ERROR_FAILURE in XUL). */
-  private setButtonIcon(iconName: string, size: number): void {
-    if (!this.sendButton?.isConnected) return;
-    const doc = this.sendButton.ownerDocument;
-    const svg = Icons.getElement(iconName);
-    if (svg) {
-      // adoptNode imports the SVG into the button's document context
-      const adopted = doc.adoptNode(svg) as SVGSVGElement;
-      if (size) {
-        adopted.setAttribute("width", String(size));
-        adopted.setAttribute("height", String(size));
-      }
-      this.sendButton.replaceChildren(adopted);
-    }
   }
 
   /**

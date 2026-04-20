@@ -114,7 +114,10 @@ export function buildChatWindowHTML(): string {
               <div class="attachment-preview-area" style="display:none;"></div>
               <div class="chat-input-row">
                 <textarea placeholder="${getString("chat-placeholder")}" rows="1"></textarea>
-                <div class="send-btn" data-action="send" title="${getString("chat-action-send")}">${Icons.get(IconName.Send, { size: 18 })}</div>
+                <div class="send-btn" data-action="send" title="${getString("chat-action-send")}">
+                  <span class="icon-send">${Icons.get(IconName.Send, { size: 18 })}</span>
+                  <span class="icon-stop" style="display:none">${Icons.get(IconName.Square, { size: 14 })}</span>
+                </div>
               </div>
             </div>
           </div>
