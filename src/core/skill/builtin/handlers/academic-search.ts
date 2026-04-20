@@ -732,15 +732,21 @@ const handlers = {
           "X-Leadero-Version": "0.1.0",
           "X-Addon-ID": "leadero@leadero.dev",
         },
-        timeout: 20000,
+        responseType: "text",
+        timeout: 30000,
       } as any);
 
-      if (resp.status >= 400 || !resp.responseText) {
+      const html = resp.responseText || "";
+      if (resp.status >= 400 || !html) {
         return { url: args.url, error: `HTTP ${resp.status}: Failed to fetch page`, title: "", text: "", wordCount: 0, sections: [] };
       }
 
+      // Pre-truncate HTML to avoid DOMParser choke on huge pages (>500KB)
+      const maxHtmlLen = 500_000;
+      const truncatedHtml = html.length > maxHtmlLen ? html.substring(0, maxHtmlLen) : html;
+
       const parser = new DOMParser();
-      const doc = parser.parseFromString(resp.responseText, "text/html");
+      const doc = parser.parseFromString(truncatedHtml, "text/html");
       const title = doc.querySelector("title")?.textContent?.trim() || "";
 
       // Remove boilerplate elements
@@ -757,13 +763,15 @@ const handlers = {
       if (main && main !== article) candidates.push(main);
 
       if (candidates.length === 0) {
-        // Fallback: find the div with most text content
+        // Fallback: find the div with most text content (limit scan to first 200)
         let maxLen = 0;
         let bestDiv: Element | null = null;
-        doc.querySelectorAll("div, section").forEach((el: Element) => {
-          const len = (el.textContent || "").length;
-          if (len > maxLen) { maxLen = len; bestDiv = el; }
-        });
+        const divs = doc.querySelectorAll("div, section");
+        const scanLimit = Math.min(divs.length, 200);
+        for (let i = 0; i < scanLimit; i++) {
+          const len = (divs[i].textContent || "").length;
+          if (len > maxLen) { maxLen = len; bestDiv = divs[i]; }
+        }
         if (bestDiv) candidates.push(bestDiv);
       }
 
