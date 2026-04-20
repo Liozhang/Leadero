@@ -380,11 +380,17 @@ class UnifiedAIProvider implements IAIProvider {
         maxRetries: 0,
       };
 
-      // Anthropic: use system parameter with cache_control for prompt caching
-      if (this.providerType === "anthropic" && systemMessage) {
-        generateOptions.system = [
-          { type: "text", text: systemMessage, cacheControl: { type: "ephemeral" } },
-        ];
+      // Use structured system blocks for prefix caching when available
+      if (request.systemBlocks && request.systemBlocks.length > 0) {
+        if (this.providerType === "anthropic") {
+          // Anthropic: apply cache_control on stable block
+          generateOptions.system = request.systemBlocks;
+        } else {
+          // OpenAI-compatible: send as array so stable prefix is preserved.
+          // OpenAI's automatic prefix caching caches the longest common prefix
+          // across consecutive requests (threshold: >=1024 tokens).
+          generateOptions.system = request.systemBlocks.map(b => b.text);
+        }
       } else if (systemMessage) {
         generateOptions.system = systemMessage;
       }

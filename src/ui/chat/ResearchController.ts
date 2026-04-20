@@ -61,9 +61,10 @@ export class ResearchController {
         { role: "user" as const, content: question },
       ];
 
-      const result = provider.generateObject
-        ? await provider.generateObject({ messages }, schema)
-        : await this.structuredGenerateFallback(provider, messages, schema);
+      // Always use prompt-based fallback (calls provider.execute() directly)
+      // provider.generateObject() may hang on some OpenAI-compatible endpoints
+      // due to response_format or internal SDK handling differences.
+      const result = await this.structuredGenerateFallback(provider, messages, schema);
 
       type ClarificationQ = { id: string; question: string; category: "essential" | "optional" | "suggestion"; rationale: string; defaultOptions?: string[] };
       const rawQuestions = (result.object.questions || []) as ClarificationQ[];
@@ -90,13 +91,20 @@ export class ResearchController {
       await this.renderClarificationCard(questions);
       this.cw.updateState("idle");
     } catch (e: any) {
-      await this.cw.addSystemMessage(`Error generating clarification questions: ${e.message}`);
+      const providerName = provider.name || "unknown";
+      const providerModel = (provider as any).model || "unknown";
+      await this.cw.addSystemMessage(
+        `Error generating clarification questions: ${e.message}` +
+        ` [provider: ${providerName}, model: ${providerModel}]`
+      );
       this.cw.updateState("idle");
     }
   }
 
   /**
-   * Fallback for providers without generateObject: use execute() + JSON parse
+   * Fallback for providers without generateObject: use execute() + JSON parse.
+   * Includes retry with exponential backoff (same strategy as RequestQueue)
+   * since research calls bypass AgentEngine's queue.
    */
   private async structuredGenerateFallback(
     provider: any,
@@ -104,19 +112,31 @@ export class ResearchController {
     schema: any,
   ): Promise<{ object: any; usage: any }> {
     const jsonInstruction = "\n\nIMPORTANT: Respond ONLY with valid JSON matching the expected schema. No markdown, no explanation, no code fences.";
-    const response = await provider.execute({
-      messages: messages.map(m => ({
-        ...m,
-        content: m.role === "user" ? m.content + jsonInstruction : m.content,
-      })),
-    });
-    const text = typeof response.content === "string"
-      ? response.content
-      : JSON.stringify(response.content);
-    // Strip markdown code fences if present
-    const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
-    const parsed = JSON.parse(cleaned);
-    return { object: parsed, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
+    const requestMessages = messages.map(m => ({
+      ...m,
+      content: m.role === "user" ? m.content + jsonInstruction : m.content,
+    }));
+
+    const maxRetries = 3;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const response = await provider.execute({ messages: requestMessages });
+        const text = typeof response.content === "string"
+          ? response.content
+          : JSON.stringify(response.content);
+        const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
+        const parsed = JSON.parse(cleaned);
+        return { object: parsed, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
+      } catch (e: any) {
+        if (attempt >= maxRetries) throw e;
+        const msg = (e.message || "").toLowerCase();
+        const isRateLimit = msg.includes("429") || msg.includes("rate limit");
+        const baseDelay = isRateLimit ? 5000 : 1000;
+        const delay = baseDelay * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, delay));
+      }
+    }
+    throw new Error("unreachable");
   }
 
   /**
@@ -213,9 +233,8 @@ export class ResearchController {
         ].join("\n") },
       ];
 
-      const result = provider.generateObject
-        ? await provider.generateObject({ messages: briefMessages }, briefSchema)
-        : await this.structuredGenerateFallback(provider, briefMessages, briefSchema);
+      // Always use prompt-based fallback (same reason as handleResearchCommand)
+      const result = await this.structuredGenerateFallback(provider, briefMessages, briefSchema);
 
       const config: ResearchConfig = {
         question: result.object.refinedQuestion,

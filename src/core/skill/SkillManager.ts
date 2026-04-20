@@ -195,23 +195,26 @@ export class SkillManager {
     const docs = Array.from(this.skills_docs.values());
     if (docs.length === 0) return "";
 
+    // Compact format: whenToUse + allowedTools only.
+    // Full step-by-step body is omitted — tool definitions (sent via function
+    // calling) already contain parameter details, and the AI can follow
+    // the workflow by calling the listed tools in sequence.
     return docs
       .map((s) => {
-        let section = `### ${s.id}\n${s.description}`;
+        let section = `- **${s.id}**: ${s.description}`;
         if (s.whenToUse) {
-          section += `\n**When to use**: ${s.whenToUse}`;
+          section += `\n  When: ${s.whenToUse}`;
         }
         if (s.arguments && s.arguments.length > 0) {
           const args = s.arguments
             .map((a) => `${a.name}${a.required ? " (required)" : " (optional)"}`)
             .join(", ");
-          section += `\n**Arguments**: ${args}`;
+          section += `\n  Args: ${args}`;
         }
-        section += `\n**Available tools**: ${s.allowedTools.join(", ")}`;
-        section += `\n**Steps**:\n${s.body}`;
+        section += `\n  Tools: ${s.allowedTools.join(", ")}`;
         return section;
       })
-      .join("\n\n");
+      .join("\n");
   }
 
   async reload(): Promise<void> {

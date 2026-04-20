@@ -399,7 +399,7 @@ const handlers = {
       const s = new Zotero.Search();
       s.addCondition("itemType", "isNot", "attachment");
       s.addCondition("itemType", "isNot", "note");
-      s.addCondition("sort", "dateModified", "descending");
+      s.addCondition("sort", "dateModified", "desc");
       const ids = await s.search();
       itemIds = ids.slice(0, 50);
     }
