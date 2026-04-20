@@ -24,42 +24,51 @@ const MEMORY_TOOLS_REMINDER = `You have memory tools to retrieve detailed user f
 
 class ContextBuilder {
   /**
-   * Build system prompt as a string (for non-Anthropic providers).
+   * Build system prompt as a string (legacy fallback).
+   * Prefer buildSystemPromptStructured() which enables prefix caching.
    */
   async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
-    const parts = await this.buildSystemPromptParts(soulId, mode, customInstructions);
-    return Object.values(parts).filter(Boolean).join("\n\n");
+    const { stable, dynamic } = await this.buildPromptBlocks(soulId, mode, customInstructions);
+    return [stable, dynamic].filter(Boolean).join("\n\n");
   }
 
   /**
-   * Build system prompt parts separated into stable and dynamic zones.
-   * For Anthropic providers, these become separate content blocks with cache_control.
+   * Build system prompt separated into stable and dynamic blocks.
+   * Stable content (soul, user model, rules, etc.) changes rarely and benefits
+   * from prefix caching. Dynamic content (skill workflows, custom instructions)
+   * changes per-request and should be at the end.
+   *
+   * For Anthropic: stable block gets cache_control for prompt caching.
+   * For OpenAI-compatible: structured as array so the SDK sends stable prefix
+   * first, enabling automatic prefix caching on providers that support it.
    */
   async buildSystemPromptStructured(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string | Array<{ type: string; text: string; cache_control?: { type: string } }>> {
-    const parts = await this.buildSystemPromptParts(soulId, mode, customInstructions);
-
+    const { stable, dynamic } = await this.buildPromptBlocks(soulId, mode, customInstructions);
     const isAnthropic = AIProviderRegistry.getActiveProviderType() === "anthropic";
-    if (!isAnthropic) {
-      return Object.values(parts).filter(Boolean).join("\n\n");
+
+    if (isAnthropic) {
+      // Anthropic: stable zone gets explicit cache_control breakpoint
+      const blocks: Array<{ type: string; text: string; cache_control?: { type: string } }> = [];
+      if (stable) blocks.push({ type: "text", text: stable, cache_control: { type: "ephemeral" } });
+      if (dynamic) blocks.push({ type: "text", text: dynamic });
+      return blocks;
     }
 
-    // Anthropic: stable zone gets cache_control breakpoint
-    const stableBlock = [parts.soul, parts.userModel, parts.rules, parts.profile, parts.recentSessions]
-      .filter(Boolean).join("\n\n");
-    const dynamicBlock = [parts.memoryReminder, parts.skillSummary, parts.citationFormat, parts.skillContext, parts.customInstructions]
-      .filter(Boolean).join("\n\n");
-
-    const blocks: Array<{ type: string; text: string; cache_control?: { type: string } }> = [];
-    if (stableBlock) {
-      blocks.push({ type: "text", text: stableBlock, cache_control: { type: "ephemeral" } });
-    }
-    if (dynamicBlock) {
-      blocks.push({ type: "text", text: dynamicBlock });
-    }
+    // Non-Anthropic: return as array for structured system message.
+    // Vercel AI SDK's system array keeps stable prefix at the front,
+    // enabling automatic prefix caching on OpenAI and compatible APIs.
+    const blocks: Array<{ type: string; text: string }> = [];
+    if (stable) blocks.push({ type: "text", text: stable });
+    if (dynamic) blocks.push({ type: "text", text: dynamic });
     return blocks;
   }
 
-  private async buildSystemPromptParts(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<Record<string, string>> {
+  /**
+   * Build prompt blocks separated into stable (cacheable) and dynamic zones.
+   * Stable zone: content that rarely changes between requests.
+   * Dynamic zone: content that may change per-request.
+   */
+  private async buildPromptBlocks(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
     const profileSummary = await ProfileManager.buildProfileSummary();
@@ -71,17 +80,27 @@ class ContextBuilder {
       ? "## Citation Format\nWhen referencing Zotero library items in your response, use the format [[itemId:{id}]] where {id} is the numeric item ID. This creates clickable links for the user."
       : "";
 
-    return {
-      soul: soulPrompt,
-      userModel: `## User Model\n${USER_MODEL_FRAMEWORK}`,
-      rules: rulesContext,
-      profile: profileSummary,
-      recentSessions,
-      memoryReminder: MEMORY_TOOLS_REMINDER,
-      skillSummary: skillSummary ? `## Tools\n${skillSummary}` : "",
+    // Stable block: content that stays constant across requests (maximizes cache prefix)
+    const stableParts = [
+      soulPrompt,
+      `## User Model\n${USER_MODEL_FRAMEWORK}`,
+      `## Memory Tools\n${MEMORY_TOOLS_REMINDER}`,
       citationFormat,
-      skillContext: skillContext ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools:\n\n${skillContext}` : "",
-      customInstructions: customInstructions ? `## Additional Instructions\n${customInstructions}` : "",
+      rulesContext,
+      profileSummary,
+      recentSessions,
+    ].filter(Boolean);
+
+    // Dynamic block: content that may change per-request (appended after cache prefix)
+    const dynamicParts = [
+      skillSummary ? `## Tools\n${skillSummary}` : "",
+      skillContext ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools:\n\n${skillContext}` : "",
+      customInstructions ? `## Additional Instructions\n${customInstructions}` : "",
+    ].filter(Boolean);
+
+    return {
+      stable: stableParts.join("\n\n"),
+      dynamic: dynamicParts.join("\n\n"),
     };
   }
 
@@ -89,13 +108,24 @@ class ContextBuilder {
     soulId?: string,
     conversationHistory?: AIMessage[],
     options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string },
-  ): Promise<AIMessage[]> {
+  ): Promise<{ messages: AIMessage[]; systemBlocks?: Array<{ text: string; cache_control?: { type: string } }> }> {
     const mode = options?.mode || "chat";
-    const systemContent = await this.buildSystemPromptStructured(soulId, mode, options?.customInstructions);
+    const systemStructured = await this.buildSystemPromptStructured(soulId, mode, options?.customInstructions);
+
+    // Extract structured blocks for prefix caching (if available)
+    let systemBlocks: Array<{ text: string; cache_control?: { type: string } }> | undefined;
+    let systemMessageContent: string;
+    if (Array.isArray(systemStructured)) {
+      systemBlocks = systemStructured;
+      systemMessageContent = systemStructured.map(b => b.text).join("\n\n");
+    } else {
+      systemMessageContent = systemStructured;
+    }
+
     const messages: AIMessage[] = [
       {
         role: "system",
-        content: typeof systemContent === "string" ? systemContent : JSON.stringify(systemContent),
+        content: systemMessageContent,
       },
     ];
 
@@ -111,7 +141,7 @@ class ContextBuilder {
       messages.push(...history);
     }
 
-    return messages;
+    return { messages, systemBlocks };
   }
 
   private buildSkillSummary(mode: AgentMode): string {

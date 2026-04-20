@@ -150,7 +150,7 @@ const handlers = {
       if (!col) throw new Error(`Collection ${args.collectionId} not found`);
       items = col.getChildItems();
     } else {
-      items = (Zotero as any).Items.getAll().filter((i: any) => i.isRegularItem());
+      items = (await Zotero.Items.getAll(Zotero.Libraries.userLibraryID) as any[]).filter((i: any) => i.isRegularItem());
     }
 
     result.totalItems = items.length;
@@ -541,12 +541,15 @@ const handlers = {
       // Search all items (optionally scoped by collection)
       const s = new Zotero.Search();
       s.addCondition("itemType", "is", "attachment");
-      s.addCondition("contentType", "is", "application/pdf");
       if (args.collectionId) {
         s.addCondition("collectionID", "is", String(args.collectionId));
       }
-      attachmentIds = await s.search();
-      attachmentIds = attachmentIds.slice(0, 200); // Limit scope
+      const allAttachmentIds = await s.search();
+      // Filter for PDF attachments (contentType condition not reliable in Zotero 8)
+      attachmentIds = allAttachmentIds.filter((id: number) => {
+        const att = Zotero.Items.get(id);
+        return att && att.isPDFAttachment();
+      }).slice(0, 200);
     }
 
     // Full-text search

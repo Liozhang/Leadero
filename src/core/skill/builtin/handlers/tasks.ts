@@ -11,7 +11,7 @@ const handlers = {
     dueDate?: number;
     estimatedMinutes?: number;
   }): Promise<any> {
-    const TaskManager = require("../../../task/TaskManager").default;
+    const { default: TaskManager } = await import("../../../task/TaskManager");
 
     const task = await TaskManager.create({
       title: args.title,
@@ -42,7 +42,7 @@ const handlers = {
     includeCompleted?: boolean;
     limit?: number;
   }): Promise<any> {
-    const TaskManager = require("../../../task/TaskManager").default;
+    const { default: TaskManager } = await import("../../../task/TaskManager");
 
     const tasks = await TaskManager.list({
       status: args.status,
@@ -51,7 +51,7 @@ const handlers = {
       searchQuery: args.searchQuery,
       includeCompleted: args.includeCompleted ?? false,
       limit: args.limit || 20,
-      sortBy: "created_at",
+      sortBy: "createdAt",
       sortOrder: "desc",
     });
 
@@ -72,7 +72,7 @@ const handlers = {
   },
 
   async taskGet(args: { taskId: string }): Promise<any> {
-    const TaskManager = require("../../../task/TaskManager").default;
+    const { default: TaskManager } = await import("../../../task/TaskManager");
 
     const task = await TaskManager.get(args.taskId);
 
@@ -113,7 +113,7 @@ const handlers = {
     estimatedMinutes?: number;
     actualMinutes?: number;
   }): Promise<any> {
-    const TaskManager = require("../../../task/TaskManager").default;
+    const { default: TaskManager } = await import("../../../task/TaskManager");
 
     const updateData: any = {};
     if (args.title !== undefined) updateData.title = args.title;
@@ -147,7 +147,7 @@ const handlers = {
   },
 
   async taskDelete(args: { taskId: string }): Promise<any> {
-    const TaskManager = require("../../../task/TaskManager").default;
+    const { default: TaskManager } = await import("../../../task/TaskManager");
 
     const success = await TaskManager.delete(args.taskId);
 
@@ -158,7 +158,7 @@ const handlers = {
   },
 
   async taskStats(args: {}): Promise<any> {
-    const TaskManager = require("../../../task/TaskManager").default;
+    const { default: TaskManager } = await import("../../../task/TaskManager");
 
     const stats = await TaskManager.getStats();
 
@@ -173,7 +173,7 @@ const handlers = {
   },
 
   async taskSearch(args: { query: string }): Promise<any> {
-    const TaskManager = require("../../../task/TaskManager").default;
+    const { default: TaskManager } = await import("../../../task/TaskManager");
 
     const tasks = await TaskManager.search(args.query);
 

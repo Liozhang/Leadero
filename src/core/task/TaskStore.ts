@@ -75,27 +75,36 @@ class TaskStore {
 
     try {
       const Zotero = (globalThis as any).Zotero;
-      this.db = await Zotero.DB.queryAsync("PRAGMA database_list");
       const dbPath = this.getDbPath();
 
+      // Check if tasks table exists in the external database
       const result = await Zotero.DB.queryAsync(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='tasks'",
         [], { db: dbPath }
       ).catch((_e: any): any => null);
 
-      if (!result) {
-        await Zotero.DB.executeTransaction(async () => {
-          const statements = SCHEMA.split(";").filter(s => s.trim());
-          for (const stmt of statements) {
-            if (stmt.trim()) {
+      // Create tables if not present
+      // Note: cannot use executeTransaction with { db: path } — transactions
+      // only work on the main Zotero database, not external SQLite files.
+      if (!result || (Array.isArray(result) && result.length === 0)) {
+        const statements = SCHEMA.split(";").filter(s => s.trim());
+        for (const stmt of statements) {
+          if (stmt.trim()) {
+            try {
               await Zotero.DB.queryAsync(stmt, [], { db: dbPath });
+            } catch (stmtErr: any) {
+              // Log but don't fail — some statements (indexes) may fail silently
+              if (stmtErr.message?.includes("no such table") === false) {
+                throw stmtErr;
+              }
             }
           }
-        });
+        }
       }
 
       this.initialized = true;
     } catch (e: any) {
+      this.initialized = false;
       throw e;
     }
   }

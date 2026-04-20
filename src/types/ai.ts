@@ -8,6 +8,8 @@ export interface AIRequest {
   maxTokens?: number;
   maxSteps?: number; // Maximum number of tool calling steps (for AI SDK)
   model?: string; // Override provider's default model
+  /** Structured system blocks for prefix caching (stable first, dynamic last). */
+  systemBlocks?: Array<{ text: string; cache_control?: { type: string } }>;
 }
 
 export interface AIResponse {

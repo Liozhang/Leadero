@@ -184,11 +184,13 @@ class AgentEngine {
       ? ((getPrefDynamic("ai.chat.contextRounds") as number) || 5)
       : undefined;
 
-    let messages = await ContextBuilder.buildMessages(
+    const built = await ContextBuilder.buildMessages(
       soulId,
       input.conversationHistory,
       { maxRounds: chatRounds, mode, customInstructions: input.customInstructions },
     );
+    let messages = built.messages;
+    const systemBlocks = built.systemBlocks;
 
     let userContent = input.message;
 
@@ -263,6 +265,7 @@ class AgentEngine {
             tools: tools.length > 0 ? tools : undefined,
             temperature: getPref("ai.temperature"),
             model: modelOverride,
+            systemBlocks,
           }),
         );
       } catch (e: any) {

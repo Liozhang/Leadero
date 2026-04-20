@@ -338,7 +338,7 @@ Body`;
       await MemoryManager.addHistoryEntry('default', 'user', 'Hello');
       await MemoryManager.addHistoryEntry('default', 'assistant', 'Hi!');
 
-      const messages = await ContextBuilder.buildMessages('default');
+      const { messages } = await ContextBuilder.buildMessages('default');
 
       expect(messages).to.have.lengthOf(3); // system + 2 history
       expect(messages[0].role).to.equal('system');
@@ -353,7 +353,7 @@ Body`;
         { role: 'user' as const, content: 'Provided message' }
       ];
 
-      const messages = await ContextBuilder.buildMessages('default', providedHistory);
+      const { messages } = await ContextBuilder.buildMessages('default', providedHistory);
 
       expect(messages).to.have.lengthOf(2); // system + provided
       expect(messages[1].content).to.equal('Provided message');

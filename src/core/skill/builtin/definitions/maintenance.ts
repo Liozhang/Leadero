@@ -145,6 +145,18 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "diagnose-tools",
+        name: "Diagnose All Tools",
+        description:
+          "Run automated smoke tests on all builtin tool handlers. Returns a structured report with pass/fail status, error messages, and timing for each tool. Skips write operations and network downloads to avoid side effects.",
+        category: "maintenance",
+        parameters: [],
+        handler: "diagnoseTools",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
