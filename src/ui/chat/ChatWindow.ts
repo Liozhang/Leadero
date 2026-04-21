@@ -518,6 +518,7 @@ class ChatWindow implements ChatWindowContext {
           selectedItems: this.activeItemIds.length > 0 ? this.activeItemIds : undefined,
         });
         if (this.inputElement) {
+          this.addToInputHistory(content);
           this.inputElement.value = "";
         }
         return;
