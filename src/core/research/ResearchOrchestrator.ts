@@ -1,14 +1,23 @@
 /**
- * ResearchOrchestrator - Deep research using Tongyi DeepResearch architecture
+ * ResearchOrchestrator - Multi-stage deep research pipeline
  *
- * Single continuous agent loop (up to 100 iterations) where the model autonomously
- * decides what to search, read, and when to synthesize. No pre-decomposition of
- * sub-questions — the agent drives the entire research process.
+ * 5-phase structured research:
+ *   Phase 1: Exploration — broad survey, identify 3-8 key dimensions
+ *   Phase 2: Deep Dive — per-dimension focused investigation (max 6 dimensions)
+ *   Phase 3: Outline — structured report outline from all findings
+ *   Phase 4: Section Writing — per-section draft (max 10 sections)
+ *   Phase 5: Review — merge, polish, produce final report
+ *
+ * Cross-phase data passing:
+ *   - EvidenceStore: shared instance (Zotero notes persist across phases)
+ *   - Variable capture: phase outputs stored in JS variables
+ *   - Prompt injection: evidence manifest injected into customInstructions
  *
  * Key mechanisms (implemented in AgentEngine):
- * - Context compression (WebResummer): compress history at 90% context limit
- * - Force answer: inject forced synthesis at 95% context limit
- * - Structured evidence extraction: two-stage PDF text processing
+ *   - Context compression (WebResummer): compress history at 90% context limit
+ *   - Force answer: inject forced synthesis at 95% context limit
+ *   - Execution lock: async mutex ensures sequential phase execution
+ *   - cancelToken: freshly created per execute(), reset between phases
  *
  * Session state persisted via MemoryStore (soulId='research-sessions').
  * Progress tracked via ProgressQueue.
@@ -24,8 +33,16 @@ import {
   failQueue,
 } from '../../utils/progressQueue';
 
-import { FALLBACK_RESEARCH_SYSTEM_PROMPT } from './prompts';
+import {
+  FALLBACK_RESEARCH_SYSTEM_PROMPT,
+  FALLBACK_EXPLORATION_PROMPT,
+  FALLBACK_DEEP_DIVE_PROMPT,
+  FALLBACK_OUTLINE_PROMPT,
+  FALLBACK_SECTION_WRITING_PROMPT,
+  FALLBACK_REVIEW_PROMPT,
+} from './prompts';
 import researchGraphTracker from './ResearchGraphTracker';
+import { EvidenceStore } from './EvidenceStore';
 
 import type {
   ResearchConfig,
@@ -33,8 +50,16 @@ import type {
   ResearchSession,
   ResearchProgressEvent,
   ResearchReport,
+  BibliographyEntry,
+  ResearchPhaseName,
+  ResearchPhaseInfo,
 } from './types';
 import type { AgentAction } from '../../types/agent';
+
+/** Max dimensions for deep dive (Phase 2) */
+const MAX_DIMENSIONS = 6;
+/** Max sections for writing (Phase 4) */
+const MAX_SECTIONS = 10;
 
 // --- Orchestrator ---
 
@@ -88,68 +113,123 @@ class ResearchOrchestrator {
       updateProgress(queueId, 1, detail);
     };
 
+    // Shared state across phases
+    const evidenceStore = new EvidenceStore(sessionId);
+    let phase1Content = '';
+    let phase2Summaries: string[] = [];
+    let outline = '';
+    let sectionDrafts: string[] = [];
+    let allActions: AgentAction[] = [];
+
     try {
       this.checkCancel();
-      report('正在启动深度研究 agent...');
+      report('正在启动深度研究...');
 
-      // Load AgentEngine — use singleton default export so cancelStream() targets the same instance
+      // Load AgentEngine singleton
       const AgentModule = await import('../agent/AgentEngine');
       const agent = (AgentModule as any).default;
 
-      const maxIterations = 100;
-
-      const result = await agent.execute({
-        message: this.buildResearchMessage(config),
-        mode: 'agent',
-        soulId: `research-${sessionId}`,
-        customInstructions: this.getResearchSystemPrompt(),
-        maxIterations,
-        onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
-          report(`iter-${iteration}-${info.status}`, iteration);
-
-          // Feed all tool calls to graph tracker
-          const tools = info.tools || (info.lastTool ? [info.lastTool] : []);
-          for (const tool of tools) {
-            researchGraphTracker.update(
-              tool.name,
-              tool.arguments,
-              tool.result,
-              tool.success,
-              iteration,
-            );
-          }
-
-          // Emit graph update if tracker has data
-          if (tools.length > 0) {
-            const mermaid = researchGraphTracker.getMermaid();
-            if (mermaid.keywordNetwork || mermaid.searchFlow) {
-              onProgress?.({
-                stage: 'researching',
-                type: 'graph',
-                detail: `iter-${iteration}-${info.status}`,
-                iteration,
-                statusCode: info.status,
-                keywordGraph: mermaid.keywordNetwork,
-                flowGraph: mermaid.searchFlow,
-              });
-            }
-          }
+      // --- Phase 1: Exploration ---
+      this.emitPhase(onProgress, { name: 'exploration', index: 1, total: 5 });
+      report('阶段 1/5: 初步调研');
+      phase1Content = await this.executePhase(
+        agent, config, evidenceStore, report, onProgress, allActions,
+        {
+          systemPromptKey: 'research-exploration',
+          fallbackPrompt: FALLBACK_EXPLORATION_PROMPT,
+          userMessage: this.buildExplorationMessage(config),
+          maxIterations: 20,
+          disableForceSynthesis: false,
         },
-        context: {
-          collectionId: config.collectionId,
-          selectedItems: config.selectedItems,
-        },
-      });
-
-      // Check if cancelled during agent execution
+      );
+      await evidenceStore.flush();
       this.checkCancel();
 
-      // Build keyword network from all collected content (post-completion)
-      const allContent = this.collectResearchContent(config.question, result.actions || []);
+      // --- Phase 2: Deep Dives ---
+      const dimensions = this.parseDimensions(phase1Content);
+      this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
+      report(`阶段 2/5: 深度调研 (${dimensions.length} 个维度)`);
+
+      for (let d = 0; d < dimensions.length; d++) {
+        this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
+        report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
+
+        const summary = await this.executePhase(
+          agent, config, evidenceStore, report, onProgress, allActions,
+          {
+            systemPromptKey: 'research-deep-dive',
+            fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
+            userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length),
+            maxIterations: 15,
+            disableForceSynthesis: true,
+          },
+        );
+        phase2Summaries.push(summary);
+        await evidenceStore.flush();
+        this.checkCancel();
+      }
+
+      // --- Phase 3: Outline ---
+      this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
+      report('阶段 3/5: 生成大纲');
+      outline = await this.executePhase(
+        agent, config, evidenceStore, report, onProgress, allActions,
+        {
+          systemPromptKey: 'research-outline',
+          fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
+          userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
+          maxIterations: 5,
+          disableForceSynthesis: false,
+        },
+      );
+      this.checkCancel();
+
+      // --- Phase 4: Section Writing ---
+      const sections = this.parseSections(outline);
+      this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: sections.length });
+      report(`阶段 4/5: 分节撰写 (${sections.length} 个章节)`);
+
+      for (let s = 0; s < sections.length; s++) {
+        this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: sections.length });
+        report(`阶段 4/5: 撰写章节 ${s + 1}/${sections.length}: ${sections[s].title.slice(0, 40)}`);
+
+        const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
+        const draft = await this.executePhase(
+          agent, config, evidenceStore, report, onProgress, allActions,
+          {
+            systemPromptKey: 'research-section-writing',
+            fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
+            userMessage: this.buildSectionWritingMessage(
+              config, sections[s], outline, prevDraft,
+            ),
+            maxIterations: 8,
+            disableForceSynthesis: true,
+          },
+        );
+        sectionDrafts.push(draft);
+        this.checkCancel();
+      }
+
+      // --- Phase 5: Review ---
+      this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
+      report('阶段 5/5: 合并审校');
+      const finalContent = await this.executePhase(
+        agent, config, evidenceStore, report, onProgress, allActions,
+        {
+          systemPromptKey: 'research-review',
+          fallbackPrompt: FALLBACK_REVIEW_PROMPT,
+          userMessage: this.buildReviewMessage(config, outline, sectionDrafts),
+          maxIterations: 3,
+          disableForceSynthesis: false,
+        },
+      );
+
+      // Build keyword network from all collected content
+      const allContent = this.collectResearchContent(config.question, allActions);
       await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
 
-      // Build report from result
-      const report_data = this.buildReport(sessionId, config.question, result.content, result.actions || []);
+      // Build report
+      const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore);
 
       await this.saveSession(sessionId, {
         status: 'completed',
@@ -162,7 +242,7 @@ class ResearchOrchestrator {
       // Save research graph as Zotero note
       this.saveGraphNote(config.question).catch(() => {});
 
-      return { sessionId, report: report_data, critique: null };
+      return { sessionId, report: reportData, critique: null };
     } catch (error: any) {
       if (error.message === 'cancelled') {
         await this.saveSession(sessionId, {
@@ -226,35 +306,295 @@ class ResearchOrchestrator {
     }
   }
 
-  // --- Research Message & Prompt ---
+  // --- Phase Execution ---
 
-  private buildResearchMessage(config: ResearchConfig): string {
+  /**
+   * Execute a single research phase via AgentEngine.
+   * Shared onIteration callback feeds EvidenceStore and GraphTracker.
+   */
+  private async executePhase(
+    agent: any,
+    config: ResearchConfig,
+    evidenceStore: EvidenceStore,
+    report: (detail: string, iteration?: number) => void,
+    onProgress: ((event: ResearchProgressEvent) => void) | undefined,
+    allActions: AgentAction[],
+    phaseConfig: {
+      systemPromptKey: string;
+      fallbackPrompt: string;
+      userMessage: string;
+      maxIterations: number;
+      disableForceSynthesis: boolean;
+    },
+  ): Promise<string> {
+    // Build system prompt: template or fallback, with evidence manifest appended
+    const template = promptTemplateManager.getTemplate(phaseConfig.systemPromptKey);
+    let systemPrompt = template?.content || phaseConfig.fallbackPrompt;
+
+    // Append evidence manifest if we have archived evidence
+    const manifest = evidenceStore.getManifestSummary();
+    if (manifest) {
+      systemPrompt += '\n\n' + manifest;
+    }
+
+    const result = await agent.execute({
+      message: phaseConfig.userMessage,
+      mode: 'agent',
+      soulId: `research-${this.activeSessionId}`,
+      customInstructions: systemPrompt,
+      disableForceSynthesis: phaseConfig.disableForceSynthesis,
+      maxIterations: phaseConfig.maxIterations,
+      onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
+        report(`iter-${iteration}-${info.status}`, iteration);
+
+        // Feed all tool calls to graph tracker and evidence store
+        const tools = info.tools || (info.lastTool ? [info.lastTool] : []);
+        for (const tool of tools) {
+          researchGraphTracker.update(
+            tool.name,
+            tool.arguments,
+            tool.result,
+            tool.success,
+            iteration,
+          );
+          evidenceStore.archiveIfNeeded(tool.name, tool.arguments, tool.result, tool.success);
+        }
+
+        // Accumulate actions for report building
+        if (tools.length > 0) {
+          for (const tool of tools) {
+            allActions.push({
+              toolName: tool.name,
+              arguments: typeof tool.arguments === 'string' ? tool.arguments : JSON.stringify(tool.arguments),
+              result: tool.result,
+              success: tool.success,
+            } as AgentAction);
+          }
+        }
+
+        // Emit graph update if tracker has data
+        if (tools.length > 0) {
+          const mermaid = researchGraphTracker.getMermaid();
+          if (mermaid.keywordNetwork || mermaid.searchFlow) {
+            onProgress?.({
+              stage: 'researching',
+              type: 'graph',
+              detail: `iter-${iteration}-${info.status}`,
+              iteration,
+              statusCode: info.status,
+              keywordGraph: mermaid.keywordNetwork,
+              flowGraph: mermaid.searchFlow,
+            });
+          }
+        }
+      },
+      context: {
+        collectionId: config.collectionId,
+        selectedItems: config.selectedItems,
+      },
+    });
+
+    this.checkCancel();
+    // Return the final text content (stripped of JSON artifacts)
+    const content = result.content || '';
+    return content.trimStart().startsWith('{') ? '' : content;
+  }
+
+  // --- Phase Message Builders ---
+
+  private buildExplorationMessage(config: ResearchConfig): string {
     const parts = [
-      `## 研究问题\n${config.question}`,
+      `## Research Question\n${config.question}`,
     ];
 
     if (config.scope) {
-      parts.push(`\n## 研究范围\n${config.scope}`);
+      parts.push(`\n## Research Scope\n${config.scope}`);
     }
     if (config.constraints) {
-      parts.push(`\n## 约束条件\n${config.constraints}`);
+      parts.push(`\n## Constraints\n${config.constraints}`);
     }
     if (config.collectionId) {
-      parts.push(`\n## Zotero 集合\n请优先搜索集合 ID ${config.collectionId} 中的文献`);
+      parts.push(`\n## Zotero Collection\nPrioritize items in collection ID ${config.collectionId}`);
     }
     if (config.selectedItems?.length) {
-      parts.push(`\n## 指定文献\n用户已选择: [${config.selectedItems.join(', ')}]`);
+      parts.push(`\n## Selected Items\nUser selected: [${config.selectedItems.join(', ')}]`);
     }
 
     parts.push(
-      '\n\n请使用可用工具进行全面深入的研究。当你认为已收集足够信息时，给出基于证据的综合回答，并使用 create-note 工具保存为 Zotero 笔记。',
+      '\n\nConduct a broad survey to identify the key dimensions of this topic. ' +
+      'Output the dimensions in the specified format when you have sufficient coverage.',
     );
     return parts.join('\n');
   }
 
-  private getResearchSystemPrompt(): string {
-    const template = promptTemplateManager.getTemplate('research-execution');
-    return template?.content || FALLBACK_RESEARCH_SYSTEM_PROMPT;
+  private buildDeepDiveMessage(
+    config: ResearchConfig,
+    dimension: string,
+    dimensionIndex: number,
+    totalDimensions: number,
+  ): string {
+    const parts = [
+      `## Research Question\n${config.question}`,
+      `\n## Your Assigned Dimension (${dimensionIndex + 1}/${totalDimensions})`,
+      `**${dimension}**`,
+      '\nConduct a deep investigation into ONLY this dimension. ' +
+      'Read full papers, extract detailed evidence, and cross-validate findings.',
+    ];
+
+    if (config.collectionId) {
+      parts.push(`\n## Zotero Collection\nCollection ID: ${config.collectionId}`);
+    }
+
+    return parts.join('\n');
+  }
+
+  private buildOutlineMessage(
+    config: ResearchConfig,
+    phase1Content: string,
+    phase2Summaries: string[],
+  ): string {
+    const parts = [
+      `## Research Question\n${config.question}`,
+      '\n## Exploration Findings (Phase 1)',
+      phase1Content.slice(0, 6000),
+    ];
+
+    if (phase2Summaries.length > 0) {
+      parts.push('\n## Deep Dive Summaries (Phase 2)');
+      for (let i = 0; i < phase2Summaries.length; i++) {
+        parts.push(`\n### Dimension ${i + 1}\n${phase2Summaries[i].slice(0, 3000)}`);
+      }
+    }
+
+    parts.push(
+      '\n\nCreate a structured report outline based on the findings above. ' +
+      'Output the outline in the specified Markdown format.',
+    );
+    return parts.join('\n');
+  }
+
+  private buildSectionWritingMessage(
+    config: ResearchConfig,
+    section: { title: string; content: string },
+    outline: string,
+    prevDraftSummary: string,
+  ): string {
+    const parts = [
+      `## Research Question\n${config.question}`,
+      `\n## Your Assigned Section\n${section.title}`,
+      section.content,
+      `\n## Full Outline (for context)\n${outline.slice(0, 4000)}`,
+    ];
+
+    if (prevDraftSummary) {
+      // Include last paragraph of previous draft for transition
+      const prevParagraphs = prevDraftSummary.split('\n\n').filter(Boolean);
+      const lastParagraph = prevParagraphs.length > 0
+        ? prevParagraphs[prevParagraphs.length - 1].slice(0, 500)
+        : '';
+      if (lastParagraph) {
+        parts.push(`\n## Previous Section Ending (for smooth transition)\n${lastParagraph}`);
+      }
+    }
+
+    parts.push(
+      '\n\nWrite this section based on the outline and evidence. ' +
+      'Use get-notes to read specific evidence when needed.',
+    );
+    return parts.join('\n');
+  }
+
+  private buildReviewMessage(
+    config: ResearchConfig,
+    outline: string,
+    sectionDrafts: string[],
+  ): string {
+    const parts = [
+      `## Research Question\n${config.question}`,
+      `\n## Outline\n${outline.slice(0, 3000)}`,
+      '\n## Section Drafts',
+    ];
+
+    for (let i = 0; i < sectionDrafts.length; i++) {
+      parts.push(`\n### Section ${i + 1}\n${sectionDrafts[i]}`);
+    }
+
+    parts.push(
+      '\n\nReview all sections for consistency, fix transitions, verify citations, ' +
+      'and produce the complete final report.',
+    );
+    return parts.join('\n');
+  }
+
+  // --- Parsers ---
+
+  /**
+   * Extract dimension titles from Phase 1 exploration output.
+   * Looks for "### N. {title}" format in the Markdown.
+   * Falls back to treating the whole content as a single dimension.
+   */
+  private parseDimensions(content: string): string[] {
+    if (!content.trim()) return [];
+
+    // Match ### 1. Title, ### 2. Title, ### 1、Title, ### 1) Title, etc.
+    const matches = content.match(/^###\s*\d+[.、)\]）]\s*.+$/gm);
+    if (matches && matches.length > 0) {
+      const dimensions = matches.map(m => m.replace(/^###\s*\d+[.、)\]）]\s*/, '').trim());
+      return dimensions.slice(0, MAX_DIMENSIONS);
+    }
+
+    // Fallback: try ## numbered headers
+    const h2Matches = content.match(/^##\s*\d+[.、)\]）]\s*.+$/gm);
+    if (h2Matches && h2Matches.length > 0) {
+      const dimensions = h2Matches.map(m => m.replace(/^##\s*\d+[.、)\]）]\s*/, '').trim());
+      return dimensions.slice(0, MAX_DIMENSIONS);
+    }
+
+    // Last fallback: single dimension from first 2000 chars
+    return [content.slice(0, 2000)];
+  }
+
+  /**
+   * Extract sections from Phase 3 outline output.
+   * Splits on "## N." headers and returns title + bullet content.
+   * Skips the first ## if it's the report title (## # or just #).
+   */
+  private parseSections(outline: string): Array<{ title: string; content: string }> {
+    if (!outline.trim()) return [];
+
+    // Split by ## headers (not ### sub-headers)
+    const parts = outline.split(/^(?=##\s)/m).filter(Boolean);
+
+    const sections: Array<{ title: string; content: string }> = [];
+    for (const part of parts) {
+      const trimmed = part.trim();
+      // Skip the top-level title (# Report Title)
+      if (trimmed.startsWith('# ') && !trimmed.startsWith('## ')) continue;
+
+      // Extract ## N. {title} line
+      const headerMatch = trimmed.match(/^##\s*\d*[.、)\]）]?\s*(.+)/m);
+      if (headerMatch) {
+        const title = headerMatch[1].trim();
+        const content = trimmed.slice(headerMatch[0].length).trim();
+        sections.push({ title, content });
+      }
+    }
+
+    return sections.length > 0 ? sections.slice(0, MAX_SECTIONS) : [];
+  }
+
+  // --- Progress Helpers ---
+
+  private emitPhase(
+    onProgress: ((event: ResearchProgressEvent) => void) | undefined,
+    phase: ResearchPhaseInfo,
+  ): void {
+    onProgress?.({
+      stage: 'researching',
+      type: 'phase',
+      detail: `阶段 ${phase.index}/${phase.total}: ${phase.name}`,
+      phase,
+    });
   }
 
   // --- Report Building ---
@@ -275,13 +615,19 @@ class ResearchOrchestrator {
         if (action.result && action.success) {
           try {
             const parsed = JSON.parse(action.result);
-            // Extract titles from search results
             const items: any[] = parsed.results || parsed.items || parsed.articles || [];
             for (const item of items.slice(0, 5)) {
               if (item.title) parts.push(item.title);
             }
           } catch { /* skip */ }
         }
+      }
+
+      if (action.toolName === "get-pdf-text" && action.success) {
+        try {
+          const parsed = JSON.parse(action.result!);
+          if (parsed.title) parts.push(parsed.title);
+        } catch { /* skip */ }
       }
     }
 
@@ -293,22 +639,80 @@ class ResearchOrchestrator {
     question: string,
     content: string | undefined,
     actions: AgentAction[],
+    evidenceStore: EvidenceStore,
   ): ResearchReport {
-    // Extract bibliography from actions that reference items
-    const itemIds = actions
-      .filter(a => a.success && a.toolName === 'get-pdf-text' && a.arguments?.itemId)
-      .map(a => a.arguments.itemId as number);
+    const entries = evidenceStore.getEntries();
+    const bibliography: BibliographyEntry[] = [];
+
+    for (const e of entries) {
+      if (e.type === "pdf-text" && e.parentItemId) {
+        bibliography.push({
+          itemId: e.parentItemId,
+          citation: `[${e.title}](zotero://select?itemId=${e.parentItemId})`,
+        });
+      } else if (e.type === "webpage") {
+        bibliography.push({
+          noteId: e.noteId,
+          citation: `[${e.title}](${e.source})`,
+        });
+      } else if (e.type === "academic-search") {
+        bibliography.push({
+          noteId: e.noteId,
+          citation: `学术搜索: ${e.source}`,
+        });
+      }
+    }
+
+    const effectiveContent = content && content.trim()
+      ? content
+      : this.buildFallbackContent(question, actions, evidenceStore);
 
     return {
       sessionId,
       title: `研究报告: ${question.slice(0, 50)}`,
       sections: [],
-      bibliography: itemIds.map(id => ({ itemId: id, citation: `[Item ${id}](zotero://select?itemId=${id})` })),
-      summary: (content || '').slice(0, 500),
-      fullContent: content || '',
+      bibliography,
+      summary: effectiveContent.slice(0, 500),
+      fullContent: effectiveContent,
       confidence: 0,
       generatedAt: Date.now(),
     };
+  }
+
+  /**
+   * Build a fallback report from evidence store when final synthesis fails.
+   */
+  private buildFallbackContent(question: string, actions: AgentAction[], evidenceStore: EvidenceStore): string {
+    const parts: string[] = [`# ${question}`];
+
+    const entries = evidenceStore.getEntries();
+    if (entries.length > 0) {
+      parts.push(`\n## 已收集证据 (${entries.length} 条)`);
+      for (const e of entries) {
+        const icon = e.type === "pdf-text" ? "📄" : e.type === "webpage" ? "🌐" : "🎓";
+        const link = e.parentItemId
+          ? `[笔记:${e.noteId}](zotero://select?item=${e.noteId}) | [条目:${e.parentItemId}](zotero://select?itemId=${e.parentItemId})`
+          : `[笔记:${e.noteId}](zotero://select?item=${e.noteId})`;
+        parts.push(`- ${icon} ${e.title} — ${link}`);
+      }
+    }
+
+    const searchTools = ["search-web", "search-library", "search-academic-literature"];
+    const searchQueries = actions
+      .filter(a => searchTools.includes(a.toolName) && a.success)
+      .map(a => {
+        try {
+          const args = typeof a.arguments === "string" ? JSON.parse(a.arguments) : a.arguments;
+          return args?.query;
+        } catch { return null; }
+      })
+      .filter(Boolean);
+    if (searchQueries.length > 0) {
+      parts.push(`\n## 搜索记录 (${searchQueries.length} 次)\n${searchQueries.map(q => `- ${q}`).join("\n")}`);
+    }
+
+    parts.push(`\n> 注：AI 综合生成失败，以上为研究过程中收集的证据。证据已归档到 Zotero 笔记中，可按笔记链接查看。`);
+    return parts.join("\n");
   }
 
   // --- Graph Note ---
@@ -317,7 +721,6 @@ class ResearchOrchestrator {
     const mermaid = researchGraphTracker.getMermaid();
     if (!mermaid.keywordNetwork && !mermaid.searchFlow) return;
 
-    // Build pure HTML for Zotero note
     let html = `<h1>[研究图谱] ${question.slice(0, 60)}</h1>`;
 
     if (mermaid.searchFlow) {

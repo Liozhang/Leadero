@@ -16,7 +16,8 @@ export interface ReportSection {
 
 /** A bibliography entry */
 export interface BibliographyEntry {
-  itemId: number;
+  itemId?: number;
+  noteId?: number;
   citation: string;
 }
 
@@ -65,10 +66,23 @@ export interface ResearchResult {
   cancelled?: boolean;
 }
 
+/** Phase names for multi-stage research */
+export type ResearchPhaseName = "exploration" | "deep-dive" | "outline" | "writing" | "review";
+
+/** Phase metadata for progress display */
+export interface ResearchPhaseInfo {
+  name: ResearchPhaseName;
+  index: number;
+  total: number;
+  /** Sub-task index (dimension for deep-dive, section for writing) */
+  subIndex?: number;
+  subTotal?: number;
+}
+
 /** Progress event from deep research */
 export interface ResearchProgressEvent {
   stage: "researching" | "summarizing" | "done" | "error";
-  type: "detail" | "iteration" | "stage" | "graph";
+  type: "detail" | "iteration" | "stage" | "graph" | "phase";
   detail: string;
   iteration?: number;
   /** Raw status code (e.g. "executing", "responding") for i18n in UI layer */
@@ -77,4 +91,6 @@ export interface ResearchProgressEvent {
   keywordGraph?: string;
   /** Mermaid source code for search flow graph */
   flowGraph?: string;
+  /** Phase info for multi-stage research progress */
+  phase?: ResearchPhaseInfo;
 }

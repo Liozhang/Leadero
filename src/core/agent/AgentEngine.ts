@@ -473,6 +473,18 @@ class AgentEngine {
           // Force answer: at 95% context limit, force synthesis without tools
           if (this.cancelToken?.aborted) break;
           if (estimatedTokens >= contextLimit * 0.95) {
+            if (input.disableForceSynthesis) {
+              // Research mode: don't force synthesis, let AI decide when to stop.
+              // Context has already been compressed above — just notify the AI.
+              messages.push({
+                role: "user" as const,
+                content: "Context is approaching the limit. Your research materials have been " +
+                  "automatically archived to Zotero notes (prefixed with [研究证据]). " +
+                  "You may continue researching if needed, or if you have gathered sufficient " +
+                  "evidence, provide your final comprehensive answer without calling any more tools.",
+              });
+              continue;
+            }
             messages.push({
               role: "user" as const,
               content: "You have now reached the maximum context length you can handle. " +
@@ -557,20 +569,52 @@ class AgentEngine {
       };
     }
 
-    const lastContent = messages[messages.length - 1]?.content || "";
+    // Max iterations reached — force synthesis (same strategy as 95% token budget)
+    try {
+      messages.push({
+        role: "user" as const,
+        content: "You have reached the maximum number of iterations. " +
+          "Stop making tool calls and provide your final comprehensive answer " +
+          "based on all the information you have gathered. Do not call any more tools.",
+      });
 
-    return {
-      content:
-        lastContent +
-        "\n\n" + getString("agent-max-iterations-reached"),
-      actions,
-      thinkingSteps,
-      iterations: maxIterations,
-      soulId,
-      modelId,
-      needsMore: true,
-      usage: totalUsage,
-    };
+      const finalResponse = await RequestQueue.enqueue(() =>
+        provider.execute({
+          messages,
+          tools: undefined, // no tools — force synthesis
+          temperature: getPref("ai.temperature"),
+        }),
+      );
+
+      const finalContent = finalResponse.content || "";
+      this.updateState({ status: "idle" });
+
+      return {
+        content: finalContent,
+        actions,
+        thinkingSteps,
+        iterations: maxIterations,
+        soulId,
+        modelId,
+        needsMore: true,
+        usage: totalUsage,
+      };
+    } catch {
+      // Force synthesis failed — fall back to raw last message
+      const lastContent = messages[messages.length - 1]?.content || "";
+      return {
+        content:
+          lastContent +
+          "\n\n" + getString("agent-max-iterations-reached"),
+        actions,
+        thinkingSteps,
+        iterations: maxIterations,
+        soulId,
+        modelId,
+        needsMore: true,
+        usage: totalUsage,
+      };
+    }
     } finally {
       agentSessionManager.setCurrentLeaderId(null);
     }

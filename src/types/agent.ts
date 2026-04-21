@@ -20,6 +20,8 @@ export interface AgentInput {
   };
   /** Override default maxIterations for this execution */
   maxIterations?: number;
+  /** Research mode: disable force synthesis at 95% context, let AI decide when to stop */
+  disableForceSynthesis?: boolean;
   /** Images for vision requests (base64 data URLs) */
   images?: Array<{ type: "image_url"; dataUrl: string }>;
   /** Manually trigger context compression regardless of threshold */
