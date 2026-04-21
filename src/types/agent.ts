@@ -22,10 +22,6 @@ export interface AgentInput {
   maxIterations?: number;
   /** Images for vision requests (base64 data URLs) */
   images?: Array<{ type: "image_url"; dataUrl: string }>;
-  /** Enable context compression (Tongyi WebResummer) — compress history at 90% context limit */
-  enableContextCompression?: boolean;
-  /** Enable force answer (Tongyi) — inject forced synthesis at 95% context limit */
-  enableForceAnswer?: boolean;
   /** Manually trigger context compression regardless of threshold */
   forceCompress?: boolean;
   /** Optional callback for in-chat tool approval UI (replaces native dialog) */
