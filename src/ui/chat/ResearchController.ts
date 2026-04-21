@@ -397,6 +397,23 @@ export class ResearchController {
    * Raw format: "iter-1-executing", "正在启动深度研究 agent..."
    */
   localizeResearchDetail(event: ResearchProgressEvent): string {
+    // Phase events: "阶段 2/5: 深度调研 — 维度 1/4: xxx"
+    if (event.phase) {
+      const phaseNames: Record<string, string> = {
+        'exploration': this.rs("research-phase-exploration") || '初步调研',
+        'deep-dive': this.rs("research-phase-deep-dive") || '深度调研',
+        'outline': this.rs("research-phase-outline") || '生成大纲',
+        'writing': this.rs("research-phase-writing") || '分节撰写',
+        'review': this.rs("research-phase-review") || '合并审校',
+      };
+      const phaseName = phaseNames[event.phase.name] || event.phase.name;
+      let text = `${this.rs("research-phase") || '阶段'} ${event.phase.index}/${event.phase.total}: ${phaseName}`;
+      if (event.phase.subIndex && event.phase.subTotal) {
+        text += ` — ${event.phase.subIndex}/${event.phase.subTotal}`;
+      }
+      return text;
+    }
+
     const d = event.detail;
     const iterMatch = d.match(/^iter-(\d+)-(.+)$/);
     if (iterMatch && event.statusCode) {
@@ -471,6 +488,17 @@ export class ResearchController {
             }
           })
           .catch(() => {});
+      }
+    }
+
+    if (event.type === "phase") {
+      // Phase transition: update status bar with phase info
+      if (this.cw.statusElement && localizedDetail) {
+        const statusText = this.cw.statusElement.querySelector(".status-text");
+        if (statusText) {
+          statusText.textContent = localizedDetail;
+          this.cw.statusElement.className = "chat-status status-thinking";
+        }
       }
     }
 

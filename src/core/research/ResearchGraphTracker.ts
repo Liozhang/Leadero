@@ -63,11 +63,18 @@ interface SearchNode {
 /** A research direction/focus node for the evolution graph */
 interface FocusNode {
   id: string;
+  /** Full label — never truncated in the data model */
   label: string;
   iterationStart: number;
   iterationEnd: number;
   parentId: string | null;
   sourceQueries: string[];
+  /** Full extracted term set — used for all similarity/overlap computations */
+  rawTerms: Set<string>;
+  /** Always set: "search" (from search tools) or "reading" (from reading buffer) */
+  sourceType: "search" | "reading";
+  /** Number of readings (visit-webpage + get-pdf-text) that contributed */
+  readingCount: number;
 }
 
 export interface GraphState {
@@ -353,6 +360,9 @@ function freqToStrokeWidth(freq: number): string {
 }
 
 export class ResearchGraphTracker {
+  /** Maximum focus nodes before merging kicks in */
+  private static readonly MAX_FOCUS_NODES = 12;
+
   /** Color gradient for focus nodes by iteration phase (blue → green → yellow → pink → purple) */
   private static readonly PHASE_COLORS = [
     { fill: "#eff6ff", stroke: "#3b82f6" },
@@ -374,6 +384,7 @@ export class ResearchGraphTracker {
   private searchCounter = 0;
   private focusCounter = 0;
   private seedTerms = new Set<string>();
+  private readingBuffer: Array<{ text: string; iteration: number; itemId?: number }> = [];
 
   /** Reset state for a new research session */
   reset(): void {
@@ -388,6 +399,7 @@ export class ResearchGraphTracker {
     this.searchCounter = 0;
     this.focusCounter = 0;
     this.seedTerms.clear();
+    this.readingBuffer = [];
     nodeIdCounter = 0;
     keywordToId.clear();
   }
@@ -413,10 +425,12 @@ export class ResearchGraphTracker {
    * Keyword network is computed once after research completes via buildKeywordNetworkFromContent().
    */
   async update(toolName: string, args: Record<string, any>, result: string, success: boolean, iteration: number): Promise<void> {
+    await ensureSegmentationLoaded();
+    const parsed = success ? this.safeParseResult(result) : null;
+
     const isSearchTool = toolName === "search-web" || toolName === "search-library" || toolName === "search-academic-literature";
 
-    if (isSearchTool && success) {
-      await ensureSegmentationLoaded();
+    if (isSearchTool && parsed) {
       const query = args.query || "";
       if (!query) return;
 
@@ -435,11 +449,27 @@ export class ResearchGraphTracker {
       };
       this.state.searchNodes.push(searchNode);
 
-      // Extract research focus for evolution graph
-      const focusText = terms.slice(0, 3).join(" ") || query.slice(0, 25);
-      this.addFocusNode(focusText, query, iteration);
+      // Extract research focus for evolution graph (search-driven)
+      this.addFocusNode(query, iteration);
+      this.enforceFocusNodeLimit();
 
       // During execution: only regenerate flow mermaid (keyword network deferred)
+      this.state.flowMermaid = this.buildFlowMermaid();
+    }
+
+    // Reading tools: feed text into reading buffer for direction detection
+    if (toolName === "visit-webpage" && parsed && !parsed.error) {
+      this.readingBuffer.push({ text: (parsed.text || "").slice(0, 500), iteration });
+      this.pruneReadingBuffer();
+      this.maybeCreateFocusFromReading(iteration);
+      this.enforceFocusNodeLimit();
+      this.state.flowMermaid = this.buildFlowMermaid();
+    }
+    if (toolName === "get-pdf-text" && parsed && !parsed.error) {
+      this.readingBuffer.push({ text: (parsed.text || "").slice(0, 500), iteration, itemId: args.itemId });
+      this.pruneReadingBuffer();
+      this.maybeCreateFocusFromReading(iteration);
+      this.enforceFocusNodeLimit();
       this.state.flowMermaid = this.buildFlowMermaid();
     }
   }
@@ -507,8 +537,12 @@ export class ResearchGraphTracker {
    * Add a focus node to the evolution graph.
    * Merges with the most recent focus if term-level Jaccard overlap >= 40%.
    */
-  private addFocusNode(label: string, query: string, iteration: number): void {
-    if (!label || label.length < 2) return;
+  private addFocusNode(query: string, iteration: number): void {
+    if (!query || query.length < 2) return;
+
+    const terms = extractTerms(query);
+    const label = this.buildFocusLabel(query, terms);
+    const rawTerms = new Set(terms);
 
     // Check if this focus overlaps significantly with the most recent one
     const existing = this.state.focusNodes.length > 0
@@ -516,56 +550,171 @@ export class ResearchGraphTracker {
       : null;
 
     if (existing) {
-      const overlap = this.computeTermOverlap(existing.label, label);
+      const overlap = this.jaccardSimilarity(rawTerms, existing.rawTerms);
       if (overlap >= 0.4) {
         // Merge: extend the existing focus
         existing.iterationEnd = iteration;
         existing.sourceQueries.push(query.length > 40 ? query.slice(0, 40) + "..." : query);
+        for (const t of rawTerms) existing.rawTerms.add(t);
         return;
       }
     }
 
     // New focus node
     this.focusCounter++;
-    const parentId = this.determineParent(label);
+    const parentId = this.determineParent(rawTerms);
     this.state.focusNodes.push({
       id: `F${this.focusCounter}`,
-      label: label.length > 20 ? label.slice(0, 20) + "..." : label,
+      label,
       iterationStart: iteration,
       iterationEnd: iteration,
       parentId,
       sourceQueries: [query.length > 40 ? query.slice(0, 40) + "..." : query],
+      rawTerms,
+      sourceType: "search",
+      readingCount: 0,
     });
   }
 
   /**
+   * Enforce MAX_FOCUS_NODES limit by merging the most similar pair.
+   * Merges into the older node (earlier iterationStart) to preserve timeline order.
+   */
+  private enforceFocusNodeLimit(): void {
+    while (this.state.focusNodes.length > ResearchGraphTracker.MAX_FOCUS_NODES) {
+      let bestI = 0, bestJ = 1, bestSim = -1;
+      for (let i = 0; i < this.state.focusNodes.length; i++) {
+        for (let j = i + 1; j < this.state.focusNodes.length; j++) {
+          const sim = this.jaccardSimilarity(
+            this.state.focusNodes[i].rawTerms,
+            this.state.focusNodes[j].rawTerms,
+          );
+          if (sim > bestSim) {
+            bestSim = sim;
+            bestI = i;
+            bestJ = j;
+          }
+        }
+      }
+
+      // Merge j into i (keep the older one)
+      const keep = this.state.focusNodes[bestI];
+      const merge = this.state.focusNodes[bestJ];
+      keep.iterationEnd = Math.max(keep.iterationEnd, merge.iterationEnd);
+      keep.iterationStart = Math.min(keep.iterationStart, merge.iterationStart);
+      keep.readingCount += merge.readingCount;
+      keep.sourceQueries.push(...merge.sourceQueries);
+      for (const t of merge.rawTerms) keep.rawTerms.add(t);
+      keep.label = this.buildFocusLabel(
+        [...keep.rawTerms].slice(0, 3).join(" "),
+        [...keep.rawTerms],
+      );
+
+      // Re-parent any nodes pointing to the merged node
+      for (const node of this.state.focusNodes) {
+        if (node.parentId === merge.id) {
+          node.parentId = keep.id;
+        }
+      }
+
+      this.state.focusNodes.splice(bestJ, 1);
+    }
+  }
+
+  /** Safely parse a JSON tool result string */
+  private safeParseResult(result: string): any {
+    try { return JSON.parse(result); } catch { return null; }
+  }
+
+  /** Prune reading buffer to FIFO max 10 entries */
+  private pruneReadingBuffer(): void {
+    if (this.readingBuffer.length > 10) {
+      this.readingBuffer = this.readingBuffer.slice(-10);
+    }
+  }
+
+  /**
+   * Detect research direction change from accumulated reading content.
+   * Creates a FocusNode when 3+ readings share theme terms, or merges
+   * with the most recent focus if overlap >= 0.4.
+   */
+  private maybeCreateFocusFromReading(iteration: number): void {
+    if (this.readingBuffer.length < 3) return;
+
+    // Extract theme terms from recent 3 readings
+    const recentReadings = this.readingBuffer.slice(-3);
+    const allTerms: string[] = [];
+    for (const r of recentReadings) {
+      allTerms.push(...extractTerms(r.text));
+    }
+
+    // Find high-frequency terms (appear in 2+ of 3 readings)
+    const freq = new Map<string, number>();
+    for (const t of allTerms) freq.set(t, (freq.get(t) || 0) + 1);
+    const themeTerms = [...freq.entries()]
+      .filter(([, f]) => f >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([t]) => t);
+
+    if (themeTerms.length === 0) return;
+
+    const rawTerms = new Set(themeTerms);
+
+    // Check overlap with most recent focus (merge or create new)
+    const lastFocus = this.state.focusNodes.length > 0
+      ? this.state.focusNodes[this.state.focusNodes.length - 1]
+      : null;
+
+    if (lastFocus) {
+      const overlap = this.jaccardSimilarity(rawTerms, lastFocus.rawTerms);
+      if (overlap >= 0.4) {
+        // Same direction — extend existing focus
+        lastFocus.iterationEnd = iteration;
+        lastFocus.readingCount++;
+        for (const t of rawTerms) lastFocus.rawTerms.add(t);
+        return;
+      }
+    }
+
+    // New direction — create FocusNode
+    this.focusCounter++;
+    const focusNode: FocusNode = {
+      id: `F${this.focusCounter}`,
+      label: this.buildFocusLabel(themeTerms.join(" "), themeTerms),
+      iterationStart: iteration,
+      iterationEnd: iteration,
+      parentId: this.determineParent(rawTerms),
+      sourceQueries: [],
+      rawTerms,
+      sourceType: "reading",
+      readingCount: 1,
+    };
+    this.state.focusNodes.push(focusNode);
+
+    // Backtrack: associate nearby SearchNodes to prevent orphans
+    const relatedSearches = this.state.searchNodes.filter(
+      s => s.iteration >= focusNode.iterationStart - 5 && s.iteration <= focusNode.iterationEnd,
+    );
+    if (relatedSearches.length > 0) {
+      focusNode.iterationStart = relatedSearches[0].iteration;
+    }
+  }
+
+  /**
    * Determine parent focus based on term-level Jaccard overlap with existing focuses.
-   * Compares new focus terms against each existing focus's accumulated terms (label + sourceQueries).
+   * Uses rawTerms for accurate comparison (no label truncation artifacts).
    * Returns null for the first focus or when overlap < 30%.
    */
-  private determineParent(focusLabel: string): string | null {
+  private determineParent(newTerms: Set<string>): string | null {
     if (this.state.focusNodes.length === 0) return null;
-
-    const newTerms = new Set(extractTerms(focusLabel));
     if (newTerms.size === 0) return null;
 
     let bestParent: string | null = null;
     let bestScore = 0.3;
 
     for (const existing of this.state.focusNodes) {
-      const existingTerms = new Set<string>();
-      for (const t of extractTerms(existing.label)) existingTerms.add(t);
-      for (const q of existing.sourceQueries) {
-        for (const t of extractTerms(q)) existingTerms.add(t);
-      }
-
-      let common = 0;
-      for (const t of newTerms) {
-        if (existingTerms.has(t)) common++;
-      }
-      const union = new Set([...newTerms, ...existingTerms]).size;
-      const jaccard = union > 0 ? common / union : 0;
-
+      const jaccard = this.jaccardSimilarity(newTerms, existing.rawTerms);
       if (jaccard > bestScore) {
         bestScore = jaccard;
         bestParent = existing.id;
@@ -575,17 +724,58 @@ export class ResearchGraphTracker {
     return bestParent;
   }
 
-  /** Term-level Jaccard similarity between two strings */
-  private computeTermOverlap(a: string, b: string): number {
-    const termsA = new Set(extractTerms(a));
-    const termsB = new Set(extractTerms(b));
-    if (termsA.size === 0 || termsB.size === 0) return 0;
+  /** Jaccard similarity between two term sets */
+  private jaccardSimilarity(a: Set<string>, b: Set<string>): number {
+    if (a.size === 0 || b.size === 0) return 0;
     let common = 0;
-    for (const t of termsA) {
-      if (termsB.has(t)) common++;
+    for (const t of a) {
+      if (b.has(t)) common++;
     }
-    const union = new Set([...termsA, ...termsB]).size;
+    const union = new Set([...a, ...b]).size;
     return common / union;
+  }
+
+  /**
+   * Build a human-readable focus label from a source string and extracted terms.
+   * Priority: source text (if short enough) → compound terms → CJK longest → English top 2.
+   */
+  private buildFocusLabel(source: string, terms: string[]): string {
+    // If source is already short and meaningful, use it directly
+    if (source.length <= 35) return source;
+
+    // Try compound/bigram terms first (more descriptive than single words)
+    const compounds = terms.filter(t => t.includes(" "));
+    if (compounds.length > 0) {
+      return compounds.slice(0, 2).join(" + ");
+    }
+
+    // CJK: prefer longest term (most specific)
+    const cjkTerms = terms.filter(t => /[\u4e00-\u9fff]/.test(t));
+    if (cjkTerms.length > 0) {
+      cjkTerms.sort((a, b) => b.length - a.length);
+      return cjkTerms.slice(0, 2).join(" + ");
+    }
+
+    // English: top 2 by frequency heuristic (longer terms first)
+    const sorted = [...terms].sort((a, b) => b.length - a.length);
+    return sorted.slice(0, 2).join(" + ");
+  }
+
+  /**
+   * Truncate a label for mermaid rendering. Splits at word/segment boundary.
+   * Max 40 chars (up from 20) to preserve more semantics.
+   */
+  private formatLabelForMermaid(label: string, maxLen = 40): string {
+    if (label.length <= maxLen) return label;
+    // Try to split at last space/separator within limit
+    const truncated = label.slice(0, maxLen);
+    const lastSpace = truncated.lastIndexOf(" ");
+    const lastPlus = truncated.lastIndexOf("+");
+    const splitAt = Math.max(lastSpace, lastPlus);
+    if (splitAt > maxLen * 0.4) {
+      return truncated.slice(0, splitAt).trimEnd() + "...";
+    }
+    return truncated.trimEnd() + "...";
   }
 
   /**
@@ -787,15 +977,36 @@ export class ResearchGraphTracker {
         s => s.iteration >= focus.iterationStart && s.iteration <= focus.iterationEnd,
       );
       const searchCount = relatedSearches.length;
-      const phaseColor = ResearchGraphTracker.PHASE_COLORS[
-        Math.min(ResearchGraphTracker.PHASE_COLORS.length - 1,
-          Math.floor((focus.iterationStart / Math.max(1, 100)) * ResearchGraphTracker.PHASE_COLORS.length))
-      ];
+      const isReading = focus.sourceType === "reading";
+      const nodeColor = isReading
+        ? { fill: "#fef3c7", stroke: "#f59e0b" }
+        : ResearchGraphTracker.PHASE_COLORS[
+            Math.min(ResearchGraphTracker.PHASE_COLORS.length - 1,
+              Math.floor((focus.iterationStart / Math.max(1, 100)) * ResearchGraphTracker.PHASE_COLORS.length))
+          ];
 
-      // Focus node: label + metadata
-      const focusLabel = `${escapeMermaidLabel(focus.label)}<br/><small>${searchCount} searches · iter ${focus.iterationStart}-${focus.iterationEnd}</small>`;
+      // Build display label with render-time truncation
+      const displayLabel = this.formatLabelForMermaid(focus.label);
+      const icon = isReading ? "📖 " : "";
+
+      // Conditional metadata: hide for single-iteration focuses
+      const span = focus.iterationEnd - focus.iterationStart;
+      let meta = "";
+      if (span > 0) {
+        meta = ` · iter ${focus.iterationStart}-${focus.iterationEnd}`;
+      }
+      if (isReading && focus.readingCount > 0) {
+        meta = `${focus.readingCount} readings${meta}`;
+      } else if (searchCount > 0) {
+        meta = `${searchCount} searches${meta}`;
+      }
+
+      const focusLabel = meta
+        ? `${icon}${escapeMermaidLabel(displayLabel)}<br/><small>${meta}</small>`
+        : `${icon}${escapeMermaidLabel(displayLabel)}`;
+
       lines.push(`    ${focus.id}["${focusLabel}"]`);
-      lines.push(`    style ${focus.id} fill:${phaseColor.fill},stroke:${phaseColor.stroke},stroke-width:2px`);
+      lines.push(`    style ${focus.id} fill:${nodeColor.fill},stroke:${nodeColor.stroke},stroke-width:2px`);
       nodeCount++;
 
       // Search query nodes (most recent first, up to limit)
@@ -816,7 +1027,7 @@ export class ResearchGraphTracker {
       if (focus.parentId) {
         const parent = this.state.focusNodes.find(f => f.id === focus.parentId);
         if (parent) {
-          const sharedKw = this.findSharedKeywords(parent, focus.label);
+          const sharedKw = this.findSharedKeywords(parent, focus);
           if (sharedKw) {
             lines.push(`    ${focus.parentId} -->|"${escapeMermaidLabel(sharedKw)}"| ${focus.id}`);
           } else {
@@ -829,15 +1040,14 @@ export class ResearchGraphTracker {
     return lines.join("\n");
   }
 
-  /** Find shared keywords between a parent focus and a child focus label */
-  private findSharedKeywords(parentFocus: FocusNode, childLabel: string): string {
-    const parentTerms = new Set<string>();
-    for (const t of extractTerms(parentFocus.label)) parentTerms.add(t);
-    for (const q of parentFocus.sourceQueries) {
-      for (const t of extractTerms(q)) parentTerms.add(t);
+  /** Find shared keywords between a parent focus and a child focus using rawTerms */
+  private findSharedKeywords(parentFocus: FocusNode, childFocus: FocusNode): string {
+    const shared: string[] = [];
+    for (const t of childFocus.rawTerms) {
+      if (parentFocus.rawTerms.has(t)) {
+        shared.push(t);
+      }
     }
-    const childTerms = extractTerms(childLabel);
-    const shared = childTerms.filter(t => parentTerms.has(t));
     return shared.slice(0, 2).join(", ");
   }
 }
