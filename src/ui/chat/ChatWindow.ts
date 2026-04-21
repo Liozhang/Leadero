@@ -517,6 +517,9 @@ class ChatWindow implements ChatWindowContext {
         await this._researchController.handleResearchCommand(question, {
           selectedItems: this.activeItemIds.length > 0 ? this.activeItemIds : undefined,
         });
+        if (this.inputElement) {
+          this.inputElement.value = "";
+        }
         return;
       }
 

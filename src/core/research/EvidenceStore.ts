@@ -14,17 +14,9 @@
  * pending Zotero saves between phases.
  */
 
-/** Metadata for a single archived evidence note */
-export interface EvidenceEntry {
-  noteId: number;
-  type: "pdf-text" | "webpage" | "academic-search";
-  /** Source identifier: DOI, URL, or query string */
-  source: string;
-  /** Zotero item ID for pdf-text (child note), undefined for standalone notes */
-  parentItemId?: number;
-  /** Human-readable title */
-  title: string;
-}
+import type { EvidenceEntry } from './types';
+
+export type { EvidenceEntry };
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -35,9 +27,20 @@ export class EvidenceStore {
   private archived: Set<string> = new Set();
   private pendingSaves: Promise<void>[] = [];
   private sessionId: string;
+  private collectionId?: number;
 
-  constructor(sessionId: string) {
+  constructor(sessionId: string, collectionId?: number) {
     this.sessionId = sessionId;
+    this.collectionId = collectionId;
+  }
+
+  /**
+   * Rebuild internal state from previously saved entries (for session resumption).
+   * Restores the entries array and dedup set so evidence is not re-archived.
+   */
+  hydrateFromEntries(savedEntries: EvidenceEntry[]): void {
+    this.entries = savedEntries;
+    this.archived = new Set(savedEntries.map(e => this.dedupKeyFor(e)));
   }
 
   /**
@@ -242,10 +245,18 @@ export class EvidenceStore {
         note.parentID = parentItemId;
       }
       await note.saveTx();
+      if (this.collectionId) this.addToCollection(note.id);
       return note.id;
     } catch {
       return null;
     }
+  }
+
+  private addToCollection(noteId: number): void {
+    try {
+      const collection = Zotero.Collections.get(this.collectionId!);
+      if (collection) collection.addItem(noteId);
+    } catch { /* best-effort */ }
   }
 
   private safeParse(raw: string): any {

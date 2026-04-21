@@ -5,7 +5,7 @@
  */
 
 /** Status of a research session */
-export type ResearchStatus = 'executing' | 'completed' | 'failed' | 'cancelled';
+export type ResearchStatus = 'executing' | 'completed' | 'failed' | 'cancelled' | 'paused';
 
 /** A section in the final report */
 export interface ReportSection {
@@ -43,6 +43,10 @@ export interface ResearchSession {
   completedAt?: number;
   config?: ResearchConfig;
   error?: string;
+  /** Zotero collection ID for this research session */
+  researchCollectionId?: number;
+  /** Last completed phase (0=not started, 1-5=phase completed) */
+  currentPhaseIndex?: number;
 }
 
 /** Configuration for starting a research session */
@@ -93,4 +97,27 @@ export interface ResearchProgressEvent {
   flowGraph?: string;
   /** Phase info for multi-stage research progress */
   phase?: ResearchPhaseInfo;
+}
+
+/** Evidence entry metadata (shared with EvidenceStore) */
+export interface EvidenceEntry {
+  noteId: number;
+  type: "pdf-text" | "webpage" | "academic-search";
+  source: string;
+  parentItemId?: number;
+  title: string;
+}
+
+/** Persisted phase state for session resumption */
+export interface ResearchPhaseState {
+  sessionId: string;
+  phase1Content: string;
+  phase2Summaries: string[];
+  dimensions: string[];
+  outline: string;
+  sections: Array<{ title: string; content: string }>;
+  sectionDrafts: string[];
+  currentPhaseIndex: number;
+  currentSubIndex: number;
+  evidenceEntries: EvidenceEntry[];
 }

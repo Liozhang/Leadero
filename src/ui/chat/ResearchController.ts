@@ -30,6 +30,14 @@ export class ResearchController {
    * Handle /research command — start shallow research phase
    */
   async handleResearchCommand(question: string, context?: { selectedItems?: number[] }): Promise<void> {
+    // Check for paused sessions that can be resumed
+    const orchestrator = ResearchOrchestrator.getInstance();
+    const pausedSessions = await orchestrator.listPausedSessions();
+    if (pausedSessions.length > 0) {
+      await this.renderResumeCard(pausedSessions, question);
+      return;
+    }
+
     const provider = modelRouter.resolve("research.clarify");
     if (!provider) {
       await this.cw.addSystemMessage(this.rs("research-no-provider"));
@@ -202,6 +210,115 @@ export class ResearchController {
       isHtml: true,
     };
     await this.cw.addMessage(systemMsg);
+  }
+
+  private async renderResumeCard(sessions: any[], newQuestion: string): Promise<void> {
+    const doc = this.cw.iframeDoc;
+    if (!doc) return;
+
+    const phaseLabels = ['', '初步调研', '深度调研', '生成大纲', '分节撰写', '合并审校'];
+
+    let html = '<div class="research-card">';
+    html += `<div class="research-card-title">${this.rs("research-resume-title")}</div>`;
+
+    for (const session of sessions.slice(0, 3)) {
+      const phase = session.currentPhaseIndex || 0;
+      const label = phaseLabels[phase] || '';
+      const time = new Date(session.updatedAt).toLocaleString();
+      html += `<div class="research-question" style="margin-bottom:8px">`;
+      html += `<div class="research-q-text">${this.cw.escapeHtml(session.question.slice(0, 100))}</div>`;
+      html += `<div style="font-size:12px;color:var(--text-secondary);margin-top:4px">${this.rs("research-resume-meta", { args: { phase, label, time } })}</div>`;
+      html += `</div>`;
+      html += `<div class="research-card-actions">`;
+      html += `<div class="action-btn research-confirm-btn" data-action="resume" data-session-id="${session.sessionId}">${this.rs("research-resume")}</div>`;
+      html += `<div class="action-btn research-skip-btn" data-action="discard" data-session-id="${session.sessionId}">${this.rs("research-discard")}</div>`;
+      html += `</div>`;
+    }
+
+    html += `<div class="research-card-actions" style="margin-top:8px">`;
+    html += `<div class="action-btn research-start-btn" data-action="new-research" data-question="${this.cw.escapeHtml(newQuestion)}">${this.rs("research-start-new")}</div>`;
+    html += `</div>`;
+    html += `</div>`;
+
+    const systemMsg: ChatMessage = {
+      id: `sys_resume_${Date.now()}`,
+      sessionId: this.cw.sessionId,
+      soulId: this.cw.soulId,
+      role: "system",
+      content: html,
+      timestamp: Date.now(),
+      isHtml: true,
+    };
+    await this.cw.addMessage(systemMsg);
+  }
+
+  async resumeResearchSession(sessionId: string): Promise<void> {
+    this.cw.updateState("thinking");
+    await this.cw.addSystemMessage(this.rs("research-resuming"));
+
+    this.cw.researchState = {
+      phase: "executing",
+      originalQuestion: "",
+      clarificationQuestions: [],
+      userAnswers: new Map(),
+      researchConfig: null,
+      progressMessageId: `sys_progress_${Date.now()}`,
+      graphRenderVersion: 0,
+    };
+
+    const progressMsg: ChatMessage = {
+      id: this.cw.researchState.progressMessageId,
+      sessionId: this.cw.sessionId,
+      soulId: this.cw.soulId,
+      role: "system",
+      content: this.rs("research-starting"),
+      timestamp: Date.now(),
+      isHtml: true,
+    };
+    await this.cw.addMessage(progressMsg);
+
+    try {
+      const orchestrator = ResearchOrchestrator.getInstance();
+      const result = await orchestrator.resumeResearch(sessionId, (event: ResearchProgressEvent) => {
+        this.updateResearchProgress(event);
+      });
+
+      if (result.cancelled) {
+        await this.cw.addSystemMessage(this.rs("research-paused"));
+      } else if (result.report) {
+        let displayContent = result.report.fullContent || result.report.summary || this.rs("research-complete");
+        if (result.report.bibliography.length > 0) {
+          const bibLinks = result.report.bibliography.map(b => `- ${b.citation}`).join("\n");
+          displayContent += `\n\n---\n### ${this.rs("research-bibliography")}\n${bibLinks}\n`;
+        }
+        const assistantMsg = await chatHistoryStore.addMessage(
+          this.cw.sessionId, this.cw.soulId, "assistant", displayContent,
+        );
+        if (assistantMsg?.metadata) {
+          assistantMsg.metadata.type = "research";
+        } else if (assistantMsg) {
+          assistantMsg.metadata = { type: "research" };
+        }
+        await this.cw.addMessage(assistantMsg);
+
+        if (result.report.fullContent) {
+          try {
+            const { marked } = await import("marked");
+            const noteHtml = marked.parse(result.report.fullContent, { async: false });
+            const note = new Zotero.Item("note");
+            note.setNote(`<h1>${this.cw.escapeHtml(result.report.title)}</h1>${noteHtml}`);
+            await note.saveTx();
+            const noteUrl = `zotero://select?item=${note.id}`;
+            await this.cw.addSystemMessage(`${this.rs("research-note-saved")} [${this.rs("research-note-open")}](${noteUrl})`);
+          } catch { }
+        }
+      }
+    } catch (e: any) {
+      await this.cw.addSystemMessage(`Research resume failed: ${e.message}`);
+    } finally {
+      this.cw.researchState = null;
+      this.cw.updateState("idle");
+    }
   }
 
   /**

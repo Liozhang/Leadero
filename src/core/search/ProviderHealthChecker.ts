@@ -37,7 +37,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Leadero-Version": "0.1.0",
           "X-Addon-ID": "leadero@leadero.dev",
         },
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -56,7 +57,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Addon-ID": "leadero@leadero.dev",
         },
         body: JSON.stringify({ q: "test", num: 1 }),
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -74,7 +76,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Leadero-Version": "0.1.0",
           "X-Addon-ID": "leadero@leadero.dev",
         },
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -92,7 +95,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Addon-ID": "leadero@leadero.dev",
         },
         body: JSON.stringify({ api_key: keys["search.web.tavily.apiKey"], query: "test", max_results: 1 }),
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -110,7 +114,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Leadero-Version": "0.1.0",
           "X-Addon-ID": "leadero@leadero.dev",
         },
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -129,7 +134,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Addon-ID": "leadero@leadero.dev",
         },
         body: JSON.stringify({ model: "sonar", messages: [{ role: "user", content: "hi" }], max_tokens: 1 }),
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -148,7 +154,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Addon-ID": "leadero@leadero.dev",
         },
         body: JSON.stringify({ query: "test", numResults: 1, type: "auto" }),
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -166,7 +173,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Leadero-Version": "0.1.0",
           "X-Addon-ID": "leadero@leadero.dev",
         },
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -185,7 +193,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Leadero-Version": "0.1.0",
           "X-Addon-ID": "leadero@leadero.dev",
         },
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
@@ -205,7 +214,8 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
           "X-Addon-ID": "leadero@leadero.dev",
         },
         body: JSON.stringify({ type: "documents", limit: 1, search_documents: "test" }),
-        timeout: 5000,
+        timeout: 8000,
+        responseType: "text",
       } as any);
       return resp.status < 400;
     },
