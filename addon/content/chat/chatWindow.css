@@ -503,6 +503,16 @@
   background: var(--chat-hover-bg, #e8e8e8);
 }
 
+.action-btn:active {
+  transform: scale(0.96);
+  opacity: 0.8;
+}
+
+.action-btn.processing {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
 /* ==================== Status Bar ==================== */
 .chat-status {
   display: flex;

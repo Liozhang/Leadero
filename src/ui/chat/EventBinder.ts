@@ -409,9 +409,30 @@ export class EventBinder {
             case "skip":
             case "confirm":
             case "start":
-            case "research-edit":
+            case "research-edit": {
+              const card = actionBtn.closest(".research-card, .chat-message");
+              card?.querySelectorAll(".action-btn").forEach((b: Element) => b.classList.add("processing"));
               cw.handleResearchAction(action);
               break;
+            }
+            case "resume":
+            case "discard":
+            case "new-research": {
+              const card = actionBtn.closest(".research-card, .chat-message");
+              card?.querySelectorAll(".action-btn").forEach((b: Element) => b.classList.add("processing"));
+              const sessionId = actionBtn.getAttribute("data-session-id");
+              if (action === "resume" && sessionId) {
+                cw._researchController.resumeResearchSession(sessionId);
+              } else if (action === "discard" && sessionId) {
+                ResearchOrchestrator.getInstance().deleteSession(sessionId);
+                const q = actionBtn.getAttribute("data-question") || "";
+                cw._researchController.handleResearchCommand(q);
+              } else if (action === "new-research") {
+                const q = actionBtn.getAttribute("data-question") || "";
+                cw._researchController.handleResearchCommand(q);
+              }
+              break;
+            }
           }
         }
       }

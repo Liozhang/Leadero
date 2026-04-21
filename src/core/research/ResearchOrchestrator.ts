@@ -53,6 +53,7 @@ import type {
   BibliographyEntry,
   ResearchPhaseName,
   ResearchPhaseInfo,
+  ResearchPhaseState,
 } from './types';
 import type { AgentAction } from '../../types/agent';
 
@@ -60,6 +61,10 @@ import type { AgentAction } from '../../types/agent';
 const MAX_DIMENSIONS = 6;
 /** Max sections for writing (Phase 4) */
 const MAX_SECTIONS = 10;
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 
 // --- Orchestrator ---
 
@@ -102,6 +107,19 @@ class ResearchOrchestrator {
       config,
     });
 
+    // Create a Zotero collection for this research session
+    let researchCollectionId: number | undefined;
+    try {
+      const collection = new Zotero.Collection();
+      collection.name = `[研究] ${config.question.slice(0, 60)}`;
+      await collection.saveTx();
+      researchCollectionId = collection.id;
+    } catch { /* collection creation failure should not block research */ }
+
+    if (researchCollectionId) {
+      await this.saveSession(sessionId, { researchCollectionId });
+    }
+
     const queueId = createProgressQueue(
       `深度研究: ${config.question.slice(0, 30)}...`,
       1,
@@ -114,7 +132,7 @@ class ResearchOrchestrator {
     };
 
     // Shared state across phases
-    const evidenceStore = new EvidenceStore(sessionId);
+    const evidenceStore = new EvidenceStore(sessionId, researchCollectionId);
     let phase1Content = '';
     let phase2Summaries: string[] = [];
     let outline = '';
@@ -145,8 +163,14 @@ class ResearchOrchestrator {
       await evidenceStore.flush();
       this.checkCancel();
 
-      // --- Phase 2: Deep Dives ---
+      // Save phase 1 state
       const dimensions = this.parseDimensions(phase1Content);
+      await this.savePhaseState(sessionId, this.buildPhaseState(
+        sessionId, phase1Content, [], dimensions, '', [], [], 1, 0, evidenceStore, allActions,
+      ));
+      await this.saveSession(sessionId, { currentPhaseIndex: 1, updatedAt: Date.now() });
+
+      // --- Phase 2: Deep Dives ---
       this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
       report(`阶段 2/5: 深度调研 (${dimensions.length} 个维度)`);
 
@@ -166,6 +190,11 @@ class ResearchOrchestrator {
         );
         phase2Summaries.push(summary);
         await evidenceStore.flush();
+        // Save state after each dimension
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions,
+        ));
+        await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
         this.checkCancel();
       }
 
@@ -184,8 +213,14 @@ class ResearchOrchestrator {
       );
       this.checkCancel();
 
-      // --- Phase 4: Section Writing ---
+      // Save phase 3 state
       const sections = this.parseSections(outline);
+      await this.savePhaseState(sessionId, this.buildPhaseState(
+        sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, [], 3, 0, evidenceStore, allActions,
+      ));
+      await this.saveSession(sessionId, { currentPhaseIndex: 3, updatedAt: Date.now() });
+
+      // --- Phase 4: Section Writing ---
       this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: sections.length });
       report(`阶段 4/5: 分节撰写 (${sections.length} 个章节)`);
 
@@ -207,6 +242,11 @@ class ResearchOrchestrator {
           },
         );
         sectionDrafts.push(draft);
+        // Save state after each section
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, 4, s + 1, evidenceStore, allActions,
+        ));
+        await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
         this.checkCancel();
       }
 
@@ -236,22 +276,58 @@ class ResearchOrchestrator {
         completedAt: Date.now(),
         updatedAt: Date.now(),
       });
+      // Clean up phase state — no longer needed
+      MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
       completeQueue(queueId, '研究完成');
       onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成' });
 
-      // Save research graph as Zotero note
-      this.saveGraphNote(config.question).catch(() => {});
+      // Save research graph as Zotero note in collection
+      this.saveGraphNote(config.question, researchCollectionId).catch(() => {});
+
+      // Save final report as Zotero note in collection
+      if (researchCollectionId && finalContent) {
+        this.saveReportNote(config.question, finalContent, researchCollectionId).catch(() => {});
+      }
 
       return { sessionId, report: reportData, critique: null };
     } catch (error: any) {
       if (error.message === 'cancelled') {
+        // Save state before pausing so user can resume
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries,
+          phase1Content ? this.parseDimensions(phase1Content) : [],
+          outline, outline ? this.parseSections(outline) : [],
+          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), 0,
+          evidenceStore, allActions,
+        ));
         await this.saveSession(sessionId, {
-          status: 'cancelled',
+          status: 'paused',
           updatedAt: Date.now(),
         });
-        failQueue(queueId, '研究已取消');
-        onProgress?.({ stage: 'error', type: 'stage', detail: '研究已取消' });
+        failQueue(queueId, '研究已暂停（可继续）');
+        onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停，可稍后继续' });
         return { sessionId, report: null, critique: null, cancelled: true };
+      }
+
+      // Quota/API error: save as paused for resumption
+      const isQuotaError = error.message?.includes('429') || error.message?.includes('quota') || error.message?.includes('exceeded');
+
+      if (isQuotaError) {
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries,
+          phase1Content ? this.parseDimensions(phase1Content) : [],
+          outline, outline ? this.parseSections(outline) : [],
+          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), 0,
+          evidenceStore, allActions,
+        ));
+        await this.saveSession(sessionId, {
+          status: 'paused',
+          error: error.message,
+          updatedAt: Date.now(),
+        });
+        failQueue(queueId, '研究已暂停（API配额用尽）');
+        onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停（API配额用尽，切换模型后可继续）' });
+        return { sessionId, report: null, critique: null };
       }
 
       await this.saveSession(sessionId, {
@@ -304,6 +380,66 @@ class ResearchOrchestrator {
     } catch {
       return null;
     }
+  }
+
+  async listPausedSessions(): Promise<ResearchSession[]> {
+    const all = await this.listSessions();
+    return all.filter(s => s.status === 'paused');
+  }
+
+  async deleteSession(sessionId: string): Promise<void> {
+    await MemoryStore.delete(`research-${sessionId}`);
+    await MemoryStore.delete(`research-${sessionId}-state`);
+  }
+
+  // --- Phase State Persistence ---
+
+  private async savePhaseState(sessionId: string, state: ResearchPhaseState): Promise<void> {
+    await MemoryStore.create({
+      id: `research-${sessionId}-state`,
+      soulId: 'research-sessions',
+      tier: 'facts',
+      key: 'session-state',
+      content: JSON.stringify(state),
+      timestamp: Date.now(),
+    });
+  }
+
+  private async loadPhaseState(sessionId: string): Promise<ResearchPhaseState | null> {
+    const entry = await MemoryStore.get(`research-${sessionId}-state`);
+    if (!entry) return null;
+    try {
+      return JSON.parse(entry.content) as ResearchPhaseState;
+    } catch {
+      return null;
+    }
+  }
+
+  private buildPhaseState(
+    sessionId: string,
+    phase1Content: string,
+    phase2Summaries: string[],
+    dimensions: string[],
+    outline: string,
+    sections: Array<{ title: string; content: string }>,
+    sectionDrafts: string[],
+    currentPhaseIndex: number,
+    currentSubIndex: number,
+    evidenceStore: EvidenceStore,
+    allActions: AgentAction[],
+  ): ResearchPhaseState {
+    return {
+      sessionId,
+      phase1Content,
+      phase2Summaries,
+      dimensions,
+      outline,
+      sections,
+      sectionDrafts,
+      currentPhaseIndex,
+      currentSubIndex,
+      evidenceEntries: evidenceStore.getEntries(),
+    };
   }
 
   // --- Phase Execution ---
@@ -717,7 +853,7 @@ class ResearchOrchestrator {
 
   // --- Graph Note ---
 
-  private async saveGraphNote(question: string): Promise<void> {
+  private async saveGraphNote(question: string, collectionId?: number): Promise<void> {
     const mermaid = researchGraphTracker.getMermaid();
     if (!mermaid.keywordNetwork && !mermaid.searchFlow) return;
 
@@ -734,8 +870,208 @@ class ResearchOrchestrator {
       const note = new Zotero.Item("note");
       note.setNote(html);
       await note.saveTx();
+      if (collectionId) {
+        const col = Zotero.Collections.get(collectionId);
+        if (col) col.addItem(note.id);
+      }
     } catch {
       // Note saving is best-effort
+    }
+  }
+
+  private async saveReportNote(question: string, content: string, collectionId: number): Promise<void> {
+    const timestamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const html = `<h1>[研究报告] ${escapeHtml(question.slice(0, 60))}</h1>` +
+      `<p><b>生成时间:</b> ${timestamp}</p><hr/>` +
+      `<div>${escapeHtml(content).replace(/\n/g, "<br/>")}</div>`;
+    try {
+      const note = new Zotero.Item("note");
+      note.setNote(html);
+      await note.saveTx();
+      const col = Zotero.Collections.get(collectionId);
+      if (col) col.addItem(note.id);
+    } catch { /* best-effort */ }
+  }
+
+  // --- Resume ---
+
+  async resumeResearch(
+    sessionId: string,
+    onProgress?: (event: ResearchProgressEvent) => void,
+  ): Promise<ResearchResult> {
+    const session = await this.getSession(sessionId);
+    if (!session || session.status !== 'paused') {
+      throw new Error(`Session ${sessionId} not found or not resumable`);
+    }
+    const config = session.config!;
+    const collectionId = session.researchCollectionId;
+
+    const phaseState = await this.loadPhaseState(sessionId);
+    if (!phaseState) {
+      throw new Error(`Phase state not found for session ${sessionId}`);
+    }
+
+    this.activeSessionId = sessionId;
+    this.cancelRequested = false;
+    researchGraphTracker.reset();
+    await researchGraphTracker.setSeedTerms(config.question);
+
+    const evidenceStore = new EvidenceStore(sessionId, collectionId);
+    evidenceStore.hydrateFromEntries(phaseState.evidenceEntries);
+
+    let phase1Content = phaseState.phase1Content;
+    let phase2Summaries = [...phaseState.phase2Summaries];
+    const dimensions = phaseState.dimensions;
+    let outline = phaseState.outline;
+    const sections = phaseState.sections;
+    let sectionDrafts = [...phaseState.sectionDrafts];
+    let allActions: AgentAction[] = [];
+    const resumePhase = phaseState.currentPhaseIndex;
+    const resumeSub = phaseState.currentSubIndex;
+
+    await this.saveSession(sessionId, { status: 'executing', updatedAt: Date.now() });
+
+    const queueId = createProgressQueue(
+      `深度研究(继续): ${config.question.slice(0, 30)}...`,
+      1,
+      'chrome://zotero/skin/16/universal/process.svg',
+    );
+
+    const report = (detail: string, iteration?: number) => {
+      onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+      updateProgress(queueId, 1, detail);
+    };
+
+    try {
+      const AgentModule = await import('../agent/AgentEngine');
+      const agent = (AgentModule as any).default;
+
+      // --- Resume Phase 2 (if paused during or before phase 2) ---
+      if (resumePhase < 2 && dimensions.length > 0) {
+        this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
+        const startD = resumePhase === 2 ? resumeSub : 0;
+        for (let d = startD; d < dimensions.length; d++) {
+          this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
+          report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
+          const summary = await this.executePhase(
+            agent, config, evidenceStore, report, onProgress, allActions,
+            {
+              systemPromptKey: 'research-deep-dive',
+              fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
+              userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length),
+              maxIterations: 15,
+              disableForceSynthesis: true,
+            },
+          );
+          phase2Summaries.push(summary);
+          await evidenceStore.flush();
+          await this.savePhaseState(sessionId, this.buildPhaseState(
+            sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions,
+          ));
+          await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
+          this.checkCancel();
+        }
+      }
+
+      // --- Resume Phase 3 ---
+      if (resumePhase < 3) {
+        this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
+        report('阶段 3/5: 生成大纲');
+        outline = await this.executePhase(
+          agent, config, evidenceStore, report, onProgress, allActions,
+          {
+            systemPromptKey: 'research-outline',
+            fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
+            userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
+            maxIterations: 5,
+            disableForceSynthesis: false,
+          },
+        );
+        const parsedSections = this.parseSections(outline);
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries, dimensions, outline, parsedSections, [], 3, 0, evidenceStore, allActions,
+        ));
+        await this.saveSession(sessionId, { currentPhaseIndex: 3, updatedAt: Date.now() });
+        this.checkCancel();
+      }
+
+      // --- Resume Phase 4 ---
+      const activeSections = sections.length > 0 ? sections : this.parseSections(outline);
+      if (resumePhase < 4 && activeSections.length > 0) {
+        this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: activeSections.length });
+        const startS = resumePhase === 4 ? resumeSub : 0;
+        for (let s = startS; s < activeSections.length; s++) {
+          this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
+          report(`阶段 4/5: 撰写章节 ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
+          const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
+          const draft = await this.executePhase(
+            agent, config, evidenceStore, report, onProgress, allActions,
+            {
+              systemPromptKey: 'research-section-writing',
+              fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
+              userMessage: this.buildSectionWritingMessage(config, activeSections[s], outline, prevDraft),
+              maxIterations: 8,
+              disableForceSynthesis: true,
+            },
+          );
+          sectionDrafts.push(draft);
+          await this.savePhaseState(sessionId, this.buildPhaseState(
+            sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, 4, s + 1, evidenceStore, allActions,
+          ));
+          await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
+          this.checkCancel();
+        }
+      }
+
+      // --- Phase 5: Review ---
+      if (resumePhase < 5) {
+        this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
+        report('阶段 5/5: 合并审校');
+        const finalContent = await this.executePhase(
+          agent, config, evidenceStore, report, onProgress, allActions,
+          {
+            systemPromptKey: 'research-review',
+            fallbackPrompt: FALLBACK_REVIEW_PROMPT,
+            userMessage: this.buildReviewMessage(config, outline, sectionDrafts),
+            maxIterations: 3,
+            disableForceSynthesis: false,
+          },
+        );
+
+        const allContent = this.collectResearchContent(config.question, allActions);
+        await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
+        const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore);
+
+        await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
+        MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
+        completeQueue(queueId, '研究完成');
+        onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成（从暂停恢复）' });
+        this.saveGraphNote(config.question, collectionId).catch(() => {});
+        if (collectionId && finalContent) {
+          this.saveReportNote(config.question, finalContent, collectionId).catch(() => {});
+        }
+        return { sessionId, report: reportData, critique: null };
+      }
+
+      // Should not reach here
+      return { sessionId, report: null, critique: null };
+    } catch (error: any) {
+      // Re-pause on cancel or quota error
+      if (error.message === 'cancelled' || error.message?.includes('429') || error.message?.includes('quota')) {
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts,
+          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), 0, evidenceStore, allActions,
+        ));
+        await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
+        failQueue(queueId, '研究已暂停');
+        onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停，可稍后继续' });
+        return { sessionId, report: null, critique: null };
+      }
+      await this.saveSession(sessionId, { status: 'failed', error: error.message, updatedAt: Date.now() });
+      failQueue(queueId, `研究失败: ${error.message}`);
+      throw error;
+    } finally {
+      this.activeSessionId = null;
     }
   }
 
@@ -745,6 +1081,19 @@ class ResearchOrchestrator {
     if (this.cancelRequested) {
       throw new Error('cancelled');
     }
+  }
+
+  private getCurrentPhaseIndex(
+    phase1Content: string,
+    phase2Summaries: string[],
+    outline: string,
+    sectionDrafts: string[],
+  ): number {
+    if (sectionDrafts.length > 0) return 4;
+    if (outline) return 3;
+    if (phase2Summaries.length > 0) return 2;
+    if (phase1Content) return 1;
+    return 0;
   }
 
   private async saveSession(sessionId: string, updates: Partial<ResearchSession>): Promise<void> {
