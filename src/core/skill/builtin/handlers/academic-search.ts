@@ -734,6 +734,8 @@ const handlers = {
         },
         responseType: "text",
         timeout: 30000,
+        // Disable Zotero's built-in 5xx retry (up to 1 hour) — agent loop handles retries
+        errorDelayMax: 0,
       } as any);
 
       const html = resp.responseText || "";

@@ -29,7 +29,7 @@ export class ResearchController {
   /**
    * Handle /research command — start shallow research phase
    */
-  async handleResearchCommand(question: string): Promise<void> {
+  async handleResearchCommand(question: string, context?: { selectedItems?: number[] }): Promise<void> {
     const provider = modelRouter.resolve("research.clarify");
     if (!provider) {
       await this.cw.addSystemMessage(this.rs("research-no-provider"));
@@ -64,7 +64,9 @@ export class ResearchController {
       // Always use prompt-based fallback (calls provider.execute() directly)
       // provider.generateObject() may hang on some OpenAI-compatible endpoints
       // due to response_format or internal SDK handling differences.
-      const result = await this.structuredGenerateFallback(provider, messages, schema);
+      const result = await this.structuredGenerateFallback(provider, messages, schema, {
+        questions: [{ id: "q1", question: "...", category: "essential", rationale: "...", defaultOptions: ["option1", "option2"] }],
+      });
 
       type ClarificationQ = { id: string; question: string; category: "essential" | "optional" | "suggestion"; rationale: string; defaultOptions?: string[] };
       const rawQuestions = (result.object.questions || []) as ClarificationQ[];
@@ -85,6 +87,7 @@ export class ResearchController {
         researchConfig: null,
         progressMessageId: null,
         graphRenderVersion: 0,
+        researchContext: context,
       };
 
       // Render clarification questions card
@@ -110,8 +113,12 @@ export class ResearchController {
     provider: any,
     messages: Array<{ role: string; content: string }>,
     schema: any,
+    example?: any,
   ): Promise<{ object: any; usage: any }> {
-    const jsonInstruction = "\n\nIMPORTANT: Respond ONLY with valid JSON matching the expected schema. No markdown, no explanation, no code fences.";
+    let jsonInstruction = "\n\nIMPORTANT: Respond ONLY with valid JSON. No markdown, no explanation, no code fences.";
+    if (example) {
+      jsonInstruction += `\n\nExpected JSON structure:\n${JSON.stringify(example, null, 2)}`;
+    }
     const requestMessages = messages.map(m => ({
       ...m,
       content: m.role === "user" ? m.content + jsonInstruction : m.content,
@@ -129,6 +136,11 @@ export class ResearchController {
         return { object: parsed, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
       } catch (e: any) {
         if (attempt >= maxRetries) throw e;
+
+        // Client errors — never retry
+        const statusCode = e.statusCode || e.status;
+        if ([400, 401, 403, 422].includes(statusCode)) throw e;
+
         const msg = (e.message || "").toLowerCase();
         const isRateLimit = msg.includes("429") || msg.includes("rate limit");
         const baseDelay = isRateLimit ? 5000 : 1000;
@@ -211,6 +223,9 @@ export class ResearchController {
       const { z } = await import("zod");
       const { FALLBACK_BRIEF_PROMPT } = await import("../../core/research/prompts");
 
+      const briefTemplate = promptTemplateManager.getTemplate("research-brief");
+      const briefSystemPrompt = briefTemplate?.content || FALLBACK_BRIEF_PROMPT;
+
       const answersStr = this.cw.researchState.clarificationQuestions
         .filter((q: any) => {
           const answer = this.cw.researchState.userAnswers.get(q.id);
@@ -226,7 +241,7 @@ export class ResearchController {
       });
 
       const briefMessages = [
-        { role: "system" as const, content: FALLBACK_BRIEF_PROMPT },
+        { role: "system" as const, content: briefSystemPrompt },
         { role: "user" as const, content: [
           `Original question: ${this.cw.researchState.originalQuestion}`,
           `User's answers:\n${answersStr || "(no answers provided)"}`,
@@ -234,7 +249,11 @@ export class ResearchController {
       ];
 
       // Always use prompt-based fallback (same reason as handleResearchCommand)
-      const result = await this.structuredGenerateFallback(provider, briefMessages, briefSchema);
+      const result = await this.structuredGenerateFallback(provider, briefMessages, briefSchema, {
+        refinedQuestion: "...",
+        scope: "...",
+        constraints: "...",
+      });
 
       const config: ResearchConfig = {
         question: result.object.refinedQuestion,
@@ -286,6 +305,12 @@ export class ResearchController {
    * Start deep research execution via ResearchOrchestrator
    */
   private async startDeepResearch(config: ResearchConfig): Promise<void> {
+    // Merge context (selectedItems) from the original /research command
+    const ctx = this.cw.researchState?.researchContext;
+    if (ctx?.selectedItems?.length) {
+      config.selectedItems = ctx.selectedItems;
+    }
+
     this.cw.researchState = {
       phase: "executing",
       originalQuestion: config.question,

@@ -104,8 +104,6 @@ class ResearchOrchestrator {
         soulId: `research-${sessionId}`,
         customInstructions: this.getResearchSystemPrompt(),
         maxIterations,
-        enableContextCompression: true,
-        enableForceAnswer: true,
         onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
           report(`iter-${iteration}-${info.status}`, iteration);
 

@@ -69,8 +69,15 @@ class RequestQueue {
           throw error;
         }
 
-        // 429 rate-limit: longer backoff (5s→10s→20s)
+        // Client errors — never retry
+        const statusCode = error.statusCode || error.status;
+        if ([400, 401, 403, 404, 422].includes(statusCode)) throw error;
+
+        // Context/token limit exceeded — retrying won't help
         const msg = (error.message || "").toLowerCase();
+        if (msg.includes("context_length_exceeded") || msg.includes("max.*token") || msg.includes("token limit")) throw error;
+
+        // 429 rate-limit: longer backoff (5s→10s→20s)
         const isRateLimit = msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
         const baseDelay = isRateLimit ? 5000 : 1000;
         const delay = baseDelay * Math.pow(2, item.retries - 1);
