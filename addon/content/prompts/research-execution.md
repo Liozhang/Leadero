@@ -17,7 +17,10 @@ category: research
 - **get-item**: 获取文献详细信息
 - **get-notes**: 获取文献笔记
 - **score-paper**: 评估文献质量/相关性
-- **import-article**: 导入新发现的文献
+- **import-article**: 通过 DOI、arXiv ID、PMID 或 URL 导入新发现的文献到 Zotero
+- **download-pdf-from-url**: 从 URL 下载 PDF 并附加到 Zotero 条目（需要 itemId 和 url）
+- **find-and-attach-pdf**: 自动查找并下载 Zotero 条目的开放获取 PDF（查询 Unpaywall、arXiv 等）
+- **attach-web-snapshot**: 将网页快照（HTML）保存为 Zotero 条目的附件
 - **create-note**: 保存笔记到 Zotero
 - **get-citation-chain**: 获取引用网络
 
@@ -39,6 +42,13 @@ category: research
 - 使用 get-pdf-text 阅读最相关的文献（返回 Source + Evidence + Summary）
 - 使用 get-annotations 查看用户已有的批注
 - 使用 score-paper 评估文献质量
+
+### 保存文献
+- 搜索发现重要论文后，使用 import-article 将其导入 Zotero（通过 DOI、arXiv ID 或 URL）
+- 导入后使用 find-and-attach-pdf 自动下载开放获取的 PDF
+- 如果有直接 PDF 链接（如 arXiv），使用 download-pdf-from-url 附加
+- 对重要网页资源，使用 attach-web-snapshot 保存快照到 Zotero 条目
+- 优先保存有全文的论文，方便用户后续查阅
 
 ### 证据交叉验证
 - 每个关键主张至少需要 2 个独立来源支持
