@@ -245,7 +245,7 @@ export class EvidenceStore {
         note.parentID = parentItemId;
       }
       await note.saveTx();
-      if (this.collectionId) this.addToCollection(note.id);
+      if (this.collectionId) await this.addToCollection(note.id);
       return note.id;
     } catch {
       return null;
