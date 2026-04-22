@@ -495,6 +495,8 @@ class ResearchOrchestrator {
       customInstructions: systemPrompt,
       disableForceSynthesis: phaseConfig.disableForceSynthesis,
       maxIterations: phaseConfig.maxIterations,
+      // Research mode is autonomous — auto-approve all write operations
+      onToolApproval: async () => "allow_session" as const,
       onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
         report(`iter-${iteration}-${info.status}`, iteration);
 
