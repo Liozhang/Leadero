@@ -172,6 +172,10 @@ class ResearchOrchestrator {
 
       // Save phase 1 state
       const dimensions = this.parseDimensions(phase1Content);
+
+      // Feed dimensions to graph tracker for direction evolution visualization
+      researchGraphTracker.setDimensions(dimensions);
+
       await this.savePhaseState(sessionId, this.buildPhaseState(
         sessionId, phase1Content, [], dimensions, '', [], [], 1, 0, evidenceStore, allActions,
       ));
@@ -183,6 +187,7 @@ class ResearchOrchestrator {
 
       for (let d = 0; d < dimensions.length; d++) {
         trackedSubIndex = d;
+        researchGraphTracker.setCurrentDimension(d);
         this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
         report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
 
@@ -939,6 +944,24 @@ class ResearchOrchestrator {
     const sections = phaseState.sections;
     let sectionDrafts = [...phaseState.sectionDrafts];
     let allActions: AgentAction[] = [...(phaseState.allActions || [])];
+
+    // Rebuild graph tracker state from persisted allActions
+    const searchTools = new Set(["search-web", "search-library", "search-academic-literature"]);
+    const readingTools = new Set(["visit-webpage", "get-pdf-text"]);
+    for (const action of allActions) {
+      if ((searchTools.has(action.toolName) || readingTools.has(action.toolName)) && action.success) {
+        try {
+          const args = typeof action.arguments === "string" ? JSON.parse(action.arguments) : action.arguments;
+          await researchGraphTracker.update(action.toolName, args, action.result, true, 0);
+        } catch { /* skip malformed action */ }
+      }
+    }
+
+    // Feed dimensions to graph tracker (retroactively assigns replayed searches)
+    if (dimensions.length > 0) {
+      researchGraphTracker.setDimensions(dimensions);
+    }
+
     const resumePhase = phaseState.currentPhaseIndex;
     const resumeSub = phaseState.currentSubIndex;
     let trackedSubIndex = resumeSub;
@@ -966,6 +989,7 @@ class ResearchOrchestrator {
         const startD = resumePhase === 2 ? resumeSub : 0;
         for (let d = startD; d < dimensions.length; d++) {
           trackedSubIndex = d;
+          researchGraphTracker.setCurrentDimension(d);
           this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
           report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
           const summary = await this.executePhase(

@@ -2,13 +2,15 @@
  * ResearchGraphTracker - Maintains two mermaid diagrams during deep research
  *
  * Graph 1: Keyword Network — nodes = keywords, edges = co-occurrence in same query/paper
- * Graph 2: Search Flow — timeline of search queries with shared-keyword associations
+ * Graph 2: Direction Evolution — AI-defined research dimensions with importance metrics
  *
- * During research execution, only search flow is rendered.
+ * Phase 1 (exploration): searches accumulate in an "Exploration" node.
+ * After Phase 1: setDimensions() registers AI-defined research directions.
+ * Phase 2+ (deep-dive): searches/readings are attributed to the active dimension
+ *   via setCurrentDimension(). Unassigned searches are matched by term overlap.
+ *
  * Keyword network is computed once after research completes via buildKeywordNetworkFromContent().
- *
- * Updated on each tool call via onIteration callback.
- * Generates mermaid source code for rendering via DiagramRenderer.
+ * Direction evolution is updated in real-time via onIteration callback.
  */
 
 import dictionaryManager from "./DictionaryManager";
@@ -49,42 +51,34 @@ interface GraphEdge {
   weight: number;
 }
 
-/** A search query node for the flow graph */
+/** A search query node (kept for backward compatibility with keyword network) */
 interface SearchNode {
   id: string;
   query: string;
   toolName: string;
   success: boolean;
   iteration: number;
-  /** Raw keywords for shared-keyword detection between searches */
   rawTerms: string[];
 }
 
-/** A research direction/focus node for the evolution graph */
-interface FocusNode {
-  id: string;
-  /** Full label — never truncated in the data model */
-  label: string;
-  iterationStart: number;
-  iterationEnd: number;
-  parentId: string | null;
-  sourceQueries: string[];
-  /** Full extracted term set — used for all similarity/overlap computations */
-  rawTerms: Set<string>;
-  /** Always set: "search" (from search tools) or "reading" (from reading buffer) */
-  sourceType: "search" | "reading";
-  /** Number of readings (visit-webpage + get-pdf-text) that contributed */
+/** A research dimension node with tracked activity metrics */
+interface DimensionNode {
+  title: string;
+  terms: Set<string>;
+  searchCount: number;
   readingCount: number;
+  queries: Array<{ query: string; toolName: string; iteration: number }>;
+  iterStart: number;
+  iterEnd: number;
 }
 
 export interface GraphState {
   keywordNodes: KeywordNode[];
   keywordEdges: GraphEdge[];
   searchNodes: SearchNode[];
-  focusNodes: FocusNode[];
-  /** mermaid code for keyword network */
+  dimensionNodes: DimensionNode[];
+  explorationSearches: SearchNode[];
   keywordMermaid: string;
-  /** mermaid code for search flow / evolution */
   flowMermaid: string;
 }
 
@@ -360,10 +354,7 @@ function freqToStrokeWidth(freq: number): string {
 }
 
 export class ResearchGraphTracker {
-  /** Maximum focus nodes before merging kicks in */
-  private static readonly MAX_FOCUS_NODES = 12;
-
-  /** Color gradient for focus nodes by iteration phase (blue → green → yellow → pink → purple) */
+  /** Color gradient for dimension nodes by index (blue -> green -> yellow -> pink -> purple) */
   private static readonly PHASE_COLORS = [
     { fill: "#eff6ff", stroke: "#3b82f6" },
     { fill: "#f0fdf4", stroke: "#22c55e" },
@@ -376,15 +367,19 @@ export class ResearchGraphTracker {
     keywordNodes: [],
     keywordEdges: [],
     searchNodes: [],
-    focusNodes: [],
+    dimensionNodes: [],
+    explorationSearches: [],
     keywordMermaid: "",
     flowMermaid: "",
   };
 
   private searchCounter = 0;
-  private focusCounter = 0;
   private seedTerms = new Set<string>();
-  private readingBuffer: Array<{ text: string; iteration: number; itemId?: number }> = [];
+
+  /** AI-defined research dimensions (set after Phase 1) */
+  private dimensionNodes: DimensionNode[] = [];
+  /** Currently active dimension index during Phase 2+ (-1 = none) */
+  private currentDimensionIndex = -1;
 
   /** Reset state for a new research session */
   reset(): void {
@@ -392,14 +387,15 @@ export class ResearchGraphTracker {
       keywordNodes: [],
       keywordEdges: [],
       searchNodes: [],
-      focusNodes: [],
+      dimensionNodes: [],
+      explorationSearches: [],
       keywordMermaid: "",
       flowMermaid: "",
     };
     this.searchCounter = 0;
-    this.focusCounter = 0;
     this.seedTerms.clear();
-    this.readingBuffer = [];
+    this.dimensionNodes = [];
+    this.currentDimensionIndex = -1;
     nodeIdCounter = 0;
     keywordToId.clear();
   }
@@ -418,10 +414,41 @@ export class ResearchGraphTracker {
   }
 
   /**
+   * Register AI-defined research dimensions (called after Phase 1 completes).
+   * Retroactively assigns any prior exploration searches to matching dimensions.
+   */
+  setDimensions(dimensions: string[]): void {
+    this.dimensionNodes = dimensions.map(title => ({
+      title,
+      terms: new Set(extractTerms(title)),
+      searchCount: 0,
+      readingCount: 0,
+      queries: [] as Array<{ query: string; toolName: string; iteration: number }>,
+      iterStart: Infinity,
+      iterEnd: -Infinity,
+    }));
+    this.currentDimensionIndex = -1;
+
+    // Retroactively assign Phase 1 exploration searches to dimensions
+    this.assignExplorationSearches();
+
+    this.state.dimensionNodes = [...this.dimensionNodes];
+    this.state.flowMermaid = this.buildFlowMermaid();
+  }
+
+  /**
+   * Set the currently active dimension for search/reading attribution.
+   * Called before each Phase 2 (deep-dive) iteration.
+   */
+  setCurrentDimension(index: number): void {
+    this.currentDimensionIndex = index;
+  }
+
+  /**
    * Update graphs based on a tool call completion.
    * Called from onIteration callback with lastTool data.
    *
-   * During execution: only updates search flow (focusNodes + searchNodes).
+   * During execution: only updates direction evolution flow.
    * Keyword network is computed once after research completes via buildKeywordNetworkFromContent().
    */
   async update(toolName: string, args: Record<string, any>, result: string, success: boolean, iteration: number): Promise<void> {
@@ -436,11 +463,10 @@ export class ResearchGraphTracker {
 
       const terms = extractTerms(query);
 
-      // Add search node to flow graph
+      // Add search node (kept for keyword network backward compat)
       this.searchCounter++;
-      const searchId = `Q${this.searchCounter}`;
       const searchNode: SearchNode = {
-        id: searchId,
+        id: `Q${this.searchCounter}`,
         query: query.length > 40 ? query.slice(0, 40) + "..." : query,
         toolName,
         success: true,
@@ -449,27 +475,15 @@ export class ResearchGraphTracker {
       };
       this.state.searchNodes.push(searchNode);
 
-      // Extract research focus for evolution graph (search-driven)
-      this.addFocusNode(query, iteration);
-      this.enforceFocusNodeLimit();
-
-      // During execution: only regenerate flow mermaid (keyword network deferred)
+      // Map search to dimension or exploration
+      this.mapSearchToDimension(query, terms, toolName, iteration);
       this.state.flowMermaid = this.buildFlowMermaid();
     }
 
-    // Reading tools: feed text into reading buffer for direction detection
-    if (toolName === "visit-webpage" && parsed && !parsed.error) {
-      this.readingBuffer.push({ text: (parsed.text || "").slice(0, 500), iteration });
-      this.pruneReadingBuffer();
-      this.maybeCreateFocusFromReading(iteration);
-      this.enforceFocusNodeLimit();
-      this.state.flowMermaid = this.buildFlowMermaid();
-    }
-    if (toolName === "get-pdf-text" && parsed && !parsed.error) {
-      this.readingBuffer.push({ text: (parsed.text || "").slice(0, 500), iteration, itemId: args.itemId });
-      this.pruneReadingBuffer();
-      this.maybeCreateFocusFromReading(iteration);
-      this.enforceFocusNodeLimit();
+    // Reading tools: attribute to current dimension
+    const isReadingTool = toolName === "visit-webpage" || toolName === "get-pdf-text";
+    if (isReadingTool && parsed && !parsed.error) {
+      this.mapReadingToDimension(iteration);
       this.state.flowMermaid = this.buildFlowMermaid();
     }
   }
@@ -487,7 +501,7 @@ export class ResearchGraphTracker {
     };
   }
 
-  // --- Private methods ---
+  // --- Keyword network (unchanged) ---
 
   private addKeyword(keyword: string, source: KeywordSource): void {
     const id = getKeywordId(keyword);
@@ -533,237 +547,13 @@ export class ResearchGraphTracker {
     this.state.keywordEdges.push({ from: fromId, to: toId, weight });
   }
 
-  /**
-   * Add a focus node to the evolution graph.
-   * Merges with the most recent focus if term-level Jaccard overlap >= 40%.
-   */
-  private addFocusNode(query: string, iteration: number): void {
-    if (!query || query.length < 2) return;
-
-    const terms = extractTerms(query);
-    const label = this.buildFocusLabel(query, terms);
-    const rawTerms = new Set(terms);
-
-    // Check if this focus overlaps significantly with the most recent one
-    const existing = this.state.focusNodes.length > 0
-      ? this.state.focusNodes[this.state.focusNodes.length - 1]
-      : null;
-
-    if (existing) {
-      const overlap = this.jaccardSimilarity(rawTerms, existing.rawTerms);
-      if (overlap >= 0.4) {
-        // Merge: extend the existing focus
-        existing.iterationEnd = iteration;
-        existing.sourceQueries.push(query.length > 40 ? query.slice(0, 40) + "..." : query);
-        for (const t of rawTerms) existing.rawTerms.add(t);
-        return;
-      }
-    }
-
-    // New focus node
-    this.focusCounter++;
-    const parentId = this.determineParent(rawTerms);
-    this.state.focusNodes.push({
-      id: `F${this.focusCounter}`,
-      label,
-      iterationStart: iteration,
-      iterationEnd: iteration,
-      parentId,
-      sourceQueries: [query.length > 40 ? query.slice(0, 40) + "..." : query],
-      rawTerms,
-      sourceType: "search",
-      readingCount: 0,
-    });
-  }
-
-  /**
-   * Enforce MAX_FOCUS_NODES limit by merging the most similar pair.
-   * Merges into the older node (earlier iterationStart) to preserve timeline order.
-   */
-  private enforceFocusNodeLimit(): void {
-    while (this.state.focusNodes.length > ResearchGraphTracker.MAX_FOCUS_NODES) {
-      let bestI = 0, bestJ = 1, bestSim = -1;
-      for (let i = 0; i < this.state.focusNodes.length; i++) {
-        for (let j = i + 1; j < this.state.focusNodes.length; j++) {
-          const sim = this.jaccardSimilarity(
-            this.state.focusNodes[i].rawTerms,
-            this.state.focusNodes[j].rawTerms,
-          );
-          if (sim > bestSim) {
-            bestSim = sim;
-            bestI = i;
-            bestJ = j;
-          }
-        }
-      }
-
-      // Merge j into i (keep the older one)
-      const keep = this.state.focusNodes[bestI];
-      const merge = this.state.focusNodes[bestJ];
-      keep.iterationEnd = Math.max(keep.iterationEnd, merge.iterationEnd);
-      keep.iterationStart = Math.min(keep.iterationStart, merge.iterationStart);
-      keep.readingCount += merge.readingCount;
-      keep.sourceQueries.push(...merge.sourceQueries);
-      for (const t of merge.rawTerms) keep.rawTerms.add(t);
-      keep.label = this.buildFocusLabel(
-        [...keep.rawTerms].slice(0, 3).join(" "),
-        [...keep.rawTerms],
-      );
-
-      // Re-parent any nodes pointing to the merged node
-      for (const node of this.state.focusNodes) {
-        if (node.parentId === merge.id) {
-          node.parentId = keep.id;
-        }
-      }
-
-      this.state.focusNodes.splice(bestJ, 1);
-    }
-  }
-
-  /** Safely parse a JSON tool result string */
   private safeParseResult(result: string): any {
     try { return JSON.parse(result); } catch { return null; }
   }
 
-  /** Prune reading buffer to FIFO max 10 entries */
-  private pruneReadingBuffer(): void {
-    if (this.readingBuffer.length > 10) {
-      this.readingBuffer = this.readingBuffer.slice(-10);
-    }
-  }
-
-  /**
-   * Detect research direction change from accumulated reading content.
-   * Creates a FocusNode when 3+ readings share theme terms, or merges
-   * with the most recent focus if overlap >= 0.4.
-   */
-  private maybeCreateFocusFromReading(iteration: number): void {
-    if (this.readingBuffer.length < 3) return;
-
-    // Extract theme terms from recent 3 readings
-    const recentReadings = this.readingBuffer.slice(-3);
-    const allTerms: string[] = [];
-    for (const r of recentReadings) {
-      allTerms.push(...extractTerms(r.text));
-    }
-
-    // Find high-frequency terms (appear in 2+ of 3 readings)
-    const freq = new Map<string, number>();
-    for (const t of allTerms) freq.set(t, (freq.get(t) || 0) + 1);
-    const themeTerms = [...freq.entries()]
-      .filter(([, f]) => f >= 2)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([t]) => t);
-
-    if (themeTerms.length === 0) return;
-
-    const rawTerms = new Set(themeTerms);
-
-    // Check overlap with most recent focus (merge or create new)
-    const lastFocus = this.state.focusNodes.length > 0
-      ? this.state.focusNodes[this.state.focusNodes.length - 1]
-      : null;
-
-    if (lastFocus) {
-      const overlap = this.jaccardSimilarity(rawTerms, lastFocus.rawTerms);
-      if (overlap >= 0.4) {
-        // Same direction — extend existing focus
-        lastFocus.iterationEnd = iteration;
-        lastFocus.readingCount++;
-        for (const t of rawTerms) lastFocus.rawTerms.add(t);
-        return;
-      }
-    }
-
-    // New direction — create FocusNode
-    this.focusCounter++;
-    const focusNode: FocusNode = {
-      id: `F${this.focusCounter}`,
-      label: this.buildFocusLabel(themeTerms.join(" "), themeTerms),
-      iterationStart: iteration,
-      iterationEnd: iteration,
-      parentId: this.determineParent(rawTerms),
-      sourceQueries: [],
-      rawTerms,
-      sourceType: "reading",
-      readingCount: 1,
-    };
-    this.state.focusNodes.push(focusNode);
-
-    // Backtrack: associate nearby SearchNodes to prevent orphans
-    const relatedSearches = this.state.searchNodes.filter(
-      s => s.iteration >= focusNode.iterationStart - 5 && s.iteration <= focusNode.iterationEnd,
-    );
-    if (relatedSearches.length > 0) {
-      focusNode.iterationStart = relatedSearches[0].iteration;
-    }
-  }
-
-  /**
-   * Determine parent focus based on term-level Jaccard overlap with existing focuses.
-   * Uses rawTerms for accurate comparison (no label truncation artifacts).
-   * Returns null for the first focus or when overlap < 30%.
-   */
-  private determineParent(newTerms: Set<string>): string | null {
-    if (this.state.focusNodes.length === 0) return null;
-    if (newTerms.size === 0) return null;
-
-    let bestParent: string | null = null;
-    let bestScore = 0.3;
-
-    for (const existing of this.state.focusNodes) {
-      const jaccard = this.jaccardSimilarity(newTerms, existing.rawTerms);
-      if (jaccard > bestScore) {
-        bestScore = jaccard;
-        bestParent = existing.id;
-      }
-    }
-
-    return bestParent;
-  }
-
-  /** Jaccard similarity between two term sets */
-  private jaccardSimilarity(a: Set<string>, b: Set<string>): number {
-    if (a.size === 0 || b.size === 0) return 0;
-    let common = 0;
-    for (const t of a) {
-      if (b.has(t)) common++;
-    }
-    const union = new Set([...a, ...b]).size;
-    return common / union;
-  }
-
-  /**
-   * Build a human-readable focus label from a source string and extracted terms.
-   * Priority: source text (if short enough) → compound terms → CJK longest → English top 2.
-   */
-  private buildFocusLabel(source: string, terms: string[]): string {
-    // If source is already short and meaningful, use it directly
-    if (source.length <= 35) return source;
-
-    // Try compound/bigram terms first (more descriptive than single words)
-    const compounds = terms.filter(t => t.includes(" "));
-    if (compounds.length > 0) {
-      return compounds.slice(0, 2).join(" + ");
-    }
-
-    // CJK: prefer longest term (most specific)
-    const cjkTerms = terms.filter(t => /[\u4e00-\u9fff]/.test(t));
-    if (cjkTerms.length > 0) {
-      cjkTerms.sort((a, b) => b.length - a.length);
-      return cjkTerms.slice(0, 2).join(" + ");
-    }
-
-    // English: top 2 by frequency heuristic (longer terms first)
-    const sorted = [...terms].sort((a, b) => b.length - a.length);
-    return sorted.slice(0, 2).join(" + ");
-  }
-
   /**
    * Truncate a label for mermaid rendering. Splits at word/segment boundary.
-   * Max 40 chars (up from 20) to preserve more semantics.
+   * Max 40 chars to preserve more semantics.
    */
   private formatLabelForMermaid(label: string, maxLen = 40): string {
     if (label.length <= maxLen) return label;
@@ -778,42 +568,101 @@ export class ResearchGraphTracker {
     return truncated.trimEnd() + "...";
   }
 
+  // --- Dimension mapping ---
+
   /**
-   * Extract titles from parsed search result JSON.
-   * Handles different result formats: search-web, search-library, search-academic-literature.
+   * Map a search query to the best matching dimension or to exploration.
+   * Uses explicit dimension index if set (Phase 2), otherwise term overlap matching.
    */
-  private extractTitles(parsed: any): string[] {
-    const titles: string[] = [];
+  private mapSearchToDimension(query: string, terms: string[], toolName: string, iteration: number): void {
+    if (this.dimensionNodes.length > 0) {
+      const dimIdx = this.currentDimensionIndex >= 0
+        ? this.currentDimensionIndex
+        : this.findBestDimension(terms);
 
-    // search-web format: { results: [{title, url, snippet}] }
-    if (Array.isArray(parsed.results)) {
-      for (const r of parsed.results) {
-        if (r.title && typeof r.title === "string") {
-          titles.push(r.title);
-        }
+      if (dimIdx >= 0) {
+        const dim = this.dimensionNodes[dimIdx];
+        dim.searchCount++;
+        dim.queries.push({ query, toolName, iteration });
+        dim.iterStart = Math.min(dim.iterStart, iteration);
+        dim.iterEnd = Math.max(dim.iterEnd, iteration);
+        this.state.dimensionNodes = [...this.dimensionNodes];
+        return;
       }
     }
-
-    // search-library format: { items: [{title, firstCreator, ...}] }
-    if (Array.isArray(parsed.items)) {
-      for (const item of parsed.items) {
-        if (item.title && typeof item.title === "string") {
-          titles.push(item.title);
-        }
-      }
-    }
-
-    // search-academic-literature format: { articles: [{title, authors, ...}] }
-    if (Array.isArray(parsed.articles)) {
-      for (const a of parsed.articles) {
-        if (a.title && typeof a.title === "string") {
-          titles.push(a.title);
-        }
-      }
-    }
-
-    return titles;
+    // No dimensions yet (Phase 1) or no match -> exploration
+    this.state.explorationSearches.push({
+      id: `Q${this.searchCounter}`,
+      query: query.length > 40 ? query.slice(0, 40) + "..." : query,
+      toolName,
+      success: true,
+      iteration,
+      rawTerms: terms.slice(0, 5),
+    });
   }
+
+  /** Attribute a reading action to the current dimension */
+  private mapReadingToDimension(iteration: number): void {
+    if (this.currentDimensionIndex >= 0 && this.currentDimensionIndex < this.dimensionNodes.length) {
+      const dim = this.dimensionNodes[this.currentDimensionIndex];
+      dim.readingCount++;
+      dim.iterEnd = Math.max(dim.iterEnd, iteration);
+      this.state.dimensionNodes = [...this.dimensionNodes];
+    }
+  }
+
+  /**
+   * Find the best matching dimension for a set of query terms.
+   * Uses term overlap ratio: overlap / queryTermCount.
+   * Requires at least 15% overlap to avoid false matches.
+   */
+  private findBestDimension(queryTerms: string[]): number {
+    if (this.dimensionNodes.length === 0) return -1;
+
+    let bestIdx = -1;
+    let bestScore = 0;
+    const querySet = new Set(queryTerms);
+
+    for (let i = 0; i < this.dimensionNodes.length; i++) {
+      const dimTerms = this.dimensionNodes[i].terms;
+      let overlap = 0;
+      for (const t of querySet) {
+        if (dimTerms.has(t)) overlap++;
+      }
+      const score = overlap / Math.max(querySet.size, 1);
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+
+    return bestScore >= 0.15 ? bestIdx : -1;
+  }
+
+  /**
+   * Retroactively assign Phase 1 exploration searches to dimensions via term matching.
+   * Called once when setDimensions() is invoked.
+   */
+  private assignExplorationSearches(): void {
+    if (this.dimensionNodes.length === 0) return;
+
+    const remaining: SearchNode[] = [];
+    for (const search of this.state.explorationSearches) {
+      const dimIdx = this.findBestDimension(search.rawTerms);
+      if (dimIdx >= 0) {
+        const dim = this.dimensionNodes[dimIdx];
+        dim.searchCount++;
+        dim.queries.push({ query: search.query, toolName: search.toolName, iteration: search.iteration });
+        dim.iterStart = Math.min(dim.iterStart, search.iteration);
+        dim.iterEnd = Math.max(dim.iterEnd, search.iteration);
+      } else {
+        remaining.push(search);
+      }
+    }
+    this.state.explorationSearches = remaining;
+  }
+
+  // --- Mermaid generation ---
 
   private regenerateMermaid(): void {
     this.state.keywordMermaid = this.buildKeywordMermaid();
@@ -823,8 +672,6 @@ export class ResearchGraphTracker {
   /**
    * Build keyword network from all collected research content.
    * Called once after research completes (not during execution).
-   *
-   * @param allText - Concatenated text from question + all search queries + paper titles/abstracts
    */
   async buildKeywordNetworkFromContent(allText: string): Promise<void> {
     await ensureSegmentationLoaded();
@@ -875,7 +722,6 @@ export class ResearchGraphTracker {
 
     for (const [term, freq] of sortedTerms) {
       const source = this.seedTerms.has(term) ? "question" : "search";
-      // Set frequency from actual count
       const id = getKeywordId(term);
       if (!this.state.keywordNodes.find(n => n.id === id)) {
         this.state.keywordNodes.push({ id, label: term, frequency: freq, source });
@@ -930,7 +776,7 @@ export class ResearchGraphTracker {
       .sort((a, b) => b.frequency - a.frequency)
       .slice(0, 40);
 
-    // Source → mermaid stroke color
+    // Source -> mermaid stroke color
     const sourceColor: Record<string, string> = {
       question: "#f59e0b", // amber
       search: "#3b82f6",   // blue
@@ -964,91 +810,80 @@ export class ResearchGraphTracker {
     return lines.join("\n");
   }
 
+  /**
+   * Build direction evolution flow graph.
+   *
+   * Structure:
+   *   - Exploration node at top (Phase 1 searches that didn't match any dimension)
+   *   - Dimension nodes sorted by total activity (search + reading count)
+   *   - Each dimension shows importance via stroke-width and search/reading counts
+   *   - Representative queries (top 3) as sub-nodes
+   *   - Exploration -> dimension connections
+   */
   private buildFlowMermaid(): string {
-    if (this.state.focusNodes.length === 0) return "";
+    const hasExploration = this.state.explorationSearches.length > 0;
+    const activeDimensions = this.dimensionNodes
+      .map((d, i) => ({ ...d, origIndex: i }))
+      .filter(d => d.searchCount > 0 || d.readingCount > 0);
+
+    if (!hasExploration && activeDimensions.length === 0) return "";
 
     const lines: string[] = ["flowchart TD"];
-    const maxSearchPerFocus = 2;
-    const maxTotalNodes = 25;
-    let nodeCount = 0;
+    let queryIdCounter = 0;
 
-    for (const focus of this.state.focusNodes) {
-      const relatedSearches = this.state.searchNodes.filter(
-        s => s.iteration >= focus.iterationStart && s.iteration <= focus.iterationEnd,
-      );
-      const searchCount = relatedSearches.length;
-      const isReading = focus.sourceType === "reading";
-      const nodeColor = isReading
-        ? { fill: "#fef3c7", stroke: "#f59e0b" }
-        : ResearchGraphTracker.PHASE_COLORS[
-            Math.min(ResearchGraphTracker.PHASE_COLORS.length - 1,
-              Math.floor((focus.iterationStart / Math.max(1, 100)) * ResearchGraphTracker.PHASE_COLORS.length))
-          ];
+    // 1. Exploration node (Phase 1 searches not matched to any dimension)
+    if (hasExploration) {
+      const count = this.state.explorationSearches.length;
+      const label = `Exploration<br/><small>${count} searches</small>`;
+      lines.push(`    EXPL["${escapeMermaidLabel(label)}"]`);
+      lines.push(`    style EXPL fill:#eff6ff,stroke:#3b82f6,stroke-width:2px`);
+    }
 
-      // Build display label with render-time truncation
-      const displayLabel = this.formatLabelForMermaid(focus.label);
-      const icon = isReading ? "📖 " : "";
+    // 2. Dimension nodes sorted by total activity (most important first)
+    const sorted = [...activeDimensions]
+      .sort((a, b) => (b.searchCount + b.readingCount) - (a.searchCount + a.readingCount));
 
-      // Conditional metadata: hide for single-iteration focuses
-      const span = focus.iterationEnd - focus.iterationStart;
+    for (const dim of sorted) {
+      const id = `D${dim.origIndex}`;
+      const displayTitle = this.formatLabelForMermaid(dim.title, 35);
+      const total = dim.searchCount + dim.readingCount;
+
+      // Build importance metadata
       let meta = "";
-      if (span > 0) {
-        meta = ` · iter ${focus.iterationStart}-${focus.iterationEnd}`;
-      }
-      if (isReading && focus.readingCount > 0) {
-        meta = `${focus.readingCount} readings${meta}`;
-      } else if (searchCount > 0) {
-        meta = `${searchCount} searches${meta}`;
-      }
+      if (dim.searchCount > 0) meta += `${dim.searchCount} searches`;
+      if (dim.readingCount > 0) meta += `${meta ? " / " : ""}${dim.readingCount} readings`;
 
-      const focusLabel = meta
-        ? `${icon}${escapeMermaidLabel(displayLabel)}<br/><small>${meta}</small>`
-        : `${icon}${escapeMermaidLabel(displayLabel)}`;
+      const label = meta
+        ? `${escapeMermaidLabel(displayTitle)}<br/><small>${meta}</small>`
+        : escapeMermaidLabel(displayTitle);
 
-      lines.push(`    ${focus.id}["${focusLabel}"]`);
-      lines.push(`    style ${focus.id} fill:${nodeColor.fill},stroke:${nodeColor.stroke},stroke-width:2px`);
-      nodeCount++;
+      // Stroke width proportional to activity (min 2px, max 5px)
+      const strokeWidth = Math.min(5, Math.max(2, 1 + total * 0.5)).toFixed(0);
+      const color = ResearchGraphTracker.PHASE_COLORS[dim.origIndex % ResearchGraphTracker.PHASE_COLORS.length];
 
-      // Search query nodes (most recent first, up to limit)
-      if (nodeCount < maxTotalNodes) {
-        const recentSearches = relatedSearches.slice(-maxSearchPerFocus);
-        for (const search of recentSearches) {
-          if (nodeCount >= maxTotalNodes) break;
-          lines.push(`    ${search.id}["${escapeMermaidLabel(search.query)}"]`);
-          lines.push(`    style ${search.id} fill:#f8fafc,stroke:#94a3b8,stroke-width:1px`);
-          lines.push(`    ${focus.id} --- ${search.id}`);
-          nodeCount++;
-        }
+      lines.push(`    ${id}["${label}"]`);
+      lines.push(`    style ${id} fill:${color.fill},stroke:${color.stroke},stroke-width:${strokeWidth}px`);
+
+      // Representative queries (top 3 most recent)
+      const recentQueries = dim.queries.slice(-3);
+      for (const q of recentQueries) {
+        queryIdCounter++;
+        const qId = `Q${queryIdCounter}`;
+        const qLabel = q.query.length > 35 ? q.query.slice(0, 35) + "..." : q.query;
+        lines.push(`    ${qId}["${escapeMermaidLabel(qLabel)}"]`);
+        lines.push(`    style ${qId} fill:#f8fafc,stroke:#94a3b8,stroke-width:1px`);
+        lines.push(`    ${id} --- ${qId}`);
       }
     }
 
-    // Parent → child edges with shared keyword labels
-    for (const focus of this.state.focusNodes) {
-      if (focus.parentId) {
-        const parent = this.state.focusNodes.find(f => f.id === focus.parentId);
-        if (parent) {
-          const sharedKw = this.findSharedKeywords(parent, focus);
-          if (sharedKw) {
-            lines.push(`    ${focus.parentId} -->|"${escapeMermaidLabel(sharedKw)}"| ${focus.id}`);
-          } else {
-            lines.push(`    ${focus.parentId} --> ${focus.id}`);
-          }
-        }
+    // 3. Connections: exploration -> dimensions
+    if (hasExploration && sorted.length > 0) {
+      for (const dim of sorted) {
+        lines.push(`    EXPL --> D${dim.origIndex}`);
       }
     }
 
     return lines.join("\n");
-  }
-
-  /** Find shared keywords between a parent focus and a child focus using rawTerms */
-  private findSharedKeywords(parentFocus: FocusNode, childFocus: FocusNode): string {
-    const shared: string[] = [];
-    for (const t of childFocus.rawTerms) {
-      if (parentFocus.rawTerms.has(t)) {
-        shared.push(t);
-      }
-    }
-    return shared.slice(0, 2).join(", ");
   }
 }
 
