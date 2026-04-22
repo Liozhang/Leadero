@@ -25,6 +25,12 @@ export interface ChatMessageMetadata {
     success?: boolean;
   }>;
 
+  /** Interleaved timeline of thinking + tool calls in chronological order */
+  timeline?: Array<
+    | { type: "thinking"; content: string }
+    | { type: "tool"; id: string; name: string; arguments: any; result?: any; success?: boolean }
+  >;
+
   /** File or Zotero item attachments */
   attachments?: Array<{
     type: "file" | "image" | "zotero-item";

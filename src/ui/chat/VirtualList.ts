@@ -131,9 +131,13 @@ export class VirtualList<T = any> {
    * Set items and re-render
    */
   setItems(items: VirtualItem<T>[]): void {
+    const newIds = new Set(items.map(i => i.id));
+    // Preserve cached heights for items that still exist
+    for (const id of this.itemHeights.keys()) {
+      if (!newIds.has(id)) this.itemHeights.delete(id);
+    }
     this.items = items;
     this.itemCount = items.length;
-    this.itemHeights.clear();
 
     // Clear and re-render
     this.clearRenderedItems();
@@ -282,11 +286,26 @@ export class VirtualList<T = any> {
   }
 
   /**
+   * Remove a previously pinned element (e.g., cancelled live progress).
+   * Cleans up pinnedElements, itemMap, and itemHeights.
+   */
+  removeRawElement(el: HTMLElement): void {
+    const id = el.dataset.virtualId;
+    if (id) {
+      this.pinnedElements.delete(id);
+      this.itemMap.delete(id);
+      this.itemHeights.delete(id);
+    }
+  }
+
+  /**
    * Append a pre-rendered DOM element to the viewport (before spacerAfter).
    * Pinned elements are never removed by renderRange().
+   * They also contribute to spacer height calculations so they don't
+   * overlap with regular items.
    */
   appendRawElement(el: HTMLElement): void {
-    const id = `raw-${Date.now()}`;
+    const id = `raw-${this.items.length}-${Date.now()}`;
     el.dataset.virtualId = id;
     el.style.width = "100%";
     el.style.boxSizing = "border-box";
@@ -299,6 +318,36 @@ export class VirtualList<T = any> {
     if (h > 0) {
       this.itemHeights.set(id, h);
     }
+  }
+
+  /**
+   * Get the first pinned element in DOM order (the one closest to
+   * the items, right before spacerAfter). Returns null if none.
+   */
+  private getFirstPinnedElement(): HTMLElement | null {
+    for (const id of this.pinnedElements) {
+      const el = this.itemMap.get(id);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  /**
+   * Get the total height of all pinned elements.
+   * Re-measures each time (pinned elements like live progress may grow
+   * between renderRange calls via innerHTML updates).
+   */
+  private getPinnedHeight(): number {
+    let total = 0;
+    for (const id of this.pinnedElements) {
+      const el = this.itemMap.get(id);
+      if (el) {
+        const h = el.offsetHeight;
+        if (h > 0) this.itemHeights.set(id, h);
+        total += this.itemHeights.get(id) ?? 0;
+      }
+    }
+    return total;
   }
 
   // ========================================================================
@@ -441,11 +490,15 @@ export class VirtualList<T = any> {
    * Uses cached heights (from previous renders) for non-visible items.
    */
   private getViewportState(): ViewportState {
+    // Always read fresh scroll position — cached this.scrollTop can be stale
+    // when updateViewport is called from appendItems/setItems (not from handleScroll).
+    this.scrollTop = this.viewport.scrollTop;
     this.viewportHeight = this.viewport.clientHeight;
 
     let startIndex = 0;
     let endIndex = 0;
     let offset = 0;
+    let startFound = false;
 
     for (let i = 0; i < this.items.length; i++) {
       const item = this.items[i];
@@ -453,10 +506,17 @@ export class VirtualList<T = any> {
 
       if (offset + height > this.scrollTop) {
         startIndex = Math.max(0, i - this.overscan);
+        startFound = true;
         break;
       }
 
       offset += height;
+    }
+
+    // scrollTop exceeds all item heights (pinned elements add extra DOM height
+    // beyond the virtual model). User is at the bottom — show the last items.
+    if (!startFound && this.items.length > 0) {
+      startIndex = Math.max(0, this.items.length - 1 - this.overscan);
     }
 
     offset = 0;
@@ -519,8 +579,32 @@ export class VirtualList<T = any> {
       }
     }
 
+    // Build a Set of IDs already in DOM for O(1) reference lookup
+    const inDom = new Set<string>();
+    for (const id of idsToKeep) {
+      if (this.itemMap.has(id)) inDom.add(id);
+    }
+
     // Create or reuse items, ensuring correct DOM order.
-    // For each item, find the next sibling already in the DOM to use as reference.
+    // Pre-build a map of item-index → first-in-DOM sibling for O(n) ordering.
+    let firstDomSibling: Map<number, string> | null = null;
+    for (let i = endIndex; i >= startIndex; i--) {
+      if (!this.items[i]) continue;
+      if (!firstDomSibling) firstDomSibling = new Map();
+      // The next item in range that's already in DOM becomes the ref for i
+      for (let j = i + 1; j <= endIndex; j++) {
+        if (this.items[j] && inDom.has(this.items[j].id)) {
+          firstDomSibling.set(i, this.items[j].id);
+          break;
+        }
+      }
+    }
+
+    // The boundary where regular items end and pinned content begins.
+    // Items must be inserted before this node to maintain correct order:
+    //   spacerBefore → items → pinned → spacerAfter
+    const itemBoundary = this.getFirstPinnedElement() || this.spacerAfter;
+
     for (let i = startIndex; i <= endIndex; i++) {
       const item = this.items[i];
       if (!item) continue;
@@ -534,6 +618,7 @@ export class VirtualList<T = any> {
         element.style.width = "100%";
         element.style.boxSizing = "border-box";
         this.itemMap.set(item.id, element);
+        inDom.add(item.id);
 
         if (this.resizeObserver) {
           this.resizeObserver.observe(element);
@@ -542,24 +627,17 @@ export class VirtualList<T = any> {
         element = this.itemMap.get(item.id)!;
       }
 
-      // Find reference node: the next item in range that's already in the DOM,
-      // or spacer-after if none.
-      let refNode: Node = this.spacerAfter;
-      for (let j = i + 1; j <= endIndex; j++) {
-        if (this.items[j] && this.itemMap.has(this.items[j].id)) {
-          refNode = this.itemMap.get(this.items[j].id)!;
-          break;
-        }
-      }
+      // Find reference node: next in-DOM sibling, or itemBoundary
+      const refId = firstDomSibling?.get(i);
+      const refNode = refId ? this.itemMap.get(refId)! : itemBoundary;
 
-      // Move element to correct position in the flow if needed
+      // Move element to correct position in the flow if needed.
       if (element.nextSibling !== refNode) {
         this.viewport.insertBefore(element, refNode);
       }
     }
 
-    // Synchronously measure actual heights and cache them.
-    // offsetHeight forces a layout reflow, so values are immediately available.
+    // Batch-read all heights after DOM mutations (single layout reflow)
     for (let i = startIndex; i <= endIndex; i++) {
       const item = this.items[i];
       if (!item || !this.itemMap.has(item.id)) continue;
@@ -570,8 +648,11 @@ export class VirtualList<T = any> {
       }
     }
 
-    // Calculate and set spacer heights based on cached/estimated heights
-    // of non-visible items.
+    // Calculate and set spacer heights
+    // Pinned elements are real DOM nodes before spacerAfter — their height
+    // is already part of the document flow. Spacers only account for
+    // non-rendered items in this.items[].
+
     let beforeH = 0;
     for (let i = 0; i < startIndex; i++) {
       const item = this.items[i];

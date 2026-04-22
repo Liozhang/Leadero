@@ -7,7 +7,7 @@
 
 import { marked } from "marked";
 
-// Custom renderer: replace tags stripped by XUL sanitizer
+// Custom renderer: replace tags stripped by XUL sanitizer + escape raw HTML
 const renderer = {
   strong(token: any) {
     return `<span class="md-bold">${token.text}</span>`;
@@ -17,6 +17,10 @@ const renderer = {
   },
   del(token: any) {
     return `<span class="md-strike">${token.text}</span>`;
+  },
+  // Escape any raw HTML in markdown to prevent XSS from AI-generated content
+  html(token: any) {
+    return token.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   },
 };
 
@@ -36,7 +40,10 @@ function replaceCitationLinks(md: string): string {
   // Matches: (Smith, 2023), (Smith et al., 2023), (Smith and Jones, 2023), (Van der Berg, 2023)
   result = result.replace(
     /\(([A-Z][a-z]+(?:\s+[a-z]+)*(?:\s+(?:et\s+al\.|and\s+[A-Z][a-z]+(?:\s+[a-z]+)*))?)\s*,\s*(\d{4})\)/g,
-    '<span class="citation-link citation-author-year" data-author="$1" data-year="$2">($1, $2)</span>',
+    (_match, author: string, year: string) => {
+      const safe = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      return `<span class="citation-link citation-author-year" data-author="${safe(author)}" data-year="${safe(year)}">(${safe(author)}, ${safe(year)})</span>`;
+    },
   );
 
   return result;

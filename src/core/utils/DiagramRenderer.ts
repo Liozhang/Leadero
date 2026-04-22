@@ -19,6 +19,8 @@ export class DiagramRenderer {
   private isInitialized = false;
   private cache: Map<string, string> = new Map();
   private idCounter = 0;
+  /** Mutex to prevent concurrent globalThis.document swaps */
+  private renderLock: Promise<void> = Promise.resolve();
 
   /** HTML document to use for mermaid rendering (typically iframe doc) */
   private htmlDocument: Document | null = null;
@@ -54,7 +56,7 @@ export class DiagramRenderer {
         mermaid.initialize({
           startOnLoad: false,
           theme: "default",
-          securityLevel: "loose",
+          securityLevel: "strict",
         });
       } catch {
         // initialize() may fail; render() might still work
@@ -68,7 +70,7 @@ export class DiagramRenderer {
 
   /**
    * Render a single Mermaid diagram.
-   * Temporarily switches global document to HTML document for rendering.
+   * Uses a mutex to prevent concurrent globalThis.document swaps.
    */
   async renderDiagram(code: string): Promise<string> {
     const cacheKey = code.trim();
@@ -76,24 +78,36 @@ export class DiagramRenderer {
       return this.cache.get(cacheKey)!;
     }
 
-    const origDoc = (globalThis as any).document;
-    if (this.htmlDocument) {
-      (globalThis as any).document = this.htmlDocument;
-    }
+    // Acquire lock — prevents concurrent document swaps
+    let releaseLock!: () => void;
+    const waitForLock = new Promise<void>(resolve => { releaseLock = resolve; });
+    const prevLock = this.renderLock;
+    this.renderLock = waitForLock;
 
     try {
-      const id = `mermaid-${++this.idCounter}`;
-      const { svg } = await mermaid.render(id, code);
+      await prevLock;
 
-      if (svg && svg.length > 0) {
-        this.cache.set(cacheKey, svg);
-        return svg;
+      const origDoc = (globalThis as any).document;
+      if (this.htmlDocument) {
+        (globalThis as any).document = this.htmlDocument;
       }
-      return "";
-    } catch (error: any) {
-      return `__MERMAID_ERROR__:${error?.message || String(error)}`;
+
+      try {
+        const id = `mermaid-${++this.idCounter}`;
+        const { svg } = await mermaid.render(id, code);
+
+        if (svg && svg.length > 0) {
+          this.cache.set(cacheKey, svg);
+          return svg;
+        }
+        return "";
+      } catch (error: any) {
+        return `__MERMAID_ERROR__:${error?.message || String(error)}`;
+      } finally {
+        (globalThis as any).document = origDoc;
+      }
     } finally {
-      (globalThis as any).document = origDoc;
+      releaseLock();
     }
   }
 

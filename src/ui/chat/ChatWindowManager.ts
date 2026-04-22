@@ -202,6 +202,7 @@ class ChatWindowManager {
   getAllWindowStates(): ChatWindowState[] {
     const states: ChatWindowState[] = [];
     for (const window of this.windows.values()) {
+      if (!window.nativeWindow) continue; // Skip restored-but-not-opened ghosts
       states.push(window.state);
     }
     return states;
@@ -215,6 +216,7 @@ class ChatWindowManager {
 
   findWindowBySession(sessionId: string): ManagedChatWindow | null {
     for (const window of this.windows.values()) {
+      if (!window.nativeWindow) continue; // Skip restored-but-not-opened ghosts
       if (window.sessionId === sessionId) {
         return window;
       }

@@ -1,6 +1,7 @@
 /** pdf skill handlers. */
 
 import pdfFinder from "../../../metadata/PDFFinder";
+import fileManager from "../../../files/FileManager";
 
 const handlers = {
   async findAndAttachPDF(args: {
@@ -144,10 +145,55 @@ const handlers = {
     itemId: number;
     url: string;
     title?: string;
+    fullHtml?: boolean;
   }): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
+    if (args.fullHtml) {
+      // Fetch raw HTML directly and save as attachment (preserves full content)
+      const resp = await Zotero.HTTP.request("GET", args.url, {
+        headers: {
+          "X-Plugin-Name": "leadero",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
+        responseType: "text",
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any);
+
+      if (resp.status >= 400 || !resp.responseText) {
+        throw new Error(`HTTP ${resp.status}: Failed to fetch ${args.url}`);
+      }
+
+      // Derive filename from URL
+      let filename = "snapshot.html";
+      try {
+        const urlObj = new URL(args.url);
+        const base = urlObj.pathname.split("/").pop() || "snapshot";
+        filename = base.replace(/[^a-zA-Z0-9._-]/g, "_") || "snapshot";
+        if (!filename.endsWith(".html") && !filename.endsWith(".htm")) {
+          filename += ".html";
+        }
+      } catch { /* use default */ }
+
+      const attachmentId = await fileManager.saveToAttachments(
+        args.itemId,
+        args.title ? `${args.title}.html` : filename,
+        resp.responseText,
+      );
+
+      return {
+        success: true,
+        itemId: args.itemId,
+        attachmentId,
+        url: args.url,
+        mode: "fullHtml",
+        size: resp.responseText.length,
+      };
+    }
+
+    // Default: Zotero's built-in snapshot (may strip content)
     const attachment = await (Zotero as any).Attachments.importFromURL({
       url: args.url,
       parentItemID: args.itemId,
@@ -160,6 +206,7 @@ const handlers = {
       itemId: args.itemId,
       attachmentId: attachment?.id,
       url: args.url,
+      mode: "zotero-snapshot",
     };
   },
 };

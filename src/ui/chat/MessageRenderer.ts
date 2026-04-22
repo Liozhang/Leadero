@@ -52,11 +52,16 @@ export class MessageRenderer {
     messageEl.dataset.messageId = message.id;
 
     // Markdown rendering for assistant/system, escape for user
+    // _displayHtml is set by DiagramRenderer after mermaid → SVG conversion;
+    // it preserves the original message.content for source toggle / export.
+    const displayHtml = (message as any)._displayHtml;
     let contentHtml =
       message.role === "assistant" || message.role === "system"
-        ? message.isHtml
-          ? message.content
-          : markdownToHtml(message.content)
+        ? displayHtml
+          ? displayHtml
+          : message.isHtml
+            ? message.content
+            : markdownToHtml(message.content)
         : escapeHtml(message.content, doc);
 
     // LaTeX rendering
@@ -147,10 +152,37 @@ export class MessageRenderer {
 
   /**
    * Render collapsible thinking & tool calls section.
+   * Supports interleaved timeline (thinking/tools in chronological order)
+   * and legacy separate thinkingSteps/toolCalls arrays.
    */
   private renderThinkingAndToolsSection(message: ChatMessage): string {
+    const timeline = message.metadata?.timeline as Array<any> | undefined;
     const toolCalls = message.metadata?.toolCalls;
     const thinkingSteps = message.metadata?.thinkingSteps;
+
+    // Timeline mode: interleaved thinking + tool calls
+    if (timeline && timeline.length > 0) {
+      const toolCount = timeline.filter((e: any) => e.type === "tool").length;
+      const successCount = timeline.filter((e: any) => e.type === "tool" && e.success !== false).length;
+      const failCount = toolCount - successCount;
+      const summaryText = getString("chat-tool-calls-summary", {
+        args: { count: String(toolCount), success: String(successCount), failed: String(failCount) },
+      });
+
+      const contentHtml = timeline.map((entry: any) => {
+        if (entry.type === "thinking") {
+          return `<div class="thinking-block">${escapeHtml(entry.content)}</div>`;
+        }
+        return this.renderToolCallCard(entry);
+      }).join("");
+
+      return `<div class="thinking-tools-section" data-action="toggleThinkingTools">
+        <div class="thinking-tools-summary">${summaryText}</div>
+        <div class="thinking-tools-content">${contentHtml}</div>
+      </div>`;
+    }
+
+    // Legacy mode: separate thinkingSteps + toolCalls
     const hasThinking = thinkingSteps && thinkingSteps.length > 0;
     const hasTools = toolCalls && toolCalls.length > 0;
 
@@ -185,45 +217,8 @@ export class MessageRenderer {
     }
 
     if (hasTools) {
-      const maxArgLen = 200;
-      const maxResultLen = 300;
       const toolCardsHtml = toolCalls!
-        .map((tc) => {
-          const isSuccess = tc.success !== false;
-          const statusClass = isSuccess ? "success" : "failed";
-          const statusIcon = isSuccess ? "\u2713" : "\u2717";
-
-          let argsStr = "";
-          if (tc.arguments !== undefined) {
-            try {
-              const json =
-                typeof tc.arguments === "string"
-                  ? tc.arguments
-                  : JSON.stringify(tc.arguments, null, 2);
-              argsStr = json.length > maxArgLen ? json.substring(0, maxArgLen) + "..." : json;
-            } catch {
-              argsStr = String(tc.arguments).substring(0, maxArgLen);
-            }
-          }
-
-          let resultStr = "";
-          if (tc.result !== undefined) {
-            const raw =
-              typeof tc.result === "string"
-                ? tc.result
-                : JSON.stringify(tc.result, null, 2);
-            resultStr = raw.length > maxResultLen ? raw.substring(0, maxResultLen) + "..." : raw;
-          }
-
-          return `<div class="tool-call-card ${statusClass}">
-          <div class="tool-call-header">
-            <span class="tool-call-name">${escapeHtml(tc.name)}</span>
-            <span class="tool-call-status">${statusIcon}</span>
-          </div>
-          ${argsStr ? `<div class="tool-call-detail"><span class="tool-call-detail-label">${getString("chat-tool-args")}</span><pre class="tool-call-pre">${escapeHtml(argsStr)}</pre></div>` : ""}
-          ${resultStr ? `<div class="tool-call-detail"><span class="tool-call-detail-label">${getString("chat-tool-result")}</span><pre class="tool-call-pre">${escapeHtml(resultStr)}</pre></div>` : ""}
-        </div>`;
-        })
+        .map((tc) => this.renderToolCallCard(tc))
         .join("");
 
       contentHtml += `<div class="tools-label">${getString("chat-tool-calls-label", {
@@ -234,6 +229,48 @@ export class MessageRenderer {
     return `<div class="thinking-tools-section" data-action="toggleThinkingTools">
       <div class="thinking-tools-summary">${summaryText}</div>
       <div class="thinking-tools-content">${contentHtml}</div>
+    </div>`;
+  }
+
+  /**
+   * Render a single tool call card (used by both timeline and legacy modes).
+   */
+  private renderToolCallCard(tc: any): string {
+    const maxArgLen = 200;
+    const maxResultLen = 300;
+    const isSuccess = tc.success !== false;
+    const statusClass = isSuccess ? "success" : "failed";
+    const statusIcon = isSuccess ? "\u2713" : "\u2717";
+
+    let argsStr = "";
+    if (tc.arguments !== undefined) {
+      try {
+        const json =
+          typeof tc.arguments === "string"
+            ? tc.arguments
+            : JSON.stringify(tc.arguments, null, 2);
+        argsStr = json.length > maxArgLen ? json.substring(0, maxArgLen) + "..." : json;
+      } catch {
+        argsStr = String(tc.arguments).substring(0, maxArgLen);
+      }
+    }
+
+    let resultStr = "";
+    if (tc.result !== undefined) {
+      const raw =
+        typeof tc.result === "string"
+          ? tc.result
+          : JSON.stringify(tc.result, null, 2);
+      resultStr = raw.length > maxResultLen ? raw.substring(0, maxResultLen) + "..." : raw;
+    }
+
+    return `<div class="tool-call-card ${statusClass}">
+      <div class="tool-call-header">
+        <span class="tool-call-name">${escapeHtml(tc.name)}</span>
+        <span class="tool-call-status">${statusIcon}</span>
+      </div>
+      ${argsStr ? `<div class="tool-call-detail"><span class="tool-call-detail-label">${getString("chat-tool-args")}</span><pre class="tool-call-pre">${escapeHtml(argsStr)}</pre></div>` : ""}
+      ${resultStr ? `<div class="tool-call-detail"><span class="tool-call-detail-label">${getString("chat-tool-result")}</span><pre class="tool-call-pre">${escapeHtml(resultStr)}</pre></div>` : ""}
     </div>`;
   }
 
