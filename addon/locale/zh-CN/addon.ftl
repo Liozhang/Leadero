@@ -700,6 +700,7 @@ research-starting = 正在启动深度研究...
 research-no-clarification = 问题表述清晰，无需额外澄清，直接开始深度研究。
 research-cancelled = 研究已取消。
 research-paused = 研究已暂停 — 可稍后继续。
+research-resume-failed = 该研究的进度数据已丢失，请使用 /research 重新开始。
 research-resume-title = 未完成的研究会话
 research-resume = 继续研究
 research-discard = 放弃

@@ -678,6 +678,7 @@ export type FluentMessageId =
   | 'research-paused'
   | 'research-refined-question'
   | 'research-resume'
+  | 'research-resume-failed'
   | 'research-resume-meta'
   | 'research-resume-title'
   | 'research-resuming'

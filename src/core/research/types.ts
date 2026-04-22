@@ -4,6 +4,8 @@
  * Data structures for the autonomous deep research mode (Tongyi DeepResearch architecture).
  */
 
+import type { AgentAction } from "../../types/agent";
+
 /** Status of a research session */
 export type ResearchStatus = 'executing' | 'completed' | 'failed' | 'cancelled' | 'paused';
 
@@ -68,6 +70,7 @@ export interface ResearchResult {
   report: ResearchReport | null;
   critique: null;
   cancelled?: boolean;
+  phaseStateLost?: boolean;
 }
 
 /** Phase names for multi-stage research */
@@ -120,4 +123,5 @@ export interface ResearchPhaseState {
   currentPhaseIndex: number;
   currentSubIndex: number;
   evidenceEntries: EvidenceEntry[];
+  allActions: AgentAction[];
 }
