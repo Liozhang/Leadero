@@ -252,10 +252,10 @@ export class EvidenceStore {
     }
   }
 
-  private addToCollection(noteId: number): void {
+  private async addToCollection(noteId: number): Promise<void> {
     try {
       const collection = Zotero.Collections.get(this.collectionId!);
-      if (collection) collection.addItem(noteId);
+      if (collection) await Zotero.DB.executeTransaction(async () => { collection.addItem(noteId); });
     } catch { /* best-effort */ }
   }
 

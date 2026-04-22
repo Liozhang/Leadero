@@ -281,13 +281,13 @@ class ResearchOrchestrator {
       completeQueue(queueId, '研究完成');
       onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成' });
 
-      // Save research graph as Zotero note in collection
-      this.saveGraphNote(config.question, researchCollectionId).catch(() => {});
-
-      // Save final report as Zotero note in collection
-      if (researchCollectionId && finalContent) {
-        this.saveReportNote(config.question, finalContent, researchCollectionId).catch(() => {});
-      }
+      // Save research outputs sequentially to avoid DB transaction contention
+      try {
+        await this.saveGraphNote(config.question, researchCollectionId);
+        if (researchCollectionId && finalContent) {
+          await this.saveReportNote(config.question, finalContent, researchCollectionId);
+        }
+      } catch { /* best-effort */ }
 
       return { sessionId, report: reportData, critique: null };
     } catch (error: any) {
@@ -384,7 +384,7 @@ class ResearchOrchestrator {
 
   async listPausedSessions(): Promise<ResearchSession[]> {
     const all = await this.listSessions();
-    return all.filter(s => s.status === 'paused');
+    return all.filter(s => s.status === 'paused' || s.status === 'executing');
   }
 
   async deleteSession(sessionId: string): Promise<void> {
@@ -872,7 +872,7 @@ class ResearchOrchestrator {
       await note.saveTx();
       if (collectionId) {
         const col = Zotero.Collections.get(collectionId);
-        if (col) col.addItem(note.id);
+        if (col) await Zotero.DB.executeTransaction(async () => { col.addItem(note.id); });
       }
     } catch {
       // Note saving is best-effort
@@ -889,7 +889,7 @@ class ResearchOrchestrator {
       note.setNote(html);
       await note.saveTx();
       const col = Zotero.Collections.get(collectionId);
-      if (col) col.addItem(note.id);
+      if (col) await Zotero.DB.executeTransaction(async () => { col.addItem(note.id); });
     } catch { /* best-effort */ }
   }
 
@@ -900,7 +900,7 @@ class ResearchOrchestrator {
     onProgress?: (event: ResearchProgressEvent) => void,
   ): Promise<ResearchResult> {
     const session = await this.getSession(sessionId);
-    if (!session || session.status !== 'paused') {
+    if (!session || (session.status !== 'paused' && session.status !== 'executing')) {
       throw new Error(`Session ${sessionId} not found or not resumable`);
     }
     const config = session.config!;
@@ -1046,10 +1046,12 @@ class ResearchOrchestrator {
         MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
         completeQueue(queueId, '研究完成');
         onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成（从暂停恢复）' });
-        this.saveGraphNote(config.question, collectionId).catch(() => {});
-        if (collectionId && finalContent) {
-          this.saveReportNote(config.question, finalContent, collectionId).catch(() => {});
-        }
+        try {
+          await this.saveGraphNote(config.question, collectionId);
+          if (collectionId && finalContent) {
+            await this.saveReportNote(config.question, finalContent, collectionId);
+          }
+        } catch { /* best-effort */ }
         return { sessionId, report: reportData, critique: null };
       }
 
