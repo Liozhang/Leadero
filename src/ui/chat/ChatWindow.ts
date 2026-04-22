@@ -507,20 +507,16 @@ class ChatWindow implements ChatWindowContext {
         return;
       }
 
-      // /research <question> — start deep research
+      // /research [question] — start deep research or resume paused session
       if (command.startsWith("/research")) {
         const question = content.trim().slice("/research".length).trim();
-        if (!question) {
-          await this.addSystemMessage(getString("research-usage" as any));
-          return;
-        }
-        await this._researchController.handleResearchCommand(question, {
-          selectedItems: this.activeItemIds.length > 0 ? this.activeItemIds : undefined,
-        });
         if (this.inputElement) {
           this.addToInputHistory(content);
           this.inputElement.value = "";
         }
+        await this._researchController.handleResearchCommand(question, {
+          selectedItems: this.activeItemIds.length > 0 ? this.activeItemIds : undefined,
+        });
         return;
       }
 

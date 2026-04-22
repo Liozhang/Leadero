@@ -38,6 +38,12 @@ export class ResearchController {
       return;
     }
 
+    // No paused sessions — require a question
+    if (!question) {
+      await this.cw.addSystemMessage(this.rs("research-usage"));
+      return;
+    }
+
     const provider = modelRouter.resolve("research.clarify");
     if (!provider) {
       await this.cw.addSystemMessage(this.rs("research-no-provider"));
