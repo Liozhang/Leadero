@@ -138,6 +138,13 @@ class ResearchOrchestrator {
     let outline = '';
     let sectionDrafts: string[] = [];
     let allActions: AgentAction[] = [];
+    // Mutable tracking for crash-safe subIndex in error handlers
+    let trackedSubIndex = 0;
+
+    // Save initial phaseState immediately so Zotero crash doesn't lose session
+    await this.savePhaseState(sessionId, this.buildPhaseState(
+      sessionId, phase1Content, phase2Summaries, [], '', [], [], 0, 0, evidenceStore, allActions,
+    ));
 
     try {
       this.checkCancel();
@@ -175,6 +182,7 @@ class ResearchOrchestrator {
       report(`阶段 2/5: 深度调研 (${dimensions.length} 个维度)`);
 
       for (let d = 0; d < dimensions.length; d++) {
+        trackedSubIndex = d;
         this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
         report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
 
@@ -225,6 +233,7 @@ class ResearchOrchestrator {
       report(`阶段 4/5: 分节撰写 (${sections.length} 个章节)`);
 
       for (let s = 0; s < sections.length; s++) {
+        trackedSubIndex = s;
         this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: sections.length });
         report(`阶段 4/5: 撰写章节 ${s + 1}/${sections.length}: ${sections[s].title.slice(0, 40)}`);
 
@@ -297,7 +306,7 @@ class ResearchOrchestrator {
           sessionId, phase1Content, phase2Summaries,
           phase1Content ? this.parseDimensions(phase1Content) : [],
           outline, outline ? this.parseSections(outline) : [],
-          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), 0,
+          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), trackedSubIndex,
           evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, {
@@ -317,7 +326,7 @@ class ResearchOrchestrator {
           sessionId, phase1Content, phase2Summaries,
           phase1Content ? this.parseDimensions(phase1Content) : [],
           outline, outline ? this.parseSections(outline) : [],
-          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), 0,
+          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), trackedSubIndex,
           evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, {
@@ -439,6 +448,7 @@ class ResearchOrchestrator {
       currentPhaseIndex,
       currentSubIndex,
       evidenceEntries: evidenceStore.getEntries(),
+      allActions,
     };
   }
 
@@ -908,7 +918,10 @@ class ResearchOrchestrator {
 
     const phaseState = await this.loadPhaseState(sessionId);
     if (!phaseState) {
-      throw new Error(`Phase state not found for session ${sessionId}`);
+      // Phase state lost (e.g. Zotero crash before any state was saved)
+      // Clean up the orphaned session and signal caller to restart
+      await this.deleteSession(sessionId);
+      return { sessionId, report: null, critique: null, cancelled: true, phaseStateLost: true };
     }
 
     this.activeSessionId = sessionId;
@@ -925,9 +938,10 @@ class ResearchOrchestrator {
     let outline = phaseState.outline;
     const sections = phaseState.sections;
     let sectionDrafts = [...phaseState.sectionDrafts];
-    let allActions: AgentAction[] = [];
+    let allActions: AgentAction[] = [...(phaseState.allActions || [])];
     const resumePhase = phaseState.currentPhaseIndex;
     const resumeSub = phaseState.currentSubIndex;
+    let trackedSubIndex = resumeSub;
 
     await this.saveSession(sessionId, { status: 'executing', updatedAt: Date.now() });
 
@@ -951,6 +965,7 @@ class ResearchOrchestrator {
         this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
         const startD = resumePhase === 2 ? resumeSub : 0;
         for (let d = startD; d < dimensions.length; d++) {
+          trackedSubIndex = d;
           this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
           report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
           const summary = await this.executePhase(
@@ -1001,6 +1016,7 @@ class ResearchOrchestrator {
         this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: activeSections.length });
         const startS = resumePhase === 4 ? resumeSub : 0;
         for (let s = startS; s < activeSections.length; s++) {
+          trackedSubIndex = s;
           this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
           report(`阶段 4/5: 撰写章节 ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
           const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
@@ -1062,7 +1078,7 @@ class ResearchOrchestrator {
       if (error.message === 'cancelled' || error.message?.includes('429') || error.message?.includes('quota')) {
         await this.savePhaseState(sessionId, this.buildPhaseState(
           sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts,
-          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), 0, evidenceStore, allActions,
+          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), trackedSubIndex, evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
         failQueue(queueId, '研究已暂停');

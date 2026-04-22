@@ -289,7 +289,9 @@ export class ResearchController {
         this.updateResearchProgress(event);
       });
 
-      if (result.cancelled) {
+      if (result.phaseStateLost) {
+        await this.cw.addSystemMessage(this.rs("research-resume-failed"));
+      } else if (result.cancelled) {
         await this.cw.addSystemMessage(this.rs("research-paused"));
       } else if (result.report) {
         let displayContent = result.report.fullContent || result.report.summary || this.rs("research-complete");
