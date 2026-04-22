@@ -180,15 +180,8 @@ export class ChatWindowInitializer {
   destroy(): void {
     const cw = this.cw;
 
-    // Unbind all DOM events
-    for (const [selector, handler] of cw.boundHandlers) {
-      // Skip non-DOM handlers (like "agent:*" which are already handled)
-      if (selector.startsWith("agent:")) continue;
-      const element = cw.container?.querySelector(selector);
-      if (element) {
-        element.removeEventListener("click", handler as EventListener);
-      }
-    }
+    // Unbind all DOM events (via EventBinder tracker)
+    cw._eventBinder?.unbindAll();
     cw.boundHandlers.clear();
 
     // Remove window-level event listeners

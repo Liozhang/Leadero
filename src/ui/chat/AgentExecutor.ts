@@ -93,7 +93,13 @@ export class AgentExecutor {
           <div class="live-progress-content"></div>
         </div>
       `;
-      cw.messagesContainer.appendChild(liveEl);
+      // Register as pinned element so VirtualList tracks its height
+      // for correct spacer calculations during tool execution
+      if (cw.virtualList) {
+        cw.virtualList.appendRawElement(liveEl);
+      } else {
+        cw.messagesContainer.appendChild(liveEl);
+      }
       cw.scrollToBottom();
     };
 
@@ -146,10 +152,16 @@ export class AgentExecutor {
     };
 
     const removeLiveElement = () => {
-      if (liveEl && liveEl.parentNode) {
-        liveEl.parentNode.removeChild(liveEl);
+      if (liveEl) {
+        // Unregister from VirtualList so spacer heights stay correct
+        if (cw.virtualList) {
+          cw.virtualList.removeRawElement(liveEl);
+        }
+        if (liveEl.parentNode) {
+          liveEl.parentNode.removeChild(liveEl);
+        }
+        liveEl = null;
       }
-      liveEl = null;
     };
 
     try {
@@ -281,20 +293,50 @@ export class AgentExecutor {
         return;
       }
 
-      // Finalize live progress: transfer DOM to VirtualList so tool steps stay visible
-      const liveFinalized = !!(liveEl && cw.virtualList);
-      if (liveFinalized) {
-        liveEl!.classList.remove("live-progress");
-        liveEl!.removeAttribute("id");
-        const indicator = liveEl!.querySelector(".live-progress-indicator");
-        if (indicator) indicator.remove();
-        cw.virtualList.appendRawElement(liveEl!);
-        liveEl = null;
-      } else {
-        removeLiveElement();
+      // Remove live progress element — tool call details will be rendered
+      // inline within the assistant message (collapsible thinking-tools-section)
+      removeLiveElement();
+
+      // Build interleaved timeline: thinking[i] → tools from iteration i+1
+      // Each action carries an `iteration` field set by AgentEngine.
+      const actions = result.actions ?? [];
+      const thinking = result.thinkingSteps ?? [];
+      const timeline: Array<{ type: "thinking"; content: string } | { type: "tool"; id: string; name: string; arguments: any; result?: any; success?: boolean }> = [];
+
+      // Group actions by iteration
+      const actionsByIter = new Map<number, any[]>();
+      for (const a of actions) {
+        const iter = (a as any).iteration ?? 1;
+        if (!actionsByIter.has(iter)) actionsByIter.set(iter, []);
+        actionsByIter.get(iter)!.push(a);
       }
 
-      // Add assistant message
+      const sortedIters = [...actionsByIter.keys()].sort((a, b) => a - b);
+      for (let i = 0; i < sortedIters.length; i++) {
+        const iter = sortedIters[i];
+        // Thinking from this iteration (thinkingSteps[i] corresponds to iteration i+1
+        // since thinking is collected before tool calls in each iteration)
+        if (i < thinking.length) {
+          timeline.push({ type: "thinking", content: thinking[i] });
+        }
+        // Tool calls from this iteration
+        for (const a of actionsByIter.get(iter)!) {
+          timeline.push({
+            type: "tool",
+            id: a.toolCallId,
+            name: a.toolName,
+            arguments: a.arguments,
+            result: a.result,
+            success: a.success,
+          });
+        }
+      }
+      // Trailing thinking (if more thinking steps than tool iterations)
+      for (let i = sortedIters.length; i < thinking.length; i++) {
+        timeline.push({ type: "thinking", content: thinking[i] });
+      }
+
+      // Add assistant message with interleaved timeline
       const assistantMessage = await chatHistoryStore.addMessage(
         cw.sessionId,
         cw.soulId,
@@ -303,16 +345,7 @@ export class AgentExecutor {
         {
           model: result.usage ? "unknown" : undefined,
           tokens: result.usage,
-          // Skip thinkingSteps/toolCalls when live progress was finalized
-          // to avoid duplicate display
-          thinkingSteps: liveFinalized ? undefined : result.thinkingSteps,
-          toolCalls: liveFinalized ? undefined : (result.actions ?? []).map((a: any) => ({
-            id: a.toolCallId,
-            name: a.toolName,
-            arguments: a.arguments,
-            result: a.result,
-            success: a.success,
-          })),
+          timeline,
         }
       );
 

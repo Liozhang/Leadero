@@ -235,7 +235,7 @@ const definitions: SkillConfig[] = [
         id: "attach-web-snapshot",
         name: "Attach Web Snapshot",
         description:
-          "Save a web page snapshot (HTML) as an attachment to a Zotero item.",
+          "Save a web page snapshot (HTML) as an attachment to a Zotero item. Use fullHtml=true to preserve the complete original HTML content.",
         category: "write",
         parameters: [
           {
@@ -254,6 +254,12 @@ const definitions: SkillConfig[] = [
             name: "title",
             type: "string",
             description: "Title for the attachment (default: auto-generated)",
+            required: false,
+          },
+          {
+            name: "fullHtml",
+            type: "boolean",
+            description: "If true, fetch and save the complete raw HTML (preserves all content). If false or omitted, use Zotero's built-in snapshot (may strip some content)",
             required: false,
           },
         ],

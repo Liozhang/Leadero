@@ -39,7 +39,6 @@ import AIProviderRegistry from "../../core/ai/AIProviderRegistry";
 import modelRouter from "../../core/ai/ModelRouter";
 import ConfigManager from "../../utils/config/ConfigManager";
 import SkillManager from "../../core/skill/SkillManager";
-import { SkillManager as _SkillManagerClass } from "../../core/skill/SkillManager";
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import exportDialog from "../export/ExportDialog";
 import progressTracker from "../../core/progress/ProgressTracker";
@@ -261,27 +260,7 @@ class ChatWindow implements ChatWindowContext {
 
       // Initialize virtual list for messages
       if (this.messagesContainer) {
-        this.virtualList = new VirtualList<ChatMessage>({
-          container: this.messagesContainer,
-          itemHeight: (item) => {
-            // Estimate height based on role and content length
-            const baseHeight = 60; // avatar + header
-            const contentLen = (item.data?.content || item.content || "").length;
-            const contentLines = Math.ceil(contentLen / 80);
-            return baseHeight + Math.max(20, contentLines * 20);
-          },
-          overscan: 3,
-          dynamicHeight: true,
-          renderItem: (item, index) => this.messageRenderer.renderMessageItem(item, index, this.mathRenderer, this.researchState),
-          onItemHeightChange: (id, height) => {},
-          onNearBottomChange: (isNear) => {
-            if (!isNear) {
-              this.showScrollIndicator();
-            } else {
-              this.hideScrollIndicator();
-            }
-          },
-        });
+        this.virtualList = this.createVirtualList();
       }
 
       // Load sessions for sidebar
@@ -324,10 +303,11 @@ class ChatWindow implements ChatWindowContext {
         if (iframe?.contentDocument) {
           const container = iframe.contentDocument.getElementById("leadero-chat-container");
           if (container) {
+            const safe = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
             container.innerHTML = `
               <div style="padding: 20px; color: #c00;">
                 <h3>Chat Window Error</h3>
-                <p>${error.message}</p>
+                <p>${safe(error.message || "Unknown error")}</p>
                 <p>Check Browser Console (Ctrl+Shift+J) for details.</p>
               </div>
             `;
@@ -374,20 +354,7 @@ class ChatWindow implements ChatWindowContext {
 
     if (this.messages.length > 0) {
       if (!this.virtualList && this.messagesContainer) {
-        // Recreate virtual list if it was destroyed (e.g. empty state was shown)
-        this.virtualList = new VirtualList<ChatMessage>({
-          container: this.messagesContainer,
-          itemHeight: (item) => {
-            const baseHeight = 60;
-            const contentLen = (item.data?.content || item.content || "").length;
-            const contentLines = Math.ceil(contentLen / 80);
-            return baseHeight + Math.max(20, contentLines * 20);
-          },
-          overscan: 3,
-          dynamicHeight: true,
-          renderItem: (item, index) => this.messageRenderer.renderMessageItem(item, index, this.mathRenderer, this.researchState),
-          onItemHeightChange: (id, height) => {},
-        });
+        this.virtualList = this.createVirtualList();
       }
       if (this.virtualList) {
         const virtualItems: VirtualItem<ChatMessage>[] = this.messages.map(msg => ({
@@ -637,7 +604,7 @@ class ChatWindow implements ChatWindowContext {
         .map((m) => `[${m.role}]: ${m.content}`)
         .join("\n\n");
 
-      const summaryPrompt = `请将以下对话历史压缩为一段简洁的摘要，保留所有关键信息、决策和上下文。摘要应作为系统消息插入，帮助 AI 理解之前的讨论。\n\n对话历史：\n${olderText}`;
+      const summaryPrompt = `Compress the following conversation history into a concise summary that preserves all key information, decisions, and context. The summary will be inserted as a system message to help the AI understand previous discussions. Respond in the same language as the conversation.\n\nConversation history:\n${olderText}`;
 
       // 4. Call AI to generate summary (use current soul, non-streaming)
       const summaryResult = await AgentEngine.execute({
@@ -771,19 +738,7 @@ class ChatWindow implements ChatWindowContext {
 
     // Re-create VirtualList if it was destroyed (e.g., empty state was shown)
     if (!this.virtualList && this.messagesContainer) {
-      this.virtualList = new VirtualList<ChatMessage>({
-        container: this.messagesContainer,
-        itemHeight: (item) => {
-          const baseHeight = 60;
-          const contentLen = (item.data?.content || item.content || "").length;
-          const contentLines = Math.ceil(contentLen / 80);
-          return baseHeight + Math.max(20, contentLines * 20);
-        },
-        overscan: 3,
-        dynamicHeight: true,
-        renderItem: (item, index) => this.renderMessageItem(item, index),
-        onItemHeightChange: (id, height) => {},
-      });
+      this.virtualList = this.createVirtualList();
       // Set ALL existing messages (VirtualList.render() clears the container)
       const virtualItems: VirtualItem<ChatMessage>[] = this.messages.map(msg => ({
         id: msg.id,
@@ -825,6 +780,33 @@ class ChatWindow implements ChatWindowContext {
     }
 
     this.updateStatusBar();
+  }
+
+  /**
+   * Create a VirtualList with consistent configuration.
+   * Used by initialize(), loadSession(), and addMessage() to avoid config duplication.
+   */
+  private createVirtualList(): VirtualList<ChatMessage> {
+    return new VirtualList<ChatMessage>({
+      container: this.messagesContainer!,
+      itemHeight: (item) => {
+        const baseHeight = 60;
+        const contentLen = (item.data?.content || item.content || "").length;
+        const contentLines = Math.ceil(contentLen / 80);
+        return baseHeight + Math.max(20, contentLines * 20);
+      },
+      overscan: 3,
+      dynamicHeight: true,
+      renderItem: (item, index) => this.messageRenderer.renderMessageItem(item, index, this.mathRenderer, this.researchState),
+      onItemHeightChange: () => {},
+      onNearBottomChange: (isNear) => {
+        if (!isNear) {
+          this.showScrollIndicator();
+        } else {
+          this.hideScrollIndicator();
+        }
+      },
+    });
   }
 
   /**
@@ -1202,10 +1184,10 @@ class ChatWindow implements ChatWindowContext {
     try {
       const rendered = await this.diagramRenderer.renderTextAsync(message.content);
       if (rendered !== message.content) {
-        // Update message content in-place (survives VirtualList scroll re-renders)
-        message.content = rendered;
-        // Trigger VirtualList re-render with updated content
-        this.virtualList?.updateItem(messageId, { content: rendered });
+        // Store rendered HTML separately — never mutate original content
+        (message as any)._displayHtml = markdownToHtml(rendered);
+        // Trigger VirtualList re-render with updated display content
+        this.virtualList?.updateItem(messageId, { _displayHtml: (message as any)._displayHtml } as any);
       }
     } catch {
       // Silently fail - diagram will remain as code block
@@ -1379,16 +1361,6 @@ class ChatWindow implements ChatWindowContext {
   /**
    * Render collapsible thinking & tool calls section for assistant messages.
    */
-  private renderThinkingAndToolsSection(message: ChatMessage): string {
-    // Delegate to MessageRenderer — accessed via private method for now
-    return "";
-  }
-
-  private renderMessageActions(message: ChatMessage): string {
-    // Delegated to MessageRenderer.renderMessageItem
-    return "";
-  }
-
   /**
    * Update window state
    */

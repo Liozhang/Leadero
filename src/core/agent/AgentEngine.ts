@@ -391,6 +391,7 @@ class AgentEngine {
             arguments: r.arguments,
             result: r.result,
             success: r.success,
+            iteration: currentIteration,
           });
 
           // Add tool result to conversation

@@ -17,6 +17,24 @@ import { setPrefDynamic } from "../../utils/prefs";
 export class EventBinder {
   constructor(private cw: any) {}
 
+  /** Tracked listeners for cleanup: [element, eventType, handler] */
+  private tracked: Array<{ el: EventTarget; type: string; handler: any }> = [];
+
+  /** Register a listener for later cleanup */
+  private on(el: EventTarget | null | undefined, type: string, handler: any): void {
+    if (!el) return;
+    el.addEventListener(type, handler);
+    this.tracked.push({ el, type, handler });
+  }
+
+  /** Remove all tracked listeners (call in destroy) */
+  unbindAll(): void {
+    for (const { el, type, handler } of this.tracked) {
+      try { el.removeEventListener(type, handler); } catch { /* already GC'd */ }
+    }
+    this.tracked.length = 0;
+  }
+
   bindAll(): void {
     const cw = this.cw;
     if (!cw.container) return;
@@ -45,7 +63,7 @@ export class EventBinder {
     if (!cw.sendButton) {
       // sendButton not found - will be checked at runtime
     } else {
-      cw.sendButton.addEventListener("click", handleSendOrStop as EventListener);
+      this.on(cw.sendButton, "click", handleSendOrStop as EventListener);
     }
 
     // Attachment button - attach Zotero item
@@ -54,12 +72,12 @@ export class EventBinder {
       cw.attachSelectedItem();
     };
     cw.boundHandlers.set(".attachment-btn", handleAttach);
-    attachBtn?.addEventListener("click", handleAttach as EventListener);
+    this.on(attachBtn, "click", handleAttach as EventListener);
 
     // Image paste on textarea
     if (cw.inputElement) {
-      cw.inputElement.addEventListener("paste", (e: ClipboardEvent) => {
-        const files = e.clipboardData?.files;
+      this.on(cw.inputElement, "paste", (e: Event) => {
+        const files = (e as ClipboardEvent).clipboardData?.files;
         if (!files?.length) return;
         for (const file of files) {
           if (file.type.startsWith("image/")) {
@@ -70,8 +88,8 @@ export class EventBinder {
       });
 
       // Image drop on textarea
-      cw.inputElement.addEventListener("drop", (e: DragEvent) => {
-        const files = e.dataTransfer?.files;
+      this.on(cw.inputElement, "drop", (e: Event) => {
+        const files = (e as DragEvent).dataTransfer?.files;
         if (!files?.length) return;
         for (const file of files) {
           if (file.type.startsWith("image/")) {
@@ -84,7 +102,7 @@ export class EventBinder {
 
     // Mode selector (chat / agent)
     const modeSelector = cw.container.querySelector(".mode-selector");
-    modeSelector?.addEventListener("click", (e: Event) => {
+    this.on(modeSelector, "click", (e: Event) => {
       const target = (e.target as HTMLElement).closest(".mode-btn");
       if (!target) return;
       const mode = target.getAttribute("data-mode") as "chat" | "agent";
@@ -121,7 +139,7 @@ export class EventBinder {
       }
     };
     cw.boundHandlers.set("textarea", handleKeyDown);
-    cw.inputElement?.addEventListener("keydown", handleKeyDown);
+    this.on(cw.inputElement, "keydown", handleKeyDown);
 
     // Textarea auto-resize
     const handleTextareaInput = () => {
@@ -132,7 +150,7 @@ export class EventBinder {
       }
     };
     cw.boundHandlers.set("textarea-resize", handleTextareaInput);
-    cw.inputElement?.addEventListener("input", handleTextareaInput);
+    this.on(cw.inputElement, "input", handleTextareaInput);
 
     // Soul select dropdown toggle
     const soulDropdown = cw.container?.querySelector("#leadero-soul-select") as HTMLElement;
@@ -143,7 +161,7 @@ export class EventBinder {
         cw.toggleDropdown(soulDropdown);
       };
       cw.boundHandlers.set("#leadero-soul-select", handleSoulToggle);
-      soulTrigger?.addEventListener("click", handleSoulToggle);
+      this.on(soulTrigger, "click", handleSoulToggle);
     }
 
     // Titlebar buttons
@@ -168,18 +186,18 @@ export class EventBinder {
           }
         };
         cw.boundHandlers.set(`.titlebar-btn[data-action="${action}"]`, handler);
-        btn.addEventListener("click", handler as EventListener);
+        this.on(btn, "click", handler as EventListener);
       }
     });
 
     // Sidebar toggle button
-    cw.sidebarToggle?.addEventListener("click", () => {
+    this.on(cw.sidebarToggle, "click", () => {
       cw.toggleSidebar();
     });
 
     // Close sidebar when clicking in chat area
     const chatArea = cw.container.querySelector(".chat-area");
-    chatArea?.addEventListener("click", (e: Event) => {
+    this.on(chatArea, "click", (e: Event) => {
       if (cw.sidebarController.isSidebarVisible) {
         const target = e.target as HTMLElement;
         if (!target.closest(".sidebar-toggle-btn")) {
@@ -193,7 +211,7 @@ export class EventBinder {
     if (exportBtn) {
       const handler = () => cw.showExportDialog();
       cw.boundHandlers.set(".sidebar-btn[data-action='export']", handler);
-      exportBtn.addEventListener("click", handler as EventListener);
+      this.on(exportBtn, "click", handler as EventListener);
     }
 
     // Sidebar: Import button
@@ -201,7 +219,7 @@ export class EventBinder {
     if (importBtn) {
       const handler = () => cw.importHistory();
       cw.boundHandlers.set(".sidebar-btn[data-action='import']", handler);
-      importBtn.addEventListener("click", handler as EventListener);
+      this.on(importBtn, "click", handler as EventListener);
     }
 
     // Sidebar: New session button
@@ -209,12 +227,12 @@ export class EventBinder {
     if (newSessionBtn) {
       const handler = () => cw.createNewSession();
       cw.boundHandlers.set(".new-session-btn", handler);
-      newSessionBtn.addEventListener("click", handler as EventListener);
+      this.on(newSessionBtn, "click", handler as EventListener);
     }
 
     // Sidebar: Session actions (delegation) - click, delete, pin, title edit
     const sessionsContainer = cw.container.querySelector(".sidebar-sessions");
-    sessionsContainer?.addEventListener("click", (e: Event) => {
+    this.on(sessionsContainer, "click", (e: Event) => {
       const target = e.target as HTMLElement;
 
       // Delete button
@@ -260,7 +278,7 @@ export class EventBinder {
 
     // Sidebar: Jump to session by ID
     const jumpInput = cw.container?.querySelector(".sidebar-jump-input") as HTMLInputElement;
-    jumpInput?.addEventListener("keydown", (e: KeyboardEvent) => {
+    this.on(jumpInput, "keydown", (e: KeyboardEvent) => {
       if (e.key === "Enter") {
         e.preventDefault();
         const sessionId = jumpInput!.value.trim();
@@ -278,7 +296,7 @@ export class EventBinder {
     });
 
     // Sidebar: Session title double-click to edit
-    sessionsContainer?.addEventListener("dblclick", (e: Event) => {
+    this.on(sessionsContainer, "dblclick", (e: Event) => {
       const target = e.target as HTMLElement;
       if (target.classList.contains("session-title")) {
         const sessionItem = target.closest(".session-item") as HTMLElement;
@@ -289,7 +307,7 @@ export class EventBinder {
 
     // Sidebar: Search input — debounced global search
     let searchTimer: ReturnType<typeof setTimeout> | null = null;
-    cw.searchInput?.addEventListener("input", (e: Event) => {
+    this.on(cw.searchInput, "input", (e: Event) => {
       const query = (e.target as HTMLInputElement).value.trim();
       if (searchTimer) {
         globalThis.clearTimeout(searchTimer);
@@ -305,7 +323,7 @@ export class EventBinder {
     });
 
     // Quick skill cards in empty state
-    cw.messagesContainer?.addEventListener("click", (e: Event) => {
+    this.on(cw.messagesContainer, "click", (e: Event) => {
       const quickSkillCard = (e.target as HTMLElement).closest(".quick-skill-card") as HTMLElement;
       if (quickSkillCard) {
         const prompt = quickSkillCard.dataset.prompt;
@@ -318,7 +336,8 @@ export class EventBinder {
     });
 
     // Research clarification input persistence (VirtualList compatible)
-    cw.messagesContainer?.addEventListener("input", (e: Event) => {
+    // Research clarification input persistence (VirtualList compatible)
+    this.on(cw.messagesContainer, "input", (e: Event) => {
       const input = e.target as HTMLInputElement;
       const qid = input.getAttribute("data-qid");
       if (qid && cw.researchState) {
@@ -327,7 +346,7 @@ export class EventBinder {
     });
 
     // Message actions (delegation)
-    cw.messagesContainer?.addEventListener("click", (e: Event) => {
+    this.on(cw.messagesContainer, "click", (e: Event) => {
       const target = e.target as HTMLElement;
 
       // Handle thinking/tools section toggle (outside .action-btn)
@@ -458,7 +477,7 @@ export class EventBinder {
     const skillDropdown = cw.container?.querySelector("#leadero-skill-select") as HTMLElement;
     if (skillDropdown) {
       const trigger = skillDropdown.querySelector(".custom-select-trigger") as HTMLElement;
-      trigger?.addEventListener("click", (e: Event) => {
+      this.on(trigger, "click", (e: Event) => {
         e.stopPropagation();
         cw.toggleDropdown(skillDropdown);
       });
@@ -468,31 +487,31 @@ export class EventBinder {
     const promptDropdown = cw.container?.querySelector("#leadero-prompt-select") as HTMLElement;
     if (promptDropdown) {
       const promptTrigger = promptDropdown.querySelector(".custom-select-trigger") as HTMLElement;
-      promptTrigger?.addEventListener("click", (e: Event) => {
+      this.on(promptTrigger, "click", (e: Event) => {
         e.stopPropagation();
         cw.toggleDropdown(promptDropdown);
       });
     }
 
     // Close dropdowns when clicking outside
-    cw.nativeWindow?.document.addEventListener("click", () => {
+    this.on(cw.nativeWindow?.document, "click", () => {
       cw.closeAllDropdowns();
     });
 
     // Custom instructions toggle
-    cw.container?.querySelector("[data-action='togglePrompt']")?.addEventListener("click", () => {
+    this.on(cw.container?.querySelector("[data-action='togglePrompt']"), "click", () => {
       cw.togglePromptPanel();
     });
 
     // Custom instructions save on blur
     const instructionsInput = cw.container?.querySelector(".custom-instructions-input") as HTMLTextAreaElement | null;
-    instructionsInput?.addEventListener("blur", () => {
+    this.on(instructionsInput, "blur", () => {
       cw.customInstructions = instructionsInput!.value.trim();
       chatHistoryStore.updateSessionContext(cw.sessionId, { customInstructions: cw.customInstructions || undefined });
     });
 
     // Scroll to bottom indicator
-    cw.container?.querySelector("[data-action='scrollToBottom']")?.addEventListener("click", () => {
+    this.on(cw.container?.querySelector("[data-action='scrollToBottom']"), "click", () => {
       cw.virtualList?.scrollToBottom();
       cw.hideScrollIndicator();
     });

@@ -89,6 +89,8 @@ export interface AgentAction {
   arguments: Record<string, any>;
   result: string;
   success: boolean;
+  /** Iteration number when this action was executed */
+  iteration?: number;
 }
 
 export interface FollowerProgress {
