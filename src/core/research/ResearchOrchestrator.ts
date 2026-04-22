@@ -157,7 +157,7 @@ class ResearchOrchestrator {
       // --- Phase 1: Exploration ---
       this.emitPhase(onProgress, { name: 'exploration', index: 1, total: 5 });
       report('阶段 1/5: 初步调研');
-      phase1Content = await this.executePhase(
+      const phase1Result = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         {
           systemPromptKey: 'research-exploration',
@@ -167,8 +167,10 @@ class ResearchOrchestrator {
           disableForceSynthesis: false,
         },
       );
+      phase1Content = phase1Result.content;
       await evidenceStore.flush();
       this.checkCancel();
+      if (phase1Result.truncated) return this.pauseResearch(sessionId, phase1Content, [], [], '', [], [], 1, 0, evidenceStore, allActions, queueId, onProgress);
 
       // Save phase 1 state
       const dimensions = this.parseDimensions(phase1Content);
@@ -191,7 +193,7 @@ class ResearchOrchestrator {
         this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
         report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
 
-        const summary = await this.executePhase(
+        const ddResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
           {
             systemPromptKey: 'research-deep-dive',
@@ -201,7 +203,8 @@ class ResearchOrchestrator {
             disableForceSynthesis: true,
           },
         );
-        phase2Summaries.push(summary);
+        phase2Summaries.push(ddResult.content);
+        if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
         await evidenceStore.flush();
         // Save state after each dimension
         await this.savePhaseState(sessionId, this.buildPhaseState(
@@ -214,7 +217,7 @@ class ResearchOrchestrator {
       // --- Phase 3: Outline ---
       this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
       report('阶段 3/5: 生成大纲');
-      outline = await this.executePhase(
+      const outlineResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         {
           systemPromptKey: 'research-outline',
@@ -224,6 +227,8 @@ class ResearchOrchestrator {
           disableForceSynthesis: false,
         },
       );
+      outline = outlineResult.content;
+      if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
       this.checkCancel();
 
       // Save phase 3 state
@@ -243,7 +248,7 @@ class ResearchOrchestrator {
         report(`阶段 4/5: 撰写章节 ${s + 1}/${sections.length}: ${sections[s].title.slice(0, 40)}`);
 
         const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
-        const draft = await this.executePhase(
+        const draftResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
           {
             systemPromptKey: 'research-section-writing',
@@ -255,7 +260,8 @@ class ResearchOrchestrator {
             disableForceSynthesis: true,
           },
         );
-        sectionDrafts.push(draft);
+        sectionDrafts.push(draftResult.content);
+        if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
         // Save state after each section
         await this.savePhaseState(sessionId, this.buildPhaseState(
           sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, 4, s + 1, evidenceStore, allActions,
@@ -267,7 +273,7 @@ class ResearchOrchestrator {
       // --- Phase 5: Review ---
       this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
       report('阶段 5/5: 合并审校');
-      const finalContent = await this.executePhase(
+      const reviewResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         {
           systemPromptKey: 'research-review',
@@ -277,6 +283,7 @@ class ResearchOrchestrator {
           disableForceSynthesis: false,
         },
       );
+      const finalContent = reviewResult.content;
 
       // Build keyword network from all collected content
       const allContent = this.collectResearchContent(config.question, allActions);
@@ -477,7 +484,7 @@ class ResearchOrchestrator {
       maxIterations: number;
       disableForceSynthesis: boolean;
     },
-  ): Promise<string> {
+  ): Promise<{ content: string; truncated: boolean }> {
     // Build system prompt: template or fallback, with evidence manifest appended
     const template = promptTemplateManager.getTemplate(phaseConfig.systemPromptKey);
     let systemPrompt = template?.content || phaseConfig.fallbackPrompt;
@@ -550,7 +557,10 @@ class ResearchOrchestrator {
     this.checkCancel();
     // Return the final text content (stripped of JSON artifacts)
     const content = result.content || '';
-    return content.trimStart().startsWith('{') ? '' : content;
+    return {
+      content: content.trimStart().startsWith('{') ? '' : content,
+      truncated: !!result.needsMore,
+    };
   }
 
   // --- Phase Message Builders ---
@@ -994,7 +1004,7 @@ class ResearchOrchestrator {
           researchGraphTracker.setCurrentDimension(d);
           this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
           report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
-          const summary = await this.executePhase(
+          const ddResult = await this.executePhase(
             agent, config, evidenceStore, report, onProgress, allActions,
             {
               systemPromptKey: 'research-deep-dive',
@@ -1004,7 +1014,8 @@ class ResearchOrchestrator {
               disableForceSynthesis: true,
             },
           );
-          phase2Summaries.push(summary);
+          phase2Summaries.push(ddResult.content);
+          if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
           await evidenceStore.flush();
           await this.savePhaseState(sessionId, this.buildPhaseState(
             sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions,
@@ -1018,7 +1029,7 @@ class ResearchOrchestrator {
       if (resumePhase < 3) {
         this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
         report('阶段 3/5: 生成大纲');
-        outline = await this.executePhase(
+        const outlineResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
           {
             systemPromptKey: 'research-outline',
@@ -1028,6 +1039,8 @@ class ResearchOrchestrator {
             disableForceSynthesis: false,
           },
         );
+        outline = outlineResult.content;
+        if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
         const parsedSections = this.parseSections(outline);
         await this.savePhaseState(sessionId, this.buildPhaseState(
           sessionId, phase1Content, phase2Summaries, dimensions, outline, parsedSections, [], 3, 0, evidenceStore, allActions,
@@ -1046,7 +1059,7 @@ class ResearchOrchestrator {
           this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
           report(`阶段 4/5: 撰写章节 ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
           const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
-          const draft = await this.executePhase(
+          const draftResult = await this.executePhase(
             agent, config, evidenceStore, report, onProgress, allActions,
             {
               systemPromptKey: 'research-section-writing',
@@ -1056,7 +1069,8 @@ class ResearchOrchestrator {
               disableForceSynthesis: true,
             },
           );
-          sectionDrafts.push(draft);
+          sectionDrafts.push(draftResult.content);
+          if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
           await this.savePhaseState(sessionId, this.buildPhaseState(
             sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, 4, s + 1, evidenceStore, allActions,
           ));
@@ -1069,7 +1083,7 @@ class ResearchOrchestrator {
       if (resumePhase < 5) {
         this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
         report('阶段 5/5: 合并审校');
-        const finalContent = await this.executePhase(
+        const reviewResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
           {
             systemPromptKey: 'research-review',
@@ -1079,6 +1093,7 @@ class ResearchOrchestrator {
             disableForceSynthesis: false,
           },
         );
+        const finalContent = reviewResult.content;
 
         const allContent = this.collectResearchContent(config.question, allActions);
         await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
@@ -1120,6 +1135,35 @@ class ResearchOrchestrator {
   }
 
   // --- Helpers ---
+
+  /**
+   * Pause research: save phase state, mark session as paused, emit progress event.
+   * Called when max iterations is hit mid-pipeline (needsMore=true).
+   */
+  private async pauseResearch(
+    sessionId: string,
+    phase1Content: string,
+    phase2Summaries: string[],
+    dimensions: string[],
+    outline: string,
+    sections: Array<{ title: string; content: string }>,
+    sectionDrafts: string[],
+    phaseIndex: number,
+    subIndex: number,
+    evidenceStore: EvidenceStore,
+    allActions: AgentAction[],
+    queueId: string,
+    onProgress: ((event: ResearchProgressEvent) => void) | undefined,
+  ): Promise<ResearchResult> {
+    await this.savePhaseState(sessionId, this.buildPhaseState(
+      sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts,
+      phaseIndex, subIndex, evidenceStore, allActions,
+    ));
+    await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
+    failQueue(queueId, '研究已暂停');
+    onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停（达到迭代上限，可稍后继续）' });
+    return { sessionId, report: null, critique: null };
+  }
 
   private checkCancel(): void {
     if (this.cancelRequested) {

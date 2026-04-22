@@ -19,7 +19,10 @@ For each request, you must synthesize information from credible, diverse sources
 - get-item: Get detailed information about a literature item
 - get-notes: Get notes attached to a literature item
 - score-paper: Evaluate literature quality/relevance
-- import-article: Import newly discovered literature
+- import-article: Import newly discovered literature into Zotero by DOI, arXiv ID, PMID, or URL
+- download-pdf-from-url: Download a PDF from a URL and attach it to a Zotero item (requires itemId and url)
+- find-and-attach-pdf: Automatically find and attach open-access PDF for a Zotero item (queries Unpaywall, arXiv, etc.)
+- attach-web-snapshot: Save a web page as an HTML snapshot attachment to a Zotero item
 - create-note: Save notes to Zotero
 - get-citation-chain: Get citation network
 
@@ -35,6 +38,13 @@ For each request, you must synthesize information from credible, diverse sources
 - Use get-pdf-text to read the most relevant literature (returns Source + Evidence + Summary)
 - Use get-annotations to check user's existing annotations
 - Use score-paper to evaluate literature quality
+
+### Saving Literature
+- After identifying key papers via search, use import-article to add them to Zotero (by DOI, arXiv ID, or URL)
+- After importing an article, use find-and-attach-pdf to automatically download its open-access PDF
+- If a direct PDF URL is available (e.g., from arXiv), use download-pdf-from-url to attach it
+- For important web resources, use attach-web-snapshot to save a snapshot to the Zotero item
+- Prioritize saving papers with full text so the user can access them later
 
 ### Evidence Cross-Validation
 - Each key claim needs at least 2 independent sources
@@ -146,6 +156,8 @@ export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducti
 2. Use visit-webpage to read key web resources
 3. Use get-annotations to check existing highlights
 4. Extract structured evidence for each claim
+5. Save important papers: use import-article (by DOI/arXiv ID/URL), then find-and-attach-pdf to download open-access PDFs
+6. For web sources, use attach-web-snapshot to save a snapshot to the Zotero item
 
 ## Output Format
 When you have gathered sufficient evidence, output a structured summary:
