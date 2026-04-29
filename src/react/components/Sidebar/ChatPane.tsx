@@ -23,12 +23,12 @@ import {
   isExecutingAtom,
 } from '../../atoms/chat';
 import { chatModeAtom, executionStateAtom, statusBarAtom } from '../../atoms/agent';
+import { customInstructionsAtom } from '../../atoms/sidebar';
 import { researchStateAtom } from '../../atoms/research';
 import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import {
   sessionsAtom,
   sidebarVisibleAtom,
-  settingsVisibleAtom,
   soulsAtom,
 } from '../../atoms/sidebar';
 import {
@@ -48,7 +48,6 @@ import { SearchBar } from '../Search/SearchBar';
 import { SearchResults } from '../Search/SearchResults';
 import { MessageList } from '../MessageList/MessageList';
 import { ChatInput } from '../Input/ChatInput';
-import { PendingActionsBar } from '../Input/PendingActionsBar';
 import { Toolbar } from '../Input/Toolbar';
 import { AgentStatusBar } from '../Agent/AgentStatusBar';
 import { ApprovalCard } from '../Cards/ApprovalCard';
@@ -56,10 +55,8 @@ import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchConfirmation } from '../Cards/ResearchConfirmation';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 import { ResearchClarification } from '../Cards/ResearchClarification';
-import { SettingsPanel } from '../Settings/SettingsPanel';
 
 import { getString } from '../../utils/locale';
-import type { ApprovalDecision } from '../../atoms/agent';
 import type { SendOptions } from '../../../types/chat';
 
 export interface ChatPaneProps {
@@ -74,15 +71,18 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const api = useLeaderoAPI();
   const { copy } = useClipboard();
 
+  // Don't render until API is ready
+  if (!api) return null;
+
   // Read atoms
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
   const chatMode = useAtomValue(chatModeAtom);
   const sidebarVisible = useAtomValue(sidebarVisibleAtom);
-  const settingsVisible = useAtomValue(settingsVisibleAtom);
   const sessions = useAtomValue(sessionsAtom);
   const researchState = useAtomValue(researchStateAtom);
   const souls = useAtomValue(soulsAtom);
+  const customInstructions = useAtomValue(customInstructionsAtom);
 
   // Write atoms
   const setMessages = useSetAtom(messagesAtom);
@@ -93,20 +93,29 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const setExecutionState = useSetAtom(executionStateAtom);
   const setStatusBar = useSetAtom(statusBarAtom);
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
-  const setSettingsVisible = useSetAtom(settingsVisibleAtom);
-
   // Local state
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const [loadingMessages, setLoadingMessages] = useState(false);
 
   const setSearchResults = useSetAtom(searchResultsAtom);
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
 
-  // Set session/soul on mount
+  // Set session/soul on mount and ensure correct bridge transport
   useEffect(() => {
     setActiveSession(sessionId);
     setActiveSoul(soulId);
+
+    // Switch active bridge transport for multi-window support
+    const transports = (window as any).__bridgeTransports;
+    if (transports?.[sessionId]) {
+      (window as any).__bridgeTransport = transports[sessionId];
+    }
+    const apis = (window as any).__leaderoAPIs;
+    if (apis?.[sessionId]) {
+      (window as any).leaderoAPI = apis[sessionId];
+    }
   }, [sessionId, soulId, setActiveSession, setActiveSoul]);
 
   // Reset UI state on session change (clear expansion states)
@@ -116,13 +125,16 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     errorExpandedAtom.init = {};
   }, [sessionId]);
 
-  // Load messages
+  // Load messages with loading state
   useEffect(() => {
+    setLoadingMessages(true);
     async function load() {
       try {
         const msgs = await api.chat.getMessages(sessionId);
         setMessages(msgs);
-      } catch {}
+      } catch {} finally {
+        setLoadingMessages(false);
+      }
     }
     load();
   }, [sessionId, api, setMessages]);
@@ -181,6 +193,8 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   // Status bar error from progress events
   useEffect(() => {
+    const transport = (window as any).__bridgeTransport as any;
+    const eventTarget = transport?.windowObj || window;
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail.type === 'error' && detail.info?.message) {
@@ -189,9 +203,13 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         setErrorMessage('');
       }
     };
-    window.addEventListener('leadero:progress', handler);
-    return () => window.removeEventListener('leadero:progress', handler);
+    eventTarget.addEventListener('leadero:progress', handler);
+    return () => eventTarget.removeEventListener('leadero:progress', handler);
   }, []);
+
+  // Ensure overlay mutual exclusion (only one panel open at a time)
+  useEffect(() => { if (sidebarVisible) { setShowSearch(false); } }, [sidebarVisible]);
+  useEffect(() => { if (showSearch) { setSidebarVisible(false); } }, [showSearch]);
 
   // ==================== Handlers ====================
 
@@ -220,7 +238,14 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       }
     }
 
-    sendToBackend('sendMessage', { content: trimmed, sessionId, attachments: options?.attachments, options });
+    sendToBackend('sendMessage', {
+      content: trimmed,
+      sessionId,
+      attachments: options?.attachments,
+      options,
+      mode: chatMode,
+      customInstructions: customInstructions || undefined,
+    });
   }
 
   function handleCancel() {
@@ -330,10 +355,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     } catch {}
   }
 
-  function handleApproval(decision: ApprovalDecision) {
-    sendToBackend('approval', { decision });
-  }
-
   function handleSearch(query: string) {
     try {
       const results = api.chat?.searchMessages?.(sessionId, query) || [];
@@ -362,7 +383,8 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   }
 
   const hasMessages = messages.length > 0;
-  const isEmpty = !hasMessages && !isExecuting;
+  const showLoading = loadingMessages && !hasMessages;
+  const isEmpty = !hasMessages && !isExecuting && !loadingMessages;
 
   const soulMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -374,7 +396,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col">
       {/* Header */}
       <Header
-        onClose={isWindow || onClose ? handleClose : undefined}
+        onClose={!isWindow && onClose ? handleClose : undefined}
         backButton={!isWindow && !!onClose}
         onNewSession={handleNewSession}
         onToggleMode={handleModeToggle}
@@ -382,8 +404,20 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       />
 
       {/* Content area */}
-      <div className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden">
-        {isEmpty ? (
+      <div key={isEmpty ? 'empty' : showLoading ? 'loading' : 'chat'} className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden leadero-content-transition">
+        {showLoading ? (
+          <div className="leadero-homepage">
+            <div className="leadero-homepage-scroll scrollbar">
+              <div className="leadero-homepage-spacer" />
+              <div className="leadero-greeting" style={{ color: 'var(--fill-tertiary, #999)' }}>Loading...</div>
+              <div className="leadero-agent-run-shimmer">
+                <div className="leadero-shimmer-line" style={{ width: '80%' }} />
+                <div className="leadero-shimmer-line" style={{ width: '60%' }} />
+                <div className="leadero-shimmer-line" style={{ width: '70%' }} />
+              </div>
+            </div>
+          </div>
+        ) : isEmpty ? (
           <HomePage
             onSendMessage={handleSend}
             onCancel={handleCancel}
@@ -406,9 +440,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
               }}
               onEditMessage={handleEditMessage}
             />
-
-            {/* Pending actions bar (approval) */}
-            <PendingActionsBar onDecision={handleApproval} />
 
             {/* Toolbar (skills, prompts, custom instructions) */}
             <Toolbar onSendMessage={handleSend} />
@@ -435,14 +466,10 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       )}
 
       {/* Settings overlay */}
-      {settingsVisible && (
-        <SettingsPanel onClose={() => setSettingsVisible(false)} />
-      )}
-
       {/* Search overlay */}
       {showSearch && (
         <div className="leadero-search-overlay">
-          <SearchBar onSearch={handleSearch} onNavigate={(i) => setMatchIndex(i)} />
+          <SearchBar onSearch={handleSearch} onNavigate={(i) => setMatchIndex(i)} onClose={() => { setShowSearch(false); setSearchResults([]); setMatchIndex(-1); }} />
           <SearchResults
             onNavigate={handleSearchNavigate}
             onClose={() => { setShowSearch(false); setSearchResults([]); setMatchIndex(-1); }}
