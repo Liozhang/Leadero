@@ -15,7 +15,7 @@ declare const Components: {
 import { getPref, setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
 import type { ChatWindowState, ChatWindowOptions } from "../../types/chat";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
-import ChatWindow from "./ChatWindow";
+import { ChatWindowBridge } from "./ChatWindowBridge";
 
 class ManagedChatWindow {
   id: string;
@@ -23,7 +23,7 @@ class ManagedChatWindow {
   sessionId: string;
   soulId: string;
   state: ChatWindowState;
-  chatWindow: ChatWindow | null = null;
+  chatWindow: ChatWindowBridge | null = null;
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -71,7 +71,7 @@ class ChatWindowManager {
     this.initialized = true;
   }
 
-  async openChat(options: ChatWindowOptions = {}): Promise<ChatWindow | null> {
+  async openChat(options: ChatWindowOptions = {}): Promise<ChatWindowBridge | null> {
     const { sessionId, soulId, context, initialPrompt } = options;
 
     let finalSessionId = sessionId;
@@ -102,9 +102,14 @@ class ChatWindowManager {
 
       this.activeWindowId = windowId;
 
-      // If initialPrompt provided, send it after window is ready
-      if (initialPrompt && managedWindow.chatWindow) {
-        await managedWindow.chatWindow.sendMessage(initialPrompt);
+      // If initialPrompt provided, dispatch event for React to handle
+      if (initialPrompt && managedWindow.nativeWindow) {
+        setTimeout(() => {
+          const evt = new (managedWindow.nativeWindow as any).CustomEvent("leadero:sendMessage", {
+            detail: { content: initialPrompt, sessionId: finalSessionId },
+          });
+          managedWindow.nativeWindow!.dispatchEvent(evt);
+        }, 500);
       }
 
       return managedWindow.chatWindow;
@@ -127,7 +132,7 @@ class ChatWindowManager {
 
   }
 
-  getActiveChat(): ChatWindow | null {
+  getActiveChat(): ChatWindowBridge | null {
     if (!this.activeWindowId) return null;
     const managedWindow = this.windows.get(this.activeWindowId);
     return managedWindow?.chatWindow || null;
@@ -141,9 +146,9 @@ class ChatWindowManager {
 
     managedWindow.sessionId = sessionId;
 
-    // Load the new session in the chat window
+    // Update the bridge's active session
     if (managedWindow.chatWindow) {
-      await managedWindow.chatWindow.loadSession(sessionId);
+      managedWindow.chatWindow.updateSession(sessionId);
     }
 
   }
@@ -227,21 +232,16 @@ class ChatWindowManager {
   // ==================== Private Methods ====================
 
   private async openIndependentWindow(managedWindow: ManagedChatWindow): Promise<void> {
-    const wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
-      .getService(Components.interfaces.nsIWindowMediator);
-
-    // Get the main Zotero window as parent
-    const mainWindow = wm.getMostRecentWindow("navigator:browser");
+    const mainWindow = (Zotero as any).getMainWindow();
     if (!mainWindow) {
       throw new Error("No Zotero window found");
     }
 
-    // Open independent window as pure HTML (not XUL)
-    // Use window.open instead of openDialog to avoid XUL document flattening
-    const chatWin = mainWindow.open(
-      "chrome://leadero/content/chat/chatWindow.html",
+    // openDialog — exact beaver pattern (no window.arguments, beaver doesn't use them)
+    const chatWin = mainWindow.openDialog(
+      "chrome://leadero/content/chat/chatWindow.xhtml",
       "leadero-chat-window",
-      "chrome=yes,centerscreen,resizable,width=800,height=600"
+      "chrome,resizable,centerscreen,dialog=false"
     );
 
     if (!chatWin) {
@@ -250,37 +250,15 @@ class ChatWindowManager {
 
     managedWindow.nativeWindow = chatWin;
 
-    // Wait for the window to finish loading
-    await new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        resolve();
-      }, 5000); // 5 second timeout
-
-      if (chatWin.document.readyState === "complete") {
-        clearTimeout(timeout);
-        resolve();
-      } else {
-        chatWin.addEventListener("load", () => {
-          clearTimeout(timeout);
-          resolve();
-        }, { once: true });
-      }
-    });
-
-
-    // Create ChatWindow and initialize using the existing XUL window
-    const chatWindow = new ChatWindow(managedWindow.id, managedWindow.sessionId, managedWindow.soulId);
-    chatWindow.state = managedWindow.state;
-    managedWindow.chatWindow = chatWindow;
-
-    // ChatWindow.initialize() handles: find container, inject HTML, cache DOM, bind events, load sessions
-    await chatWindow.initialize(chatWin);
+    // Create ChatWindowBridge for transport/API (chatWindow.js handles React rendering)
+    const bridge = new ChatWindowBridge();
+    bridge.initialize(chatWin, managedWindow.sessionId, managedWindow.soulId);
+    managedWindow.chatWindow = bridge;
 
     // Listen for window close to clean up
     chatWin.addEventListener("beforeunload", () => {
       this.closeChat(managedWindow.id);
     });
-
   }
 
   onWindowClose(windowId: string): void {

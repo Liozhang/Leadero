@@ -1,0 +1,49 @@
+/**
+ * ToolCallDisplay — Rich tool call list replacing raw JSON <pre> blocks.
+ * Each tool call shows: icon, readable label, status, expandable args/results.
+ */
+
+import React from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { ChevronDownIcon } from '../../../utils/icons';
+import { toolExpandedAtom } from '../../../atoms/messageUIState';
+import { ToolCallItem, type ToolCall } from './ToolCallItem';
+
+interface ToolCallDisplayProps {
+  messageId: string;
+  toolCalls: ToolCall[];
+}
+
+export const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({ messageId, toolCalls }) => {
+  const expandedMap = useAtomValue(toolExpandedAtom);
+  const setToolExpanded = useSetAtom(toolExpandedAtom);
+  const isExpanded = expandedMap[messageId] ?? false;
+
+  if (toolCalls.length === 0) return null;
+
+  const successCount = toolCalls.filter((tc) => tc.success !== false).length;
+
+  return (
+    <div className="tool-call-display">
+      <div
+        className="tool-call-display-header"
+        onClick={() => setToolExpanded((prev) => ({ ...prev, [messageId]: !isExpanded }))}
+      >
+        <ChevronDownIcon
+          size={12}
+          className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
+        />
+        <span className="tool-call-display-label">
+          {successCount}/{toolCalls.length} tools
+        </span>
+      </div>
+      {isExpanded && (
+        <div className="tool-call-display-content">
+          {toolCalls.map((tc, i) => (
+            <ToolCallItem key={tc.id || i} toolCall={tc} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

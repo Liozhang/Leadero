@@ -1,7 +1,7 @@
 {
   "extends": "zotero-types/entries/sandbox/",
   "include": ["src", "typings"],
-  "exclude": ["build", "addon"],
+  "exclude": ["build", "addon", "src/react"],
   "compilerOptions": {
     "strictNullChecks": false,
     "skipLibCheck": true

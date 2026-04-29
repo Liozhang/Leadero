@@ -1,0 +1,136 @@
+/**
+ * MessageList — Native-scroll message thread with AgentRun grouping.
+ *
+ * Replaces the buggy VirtualList with simple overflow-y:auto scrolling.
+ * Uses useAutoScroll hook for intelligent auto-scroll behavior.
+ */
+
+import React, { useMemo } from 'react';
+import { useAtomValue } from 'jotai';
+import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/chat';
+import { approvalStateAtom, reviewCardStateAtom } from '../../atoms/agent';
+import { AgentRunView } from '../AgentRun/AgentRunView';
+import { LiveProgress } from '../Agent/LiveProgress';
+import { ApprovalCard } from '../Cards/ApprovalCard';
+import { ReviewCard } from '../Cards/ReviewCard';
+import { sendToBackend } from '../../utils/bridge';
+import { ScrollToBottomButton } from './ScrollToBottomButton';
+import { EmptyState } from './EmptyState';
+import { useAutoScroll } from '../../hooks/useAutoScroll';
+import { groupMessagesIntoRuns } from '../../utils/messageGrouping';
+import type { ApprovalDecision } from '../../atoms/agent';
+import type { ArticleResult } from '../../atoms/agent';
+import type { AgentRun } from '../../utils/messageGrouping';
+
+export interface MessageListProps {
+  sessionId: string;
+  onSendMessage: (content: string) => void;
+  onMessageAction: (messageId: string, action: string) => void;
+  onEditMessage: (messageId: string, newContent: string) => void;
+}
+
+export function MessageList({
+  sessionId,
+  onSendMessage,
+  onMessageAction,
+  onEditMessage,
+}: MessageListProps) {
+  const messages = useAtomValue(messagesAtom);
+  const isExecuting = useAtomValue(isExecutingAtom);
+  const progressSteps = useAtomValue(progressStepsAtom);
+  const approvalState = useAtomValue(approvalStateAtom);
+  const reviewCard = useAtomValue(reviewCardStateAtom);
+
+  const runs = useMemo(() => groupMessagesIntoRuns(messages), [messages]);
+  const [containerRef, scrollToBottom, userScrolledUp] = useAutoScroll(messages.length + isExecuting);
+
+  function handleQuickAction(prompt: string) {
+    onSendMessage(prompt);
+  }
+
+  const isEmpty = messages.length === 0 && !isExecuting;
+
+  return (
+    <div className="leadero-thread-container">
+      {isEmpty && <EmptyState onQuickAction={handleQuickAction} />}
+
+      {!isEmpty && (
+        <div ref={containerRef} className="leadero-thread-view">
+          {runs.map((run, index) => {
+            // Standalone system/error message
+            if (!run.userMessage && run.assistantMessages.length === 0) return null;
+            // Orphaned assistant message
+            if (!run.userMessage && run.assistantMessages.length > 0) {
+              return (
+                <div className="leadero-system-message">
+                  {run.assistantMessages[0].content}
+                </div>
+              );
+            }
+            // System/error standalone
+            if (run.userMessage && (run.userMessage.role === 'system' || run.userMessage.role === 'error')) {
+              return (
+                <div className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}`}>
+                  {run.userMessage.content}
+                </div>
+              );
+            }
+            if (!run.userMessage) return null;
+
+            return (
+              <AgentRunView
+                userMessage={run.userMessage}
+                assistantMessages={run.assistantMessages}
+                sessionId={sessionId}
+                isRunning={index === runs.length - 1 && isExecuting}
+                onAction={onMessageAction}
+                onEdit={onEditMessage}
+              />
+            );
+          })}
+
+          {/* Live progress at the bottom of the thread */}
+          {isExecuting && progressSteps.length > 0 && (
+            <LiveProgress steps={progressSteps} />
+          )}
+        </div>
+      )}
+
+      {/* Approval card */}
+      {approvalState.active && approvalState.resolver && (
+        <ApprovalCard
+          skillId={approvalState.skillId}
+          argsSummary={approvalState.argsSummary}
+          onDecision={(decision: ApprovalDecision) => {
+            const resolver = approvalState.resolver;
+            if (resolver) resolver(decision);
+          }}
+        />
+      )}
+
+      {/* Review card */}
+      {reviewCard?.visible && reviewCard.articles.length > 0 && (
+        <ReviewCard
+          articles={reviewCard.articles}
+          onImport={async (selected: ArticleResult[]) => {
+            sendToBackend('importArticles', { articles: selected });
+          }}
+          onSaveAsNote={(selected: ArticleResult[]) => {
+            const content = selected
+              .map((a) => `- ${a.title} (${a.authors}, ${a.year})`)
+              .join('\n');
+            onSendMessage(content);
+          }}
+          onCancel={() => {
+            sendToBackend('cancelReview');
+          }}
+        />
+      )}
+
+      <ScrollToBottomButton
+        visible={userScrolledUp && messages.length > 0}
+        onClick={scrollToBottom}
+      />
+    </div>
+  );
+}

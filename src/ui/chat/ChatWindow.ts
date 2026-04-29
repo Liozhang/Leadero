@@ -1479,14 +1479,6 @@ class ChatWindow implements ChatWindowContext {
   }
 
   /**
-   * Setup drag-and-drop for Zotero items on the outer window document.
-   * Zotero drags use application/x-moz-item-id or text/x-moz-url data.
-   */
-  private setupDragDrop(): void {
-    this._initializer.setupDragDrop();
-  }
-
-  /**
    * Add Zotero items by ID to the attachment list (used by drag-drop and external APIs)
    */
   addAttachedItems(itemIds: number[]): void {

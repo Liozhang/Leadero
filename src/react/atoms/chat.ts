@@ -1,0 +1,65 @@
+/**
+ * Chat atoms — Jotai state for React UI.
+ *
+ * These atoms are used by both the independent chat window and the sidebar.
+ * Shared via Zotero.__leaderoJotaiStore for cross-window consistency.
+ */
+
+import { atom } from 'jotai';
+import type { ChatMessage } from '../../types/chat';
+
+/** Current session messages */
+export const messagesAtom = atom<ChatMessage[]>([]);
+
+/** Active session ID */
+export const activeSessionIdAtom = atom<string>('');
+
+/** Active soul ID */
+export const activeSoulIdAtom = atom<string>('default');
+
+/** Input box text */
+export const inputTextAtom = atom<string>('');
+
+/** Whether agent is currently executing */
+export const isExecutingAtom = atom<boolean>(false);
+
+/** Live progress steps during agent execution */
+export interface ProgressStep {
+  type: 'thinking' | 'tool' | 'system';
+  content: string;
+  name?: string;
+  success?: boolean;
+  args?: string;
+  result?: string;
+}
+export const progressStepsAtom = atom<ProgressStep[]>([]);
+
+/** Message ID currently showing raw source (markdown) */
+export const showSourceMessageIdAtom = atom<string | null>(null);
+
+/** Toast notifications queue */
+export interface ToastEntry {
+  id: string;
+  message: string;
+  severity: 'info' | 'success' | 'warning' | 'error';
+  duration?: number;
+  action?: { label: string; onClick: () => void };
+}
+export const toastsAtom = atom<ToastEntry[]>([]);
+
+/** Write-only: add a toast */
+export const addToastAtom = atom(
+  null,
+  (get, set, toast: Omit<ToastEntry, 'id'>) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    set(toastsAtom, [...get(toastsAtom), { ...toast, id }]);
+  },
+);
+
+/** Write-only: remove a toast by ID */
+export const removeToastAtom = atom(null, (get, set, id: string) => {
+  set(toastsAtom, get(toastsAtom).filter((t) => t.id !== id));
+});
+
+/** User-scrolled state (for scroll-to-bottom button visibility) */
+export const userScrolledAtom = atom<boolean>(false);

@@ -1,0 +1,90 @@
+/**
+ * AttachmentPreview — Image thumbnails, Zotero item tags, and file chips with remove buttons.
+ */
+
+import React from 'react';
+import { CloseIcon, FileTextIcon } from '../../utils/icons';
+
+export interface ImageAttachment {
+  dataUrl: string;
+  name: string;
+}
+
+export interface ZoteroItemAttachment {
+  id: number;
+  title: string;
+  creators: string;
+  year: string;
+  itemType: string;
+}
+
+export interface FileAttachment {
+  name: string;
+  size: number;
+  type: 'pdf' | 'text' | 'other';
+}
+
+export interface AttachmentPreviewProps {
+  images?: ImageAttachment[];
+  zoteroItems?: ZoteroItemAttachment[];
+  files?: FileAttachment[];
+  onRemoveImage?: (index: number) => void;
+  onRemoveItem?: (id: number) => void;
+  onRemoveFile?: (index: number) => void;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function AttachmentPreview({
+  images = [],
+  zoteroItems = [],
+  files = [],
+  onRemoveImage,
+  onRemoveItem,
+  onRemoveFile,
+}: AttachmentPreviewProps) {
+  if (images.length === 0 && zoteroItems.length === 0 && files.length === 0) return null;
+
+  return (
+    <div className="attachment-preview-area">
+      {images.map((img, i) => (
+        <div key={`img-${i}`} className="attachment-chip image-chip">
+          <img src={img.dataUrl} alt={img.name} className="attachment-thumb" />
+          {onRemoveImage && (
+            <span className="attachment-remove" onClick={() => onRemoveImage(i)}>
+              <CloseIcon size={10} />
+            </span>
+          )}
+        </div>
+      ))}
+      {zoteroItems.map((item) => (
+        <div key={`item-${item.id}`} className="attachment-chip item-chip">
+          <span className="attachment-item-title">{item.title}</span>
+          {onRemoveItem && (
+            <span className="attachment-remove" onClick={() => onRemoveItem(item.id)}>
+              <CloseIcon size={10} />
+            </span>
+          )}
+        </div>
+      ))}
+      {files.map((file, i) => (
+        <div key={`file-${i}`} className={`attachment-chip file-chip ${file.type}-chip`}>
+          <span className="file-chip-icon">
+            <FileTextIcon size={12} />
+          </span>
+          <span className="file-chip-name">{file.name}</span>
+          <span className="file-chip-size">{formatFileSize(file.size)}</span>
+          {onRemoveFile && (
+            <span className="attachment-remove" onClick={() => onRemoveFile(i)}>
+              <CloseIcon size={10} />
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

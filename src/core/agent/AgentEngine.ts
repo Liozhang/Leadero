@@ -266,6 +266,7 @@ class AgentEngine {
             temperature: getPref("ai.temperature"),
             model: modelOverride,
             systemBlocks,
+            onStream: input.onStream,
           }),
         );
       } catch (e: any) {
@@ -498,6 +499,7 @@ class AgentEngine {
                 messages,
                 tools: undefined, // no tools — force synthesis
                 temperature: getPref("ai.temperature"),
+                onStream: input.onStream,
               }),
             );
 
@@ -584,9 +586,9 @@ class AgentEngine {
           messages,
           tools: undefined, // no tools — force synthesis
           temperature: getPref("ai.temperature"),
+          onStream: input.onStream,
         }),
       );
-
       const finalContent = finalResponse.content || "";
       this.updateState({ status: "idle" });
 

@@ -1,0 +1,111 @@
+/**
+ * SessionItem — Single session row in sidebar.
+ * Supports pinning, hover actions, inline title editing.
+ */
+
+import React, { useState, useRef, useEffect } from 'react';
+import type { ChatSession } from '../../../types/chat';
+import { CloseIcon, PinIcon } from '../../utils/icons';
+import { formatRelativeTime } from '../../utils/locale';
+
+export interface SessionItemProps {
+  session: ChatSession;
+  isActive: boolean;
+  onSelect: (id: string) => void;
+  onDelete: (id: string) => void;
+  onPin: (id: string) => void;
+  onRename: (id: string, title: string) => void;
+  onExport?: (id: string) => void;
+}
+
+export function SessionItem({
+  session,
+  isActive,
+  onSelect,
+  onDelete,
+  onPin,
+  onRename,
+}: SessionItemProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(session.title);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [isEditing]);
+
+  function handleClick() {
+    if (!isEditing) onSelect(session.id);
+  }
+
+  function handleDoubleClick(e: React.MouseEvent) {
+    e.stopPropagation();
+    setIsEditing(true);
+    setEditTitle(session.title);
+  }
+
+  function handleSave() {
+    const trimmed = editTitle.trim();
+    if (trimmed && trimmed !== session.title) {
+      onRename(session.id, trimmed);
+    }
+    setIsEditing(false);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSave();
+    } else if (e.key === 'Escape') {
+      setIsEditing(false);
+    }
+  }
+
+  return (
+    <div
+      className={`session-item${isActive ? ' active' : ''}${session.pinned ? ' pinned' : ''}`}
+      onClick={handleClick}
+      onDoubleClick={handleDoubleClick}
+    >
+      {session.pinned && (
+        <span className="session-pin-icon">
+          <PinIcon size={10} />
+        </span>
+      )}
+
+      {isEditing ? (
+        <input
+          ref={inputRef}
+          className="session-title-input"
+          value={editTitle}
+          onChange={(e) => setEditTitle(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={handleSave}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : (
+        <span className="session-title">{session.title}</span>
+      )}
+
+      <span className="session-meta">
+        {formatRelativeTime(session.updatedAt)}
+      </span>
+
+      <div className="session-actions">
+        <span
+          className="session-action-btn delete-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(session.id);
+          }}
+          title="Delete"
+        >
+          <CloseIcon size={12} />
+        </span>
+      </div>
+    </div>
+  );
+}

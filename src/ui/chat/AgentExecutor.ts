@@ -83,6 +83,10 @@ export class AgentExecutor {
       liveEl = doc.createElement("div");
       liveEl.className = "chat-message message-assistant live-progress";
       liveEl.id = "live-tool-progress";
+      // Cap height so pinned element never fills the entire viewport,
+      // which would push all message items above the visible area.
+      liveEl.style.maxHeight = "50vh";
+      liveEl.style.overflowY = "auto";
       liveEl.innerHTML = `
         <div class="message-avatar">🤖</div>
         <div class="message-body">

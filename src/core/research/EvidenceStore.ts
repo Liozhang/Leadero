@@ -93,7 +93,8 @@ export class EvidenceStore {
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       const parent = e.parentItemId ? `, 条目:${e.parentItemId}` : "";
-      lines.push(`#${i + 1} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent})`);
+      const idx = e.type === "section-draft" ? ` (第${e.index}节)` : "";
+      lines.push(`#${i + 1} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})`);
     }
     lines.push("综合报告时，请使用 get-notes 工具按笔记ID读取证据内容。");
     return lines.join("\n");
@@ -102,6 +103,42 @@ export class EvidenceStore {
   /** Get all evidence entries for buildReport. */
   getEntries(): EvidenceEntry[] {
     return this.entries;
+  }
+
+  /**
+   * Archive a section draft as a Zotero note.
+   * Returns the note ID on success, null on failure.
+   */
+  async archiveSectionDraft(
+    sectionIndex: number,
+    title: string,
+    content: string,
+  ): Promise<number | null> {
+    const dedupKey = `draft:${sectionIndex}`;
+    if (this.archived.has(dedupKey)) return null;
+
+    const html = this.buildNoteHtml(
+      `第${sectionIndex + 1}节: ${title}`,
+      `research-${this.sessionId}`,
+      "section-draft",
+      content,
+    );
+
+    const entry: EvidenceEntry = {
+      noteId: 0,
+      type: "section-draft",
+      source: `research-${this.sessionId}`,
+      title: `第${sectionIndex + 1}节: ${title}`,
+      index: sectionIndex + 1,
+    };
+
+    const noteId = await this.saveNote(html);
+    if (noteId) {
+      entry.noteId = noteId;
+      this.entries.push(entry);
+      this.archived.add(dedupKey);
+    }
+    return noteId;
   }
 
   // --- Private methods ---

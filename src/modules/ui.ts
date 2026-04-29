@@ -21,7 +21,7 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const styles = doc.createElement("link");
   styles.type = "text/css";
   styles.rel = "stylesheet";
-  styles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/chat.css`;
+  styles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/chat/react/leadero.css`;
   doc.documentElement?.appendChild(styles);
   sheets.push(styles);
 
@@ -51,11 +51,11 @@ export async function registerReaderItemPaneSection() {
     pluginID: _globalThis.addon.data.config.addonID,
     header: {
       l10nID: getLocaleID("item-section-reader-head-text"),
-      icon: "chrome://zotero/skin/16/universal/annotate.svg",
+      icon: "chrome://leadero/content/icons/icon.svg",
     },
     sidenav: {
       l10nID: getLocaleID("item-section-reader-sidenav-tooltip"),
-      icon: "chrome://zotero/skin/20/universal/annotate.svg",
+      icon: "chrome://leadero/content/icons/icon.svg",
     },
     onItemChange: ({ item, setEnabled, tabType }) => {
       setEnabled(tabType === "reader");
@@ -111,6 +111,11 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
 
   const tabsToolbar = doc.getElementById("zotero-tabs-toolbar");
   if (!tabsToolbar) {
+    return;
+  }
+
+  // Prevent duplicate buttons on hot-reload or multiple window loads
+  if (doc.getElementById("leadero-toolbar-button")) {
     return;
   }
 

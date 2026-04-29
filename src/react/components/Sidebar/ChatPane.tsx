@@ -1,0 +1,461 @@
+/**
+ * ChatPane — Full chat UI extracted from ChatWindow.
+ *
+ * This is the main chat interface used in:
+ * - Standalone chat window (isWindow=true)
+ * - Sidebar expanded view (future)
+ *
+ * Layout:
+ *   ChatPane
+ *   ├── Header (close, history, new session | mode, settings)
+ *   ├── Content area (flex-1, min-h-0)
+ *   │   ├── ThreadView (if has messages) OR HomePage (if empty)
+ *   │   └── ThreadListView overlay (backdrop + panel)
+ *   └── AgentStatusBar (optional footer)
+ */
+
+import React, { useEffect, useState } from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
+import {
+  messagesAtom,
+  activeSessionIdAtom,
+  activeSoulIdAtom,
+  isExecutingAtom,
+} from '../../atoms/chat';
+import { chatModeAtom, executionStateAtom, statusBarAtom } from '../../atoms/agent';
+import { researchStateAtom } from '../../atoms/research';
+import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
+import {
+  sessionsAtom,
+  sidebarVisibleAtom,
+  soulsAtom,
+} from '../../atoms/sidebar';
+import {
+  thinkingExpandedAtom,
+  toolExpandedAtom,
+  errorExpandedAtom,
+} from '../../atoms/messageUIState';
+import { useProgressEvents } from '../../hooks/useProgressEvents';
+import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
+import { useClipboard } from '../../hooks/useClipboard';
+import { sendToBackend } from '../../utils/bridge';
+
+import Header from '../Header';
+import HomePage from '../HomePage';
+import { ThreadListView } from '../ThreadListView';
+import { SearchBar } from '../Search/SearchBar';
+import { SearchResults } from '../Search/SearchResults';
+import { MessageList } from '../MessageList/MessageList';
+import { ChatInput } from '../Input/ChatInput';
+import { PendingActionsBar } from '../Input/PendingActionsBar';
+import { AgentStatusBar } from '../Agent/AgentStatusBar';
+import { ApprovalCard } from '../Cards/ApprovalCard';
+import { SetupWizard } from '../Cards/SetupWizard';
+import { ResearchConfirmation } from '../Cards/ResearchConfirmation';
+import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
+import { ResearchClarification } from '../Cards/ResearchClarification';
+
+import { getString } from '../../utils/locale';
+import type { ApprovalDecision } from '../../atoms/agent';
+import type { SendOptions } from '../../../types/chat';
+
+export interface ChatPaneProps {
+  sessionId: string;
+  soulId: string;
+  isWindow?: boolean;
+  /** Callback when user clicks back/close button. If not provided, button is hidden in sidebar mode. */
+  onClose?: () => void;
+}
+
+export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatPaneProps) {
+  const api = useLeaderoAPI();
+  const { copy } = useClipboard();
+
+  // Read atoms
+  const messages = useAtomValue(messagesAtom);
+  const isExecuting = useAtomValue(isExecutingAtom);
+  const chatMode = useAtomValue(chatModeAtom);
+  const sidebarVisible = useAtomValue(sidebarVisibleAtom);
+  const sessions = useAtomValue(sessionsAtom);
+  const researchState = useAtomValue(researchStateAtom);
+
+  // Write atoms
+  const setMessages = useSetAtom(messagesAtom);
+  const setActiveSession = useSetAtom(activeSessionIdAtom);
+  const setActiveSoul = useSetAtom(activeSoulIdAtom);
+  const setSessions = useSetAtom(sessionsAtom);
+  const setChatMode = useSetAtom(chatModeAtom);
+  const setExecutionState = useSetAtom(executionStateAtom);
+  const setStatusBar = useSetAtom(statusBarAtom);
+  const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
+
+  // Local state
+  const [showSetupWizard, setShowSetupWizard] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
+
+  const setSearchResults = useSetAtom(searchResultsAtom);
+  const setMatchIndex = useSetAtom(searchMatchIndexAtom);
+
+  // Set session/soul on mount
+  useEffect(() => {
+    setActiveSession(sessionId);
+    setActiveSoul(soulId);
+  }, [sessionId, soulId, setActiveSession, setActiveSoul]);
+
+  // Reset UI state on session change (clear expansion states)
+  useEffect(() => {
+    thinkingExpandedAtom.init = {};
+    toolExpandedAtom.init = {};
+    errorExpandedAtom.init = {};
+  }, [sessionId]);
+
+  // Load messages
+  useEffect(() => {
+    async function load() {
+      try {
+        const msgs = await api.chat.getMessages(sessionId);
+        setMessages(msgs);
+      } catch {}
+    }
+    load();
+  }, [sessionId, api, setMessages]);
+
+  // Load sessions for sidebar/ThreadListView
+  useEffect(() => {
+    async function load() {
+      try {
+        const list = await api.chat.listSessions();
+        setSessions(list);
+      } catch {}
+    }
+    load();
+  }, [api, setSessions]);
+
+  // Load souls
+  useEffect(() => {
+    async function load() {
+      try {
+        const list = await api.soul.list();
+        const { getStore } = await import('../../store');
+        getStore().set(soulsAtom, list);
+      } catch {}
+    }
+    load();
+  }, [api]);
+
+  // Check if setup wizard should show
+  useEffect(() => {
+    try {
+      const modelForChat = api.config?.getModelForFeature?.('chat');
+      if (!modelForChat) setShowSetupWizard(true);
+    } catch {}
+  }, [api]);
+
+  // Update status bar on session/messages change
+  useEffect(() => {
+    try {
+      const costData = api.cost.getTotal(sessionId);
+      const costNum = api.cost.estimateCost(sessionId);
+      const modelList = api.model.list();
+      const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
+      const modelId = lastAssistant?.metadata?.model || '';
+      const model = modelList.find((m: any) => m.modelId === modelId);
+
+      setStatusBar({
+        modelName: model?.name || modelId,
+        totalTokens: costData?.total || 0,
+        costStr: costNum > 0 ? `$${costNum.toFixed(4)}` : '',
+      });
+    } catch {}
+  }, [sessionId, messages.length, api, setStatusBar]);
+
+  // Subscribe to progress events
+  useProgressEvents(sessionId);
+
+  // Status bar error from progress events
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail.type === 'error' && detail.info?.message) {
+        setErrorMessage(detail.info.message);
+      } else {
+        setErrorMessage('');
+      }
+    };
+    window.addEventListener('leadero:progress', handler);
+    return () => window.removeEventListener('leadero:progress', handler);
+  }, []);
+
+  // ==================== Handlers ====================
+
+  async function handleSend(content: string, options?: SendOptions) {
+    const trimmed = content.trim();
+    if (!trimmed) return;
+
+    if (trimmed.startsWith('/')) {
+      const cmd = trimmed.split(' ')[0].toLowerCase();
+      switch (cmd) {
+        case '/help':
+        case '/?':
+          handleSystemMessage(getString('chat-help-text'));
+          return;
+        case '/clear':
+          handleClearMessages();
+          return;
+        case '/new':
+          handleNewSession();
+          return;
+        case '/export':
+          sendToBackend('exportChat', { sessionId, format: 'markdown' });
+          return;
+        default:
+          break;
+      }
+    }
+
+    sendToBackend('sendMessage', { content: trimmed, sessionId, attachments: options?.attachments, options });
+  }
+
+  function handleCancel() {
+    sendToBackend('cancelExecution');
+  }
+
+  function handleSystemMessage(content: string) {
+    try {
+      api.chat.addMessage(sessionId, 'default', 'system', content).then((msg) => {
+        setMessages((prev) => [...prev, msg]);
+      });
+    } catch {}
+  }
+
+  async function handleClearMessages() {
+    try {
+      if (api.chat?.clearSessionMessages) {
+        await api.chat.clearSessionMessages(sessionId);
+      }
+      setMessages([]);
+      handleSystemMessage(getString('chat-cleared'));
+    } catch {}
+  }
+
+  async function handleNewSession() {
+    try {
+      const session = await api.chat.createSession('default');
+      setActiveSession(session.id);
+      const msgs = await api.chat.getMessages(session.id);
+      setMessages(msgs);
+      setSessions([session, ...sessions]);
+    } catch {}
+  }
+
+  function handleAttachItems() {
+    sendToBackend('attachItems');
+  }
+
+  async function handleCopyMessage(messageId: string) {
+    const msg = messages.find((m) => m.id === messageId);
+    if (!msg) return;
+    await copy(msg.content);
+  }
+
+  function handleQuoteMessage(messageId: string) {
+    const msg = messages.find((m) => m.id === messageId);
+    if (!msg) return;
+    const content = msg.content.length > 300 ? msg.content.substring(0, 300) + '...' : msg.content;
+    sendToBackend('fillInput', { text: `> ${content}\n\n` });
+  }
+
+  async function handleEditMessage(messageId: string, newContent: string) {
+    try {
+      if (api.chat?.updateMessage) {
+        await api.chat.updateMessage(messageId, newContent);
+        setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, content: newContent } : m)));
+      }
+    } catch {}
+  }
+
+  function handleRegenerateMessage(messageId: string) {
+    sendToBackend('regenerateMessage', { messageId });
+  }
+
+  async function handleSaveAsNote(messageId: string) {
+    const msg = messages.find((m) => m.id === messageId);
+    if (!msg) return;
+    try {
+      if (api.zotero?.saveNote) {
+        await api.zotero.saveNote(msg.content);
+      }
+    } catch {}
+  }
+
+  function handleModeToggle() {
+    setChatMode(chatMode === 'chat' ? 'agent' : 'chat');
+  }
+
+  async function handleSelectSession(id: string) {
+    setActiveSession(id);
+    try {
+      const msgs = await api.chat.getMessages(id);
+      setMessages(msgs);
+    } catch {}
+  }
+
+  async function handleDeleteSession(id: string) {
+    try {
+      await api.chat.deleteSession(id);
+      setSessions((prev) => prev.filter((s) => s.id !== id));
+    } catch {}
+  }
+
+  async function handleRenameSession(id: string, title: string) {
+    try {
+      await api.chat.updateSessionTitle(id, title);
+      setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)));
+    } catch {}
+  }
+
+  async function handleTogglePin(id: string) {
+    try {
+      const pinned = await api.session?.toggleSessionPin(id);
+      if (pinned !== undefined) {
+        setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned } : s)));
+      }
+    } catch {}
+  }
+
+  function handleApproval(decision: ApprovalDecision) {
+    sendToBackend('approval', { decision });
+  }
+
+  function handleSearch(query: string) {
+    try {
+      const results = api.chat?.searchMessages?.(sessionId, query) || [];
+      setSearchResults(Array.isArray(results) ? results : []);
+      setMatchIndex(results.length > 0 ? 0 : -1);
+    } catch {
+      setSearchResults([]);
+    }
+  }
+
+  function handleSearchNavigate(messageId: string) {
+    const el = document.querySelector(`[data-message-id="${messageId}"]`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('search-highlight');
+      setTimeout(() => el.classList.remove('search-highlight'), 2000);
+    }
+  }
+
+  function handleClose() {
+    if (onClose) {
+      onClose();
+    } else {
+      window.close();
+    }
+  }
+
+  const hasMessages = messages.length > 0;
+  const isEmpty = !hasMessages && !isExecuting;
+
+  return (
+    <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col">
+      {/* Header */}
+      <Header
+        onClose={isWindow || onClose ? handleClose : undefined}
+        backButton={!isWindow && !!onClose}
+        onNewSession={handleNewSession}
+        onToggleMode={handleModeToggle}
+        onToggleSearch={() => setShowSearch((v) => !v)}
+      />
+
+      {/* Content area */}
+      <div className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden">
+        {isEmpty ? (
+          <HomePage
+            onSendMessage={handleSend}
+            onCancel={handleCancel}
+            onSelectSession={handleSelectSession}
+          />
+        ) : (
+          <>
+            <MessageList
+              sessionId={sessionId}
+              onSendMessage={handleSend}
+              onMessageAction={(messageId, action) => {
+                switch (action) {
+                  case 'copy': handleCopyMessage(messageId); break;
+                  case 'quote': handleQuoteMessage(messageId); break;
+                  case 'edit': break;
+                  case 'regenerate': handleRegenerateMessage(messageId); break;
+                  case 'saveAsNote': handleSaveAsNote(messageId); break;
+                  case 'toggleSource': break;
+                }
+              }}
+              onEditMessage={handleEditMessage}
+            />
+
+            {/* Pending actions bar (approval) */}
+            <PendingActionsBar onDecision={handleApproval} />
+
+            {/* Input */}
+            <ChatInput
+              onSend={handleSend}
+              onCancel={handleCancel}
+              onAttachItems={handleAttachItems}
+            />
+          </>
+        )}
+      </div>
+
+      {/* ThreadListView overlay */}
+      {sidebarVisible && (
+        <ThreadListView
+          onSelectSession={handleSelectSession}
+          onDeleteSession={handleDeleteSession}
+          onRenameSession={handleRenameSession}
+          onTogglePin={handleTogglePin}
+        />
+      )}
+
+      {/* Search overlay */}
+      {showSearch && (
+        <div className="leadero-search-overlay">
+          <SearchBar onSearch={handleSearch} onNavigate={(i) => setMatchIndex(i)} />
+          <SearchResults
+            onNavigate={handleSearchNavigate}
+            onClose={() => { setShowSearch(false); setSearchResults([]); setMatchIndex(-1); }}
+          />
+        </div>
+      )}
+
+      {/* Setup wizard */}
+      {showSetupWizard && (
+        <SetupWizard
+          onComplete={() => setShowSetupWizard(false)}
+          onSkip={() => setShowSetupWizard(false)}
+        />
+      )}
+
+      {/* Research workflow cards */}
+      {researchState?.phase === 'confirming' && researchState.question && (
+        <ResearchConfirmation
+          question={researchState.question}
+          onStart={() => sendToBackend('researchStart', { action: 'start' })}
+          onEdit={() => sendToBackend('research', { action: 'edit' })}
+        />
+      )}
+      {researchState?.phase === 'awaiting-answer' && (
+        <ResearchClarification
+          questions={[]}
+          savedAnswers={new Map()}
+          onAnswer={(answers) => sendToBackend('research', { action: 'answer', data: Object.fromEntries(answers) })}
+          onSkip={() => sendToBackend('research', { action: 'skip' })}
+        />
+      )}
+
+      {/* Status bar */}
+      <AgentStatusBar errorMessage={errorMessage} />
+    </div>
+  );
+}

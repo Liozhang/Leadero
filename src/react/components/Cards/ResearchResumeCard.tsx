@@ -1,0 +1,62 @@
+/**
+ * ResearchResumeCard — Paused research sessions with resume/discard/new.
+ */
+
+import React from 'react';
+import { getString } from '../../utils/locale';
+import { formatRelativeTime } from '../../utils/locale';
+
+export interface PausedSession {
+  sessionId: string;
+  question: string;
+  timestamp: number;
+}
+
+export interface ResearchResumeCardProps {
+  sessions: PausedSession[];
+  onResume: (sessionId: string) => void;
+  onDiscard: (sessionId: string) => void;
+  onNewResearch: () => void;
+}
+
+export function ResearchResumeCard({
+  sessions,
+  onResume,
+  onDiscard,
+  onNewResearch,
+}: ResearchResumeCardProps) {
+  if (sessions.length === 0) return null;
+
+  return (
+    <div className="research-card resume-card">
+      <div className="research-card-header">{getString('research-resume-title')}</div>
+      <div className="research-resume-list">
+        {sessions.map((s) => (
+          <div key={s.sessionId} className="research-resume-item">
+            <div className="research-resume-question">{s.question}</div>
+            <div className="research-resume-meta">{formatRelativeTime(s.timestamp)}</div>
+            <div className="research-resume-actions">
+              <button
+                className="research-btn research-btn-start"
+                onClick={() => onResume(s.sessionId)}
+              >
+                {getString('research-resume')}
+              </button>
+              <button
+                className="research-btn research-btn-cancel"
+                onClick={() => onDiscard(s.sessionId)}
+              >
+                {getString('research-discard')}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="research-card-actions">
+        <button className="research-btn research-btn-start" onClick={onNewResearch}>
+          {getString('research-new')}
+        </button>
+      </div>
+    </div>
+  );
+}
