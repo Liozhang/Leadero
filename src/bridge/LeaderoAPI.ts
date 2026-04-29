@@ -94,6 +94,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
       getActive: () => {
         return SoulManager.getActiveSoulId();
       },
+      switchSoul: (id: string) => {
+        return SoulManager.switchSoul(id);
+      },
     },
     session: {
       getSession: async (id: string) => {

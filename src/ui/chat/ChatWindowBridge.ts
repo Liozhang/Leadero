@@ -270,7 +270,9 @@ export class ChatWindowBridge {
 
   private handleSwitchSoul = async (payload: any): Promise<void> => {
     const { soulId } = payload;
-    setPrefDynamic('soul.active', soulId);
+    const SoulManager = (await import('../../core/soul/SoulManager')).default;
+    await SoulManager.initialize();
+    SoulManager.switchSoul(soulId);
   };
 
   private handleUpdateTitle = async (payload: any): Promise<void> => {
