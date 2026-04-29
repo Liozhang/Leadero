@@ -1,15 +1,17 @@
 /**
- * Header — Top bar matching beaver-zotero's Header pattern.
- * Left: close (window only), chat history (overlay), new session.
+ * Header — Top bar with icon+text buttons.
+ * Tooltips are removed (unreliable in XUL). Buttons use
+ * `leadero-header-btn` for consistent hover/active styling.
+ *
+ * Left: close (window only), chat history, new session.
  * Right: search, mode toggle, model selector, settings.
  */
 
 import React, { useEffect } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { sidebarVisibleAtom, settingsVisibleAtom } from '../atoms/sidebar';
+import { sidebarVisibleAtom } from '../atoms/sidebar';
 import { chatModeAtom } from '../atoms/agent';
-import Tooltip from './ui/Tooltip';
-import { CloseIcon, ChatBubbleIcon, PlusIcon, SettingsIcon, BotIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
+import { CloseIcon, ChatBubbleIcon, PlusIcon, BotIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
 import { ModelSelectionButton } from './ui/ModelSelectionButton';
 
 interface HeaderProps {
@@ -23,7 +25,6 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, onToggleSearch, backButton }) => {
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
-  const setSettingsVisible = useSetAtom(settingsVisibleAtom);
   const chatMode = useAtomValue(chatModeAtom);
 
   // Cmd/Ctrl+N: new session
@@ -43,64 +44,62 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
       {/* Left section */}
       <div className="leadero-header-left">
         {onClose && (
-          <Tooltip content={backButton ? 'Back' : 'Close'}>
-            {backButton ? (
-              <ArrowLeftIcon
-                size={14}
-                className="scale-14 cursor-pointer font-color-secondary"
-                onClick={onClose}
-              />
-            ) : (
-              <CloseIcon
-                size={14}
-                className="scale-14 cursor-pointer font-color-secondary"
-                onClick={onClose}
-              />
-            )}
-          </Tooltip>
+          <div
+            className="leadero-header-btn"
+            onClick={onClose}
+            role="button"
+            tabIndex={0}
+            title={backButton ? 'Back' : 'Close'}
+          >
+            {backButton ? <ArrowLeftIcon size={16} /> : <CloseIcon size={16} />}
+          </div>
         )}
-        <Tooltip content="Chat History">
-          <ChatBubbleIcon
-            size={14}
-            className="scale-14 cursor-pointer font-color-secondary"
-            onClick={() => setSidebarVisible(true)}
-          />
-        </Tooltip>
-        <Tooltip content="New Session">
-          <PlusIcon
-            size={14}
-            className="scale-14 cursor-pointer font-color-secondary"
-            onClick={onNewSession}
-          />
-        </Tooltip>
+        <div
+          className="leadero-header-btn"
+          onClick={() => setSidebarVisible(true)}
+          role="button"
+          tabIndex={0}
+          title="Chat History"
+        >
+          <ChatBubbleIcon size={16} />
+          <span className="leadero-header-btn-label">History</span>
+        </div>
+        <div
+          className="leadero-header-btn"
+          onClick={onNewSession}
+          role="button"
+          tabIndex={0}
+          title="New Session"
+        >
+          <PlusIcon size={16} />
+          <span className="leadero-header-btn-label">New</span>
+        </div>
       </div>
 
       {/* Right section */}
       <div className="leadero-header-right">
         {onToggleSearch && (
-          <Tooltip content="Search">
-            <SearchIcon
-              size={14}
-              className="scale-14 cursor-pointer font-color-secondary"
-              onClick={onToggleSearch}
-            />
-          </Tooltip>
+          <div
+            className="leadero-header-btn"
+            onClick={onToggleSearch}
+            role="button"
+            tabIndex={0}
+            title="Search"
+          >
+            <SearchIcon size={16} />
+          </div>
         )}
-        <Tooltip content={chatMode === 'agent' ? 'Agent Mode' : 'Chat Mode'}>
-          <BotIcon
-            size={14}
-            className="scale-14 cursor-pointer font-color-secondary"
-            onClick={onToggleMode}
-          />
-        </Tooltip>
+        <div
+          className="leadero-header-btn"
+          onClick={onToggleMode}
+          role="button"
+          tabIndex={0}
+          title={chatMode === 'agent' ? 'Agent Mode' : 'Chat Mode'}
+        >
+          <BotIcon size={16} />
+          <span className="leadero-header-btn-label">{chatMode === 'agent' ? 'Agent' : 'Chat'}</span>
+        </div>
         <ModelSelectionButton compact />
-        <Tooltip content="Settings">
-          <SettingsIcon
-            size={14}
-            className="scale-14 cursor-pointer font-color-secondary"
-            onClick={() => setSettingsVisible(true)}
-          />
-        </Tooltip>
       </div>
     </div>
   );
