@@ -154,17 +154,21 @@ class ChatHistoryStore {
   }
 
   async listSessions(soulId?: string): Promise<ChatSession[]> {
-    let sql = "SELECT * FROM leadero_chat_sessions";
+    let sql = `SELECT s.*,
+      (SELECT m.content FROM leadero_chat_messages m
+       WHERE m.session_id = s.id
+       ORDER BY m.timestamp DESC LIMIT 1) as last_message_content
+      FROM leadero_chat_sessions s`;
     const params: any[] = [];
 
     if (soulId) {
-      sql += " WHERE soul_id = ?";
+      sql += " WHERE s.soul_id = ?";
       params.push(soulId);
     }
 
-    sql += " ORDER BY pinned DESC, updated_at DESC";
+    sql += " ORDER BY s.pinned DESC, s.updated_at DESC";
 
-    const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatSessionRow[];
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
     return (rows || []).map((r) => this.rowToSession(r));
   }
 
@@ -811,7 +815,7 @@ class ChatHistoryStore {
     return html;
   }
 
-  private rowToSession(row: ChatSessionRow): ChatSession {
+  private rowToSession(row: any): ChatSession {
     return {
       id: row.id,
       soulId: row.soul_id,
@@ -821,6 +825,9 @@ class ChatHistoryStore {
       messageCount: row.message_count,
       pinned: row.pinned === 1,
       context: this.safeJsonParse(row.context, undefined),
+      lastMessageSnippet: row.last_message_content
+        ? row.last_message_content.substring(0, 80)
+        : undefined,
     };
   }
 
