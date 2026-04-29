@@ -9,6 +9,12 @@
  * - Content shrinkage detection: maintain scroll position when content shrinks.
  * - Debounce (150ms): batch rapid dependency changes before checking scroll.
  * - Throttle (10px): ignore scroll events smaller than 10px movement.
+ *
+ * NOTE: Using `messages.length + isExecuting` as dependency can produce the same
+ * value when isExecuting flips false and a new message appears simultaneously
+ * (e.g. execution_end + reloadMessages: length+1 + 0 === length + 1). The caller
+ * should pass a unique key (like `messages.length * 2 + isExecuting`) or a
+ * messages-updated counter to avoid this collision.
  */
 
 import { useEffect, useRef, useCallback, useState } from 'react';
