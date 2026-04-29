@@ -125,6 +125,9 @@ export interface ChatSession {
 
   /** Optional context information */
   context?: ChatSessionContext;
+
+  /** Last message content snippet (for session list display) */
+  lastMessageSnippet?: string;
 }
 
 export interface ChatWindowState {
