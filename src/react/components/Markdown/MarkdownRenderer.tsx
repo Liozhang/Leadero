@@ -11,13 +11,14 @@
  * - Structured card blocks (```card) → inline card rendering
  */
 
-import React, { useMemo, useCallback, useState } from 'react';
+import React, { useMemo, useCallback, useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import { CodeBlock } from './CodeBlock';
+import { ChevronDownIcon } from '../../utils/icons';
 
 /* ==================== Citation Preprocessing ==================== */
 
@@ -127,11 +128,25 @@ function renderErrorCard(data: CardData): React.ReactNode {
 
 /* ==================== Component Overrides ==================== */
 
-/** XUL-safe overrides: replace tags stripped by chrome:// sanitizer */
-const components = {
-  strong: ({ children }: any) => <span className="md-bold">{children}</span>,
-  em: ({ children }: any) => <span className="md-italic">{children}</span>,
-  del: ({ children }: any) => <span className="md-strike">{children}</span>,
+/** XUL-safe overrides: replace tags stripped by chrome:// sanitizer.
+ *  SVG elements are suppressed (return null) because React cannot create
+ *  SVG elements in XUL namespace — causes "Flattening unsafe node" warnings.
+ */
+const components: Record<string, React.FC<any>> = {
+  strong: ({ children }) => <span className="md-bold">{children}</span>,
+  em: ({ children }) => <span className="md-italic">{children}</span>,
+  del: ({ children }) => <span className="md-strike">{children}</span>,
+  // Suppress SVG elements — React can't create them in XUL context
+  svg: () => null,
+  line: () => null,
+  polyline: () => null,
+  circle: () => null,
+  path: () => null,
+  rect: () => null,
+  polygon: () => null,
+  ellipse: () => null,
+  g: ({ children }: any) => <>{children}</>,
+  text: ({ children }: any) => <>{children}</>,
   a: ({ href, children }: any) => (
     <span
       className="citation-link"
@@ -175,6 +190,50 @@ const components = {
   },
 };
 
+/* ==================== CollapsibleBlock ==================== */
+
+const COLLAPSE_HEIGHT = 400;
+
+/**
+ * Wraps children and auto-collapses when rendered height exceeds COLLAPSE_HEIGHT.
+ * Shows a gradient fade + "展开全文" toggle. One-time measurement on mount.
+ */
+function CollapsibleBlock({ children }: { children: React.ReactNode }) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [needsCollapse, setNeedsCollapse] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    const el = innerRef.current;
+    if (el && el.scrollHeight > COLLAPSE_HEIGHT) {
+      setNeedsCollapse(true);
+    }
+  }, [children]);
+
+  if (!needsCollapse) return <>{children}</>;
+
+  return (
+    <div className={`leadero-collapsible-wrapper${expanded ? ' expanded' : ''}`}>
+      <div
+        ref={innerRef}
+        className="leadero-collapsible-content"
+        style={expanded ? undefined : { maxHeight: COLLAPSE_HEIGHT }}
+      >
+        {children}
+      </div>
+      {!expanded && (
+        <button
+          className="leadero-collapsible-toggle"
+          onClick={() => setExpanded(true)}
+        >
+          <ChevronDownIcon size={10} />
+          展开全文
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ==================== MarkdownRenderer ==================== */
 
 interface MarkdownRendererProps {
@@ -185,7 +244,7 @@ interface MarkdownRendererProps {
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className }) => {
   const processed = useMemo(() => preprocessCitations(content), [content]);
 
-  return (
+  const markdown = (
     <ReactMarkdown
       className={`leadero-markdown ${className || ''}`}
       remarkPlugins={[remarkGfm, remarkMath]}
@@ -195,4 +254,6 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
       {processed}
     </ReactMarkdown>
   );
+
+  return <CollapsibleBlock>{markdown}</CollapsibleBlock>;
 };
