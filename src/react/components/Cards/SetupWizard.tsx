@@ -13,6 +13,8 @@ export interface SetupWizardProps {
 }
 
 export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
+  const api = useLeaderoAPI(); // Called once at top level (Hook rule)
+
   const [providers, setProviders] = useState<Array<{ id: string; name: string }>>([]);
   const [selectedProviderId, setSelectedProviderId] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -24,8 +26,7 @@ export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
   // Load providers via bridge API
   useEffect(() => {
     try {
-      const api = useLeaderoAPI();
-      if (api.config?.getAllProviders) {
+      if (api?.config?.getAllProviders) {
         api.config.getAllProviders().then((all) => {
           const filtered = all.filter((p: any) => !p.authMode || p.authMode === 'api_key').slice(0, 8);
           setProviders(filtered);
@@ -37,13 +38,12 @@ export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
     } catch {
       // API not ready
     }
-  }, []);
+  }, [api]);
 
   // Load models when provider changes
   const loadModels = useCallback(async (providerId: string) => {
     try {
-      const api = useLeaderoAPI();
-      if (api.config?.getModelsByProvider) {
+      if (api?.config?.getModelsByProvider) {
         const ms = await api.config.getModelsByProvider(providerId);
         const safe = Array.isArray(ms) ? ms : [];
         setModels(safe);
@@ -52,7 +52,7 @@ export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
     } catch {
       // API not ready
     }
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     if (selectedProviderId) loadModels(selectedProviderId);
@@ -67,9 +67,8 @@ export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
     setIsTesting(true);
     setStatus({ text: getString('setup-wizard-testing'), cls: 'status-loading' });
     try {
-      const api = useLeaderoAPI();
       // Test via bridge — the bridge handles provider config + AIProviderRegistry
-      if (api.config?.testApiKey) {
+      if (api?.config?.testApiKey) {
         await api.config.testApiKey(selectedProviderId, apiKey);
         setStatus({ text: getString('setup-wizard-test-success'), cls: 'status-success' });
       } else {
@@ -93,11 +92,10 @@ export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
       return;
     }
     try {
-      const api = useLeaderoAPI();
-      if (api.config?.setApiKeyForProvider) {
+      if (api?.config?.setApiKeyForProvider) {
         api.config.setApiKeyForProvider(selectedProviderId, apiKey);
       }
-      if (selectedModelId && api.config?.setModelForFeature) {
+      if (selectedModelId && api?.config?.setModelForFeature) {
         api.config.setModelForFeature('chat', selectedModelId);
         api.config.setModelForFeature('agent', selectedModelId);
       }
