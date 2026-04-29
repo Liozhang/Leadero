@@ -28,6 +28,11 @@ export interface AgentInput {
   forceCompress?: boolean;
   /** Optional callback for in-chat tool approval UI (replaces native dialog) */
   onToolApproval?: (skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">;
+  /** Callback invoked for each streaming token (content_delta, thinking_delta) */
+  onStream?: (event: {
+    type: 'content_delta' | 'thinking_delta';
+    token: string;
+  }) => void;
   /** Callback invoked after each agent iteration */
   onIteration?: (iteration: number, info: {
     status: string;

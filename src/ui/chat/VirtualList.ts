@@ -513,10 +513,28 @@ export class VirtualList<T = any> {
       offset += height;
     }
 
-    // scrollTop exceeds all item heights (pinned elements add extra DOM height
-    // beyond the virtual model). User is at the bottom — show the last items.
+    // scrollTop exceeds all item heights — pinned elements add extra DOM height
+    // beyond the virtual model. Calculate how many items should remain visible
+    // above the pinned element so messages don't disappear from the viewport.
     if (!startFound && this.items.length > 0) {
-      startIndex = Math.max(0, this.items.length - 1 - this.overscan);
+      const pinnedH = this.getPinnedHeight();
+      const itemSpace = Math.max(0, this.viewportHeight - pinnedH);
+
+      if (itemSpace <= 0) {
+        // Pinned element fills entire viewport — show last overscan+1 items
+        // (they sit above the viewport, ready if user scrolls up).
+        startIndex = Math.max(0, this.items.length - 1 - this.overscan);
+      } else {
+        // Walk backwards from the end to find how many items fit in the
+        // space above the pinned element.
+        let accum = 0;
+        let count = 0;
+        for (let i = this.items.length - 1; i >= 0 && accum < itemSpace; i--) {
+          accum += this.itemHeights.get(this.items[i].id) ?? this.getItemHeight(this.items[i], i);
+          count++;
+        }
+        startIndex = Math.max(0, this.items.length - count - this.overscan);
+      }
     }
 
     offset = 0;

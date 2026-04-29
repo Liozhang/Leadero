@@ -10,17 +10,21 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px !important;
     }
-    iframe {
-      border: none;
+    #leadero-chat-container {
       width: 100%;
       height: 100%;
-      display: block;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
   </style>
 </head>
 <body>
-  <!-- Use iframe to isolate UI from XUL document security checks -->
-  <iframe id="leadero-chat-iframe" src="chrome://leadero/content/chat/chatWindowFrame.html"></iframe>
+  <div id="leadero-chat-container">
+    <div class="loading-message" style="display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;color:#666;">Loading Leadero...</div>
+  </div>
 </body>
 </html>

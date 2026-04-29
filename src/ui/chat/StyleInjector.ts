@@ -6,12 +6,9 @@
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
 
 const cssFiles = [
-  "chrome://leadero/content/css/chat.css",
-  "chrome://leadero/content/chat/chatWindow.css",
-  "chrome://leadero/content/chat/chatInput.css",
-  "chrome://leadero/content/chat/chatSidebar.css",
-  "chrome://leadero/content/chat/exportDialog.css",
+  "chrome://leadero/content/chat/react/leadero.css",
   "chrome://leadero/content/css/markdown.css",
+  "chrome://leadero/content/chat/exportDialog.css",
 ];
 
 export function injectStylesheets(doc: Document): void {

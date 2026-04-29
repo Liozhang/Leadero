@@ -137,13 +137,14 @@ class ResearchOrchestrator {
     let phase2Summaries: string[] = [];
     let outline = '';
     let sectionDrafts: string[] = [];
+    let sectionDraftNoteIds: number[] = [];
     let allActions: AgentAction[] = [];
     // Mutable tracking for crash-safe subIndex in error handlers
     let trackedSubIndex = 0;
 
     // Save initial phaseState immediately so Zotero crash doesn't lose session
     await this.savePhaseState(sessionId, this.buildPhaseState(
-      sessionId, phase1Content, phase2Summaries, [], '', [], [], 0, 0, evidenceStore, allActions,
+      sessionId, phase1Content, phase2Summaries, [], '', [], [], [], 0, 0, evidenceStore, allActions,
     ));
 
     try {
@@ -170,7 +171,7 @@ class ResearchOrchestrator {
       phase1Content = phase1Result.content;
       await evidenceStore.flush();
       this.checkCancel();
-      if (phase1Result.truncated) return this.pauseResearch(sessionId, phase1Content, [], [], '', [], [], 1, 0, evidenceStore, allActions, queueId, onProgress);
+      if (phase1Result.truncated) return this.pauseResearch(sessionId, phase1Content, [], [], '', [], [], [], 1, 0, evidenceStore, allActions, queueId, onProgress);
 
       // Save phase 1 state
       const dimensions = this.parseDimensions(phase1Content);
@@ -179,7 +180,7 @@ class ResearchOrchestrator {
       researchGraphTracker.setDimensions(dimensions);
 
       await this.savePhaseState(sessionId, this.buildPhaseState(
-        sessionId, phase1Content, [], dimensions, '', [], [], 1, 0, evidenceStore, allActions,
+        sessionId, phase1Content, [], dimensions, '', [], [], [], 1, 0, evidenceStore, allActions,
       ));
       await this.saveSession(sessionId, { currentPhaseIndex: 1, updatedAt: Date.now() });
 
@@ -204,11 +205,11 @@ class ResearchOrchestrator {
           },
         );
         phase2Summaries.push(ddResult.content);
-        if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
+        if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
         await evidenceStore.flush();
         // Save state after each dimension
         await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions,
+          sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
         this.checkCancel();
@@ -228,13 +229,13 @@ class ResearchOrchestrator {
         },
       );
       outline = outlineResult.content;
-      if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
+      if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
       this.checkCancel();
 
       // Save phase 3 state
       const sections = this.parseSections(outline);
       await this.savePhaseState(sessionId, this.buildPhaseState(
-        sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, [], 3, 0, evidenceStore, allActions,
+        sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, [], [], 3, 0, evidenceStore, allActions,
       ));
       await this.saveSession(sessionId, { currentPhaseIndex: 3, updatedAt: Date.now() });
 
@@ -261,10 +262,13 @@ class ResearchOrchestrator {
           },
         );
         sectionDrafts.push(draftResult.content);
-        if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
+        // Archive section draft to Zotero note for crash-safe persistence
+        const noteId = await evidenceStore.archiveSectionDraft(s, sections[s].title, draftResult.content);
+        sectionDraftNoteIds.push(noteId ?? 0);
+        if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
         // Save state after each section
         await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, 4, s + 1, evidenceStore, allActions,
+          sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
         this.checkCancel();
@@ -278,7 +282,7 @@ class ResearchOrchestrator {
         {
           systemPromptKey: 'research-review',
           fallbackPrompt: FALLBACK_REVIEW_PROMPT,
-          userMessage: this.buildReviewMessage(config, outline, sectionDrafts),
+          userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds),
           maxIterations: 3,
           disableForceSynthesis: false,
         },
@@ -318,7 +322,8 @@ class ResearchOrchestrator {
           sessionId, phase1Content, phase2Summaries,
           phase1Content ? this.parseDimensions(phase1Content) : [],
           outline, outline ? this.parseSections(outline) : [],
-          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), trackedSubIndex,
+          sectionDrafts, sectionDraftNoteIds,
+          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), trackedSubIndex,
           evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, {
@@ -338,7 +343,8 @@ class ResearchOrchestrator {
           sessionId, phase1Content, phase2Summaries,
           phase1Content ? this.parseDimensions(phase1Content) : [],
           outline, outline ? this.parseSections(outline) : [],
-          sectionDrafts, this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), trackedSubIndex,
+          sectionDrafts, sectionDraftNoteIds,
+          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), trackedSubIndex,
           evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, {
@@ -444,6 +450,7 @@ class ResearchOrchestrator {
     outline: string,
     sections: Array<{ title: string; content: string }>,
     sectionDrafts: string[],
+    sectionDraftNoteIds: number[],
     currentPhaseIndex: number,
     currentSubIndex: number,
     evidenceStore: EvidenceStore,
@@ -457,6 +464,7 @@ class ResearchOrchestrator {
       outline,
       sections,
       sectionDrafts,
+      sectionDraftNoteIds,
       currentPhaseIndex,
       currentSubIndex,
       evidenceEntries: evidenceStore.getEntries(),
@@ -670,20 +678,24 @@ class ResearchOrchestrator {
   private buildReviewMessage(
     config: ResearchConfig,
     outline: string,
-    sectionDrafts: string[],
+    sectionDraftNoteIds: number[],
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
       `\n## Outline\n${outline.slice(0, 3000)}`,
-      '\n## Section Drafts',
+      '\n## Section Drafts (saved as Zotero notes)',
     ];
 
-    for (let i = 0; i < sectionDrafts.length; i++) {
-      parts.push(`\n### Section ${i + 1}\n${sectionDrafts[i]}`);
+    for (let i = 0; i < sectionDraftNoteIds.length; i++) {
+      const noteId = sectionDraftNoteIds[i];
+      if (noteId > 0) {
+        parts.push(`- Section ${i + 1}: noteId ${noteId}`);
+      }
     }
 
     parts.push(
-      '\n\nReview all sections for consistency, fix transitions, verify citations, ' +
+      '\n\nUse get-notes tool to read each section draft by noteId. ' +
+      'Review all sections for consistency, fix transitions, verify citations, ' +
       'and produce the complete final report.',
     );
     return parts.join('\n');
@@ -955,6 +967,7 @@ class ResearchOrchestrator {
     let outline = phaseState.outline;
     const sections = phaseState.sections;
     let sectionDrafts = [...phaseState.sectionDrafts];
+    let sectionDraftNoteIds = [...(phaseState.sectionDraftNoteIds || [])];
     let allActions: AgentAction[] = [...(phaseState.allActions || [])];
 
     // Rebuild graph tracker state from persisted allActions
@@ -1015,10 +1028,10 @@ class ResearchOrchestrator {
             },
           );
           phase2Summaries.push(ddResult.content);
-          if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
+          if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
           await evidenceStore.flush();
           await this.savePhaseState(sessionId, this.buildPhaseState(
-            sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], 2, d + 1, evidenceStore, allActions,
+            sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions,
           ));
           await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
           this.checkCancel();
@@ -1040,10 +1053,10 @@ class ResearchOrchestrator {
           },
         );
         outline = outlineResult.content;
-        if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
+        if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, [], [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
         const parsedSections = this.parseSections(outline);
         await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries, dimensions, outline, parsedSections, [], 3, 0, evidenceStore, allActions,
+          sessionId, phase1Content, phase2Summaries, dimensions, outline, parsedSections, [], [], 3, 0, evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, { currentPhaseIndex: 3, updatedAt: Date.now() });
         this.checkCancel();
@@ -1070,9 +1083,12 @@ class ResearchOrchestrator {
             },
           );
           sectionDrafts.push(draftResult.content);
-          if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
+          // Archive section draft to Zotero note for crash-safe persistence
+          const noteId = await evidenceStore.archiveSectionDraft(s, activeSections[s].title, draftResult.content);
+          sectionDraftNoteIds.push(noteId ?? 0);
+          if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
           await this.savePhaseState(sessionId, this.buildPhaseState(
-            sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, 4, s + 1, evidenceStore, allActions,
+            sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions,
           ));
           await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
           this.checkCancel();
@@ -1088,7 +1104,7 @@ class ResearchOrchestrator {
           {
             systemPromptKey: 'research-review',
             fallbackPrompt: FALLBACK_REVIEW_PROMPT,
-            userMessage: this.buildReviewMessage(config, outline, sectionDrafts),
+            userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds),
             maxIterations: 3,
             disableForceSynthesis: false,
           },
@@ -1118,8 +1134,8 @@ class ResearchOrchestrator {
       // Re-pause on cancel or quota error
       if (error.message === 'cancelled' || error.message?.includes('429') || error.message?.includes('quota')) {
         await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts,
-          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDrafts), trackedSubIndex, evidenceStore, allActions,
+          sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds,
+          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), trackedSubIndex, evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
         failQueue(queueId, '研究已暂停');
@@ -1148,6 +1164,7 @@ class ResearchOrchestrator {
     outline: string,
     sections: Array<{ title: string; content: string }>,
     sectionDrafts: string[],
+    sectionDraftNoteIds: number[],
     phaseIndex: number,
     subIndex: number,
     evidenceStore: EvidenceStore,
@@ -1156,7 +1173,7 @@ class ResearchOrchestrator {
     onProgress: ((event: ResearchProgressEvent) => void) | undefined,
   ): Promise<ResearchResult> {
     await this.savePhaseState(sessionId, this.buildPhaseState(
-      sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts,
+      sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds,
       phaseIndex, subIndex, evidenceStore, allActions,
     ));
     await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
@@ -1175,9 +1192,9 @@ class ResearchOrchestrator {
     phase1Content: string,
     phase2Summaries: string[],
     outline: string,
-    sectionDrafts: string[],
+    sectionDraftNoteIds: number[],
   ): number {
-    if (sectionDrafts.length > 0) return 4;
+    if (sectionDraftNoteIds.length > 0) return 4;
     if (outline) return 3;
     if (phase2Summaries.length > 0) return 2;
     if (phase1Content) return 1;

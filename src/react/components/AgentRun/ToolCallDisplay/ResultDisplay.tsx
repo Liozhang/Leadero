@@ -1,0 +1,74 @@
+/**
+ * ResultDisplay — Routes tool call results to specialized renderers.
+ * Detects tool name and result structure to pick the right component.
+ */
+
+import React from 'react';
+import { SearchResultDisplay } from './SearchResultDisplay';
+import { NotePreview } from './NotePreview';
+import { CodeResultDisplay } from './CodeResultDisplay';
+import { PdfExcerptDisplay } from './PdfExcerptDisplay';
+import { KeyValueTable } from './KeyValueTable';
+import { TextPreview } from './TextPreview';
+
+interface ResultDisplayProps {
+  toolName: string;
+  result: any;
+}
+
+export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result }) => {
+  if (result === undefined || result === null) return null;
+
+  const name = toolName.toLowerCase();
+
+  // Search tools → check for array of results
+  if (/search|find|recommend|discover/.test(name)) {
+    const results = extractResults(result);
+    if (Array.isArray(results) && results.length > 0) {
+      return <SearchResultDisplay results={results} />;
+    }
+  }
+
+  // Note tools
+  if (/note/.test(name) && /create|update|append|write/.test(name)) {
+    return <NotePreview result={result} />;
+  }
+
+  // Code execution
+  if (/execute|run/.test(name) && /code/.test(name)) {
+    return <CodeResultDisplay result={result} />;
+  }
+
+  // PDF text extraction
+  if (/pdf|text/.test(name) && /get|extract|parse/.test(name)) {
+    return <PdfExcerptDisplay result={result} />;
+  }
+
+  // JSON array with title field → likely search results
+  if (Array.isArray(result) && result.length > 0 && result[0]?.title) {
+    return <SearchResultDisplay results={result} />;
+  }
+
+  // Object → key-value table
+  if (typeof result === 'object' && !Array.isArray(result)) {
+    return <KeyValueTable data={result} />;
+  }
+
+  // String → text preview
+  if (typeof result === 'string') {
+    return <TextPreview content={result} />;
+  }
+
+  // Fallback: try to stringify
+  return <TextPreview content={String(result)} />;
+};
+
+/** Extract results array from various response shapes */
+function extractResults(result: any): any[] | null {
+  if (Array.isArray(result)) return result;
+  if (result?.results && Array.isArray(result.results)) return result.results;
+  if (result?.data && Array.isArray(result.data)) return result.data;
+  if (result?.items && Array.isArray(result.items)) return result.items;
+  if (result?.papers && Array.isArray(result.papers)) return result.papers;
+  return null;
+}

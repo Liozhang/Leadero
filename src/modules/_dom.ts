@@ -28,7 +28,7 @@ export function setHtmlContent(container: HTMLElement, html: string): void {
 
   if (wrapper) {
     // Move parsed nodes into the target container
-    const fragment = document.createDocumentFragment();
+    const fragment = (container.ownerDocument || document).createDocumentFragment();
     while (wrapper.firstChild) {
       fragment.appendChild(wrapper.firstChild);
     }

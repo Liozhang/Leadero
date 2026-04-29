@@ -10,6 +10,8 @@ export interface AIRequest {
   model?: string; // Override provider's default model
   /** Structured system blocks for prefix caching (stable first, dynamic last). */
   systemBlocks?: Array<{ text: string; cache_control?: { type: string } }>;
+  /** Stream callback — when provided, use streamText() for token-by-token delivery */
+  onStream?: (event: { type: 'content_delta' | 'thinking_delta'; token: string }) => void;
 }
 
 export interface AIResponse {

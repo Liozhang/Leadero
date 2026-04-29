@@ -177,7 +177,7 @@ export interface ChatHistoryStats {
 export interface SendOptions {
   /** Attachments to include */
   attachments?: Array<{
-    type: "file" | "image" | "zotero-item";
+    type: "file" | "image" | "zotero-item" | "pdf" | "text-file";
     content: string;
     name?: string;
   }>;

@@ -18,8 +18,8 @@ import {
 import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu, getSelectedItemIds } from "./modules/menuManager";
 import { executeSkill } from "./core/skill/builtin/registry";
 import { registerCollectionMenu, unregisterCollectionMenu } from "./ui/MenuRegistration";
+import { registerSidebar, unregisterSidebar } from "./modules/sidebar";
 import { registerItemTreeColumns } from "./modules/itemTree";
-import { registerContextPane } from "./modules/contextPane";
 import { registerAIInfoRows } from "./modules/infoRow";
 import { registerCustomRow } from "./modules/itemTreeRow";
 import noteTemplate from "./modules/noteTemplate";
@@ -278,11 +278,9 @@ async function onStartup() {
   registerNotifier();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
   registerShortcuts();
-  await registerReaderItemPaneSection();
-  await registerItemPaneSection();
-  await registerNoteEditSection();
+  // registerReaderItemPaneSection() — disabled: reader sidebar section removed
   registerItemTreeColumns();
-  registerContextPane();
+  // registerContextPane() — disabled: placeholder sections removed
   registerAIInfoRows();
   registerCustomRow();
 
@@ -306,12 +304,19 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 
   registerStyleSheet(win);
   registerToolbarButton(win);
+  registerSidebar(win);
   registerMenus(win);
   registerToolsMenu(win);
   ReaderIntegration.registerAll();
   await registerReaderContextMenu();
 
   registerCollectionMenu(win);
+
+  // Register CSS globally via nsIStyleSheetService (like beaver)
+  loadGlobalStylesheet();
+
+  // Pre-load React bundle in main window (shared by chat windows, like beaver)
+  preloadReactBundle(win);
 
   await chatWindowManager.initialize();
   shortcutManager.initialize();
@@ -323,6 +328,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 
 async function onMainWindowUnload(win: Window): Promise<void> {
   SemanticSearchPanel.destroy();
+  unregisterSidebar(win);
   unregisterToolbarButton(win);
   unregisterStyleSheet(win);
   unregisterToolsMenu(win);
@@ -993,6 +999,50 @@ async function onShortcuts(type: string) {
 }
 
 // ==================== Data Export/Import Helpers ====================
+
+// ==================== Global CSS & React Bundle Loading (beaver pattern) ====================
+
+/** Register leadero.css globally via nsIStyleSheetService (AUTHOR_SHEET, like beaver) */
+function loadGlobalStylesheet(): void {
+  try {
+    const sss = Components.classes['@mozilla.org/content/style-sheet-service;1']
+      .getService(Components.interfaces.nsIStyleSheetService);
+    const ios = Components.classes['@mozilla.org/network/io-service;1']
+      .getService(Components.interfaces.nsIIOService);
+    const cssURI = ios.newURI('chrome://leadero/content/chat/react/leadero.css');
+    // Unregister first to prevent duplicates on window reload
+    if (sss.sheetRegistered(cssURI, sss.AUTHOR_SHEET)) {
+      sss.unregisterSheet(cssURI, sss.AUTHOR_SHEET);
+    }
+    sss.loadAndRegisterSheet(cssURI, sss.AUTHOR_SHEET);
+  } catch {}
+}
+
+/** Pre-load React bundle in the main window (shared by all chat windows, like beaver) */
+function preloadReactBundle(win: Window): void {
+  if ((win as any).LeaderoReact) return; // already loaded
+  const script = win.document.createElement('script');
+  script.type = 'text/javascript';
+  script.src = 'chrome://leadero/content/reactBundle.js';
+
+  script.onload = () => {
+    // React bundle loaded — mount sidebars if containers exist
+    const LeaderoReact = (win as any).LeaderoReact;
+    if (!LeaderoReact || typeof LeaderoReact.renderSidebar !== 'function') return;
+
+    const libraryRoot = win.document.getElementById('leadero-react-root');
+    if (libraryRoot) {
+      LeaderoReact.renderSidebar(libraryRoot, 'library');
+    }
+
+    const readerRoot = win.document.getElementById('leadero-react-root-reader');
+    if (readerRoot) {
+      LeaderoReact.renderSidebar(readerRoot, 'reader');
+    }
+  };
+
+  win.document.documentElement.appendChild(script);
+}
 
 // Export hooks object for addon
 export default {

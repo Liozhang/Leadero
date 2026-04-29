@@ -1,0 +1,63 @@
+/**
+ * AgentStatusBar — Status dot, text, model name, tokens, cost, tool badges.
+ */
+
+import React from 'react';
+import { executionStateAtom, statusBarAtom, toolProgressAtom } from '../../atoms/agent';
+import { useAtomValue } from 'jotai';
+import { getString } from '../../utils/locale';
+
+export interface AgentStatusBarProps {
+  errorMessage?: string;
+}
+
+export function AgentStatusBar({ errorMessage }: AgentStatusBarProps) {
+  const state = useAtomValue(executionStateAtom);
+  const statusInfo = useAtomValue(statusBarAtom);
+  const toolBadges = useAtomValue(toolProgressAtom);
+
+  const stateText = state === 'thinking'
+    ? getString('chat-status-thinking')
+    : state === 'error'
+      ? (errorMessage || getString('chat-status-error'))
+      : '';
+
+  const dotClass = state === 'thinking'
+    ? 'status-dot thinking'
+    : state === 'error'
+      ? 'status-dot error'
+      : 'status-dot idle';
+
+  // Render up to 3 tool badges
+  const badgeEntries = Array.from(toolBadges.entries()).slice(-3);
+  const overflowCount = toolBadges.size - 3;
+
+  return (
+    <div className="chat-status">
+      <div className="status-left">
+        <span className={dotClass} />
+        {stateText && <span className="status-text">{stateText}</span>}
+      </div>
+      <div className="status-right">
+        {badgeEntries.map(([name, badge]) => (
+          <span
+            key={name}
+            className={`tool-badge tool-${badge.status}`}
+          >
+            {name}
+          </span>
+        ))}
+        {overflowCount > 0 && (
+          <span className="tool-badge tool-overflow">+{overflowCount}</span>
+        )}
+        <span className="status-meta">
+          {statusInfo.modelName && <span className="status-model">{statusInfo.modelName}</span>}
+          {statusInfo.totalTokens > 0 && (
+            <span className="status-tokens">{statusInfo.totalTokens} tokens</span>
+          )}
+          {statusInfo.costStr && <span className="status-cost">{statusInfo.costStr}</span>}
+        </span>
+      </div>
+    </div>
+  );
+}

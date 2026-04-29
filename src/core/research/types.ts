@@ -105,10 +105,12 @@ export interface ResearchProgressEvent {
 /** Evidence entry metadata (shared with EvidenceStore) */
 export interface EvidenceEntry {
   noteId: number;
-  type: "pdf-text" | "webpage" | "academic-search";
+  type: "pdf-text" | "webpage" | "academic-search" | "section-draft";
   source: string;
   parentItemId?: number;
   title: string;
+  /** Section index (1-based), only for section-draft entries */
+  index?: number;
 }
 
 /** Persisted phase state for session resumption */
@@ -120,6 +122,8 @@ export interface ResearchPhaseState {
   outline: string;
   sections: Array<{ title: string; content: string }>;
   sectionDrafts: string[];
+  /** Zotero note IDs for section drafts — persisted across sessions */
+  sectionDraftNoteIds: number[];
   currentPhaseIndex: number;
   currentSubIndex: number;
   evidenceEntries: EvidenceEntry[];
