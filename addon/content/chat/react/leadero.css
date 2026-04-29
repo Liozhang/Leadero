@@ -100,8 +100,6 @@
 
   /* Bubble / conversational layout */
   --bubble-max-width: 85%;
-  --bubble-user-bg: rgba(46, 168, 229, 0.06);
-  --bubble-user-border: rgba(46, 168, 229, 0.12);
   --timestamp-color: var(--fill-tertiary, #999999);
   --timestamp-font-size: 0.625rem;
 
@@ -111,9 +109,9 @@
 
   /* Document feel */
   --doc-citation-border: var(--accent-blue, #2ea8e5);
-  --doc-citation-bg: rgba(46, 168, 229, 0.03);
-  --doc-table-header-bg: var(--fill-quinary, #e0e0e0);
-  --doc-table-alt-bg: var(--fill-senary, #f5f5f5);
+  --doc-citation-bg: rgba(46, 168, 229, 0.04);
+  --doc-table-header-bg: transparent;
+  --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
   --doc-collapse-height: 400px;
 }
 
@@ -1406,22 +1404,23 @@
 
 /* ==================== Conversational Layout (Phase 2) ==================== */
 
-/* User message — right-aligned bubble */
+/* User message — right-aligned, content-first */
 .leadero-root .leadero-user-row {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 0.375rem;
+  margin-bottom: 0.5rem;
 }
 
 .leadero-root .leadero-user-row .leadero-user-request {
   max-width: var(--bubble-max-width);
-  border-color: var(--bubble-user-border);
-  border-radius: 12px 12px 2px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
   cursor: default;
-  transition: border-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 .leadero-root .leadero-user-row .leadero-user-request:hover {
-  border-color: var(--fill-quarternary, #cccccc);
+  background-color: var(--fill-senary, #f5f5f5);
 }
 
 /* Assistant message — left-aligned, content-focused */
@@ -1745,7 +1744,6 @@
 .leadero-root .leadero-markdown table {
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid var(--fill-quinary, #e0e0e0);
 }
 .leadero-root .leadero-markdown table th {
   background-color: var(--doc-table-header-bg);
@@ -1840,20 +1838,16 @@
   width: 60%;
 }
 
-/* UserRequestView — beaver pattern: 0.65rem padding, 6px radius */
+/* UserRequestView — content-first, no container chrome */
 .leadero-root .leadero-user-request {
   padding: 0.65rem;
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: 6px;
-  background-color: var(--bubble-user-bg, rgba(46, 168, 229, 0.06));
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
   user-select: text;
   cursor: default;
-  transition: filter 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--transition-fast);
   position: relative;
-}
-
-.leadero-root .leadero-user-request:hover {
-  border-color: var(--fill-quarternary, #cccccc);
 }
 
 .leadero-root .leadero-user-request-edit-icon {
@@ -3692,49 +3686,67 @@
 }
 
 /* ================================================================
-   MARKDOWN RENDERING — Matching beaver's .markdown rules
+   MARKDOWN RENDERING — Reading-focused typography
    Container class: .leadero-markdown (used by AgentRunView)
+
+   Design principles (Apple HIG / Tailwind Typography inspired):
+   1. Breathing space — generous, consistent margins between blocks
+   2. Visual hierarchy — weight/size/color instead of borders
+   3. Quiet — minimal borders, content is the focus
    ================================================================ */
 
+/* ── Paragraphs ── */
 .leadero-root .leadero-markdown p {
   margin-block-start: 0px !important;
   margin-block-end: 0px !important;
 }
 .leadero-root .leadero-markdown p:not(:last-child) {
   margin-top: 0px !important;
-  margin-bottom: 0.5em !important;
+  margin-bottom: 0.75em !important;
 }
 
-/* Headings */
+/* ── Headings ── */
 .leadero-root .leadero-markdown h1,
 .leadero-root .leadero-markdown h2,
 .leadero-root .leadero-markdown h3,
-.leadero-root .leadero-markdown h4,
-.leadero-root .leadero-markdown h5,
-.leadero-root .leadero-markdown h6 {
-  margin-top: 6px;
-  margin-bottom: 6px;
+.leadero-root .leadero-markdown h4 {
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
+  color: var(--fill-primary, #1a1a1a);
 }
-.leadero-root .leadero-markdown h1 { font-size: 1.35em; padding-top: 0.3em; padding-bottom: 0.2em; }
-.leadero-root .leadero-markdown h2 { font-size: 1.2em; font-weight: 700; padding-top: 0.3em; }
-.leadero-root .leadero-markdown h3 { font-size: 1.1em; padding-top: 0.15em; }
-.leadero-root .leadero-markdown h4 { font-size: 1em; }
-.leadero-root .leadero-markdown h5 { font-size: 0.9em; }
-.leadero-root .leadero-markdown h6 { font-size: 0.8em; color: var(--fill-secondary, #666666); }
+.leadero-root .leadero-markdown h1 { font-size: 1.3em; letter-spacing: -0.01em; }
+.leadero-root .leadero-markdown h2 {
+  font-size: 1.15em;
+  font-weight: 700;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--fill-senary, #f5f5f5);
+}
+.leadero-root .leadero-markdown h3 { font-size: 1.05em; }
+.leadero-root .leadero-markdown h4 { font-size: 1em; color: var(--fill-secondary, #666666); }
+/* h5/h6 — de-emphasized, used rarely */
+.leadero-root .leadero-markdown h5 { font-size: 0.875em; color: var(--fill-secondary, #666666); }
+.leadero-root .leadero-markdown h6 { font-size: 0.8em; color: var(--fill-tertiary, #999999); text-transform: uppercase; letter-spacing: 0.05em; }
 
-/* Code blocks */
+/* First heading after content start — no top margin */
+.leadero-root .leadero-markdown > h1:first-child,
+.leadero-root .leadero-markdown > h2:first-child,
+.leadero-root .leadero-markdown > h3:first-child {
+  margin-top: 0;
+}
+
+/* ── Code blocks ── */
 .leadero-root .leadero-markdown pre {
-  margin: 1.2em 0;
-  padding: 1em;
+  margin: 1.25em 0;
+  padding: 1em 1.15em;
   overflow-x: auto;
-  font-size: 90%;
-  line-height: 1.45;
+  font-size: 88%;
+  line-height: 1.6;
   font-family: var(--font-mono);
   background-color: var(--fill-senary, #f5f5f5) !important;
-  border: 1px solid var(--fill-quinary, #e0e0e0) !important;
-  border-radius: 2px;
+  border: none !important;
+  border-radius: 8px;
 }
 .leadero-root .leadero-markdown pre code {
   background: none !important;
@@ -3742,117 +3754,134 @@
   padding: 0;
   font-size: inherit;
 }
+
+/* ── Inline code ── */
 .leadero-root .leadero-markdown :not(pre) > code {
-  font-size: 85%;
-  padding: 0.15em 0.2em;
-  border-radius: 4px;
-  background-color: var(--fill-quarternary, #cccccc) !important;
-  border: 1px solid var(--fill-quarternary, #cccccc) !important;
+  font-size: 86%;
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  background-color: rgba(0, 0, 0, 0.05);
+  border: none !important;
   font-family: var(--font-mono);
+  color: var(--fill-secondary, #666666);
 }
 
-/* Bold/Italic/Strike — XUL-safe replacements for <strong>/<em>/<del> */
+/* ── Bold/Italic/Strike — XUL-safe replacements ── */
 .leadero-root .leadero-markdown .md-bold { font-weight: 600; }
 .leadero-root .leadero-markdown .md-italic { font-style: italic; }
 .leadero-root .leadero-markdown .md-strike { text-decoration: line-through; }
 
-/* Links */
+/* ── Links ── */
 .leadero-root .leadero-markdown a {
   color: var(--accent-blue, #2ea8e5);
-  opacity: 0.8;
   text-decoration: none;
+  text-underline-offset: 2px;
+  transition: text-decoration-color 0.15s ease;
+  text-decoration: underline transparent;
 }
-.leadero-root .leadero-markdown a:hover { text-decoration: underline; }
+.leadero-root .leadero-markdown a:hover {
+  text-decoration-color: var(--accent-blue, #2ea8e5);
+}
 
-/* Citations */
+/* ── Citations ── */
 .leadero-root .leadero-markdown .citation-link {
   font-size: 0.8em;
   margin-left: 0.15em;
-  background: var(--fill-quinary, #e0e0e0);
-  padding: 0.05em 0.35em;
-  border-radius: 0.25em;
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  color: var(--fill-secondary, #666666);
+  background: var(--fill-senary, #f5f5f5);
+  padding: 0.05em 0.4em;
+  border-radius: 4px;
+  border: none;
+  color: var(--accent-blue, #2ea8e5);
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  transition: background-color 0.15s ease;
 }
 .leadero-root .leadero-markdown .citation-link:hover {
-  color: var(--fill-primary, #1a1a1a);
-  border-color: var(--fill-quarternary, #cccccc);
+  background-color: var(--fill-quinary, #e0e0e0);
 }
 
-/* Lists */
+/* ── Lists ── */
 .leadero-root .leadero-markdown ul,
 .leadero-root .leadero-markdown ol {
-  margin: 1em 0;
-  padding-left: 2em;
-  margin-block-start: 0.75em;
-  margin-block-end: 0.75em;
+  margin: 0.75em 0;
+  padding-left: 1.6em;
+  margin-block-start: 0.5em;
+  margin-block-end: 0.5em;
 }
 .leadero-root .leadero-markdown ul { list-style-type: disc; }
 .leadero-root .leadero-markdown ol { list-style-type: decimal; }
-.leadero-root .leadero-markdown li { margin-bottom: 0.5em; line-height: 1.5; }
-.leadero-root .leadero-markdown ul ul,
-.leadero-root .leadero-markdown ol ul { list-style-type: circle; margin-top: 0.3em; }
-.leadero-root .leadero-markdown ol ol,
-.leadero-root .leadero-markdown ul ol { list-style-type: lower-latin; margin-top: 0.3em; }
-.leadero-root .leadero-markdown ul ul ul,
-.leadero-root .leadero-markdown ol ul ul { list-style-type: square; }
-.leadero-root .leadero-markdown ol ol ol,
-.leadero-root .leadero-markdown ul ol ol { list-style-type: lower-roman; }
+.leadero-root .leadero-markdown li { margin-bottom: 0.3em; line-height: 1.65; }
+.leadero-root .leadero-markdown li > ul,
+.leadero-root .leadero-markdown li > ol { margin-top: 0.25em; }
+.leadero-root .leadero-markdown ul ul { list-style-type: circle; }
+.leadero-root .leadero-markdown ul ul ul { list-style-type: square; }
+.leadero-root .leadero-markdown ol ol { list-style-type: lower-latin; }
+.leadero-root .leadero-markdown ol ol ol { list-style-type: lower-roman; }
 
-/* Blockquote */
+/* ── Blockquote — reading-style callout ── */
 .leadero-root .leadero-markdown blockquote {
-  margin-top: 0.75em;
-  margin-bottom: 0.75em;
-  padding: 0 1em;
-  border-left: 1px solid var(--fill-quarternary, #cccccc);
+  margin: 1em 0;
+  padding: 0.6em 1em;
+  border-left: 3px solid var(--accent-blue, #2ea8e5);
+  background-color: var(--fill-senary, #f5f5f5);
+  border-radius: 0 6px 6px 0;
   color: var(--fill-secondary, #666666);
+  font-style: italic;
+}
+.leadero-root .leadero-markdown blockquote p:last-child {
+  margin-bottom: 0 !important;
 }
 
-/* Images */
+/* ── Images ── */
 .leadero-root .leadero-markdown img {
   max-width: 100%;
   box-sizing: content-box;
   background-color: transparent;
+  border-radius: 6px;
 }
 
-/* Horizontal rule */
+/* ── Horizontal rule — soft divider ── */
 .leadero-root .leadero-markdown hr {
   height: 1px;
-  margin-top: 1em;
-  margin-bottom: 1em;
-  background-color: var(--fill-tertiary, #999999);
+  margin: 1.5em 0;
   border: 0;
-  color: var(--fill-tertiary, #999999);
+  background-color: var(--fill-senary, #f5f5f5);
+  color: var(--fill-senary, #f5f5f5);
 }
 
-/* Tables */
+/* ── Tables — clean reading style ── */
 .leadero-root .leadero-markdown table {
-  padding-top: 1em;
-  padding-bottom: 1em;
+  margin: 1em 0;
   display: block;
   width: 100%;
   overflow: auto;
   border-spacing: 0;
   border-collapse: collapse;
 }
-.leadero-root .leadero-markdown table th { font-weight: 600; }
+.leadero-root .leadero-markdown table th {
+  font-weight: 600;
+  text-align: left;
+  color: var(--fill-secondary, #666666);
+  font-size: 0.9em;
+}
 .leadero-root .leadero-markdown table th,
 .leadero-root .leadero-markdown table td {
-  padding: 6px 13px;
-  border: 1px solid var(--fill-secondary, #666666);
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid var(--fill-senary, #f5f5f5);
 }
-.leadero-root .leadero-markdown table tr { border-top: 1px solid var(--fill-secondary, #666666); }
+.leadero-root .leadero-markdown table tr:last-child th,
+.leadero-root .leadero-markdown table tr:last-child td {
+  border-bottom: none;
+}
 
-/* KaTeX math */
+/* ── KaTeX math ── */
 .leadero-root .leadero-markdown .katex {
   display: inline-block;
   margin: 0 0.1em;
-  font-size: 1.1em !important;
+  font-size: 1.05em !important;
 }
 .leadero-root .leadero-markdown .katex-display {
-  padding: 0;
+  padding: 0.75em 0;
   overflow: auto;
 }
 .leadero-root .leadero-markdown .katex-display > .katex {
@@ -3862,39 +3891,38 @@
   overflow: visible;
 }
 
-/* Structured card blocks (```card) */
+/* ── Structured card blocks (```card) ── */
 .leadero-root .leadero-markdown .paper-card,
 .leadero-root .leadero-markdown .progress-card,
 .leadero-root .leadero-markdown .code-card,
 .leadero-root .leadero-markdown .error-card {
-  margin: 8px 0;
-  padding: 10px 14px;
-  border: 1px solid var(--fill-quarternary, #cccccc);
-  border-radius: var(--radius-lg);
-  background-color: var(--fill-quinary, #e0e0e0);
+  margin: 10px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--fill-senary, #f5f5f5);
+  border-radius: 10px;
+  background-color: var(--fill-senary, #f5f5f5);
 }
 
 /* ==================== Code Block (react-markdown) ==================== */
 .leadero-root .md-code-block {
   position: relative;
-  margin: 1.2em 0;
+  margin: 1.25em 0;
 }
 .leadero-root .md-code-block-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 3px 8px;
-  background: var(--fill-senary, #f5f5f5);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-bottom: none;
-  border-radius: 2px 2px 0 0;
+  padding: 4px 12px;
+  background: var(--fill-quinary, #e0e0e0);
+  border: none;
+  border-radius: 8px 8px 0 0;
 }
 .leadero-root .md-code-block-lang {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--fill-tertiary, #999999);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 .leadero-root .md-code-block-actions {
   display: flex;
@@ -3904,30 +3932,30 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 6px;
+  padding: 2px 6px;
   border: none;
-  border-radius: 3px;
+  border-radius: 4px;
   background: transparent;
   color: var(--fill-tertiary, #999999);
   font-size: 0.7rem;
   cursor: pointer;
   font-family: inherit;
   line-height: 1.4;
+  transition: color 0.15s ease;
 }
 .leadero-root .md-code-block-btn:hover {
-  background: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-primary, #1a1a1a);
 }
 .leadero-root .md-code-block-pre {
   margin: 0;
-  padding: 1em;
+  padding: 1em 1.15em;
   overflow-x: auto;
-  font-size: 90%;
-  line-height: 1.45;
+  font-size: 88%;
+  line-height: 1.6;
   font-family: var(--font-mono);
   background-color: var(--fill-senary, #f5f5f5) !important;
-  border: 1px solid var(--fill-quinary, #e0e0e0) !important;
-  border-radius: 0 0 2px 2px;
+  border: none !important;
+  border-radius: 0 0 8px 8px;
   position: relative;
 }
 .leadero-root .md-code-block-pre code {
@@ -3945,15 +3973,15 @@
   pointer-events: none;
 }
 
-/* GFM table enhancements */
+/* ── GFM table enhancements ── */
 .leadero-root .leadero-markdown table tr:nth-child(even) {
-  background-color: var(--fill-senary, #f5f5f5);
+  background-color: rgba(0, 0, 0, 0.015);
 }
 .leadero-root .leadero-markdown table tr:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-senary, #f5f5f5);
 }
 
-/* GFM task list */
+/* ── GFM task list ── */
 .leadero-root .leadero-markdown .task-list-item {
   list-style: none;
   margin-left: -1.5em;
