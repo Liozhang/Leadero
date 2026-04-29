@@ -6,7 +6,7 @@
 
 import React, { useEffect } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { sidebarVisibleAtom } from '../atoms/sidebar';
+import { sidebarVisibleAtom, settingsVisibleAtom } from '../atoms/sidebar';
 import { chatModeAtom } from '../atoms/agent';
 import Tooltip from './ui/Tooltip';
 import { CloseIcon, ChatBubbleIcon, PlusIcon, SettingsIcon, BotIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
@@ -23,6 +23,7 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, onToggleSearch, backButton }) => {
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
+  const setSettingsVisible = useSetAtom(settingsVisibleAtom);
   const chatMode = useAtomValue(chatModeAtom);
 
   // Cmd/Ctrl+N: new session
@@ -97,6 +98,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
           <SettingsIcon
             size={14}
             className="scale-14 cursor-pointer font-color-secondary"
+            onClick={() => setSettingsVisible(true)}
           />
         </Tooltip>
       </div>

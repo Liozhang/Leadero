@@ -16,6 +16,7 @@ export interface ThreadListViewProps {
   onDeleteSession?: (sessionId: string) => void;
   onRenameSession?: (sessionId: string, title: string) => void;
   onTogglePin?: (sessionId: string) => void;
+  soulMap?: Map<string, string>;
 }
 
 /** Date grouping helper (beaver pattern) */
@@ -52,6 +53,7 @@ export function ThreadListView({
   onDeleteSession,
   onRenameSession,
   onTogglePin,
+  soulMap,
 }: ThreadListViewProps) {
   const sessions = useAtomValue(sessionsAtom);
   const activeSessionId = useAtomValue(activeSessionIdAtom);
@@ -76,7 +78,12 @@ export function ThreadListView({
   const filtered = useMemo(() => {
     if (!debouncedQuery) return sessions;
     const q = debouncedQuery.toLowerCase();
-    return sessions.filter((s) => s.title.toLowerCase().includes(q));
+    return sessions.filter((s) => {
+      const title = s.title.toLowerCase().includes(q);
+      const soulName = (soulMap?.get(s.soulId) || '').toLowerCase().includes(q);
+      const snippet = (s.lastMessageSnippet || '').toLowerCase().includes(q);
+      return title || soulName || snippet;
+    });
   }, [sessions, debouncedQuery]);
 
   // Sort: pinned first, then by updatedAt descending
@@ -225,6 +232,22 @@ export function ThreadListView({
                           {session.pinned && <PinIcon size={10} />}
                           {highlightMatch(session.title || 'Untitled', debouncedQuery)}
                         </div>
+                        <div className="thread-list-item-meta">
+                          {soulMap?.get(session.soulId) && (
+                            <>{soulMap.get(session.soulId)}</>
+                          )}
+                          {soulMap?.get(session.soulId) && session.messageCount > 0 && (
+                            <> · </>
+                          )}
+                          {session.messageCount > 0 && (
+                            <>{session.messageCount} msg{session.messageCount > 1 ? 's' : ''}</>
+                          )}
+                        </div>
+                        {session.lastMessageSnippet && (
+                          <div className="thread-list-item-snippet">
+                            {session.lastMessageSnippet}
+                          </div>
+                        )}
                         <div className="thread-list-item-time">
                           {formatRelativeTime(session.updatedAt)}
                         </div>

@@ -14,7 +14,7 @@
  *   └── AgentStatusBar (optional footer)
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   messagesAtom,
@@ -28,6 +28,7 @@ import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import {
   sessionsAtom,
   sidebarVisibleAtom,
+  settingsVisibleAtom,
   soulsAtom,
 } from '../../atoms/sidebar';
 import {
@@ -55,6 +56,7 @@ import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchConfirmation } from '../Cards/ResearchConfirmation';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 import { ResearchClarification } from '../Cards/ResearchClarification';
+import { SettingsPanel } from '../Settings/SettingsPanel';
 
 import { getString } from '../../utils/locale';
 import type { ApprovalDecision } from '../../atoms/agent';
@@ -77,8 +79,10 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const isExecuting = useAtomValue(isExecutingAtom);
   const chatMode = useAtomValue(chatModeAtom);
   const sidebarVisible = useAtomValue(sidebarVisibleAtom);
+  const settingsVisible = useAtomValue(settingsVisibleAtom);
   const sessions = useAtomValue(sessionsAtom);
   const researchState = useAtomValue(researchStateAtom);
+  const souls = useAtomValue(soulsAtom);
 
   // Write atoms
   const setMessages = useSetAtom(messagesAtom);
@@ -89,6 +93,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const setExecutionState = useSetAtom(executionStateAtom);
   const setStatusBar = useSetAtom(statusBarAtom);
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
+  const setSettingsVisible = useSetAtom(settingsVisibleAtom);
 
   // Local state
   const [showSetupWizard, setShowSetupWizard] = useState(false);
@@ -359,6 +364,12 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const hasMessages = messages.length > 0;
   const isEmpty = !hasMessages && !isExecuting;
 
+  const soulMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of souls) map.set(s.id, s.name);
+    return map;
+  }, [souls]);
+
   return (
     <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col">
       {/* Header */}
@@ -419,7 +430,13 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
           onDeleteSession={handleDeleteSession}
           onRenameSession={handleRenameSession}
           onTogglePin={handleTogglePin}
+          soulMap={soulMap}
         />
+      )}
+
+      {/* Settings overlay */}
+      {settingsVisible && (
+        <SettingsPanel onClose={() => setSettingsVisible(false)} />
       )}
 
       {/* Search overlay */}
