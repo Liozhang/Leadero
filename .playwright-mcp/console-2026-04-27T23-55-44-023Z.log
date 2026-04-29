@@ -1,0 +1,466 @@
+[     434ms] [INFO] [webpack-dev-server] Server started: Hot Module Replacement enabled, Live Reloading enabled, Progress disabled, Overlay enabled. @ http://localhost:3000/renderer.js:48946
+[     437ms] [LOG] [HMR] Waiting for update signal from WDS... @ http://localhost:3000/renderer.js:50404
+[     475ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:3000/renderer.js:36625
+[     615ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[     619ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/renderer.js:45432:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[     620ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[     674ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/favicon.ico:0
+[  290158ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  292419ms] [INFO] [webpack-dev-server] App hot update... @ http://localhost:3000/renderer.js:48946
+[  292420ms] [LOG] [HMR] Checking for updates on the server... @ http://localhost:3000/renderer.js:50404
+[  292526ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  294177ms] [ERROR] [webpack-dev-server] Errors while compiling. Reload prevented. @ http://localhost:3000/renderer.js:48954
+[  294178ms] [ERROR] [webpack-dev-server] ERROR in ./src/renderer/components/MessageList/MessageList.tsx (D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx) 55:19-29
+[tsl] ERROR in D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx(55,20)
+      TS2304: Cannot find name 'EmptyState'. @ http://localhost:3000/renderer.js:48954
+[  294253ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  294269ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  294270ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  294270ms] [LOG] [HMR]  - ./src/renderer/components/ThreadListView.tsx @ http://localhost:3000/renderer.js:50404
+[  294270ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  294270ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  294270ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  294270ms] [LOG] [HMR] App is up to date. @ http://localhost:3000/renderer.js:50404
+[  294343ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  294302ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/renderer.js:45432:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  294350ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  295782ms] [ERROR] [webpack-dev-server] Errors while compiling. Reload prevented. @ http://localhost:3000/renderer.js:48954
+[  295782ms] [ERROR] [webpack-dev-server] ERROR in ./src/renderer/components/MessageList/MessageList.tsx (D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx) 55:19-29
+[tsl] ERROR in D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx(55,20)
+      TS2304: Cannot find name 'EmptyState'. @ http://localhost:3000/renderer.js:48954
+[  295880ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  296672ms] [ERROR] [webpack-dev-server] Errors while compiling. Reload prevented. @ http://localhost:3000/renderer.js:48954
+[  296673ms] [ERROR] [webpack-dev-server] ERROR in ./src/renderer/components/MessageList/MessageList.tsx (D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx) 88:7-8
+[tsl] ERROR in D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx(88,8)
+      TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`? @ http://localhost:3000/renderer.js:48954
+[  297659ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  298615ms] [ERROR] [webpack-dev-server] Errors while compiling. Reload prevented. @ http://localhost:3000/renderer.js:48954
+[  298616ms] [ERROR] [webpack-dev-server] ERROR in ./src/renderer/components/MessageList/MessageList.tsx (D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx) 88:7-8
+[tsl] ERROR in D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx(88,8)
+      TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`? @ http://localhost:3000/renderer.js:48954
+[  299457ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  300651ms] [ERROR] [webpack-dev-server] Errors while compiling. Reload prevented. @ http://localhost:3000/renderer.js:48954
+[  300651ms] [ERROR] [webpack-dev-server] ERROR in ./src/renderer/components/MessageList/MessageList.tsx (D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx) 88:7-8
+[tsl] ERROR in D:\github_code\leadero-desktop\src\renderer\components\MessageList\MessageList.tsx(88,8)
+      TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`? @ http://localhost:3000/renderer.js:48954
+[  300731ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  301483ms] [INFO] [webpack-dev-server] App hot update... @ http://localhost:3000/renderer.js:48946
+[  301483ms] [LOG] [HMR] Checking for updates on the server... @ http://localhost:3000/renderer.js:50404
+[  301574ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  301575ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  301575ms] [LOG] [HMR]  - ./src/renderer/components/MessageList/EmptyState.tsx @ http://localhost:3000/renderer.js:50404
+[  301575ms] [LOG] [HMR]  - ./src/renderer/components/MessageList/MessageList.tsx @ http://localhost:3000/renderer.js:50404
+[  301575ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  301575ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  301575ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  301575ms] [LOG] [HMR]  - ./src/renderer/components/ThreadListView.tsx @ http://localhost:3000/renderer.js:50404
+[  301630ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301607ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.60739ad3a299d0e6b2bf.hot-update.js:172:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  301631ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301673ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  301674ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  301674ms] [LOG] [HMR]  - ./src/renderer/components/AgentRun/AgentRunView.tsx @ http://localhost:3000/renderer.js:50404
+[  301674ms] [LOG] [HMR]  - ./src/renderer/components/MessageList/MessageList.tsx @ http://localhost:3000/renderer.js:50404
+[  301674ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  301674ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  301674ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  301706ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301688ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.60739ad3a299d0e6b2bf.hot-update.js:172:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  301732ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301720ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  301721ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  301721ms] [LOG] [HMR]  - ./src/renderer/components/MessageList/MessageList.tsx @ http://localhost:3000/renderer.js:50404
+[  301721ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  301721ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  301721ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  301785ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301749ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.01716e5651a33e10ef64.hot-update.js:168:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  301785ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301869ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  301870ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  301870ms] [LOG] [HMR]  - ./src/renderer/components/ThreadListView.tsx @ http://localhost:3000/renderer.js:50404
+[  301870ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  301870ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  301870ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  301885ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301887ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.01716e5651a33e10ef64.hot-update.js:168:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  301890ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  301988ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  301989ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  301989ms] [LOG] [HMR]  - ./src/renderer/components/AgentRun/AgentRunView.tsx @ http://localhost:3000/renderer.js:50404
+[  301989ms] [LOG] [HMR]  - ./src/renderer/components/MessageList/MessageList.tsx @ http://localhost:3000/renderer.js:50404
+[  301989ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  301989ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  301989ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  302014ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  302014ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.01716e5651a33e10ef64.hot-update.js:168:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  302019ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  302042ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  302043ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  302043ms] [LOG] [HMR]  - ./src/renderer/components/MessageList/MessageList.tsx @ http://localhost:3000/renderer.js:50404
+[  302043ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  302044ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  302044ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  302044ms] [LOG] [HMR] App is up to date. @ http://localhost:3000/renderer.js:50404
+[  302058ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  302059ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.01716e5651a33e10ef64.hot-update.js:168:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  302061ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  303352ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  304509ms] [INFO] [webpack-dev-server] App hot update... @ http://localhost:3000/renderer.js:48946
+[  304509ms] [LOG] [HMR] Checking for updates on the server... @ http://localhost:3000/renderer.js:50404
+[  304628ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  304629ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  304629ms] [LOG] [HMR]  - ./src/renderer/components/AgentRun/AgentRunView.tsx @ http://localhost:3000/renderer.js:50404
+[  304629ms] [LOG] [HMR]  - ./src/renderer/components/MessageList/MessageList.tsx @ http://localhost:3000/renderer.js:50404
+[  304629ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  304629ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  304629ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  304629ms] [LOG] [HMR] App is up to date. @ http://localhost:3000/renderer.js:50404
+[  304664ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  304659ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.01716e5651a33e10ef64.hot-update.js:168:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  304665ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  304667ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  305806ms] [INFO] [webpack-dev-server] App hot update... @ http://localhost:3000/renderer.js:48946
+[  305806ms] [LOG] [HMR] Checking for updates on the server... @ http://localhost:3000/renderer.js:50404
+[  305863ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  305863ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  305863ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  305863ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  305863ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  305863ms] [LOG] [HMR] App is up to date. @ http://localhost:3000/renderer.js:50404
+[  305903ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  305893ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.26d0f19ef168e564521c.hot-update.js:72:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  305904ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  306731ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  307539ms] [INFO] [webpack-dev-server] App hot update... @ http://localhost:3000/renderer.js:48946
+[  307539ms] [LOG] [HMR] Checking for updates on the server... @ http://localhost:3000/renderer.js:50404
+[  307659ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  307663ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:3000/renderer.js:6820
+[  307663ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  307663ms] [LOG] [HMR]  - ./src/renderer/components/HomePage.tsx @ http://localhost:3000/renderer.js:50404
+[  307663ms] [LOG] [HMR]  - ./src/renderer/components/Sidebar/ChatPane.tsx @ http://localhost:3000/renderer.js:50404
+[  307663ms] [LOG] [HMR]  - ./src/renderer/App.tsx @ http://localhost:3000/renderer.js:50404
+[  307663ms] [LOG] [HMR]  - ./src/renderer/index.tsx @ http://localhost:3000/renderer.js:50404
+[  307663ms] [LOG] [HMR] App is up to date. @ http://localhost:3000/renderer.js:50404
+[  307696ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  307684ms] [ERROR] The above error occurred in the <ChatPane> component:
+
+    at ChatPane (http://localhost:3000/main.26d0f19ef168e564521c.hot-update.js:72:21)
+    at div
+    at App (http://localhost:3000/renderer.js:42185:79)
+    at Provider (http://localhost:3000/renderer.js:58741:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:3000/renderer.js:25438
+[  307696ms] TypeError: Cannot read properties of undefined (reading 'onStreamEvent')
+    at http://localhost:3000/renderer.js:47046:43
+    at commitHookEffectListMount (http://localhost:3000/renderer.js:29920:26)
+    at commitPassiveMountOnFiber (http://localhost:3000/renderer.js:31701:11)
+    at commitPassiveMountEffects_complete (http://localhost:3000/renderer.js:31661:9)
+    at commitPassiveMountEffects_begin (http://localhost:3000/renderer.js:31648:7)
+    at commitPassiveMountEffects (http://localhost:3000/renderer.js:31636:3)
+    at flushPassiveEffectsImpl (http://localhost:3000/renderer.js:33809:3)
+    at flushPassiveEffects (http://localhost:3000/renderer.js:33754:14)
+    at http://localhost:3000/renderer.js:33539:9
+    at workLoop (http://localhost:3000/renderer.js:41134:34)
+[  308357ms] [INFO] [webpack-dev-server] App hot update... @ http://localhost:3000/renderer.js:48946
+[  308357ms] [LOG] [HMR] Checking for updates on the server... @ http://localhost:3000/renderer.js:50404
+[  308421ms] [INFO] [webpack-dev-server] App updated. Recompiling... @ http://localhost:3000/renderer.js:48946
+[  308427ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  308427ms] [LOG] [HMR]  - ./node_modules/css-loader/dist/cjs.js!./src/renderer/styles/theme.css @ http://localhost:3000/renderer.js:50404
+[  308427ms] [LOG] [HMR] App is up to date. @ http://localhost:3000/renderer.js:50404
+[  309097ms] [INFO] [webpack-dev-server] App hot update... @ http://localhost:3000/renderer.js:48946
+[  309098ms] [LOG] [HMR] Checking for updates on the server... @ http://localhost:3000/renderer.js:50404
+[  309270ms] [LOG] [HMR] Updated modules: @ http://localhost:3000/renderer.js:50404
+[  309271ms] [LOG] [HMR]  - ./node_modules/css-loader/dist/cjs.js!./src/renderer/styles/leadero.css @ http://localhost:3000/renderer.js:50404
+[  309271ms] [LOG] [HMR] App is up to date. @ http://localhost:3000/renderer.js:50404
