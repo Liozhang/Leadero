@@ -374,7 +374,7 @@ class UnifiedAIProvider implements IAIProvider {
         model: this.getModelForRequest(request),
         messages: nonSystemMessages,
         temperature: request.temperature ?? this.modelTemperature,
-        maxSteps: request.maxSteps,
+        maxSteps: request.maxSteps ?? 1,
         ...(request.maxTokens ? { maxTokens: request.maxTokens } : {}),
         tools: Object.keys(tools).length > 0 ? tools : undefined,
         maxRetries: 0,
@@ -399,7 +399,7 @@ class UnifiedAIProvider implements IAIProvider {
       if (request.onStream) {
         const streamResult = await streamText({
           ...generateOptions,
-          maxSteps: 0, // AgentEngine handles tool loop
+          maxSteps: 1, // AgentEngine handles tool loop; must be >= 1 (AI SDK v3 validation)
         });
 
         // Consume the stream and forward tokens
