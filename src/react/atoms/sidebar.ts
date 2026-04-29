@@ -46,5 +46,8 @@ export interface PromptTemplate {
 }
 export const promptTemplatesAtom = atom<PromptTemplate[]>([]);
 
+/** Settings panel visibility */
+export const settingsVisibleAtom = atom<boolean>(false);
+
 /** Per-session custom instructions */
 export const customInstructionsAtom = atom<string>('');
