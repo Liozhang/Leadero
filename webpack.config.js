@@ -10,6 +10,7 @@ export default (env, argv) => {
   return {
     mode,
     target: 'web',
+    cache: false,
     entry: './src/react/index.tsx',
     devtool: mode === 'development' ? 'inline-source-map' : false,
     output: {
