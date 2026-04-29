@@ -9,7 +9,7 @@
 /* Set font-size on the root window element so rem units match the sidebar.
  * XUL windows default to 16px; Zotero sidepanes use ~13px. */
 #leadero-chat-window {
-  font-size: 13px !important;
+  font-size: 14px !important;
 }
 
 /* ==================== Token Layer ==================== */
@@ -30,7 +30,7 @@
   --tag-green-primary: #22c55ee5;
   --tag-green-secondary: #22c55e8c;
   --tag-green-tertiary: #22c55e4d;
-  --tag-green-quaternary: #22c55e1f;
+  --tag-green-quarternary: #22c55e1f;
   --tag-green-quinary: #22c55e0f;
   --tag-green-senary: #22c55e08;
   --tag-orange-primary: #f59e0be5;
@@ -55,41 +55,66 @@
 
 /* Leadero-specific design tokens (not provided by Zotero) */
 .leadero-root {
-  /* Spacing — rem-based at 13px root (matching beaver) */
+  /* ── Spacing: 4px grid ── */
   --space-xs: 0.125rem;
   --space-sm: 0.25rem;
   --space-md: 0.5rem;
   --space-lg: 0.75rem;
   --space-xl: 1rem;
   --space-2xl: 1.25rem;
+  /* New 4px-grid tokens */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
 
-  /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', 'Fira Mono', 'Roboto Mono', monospace;
-  --text-xs: 10px;
-  --text-sm: 11.5px;
-  --text-base: 13px;
-  --text-lg: 15px;
+  /* ── Typography: Apple HIG size ramp (14px base) ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --font-mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 14px;
+  --text-lg: 16px;
 
-  /* Radius */
-  --radius-sm: 0.125rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
+  /* ── Radius: unified scale ── */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
 
-  /* Shadows */
-  --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.15);
-  --shadow-lg: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-  --shadow-md-top: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.125), 0 -0.075rem 0.75rem rgba(0, 0, 0, 0.075);
+  /* ── Shadows: subtle ── */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.10);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
 
-  /* Transitions */
-  --transition-fast: 0.15s ease;
-  --transition-normal: 0.2s ease-in-out;
+  /* ── Transitions ── */
+  --transition-fast: 0.12s ease;
+  --transition-normal: 0.2s ease;
 
-  /* Scrollbar colors — not provided by Zotero */
-  --color-scrollbar: rgba(0, 0, 0, 0.3);
+  /* ── Scrollbar ── */
+  --color-scrollbar: rgba(0,0,0,0.2);
   --color-scrollbar-background: transparent;
+
+  /* ==================== Chat UI Redesign Tokens ==================== */
+
+  /* Bubble / conversational layout */
+  --bubble-max-width: 85%;
+  --bubble-user-bg: rgba(46, 168, 229, 0.06);
+  --bubble-user-border: rgba(46, 168, 229, 0.12);
+  --timestamp-color: var(--fill-tertiary, #999999);
+  --timestamp-font-size: 0.625rem;
+
+  /* Inline timeline / tool calls */
+  --timeline-tool-bg: var(--fill-senary, #f5f5f5);
+  --timeline-tool-border: var(--fill-quinary, #e0e0e0);
+
+  /* Document feel */
+  --doc-citation-border: var(--accent-blue, #2ea8e5);
+  --doc-citation-bg: rgba(46, 168, 229, 0.03);
+  --doc-table-header-bg: var(--fill-quinary, #e0e0e0);
+  --doc-table-alt-bg: var(--fill-senary, #f5f5f5);
+  --doc-collapse-height: 400px;
 }
 
 /* ==================== Layout Utilities (beaver-compatible) ==================== */
@@ -101,56 +126,56 @@
   all: revert;
 }
 
-.leadero-root, .leadero-root .display-flex { display: flex; }
-.leadero-root .flex-none { flex: none; }
-.leadero-root .flex-row { flex-direction: row; }
-.leadero-root .flex-col { flex-direction: column; }
-.leadero-root, .leadero-root .flex-1 { flex: 1; }
-.leadero-root .flex-wrap { flex-wrap: wrap; }
-.leadero-root .flex-shrink-0 { flex-shrink: 0; }
-.leadero-root .items-center { align-items: center; }
-.leadero-root .items-start { align-items: flex-start; }
-.leadero-root .items-end { align-items: flex-end; }
-.leadero-root .justify-center { justify-content: center; }
-.leadero-root .justify-between { justify-content: space-between; }
-.leadero-root .justify-end { justify-content: flex-end; }
-.leadero-root .justify-start { justify-content: flex-start; }
-.leadero-root .self-center { align-self: center; }
-.leadero-root, .leadero-root .h-full { height: 100%; }
-.leadero-root .h-screen { height: 100vh; }
-.leadero-root .w-screen { width: 100vw; }
-.leadero-root .w-full { width: 100%; }
-.leadero-root .w-90 { width: 90%; }
-.leadero-root .max-w-full { max-width: 100%; }
-.leadero-root .max-h-full { max-height: 100%; }
-.leadero-root .fit-content { width: fit-content; }
-.leadero-root .min-w-0 { min-width: 0; }
-.leadero-root .min-h-0 { min-height: 0; }
-.leadero-root .relative { position: relative; }
-.leadero-root .absolute { position: absolute; }
-.leadero-root .fixed { position: fixed; }
-.leadero-root .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
-.leadero-root .truncate { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.leadero-root .text-left { text-align: left; }
-.leadero-root .text-center { text-align: center; }
-.leadero-root .text-right { text-align: right; }
-.leadero-root .hidden { display: none; }
-.leadero-root .inline-flex { display: inline-flex; }
-.leadero-root .inline-block { display: inline-block; }
-.leadero-root .block { display: block; }
-.leadero-root .whitespace-nowrap { white-space: nowrap; }
-.leadero-root .whitespace-pre-wrap { white-space: pre-wrap; }
-.leadero-root .whitespace-normal { white-space: normal; }
-.leadero-root .word-break-break-word { word-break: break-word; }
-.leadero-root .user-select-none { user-select: none; }
-.leadero-root .user-select-text { user-select: text; }
-.leadero-root .z-10 { z-index: 10; }
-.leadero-root .z-20 { z-index: 20; }
-.leadero-root .z-50 { z-index: 50; }
-.leadero-root .z-1000 { z-index: 1000; }
-.leadero-root .object-contain { object-fit: contain; }
-.leadero-root .appearance-none { appearance: none; }
-.leadero-root .single-line { white-space: nowrap; display: inline-block; }
+.leadero-root, .leadero-root .display-flex, .leadero-root.display-flex { display: flex; }
+.leadero-root .flex-none, .leadero-root.flex-none { flex: none; }
+.leadero-root .flex-row, .leadero-root.flex-row { flex-direction: row; }
+.leadero-root .flex-col, .leadero-root.flex-col { flex-direction: column; }
+.leadero-root .flex-1, .leadero-root.flex-1 { flex: 1; }
+.leadero-root .flex-wrap, .leadero-root.flex-wrap { flex-wrap: wrap; }
+.leadero-root .flex-shrink-0, .leadero-root.flex-shrink-0 { flex-shrink: 0; }
+.leadero-root .items-center, .leadero-root.items-center { align-items: center; }
+.leadero-root .items-start, .leadero-root.items-start { align-items: flex-start; }
+.leadero-root .items-end, .leadero-root.items-end { align-items: flex-end; }
+.leadero-root .justify-center, .leadero-root.justify-center { justify-content: center; }
+.leadero-root .justify-between, .leadero-root.justify-between { justify-content: space-between; }
+.leadero-root .justify-end, .leadero-root.justify-end { justify-content: flex-end; }
+.leadero-root .justify-start, .leadero-root.justify-start { justify-content: flex-start; }
+.leadero-root .self-center, .leadero-root.self-center { align-self: center; }
+.leadero-root .h-full, .leadero-root.h-full { height: 100%; }
+.leadero-root .h-screen, .leadero-root.h-screen { height: 100vh; }
+.leadero-root .w-screen, .leadero-root.w-screen { width: 100vw; }
+.leadero-root .w-full, .leadero-root.w-full { width: 100%; }
+.leadero-root .w-90, .leadero-root.w-90 { width: 90%; }
+.leadero-root .max-w-full, .leadero-root.max-w-full { max-width: 100%; }
+.leadero-root .max-h-full, .leadero-root.max-h-full { max-height: 100%; }
+.leadero-root .fit-content, .leadero-root.fit-content { width: fit-content; }
+.leadero-root .min-w-0, .leadero-root.min-w-0 { min-width: 0; }
+.leadero-root .min-h-0, .leadero-root.min-h-0 { min-height: 0; }
+.leadero-root .relative, .leadero-root.relative { position: relative; }
+.leadero-root .absolute, .leadero-root.absolute { position: absolute; }
+.leadero-root .fixed, .leadero-root.fixed { position: fixed; }
+.leadero-root .inset-0, .leadero-root.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.leadero-root .truncate, .leadero-root.truncate { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.leadero-root .text-left, .leadero-root.text-left { text-align: left; }
+.leadero-root .text-center, .leadero-root.text-center { text-align: center; }
+.leadero-root .text-right, .leadero-root.text-right { text-align: right; }
+.leadero-root .hidden, .leadero-root.hidden { display: none; }
+.leadero-root .inline-flex, .leadero-root.inline-flex { display: inline-flex; }
+.leadero-root .inline-block, .leadero-root.inline-block { display: inline-block; }
+.leadero-root .block, .leadero-root.block { display: block; }
+.leadero-root .whitespace-nowrap, .leadero-root.whitespace-nowrap { white-space: nowrap; }
+.leadero-root .whitespace-pre-wrap, .leadero-root.whitespace-pre-wrap { white-space: pre-wrap; }
+.leadero-root .whitespace-normal, .leadero-root.whitespace-normal { white-space: normal; }
+.leadero-root .word-break-break-word, .leadero-root.word-break-break-word { word-break: break-word; }
+.leadero-root .user-select-none, .leadero-root.user-select-none { user-select: none; }
+.leadero-root .user-select-text, .leadero-root.user-select-text { user-select: text; }
+.leadero-root .z-10, .leadero-root.z-10 { z-index: 10; }
+.leadero-root .z-20, .leadero-root.z-20 { z-index: 20; }
+.leadero-root .z-50, .leadero-root.z-50 { z-index: 50; }
+.leadero-root .z-1000, .leadero-root.z-1000 { z-index: 1000; }
+.leadero-root .object-contain, .leadero-root.object-contain { object-fit: contain; }
+.leadero-root .appearance-none, .leadero-root.appearance-none { appearance: none; }
+.leadero-root .single-line, .leadero-root.single-line { white-space: nowrap; display: inline-block; }
 
 /* Gap (beaver asymmetric scale) */
 .leadero-root .gap-05 { column-gap: 0.125rem; row-gap: 0.1rem; }
@@ -330,12 +355,12 @@
 .leadero-root .shadow-none { box-shadow: none; }
 
 /* Overflow */
-.leadero-root .overflow-auto { overflow: auto; }
-.leadero-root .overflow-x-auto { overflow-x: auto; }
-.leadero-root .overflow-y-auto { overflow-y: auto; }
-.leadero-root .overflow-hidden { overflow: hidden; }
-.leadero-root .overflow-x-hidden { overflow-x: hidden; }
-.leadero-root .overflow-y-hidden { overflow-y: hidden; }
+.leadero-root .overflow-auto, .leadero-root.overflow-auto { overflow: auto; }
+.leadero-root .overflow-x-auto, .leadero-root.overflow-x-auto { overflow-x: auto; }
+.leadero-root .overflow-y-auto, .leadero-root.overflow-y-auto { overflow-y: auto; }
+.leadero-root .overflow-hidden, .leadero-root.overflow-hidden { overflow: hidden; }
+.leadero-root .overflow-x-hidden, .leadero-root.overflow-x-hidden { overflow-x: hidden; }
+.leadero-root .overflow-y-hidden, .leadero-root.overflow-y-hidden { overflow-y: hidden; }
 
 /* Background colors */
 .leadero-root .bg-sidepane { background-color: var(--material-sidepane, #ffffff); }
@@ -377,6 +402,7 @@
 
 /* Scrollbar */
 .leadero-root .scrollbar {
+  scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar) var(--color-scrollbar-background);
 }
 
@@ -415,8 +441,13 @@
   overflow: hidden;
 }
 
+/* Content transition between HomePage and Chat view */
+.leadero-root .leadero-content-transition {
+  animation: leadero-fade-in 0.15s ease;
+}
+
 /* Shimmer text (beaver pattern) */
-.shimmer-text {
+.leadero-root .shimmer-text {
   background: linear-gradient(90deg,
     var(--fill-tertiary, #999999) 30%,
     var(--fill-primary, #1a1a1a) 50%,
@@ -426,28 +457,13 @@
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: shimmer 1.4s linear infinite;
-}
-
-@keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  animation: leadero-shimmer 1.4s linear infinite;
 }
 
 /* Scroll down button (beaver pattern) */
 .leadero-root .leadero-scroll-down {
   position: absolute;
-  bottom: 4.6rem;
+  bottom: 0.75rem;
   right: 1.25rem;
   width: 2rem;
   height: 2rem;
@@ -462,7 +478,6 @@
   z-index: 20;
   color: var(--fill-secondary, #666666);
   transition: all 0.2s ease;
-  transform: translateY(-1.8125rem);
 }
 
 .leadero-root .leadero-scroll-down:hover {
@@ -625,20 +640,7 @@
 
 .leadero-root .variant-thread-menu:hover { color: var(--fill-primary, #1a1a1a); }
 
-/* IconButton class (beaver-compatible) */
-.leadero-root .icon-button {
-  cursor: pointer;
-  border: 1px solid var(--tag-red-tertiary);
-  border-radius: 0.25rem;
-  transition: all 0.2s ease-in-out;
-  font-size: 0.9rem;
-  background-color: transparent;
-  color: var(--tag-red-primary);
-  padding: 0.125rem 0.375rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
+/* Error variant button hover */
 .leadero-root .variant-error:hover { background-color: var(--tag-red-quarternary); }
 
 /* ==================== Button Sub-rules (beaver pattern) ==================== */
@@ -829,12 +831,17 @@
 .leadero-root .leadero-header-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 4px;
+  gap: 0.25rem;
+  padding: 4px 8px;
   border-radius: 4px;
   cursor: pointer;
   color: var(--fill-secondary, #666666);
+  font-size: var(--text-xs);
+  user-select: none;
   transition: all 0.2s ease-in-out;
+}
+.leadero-root .leadero-header-btn-label {
+  white-space: nowrap;
 }
 
 .leadero-root .leadero-header-btn:hover {
@@ -863,11 +870,10 @@
   gap: 0.75rem;
 }
 
-/* Flex spacers for vertical centering (beaver: minHeight: 2vh, maxHeight: 4vh) */
+/* Flex spacers for vertical centering */
 .leadero-root .leadero-homepage-spacer {
   flex: 1;
-  min-height: 2vh;
-  max-height: 4vh;
+  min-height: 0;
 }
 
 /* Fixed footer — beaver: .flex-none.px-25 */
@@ -985,8 +991,6 @@
   margin-left: 8px;
 }
 
-/* ==================== Thread List Overlay ==================== */
-
 /* ==================== Settings Overlay ==================== */
 .leadero-root .settings-overlay-container {
   position: absolute;
@@ -1002,7 +1006,7 @@
 .leadero-root .settings-overlay-panel {
   position: absolute;
   right: 0; top: 0; bottom: 0;
-  width: 90%;
+  width: min(85%, 480px);
   background-color: var(--material-sidepane, #ffffff);
   box-shadow: -6px 0 26px rgba(0, 0, 0, 0.175);
   border-left: 1px solid var(--fill-quinary, #e0e0e0);
@@ -1077,7 +1081,7 @@
 .leadero-root .settings-toggle {
   width: 32px; height: 18px;
   border-radius: 9px;
-  background: var(--fill-quaternary, #cccccc);
+  background: var(--fill-quarternary, #cccccc);
   cursor: pointer;
   position: relative;
   transition: background 0.2s;
@@ -1358,6 +1362,8 @@
   overflow-x: hidden;
   padding: 0.75rem 0.75rem 1rem;
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fill-quinary, #e0e0e0) transparent;
 }
 
 /* Scrollbar styling */
@@ -1380,11 +1386,407 @@
 
 /* ==================== Agent Run Hierarchy ==================== */
 
+/* Timestamp gap between runs */
+.leadero-root .leadero-timestamp-gap {
+  text-align: center;
+  font-size: var(--timestamp-font-size);
+  color: var(--timestamp-color);
+  padding: 0.75rem 0 0.25rem;
+  user-select: none;
+}
+
 /* AgentRun card */
 .leadero-root .leadero-agent-run {
   padding: 12px 0;
-  margin: 0 0.75rem;
   animation: leadero-fade-in 0.2s ease-out;
+}
+.leadero-root .leadero-agent-run.compact {
+  padding-top: 4px;
+}
+
+/* ==================== Conversational Layout (Phase 2) ==================== */
+
+/* User message — right-aligned bubble */
+.leadero-root .leadero-user-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.375rem;
+}
+
+.leadero-root .leadero-user-row .leadero-user-request {
+  max-width: var(--bubble-max-width);
+  border-color: var(--bubble-user-border);
+  border-radius: 12px 12px 2px 12px;
+  cursor: default;
+  transition: border-color var(--transition-fast);
+}
+.leadero-root .leadero-user-row .leadero-user-request:hover {
+  border-color: var(--fill-quarternary, #cccccc);
+}
+
+/* Assistant message — left-aligned, content-focused */
+.leadero-root .leadero-assistant-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 0.5rem;
+}
+.leadero-root .leadero-assistant-row.compact {
+  margin-top: -2px;
+}
+
+/* ==================== Inline Timeline (Phase 4) ==================== */
+
+.leadero-root .leadero-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+
+/* Thinking chip — compact inline */
+.leadero-root .leadero-thinking-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999999);
+  max-width: fit-content;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+.leadero-root .leadero-thinking-chip:hover {
+  background-color: var(--fill-senary, #f5f5f5);
+}
+.leadero-root .leadero-thinking-chip-icon {
+  flex-shrink: 0;
+  font-size: 10px;
+}
+.leadero-root .leadero-thinking-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+}
+
+/* Inline tool call card */
+.leadero-root .inline-tool-call {
+  border: 1px solid var(--timeline-tool-border);
+  border-radius: var(--radius-md);
+  background-color: var(--timeline-tool-bg);
+  overflow: hidden;
+}
+.leadero-root .inline-tool-call-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition-fast);
+}
+.leadero-root .inline-tool-call-header:hover {
+  background-color: var(--fill-quinary, #e0e0e0);
+}
+.leadero-root .inline-tool-call-name {
+  font-weight: 500;
+  font-size: var(--text-xs);
+  color: var(--fill-primary, #1a1a1a);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .inline-tool-call-status {
+  flex-shrink: 0;
+  color: var(--accent-green, #22c55e);
+}
+.leadero-root .inline-tool-call.failed {
+  border-color: rgba(229, 83, 75, 0.12);
+}
+.leadero-root .inline-tool-call.failed .inline-tool-call-status {
+  color: var(--accent-red, #e5534b);
+}
+.leadero-root .inline-tool-call-body {
+  padding: 4px 8px 6px 28px;
+}
+.leadero-root .inline-tool-call-result {
+  margin-top: 4px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+/* ==================== LiveProgress v2 (Phase 5) ==================== */
+
+.leadero-root .live-progress-v2 {
+  padding: 0.5rem 0;
+  margin: 0.25rem 0;
+  animation: leadero-fade-in 0.2s ease-out;
+}
+
+/* LiveProgress v2 — header row */
+.leadero-root .live-progress-v2-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  margin-bottom: 4px;
+}
+
+/* LiveProgress v2 — animated spinner */
+.leadero-root .live-progress-v2-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--fill-quinary, #e0e0e0);
+  border-top-color: var(--accent-blue, #2ea8e5);
+  border-radius: 50%;
+  animation: leadero-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes leadero-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* LiveProgress v2 — label text */
+.leadero-root .live-progress-v2-label {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary, #666666);
+  font-weight: 500;
+}
+
+/* LiveProgress v2 — steps container */
+.leadero-root .live-progress-v2-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* LiveProgress v2 — individual step */
+.leadero-root .live-progress-v2-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: var(--text-xs);
+}
+
+/* LiveProgress v2 — icon wrapper */
+.leadero-root .lpv2-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 10px;
+  margin-top: 1px;
+}
+
+/* LiveProgress v2 — thinking step */
+.leadero-root .live-progress-v2-step.thinking .lpv2-icon.thinking-icon {
+  background-color: var(--fill-quinary, #e0e0e0);
+}
+.leadero-root .live-progress-v2-step.thinking .lpv2-text {
+  color: var(--fill-tertiary, #999999);
+  font-style: italic;
+}
+
+/* LiveProgress v2 — tool step */
+.leadero-root .live-progress-v2-step.tool .lpv2-icon {
+  color: var(--accent-blue, #2ea8e5);
+}
+.leadero-root .live-progress-v2-step.tool .lpv2-tool-name {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--fill-primary, #1a1a1a);
+}
+
+/* LiveProgress v2 — tool step done (success) */
+.leadero-root .live-progress-v2-step.tool .lpv2-icon svg {
+  color: var(--accent-green, #22c55e);
+}
+
+/* LiveProgress v2 — tool step failed */
+.leadero-root .live-progress-v2-step.tool.failed .lpv2-icon {
+  background-color: rgba(229, 83, 75, 0.15);
+  color: var(--accent-red, #e5534b);
+}
+.leadero-root .live-progress-v2-step.tool.failed .lpv2-tool-name {
+  color: var(--accent-red, #e5534b);
+}
+
+/* LiveProgress v2 — system step */
+.leadero-root .live-progress-v2-step.system .lpv2-icon {
+  background-color: var(--fill-quinary, #e0e0e0);
+  color: var(--accent-yellow, #f59e0b);
+}
+.leadero-root .live-progress-v2-step.system .lpv2-text {
+  color: var(--fill-tertiary, #999999);
+  font-style: italic;
+}
+
+/* LiveProgress v2 — text content */
+.leadero-root .lpv2-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--fill-secondary, #666666);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* LiveProgress v2 — inline spinner (next to pending items) */
+.leadero-root .lpv2-inline-spinner {
+  margin-left: 6px;
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+  vertical-align: middle;
+}
+
+.leadero-root .live-progress-active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  margin-bottom: 4px;
+}
+.leadero-root .live-progress-active-label {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary, #666666);
+  font-weight: 500;
+}
+.leadero-root .live-progress-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.leadero-root .live-step-v2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: var(--text-xs);
+}
+.leadero-root .live-step-v2-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 10px;
+}
+.leadero-root .live-step-v2.thinking-done .live-step-v2-icon {
+  background-color: var(--fill-quinary, #e0e0e0);
+}
+.leadero-root .live-step-v2.thinking-done .live-step-v2-text {
+  color: var(--fill-tertiary, #999999);
+  font-style: italic;
+}
+.leadero-root .live-step-v2.tool-done .live-step-v2-icon {
+  background-color: rgba(34, 197, 94, 0.06);
+  color: var(--accent-green, #22c55e);
+}
+.leadero-root .live-step-v2.tool-done .live-step-v2-name {
+  color: var(--fill-secondary, #666666);
+  font-weight: 500;
+}
+.leadero-root .live-step-v2.tool-running .live-step-v2-icon {
+  color: var(--accent-blue, #2ea8e5);
+}
+.leadero-root .live-step-v2.tool-running .live-step-v2-name {
+  color: var(--accent-blue, #2ea8e5);
+  font-weight: 500;
+}
+.leadero-root .live-step-v2.tool-failed .live-step-v2-icon {
+  background-color: rgba(229, 83, 75, 0.15);
+  color: var(--accent-red, #e5534b);
+}
+.leadero-root .live-step-v2.tool-failed .live-step-v2-name {
+  color: var(--accent-red, #e5534b);
+}
+.leadero-root .live-step-v2.system .live-step-v2-icon {
+  background-color: var(--fill-quinary, #e0e0e0);
+  color: var(--accent-yellow, #f59e0b);
+}
+.leadero-root .live-step-v2.system .live-step-v2-text {
+  color: var(--fill-tertiary, #999999);
+  font-style: italic;
+}
+.leadero-root .live-step-v2-error {
+  display: block;
+  font-size: 10px;
+  color: var(--accent-red, #e5534b);
+  margin-top: 2px;
+  opacity: 0.85;
+}
+
+/* ==================== Document Feel (Phase 3) ==================== */
+
+/* Enhanced citation blocks */
+.leadero-root .leadero-markdown .citation-author-year {
+  border-left: 2px solid var(--doc-citation-border);
+  background-color: var(--doc-citation-bg);
+  color: var(--accent-blue, #2ea8e5);
+}
+.leadero-root .leadero-markdown .citation-author-year:hover {
+  background-color: rgba(46, 168, 229, 0.08);
+}
+
+/* Enhanced tables */
+.leadero-root .leadero-markdown table {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+}
+.leadero-root .leadero-markdown table th {
+  background-color: var(--doc-table-header-bg);
+  position: sticky;
+  top: 0;
+}
+.leadero-root .leadero-markdown table tr:nth-child(even) {
+  background-color: var(--doc-table-alt-bg);
+}
+
+/* Collapsible long content */
+.leadero-root .leadero-collapsible {
+  position: relative;
+}
+.leadero-root .leadero-collapsible-content {
+  position: relative;
+}
+.leadero-root .leadero-collapsible-content::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: linear-gradient(transparent, var(--material-sidepane, #ffffff));
+  pointer-events: none;
+}
+.leadero-root .leadero-collapsible-toggle {
+  display: block;
+  width: 100%;
+  padding: 6px;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--accent-blue, #2ea8e5);
+  background: none;
+  border: none;
+  border-top: 1px solid var(--fill-senary, #f5f5f5);
+  cursor: pointer;
+}
+.leadero-root .leadero-collapsible-toggle:hover {
+  color: var(--fill-primary, #1a1a1a);
 }
 
 .leadero-root .leadero-agent-run.running {
@@ -1392,14 +1794,14 @@
 }
 
 /* Message fade-in animation */
-@keyframes messageFadeIn {
+@keyframes leadero-message-fade-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .leadero-root .leadero-user-request,
 .leadero-root .leadero-model-response,
 .leadero-root .leadero-system-message {
-  animation: messageFadeIn 0.2s ease;
+  animation: leadero-message-fade-in 0.2s ease;
 }
 
 /* System message (standalone, no user prefix) */
@@ -1438,20 +1840,19 @@
   width: 60%;
 }
 
-/* UserRequestView — beaver pattern: 0.65rem padding, 6px radius, mix-quarternary bg */
+/* UserRequestView — beaver pattern: 0.65rem padding, 6px radius */
 .leadero-root .leadero-user-request {
   padding: 0.65rem;
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: 6px;
-  background-color: var(--material-mix-quarternary, rgba(0,0,0,0.06));
+  background-color: var(--bubble-user-bg, rgba(46, 168, 229, 0.06));
   user-select: text;
-  cursor: pointer;
+  cursor: default;
   transition: filter 0.15s ease, border-color 0.15s ease;
   position: relative;
 }
 
 .leadero-root .leadero-user-request:hover {
-  filter: brightness(1.02);
   border-color: var(--fill-quarternary, #cccccc);
 }
 
@@ -1496,6 +1897,7 @@
   font-size: 0.875rem;
   line-height: 1.4;
   outline: none;
+  box-sizing: border-box;
 }
 
 /* ModelResponseView — no avatar, just content */
@@ -1536,7 +1938,7 @@
 }
 
 .leadero-root .leadero-model-response-actions > div {
-  padding: 4px 6px;
+  padding: 6px 10px;
   border-radius: 4px;
   cursor: pointer;
   color: var(--fill-tertiary, #999999);
@@ -1560,22 +1962,6 @@
 /* UserRequestView — edit actions */
 .leadero-root .leadero-user-request-edit {
   padding: 8px;
-}
-
-.leadero-root .leadero-user-request-edit-textarea {
-  width: 100%;
-  min-height: 60px;
-  max-height: 200px;
-  padding: 8px 12px;
-  background: var(--material-sidepane, #ffffff);
-  border: 2px solid var(--accent-blue, #2ea8e5);
-  border-radius: 6px;
-  resize: vertical;
-  font-family: inherit;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  outline: none;
-  box-sizing: border-box;
 }
 
 .leadero-root .leadero-user-request-edit-actions {
@@ -1771,17 +2157,7 @@
   max-height: 200px;
 }
 
-/* ==================== Token Usage Display ==================== */
-.leadero-root .leadero-token-usage {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 0.6875rem;
-  color: var(--fill-tertiary, #999999);
-}
-
-/* ==================== Scroll Down Button (see utility section for beaver-pattern version) ==================== */
+/* ==================== Scroll Down Button ==================== */
 .leadero-root .leadero-scroll-down-badge {
   position: absolute;
   top: -0.25rem;
@@ -2304,40 +2680,11 @@
 .leadero-root .status-meta { display: flex; align-items: center; gap: 8px; }
 .leadero-root .status-model { color: var(--fill-secondary, #666666); font-weight: 500; }
 .leadero-root .status-tokens, .leadero-root .status-cost { color: var(--fill-tertiary, #999999); }
-
-/* ==================== LiveProgress ==================== */
-.leadero-root .chat-message { display: flex; gap: 8px; padding: 8px 0; }
-.leadero-root .message-assistant .message-avatar { color: var(--accent-blue, #2ea8e5); }
-.leadero-root .message-avatar {
-  flex-shrink: 0; width: 24px; height: 24px; display: flex; align-items: center;
-  justify-content: center; border-radius: 50%; background-color: var(--fill-quinary, #e0e0e0); margin-top: 2px;
-}
-.leadero-root .message-body { flex: 1; min-width: 0; }
-.leadero-root .message-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-.leadero-root .message-role { font-size: var(--text-xs); font-weight: 600; color: var(--fill-secondary, #666666); }
-.leadero-root .live-step { display: flex; align-items: flex-start; gap: 6px; padding: 3px 0; font-size: var(--text-sm); }
-.leadero-root .step-icon {
-  flex-shrink: 0; width: 18px; height: 18px; display: flex; align-items: center;
-  justify-content: center; border-radius: 50%; font-size: 10px; margin-top: 1px;
-}
-.leadero-root .step-icon.thinking-icon { background-color: var(--fill-quinary, #e0e0e0); }
-.leadero-root .step-icon.system-icon { background-color: var(--fill-quinary, #e0e0e0); color: var(--accent-yellow, #f59e0b); }
-.leadero-root .step-content { flex: 1; min-width: 0; color: var(--fill-secondary, #666666); line-height: 1.4; }
-.leadero-root .shimmer-text {
-  background: linear-gradient(90deg, var(--fill-senary, #f5f5f5) 25%, var(--fill-quinary, #e0e0e0) 50%, var(--fill-senary, #f5f5f5) 75%);
-  background-size: 200% 100%; animation: leadero-shimmer 1.5s ease-in-out infinite;
-  border-radius: 3px; color: transparent; min-height: 14px;
-}
-.leadero-root .step-name { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; color: var(--fill-primary, #1a1a1a); }
-.leadero-root .step-error { display: block; margin-top: 2px; font-size: var(--text-xs); color: var(--accent-red, #e5534b); opacity: 0.85; }
-.leadero-root .live-step.system-step { color: var(--fill-tertiary, #999999); font-style: italic; }
-.leadero-root .live-step.tool-step { color: var(--fill-secondary, #666666); }
-.leadero-root .live-step.tool-failed .step-icon { background-color: rgba(229, 83, 75, 0.15); color: var(--accent-red, #e5534b); }
-
 /* ==================== Toolbar (Skills, Prompts, Custom Instructions) ==================== */
 .leadero-root .leadero-toolbar {
   display: flex; align-items: center; gap: 6px; padding: 4px 0.75rem;
   flex-shrink: 0; background-color: var(--material-sidepane, #ffffff);
+  border-top: 1px solid var(--fill-quinary, #e0e0e0);
 }
 .leadero-root .toolbar-select { position: relative; }
 .leadero-root .toolbar-select-trigger {
@@ -2391,7 +2738,6 @@
   flex-shrink: 0;
   padding: 0 0.75rem 0.75rem;
   background-color: var(--material-sidepane, #ffffff);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
 }
 
 /* Inner body — no extra border since textarea has its own */
@@ -2544,14 +2890,14 @@
 .leadero-root .sidebar-search-clear:hover { background-color: var(--fill-quinary, #e0e0e0); }
 
 /* ==================== SessionItem ==================== */
-@keyframes sessionSlideIn {
+@keyframes leadero-session-slide-in {
   from { opacity: 0; transform: translateX(-10px); }
   to { opacity: 1; transform: translateX(0); }
 }
 .leadero-root .session-item {
   display: flex; align-items: center; padding: 8px 12px; cursor: pointer;
   border-radius: var(--radius-md); margin: 1px 4px; transition: background-color var(--transition-fast);
-  animation: sessionSlideIn 0.2s ease;
+  animation: leadero-session-slide-in 0.2s ease;
 }
 .leadero-root .session-item:hover { background-color: var(--fill-quinary, #e0e0e0); }
 .leadero-root .session-item:active { background-color: var(--fill-senary, #f5f5f5); }
@@ -3145,61 +3491,7 @@
   animation: leadero-fade-in 0.15s ease-out;
 }
 
-/* ==================== ErrorReportDialog (beaver pattern) ==================== */
-.leadero-root .error-report-dialog {
-  background-color: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-senary, #f5f5f5);
-  border-radius: 8px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.leadero-root .error-report-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.leadero-root .error-report-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
-}
-
-.leadero-root .error-report-textarea {
-  width: 100%;
-  min-height: 80px;
-  max-height: 200px;
-  padding: 8px 12px;
-  border: 1px solid var(--fill-senary, #f5f5f5);
-  border-radius: 6px;
-  background: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-primary, #1a1a1a);
-  font-family: inherit;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  resize: vertical;
-  outline: none;
-}
-
-.leadero-root .error-report-textarea:focus {
-  border-color: var(--accent-blue, #2ea8e5);
-}
-
-.leadero-root .error-report-info {
-  font-size: 0.75rem;
-  color: var(--fill-tertiary, #999999);
-}
-
-.leadero-root .error-report-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-/* ==================== ModelSelectionButton (beaver pattern) ==================== */
+/* ==================== ModelSelectionButton ==================== */
 .leadero-root .model-selection {
   position: relative;
 }
@@ -3466,7 +3758,7 @@
 
 /* Links */
 .leadero-root .leadero-markdown a {
-  color: var(--tag-blue);
+  color: var(--accent-blue, #2ea8e5);
   opacity: 0.8;
   text-decoration: none;
 }
@@ -3522,7 +3814,7 @@
 .leadero-root .leadero-markdown img {
   max-width: 100%;
   box-sizing: content-box;
-  background-color: var(--fill-primary, #1a1a1a);
+  background-color: transparent;
 }
 
 /* Horizontal rule */
@@ -3560,7 +3852,7 @@
   font-size: 1.1em !important;
 }
 .leadero-root .leadero-markdown .katex-display {
-  padding: 0rem;
+  padding: 0;
   overflow: auto;
 }
 .leadero-root .leadero-markdown .katex-display > .katex {
@@ -3732,5 +4024,22 @@
 @media (prefers-color-scheme: dark) {
   .leadero-root {
     --color-scrollbar: rgba(255, 255, 255, 0.3);
+    --color-scrollbar-background: transparent;
+  }
+
+  /* Fallback when Zotero CSS variables are not available */
+  .leadero-root:not([style*="--fill-primary"]) {
+    --fill-primary: #e8e8e8;
+    --fill-secondary: #b0b0b0;
+    --fill-tertiary: #808080;
+    --fill-quarternary: #505050;
+    --fill-quinary: #383838;
+    --fill-senary: #2a2a2a;
+    --material-sidepane: #1e1e1e;
+    --material-mix-quarternary: rgba(255, 255, 255, 0.06);
+    --accent-blue: #4db8e8;
+    --accent-red: #e5534b;
+    --accent-green: #22c55e;
+    --accent-yellow: #f59e0b;
   }
 }
