@@ -2175,6 +2175,57 @@
 .leadero-root .live-step.tool-step { color: var(--fill-secondary, #666666); }
 .leadero-root .live-step.tool-failed .step-icon { background-color: rgba(229, 83, 75, 0.15); color: var(--accent-red, #e5534b); }
 
+/* ==================== Toolbar (Skills, Prompts, Custom Instructions) ==================== */
+.leadero-root .leadero-toolbar {
+  display: flex; align-items: center; gap: 6px; padding: 4px 0.75rem;
+  flex-shrink: 0; background-color: var(--material-sidepane, #ffffff);
+}
+.leadero-root .toolbar-select { position: relative; }
+.leadero-root .toolbar-select-trigger {
+  display: flex; align-items: center; gap: 4px; padding: 3px 8px;
+  border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-sm);
+  background: transparent; color: var(--fill-secondary, #666666); font-size: var(--text-xs);
+  cursor: pointer; transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+.leadero-root .toolbar-select-trigger:hover { border-color: var(--accent-blue, #2ea8e5); color: var(--fill-primary, #1a1a1a); }
+.leadero-root .toolbar-select-dropdown {
+  position: absolute; bottom: 100%; left: 0; z-index: 50; min-width: 160px;
+  background: var(--material-sidepane, #ffffff); border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
+  margin-bottom: 4px;
+}
+.leadero-root .toolbar-option-group {
+  padding: 4px 10px 2px; font-size: 10px; font-weight: 600;
+  color: var(--fill-tertiary, #999999); text-transform: uppercase; letter-spacing: 0.5px;
+}
+.leadero-root .toolbar-option {
+  padding: 5px 10px; font-size: var(--text-xs); color: var(--fill-primary, #1a1a1a);
+  cursor: pointer; transition: background-color var(--transition-fast);
+}
+.leadero-root .toolbar-option:hover { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .toolbar-icon-btn {
+  display: flex; align-items: center; justify-content: center; padding: 4px;
+  border-radius: var(--radius-sm); cursor: pointer; color: var(--fill-tertiary, #999999);
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.leadero-root .toolbar-icon-btn:hover { color: var(--fill-primary, #1a1a1a); background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .toolbar-icon-btn.active { color: var(--accent-blue, #2ea8e5); background-color: rgba(46, 168, 229, 0.1); }
+
+/* Custom Instructions Panel */
+.leadero-root .leadero-prompt-panel {
+  padding: 0 0.75rem 0.5rem; flex-shrink: 0;
+  background-color: var(--material-sidepane, #ffffff);
+}
+.leadero-root .custom-instructions-input {
+  width: 100%; box-sizing: border-box; padding: 6px 10px;
+  border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-sm);
+  background: var(--fill-senary, #f5f5f5); color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-xs); font-family: var(--font-sans); resize: vertical;
+  outline: none; transition: border-color var(--transition-fast);
+}
+.leadero-root .custom-instructions-input:focus { border-color: var(--accent-blue, #2ea8e5); }
+.leadero-root .custom-instructions-input::placeholder { color: var(--fill-tertiary, #999999); }
+
 /* ==================== ChatInput (beaver: user-message-display pattern) ==================== */
 /* Outer container — with top border like original */
 .leadero-root .chat-input-container {
@@ -2273,6 +2324,53 @@
 .leadero-root .new-session-btn:hover { background: #2595c9; transform: translateY(-1px); }
 .leadero-root .new-session-btn:active { transform: translateY(0); }
 .leadero-root .sidebar-actions { padding: 0 12px 8px; flex-shrink: 0; }
+.leadero-root .sidebar-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.leadero-root .sidebar-action-btns { display: flex; gap: 4px; }
+.leadero-root .sidebar-icon-btn {
+  display: flex; align-items: center; justify-content: center; padding: 4px;
+  border-radius: var(--radius-sm); cursor: pointer; color: var(--fill-tertiary, #999999);
+  border: none; background: transparent; transition: color var(--transition-fast), background var(--transition-fast);
+}
+.leadero-root .sidebar-icon-btn:hover { color: var(--fill-primary, #1a1a1a); background-color: var(--fill-quinary, #e0e0e0); }
+
+/* ==================== Soul Selector ==================== */
+.leadero-root .sidebar-soul-selector { padding: 0 12px 8px; flex-shrink: 0; position: relative; }
+.leadero-root .soul-select-trigger {
+  display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+  border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-sm);
+  background: var(--material-sidepane, #ffffff); cursor: pointer; font-size: var(--text-xs);
+  transition: border-color var(--transition-fast);
+}
+.leadero-root .soul-select-trigger:hover { border-color: var(--accent-blue, #2ea8e5); }
+.leadero-root .soul-select-label { color: var(--fill-tertiary, #999999); font-weight: 500; }
+.leadero-root .soul-select-value { flex: 1; color: var(--fill-primary, #1a1a1a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leadero-root .soul-select-arrow { color: var(--fill-tertiary, #999999); transition: transform var(--transition-fast); flex-shrink: 0; }
+.leadero-root .soul-select-arrow.open { transform: rotate(180deg); }
+.leadero-root .soul-select-dropdown {
+  position: absolute; left: 12px; right: 12px; top: 100%; z-index: 50;
+  background: var(--material-sidepane, #ffffff); border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
+  margin-top: 2px;
+}
+.leadero-root .soul-select-option {
+  display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+.leadero-root .soul-select-option:hover { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .soul-select-option.selected { color: var(--accent-blue, #2ea8e5); }
+.leadero-root .soul-option-name { font-size: var(--text-sm); font-weight: 500; }
+.leadero-root .soul-option-desc { font-size: var(--text-xs); color: var(--fill-tertiary, #999999); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ==================== Jump to Session ==================== */
+.leadero-root .sidebar-jump { padding: 8px 12px; border-top: 1px solid var(--fill-quinary, #e0e0e0); flex-shrink: 0; }
+.leadero-root .sidebar-jump-input {
+  width: 100%; padding: 5px 8px; font-size: var(--text-xs);
+  border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-sm);
+  background: var(--fill-senary, #f5f5f5); color: var(--fill-primary, #1a1a1a);
+  outline: none; box-sizing: border-box; transition: border-color var(--transition-fast);
+}
+.leadero-root .sidebar-jump-input:focus { border-color: var(--accent-blue, #2ea8e5); }
+.leadero-root .sidebar-jump-input::placeholder { color: var(--fill-tertiary, #999999); }
 
 /* ==================== SessionSearch ==================== */
 .leadero-root .sidebar-search { position: relative; padding: 0 12px 8px; flex-shrink: 0; }

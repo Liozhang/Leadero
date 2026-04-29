@@ -48,6 +48,7 @@ import { SearchResults } from '../Search/SearchResults';
 import { MessageList } from '../MessageList/MessageList';
 import { ChatInput } from '../Input/ChatInput';
 import { PendingActionsBar } from '../Input/PendingActionsBar';
+import { Toolbar } from '../Input/Toolbar';
 import { AgentStatusBar } from '../Agent/AgentStatusBar';
 import { ApprovalCard } from '../Cards/ApprovalCard';
 import { SetupWizard } from '../Cards/SetupWizard';
@@ -397,6 +398,9 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
             {/* Pending actions bar (approval) */}
             <PendingActionsBar onDecision={handleApproval} />
+
+            {/* Toolbar (skills, prompts, custom instructions) */}
+            <Toolbar onSendMessage={handleSend} />
 
             {/* Input */}
             <ChatInput
