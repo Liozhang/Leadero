@@ -6,7 +6,7 @@
 import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { errorExpandedAtom } from '../../atoms/messageUIState';
-import { AlertIcon } from '../../utils/icons';
+import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
 
 interface RunErrorDisplayProps {
   messageId: string;
@@ -40,11 +40,8 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
           <AlertIcon size={14} />
         </span>
         <span className="font-color-red">Error</span>
-        <span className={`run-error-chevron chevron-toggle${isExpanded ? ' expanded' : ''}`}>
-          <span
-            style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}
-            dangerouslySetInnerHTML={{ __html: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' }}
-          />
+        <span className={`run-error-chevron${isExpanded ? ' expanded' : ''}`}>
+          <ChevronDownIcon size={12} />
         </span>
       </button>
 
