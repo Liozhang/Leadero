@@ -9,7 +9,7 @@
   border-bottom: 1px solid var(--material-border-quarternary);
   font-size: 12px;
   font-weight: 400;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   box-sizing: border-box;
 }
 .list-header-col {
@@ -22,7 +22,7 @@
 
 /* ========== Richlistbox — matching VirtualizedTable body ========== */
 richlistbox {
-  border: 1px solid var(--material-panedivider, var(--fill-quaternary));
+  border: 1px solid var(--material-panedivider, var(--fill-quarternary, #cccccc));
   background: var(--material-background);
   padding: 4px 8px 8px;
 }
@@ -55,21 +55,21 @@ richlistitem[selected] > div:hover {
 }
 /* Selected but not focused — matching VirtualizedTable focus-within */
 richlistbox:not(:focus-within) richlistitem[selected] > div {
-  background-color: var(--color-quarternary-on-sidepane, var(--fill-quaternary));
-  color: var(--fill-primary);
+  background-color: var(--color-quarternary-on-sidepane, var(--fill-quarternary, #cccccc));
+  color: var(--fill-primary, #1a1a1a);
 }
 richlistbox:not(:focus-within) richlistitem[selected] > div span {
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
 }
 /* Disabled/header rows */
 richlistitem[disabled] > div {
   background: none;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
 }
 /* Text color inside rows */
 richlistitem div,
 richlistitem span {
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
 }
 /* Delete button — matching VirtualizedTable .icon-action */
 .list-row-delete {
@@ -80,15 +80,15 @@ richlistitem span {
   height: 20px;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   font-size: 14px;
   flex-shrink: 0;
 }
 .list-row-delete:hover {
-  background-color: var(--fill-quinary);
+  background-color: var(--fill-quinary, #e0e0e0);
 }
 .list-row-delete:active {
-  background-color: var(--fill-quaternary);
+  background-color: var(--fill-quarternary, #cccccc);
 }
 .list-row-delete:focus-visible {
   outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
@@ -107,7 +107,7 @@ richlistitem[selected] > div .list-row-delete:active {
 .list-empty {
   padding: 16px 8px;
   text-align: center;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   font-size: 12px;
 }
 
@@ -128,7 +128,7 @@ richlistitem[selected] > div .list-row-delete:active {
 }
 .pref-category-chevron {
   font-size: 10px;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -154,12 +154,12 @@ richlistitem[selected] > div .list-row-delete:active {
 .pref-category-title {
   font-size: 16px;
   font-weight: 400;
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
   margin: 0;
 }
 .pref-category-subtitle {
   font-size: 12px;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
 }
 
 /* Category color variants */
@@ -205,23 +205,23 @@ groupbox + groupbox > label > html|h2 {
 .groupbox-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
   margin: 0;
 }
 
 .section-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   margin-top: 6px;
   margin-bottom: 2px;
   padding-top: 6px;
-  border-top: 1px solid var(--fill-quaternary);
+  border-top: 1px solid var(--fill-quarternary, #cccccc);
 }
 
 .pref-description {
   font-size: 12px;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   margin-bottom: 8px;
 }
 
@@ -260,7 +260,7 @@ groupbox + groupbox > label > html|h2 {
   align-items: center;
   gap: 8px;
   padding: 7px 0;
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
 }
 .feature-row:last-child {
   border-bottom: none;
@@ -269,12 +269,12 @@ groupbox + groupbox > label > html|h2 {
 .feature-name {
   font-weight: 600;
   font-size: 13px;
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
   white-space: nowrap;
 }
 .feature-desc {
   font-size: 12px;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -299,7 +299,7 @@ groupbox + groupbox > label > html|h2 {
 /* ========== Soul ========== */
 .soul-description {
   padding: 8px;
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary, #cccccc);
   border-radius: 4px;
   min-height: 60px;
   background: var(--material-background);
@@ -312,12 +312,12 @@ groupbox + groupbox > label > html|h2 {
 }
 .soul-description .soul-label {
   font-weight: 600;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
 }
 
 /* ========== Channel ========== */
 .channel-hint {
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   font-size: smaller;
 }
 
@@ -334,7 +334,7 @@ groupbox + groupbox > label > html|h2 {
 
 .connection-message {
   font-size: 12px;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   margin-left: 5px;
 }
 .connection-message.success { color: var(--color-accent); }
@@ -344,7 +344,7 @@ groupbox + groupbox > label > html|h2 {
 .form-help {
   grid-column: 1 / -1;
   font-size: 12px;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   margin-top: -4px;
   padding-left: 2px;
 }
@@ -354,7 +354,7 @@ groupbox + groupbox > label > html|h2 {
   width: 100%;
   margin-top: 4px;
   padding: 4px 8px;
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary, #cccccc);
   border-radius: 4px;
   font-size: 12px;
   box-sizing: border-box;
@@ -385,7 +385,7 @@ groupbox + groupbox > label > html|h2 {
 }
 .model-info-label {
   font-size: 12px;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   margin-left: 8px;
   white-space: nowrap;
 }
@@ -400,7 +400,7 @@ groupbox + groupbox > label > html|h2 {
   cursor: pointer;
   flex-shrink: 0;
   font-size: 14px;
-  color: var(--fill-quaternary);
+  color: var(--fill-quarternary, #cccccc);
 }
 .soul-radio.active {
   color: var(--color-accent);
@@ -411,7 +411,7 @@ groupbox + groupbox > label > html|h2 {
 .pref-soul-view-name {
   font-size: 16px;
   font-weight: 600;
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
   margin: 0 0 12px;
 }
 .pref-soul-view-section {
@@ -420,14 +420,14 @@ groupbox + groupbox > label > html|h2 {
 .pref-soul-view-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   margin-bottom: 4px;
   padding-bottom: 4px;
-  border-bottom: 1px solid var(--fill-quaternary);
+  border-bottom: 1px solid var(--fill-quarternary, #cccccc);
 }
 .pref-soul-view-content {
   font-size: 13px;
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -435,9 +435,9 @@ groupbox + groupbox > label > html|h2 {
 .pref-soul-view-prompt {
   font-family: monospace;
   font-size: 12px;
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
   background: var(--material-background);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary, #cccccc);
   border-radius: 4px;
   padding: 8px;
   margin: 0;
