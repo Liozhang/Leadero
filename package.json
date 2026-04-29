@@ -19,20 +19,15 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "zotero-plugin serve",
-    "dev:zotero": "start \"\" \"D:/zotero8/zotero.exe\" -jsconsole",
-    "dev:kill": "taskkill /F /IM zotero.exe",
     "build:react": "webpack --config webpack.config.js --mode=production",
-    "build:react:dev": "webpack --config webpack.config.js --mode=development",
-    "watch:react": "webpack --config webpack.config.js --watch",
-    "build": "node scripts/clean-build.cjs && zotero-plugin build && npm run build:react && node scripts/fix-console.js || true",
+    "build": "node scripts/clean-build.cjs && zotero-plugin build && npm run build:react && node scripts/fix-console.js",
     "rebuild": "npm run build && npm run restart",
     "restart": "node scripts/deploy.js",
     "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
     "test": "mocha",
-    "test:unit": "mocha tests/unit/*.test.ts",
-    "test:plugin": "powershell -ExecutionPolicy Bypass -File test-plugin.ps1"
+    "test:unit": "mocha tests/unit/*.test.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.0.4",
