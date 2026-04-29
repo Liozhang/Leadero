@@ -7,7 +7,7 @@
  * - isWindow: Full chat UI in standalone window
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   sessionsAtom,
@@ -15,10 +15,11 @@ import {
   sidebarFilterAtom,
   soulsAtom,
   sidebarChatSessionIdAtom,
+  customInstructionsAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 import { getString } from '../../utils/locale';
-import { PlusIcon } from '../../utils/icons';
+import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
 import { sendToBackend } from '../../utils/bridge';
 import { SessionList } from './SessionList';
 import { SessionSearch } from './SessionSearch';
@@ -40,6 +41,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
   const filterQuery = useAtomValue(sidebarFilterAtom);
   const activeSessionId = useAtomValue(activeSessionIdAtom);
   const souls = useAtomValue(soulsAtom);
+  const activeSoulId = useAtomValue(activeSoulIdAtom);
   const setSessions = useSetAtom(sessionsAtom);
   const setFilter = useSetAtom(sidebarFilterAtom);
   const setGroupBy = useSetAtom(groupByAtom);
@@ -48,6 +50,9 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
 
   const [soulMap, setSoulMap] = useState<Map<string, string>>(new Map());
+  const [soulDropdownOpen, setSoulDropdownOpen] = useState(false);
+  const [jumpValue, setJumpValue] = useState('');
+  const jumpInputRef = useRef<HTMLInputElement>(null);
 
   // Load sessions on mount
   useEffect(() => {
@@ -79,7 +84,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
     try {
       const api = (window as any).leaderoAPI;
       if (api?.chat?.createSession) {
-        const session = await api.chat.createSession('default');
+        const session = await api.chat.createSession(activeSoulId || 'default');
         setSessions([session, ...sessions]);
         setActiveSessionId(session.id);
         setSidebarChatSession(session.id);
@@ -127,6 +132,32 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
     sendToBackend('exportChat', { sessionId: id, format: 'markdown' });
   }
 
+  function handleExportAll() {
+    sendToBackend('exportChat', { sessionId: activeSessionId, format: 'markdown' });
+  }
+
+  function handleImportHistory() {
+    sendToBackend('attachItems');
+  }
+
+  function handleSoulSelect(soulId: string) {
+    setActiveSoulId(soulId);
+    setSoulDropdownOpen(false);
+    sendToBackend('switchSoul', { soulId });
+  }
+
+  function handleJumpToSession() {
+    const id = jumpValue.trim();
+    if (!id) return;
+    const found = sessions.find((s) => s.id === id);
+    if (found) {
+      handleSelectSession(found.id);
+    }
+    setJumpValue('');
+  }
+
+  const activeSoulName = soulMap.get(activeSoulId) || activeSoulId || 'Default';
+
   return (
     <div className="sidebar-container">
       <div className="sidebar-header">
@@ -137,16 +168,56 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
         </button>
       </div>
 
+      {/* Soul Selector */}
+      {souls.length > 0 && (
+        <div className="sidebar-soul-selector">
+          <div
+            className="soul-select-trigger"
+            onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
+          >
+            <span className="soul-select-label">Soul:</span>
+            <span className="soul-select-value">{activeSoulName}</span>
+            <ChevronDownIcon size={12} className={`soul-select-arrow ${soulDropdownOpen ? 'open' : ''}`} />
+          </div>
+          {soulDropdownOpen && (
+            <div className="soul-select-dropdown">
+              {souls.map((soul) => (
+                <div
+                  key={soul.id}
+                  className={`soul-select-option ${soul.id === activeSoulId ? 'selected' : ''}`}
+                  onClick={() => handleSoulSelect(soul.id)}
+                >
+                  <span className="soul-option-name">{soul.name}</span>
+                  {soul.description && (
+                    <span className="soul-option-desc">{soul.description}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <SessionSearch value={filterQuery} onChange={setFilter} />
 
       <div className="sidebar-actions">
-        <div className="group-select" onClick={() => {
-          const next = groupBy === 'date' ? 'soul' : groupBy === 'soul' ? 'none' : 'date';
-          setGroupBy(next);
-        }}>
-          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-secondary)', cursor: 'pointer' }}>
-            {groupBy === 'date' ? getString('chat-sidebar-group-date') : groupBy === 'soul' ? getString('chat-sidebar-group-soul') : getString('chat-sidebar-group-all')}
-          </span>
+        <div className="sidebar-actions-row">
+          <div className="group-select" onClick={() => {
+            const next = groupBy === 'date' ? 'soul' : groupBy === 'soul' ? 'none' : 'date';
+            setGroupBy(next);
+          }}>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-secondary)', cursor: 'pointer' }}>
+              {groupBy === 'date' ? getString('chat-sidebar-group-date') : groupBy === 'soul' ? getString('chat-sidebar-group-soul') : getString('chat-sidebar-group-all')}
+            </span>
+          </div>
+          <div className="sidebar-action-btns">
+            <button className="sidebar-icon-btn" onClick={handleExportAll} title="Export chat">
+              <DownloadIcon size={13} />
+            </button>
+            <button className="sidebar-icon-btn" onClick={handleImportHistory} title="Import history">
+              <DownloadIcon size={13} style={{ transform: 'rotate(180deg)' }} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -162,6 +233,19 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
         onExport={handleExportSession}
         soulMap={soulMap}
       />
+
+      {/* Jump to session ID */}
+      <div className="sidebar-jump">
+        <input
+          ref={jumpInputRef}
+          type="text"
+          className="sidebar-jump-input"
+          placeholder="Jump to session ID..."
+          value={jumpValue}
+          onChange={(e) => setJumpValue(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleJumpToSession(); }}
+        />
+      </div>
     </div>
   );
 }
