@@ -9,7 +9,7 @@ import { isExecutingAtom, activeSessionIdAtom } from '../../atoms/chat';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
-import { SendIcon, StopIcon } from '../../utils/icons';
+import { SendIcon, StopIcon, PaperclipIcon } from '../../utils/icons';
 import { AttachmentPreview } from './AttachmentPreview';
 import { ActionSuggestions } from './ActionSuggestions';
 import { DragDropOverlay } from './DragDropOverlay';
@@ -40,26 +40,18 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
 
   // Drag-drop handling
   const handleDropImages = useCallback((newImages: File[]) => {
-    setImages((prev) => {
-      const remaining = MAX_IMAGES - prev.length;
-      const toAdd = newImages.slice(0, remaining);
-      return [...prev, ...toAdd.map((f) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(f);
-        return { dataUrl: '', name: f.name };
-      })];
+    const imageFiles = newImages.filter((f) => f.type.startsWith('image/'));
+    imageFiles.slice(0, MAX_IMAGES).forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setImages((prev) => {
+          if (prev.length >= MAX_IMAGES) return prev;
+          return [...prev, { dataUrl: reader.result as string, name: file.name }];
+        });
+      };
+      reader.readAsDataURL(file);
     });
-    // Since FileReader is async, we need to handle it properly
-    newImages.slice(0, MAX_IMAGES - images.length).forEach((file) => {
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          setImages((prev) => [...prev, { dataUrl: reader.result as string, name: file.name }]);
-        };
-        reader.readAsDataURL(file);
-      }
-    });
-  }, [images.length]);
+  }, []);
 
   const handleDropPdfFiles = useCallback((pdfFiles: File[]) => {
     setFiles((prev) => [
@@ -261,7 +253,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
         <textarea
           ref={textareaRef}
           className="chat-input"
-          placeholder={isExecuting ? '' : 'Type a message...'}
+          placeholder={isExecuting ? 'Agent is running...' : 'Type a message...'}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -292,10 +284,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
               role="button"
               tabIndex={0}
             >
-              <span
-                style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}
-                dangerouslySetInnerHTML={{ __html: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l1.06 1.06a1 1 0 0 0 1.41 0l5.66-5.66a1 1 0 0 0-1.41-1.41l-1.06-1.06a2 2 0 0 0-2.83 0l-4.24 4.24"/></svg>' }}
-              />
+              <PaperclipIcon size={16} />
             </div>
           )}
           <div className="flex-1" />
