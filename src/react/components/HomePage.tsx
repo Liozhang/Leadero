@@ -1,8 +1,8 @@
 /**
  * HomePage — Landing page when session has no messages.
- * Matches beaver-zotero's HomePage pattern:
- * - Scrollable top: greeting + input + action cards
- * - Fixed bottom: recent chats
+ * Layout:
+ * - Scrollable center: greeting + action cards
+ * - Fixed bottom: input + recent chats
  */
 
 import React from 'react';
@@ -57,7 +57,7 @@ const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div className="leadero-homepage">
-      {/* Scrollable top section */}
+      {/* Scrollable center section */}
       <div className="leadero-homepage-scroll scrollbar">
         {/* Top spacer — pushes content to vertical center */}
         <div className="leadero-homepage-spacer" />
@@ -65,13 +65,7 @@ const HomePage: React.FC<HomePageProps> = ({
         {/* Greeting */}
         <div className="leadero-greeting">How can I help you?</div>
 
-        {/* Input area */}
-        <ChatInput
-          onSend={onSendMessage}
-          onCancel={onCancel}
-        />
-
-        {/* Action suggestions — horizontal pills matching beaver's ActionSuggestions */}
+        {/* Action suggestions — horizontal pills */}
         <div className="leadero-action-cards">
           {ACTION_CARDS.map((card) => (
             <div
@@ -85,6 +79,12 @@ const HomePage: React.FC<HomePageProps> = ({
           ))}
         </div>
       </div>
+
+      {/* Fixed bottom: Input */}
+      <ChatInput
+        onSend={onSendMessage}
+        onCancel={onCancel}
+      />
 
       {/* Fixed bottom: Recent Chats */}
       <div className="leadero-homepage-footer">
