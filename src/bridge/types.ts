@@ -35,6 +35,7 @@ export interface LeaderoAPI {
   soul: {
     list(): Promise<SoulConfig[]>;
     getActive(): string;
+    switchSoul(id: string): boolean;
   };
   session: {
     getSession(id: string): Promise<ChatSession | null>;
