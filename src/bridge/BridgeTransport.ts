@@ -81,7 +81,13 @@ export class BridgeTransport {
     }
 
     return () => {
-      this.handlers.get(type)?.delete(handler);
+      const typeHandlers = this.handlers.get(type);
+      if (typeHandlers) {
+        typeHandlers.delete(handler);
+        if (typeHandlers.size === 0) {
+          this.handlers.delete(type);
+        }
+      }
       if (this.handlers.size === 0 && this.boundListener) {
         this.windowObj.removeEventListener('leadero:bridge', this.boundListener);
         this.boundListener = null;

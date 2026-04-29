@@ -21,6 +21,7 @@ export class ChatWindowBridge {
   private soulId: string;
   private destroyCallbacks: Array<() => void> = [];
   private transport: BridgeTransport | null = null;
+  private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
 
   async initialize(win: Window, sessionId: string, soulId: string): Promise<void> {
     this.win = win;
@@ -69,6 +70,12 @@ export class ChatWindowBridge {
       delete (this.win as any).leaderoAPI;
       delete (this.win as any).__bridgeTransport;
     }
+
+    // Resolve any pending approvals with 'block' to unblock agent
+    for (const [, { resolve }] of this.pendingApprovals) {
+      resolve('block');
+    }
+    this.pendingApprovals.clear();
 
     this.transport?.destroy();
     this.transport = null;
@@ -140,7 +147,7 @@ export class ChatWindowBridge {
   // --- Event Handlers -- delegate to backend modules ---
 
   private handleSendMessage = async (payload: any): Promise<void> => {
-    const { content, sessionId, attachments, options } = payload;
+    const { content, sessionId, attachments, options, mode, customInstructions } = payload;
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
 
@@ -161,13 +168,15 @@ export class ChatWindowBridge {
       const result = await api.agent.execute({
         message: content,
         soulId: this.soulId,
-        mode: 'agent',
+        mode: mode || 'agent',
         conversationHistory: history
           .filter((m: ChatMessage) => m.role === 'user' || m.role === 'assistant')
           .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
-        customInstructions: '',
+        customInstructions: customInstructions || '',
         context: { sessionId: sid },
-        onToolApproval: async () => 'allow_session' as const,
+        onToolApproval: async (toolId: string, argsSummary: string) => {
+          return this.requestApproval(toolId, argsSummary, sid);
+        },
         onIteration: (iteration: number, info: any) => {
           this.notifyProgress({
             type: 'iteration',
@@ -287,12 +296,54 @@ export class ChatWindowBridge {
     AgentEngine.cancelStream();
   };
 
-  private handleApproval = async (_payload: any): Promise<void> => {
-    // Will be wired up with AgentEngine's onToolApproval callback
+  /** Request tool approval from the user via frontend UI */
+  private requestApproval(toolId: string, argsSummary: string, sid: string): Promise<string> {
+    const approvalId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    return new Promise<string>((resolve) => {
+      this.pendingApprovals.set(approvalId, { resolve });
+
+      this.notifyProgress({
+        type: 'approval_request',
+        sessionId: sid,
+        approvalId,
+        skillId: toolId,
+        argsSummary,
+      });
+    });
+  }
+
+  private handleApproval = async (payload: any): Promise<void> => {
+    const { approvalId, decision } = payload;
+    const pending = this.pendingApprovals.get(approvalId);
+    if (pending) {
+      this.pendingApprovals.delete(approvalId);
+      pending.resolve(decision || 'allow_once');
+    }
   };
 
-  private handleExportChat = async (_payload: any): Promise<void> => {
-    // Export logic to be implemented
+  private handleExportChat = async (payload: any): Promise<void> => {
+    const { sessionId, format } = payload;
+    const api = (this.win as any).leaderoAPI;
+    if (!api) return;
+
+    try {
+      const sid = sessionId || this.sessionId;
+      const msgs: ChatMessage[] = await api.chat.getMessages(sid);
+      const md = msgs.map((m: ChatMessage) => `[${m.role}] ${m.content}`).join('\n\n');
+
+      // Copy to clipboard via Zotero
+      try {
+        (Zotero as any).Utilities?.copyToClipboard?.(md);
+      } catch {}
+      this.addSystemMessage('Chat exported to clipboard');
+    } catch (err: any) {
+      this.notifyProgress({
+        type: 'error',
+        sessionId: this.sessionId,
+        info: { message: `Export failed: ${err.message}` },
+      });
+    }
   };
 
   private handleEditMessage = async (payload: any): Promise<void> => {
@@ -345,8 +396,11 @@ export class ChatWindowBridge {
         soulId: this.soulId,
         mode: 'agent',
         conversationHistory: history,
+        customInstructions: '',
         context: { sessionId: this.sessionId },
-        onToolApproval: async () => 'allow_session' as const,
+        onToolApproval: async (toolId: string, argsSummary: string) => {
+          return this.requestApproval(toolId, argsSummary, this.sessionId);
+        },
         onIteration: (iteration: number, info: any) => {
           this.notifyProgress({ type: 'iteration', sessionId: this.sessionId, iteration, info });
         },

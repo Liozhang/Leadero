@@ -32,6 +32,14 @@ export function AgentStatusBar({ errorMessage }: AgentStatusBarProps) {
   const badgeEntries = Array.from(toolBadges.entries()).slice(-3);
   const overflowCount = toolBadges.size - 3;
 
+  // Only render when there's meaningful status to show
+  const hasContent = stateText
+    || statusInfo.modelName
+    || statusInfo.totalTokens > 0
+    || statusInfo.costStr
+    || badgeEntries.length > 0;
+  if (!hasContent) return null;
+
   return (
     <div className="chat-status">
       <div className="status-left">

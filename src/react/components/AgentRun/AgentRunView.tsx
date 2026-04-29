@@ -1,49 +1,95 @@
 /**
- * AgentRunView — Groups a user message + assistant response into a visual "run" card.
- * Matches beaver-zotero's AgentRunView pattern:
- * - Subtle border + padding
- * - UserRequest at top, ModelResponse below
- * - No avatar (beaver doesn't use avatars)
+ * AgentRunView — Groups a user message + assistant response into a visual "run".
+ *
+ * Layout:
+ *   ┌─ TimestampGap (if >5min gap) ─────────────┐
+ *   │  ┌─ leadero-user-row (flex-end) ──────────┐ │
+ *   │  │  ┌─ user-request (bubble) ──────────┐ │ │
+ *   │  │  │  content + edit/copy actions     │ │ │
+ *   │  │  └─────────────────────────────────┘ │ │
+ *   │  └───────────────────────────────────────┘ │
+ *   │  ┌─ leadero-assistant-row (flex-start) ─┐  │
+ *   │  │  ┌─ timeline (thinking + tools) ────┐│  │
+ *   │  │  │  ThinkingChip, InlineToolCall   ││  │
+ *   │  │  └───────────────────────────────┘│  │
+ *   │  │  ┌─ markdown content ─────────────┐│  │
+ *   │  │  │  (CollapsibleBlock)           ││  │
+ *   │  │  └───────────────────────────────┘│  │
+ *   │  │  actions + token footer            │  │
+ *   │  └───────────────────────────────────┘  │
+ *   └────────────────────────────────────────┘
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { ChatMessage } from '../../../types/chat';
 import {
   EditIcon, CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
+  CheckIcon, CancelIcon,
 } from '../../utils/icons';
-import { thinkingExpandedAtom } from '../../atoms/messageUIState';
+import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { ToolCallDisplay } from './ToolCallDisplay/ToolCallDisplay';
 import { RunStatusIndicator } from './RunStatusIndicator';
 import { RunErrorDisplay } from './RunErrorDisplay';
 import { TokenUsageDisplay } from './TokenUsageDisplay';
+import { getToolInfo, type ToolIconInfo } from './ToolCallDisplay/ToolIconMap';
+import { ArgumentDisplay } from './ToolCallDisplay/ArgumentDisplay';
+import { ResultDisplay } from './ToolCallDisplay/ResultDisplay';
 
 export interface AgentRunViewProps {
   userMessage: ChatMessage;
   assistantMessages: ChatMessage[];
   sessionId: string;
   isRunning?: boolean;
+  compact?: boolean;
   onAction: (messageId: string, action: string) => void;
   onEdit: (messageId: string, newContent: string) => void;
 }
+
+/* ==================== TimestampGap ==================== */
+
+export function TimestampGap({ timestamp }: { timestamp: number }) {
+  const d = new Date(timestamp);
+  const now = new Date();
+  const diffMs = now.getTime() - d.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffMin / (60 * 24));
+
+  let text: string;
+  if (diffMin < 1) text = 'Just now';
+  else if (diffMin < 60) text = `${diffMin}m ago`;
+  else if (diffHr < 24) text = `${diffHr}h ago`;
+  else if (diffDay < 7) text = `${diffDay}d ago`;
+  else text = d.toLocaleDateString();
+
+  return (
+    <div className="leadero-timestamp-gap">{text}</div>
+  );
+}
+
+/* ==================== Main Component ==================== */
 
 export function AgentRunView({
   userMessage,
   assistantMessages,
   sessionId,
   isRunning,
+  compact,
   onAction,
   onEdit,
 }: AgentRunViewProps) {
   return (
-    <div className={`leadero-agent-run${isRunning ? ' running' : ''}`}>
-      {/* User Request */}
-      <UserRequestView
-        message={userMessage}
-        onAction={onAction}
-        onEdit={onEdit}
-      />
+    <div className={`leadero-agent-run${compact ? ' compact' : ''}${isRunning ? ' running' : ''}`}>
+      {/* User Request — right-aligned bubble */}
+      <div className="leadero-user-row">
+        <UserRequestView
+          message={userMessage}
+          onAction={onAction}
+          onEdit={onEdit}
+        />
+      </div>
       {/* Error display */}
       {userMessage.role === 'error' && (
         <RunErrorDisplay
@@ -53,14 +99,15 @@ export function AgentRunView({
           onRetry={() => onAction(userMessage.id, 'regenerate')}
         />
       )}
-      {/* Model Response(s) */}
+      {/* Model Response(s) — left-aligned */}
       {assistantMessages.map((msg) => (
-        <ModelResponseView
-          key={msg.id}
-          message={msg}
-          sessionId={sessionId}
-          onAction={onAction}
-        />
+        <div key={msg.id} className="leadero-assistant-row">
+          <ModelResponseView
+            message={msg}
+            sessionId={sessionId}
+            onAction={onAction}
+          />
+        </div>
       ))}
       {/* Shimmer placeholder when running with no assistant messages yet */}
       {isRunning && assistantMessages.length === 0 && (
@@ -79,8 +126,8 @@ interface UserRequestViewProps {
 }
 
 function UserRequestView({ message, onAction, onEdit }: UserRequestViewProps) {
-  const [isEditing, setIsEditing] = React.useState(false);
-  const [editText, setEditText] = React.useState(message.content);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editText, setEditText] = useState(message.content);
 
   function handleStartEdit() {
     setEditText(message.content);
@@ -161,20 +208,22 @@ interface ModelResponseViewProps {
 }
 
 function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewProps) {
-  const [showSource, setShowSource] = React.useState(false);
+  const [showSource, setShowSource] = useState(false);
 
   const timeline = message.metadata?.timeline;
   const thinkingSteps = message.metadata?.thinkingSteps;
   const toolCalls = message.metadata?.toolCalls;
+  const hasTimeline = timeline && timeline.length > 0;
 
   return (
     <div className="leadero-model-response">
-      {/* Thinking section (if present) */}
-      {(timeline || thinkingSteps) && (
+      {/* Inline timeline (new) or legacy thinking (fallback) */}
+      {hasTimeline ? (
+        <TimelineView timeline={timeline} messageId={message.id} />
+      ) : thinkingSteps && (
         <ThinkingPartView
           messageId={message.id}
-          timeline={timeline as any[]}
-          thinkingSteps={thinkingSteps as string[]}
+          thinkingSteps={thinkingSteps}
         />
       )}
 
@@ -189,11 +238,11 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
         </div>
       )}
 
-      {/* Tool calls section */}
-      {toolCalls && (
+      {/* Legacy tool call display (fallback when no timeline) */}
+      {!hasTimeline && toolCalls && (
         <ToolCallDisplay
           messageId={message.id}
-          toolCalls={toolCalls as any[]}
+          toolCalls={toolCalls}
         />
       )}
 
@@ -217,7 +266,7 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
       {message.metadata?.tokens && (
         <div className="leadero-model-response-footer">
           <TokenUsageDisplay
-            tokens={message.metadata.tokens as any}
+            tokens={message.metadata.tokens}
             sessionId={sessionId}
           />
         </div>
@@ -226,23 +275,19 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
   );
 }
 
-/* ==================== ThinkingPartView ==================== */
+/* ==================== ThinkingPartView (legacy fallback) ==================== */
 
 interface ThinkingPartViewProps {
   messageId: string;
-  timeline?: Array<{ type: 'thinking' | 'tool'; content?: string }>;
   thinkingSteps?: string[];
 }
 
-function ThinkingPartView({ messageId, timeline, thinkingSteps }: ThinkingPartViewProps) {
+function ThinkingPartView({ messageId, thinkingSteps }: ThinkingPartViewProps) {
   const expandedMap = useAtomValue(thinkingExpandedAtom);
   const setThinkingExpanded = useSetAtom(thinkingExpandedAtom);
   const isExpanded = expandedMap[messageId] ?? false;
 
-  const items = timeline
-    ? timeline.filter((e) => e.type === 'thinking').map((e) => e.content || '')
-    : thinkingSteps || [];
-
+  const items = thinkingSteps || [];
   if (items.length === 0) return null;
 
   return (
@@ -260,9 +305,7 @@ function ThinkingPartView({ messageId, timeline, thinkingSteps }: ThinkingPartVi
       {isExpanded && (
         <div className="leadero-thinking-part-content">
           {items.map((step, i) => (
-            <div key={i} className="leadero-thinking-part-item">
-              {step}
-            </div>
+            <div key={i} className="leadero-thinking-part-item">{step}</div>
           ))}
         </div>
       )}
@@ -270,4 +313,120 @@ function ThinkingPartView({ messageId, timeline, thinkingSteps }: ThinkingPartVi
   );
 }
 
+/* ==================== TimelineView (Phase 4 — inline tool calls) ==================== */
 
+interface TimelineEntry {
+  type: 'thinking' | 'tool';
+  content?: string;
+  id?: string;
+  name?: string;
+  arguments?: any;
+  result?: any;
+  success?: boolean;
+}
+
+interface TimelineViewProps {
+  timeline: TimelineEntry[];
+  messageId: string;
+}
+
+function TimelineView({ timeline, messageId }: TimelineViewProps) {
+  if (!timeline || timeline.length === 0) return null;
+
+  return (
+    <div className="leadero-timeline">
+      {timeline.map((entry, i) => {
+        if (entry.type === 'thinking') {
+          return (
+            <ThinkingChip key={i} content={entry.content || ''} />
+          );
+        }
+        if (entry.type === 'tool') {
+          const toolKey = entry.id || `${messageId}-tool-${i}`;
+          return (
+            <InlineToolCall key={toolKey} entry={entry} toolKey={toolKey} />
+          );
+        }
+        return null;
+      })}
+    </div>
+  );
+}
+
+/* ==================== ThinkingChip ==================== */
+
+function ThinkingChip({ content }: { content: string }) {
+  const expandedMap = useAtomValue(thinkingExpandedAtom);
+  const setThinkingExpanded = useSetAtom(thinkingExpandedAtom);
+  const truncated = content.length > 80 ? content.slice(0, 80) + '...' : content;
+
+  return (
+    <div
+      className="leadero-thinking-chip"
+      onClick={() => setThinkingExpanded((prev) => ({
+        ...prev,
+        [content]: !(prev[content] ?? false),
+      }))}
+      title={content}
+    >
+      <span className="leadero-thinking-chip-icon">&#x1F9E0;</span>
+      <span className="leadero-thinking-chip-text">{truncated}</span>
+    </div>
+  );
+}
+
+/* ==================== InlineToolCall ==================== */
+
+function parseArgs(args: any): Record<string, any> {
+  if (!args) return {};
+  return typeof args === 'string' ? tryParseJSON(args) : args;
+}
+
+function tryParseJSON(str: string): Record<string, any> {
+  try { return JSON.parse(str); }
+  catch { return { input: str }; }
+}
+
+interface InlineToolCallProps {
+  entry: TimelineEntry;
+  toolKey: string;
+}
+
+function InlineToolCall({ entry, toolKey }: InlineToolCallProps) {
+  const expandedMap = useAtomValue(toolExpandedAtom);
+  const setToolExpanded = useSetAtom(toolExpandedAtom);
+  const isExpanded = expandedMap[toolKey] ?? false;
+
+  const { icon: ToolIcon, label } = getToolInfo(entry.name || '');
+  const failed = entry.success === false;
+  const args = parseArgs(entry.arguments);
+
+  return (
+    <div className={`inline-tool-call${failed ? ' failed' : ''}`}>
+      <div
+        className="inline-tool-call-header"
+        onClick={() => setToolExpanded((prev) => ({ ...prev, [toolKey]: !isExpanded }))}
+      >
+        <ToolIcon size={12} />
+        <span className="inline-tool-call-name">{label}</span>
+        <span className="inline-tool-call-status">
+          {failed ? <CancelIcon size={10} /> : <CheckIcon size={10} />}
+        </span>
+        <ChevronDownIcon
+          size={10}
+          className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
+        />
+      </div>
+      {isExpanded && (
+        <div className="inline-tool-call-body">
+          <ArgumentDisplay args={args} />
+          {entry.result !== undefined && (
+            <div className="inline-tool-call-result">
+              <ResultDisplay toolName={entry.name || ''} result={entry.result} />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

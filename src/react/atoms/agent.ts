@@ -21,12 +21,14 @@ export interface ApprovalState {
   skillId: string;
   argsSummary: string;
   resolver: ((decision: ApprovalDecision) => void) | null;
+  approvalId: string;
 }
 export const approvalStateAtom = atom<ApprovalState>({
   active: false,
   skillId: '',
   argsSummary: '',
   resolver: null,
+  approvalId: '',
 });
 
 /** Write-only: set approval state */
