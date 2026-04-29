@@ -9,6 +9,19 @@ import { BridgeTransport } from '../../bridge/BridgeTransport';
 
 /** Get the shared BridgeTransport instance (set by ChatWindowBridge on window) */
 function getTransport(): BridgeTransport | null {
+  // Prefer session-specific transport for multi-window support
+  const transports = (window as any).__bridgeTransports;
+  if (transports) {
+    try {
+      // Try to resolve via active session (Jotai store)
+      const { getStore } = require('../store');
+      const { activeSessionIdAtom } = require('../atoms/chat');
+      const sessionId = getStore().get(activeSessionIdAtom);
+      if (sessionId && transports[sessionId]) {
+        return transports[sessionId];
+      }
+    } catch {}
+  }
   return (window as any).__bridgeTransport ?? null;
 }
 

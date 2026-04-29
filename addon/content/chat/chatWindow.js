@@ -2,31 +2,13 @@
 var { Zotero } = ChromeUtils.importESModule("chrome://zotero/content/zotero.mjs");
 
 var LeaderoReact;
-var root;
 
 async function onLoad() {
-  // Wait for Zotero initialization (exact beaver pattern)
   await Zotero.initializationPromise;
   await Zotero.uiReadyPromise;
 
-  // Register UI properties for font size and UI density (exact beaver pattern)
   Zotero.UIProperties.registerRoot(document.documentElement);
 
-  // Load CSS via <link> element (beaver pattern — more reliable than <?xml-stylesheet?>)
-  var cssFiles = [
-    "chrome://leadero/content/chat/react/leadero.css",
-    "chrome://leadero/content/css/markdown.css",
-    "chrome://leadero/content/chat/exportDialog.css"
-  ];
-  for (var i = 0; i < cssFiles.length; i++) {
-    var link = document.createElementNS("http://www.w3.org/1999/xhtml", "html:link");
-    link.rel = "stylesheet";
-    link.type = "text/css";
-    link.href = cssFiles[i];
-    document.documentElement.appendChild(link);
-  }
-
-  // Keyboard shortcut: Ctrl+W / Cmd+W to close (exact beaver pattern)
   window.addEventListener("keydown", function (event) {
     var isMac = Zotero.isMac;
     var isClose = isMac
@@ -38,48 +20,54 @@ async function onLoad() {
     }
   });
 
-  // Use main window's LeaderoReact instance (exact beaver pattern)
-  var mainWindow = Zotero.getMainWindow();
-
-  // Read session info from bridge (set by ChatWindowBridge.initialize())
   var sessionInfo = window.__leaderoSession || {};
-  var sessionId = sessionInfo.sessionId || "";
-  var soulId = sessionInfo.soulId || "";
+  var sessionId = sessionInfo.sessionId || "(empty)";
+  var soulId = sessionInfo.soulId || "(empty)";
 
-  if (mainWindow && mainWindow.LeaderoReact) {
+  var container = document.getElementById("leadero-pane-chat");
+  if (!container) return;
+
+  function tryRender() {
     LeaderoReact = mainWindow.LeaderoReact;
+    if (!LeaderoReact || typeof LeaderoReact.renderChatWindow !== "function") return;
 
-    if (typeof LeaderoReact.renderChatWindow === "function") {
-      var container = document.getElementById("leadero-pane-chat");
-      if (container) {
-        root = LeaderoReact.renderChatWindow(container, {
-          sessionId: sessionId,
-          soulId: soulId,
-        });
+    try {
+      // Bridge transport: React bundle runs in mainWindow's JS context,
+      // but ChatWindowBridge sets __bridgeTransport on this chat window.
+      // Store transports per-session to avoid cross-window contamination
+      // when multiple chat windows are open simultaneously.
+      if (window.__bridgeTransport && mainWindow) {
+        if (!mainWindow.__bridgeTransports) mainWindow.__bridgeTransports = {};
+        mainWindow.__bridgeTransports[sessionId] = window.__bridgeTransport;
+        mainWindow.__bridgeTransport = window.__bridgeTransport;
       }
+      if (window.leaderoAPI && mainWindow) {
+        if (!mainWindow.__leaderoAPIs) mainWindow.__leaderoAPIs = {};
+        mainWindow.__leaderoAPIs[sessionId] = window.leaderoAPI;
+        mainWindow.leaderoAPI = window.leaderoAPI;
+      }
+
+      LeaderoReact.renderChatWindow(container, { sessionId: sessionId, soulId: soulId });
+    } catch (e) {
+      container.innerHTML = '<div style="padding:20px;color:red;">React render error: ' + e.message
+        + '<br><pre>' + (e.stack || '') + '</pre></div>';
     }
+  }
+
+  var mainWindow = Zotero.getMainWindow();
+  if (mainWindow && mainWindow.LeaderoReact) {
+    tryRender();
   } else {
-    // React bundle not loaded yet in main window — poll until available
-    // (beaver avoids this because sidebar only appears after React loads)
     var attempts = 0;
     var poll = setInterval(function () {
       mainWindow = Zotero.getMainWindow();
       if (mainWindow && mainWindow.LeaderoReact
           && typeof mainWindow.LeaderoReact.renderChatWindow === "function") {
         clearInterval(poll);
-        LeaderoReact = mainWindow.LeaderoReact;
-        var container = document.getElementById("leadero-pane-chat");
-        if (container) {
-          root = LeaderoReact.renderChatWindow(container, {
-            sessionId: sessionId,
-            soulId: soulId,
-          });
-        }
+        tryRender();
       }
       attempts++;
-      if (attempts > 50) {
-        clearInterval(poll);
-      }
+      if (attempts > 100) clearInterval(poll);
     }, 200);
   }
 }
@@ -88,13 +76,10 @@ function onUnload() {
   try {
     if (LeaderoReact && typeof LeaderoReact.unmountFromElement === "function") {
       var container = document.getElementById("leadero-pane-chat");
-      if (container) {
-        LeaderoReact.unmountFromElement(container);
-      }
+      if (container) LeaderoReact.unmountFromElement(container);
     }
   } catch (e) {}
   LeaderoReact = null;
-  root = null;
 }
 
 window.addEventListener("load", onLoad, { once: true });
