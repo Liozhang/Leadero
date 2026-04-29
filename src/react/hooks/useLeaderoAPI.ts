@@ -1,5 +1,6 @@
 /**
  * Hook for typed access to window.leaderoAPI.
+ * Returns null if API is not yet loaded (instead of throwing).
  */
 
 import type { LeaderoAPI } from '../../bridge/types';
@@ -11,15 +12,12 @@ declare global {
 }
 
 /**
- * Returns the typed LeaderoAPI from the bridge.
- * Throws if the API is not yet loaded.
+ * Returns the typed LeaderoAPI from the bridge, or null if not yet loaded.
+ * Callers must handle the null case.
  */
-export function useLeaderoAPI(): LeaderoAPI {
+export function useLeaderoAPI(): LeaderoAPI | null {
   const api = (typeof window !== 'undefined' ? window.leaderoAPI : undefined) as
     | LeaderoAPI
     | undefined;
-  if (!api) {
-    throw new Error('Leadero API not loaded. Ensure ChatWindowBridge has initialized.');
-  }
-  return api;
+  return api ?? null;
 }

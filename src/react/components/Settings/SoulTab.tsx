@@ -9,7 +9,6 @@ import { activeSoulIdAtom } from '../../atoms/chat';
 import { sendToBackend } from '../../utils/bridge';
 
 export function SoulTab() {
-  const api = (window as any).leaderoAPI;
   const souls = useAtomValue(soulsAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const setActiveSoulId = useSetAtom(activeSoulIdAtom);

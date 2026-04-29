@@ -6,16 +6,15 @@
  */
 
 import React, { useMemo } from 'react';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/chat';
-import { approvalStateAtom, reviewCardStateAtom } from '../../atoms/agent';
-import { AgentRunView } from '../AgentRun/AgentRunView';
+import { approvalStateAtom, setApprovalStateAtom, reviewCardStateAtom } from '../../atoms/agent';
+import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
 import { LiveProgress } from '../Agent/LiveProgress';
 import { ApprovalCard } from '../Cards/ApprovalCard';
 import { ReviewCard } from '../Cards/ReviewCard';
 import { sendToBackend } from '../../utils/bridge';
 import { ScrollToBottomButton } from './ScrollToBottomButton';
-import { EmptyState } from './EmptyState';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
 import { groupMessagesIntoRuns } from '../../utils/messageGrouping';
 import type { ApprovalDecision } from '../../atoms/agent';
@@ -39,23 +38,15 @@ export function MessageList({
   const isExecuting = useAtomValue(isExecutingAtom);
   const progressSteps = useAtomValue(progressStepsAtom);
   const approvalState = useAtomValue(approvalStateAtom);
+  const setApprovalState = useSetAtom(setApprovalStateAtom);
   const reviewCard = useAtomValue(reviewCardStateAtom);
 
   const runs = useMemo(() => groupMessagesIntoRuns(messages), [messages]);
   const [containerRef, scrollToBottom, userScrolledUp] = useAutoScroll(messages.length + isExecuting);
 
-  function handleQuickAction(prompt: string) {
-    onSendMessage(prompt);
-  }
-
-  const isEmpty = messages.length === 0 && !isExecuting;
-
   return (
     <div className="leadero-thread-container">
-      {isEmpty && <EmptyState onQuickAction={handleQuickAction} />}
-
-      {!isEmpty && (
-        <div ref={containerRef} className="leadero-thread-view">
+      <div ref={containerRef} className="leadero-thread-view">
           {runs.map((run, index) => {
             // Standalone system/error message
             if (!run.userMessage && run.assistantMessages.length === 0) return null;
@@ -78,14 +69,20 @@ export function MessageList({
             if (!run.userMessage) return null;
 
             return (
-              <AgentRunView
-                userMessage={run.userMessage}
-                assistantMessages={run.assistantMessages}
-                sessionId={sessionId}
-                isRunning={index === runs.length - 1 && isExecuting}
-                onAction={onMessageAction}
-                onEdit={onEditMessage}
-              />
+              <React.Fragment key={run.id}>
+                {run.showTimestamp && (
+                  <TimestampGap timestamp={run.userMessage.timestamp || 0} />
+                )}
+                <AgentRunView
+                  userMessage={run.userMessage}
+                  assistantMessages={run.assistantMessages}
+                  sessionId={sessionId}
+                  isRunning={index === runs.length - 1 && isExecuting}
+                  compact={run.compact}
+                  onAction={onMessageAction}
+                  onEdit={onEditMessage}
+                />
+              </React.Fragment>
             );
           })}
 
@@ -94,16 +91,24 @@ export function MessageList({
             <LiveProgress steps={progressSteps} />
           )}
         </div>
-      )}
 
       {/* Approval card */}
-      {approvalState.active && approvalState.resolver && (
+      {approvalState.active && (
         <ApprovalCard
           skillId={approvalState.skillId}
           argsSummary={approvalState.argsSummary}
           onDecision={(decision: ApprovalDecision) => {
-            const resolver = approvalState.resolver;
-            if (resolver) resolver(decision);
+            sendToBackend('approval', {
+              approvalId: approvalState.approvalId,
+              decision,
+            });
+            setApprovalState({
+              active: false,
+              skillId: '',
+              argsSummary: '',
+              resolver: null,
+              approvalId: '',
+            });
           }}
         />
       )}

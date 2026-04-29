@@ -1,13 +1,13 @@
 /**
  * LiveProgress — Real-time agent progress display during execution.
- * Shows thinking, tool, and system steps with shimmer animation.
+ * Uses timeline-style rendering consistent with Phase 4 inline tool calls.
  */
 
 import React from 'react';
 import { ProgressStep } from '../../atoms/chat';
 import { escapeHtml } from '../../utils/escapeHtml';
-import { BotIcon } from '../../utils/icons';
-import { getString } from '../../utils/locale';
+import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
+import { CheckIcon, CancelIcon } from '../../utils/icons';
 
 export interface LiveProgressProps {
   steps: ProgressStep[];
@@ -16,55 +16,69 @@ export interface LiveProgressProps {
 export function LiveProgress({ steps }: LiveProgressProps) {
   if (steps.length === 0) return null;
 
+  // Determine the latest active step index (last non-completed step)
+  const lastStepIndex = steps.length - 1;
+  const isLastStepDone = steps[lastStepIndex]?.type === 'tool'
+    ? steps[lastStepIndex].success !== undefined
+    : false;
+
   return (
-    <div className="chat-message message-assistant live-progress" id="live-tool-progress">
-      <div className="message-avatar">
-        <BotIcon size={16} />
+    <div className="live-progress-v2">
+      <div className="live-progress-v2-header">
+        {!isLastStepDone && (
+          <span className="live-progress-v2-spinner" />
+        )}
+        <span className="live-progress-v2-label">
+          {isLastStepDone ? '完成' : '执行中...'}
+        </span>
       </div>
-      <div className="message-body">
-        <div className="message-header">
-          <span className="message-role">{getString('chat-msg-role-assistant')}</span>
-          <span className="live-progress-indicator live-progress-label">
-            ...
-          </span>
-        </div>
-        <div className="live-progress-content">
-          {steps.map((step, i) => {
-            if (step.type === 'thinking') {
-              return (
-                <div key={i} className="live-step thinking-step">
-                  <div className="step-icon thinking-icon">&#x1F9E0;</div>
-                  <div className="step-content shimmer-text">
-                    {escapeHtml(step.content.length > 60 ? step.content.substring(0, 60) + '...' : step.content)}
-                  </div>
-                </div>
-              );
-            }
-
-            if (step.type === 'tool') {
-              const isSuccess = step.success !== false;
-              return (
-                <div key={i} className={`live-step tool-step ${isSuccess ? '' : 'tool-failed'}`}>
-                  <div className="step-icon">{isSuccess ? '\u2713' : '\u2717'}</div>
-                  <div className="step-content">
-                    <span className="step-name">{escapeHtml(step.name || step.content)}</span>
-                    {step.result !== undefined && !isSuccess && (
-                      <span className="step-error">{escapeHtml(String(step.result).substring(0, 200))}</span>
-                    )}
-                  </div>
-                </div>
-              );
-            }
-
-            // System step (e.g., context compaction)
+      <div className="live-progress-v2-steps">
+        {steps.map((step, i) => {
+          if (step.type === 'thinking') {
+            const isLast = i === lastStepIndex;
+            const text = step.content.length > 60
+              ? step.content.substring(0, 60) + '...'
+              : step.content;
             return (
-              <div key={i} className="live-step system-step">
-                <div className="step-icon system-icon">&#x26A1;</div>
-                <div className="step-content">{escapeHtml(step.content)}</div>
+              <div key={i} className="live-progress-v2-step thinking">
+                <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>
+                <span className="lpv2-text shimmer-text">{escapeHtml(text)}</span>
+                {isLast && <span className="live-progress-v2-spinner lpv2-inline-spinner" />}
               </div>
             );
-          })}
-        </div>
+          }
+
+          if (step.type === 'tool') {
+            const { icon: ToolIcon, label } = getToolInfo(step.name || '');
+            const isSuccess = step.success !== false;
+            const isPending = step.success === undefined;
+            return (
+              <div key={i} className={`live-progress-v2-step tool${!isSuccess ? ' failed' : ''}`}>
+                {isPending ? (
+                  <span className="lpv2-icon">
+                    <ToolIcon size={12} />
+                  </span>
+                ) : isSuccess ? (
+                  <span className="lpv2-icon"><CheckIcon size={10} /></span>
+                ) : (
+                  <span className="lpv2-icon"><CancelIcon size={10} /></span>
+                )}
+                <span className="lpv2-text">
+                  <span className="lpv2-tool-name">{escapeHtml(label)}</span>
+                  {isPending && <span className="live-progress-v2-spinner lpv2-inline-spinner" />}
+                </span>
+              </div>
+            );
+          }
+
+          // System step
+          return (
+            <div key={i} className="live-progress-v2-step system">
+              <span className="lpv2-icon">&#x26A1;</span>
+              <span className="lpv2-text">{escapeHtml(step.content)}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

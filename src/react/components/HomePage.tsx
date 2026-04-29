@@ -2,12 +2,11 @@
  * HomePage — Landing page when session has no messages.
  * Layout:
  * - Scrollable center: greeting + action cards
- * - Fixed bottom: input + recent chats
+ * - Fixed bottom: input
  */
 
 import React from 'react';
 import { ChatInput } from './Input/ChatInput';
-import RecentChats from './RecentChats';
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from '../utils/icons';
 import type { SendOptions } from '../../types/chat';
 
@@ -85,11 +84,6 @@ const HomePage: React.FC<HomePageProps> = ({
         onSend={onSendMessage}
         onCancel={onCancel}
       />
-
-      {/* Fixed bottom: Recent Chats */}
-      <div className="leadero-homepage-footer">
-        <RecentChats onSelectSession={onSelectSession} />
-      </div>
     </div>
   );
 };
