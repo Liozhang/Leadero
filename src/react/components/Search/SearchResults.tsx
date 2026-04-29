@@ -6,7 +6,6 @@ import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import { formatRelativeTime } from '../../utils/locale';
-import { escapeHtml } from '../../utils/escapeHtml';
 
 export interface SearchResultsProps {
   onNavigate: (messageId: string) => void;
@@ -34,7 +33,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
             className={`search-result-item${i === matchIndex ? ' active' : ''}`}
             onClick={() => onNavigate(r.messageId)}
           >
-            <div className="search-result-snippet" dangerouslySetInnerHTML={{ __html: r.matchSnippet }} />
+            <div className="search-result-snippet">{r.matchSnippet}</div>
             <div className="search-result-meta">
               <span className="search-result-session">{r.sessionTitle}</span>
               <span className="search-result-role">{r.matchRole}</span>

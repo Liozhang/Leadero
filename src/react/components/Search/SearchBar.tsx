@@ -5,15 +5,16 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom, searchHistoryAtom } from '../../atoms/search';
-import { SearchIcon, CloseIcon } from '../../utils/icons';
+import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
 import { useSearchHistory } from '../../hooks/useSearchHistory';
 
 export interface SearchBarProps {
   onSearch: (query: string) => void;
   onNavigate: (index: number) => void;
+  onClose?: () => void;
 }
 
-export function SearchBar({ onSearch, onNavigate }: SearchBarProps) {
+export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
   const query = useAtomValue(searchQueryAtom);
   const setQuery = useSetAtom(searchQueryAtom);
   const results = useAtomValue(searchResultsAtom);
@@ -58,14 +59,22 @@ export function SearchBar({ onSearch, onNavigate }: SearchBarProps) {
       handleSubmit(e as any);
     }
     if (e.key === 'Escape') {
-      setQuery('');
-      setShowHistory(false);
-      inputRef.current?.blur();
+      if (query) {
+        setQuery('');
+        setShowHistory(history.length > 0);
+      } else {
+        onClose?.();
+      }
     }
   }
 
   return (
     <div className="search-bar">
+      {onClose && (
+        <span className="search-bar-back" onClick={onClose} title="Back to chat">
+          <ArrowLeftIcon size={16} />
+        </span>
+      )}
       <form onSubmit={handleSubmit}>
         <SearchIcon size={14} className="search-bar-icon" />
         <input
