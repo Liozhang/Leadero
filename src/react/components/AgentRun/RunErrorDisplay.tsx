@@ -41,9 +41,10 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
         </span>
         <span className="font-color-red">Error</span>
         <span className={`run-error-chevron chevron-toggle${isExpanded ? ' expanded' : ''}`}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
+          <span
+            style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}
+            dangerouslySetInnerHTML={{ __html: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' }}
+          />
         </span>
       </button>
 

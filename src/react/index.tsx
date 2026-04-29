@@ -34,13 +34,18 @@ function isXULContext(container: HTMLElement): boolean {
  * in the correct namespace. React 18 detects element namespace by calling
  * createElement(tag) and reading .namespaceURI — in XUL docs this returns
  * the XUL namespace for unknown tags, causing "Flattening unsafe node" warnings.
+ *
+ * We patch both the instance method and Document.prototype to cover all
+ * code paths React might use (ownerDocument.createElement, etc.).
  */
 const patchedDocs = new WeakSet<Document>();
+let patchedPrototype = false;
 
 function patchXULDocumentForSVG(doc: Document): void {
   if (patchedDocs.has(doc)) return;
   patchedDocs.add(doc);
 
+  // Patch instance method
   const originalCreateElement = doc.createElement.bind(doc);
   doc.createElement = function (tag: string): HTMLElement {
     if (SVG_TAGS.has(tag.toLowerCase())) {
@@ -48,6 +53,24 @@ function patchXULDocumentForSVG(doc: Document): void {
     }
     return originalCreateElement(tag);
   } as typeof doc.createElement;
+
+  // Patch prototype so React's internal ownerDocument.createElement calls
+  // (which may go through the prototype chain) also produce SVG elements.
+  if (!patchedPrototype) {
+    try {
+      const proto = Object.getPrototypeOf(doc) as Document;
+      if (proto && proto.createElement) {
+        const origProto = proto.createElement;
+        proto.createElement = function (tag: string): HTMLElement {
+          if (SVG_TAGS.has(tag.toLowerCase())) {
+            return this.createElementNS(SVG_NS, tag) as HTMLElement;
+          }
+          return origProto.call(this, tag);
+        } as typeof doc.createElement;
+        patchedPrototype = true;
+      }
+    } catch {}
+  }
 }
 
 function unmountFromElement(container: HTMLElement): void {

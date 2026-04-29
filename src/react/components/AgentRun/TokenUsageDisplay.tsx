@@ -42,11 +42,10 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
         onClick={() => setShowDetails(!showDetails)}
         title="Token usage"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 6v12" />
-          <path d="M8 12h8" />
-        </svg>
+        <span
+          style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}
+          dangerouslySetInnerHTML={{ __html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v12"/><path d="M8 12h8"/></svg>' }}
+        />
       </button>
 
       {showDetails && (
