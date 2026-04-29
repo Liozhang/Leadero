@@ -8,7 +8,7 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText, generateObject, streamText, embed, jsonSchema, LanguageModelV1 } from 'ai';
+import { generateText, generateObject, embed, jsonSchema, LanguageModelV1 } from 'ai';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -395,68 +395,15 @@ class UnifiedAIProvider implements IAIProvider {
         generateOptions.system = systemMessage;
       }
 
-      // Streaming path: use streamText() for token-by-token delivery
-      if (request.onStream) {
-        const streamResult = await streamText({
-          ...generateOptions,
-          maxSteps: 1, // AgentEngine handles tool loop; must be >= 1 (AI SDK v3 validation)
-        });
-
-        // Consume the stream and forward tokens
-        const textParts: string[] = [];
-
-        try {
-          for await (const part of streamResult.fullStream) {
-            switch (part.type) {
-              case 'text-delta':
-                textParts.push(part.textDelta);
-                request.onStream!({ type: 'content_delta', token: part.textDelta });
-                break;
-              case 'tool-call':
-              case 'step-finish':
-                // Tool calls collected from final result; usage from step-finish
-                break;
-            }
-          }
-        } catch (e: any) {
-          // Stream aborted — return partial content
-        }
-
-        const finalText = textParts.join('');
-
-        // Await final stream properties
-        const [usage, finishReason, toolCallResults] = await Promise.all([
-          streamResult.usage,
-          streamResult.finishReason,
-          streamResult.toolCalls,
-        ]);
-
-        // Convert tool calls from stream result
-        const toolCalls: AIToolCall[] = [];
-        for (const tc of toolCallResults) {
-          toolCalls.push({
-            id: tc.toolCallId,
-            type: 'function',
-            function: {
-              name: tc.toolName,
-              arguments: typeof tc.args === "string" ? tc.args : JSON.stringify(tc.args),
-            },
-          });
-        }
-
-        return {
-          content: finalText,
-          toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-          usage: usage ? {
-            promptTokens: usage.promptTokens,
-            completionTokens: usage.completionTokens,
-            totalTokens: usage.totalTokens,
-          } : undefined,
-          finishReason: (finishReason as string) || undefined,
-        };
-      }
-
+      // ZoteroFetch does not provide a streaming response body (no ReadableStream),
+      // so we use generateText() and forward the complete text via onStream.
+      // True token-by-token streaming is not possible with Zotero.HTTP.request.
       const result = await generateText(generateOptions);
+
+      // Forward complete text to stream listener (non-streaming delivery)
+      if (request.onStream && result.text) {
+        request.onStream({ type: 'content_delta', token: result.text });
+      }
 
       // Convert tool calls back to our format
       const toolCalls: AIToolCall[] = [];
