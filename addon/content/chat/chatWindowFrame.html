@@ -30,6 +30,7 @@
       font-size: 15px;
       color: #666;
     }
+    /* @keyframes are injected by chatWindow.js showGlobeSpinner() */
     #leadero-error-message {
       display: none;
       padding: 20px;
@@ -41,7 +42,10 @@
 </head>
 <body>
   <div id="leadero-chat-container">
-    <div class="loading-message">Loading Leadero...</div>
+    <div class="loading-message">
+      <!-- Empty SVG — chatWindow.js showGlobeSpinner() will populate it -->
+      <svg id="leadero-globe" width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
   </div>
   <div id="leadero-error-message"></div>
 </body>
