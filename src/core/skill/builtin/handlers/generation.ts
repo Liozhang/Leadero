@@ -13,7 +13,12 @@ const handlers = {
     prompt: string;
     size?: string;
   }): Promise<any> {
-    const provider = AIProviderRegistry.getActive();
+    // Use the dedicated image-gen provider, not the chat provider.
+    // Falls back to getActive() only if no image-gen model is assigned.
+    let provider = AIProviderRegistry.getProviderForFeature("image-gen");
+    if (!provider) {
+      provider = AIProviderRegistry.getActive();
+    }
     if (!provider) {
       return {
         success: false,
