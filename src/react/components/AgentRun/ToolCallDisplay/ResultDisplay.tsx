@@ -17,8 +17,25 @@ interface ResultDisplayProps {
   result: any;
 }
 
+/** Attempt to parse a JSON string result into an object.
+ *  AgentEngine JSON.stringify()'s object results for AI context,
+ *  but downstream renderers need the original object structure. */
+function tryParseResult(result: any): any {
+  if (typeof result !== 'string') return result;
+  const trimmed = result.trim();
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return result;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return result;
+  }
+}
+
 export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result }) => {
   if (result === undefined || result === null) return null;
+
+  // Parse stringified JSON so downstream renderers receive structured data
+  result = tryParseResult(result);
 
   const name = toolName.toLowerCase();
 

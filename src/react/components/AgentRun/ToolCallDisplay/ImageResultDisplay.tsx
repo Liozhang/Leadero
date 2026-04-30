@@ -74,19 +74,25 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Defensive: parse JSON string results (AgentEngine stringifies for AI context)
+    let data = result;
+    if (typeof data === 'string' && data.trim().startsWith('{')) {
+      try { data = JSON.parse(data); } catch {}
+    }
+
     // Path 1: Direct SVG content from tool result
-    const svgContent = result?.svgContent || result?.svg;
+    const svgContent = data?.svgContent || data?.svg;
     if (typeof svgContent === 'string' && svgContent.trim().startsWith('<svg')) {
-      setImage({ base64: svgContent, prompt: result?.prompt || '', revisedPrompt: result?.revisedPrompt, createdAt: 0 });
+      setImage({ base64: svgContent, prompt: data?.prompt || '', revisedPrompt: data?.revisedPrompt, createdAt: 0 });
       setLoading(false);
       return;
     }
 
     // Path 2: imageId from cache (generate-image tool) — via BridgeAPI
-    if (result?.imageId) {
+    if (data?.imageId) {
       const api = (window as any).leaderoAPI;
       if (api?.image?.getCachedImage) {
-        const cached = api.image.getCachedImage(result.imageId);
+        const cached = api.image.getCachedImage(data.imageId);
         setImage(cached);
       }
       setLoading(false);
@@ -94,7 +100,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
     }
 
     setLoading(false);
-  }, [result?.imageId, result?.svgContent, result?.svg]);
+  }, [typeof result === 'string' ? result : JSON.stringify(result?.imageId ?? result?.svgContent ?? '')]);
 
   const handleOpen = useCallback(async () => {
     if (!image) return;
@@ -102,10 +108,11 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
       const api = (window as any).leaderoAPI;
       if (api?.image?.openInSystem) {
         const ext = getFileExtension(image);
-        const raw = getRawContent(image);
-        await api.image.openInSystem(raw || image.base64 || '', ext);
+        // Pass raw base64 data URI (or URL) — openInSystem does its own decoding.
+        // getRawContent returns atob-decoded binary which would be double-decoded.
+        await api.image.openInSystem(image.base64 || image.url || '', ext);
       }
-    } catch { /* silently fail */ }
+    } catch {}
   }, [image]);
 
   const handleSave = useCallback(async () => {
@@ -114,10 +121,11 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
       const api = (window as any).leaderoAPI;
       if (api?.image?.saveToFile) {
         const ext = getFileExtension(image);
+        // getRawContent decodes base64 → raw binary for write to file
         const raw = getRawContent(image);
         await api.image.saveToFile(raw || image.base64 || '', `leadero-image.${ext}`);
       }
-    } catch { /* silently fail */ }
+    } catch {}
   }, [image]);
 
   if (loading) {

@@ -235,6 +235,12 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return exportToFile(content, filename, [FileFilters.Images]);
       },
       openInSystem: async (content: string, ext: string) => {
+        // Remote URL: open directly without temp file
+        if (content.startsWith('http://') || content.startsWith('https://')) {
+          (window as any).Zotero?.launchURL?.(content);
+          return;
+        }
+
         const IOUtils = (globalThis as any).IOUtils;
         const PathUtils = (globalThis as any).PathUtils;
         if (!IOUtils || !PathUtils) return;
@@ -242,13 +248,23 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const isSvg = ext === 'svg' || content.trim().toLowerCase().startsWith('<svg');
         if (isSvg) {
           await IOUtils.writeUTF8(tmpPath, content);
-        } else {
+        } else if (content.startsWith('data:')) {
+          // Data URI: extract and decode base64
           const commaIdx = content.indexOf(',');
-          const b64 = commaIdx !== -1 ? content.slice(commaIdx + 1) : content;
+          const b64 = commaIdx !== -1 ? content.slice(commaIdx + 1) : '';
           const binary = atob(b64);
           const bytes = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
           await IOUtils.write(tmpPath, bytes);
+        } else {
+          // Raw binary content (pre-decoded)
+          try {
+            const bytes = new Uint8Array(content.length);
+            for (let i = 0; i < content.length; i++) bytes[i] = content.charCodeAt(i);
+            await IOUtils.write(tmpPath, bytes);
+          } catch {
+            await IOUtils.writeUTF8(tmpPath, content);
+          }
         }
         (window as any).Zotero?.launchURL?.(`file://${tmpPath}`);
       },
