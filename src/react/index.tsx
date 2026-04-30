@@ -4,6 +4,7 @@ import { Provider } from 'jotai';
 import { getStore } from './store';
 import { Sidebar } from './components/Sidebar/Sidebar';
 import { ChatPane } from './components/Sidebar/ChatPane';
+import { setHtmlContent } from '../modules/_dom';
 
 let roots = new Map<HTMLElement, Root>();
 
@@ -42,9 +43,9 @@ export function renderChatWindow(
     (__renderMethod as any) = 'createRoot';
   } catch (e) {
     (__renderMethod as any) = 'createRoot-error:' + (e as Error).message;
-    // Show error in container for debugging
-    container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
-      + (e as Error).message + '</div>';
+    // XUL-safe error display
+    setHtmlContent(container, '<div style="padding:20px;color:red;">createRoot error: '
+      + (e as Error).message + '</div>');
   }
 }
 
@@ -69,8 +70,9 @@ export function renderSidebar(
     roots.set(container, root);
     root.render(element);
   } catch (e) {
-    container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
-      + (e as Error).message + '</div>';
+    // XUL-safe error display
+    setHtmlContent(container, '<div style="padding:20px;color:red;">createRoot error: '
+      + (e as Error).message + '</div>');
   }
 }
 

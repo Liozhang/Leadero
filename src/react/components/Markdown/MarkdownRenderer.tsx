@@ -234,94 +234,27 @@ function CollapsibleBlock({ children }: { children: React.ReactNode }) {
   );
 }
 
-/* ==================== Markdown Theme Management ==================== */
+/* ==================== Markdown Theme (GitHub fixed) ==================== */
 
-type MarkdownTheme = 'default' | 'github' | 'ds';
+const GITHUB_CSS = 'chrome://leadero/content/css/themes/github.css';
 
-const THEME_CLASS_MAP: Record<MarkdownTheme, string> = {
-  default: '',
-  github: 'markdown-body',
-  ds: 'ds-markdown',
-};
-
-const THEME_CSS_MAP: Record<string, string> = {
-  github: 'chrome://leadero/content/css/themes/github.css',
-  ds: 'chrome://leadero/content/css/themes/ds.css',
-};
-
-/**
- * Manages dynamic markdown theme CSS loading.
- * Only one instance's effect is active at a time (tracked via module-level ref).
- */
-let currentManagedTheme: MarkdownTheme | null = null;
+let githubCssLoaded = false;
 
 function useMarkdownTheme(): string {
-  const themeRef = useRef<MarkdownTheme | null>(null);
-  const [, forceUpdate] = useState(0);
-
   useEffect(() => {
-    // Listen for theme change events dispatched from ChatTab
-    function onThemeChange(e: Event) {
-      const theme = (e as CustomEvent).detail?.theme as MarkdownTheme;
-      if (theme && theme !== themeRef.current) {
-        themeRef.current = theme;
-        applyTheme(theme);
-        forceUpdate((n) => n + 1);
-      }
-    }
-    document.addEventListener('leadero:markdown-theme', onThemeChange);
-    return () => document.removeEventListener('leadero:markdown-theme', onThemeChange);
-  }, []);
-
-  // Apply theme on mount and when themeRef changes
-  useEffect(() => {
-    const api = (window as any).leaderoAPI;
-    const theme = (api?.prefs?.get?.('chat.markdownTheme') || 'default') as MarkdownTheme;
-    if (theme !== themeRef.current) {
-      themeRef.current = theme;
-      applyTheme(theme);
-      forceUpdate((n) => n + 1);
-    }
-  }, []);
-
-  return THEME_CLASS_MAP[themeRef.current || 'default'] || '';
-}
-
-function applyTheme(theme: MarkdownTheme) {
-  if (theme === currentManagedTheme) return;
-
-  const doc = document;
-  const head = doc.head;
-  if (!head) return;
-
-  // Remove old theme link
-  const oldLink = doc.querySelector<HTMLLinkElement>('link[data-markdown-theme]');
-  if (oldLink) oldLink.remove();
-
-  // Toggle base markdown.css
-  const baseLink = doc.querySelector<HTMLLinkElement>('link[data-markdown-base]');
-  if (baseLink) {
-    baseLink.disabled = theme !== 'default';
-  }
-
-  // Add theme CSS link
-  if (theme !== 'default' && THEME_CSS_MAP[theme]) {
+    if (githubCssLoaded) return;
+    const doc = document;
+    const head = doc.head;
+    if (!head) return;
     const link = doc.createElement('link');
     link.setAttribute('rel', 'stylesheet');
     link.setAttribute('type', 'text/css');
-    link.setAttribute('href', THEME_CSS_MAP[theme]);
-    link.setAttribute('data-markdown-theme', theme);
+    link.setAttribute('href', GITHUB_CSS);
+    link.setAttribute('data-markdown-theme', 'github');
     head.appendChild(link);
-  }
-
-  currentManagedTheme = theme;
-}
-
-/** Dispatch theme change event so all MarkdownRenderer instances update. */
-export function notifyMarkdownThemeChange(theme: string) {
-  document.dispatchEvent(
-    new CustomEvent('leadero:markdown-theme', { detail: { theme } }),
-  );
+    githubCssLoaded = true;
+  }, []);
+  return 'markdown-body';
 }
 
 /* ==================== MarkdownRenderer ==================== */

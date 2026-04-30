@@ -267,7 +267,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       }
       setMessages([]);
       handleSystemMessage(getString('chat-cleared'));
-    } catch {}
+    } catch (e) { setErrorMessage('Failed to clear messages: ' + (e as Error).message); }
   }
 
   async function handleNewSession() {
@@ -277,7 +277,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       const msgs = await api.chat.getMessages(session.id);
       setMessages(msgs);
       setSessions([session, ...sessions]);
-    } catch {}
+    } catch (e) { setErrorMessage('Failed to create session: ' + (e as Error).message); }
   }
 
   function handleAttachItems() {
@@ -303,7 +303,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         await api.chat.updateMessage(messageId, newContent);
         setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, content: newContent } : m)));
       }
-    } catch {}
+    } catch (e) { setErrorMessage('Failed to edit message: ' + (e as Error).message); }
   }
 
   function handleRegenerateMessage(messageId: string) {
@@ -317,7 +317,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       if (api.zotero?.saveNote) {
         await api.zotero.saveNote(msg.content);
       }
-    } catch {}
+    } catch (e) { setErrorMessage('Failed to save note: ' + (e as Error).message); }
   }
 
   function handleModeToggle() {
@@ -336,7 +336,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     try {
       await api.chat.deleteSession(id);
       setSessions((prev) => prev.filter((s) => s.id !== id));
-    } catch {}
+    } catch (e) { setErrorMessage('Failed to delete session: ' + (e as Error).message); }
   }
 
   async function handleRenameSession(id: string, title: string) {
@@ -393,7 +393,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   }, [souls]);
 
   return (
-    <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col">
+    <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" {...(isWindow ? { 'data-window': '' } : {})}>
       {/* Header */}
       <Header
         onClose={!isWindow && onClose ? handleClose : undefined}
@@ -421,7 +421,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
           <HomePage
             onSendMessage={handleSend}
             onCancel={handleCancel}
-            onSelectSession={handleSelectSession}
           />
         ) : (
           <>

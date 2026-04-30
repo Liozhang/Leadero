@@ -262,7 +262,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           disabled={isExecuting}
-          rows={1}
+          rows={2}
         />
         {/* Slash Menu */}
         <SlashMenu
