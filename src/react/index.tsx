@@ -4,7 +4,27 @@ import { Provider } from 'jotai';
 import { getStore } from './store';
 import { Sidebar } from './components/Sidebar/Sidebar';
 import { ChatPane } from './components/Sidebar/ChatPane';
-import { setHtmlContent } from '../modules/_dom';
+import { GlobeSpinner } from './components/ui/GlobeSpinner';
+import { PostMessageBridge } from '../bridge/PostMessageBridge';
+import { initLocaleCache } from './utils/locale';
+
+/* Bundle CSS as raw strings via webpack asset/source.
+   Inject as <style> tags at runtime — works in chrome:// iframes
+   where <link rel="stylesheet"> fails to load. */
+import leaderoCss from '../../addon/content/chat/react/leadero.css';
+import markdownCss from '../../addon/content/css/markdown.css';
+import githubCss from '../../addon/content/css/themes/github.css';
+
+function injectStyles(...sheets: string[]) {
+  const target = document.head || document.documentElement;
+  if (!target) return;
+  for (const css of sheets) {
+    const el = document.createElement('style');
+    el.textContent = css;
+    target.appendChild(el);
+  }
+}
+try { injectStyles(leaderoCss, markdownCss, githubCss); } catch { /* non-critical */ }
 
 let roots = new Map<HTMLElement, Root>();
 
@@ -20,7 +40,7 @@ function unmountFromElement(container: HTMLElement): void {
 }
 
 /**
- * Mount React chat window.
+ * Mount React chat window (legacy — XUL window mode).
  * Same pattern as beaver-zotero: createRoot on html:div in XUL window.
  */
 export function renderChatWindow(
@@ -43,14 +63,13 @@ export function renderChatWindow(
     (__renderMethod as any) = 'createRoot';
   } catch (e) {
     (__renderMethod as any) = 'createRoot-error:' + (e as Error).message;
-    // XUL-safe error display
-    setHtmlContent(container, '<div style="padding:20px;color:red;">createRoot error: '
-      + (e as Error).message + '</div>');
+    container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
+      + (e as Error).message + '</div>';
   }
 }
 
 /**
- * Mount React sidebar in the Zotero main window.
+ * Mount React sidebar in the Zotero main window (still uses XUL direct mount).
  */
 export function renderSidebar(
   container: HTMLElement,
@@ -70,10 +89,48 @@ export function renderSidebar(
     roots.set(container, root);
     root.render(element);
   } catch (e) {
-    // XUL-safe error display
-    setHtmlContent(container, '<div style="padding:20px;color:red;">createRoot error: '
-      + (e as Error).message + '</div>');
+    container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
+      + (e as Error).message + '</div>';
   }
 }
 
 export { unmountFromElement };
+
+// Auto-mount: detect if running in iframe (HTML document) or XUL window
+// Use two detection strategies for robustness:
+// 1. document.contentType === 'text/html' (standard HTML document)
+// 2. window.self !== window.top (always true in iframes, regardless of contentType)
+if (typeof document !== 'undefined' && (document.contentType === 'text/html' || window.self !== window.top)) {
+  const container = document.getElementById('root');
+  if (container) {
+    container.classList.add('leadero-root');
+    const store = getStore();
+    const root = createRoot(container);
+    roots.set(container, root);
+
+    // Phase 1: Immediate globe spinner (no session info needed)
+    root.render(
+      <Provider store={store}>
+        <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
+          <GlobeSpinner size={200} />
+        </div>
+      </Provider>
+    );
+
+    // Phase 2: Full ChatPane when init message arrives from parent
+    window.addEventListener('message', function onInit(e: MessageEvent) {
+      if (e.data?.type === 'leadero-init') {
+        window.removeEventListener('message', onInit);
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
+        initLocaleCache();
+        root.render(
+          <Provider store={store}>
+            <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
+          </Provider>
+        );
+      }
+    });
+  }
+}

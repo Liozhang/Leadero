@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Leadero Chat</title>
+</head>
+<body style="margin:0;padding:0;overflow:hidden;background:#ffffff;">
+  <div id="root" style="height:100vh;width:100vw;background:#ffffff;"></div>
+  <!-- React bundle loaded from chrome:// (same-origin, must load before app starts) -->
+  <script src="chrome://leadero/content/reactBundle.js"></script>
+  <script>
+    /* Signal parent that React bundle has finished loading and executing.
+       This replaces the unreliable iframe 'load' event in XUL chrome:// context.
+       Sent AFTER reactBundle.js, so index.tsx message listener is already registered. */
+    if (window.parent !== window.self) {
+      window.parent.postMessage({ type: 'leadero-react-ready' }, '*');
+    }
+
+    /* Diagnostic: verify React mounted within timeout */
+    if (typeof LeaderoReact === 'undefined') {
+      document.getElementById('root').innerHTML =
+        '<div style="padding:20px;color:#dc2626;font-family:sans-serif;">' +
+        'reactBundle.js failed to execute.</div>';
+    } else {
+      setTimeout(function() {
+        var root = document.getElementById('root');
+        if (root && root.children.length === 0) {
+          root.innerHTML =
+            '<div style="padding:20px;color:#dc2626;font-family:sans-serif;">' +
+            'React loaded but did not mount. contentType=' + document.contentType +
+            ', self===top:' + (window.self === window.top) + '</div>';
+        }
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
