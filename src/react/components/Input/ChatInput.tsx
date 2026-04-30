@@ -276,7 +276,8 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
           }}
           onDismiss={slashMenu.handleDismiss}
         />
-        <div className="chat-input-actions">
+        {/* Floating buttons inside input */}
+        <div className="chat-input-float">
           {onAttachItems && (
             <div
               className="attachment-btn"
@@ -287,7 +288,6 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
               <PaperclipIcon size={16} />
             </div>
           )}
-          <div className="flex-1" />
           <div
             className={`send-btn${isExecuting ? ' stop' : ''}`}
             onClick={isExecuting ? onCancel : handleSend}
