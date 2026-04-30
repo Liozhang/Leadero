@@ -99,8 +99,7 @@ export async function getFacts(): Promise<Array<{ id: string; key: string; conte
 
 export async function forgetFact(id: string): Promise<boolean> {
   try {
-    await MemoryManager.removeFact(id);
-    return true;
+    return await MemoryManager.removeFact(id);
   } catch {
     return false;
   }

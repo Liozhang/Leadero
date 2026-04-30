@@ -80,8 +80,11 @@ class MemoryManager {
     await MemoryStore.update(id, { content });
   }
 
-  async removeFact(id: string): Promise<void> {
+  async removeFact(id: string): Promise<boolean> {
+    const existing = await MemoryStore.get(id);
+    if (!existing || existing.tier !== "facts") return false;
     await MemoryStore.delete(id);
+    return true;
   }
 
   // --- Stats & Cleanup ---
