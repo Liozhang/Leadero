@@ -6,29 +6,12 @@
  */
 
 import React, { useRef, useEffect } from 'react';
+import { CONTINENTS } from '../../data/continents';
 
 interface GlobeSpinnerProps {
   size?: number;
   className?: string;
 }
-
-/**
- * Simplified continent outlines (lon, lat) for orthographic projection.
- * Data source: Natural Earth 110m, heavily simplified for compactness.
- */
-const CONTINENTS: [number, number][][] = [
-  [[-130,50],[-125,55],[-120,60],[-115,63],[-100,65],[-90,68],[-80,70],[-70,68],[-65,62],[-60,55],[-65,48],[-68,44],[-70,42],[-75,38],[-78,35],[-82,30],[-82,25],[-85,28],[-90,30],[-95,28],[-97,26],[-100,28],[-105,32],[-110,32],[-115,34],[-120,35],[-122,38],[-124,42],[-126,46],[-130,50]],
-  [[-80,10],[-75,12],[-70,12],[-62,10],[-55,6],[-50,3],[-45,-2],[-40,-5],[-35,-8],[-35,-12],[-38,-16],[-40,-20],[-42,-23],[-46,-24],[-48,-28],[-50,-30],[-52,-33],[-55,-35],[-58,-38],[-62,-40],[-65,-43],[-68,-48],[-70,-52],[-72,-50],[-73,-46],[-74,-42],[-72,-38],[-70,-35],[-70,-30],[-72,-25],[-75,-20],[-77,-15],[-80,-5],[-78,0],[-75,5],[-80,10]],
-  [[-10,36],[-8,38],[-10,40],[-8,43],[-2,44],[0,44],[3,43],[5,44],[3,46],[0,48],[-2,49],[-5,48],[-8,48],[-10,50],[-6,52],[-3,54],[2,52],[5,52],[8,54],[10,55],[12,55],[14,54],[16,54],[18,56],[20,58],[22,60],[25,62],[28,65],[30,68],[28,70],[22,70],[18,68],[14,66],[10,64],[8,60],[6,58],[4,56],[2,54],[0,52],[-2,50],[-5,48],[-8,46],[-8,44],[-6,42],[-3,40],[0,38],[2,36],[0,35],[-5,36],[-10,36]],
-  [[-15,30],[-17,22],[-17,15],[-16,12],[-12,8],[-8,5],[-5,5],[0,5],[5,4],[8,4],[10,2],[10,0],[12,-2],[15,-4],[18,-5],[22,-5],[28,-8],[32,-10],[36,-12],[40,-15],[42,-18],[44,-22],[42,-25],[38,-28],[35,-30],[32,-33],[28,-34],[25,-33],[22,-30],[18,-28],[15,-25],[12,-18],[12,-12],[10,-8],[8,-4],[5,0],[3,4],[0,5],[-5,5],[-8,8],[-12,10],[-15,12],[-17,15],[-17,22],[-15,30]],
-  [[28,40],[32,38],[35,36],[38,34],[40,32],[42,28],[45,25],[48,22],[50,18],[55,15],[58,12],[62,10],[65,8],[68,10],[72,12],[75,15],[78,18],[80,15],[82,12],[85,15],[88,18],[90,22],[92,20],[95,18],[98,16],[100,14],[102,12],[104,10],[106,12],[108,16],[110,20],[112,22],[115,25],[118,28],[120,30],[122,32],[125,34],[128,36],[130,38],[132,40],[134,42],[138,44],[140,46],[142,48],[145,50],[148,52],[150,55],[155,58],[160,60],[165,62],[170,65],[175,68],[180,70],[170,72],[160,72],[150,70],[140,68],[130,65],[120,62],[110,60],[100,58],[90,55],[80,52],[70,50],[60,48],[50,45],[42,42],[38,40],[35,42],[32,44],[30,42],[28,40]],
-  [[115,-15],[118,-18],[120,-22],[122,-25],[125,-28],[128,-30],[132,-32],[135,-34],[138,-36],[140,-38],[142,-38],[145,-38],[148,-36],[150,-34],[152,-30],[153,-28],[152,-25],[150,-22],[148,-20],[145,-16],[142,-14],[140,-12],[138,-12],[135,-13],[132,-14],[128,-14],[125,-14],[122,-15],[118,-15],[115,-15]],
-  [[-55,60],[-50,62],[-45,64],[-40,66],[-35,68],[-25,70],[-20,72],[-18,75],[-20,78],[-25,80],[-35,82],[-42,82],[-48,80],[-52,78],[-55,75],[-58,72],[-55,68],[-55,60]],
-  [[-8,50],[-6,52],[-5,54],[-4,56],[-3,58],[-4,58],[-5,57],[-6,55],[-7,54],[-8,52],[-8,50]],
-  [[130,31],[132,33],[134,35],[136,36],[138,38],[140,40],[141,42],[142,44],[145,44],[145,42],[143,40],[141,38],[140,36],[138,34],[136,33],[132,31],[130,31]],
-  [[96,5],[100,2],[104,-2],[106,-4],[108,-6],[110,-7],[112,-8],[115,-8],[118,-8],[120,-6],[118,-4],[115,-2],[112,0],[108,2],[104,4],[100,5],[96,5]],
-  [[168,-36],[170,-38],[172,-40],[174,-42],[176,-44],[178,-46],[176,-46],[174,-44],[172,-42],[170,-40],[168,-38],[166,-36],[168,-36]],
-];
 
 const STYLE_ID = 'globe-spinner-style';
 
@@ -74,29 +57,139 @@ function project(
   };
 }
 
-/** Build SVG paths for front and back hemisphere continent polygons. */
+/** Build SVG paths for front and back hemisphere continent polygons.
+ *  Uses binary search for precise boundary interpolation, arc closure
+ *  along the hemisphere limb, and wrap-around segment merging. */
 function buildContinentPaths(
   cx: number, cy: number, r: number, rot: number
 ): { front: string; back: string } {
   let front = '';
   let back = '';
-  const toPath = (points: { x: number; y: number }[]): string => {
-    if (points.length < 3) return '';
+  const r0 = (rot * Math.PI) / 180;
+
+  /** Binary search in lon/lat space for the exact point where cosC = 0. */
+  function findBoundary(
+    lon1: number, lat1: number, lon2: number, lat2: number,
+  ): { lon: number; lat: number } {
+    const cosC1 = Math.cos((lat1 * Math.PI) / 180) * Math.cos(((lon1 - rot) * Math.PI) / 180);
+    let lo = cosC1 > 0 ? 0 : 1;
+    let hi = cosC1 > 0 ? 1 : 0;
+    for (let k = 0; k < 6; k++) {
+      const t = (lo + hi) * 0.5;
+      const lon = lon1 + (lon2 - lon1) * t;
+      const lat = lat1 + (lat2 - lat1) * t;
+      const cosC = Math.cos((lat * Math.PI) / 180) * Math.cos(((lon - rot) * Math.PI) / 180);
+      if (cosC > 0) lo = t; else hi = t;
+    }
+    const t = (lo + hi) * 0.5;
+    return { lon: lon1 + (lon2 - lon1) * t, lat: lat1 + (lat2 - lat1) * t };
+  }
+
+  /** Arc along the unit circle from 'from' → 'to', passing the side of 'interior'. */
+  function limbArc(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    interior: { x: number; y: number },
+  ): { x: number; y: number }[] {
+    const a1 = Math.atan2(from.y, from.x);
+    const a2 = Math.atan2(to.y, to.x);
+    // Cross product determines which side of the chord the interior is on
+    const cross =
+      (to.x - from.x) * (interior.y - from.y) -
+      (to.y - from.y) * (interior.x - from.x);
+    let diff = a2 - a1;
+    if (cross > 0) { if (diff > 0) diff -= 2 * Math.PI; }
+    else { if (diff < 0) diff += 2 * Math.PI; }
+    const pts: { x: number; y: number }[] = [];
+    for (let k = 1; k < 10; k++) {
+      const a = a1 + diff * (k / 10);
+      pts.push({ x: Math.cos(a), y: Math.sin(a) });
+    }
+    return pts;
+  }
+
+  /** Convert a segment to SVG path, optionally closing with a limb arc. */
+  function segToPath(
+    seg: { x: number; y: number }[],
+    arc: boolean,
+    ref: { x: number; y: number },
+  ): string {
+    if (seg.length < 3 && !arc) return '';
+    if (seg.length < 2) return '';
     let d = '';
-    for (let i = 0; i < points.length; i++) {
-      d += (i === 0 ? 'M' : 'L') + (cx + points[i].x * r).toFixed(1) + ',' + (cy + points[i].y * r).toFixed(1);
+    for (let i = 0; i < seg.length; i++) {
+      d += (i === 0 ? 'M' : 'L') + (cx + seg[i].x * r).toFixed(1) + ',' + (cy + seg[i].y * r).toFixed(1);
+    }
+    if (arc) {
+      for (const p of limbArc(seg[seg.length - 1], seg[0], ref)) {
+        d += 'L' + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
+      }
     }
     return d + 'Z';
-  };
-  for (const pts of CONTINENTS) {
-    const fPts: { x: number; y: number }[] = [];
-    const bPts: { x: number; y: number }[] = [];
-    for (const [lon, lat] of pts) {
-      const p = project(lon, lat, rot);
-      (p.vis ? fPts : bPts).push(p);
+  }
+
+  for (const poly of CONTINENTS) {
+    if (poly.length < 3) continue;
+    const projected = poly.map(([lon, lat]) => project(lon, lat, rot));
+
+    // Each segment records: points, visibility, limb endpoints, interior reference
+    const segs: {
+      pts: { x: number; y: number }[];
+      vis: boolean;
+      limbStart: boolean;
+      limbEnd: boolean;
+      ref: { x: number; y: number };
+    }[] = [];
+
+    let seg: { x: number; y: number }[] = [{ x: projected[0].x, y: projected[0].y }];
+    let segVis = projected[0].vis;
+    let limbStart = false;
+    let ref: { x: number; y: number } = projected[0];
+
+    for (let i = 1; i < projected.length; i++) {
+      const p = projected[i];
+      if (p.vis === segVis) {
+        seg.push({ x: p.x, y: p.y });
+        if (seg.length > 1 && !limbStart) ref = p;
+      } else {
+        // Boundary crossing — binary search for precise boundary point
+        const bp = findBoundary(poly[i - 1][0], poly[i - 1][1], poly[i][0], poly[i][1]);
+        const bpProj = project(bp.lon, bp.lat, rot);
+        const bpt = { x: bpProj.x, y: bpProj.y };
+
+        seg.push(bpt);
+        segs.push({ pts: seg, vis: segVis, limbStart, limbEnd: true, ref });
+
+        seg = [bpt, { x: p.x, y: p.y }];
+        segVis = p.vis;
+        limbStart = true;
+        ref = { x: p.x, y: p.y };
+      }
     }
-    front += toPath(fPts);
-    back += toPath(bPts);
+    if (seg.length >= 2) {
+      segs.push({ pts: seg, vis: segVis, limbStart, limbEnd: false, ref });
+    }
+
+    // Merge first and last segments if same visibility (wrap-around)
+    if (segs.length >= 2 && segs[0].vis === segs[segs.length - 1].vis) {
+      const first = segs[0];
+      const last = segs[segs.length - 1];
+      segs[0] = {
+        pts: [...last.pts, ...first.pts.slice(1)],
+        vis: first.vis,
+        limbStart: last.limbStart,
+        limbEnd: first.limbEnd,
+        ref: first.ref,
+      };
+      segs.pop();
+    }
+
+    for (const s of segs) {
+      const hasArc = s.limbStart && s.limbEnd;
+      const path = segToPath(s.pts, hasArc, s.ref);
+      if (s.vis) front += path;
+      else back += path;
+    }
   }
   return { front, back };
 }
