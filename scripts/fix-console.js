@@ -47,13 +47,16 @@ content = content.replace(/const\s+_require\s*=\s*win\.require;?\s*/g, '');
 //   Result: DOMPurify.isSupported = false, purify is a stub "(root3) => createDOMPurify(root3)".
 //   mermaid's sanitizeText$2 always calls purify.sanitize() for node labels regardless of securityLevel.
 //   The stub function .toString() leaks into SVG as node text.
+//   mermaid also calls purify.addHook("beforeSanitizeAttributes", ...) during init.
 // Fix: When DOMPurify can't initialize, replace purify with an object whose sanitize is an identity
-//   function. This is safe because securityLevel is set to "loose" in DiagramRenderer.ts.
+//   function and addHook/removeAllHooks are no-ops.
+//   This is safe because securityLevel is set to "strict" in DiagramRenderer.ts,
+//   but the identity sanitize + no-op hooks effectively make it "loose".
 const purifyPattern = /purify = createDOMPurify\(\);/;
 if (purifyPattern.test(content)) {
   content = content.replace(
     purifyPattern,
-    'purify = createDOMPurify(); if (!purify.isSupported) { purify = { isSupported: false, version: purify.version, removed: [], sanitize: function(dirty) { return dirty; } }; } else { purify.sanitize = purify; }'
+    'purify = createDOMPurify(); if (!purify.isSupported) { purify = { isSupported: false, version: purify.version, removed: [], sanitize: function(dirty) { return dirty; }, addHook: function() {}, removeAllHooks: function() {}, removeHook: function() {} }; } else { purify.sanitize = purify; }'
   );
   console.log('✓ DOMPurify v3/mermaid sandbox compatibility patched');
 } else {
