@@ -643,8 +643,17 @@ class UnifiedAIProvider implements IAIProvider {
     const img = data.data?.[0] || data.images?.[0];
     if (!img) throw new Error("No image generated");
 
+    // Detect SVG content to use correct MIME type
+    let base64: string | undefined;
+    if (img.b64_json) {
+      let decoded = '';
+      try { decoded = atob(img.b64_json).slice(0, 100); } catch { /* ignore */ }
+      const mime = decoded.trim().toLowerCase().startsWith('<svg') ? 'image/svg+xml' : 'image/png';
+      base64 = `data:${mime};base64,${img.b64_json}`;
+    }
+
     return {
-      base64: img.b64_json ? `data:image/png;base64,${img.b64_json}` : undefined,
+      base64,
       url: img.url,
       revisedPrompt: img.revised_prompt,
     };
