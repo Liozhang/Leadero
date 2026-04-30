@@ -42,9 +42,17 @@ function injectStyles() {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+    @keyframes leadero-orbit-spin-reverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
     @keyframes leadero-orbit-pulse {
       0%, 100% { opacity: 0.3; }
       50% { opacity: 1; }
+    }
+    @keyframes leadero-breathe {
+      0%, 100% { transform: scale(0.995); }
+      50% { transform: scale(1.005); }
     }
   `;
   // XUL-safe: document.head is null in XUL documents
@@ -66,24 +74,49 @@ function project(
   };
 }
 
-/** Build SVG path `d` attribute for all visible continent polygons. */
-function buildContinentPath(
+/** Build SVG paths for front and back hemisphere continent polygons. */
+function buildContinentPaths(
+  cx: number, cy: number, r: number, rot: number
+): { front: string; back: string } {
+  let front = '';
+  let back = '';
+  const toPath = (points: { x: number; y: number }[]): string => {
+    if (points.length < 3) return '';
+    let d = '';
+    for (let i = 0; i < points.length; i++) {
+      d += (i === 0 ? 'M' : 'L') + (cx + points[i].x * r).toFixed(1) + ',' + (cy + points[i].y * r).toFixed(1);
+    }
+    return d + 'Z';
+  };
+  for (const pts of CONTINENTS) {
+    const fPts: { x: number; y: number }[] = [];
+    const bPts: { x: number; y: number }[] = [];
+    for (const [lon, lat] of pts) {
+      const p = project(lon, lat, rot);
+      (p.vis ? fPts : bPts).push(p);
+    }
+    front += toPath(fPts);
+    back += toPath(bPts);
+  }
+  return { front, back };
+}
+
+/** Build SVG path for longitude lines (meridians) visible on the front hemisphere. */
+function buildLongitudePath(
   cx: number, cy: number, r: number, rot: number
 ): string {
   let d = '';
-  for (const pts of CONTINENTS) {
-    const vis: { x: number; y: number }[] = [];
-    for (const [lon, lat] of pts) {
+  for (let lon = -180; lon < 180; lon += 30) {
+    let moved = false;
+    for (let lat = -90; lat <= 90; lat += 3) {
       const p = project(lon, lat, rot);
-      if (p.vis) vis.push(p);
+      if (p.vis) {
+        d += (moved ? 'L' : 'M') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
+        moved = true;
+      } else {
+        moved = false;
+      }
     }
-    if (vis.length < 3) continue;
-    for (let i = 0; i < vis.length; i++) {
-      const sx = cx + vis[i].x * r;
-      const sy = cy + vis[i].y * r;
-      d += (i === 0 ? 'M' : 'L') + sx.toFixed(1) + ',' + sy.toFixed(1);
-    }
-    d += 'Z';
   }
   return d;
 }
@@ -93,6 +126,8 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   className = '',
 }) => {
   const pathRef = useRef<SVGPathElement>(null);
+  const backPathRef = useRef<SVGPathElement>(null);
+  const lonPathRef = useRef<SVGPathElement>(null);
   const frameRef = useRef<number>(0);
   const rotRef = useRef(0);
 
@@ -104,10 +139,14 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
     const r = size * 0.35;
 
     function draw() {
-      const path = pathRef.current;
-      if (path) {
-        path.setAttribute('d', buildContinentPath(cx, cy, r, rotRef.current));
-      }
+      const { front, back } = buildContinentPaths(cx, cy, r, rotRef.current);
+      const lon = buildLongitudePath(cx, cy, r, rotRef.current);
+      const el = pathRef.current;
+      if (el) el.setAttribute('d', front);
+      const bel = backPathRef.current;
+      if (bel) bel.setAttribute('d', back);
+      const lel = lonPathRef.current;
+      if (lel) lel.setAttribute('d', lon);
       rotRef.current += 0.3;
       if (rotRef.current > 360) rotRef.current -= 360;
       frameRef.current = requestAnimationFrame(draw);
@@ -120,8 +159,18 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   const cx = size / 2;
   const cy = size / 2;
   const r = size * 0.35;
-  const orbitR = size * 0.42;
   const stroke = '#888888';
+
+  // Orbit rings — multi-segment circles in the page plane
+  const orbitConfigs = [
+    { r: r * 1.2, segDeg: 75, gapDeg: 45, speed: 6, opacity: 0.25, sw: 1.2, anim: 'leadero-orbit-spin' },
+    { r: r * 1.1, segDeg: 50, gapDeg: 40, speed: 9, opacity: 0.15, sw: 0.8, anim: 'leadero-orbit-spin-reverse' },
+  ].map(o => {
+    const C = 2 * Math.PI * o.r;
+    const segLen = C * o.segDeg / 360;
+    const gapLen = C * o.gapDeg / 360;
+    return { ...o, dash: `${segLen.toFixed(0)} ${gapLen.toFixed(0)}` };
+  });
 
   return (
     <div
@@ -143,71 +192,92 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        {/* Orbit ring */}
-        <ellipse
-          cx={cx} cy={cy}
-          rx={orbitR} ry={orbitR * 0.3}
-          fill="none" stroke={stroke}
-          strokeWidth={0.8}
-          strokeDasharray="2 3"
-          opacity={0.4}
-        />
+        {/* Orbit rings */}
+        {orbitConfigs.map((orbit, i) => (
+          <g key={i} style={{
+            animation: `${orbit.anim} ${orbit.speed}s linear infinite`,
+            transformOrigin: `${cx}px ${cy}px`,
+          }}>
+            <circle
+              cx={cx} cy={cy}
+              r={orbit.r}
+              fill="none" stroke={stroke}
+              strokeWidth={orbit.sw}
+              strokeDasharray={orbit.dash}
+              strokeLinecap="round"
+              opacity={orbit.opacity}
+            />
+          </g>
+        ))}
 
-        {/* Orbit dot (clockwise, 3s period) */}
+        {/* Globe group — 23.5° axial tilt */}
         <g style={{
-          animation: 'leadero-orbit-spin 3s linear infinite',
+          transform: 'rotate(23.5deg)',
           transformOrigin: `${cx}px ${cy}px`,
         }}>
-          <circle
-            cx={cx + orbitR} cy={cy}
-            r={3} fill={stroke} opacity={0.8}
-            style={{ animation: 'leadero-orbit-pulse 1.5s ease-in-out infinite' }}
-          />
-        </g>
+          <g style={{
+            animation: 'leadero-breathe 4s ease-in-out infinite',
+            transformOrigin: `${cx}px ${cy}px`,
+          }}>
+            {/* Atmosphere glow */}
+            <circle
+              cx={cx} cy={cy}
+              r={r * 1.08}
+              fill={stroke} opacity={0.04}
+            />
 
-        {/* Globe sphere */}
-        <circle cx={cx} cy={cy} r={r} fill="var(--material-sidepane, #ffffff)" stroke={stroke} strokeWidth={1} />
+            {/* Globe sphere */}
+            <circle cx={cx} cy={cy} r={r} fill="var(--material-sidepane, #ffffff)" stroke={stroke} strokeWidth={1} />
 
-        {/* Latitude grid lines (±30°, ±60°) */}
-        {[30, -30, 60, -60].map((lat) => {
-          const phi = (lat * Math.PI) / 180;
-          const ry = r * Math.cos(phi);
-          const yo = -r * Math.sin(phi);
-          return (
+            {/* Latitude grid lines (±30°, ±60°) */}
+            {[30, -30, 60, -60].map((lat) => {
+              const phi = (lat * Math.PI) / 180;
+              const ry = r * Math.cos(phi);
+              const yo = -r * Math.sin(phi);
+              return (
+                <ellipse
+                  key={`lat-${lat}`}
+                  cx={cx} cy={cy + yo}
+                  rx={ry * 0.92} ry={ry * 0.25}
+                  fill="none" stroke={stroke}
+                  strokeWidth={0.4} opacity={0.2}
+                />
+              );
+            })}
+
+            {/* Equator */}
             <ellipse
-              key={`lat-${lat}`}
-              cx={cx} cy={cy + yo}
-              rx={ry * 0.92} ry={ry * 0.25}
+              cx={cx} cy={cy}
+              rx={r} ry={r * 0.08}
+              fill="none" stroke={stroke}
+              strokeWidth={0.5} opacity={0.3}
+            />
+
+            {/* Longitude lines (dynamic, rotate with globe) */}
+            <path
+              ref={lonPathRef}
               fill="none" stroke={stroke}
               strokeWidth={0.4} opacity={0.2}
             />
-          );
-        })}
 
-        {/* Central meridian */}
-        <ellipse
-          cx={cx} cy={cy}
-          rx={r * 0.08} ry={r}
-          fill="none" stroke={stroke}
-          strokeWidth={0.4} opacity={0.2}
-        />
+            {/* Back-side continents (silhouette with fill) */}
+            <path
+              ref={backPathRef}
+              fill={stroke} fillOpacity={0.06}
+              stroke={stroke}
+              strokeWidth={0.5} strokeOpacity={0.12}
+            />
 
-        {/* Equator */}
-        <ellipse
-          cx={cx} cy={cy}
-          rx={r} ry={r * 0.08}
-          fill="none" stroke={stroke}
-          strokeWidth={0.5} opacity={0.3}
-        />
+            {/* Front-side continents */}
+            <path ref={pathRef} fill={stroke} opacity={0.7} />
 
-        {/* Continents — dynamically updated via requestAnimationFrame */}
-        <path ref={pathRef} fill={stroke} opacity={0.7} />
-
-        {/* Specular highlight */}
-        <circle
-          cx={cx - r * 0.25} cy={cy - r * 0.25}
-          r={r * 0.15} fill="white" opacity={0.15}
-        />
+            {/* Specular highlight */}
+            <circle
+              cx={cx - r * 0.25} cy={cy - r * 0.25}
+              r={r * 0.15} fill="white" opacity={0.15}
+            />
+          </g>
+        </g>
       </svg>
     </div>
   );
