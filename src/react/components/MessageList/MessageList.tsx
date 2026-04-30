@@ -42,10 +42,19 @@ export function MessageList({
   const reviewCard = useAtomValue(reviewCardStateAtom);
 
   const runs = useMemo(() => groupMessagesIntoRuns(messages), [messages]);
+  // Determine scroll mode based on last message role and execution state.
+  // 'bottom': user message or during execution — immediate scroll to bottom.
+  // 'response': execution just ended with assistant response — positioned scroll for reading.
+  const lastMessageRole = messages.length > 0 ? messages[messages.length - 1].role : null;
+  const scrollMode: 'bottom' | 'response' = !isExecuting && lastMessageRole === 'assistant' ? 'response' : 'bottom';
   // Use length*2 + isExecuting to avoid dependency collision:
   // execution_end sets isExecuting=false (-1) while reloadMessages adds a message (+1),
   // so length+isExecuting stays the same. Multiplying by 2 gives a unique value.
-  const [containerRef, scrollToBottom, userScrolledUp] = useAutoScroll(messages.length * 2 + isExecuting);
+  const [containerRef, scrollToBottom, userScrolledUp] = useAutoScroll(
+    messages.length * 2 + isExecuting,
+    scrollMode,
+    isExecuting,
+  );
 
   return (
     <div className="leadero-thread-container">
