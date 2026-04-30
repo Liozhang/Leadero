@@ -2,22 +2,20 @@
  * AgentRunView — Groups a user message + assistant response into a visual "run".
  *
  * Layout:
- *   ┌─ TimestampGap (if >5min gap) ─────────────┐
- *   │  ┌─ leadero-user-row (flex-end) ──────────┐ │
- *   │  │  ┌─ user-request (bubble) ──────────┐ │ │
- *   │  │  │  content + edit/copy actions     │ │ │
- *   │  │  └─────────────────────────────────┘ │ │
- *   │  └───────────────────────────────────────┘ │
- *   │  ┌─ leadero-assistant-row (flex-start) ─┐  │
- *   │  │  ┌─ timeline (thinking + tools) ────┐│  │
- *   │  │  │  ThinkingChip, InlineToolCall   ││  │
- *   │  │  └───────────────────────────────┘│  │
- *   │  │  ┌─ markdown content ─────────────┐│  │
- *   │  │  │  (CollapsibleBlock)           ││  │
- *   │  │  └───────────────────────────────┘│  │
- *   │  │  actions + token footer            │  │
- *   │  └───────────────────────────────────┘  │
- *   └────────────────────────────────────────┘
+ *   ┌─ TimestampGap (if >5min gap) ────────────────┐
+ *   │  ┌─ leadero-user-row (column, flex-end) ────┐ │
+ *   │  │  ┌─ user-request (bubble) ─────────────┐ │ │
+ *   │  │  │  content                            │ │ │
+ *   │  │  └─────────────────────────────────────┘ │ │
+ *   │  │  copy + edit actions (below bubble)      │ │
+ *   │  └──────────────────────────────────────────┘ │
+ *   │  ┌─ leadero-assistant-row (column) ─────────┐ │
+ *   │  │  ┌─ model-response (bubble) ───────────┐ │ │
+ *   │  │  │  timeline + markdown content        │ │ │
+ *   │  │  └─────────────────────────────────────┘ │ │
+ *   │  │  copy/source/regenerate/note actions     │ │
+ *   │  └──────────────────────────────────────────┘ │
+ *   └──────────────────────────────────────────────┘
  */
 
 import React, { useState } from 'react';
@@ -28,6 +26,7 @@ import {
   CheckIcon, CancelIcon,
 } from '../../utils/icons';
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
+import { showSourceMessageIdAtom } from '../../atoms/chat';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { ToolCallDisplay } from './ToolCallDisplay/ToolCallDisplay';
 import { RunStatusIndicator } from './RunStatusIndicator';
@@ -89,6 +88,7 @@ export function AgentRunView({
           onAction={onAction}
           onEdit={onEdit}
         />
+        <UserRequestActions message={userMessage} onAction={onAction} onEdit={onEdit} />
       </div>
       {/* Error display */}
       {userMessage.role === 'error' && (
@@ -107,6 +107,7 @@ export function AgentRunView({
             sessionId={sessionId}
             onAction={onAction}
           />
+          <ModelResponseActions message={msg} onAction={onAction} />
         </div>
       ))}
       {/* Shimmer placeholder when running with no assistant messages yet */}
@@ -125,7 +126,21 @@ interface UserRequestViewProps {
   onEdit: (messageId: string, newContent: string) => void;
 }
 
-function UserRequestView({ message, onAction, onEdit }: UserRequestViewProps) {
+function UserRequestView({ message }: UserRequestViewProps) {
+  return (
+    <div className="leadero-user-request">
+      <div className="leadero-user-request-content">
+        <MarkdownRenderer content={message.content} />
+      </div>
+    </div>
+  );
+}
+
+/* ==================== ModelResponseView ==================== */
+
+/* ==================== UserRequestActions (below bubble) ==================== */
+
+function UserRequestActions({ message, onAction, onEdit }: UserRequestViewProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(message.content);
 
@@ -155,46 +170,33 @@ function UserRequestView({ message, onAction, onEdit }: UserRequestViewProps) {
     }
   }
 
-  return (
-    <div className="leadero-user-request">
-      {isEditing ? (
-        <div className="leadero-user-request-edit">
-          <textarea
-            className="leadero-user-request-edit-textarea"
-            value={editText}
-            onChange={(e) => setEditText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            autoFocus
-            rows={Math.max(2, Math.min(6, editText.split('\n').length))}
-          />
-          <div className="leadero-user-request-edit-actions">
-            <button className="variant-ghost has-text" onClick={handleCancel}>Cancel</button>
-            <button className="variant-surface has-text" onClick={handleSave}>Save</button>
-          </div>
+  if (isEditing) {
+    return (
+      <div className="leadero-user-request-edit">
+        <textarea
+          className="leadero-user-request-edit-textarea"
+          value={editText}
+          onChange={(e) => setEditText(e.target.value)}
+          onKeyDown={handleKeyDown}
+          autoFocus
+          rows={Math.max(2, Math.min(6, editText.split('\n').length))}
+        />
+        <div className="leadero-user-request-edit-actions">
+          <button className="variant-ghost has-text" onClick={handleCancel}>Cancel</button>
+          <button className="variant-surface has-text" onClick={handleSave}>Save</button>
         </div>
-      ) : (
-        <>
-          <div className="leadero-user-request-content">
-            <MarkdownRenderer content={message.content} />
-          </div>
-          <div className="leadero-user-request-actions">
-            <div
-              className="leadero-user-request-edit-btn"
-              onClick={handleStartEdit}
-              title="Edit message"
-            >
-              <EditIcon size={12} />
-            </div>
-            <div
-              className="leadero-user-request-copy-btn"
-              onClick={() => onAction(message.id, 'copy')}
-              title="Copy"
-            >
-              <CopyIcon size={12} />
-            </div>
-          </div>
-        </>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="leadero-user-request-actions">
+      <div className="leadero-action-btn" data-tooltip="Copy" onClick={() => onAction(message.id, 'copy')}>
+        <CopyIcon size={12} />
+      </div>
+      <div className="leadero-action-btn" data-tooltip="Edit" onClick={handleStartEdit}>
+        <EditIcon size={12} />
+      </div>
     </div>
   );
 }
@@ -208,7 +210,8 @@ interface ModelResponseViewProps {
 }
 
 function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewProps) {
-  const [showSource, setShowSource] = useState(false);
+  const showSourceId = useAtomValue(showSourceMessageIdAtom);
+  const showSource = showSourceId === message.id;
 
   const timeline = message.metadata?.timeline;
   const thinkingSteps = message.metadata?.thinkingSteps;
@@ -246,22 +249,6 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
         />
       )}
 
-      {/* Actions */}
-      <div className="leadero-model-response-actions">
-        <div onClick={() => onAction(message.id, 'copy')} title="Copy">
-          <CopyIcon size={12} />
-        </div>
-        <div onClick={() => setShowSource(!showSource)} title="View source">
-          <CodeIcon size={12} />
-        </div>
-        <div onClick={() => onAction(message.id, 'regenerate')} title="Regenerate">
-          <RefreshIcon size={12} />
-        </div>
-        <div onClick={() => onAction(message.id, 'saveAsNote')} title="Save as note">
-          <NoteIcon size={12} />
-        </div>
-      </div>
-
       {/* Token footer */}
       {message.metadata?.tokens && (
         <div className="leadero-model-response-footer">
@@ -271,6 +258,40 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
           />
         </div>
       )}
+    </div>
+  );
+}
+
+/* ==================== ModelResponseActions (outside bubble) ==================== */
+
+interface ModelResponseActionsProps {
+  message: ChatMessage;
+  onAction: (messageId: string, action: string) => void;
+}
+
+function ModelResponseActions({ message, onAction }: ModelResponseActionsProps) {
+  const showSourceId = useAtomValue(showSourceMessageIdAtom);
+  const setShowSourceId = useSetAtom(showSourceMessageIdAtom);
+  const isSourceMode = showSourceId === message.id;
+
+  return (
+    <div className="leadero-model-response-actions">
+      <div className="leadero-action-btn" data-tooltip="Copy" onClick={() => onAction(message.id, 'copy')}>
+        <CopyIcon size={12} />
+      </div>
+      <div
+        className={`leadero-action-btn${isSourceMode ? ' active' : ''}`}
+        data-tooltip={isSourceMode ? 'Render markdown' : 'View source'}
+        onClick={() => setShowSourceId(isSourceMode ? null : message.id)}
+      >
+        <CodeIcon size={12} />
+      </div>
+      <div className="leadero-action-btn" data-tooltip="Regenerate" onClick={() => onAction(message.id, 'regenerate')}>
+        <RefreshIcon size={12} />
+      </div>
+      <div className="leadero-action-btn" data-tooltip="Save as note" onClick={() => onAction(message.id, 'saveAsNote')}>
+        <NoteIcon size={12} />
+      </div>
     </div>
   );
 }
