@@ -29,10 +29,6 @@ function injectStyles() {
       from { transform: rotate(360deg); }
       to { transform: rotate(0deg); }
     }
-    @keyframes leadero-orbit-pulse {
-      0%, 100% { opacity: 0.3; }
-      50% { opacity: 1; }
-    }
     @keyframes leadero-breathe {
       0%, 100% { transform: scale(0.995); }
       50% { transform: scale(1.005); }
@@ -45,153 +41,32 @@ function injectStyles() {
 /** Orthographic projection: lon/lat → unit circle x/y. */
 function project(
   lon: number, lat: number, rot: number
-): { x: number; y: number; vis: boolean } {
+): { x: number; y: number } {
   const lr = (lon * Math.PI) / 180;
   const pr = (lat * Math.PI) / 180;
   const r0 = (rot * Math.PI) / 180;
-  const cosC = Math.cos(pr) * Math.cos(lr - r0);
   return {
-    vis: cosC > 0,
     x: Math.cos(pr) * Math.sin(lr - r0),
     y: -Math.sin(pr),
   };
 }
 
-/** Build SVG paths for front and back hemisphere continent polygons.
- *  Uses binary search for precise boundary interpolation, arc closure
- *  along the hemisphere limb, and wrap-around segment merging. */
-function buildContinentPaths(
+/** Build SVG path for all continent polygons (no front/back splitting).
+ *  All points are projected and connected; clipPath + radial mask handle
+ *  the visual boundary smoothly without per-frame shape jumps. */
+function buildContinentPath(
   cx: number, cy: number, r: number, rot: number
-): { front: string; back: string } {
-  let front = '';
-  let back = '';
-  const r0 = (rot * Math.PI) / 180;
-
-  /** Binary search in lon/lat space for the exact point where cosC = 0. */
-  function findBoundary(
-    lon1: number, lat1: number, lon2: number, lat2: number,
-  ): { lon: number; lat: number } {
-    const cosC1 = Math.cos((lat1 * Math.PI) / 180) * Math.cos(((lon1 - rot) * Math.PI) / 180);
-    let lo = cosC1 > 0 ? 0 : 1;
-    let hi = cosC1 > 0 ? 1 : 0;
-    for (let k = 0; k < 6; k++) {
-      const t = (lo + hi) * 0.5;
-      const lon = lon1 + (lon2 - lon1) * t;
-      const lat = lat1 + (lat2 - lat1) * t;
-      const cosC = Math.cos((lat * Math.PI) / 180) * Math.cos(((lon - rot) * Math.PI) / 180);
-      if (cosC > 0) lo = t; else hi = t;
-    }
-    const t = (lo + hi) * 0.5;
-    return { lon: lon1 + (lon2 - lon1) * t, lat: lat1 + (lat2 - lat1) * t };
-  }
-
-  /** Arc along the unit circle from 'from' → 'to', passing the side of 'interior'. */
-  function limbArc(
-    from: { x: number; y: number },
-    to: { x: number; y: number },
-    interior: { x: number; y: number },
-  ): { x: number; y: number }[] {
-    const a1 = Math.atan2(from.y, from.x);
-    const a2 = Math.atan2(to.y, to.x);
-    // Cross product determines which side of the chord the interior is on
-    const cross =
-      (to.x - from.x) * (interior.y - from.y) -
-      (to.y - from.y) * (interior.x - from.x);
-    let diff = a2 - a1;
-    if (cross > 0) { if (diff > 0) diff -= 2 * Math.PI; }
-    else { if (diff < 0) diff += 2 * Math.PI; }
-    const pts: { x: number; y: number }[] = [];
-    for (let k = 1; k < 10; k++) {
-      const a = a1 + diff * (k / 10);
-      pts.push({ x: Math.cos(a), y: Math.sin(a) });
-    }
-    return pts;
-  }
-
-  /** Convert a segment to SVG path, optionally closing with a limb arc. */
-  function segToPath(
-    seg: { x: number; y: number }[],
-    arc: boolean,
-    ref: { x: number; y: number },
-  ): string {
-    if (seg.length < 3 && !arc) return '';
-    if (seg.length < 2) return '';
-    let d = '';
-    for (let i = 0; i < seg.length; i++) {
-      d += (i === 0 ? 'M' : 'L') + (cx + seg[i].x * r).toFixed(1) + ',' + (cy + seg[i].y * r).toFixed(1);
-    }
-    if (arc) {
-      for (const p of limbArc(seg[seg.length - 1], seg[0], ref)) {
-        d += 'L' + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
-      }
-    }
-    return d + 'Z';
-  }
-
+): string {
+  let d = '';
   for (const poly of CONTINENTS) {
     if (poly.length < 3) continue;
-    const projected = poly.map(([lon, lat]) => project(lon, lat, rot));
-
-    // Each segment records: points, visibility, limb endpoints, interior reference
-    const segs: {
-      pts: { x: number; y: number }[];
-      vis: boolean;
-      limbStart: boolean;
-      limbEnd: boolean;
-      ref: { x: number; y: number };
-    }[] = [];
-
-    let seg: { x: number; y: number }[] = [{ x: projected[0].x, y: projected[0].y }];
-    let segVis = projected[0].vis;
-    let limbStart = false;
-    let ref: { x: number; y: number } = projected[0];
-
-    for (let i = 1; i < projected.length; i++) {
-      const p = projected[i];
-      if (p.vis === segVis) {
-        seg.push({ x: p.x, y: p.y });
-        if (seg.length > 1 && !limbStart) ref = p;
-      } else {
-        // Boundary crossing — binary search for precise boundary point
-        const bp = findBoundary(poly[i - 1][0], poly[i - 1][1], poly[i][0], poly[i][1]);
-        const bpProj = project(bp.lon, bp.lat, rot);
-        const bpt = { x: bpProj.x, y: bpProj.y };
-
-        seg.push(bpt);
-        segs.push({ pts: seg, vis: segVis, limbStart, limbEnd: true, ref });
-
-        seg = [bpt, { x: p.x, y: p.y }];
-        segVis = p.vis;
-        limbStart = true;
-        ref = { x: p.x, y: p.y };
-      }
+    for (let i = 0; i < poly.length; i++) {
+      const p = project(poly[i][0], poly[i][1], rot);
+      d += (i === 0 ? 'M' : 'L') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
     }
-    if (seg.length >= 2) {
-      segs.push({ pts: seg, vis: segVis, limbStart, limbEnd: false, ref });
-    }
-
-    // Merge first and last segments if same visibility (wrap-around)
-    if (segs.length >= 2 && segs[0].vis === segs[segs.length - 1].vis) {
-      const first = segs[0];
-      const last = segs[segs.length - 1];
-      segs[0] = {
-        pts: [...last.pts, ...first.pts.slice(1)],
-        vis: first.vis,
-        limbStart: last.limbStart,
-        limbEnd: first.limbEnd,
-        ref: first.ref,
-      };
-      segs.pop();
-    }
-
-    for (const s of segs) {
-      const hasArc = s.limbStart && s.limbEnd;
-      const path = segToPath(s.pts, hasArc, s.ref);
-      if (s.vis) front += path;
-      else back += path;
-    }
+    d += 'Z';
   }
-  return { front, back };
+  return d;
 }
 
 /** Build SVG path for longitude lines (meridians) visible on the front hemisphere. */
@@ -202,9 +77,14 @@ function buildLongitudePath(
   for (let lon = -180; lon < 180; lon += 30) {
     let moved = false;
     for (let lat = -90; lat <= 90; lat += 3) {
-      const p = project(lon, lat, rot);
-      if (p.vis) {
-        d += (moved ? 'L' : 'M') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
+      const lr = (lon * Math.PI) / 180;
+      const pr = (lat * Math.PI) / 180;
+      const r0 = (rot * Math.PI) / 180;
+      const cosC = Math.cos(pr) * Math.cos(lr - r0);
+      if (cosC > 0) {
+        const x = Math.cos(pr) * Math.sin(lr - r0);
+        const y = -Math.sin(pr);
+        d += (moved ? 'L' : 'M') + (cx + x * r).toFixed(1) + ',' + (cy + y * r).toFixed(1);
         moved = true;
       } else {
         moved = false;
@@ -219,7 +99,6 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   className = '',
 }) => {
   const pathRef = useRef<SVGPathElement>(null);
-  const backPathRef = useRef<SVGPathElement>(null);
   const lonPathRef = useRef<SVGPathElement>(null);
   const frameRef = useRef<number>(0);
   const rotRef = useRef(0);
@@ -232,12 +111,10 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
     const r = size * 0.35;
 
     function draw() {
-      const { front, back } = buildContinentPaths(cx, cy, r, rotRef.current);
+      const continents = buildContinentPath(cx, cy, r, rotRef.current);
       const lon = buildLongitudePath(cx, cy, r, rotRef.current);
       const el = pathRef.current;
-      if (el) el.setAttribute('d', front);
-      const bel = backPathRef.current;
-      if (bel) bel.setAttribute('d', back);
+      if (el) el.setAttribute('d', continents);
       const lel = lonPathRef.current;
       if (lel) lel.setAttribute('d', lon);
       rotRef.current += 0.3;
@@ -285,6 +162,23 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
+        <defs>
+          {/* Clip to globe circle */}
+          <clipPath id="globe-clip">
+            <circle cx={cx} cy={cy} r={r} />
+          </clipPath>
+          {/* Radial gradient mask: opaque center → transparent edge.
+              Simulates sphere curvature and suppresses back-side artifacts. */}
+          <radialGradient id="globe-edge-fade">
+            <stop offset="0%" stopColor="white" stopOpacity="1" />
+            <stop offset="70%" stopColor="white" stopOpacity="1" />
+            <stop offset="100%" stopColor="white" stopOpacity="0" />
+          </radialGradient>
+          <mask id="globe-mask">
+            <circle cx={cx} cy={cy} r={r} fill="url(#globe-edge-fade)" />
+          </mask>
+        </defs>
+
         {/* Orbit rings */}
         {orbitConfigs.map((orbit, i) => (
           <g key={i} style={{
@@ -353,16 +247,14 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               strokeWidth={0.4} opacity={0.2}
             />
 
-            {/* Back-side continents (silhouette with fill) */}
+            {/* Continent paths — clipped to globe, faded at edge */}
             <path
-              ref={backPathRef}
-              fill={stroke} fillOpacity={0.06}
-              stroke={stroke}
-              strokeWidth={0.5} strokeOpacity={0.12}
+              ref={pathRef}
+              fill={stroke}
+              opacity={0.7}
+              clipPath="url(#globe-clip)"
+              mask="url(#globe-mask)"
             />
-
-            {/* Front-side continents */}
-            <path ref={pathRef} fill={stroke} opacity={0.7} />
 
             {/* Specular highlight */}
             <circle
