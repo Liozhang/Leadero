@@ -6,10 +6,9 @@
  */
 
 /* ==================== Window Sizing ==================== */
-/* Set font-size on the root window element so rem units match the sidebar.
- * XUL windows default to 16px; Zotero sidepanes use ~13px. */
+/* GitHub-style base: 15px for sidebar readability while matching GitHub proportions. */
 #leadero-chat-window {
-  font-size: 14px !important;
+  font-size: 15px !important;
 }
 
 /* ==================== Token Layer ==================== */
@@ -69,12 +68,12 @@
   --space-4: 16px;
   --space-6: 24px;
 
-  /* ── Typography: Apple HIG size ramp (14px base) ── */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
-  --font-mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace;
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-base: 14px;
+  /* ── Typography: GitHub-style (15px base) ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
   --text-lg: 16px;
 
   /* ── Radius: unified scale ── */
@@ -101,7 +100,7 @@
   /* Bubble / conversational layout */
   --bubble-max-width: 85%;
   --timestamp-color: var(--fill-tertiary, #999999);
-  --timestamp-font-size: 0.625rem;
+  --timestamp-font-size: 0.68rem;
 
   /* Inline timeline / tool calls */
   --timeline-tool-bg: var(--fill-senary, #f5f5f5);
@@ -124,277 +123,51 @@
   all: revert;
 }
 
+/* Flexbox */
 .leadero-root, .leadero-root .display-flex, .leadero-root.display-flex { display: flex; }
-.leadero-root .flex-none, .leadero-root.flex-none { flex: none; }
-.leadero-root .flex-row, .leadero-root.flex-row { flex-direction: row; }
 .leadero-root .flex-col, .leadero-root.flex-col { flex-direction: column; }
 .leadero-root .flex-1, .leadero-root.flex-1 { flex: 1; }
-.leadero-root .flex-wrap, .leadero-root.flex-wrap { flex-wrap: wrap; }
-.leadero-root .flex-shrink-0, .leadero-root.flex-shrink-0 { flex-shrink: 0; }
-.leadero-root .items-center, .leadero-root.items-center { align-items: center; }
-.leadero-root .items-start, .leadero-root.items-start { align-items: flex-start; }
-.leadero-root .items-end, .leadero-root.items-end { align-items: flex-end; }
-.leadero-root .justify-center, .leadero-root.justify-center { justify-content: center; }
-.leadero-root .justify-between, .leadero-root.justify-between { justify-content: space-between; }
-.leadero-root .justify-end, .leadero-root.justify-end { justify-content: flex-end; }
-.leadero-root .justify-start, .leadero-root.justify-start { justify-content: flex-start; }
-.leadero-root .self-center, .leadero-root.self-center { align-self: center; }
+
+/* Sizing */
 .leadero-root .h-full, .leadero-root.h-full { height: 100%; }
-.leadero-root .h-screen, .leadero-root.h-screen { height: 100vh; }
-.leadero-root .w-screen, .leadero-root.w-screen { width: 100vw; }
-.leadero-root .w-full, .leadero-root.w-full { width: 100%; }
-.leadero-root .w-90, .leadero-root.w-90 { width: 90%; }
-.leadero-root .max-w-full, .leadero-root.max-w-full { max-width: 100%; }
-.leadero-root .max-h-full, .leadero-root.max-h-full { max-height: 100%; }
-.leadero-root .fit-content, .leadero-root.fit-content { width: fit-content; }
 .leadero-root .min-w-0, .leadero-root.min-w-0 { min-width: 0; }
 .leadero-root .min-h-0, .leadero-root.min-h-0 { min-height: 0; }
+
+/* Position */
 .leadero-root .relative, .leadero-root.relative { position: relative; }
-.leadero-root .absolute, .leadero-root.absolute { position: absolute; }
-.leadero-root .fixed, .leadero-root.fixed { position: fixed; }
-.leadero-root .inset-0, .leadero-root.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+
+/* Text */
 .leadero-root .truncate, .leadero-root.truncate { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.leadero-root .text-left, .leadero-root.text-left { text-align: left; }
-.leadero-root .text-center, .leadero-root.text-center { text-align: center; }
-.leadero-root .text-right, .leadero-root.text-right { text-align: right; }
-.leadero-root .hidden, .leadero-root.hidden { display: none; }
-.leadero-root .inline-flex, .leadero-root.inline-flex { display: inline-flex; }
-.leadero-root .inline-block, .leadero-root.inline-block { display: inline-block; }
-.leadero-root .block, .leadero-root.block { display: block; }
-.leadero-root .whitespace-nowrap, .leadero-root.whitespace-nowrap { white-space: nowrap; }
-.leadero-root .whitespace-pre-wrap, .leadero-root.whitespace-pre-wrap { white-space: pre-wrap; }
-.leadero-root .whitespace-normal, .leadero-root.whitespace-normal { white-space: normal; }
-.leadero-root .word-break-break-word, .leadero-root.word-break-break-word { word-break: break-word; }
-.leadero-root .user-select-none, .leadero-root.user-select-none { user-select: none; }
-.leadero-root .user-select-text, .leadero-root.user-select-text { user-select: text; }
-.leadero-root .z-10, .leadero-root.z-10 { z-index: 10; }
-.leadero-root .z-20, .leadero-root.z-20 { z-index: 20; }
-.leadero-root .z-50, .leadero-root.z-50 { z-index: 50; }
-.leadero-root .z-1000, .leadero-root.z-1000 { z-index: 1000; }
-.leadero-root .object-contain, .leadero-root.object-contain { object-fit: contain; }
-.leadero-root .appearance-none, .leadero-root.appearance-none { appearance: none; }
-.leadero-root .single-line, .leadero-root.single-line { white-space: nowrap; display: inline-block; }
 
-/* Gap (beaver asymmetric scale) */
-.leadero-root .gap-05 { column-gap: 0.125rem; row-gap: 0.1rem; }
-.leadero-root .gap-1 { column-gap: 0.375rem; row-gap: 0.25rem; }
-.leadero-root .gap-15 { column-gap: 0.425rem; row-gap: 0.30rem; }
-.leadero-root .gap-2 { column-gap: 0.5rem; row-gap: 0.35rem; }
-.leadero-root .gap-25 { column-gap: 0.625rem; row-gap: 0.45rem; }
-.leadero-root .gap-3 { column-gap: 0.75rem; row-gap: 0.5rem; }
-.leadero-root .gap-4 { column-gap: 1rem; row-gap: 0.75rem; }
-.leadero-root .gap-5 { column-gap: 1.25rem; row-gap: 1.2rem; }
-.leadero-root .col-gap-1 { column-gap: 0.375rem; }
-.leadero-root .col-gap-2 { column-gap: 0.5rem; }
-.leadero-root .col-gap-3 { column-gap: 0.75rem; }
-.leadero-root .row-gap-1 { row-gap: 0.25rem; }
-.leadero-root .row-gap-2 { row-gap: 0.35rem; }
-.leadero-root .row-gap-3 { row-gap: 0.5rem; }
-
-/* Padding */
-.leadero-root .p-0 { padding: 0; }
-.leadero-root .p-05 { padding: 0.125rem; }
-.leadero-root .p-1 { padding: 0.25rem; }
-.leadero-root .p-15 { padding: 0.375rem; }
-.leadero-root .p-2 { padding: 0.5rem; }
-.leadero-root .p-25 { padding: 0.625rem; }
-.leadero-root .p-3 { padding: 0.75rem; }
-.leadero-root .p-4 { padding: 1rem; }
-.leadero-root .p-5 { padding: 1.25rem; }
-.leadero-root .px-0 { padding-left: 0; padding-right: 0; }
+/* Padding (used) */
 .leadero-root .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
-.leadero-root .px-15 { padding-left: 0.375rem; padding-right: 0.375rem; }
-.leadero-root .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
-.leadero-root .px-25 { padding-left: 0.625rem; padding-right: 0.625rem; }
 .leadero-root .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-.leadero-root .px-4 { padding-left: 1rem; padding-right: 1rem; }
-.leadero-root .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
-.leadero-root .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
-.leadero-root .py-0 { padding-top: 0; padding-bottom: 0; }
-.leadero-root .py-05 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
-.leadero-root .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-.leadero-root .py-15 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
-.leadero-root .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-.leadero-root .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-.leadero-root .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.leadero-root .pb-05 { padding-bottom: 0.125rem; }
-.leadero-root .pb-1 { padding-bottom: 0.25rem; }
 .leadero-root .pb-2 { padding-bottom: 0.5rem; }
-.leadero-root .pb-25 { padding-bottom: 0.625rem; }
-.leadero-root .pb-3 { padding-bottom: 0.75rem; }
-.leadero-root .pb-4 { padding-bottom: 1rem; }
-.leadero-root .pb-5 { padding-bottom: 1.25rem; }
-.leadero-root .pt-0 { padding-top: 0; }
-.leadero-root .pt-05 { padding-top: 0.125rem; }
-.leadero-root .pt-1 { padding-top: 0.25rem; }
-.leadero-root .pt-2 { padding-top: 0.5rem; }
-.leadero-root .pt-3 { padding-top: 0.75rem; }
-.leadero-root .pt-4 { padding-top: 1rem; }
-.leadero-root .pl-0 { padding-left: 0; }
-.leadero-root .pl-2 { padding-left: 0.5rem; }
-.leadero-root .pl-3 { padding-left: 0.75rem; }
-.leadero-root .pl-4 { padding-left: 1rem; }
-.leadero-root .pr-0 { padding-right: 0; }
-.leadero-root .pr-2 { padding-right: 0.5rem; }
-.leadero-root .pr-3 { padding-right: 0.75rem; }
 
-/* Margin */
-.leadero-root .m-0 { margin: 0; }
-.leadero-root .m-1 { margin: 0.25rem; }
-.leadero-root .m-2 { margin: 0.5rem; }
-.leadero-root .m-3 { margin: 0.75rem; }
-.leadero-root .mb-05 { margin-bottom: 0.125rem; }
-.leadero-root .mb-075 { margin-bottom: 0.1875rem; }
-.leadero-root .mb-1 { margin-bottom: 0.15rem; }
-.leadero-root .mb-15 { margin-bottom: 0.35rem; }
-.leadero-root .mb-2 { margin-bottom: 0.5rem; }
-.leadero-root .mb-3 { margin-bottom: 0.75rem; }
-.leadero-root .mb-4 { margin-bottom: 1rem; }
-.leadero-root .mb-6 { margin-bottom: 1.5rem; }
-.leadero-root .mb-8 { margin-bottom: 2rem; }
-.leadero-root .mr-05 { margin-right: 0.125rem; }
-.leadero-root .mr-1 { margin-right: 0.25rem; }
-.leadero-root .mr-2 { margin-right: 0.5rem; }
-.leadero-root .mr-3 { margin-right: 0.75rem; }
-.leadero-root .mr-4 { margin-right: 1rem; }
-.leadero-root .ml-05 { margin-left: 0.125rem; }
-.leadero-root .ml-1 { margin-left: 0.25rem; }
-.leadero-root .ml-2 { margin-left: 0.5rem; }
-.leadero-root .ml-3 { margin-left: 0.75rem; }
-.leadero-root .ml-4 { margin-left: 1rem; }
-.leadero-root .mt-05 { margin-top: 0.125rem; }
-.leadero-root .mt-010 { margin-top: 0.0625rem; }
-.leadero-root .mt-015 { margin-top: 0.09375rem; }
-.leadero-root .mt-1 { margin-top: 0.25rem; }
-.leadero-root .mt-15 { margin-top: 0.375rem; }
-.leadero-root .mt-2 { margin-top: 0.5rem; }
-.leadero-root .mt-3 { margin-top: 0.75rem; }
-.leadero-root .mt-4 { margin-top: 1rem; }
-.leadero-root .mt-5 { margin-top: 1.25rem; }
-.leadero-root .mt-6 { margin-top: 1.5rem; }
-.leadero-root .mt-7 { margin-top: 1.75rem; }
-.leadero-root .mt-8 { margin-top: 2rem; }
-.leadero-root .mx-0 { margin-left: 0; margin-right: 0; }
-.leadero-root .mx-1 { margin-left: 0.25rem; margin-right: 0.25rem; }
-.leadero-root .mx-2 { margin-left: 0.5rem; margin-right: 0.5rem; }
-.leadero-root .mx-3 { margin-left: 0.75rem; margin-right: 0.75rem; }
-.leadero-root .mx-auto { margin-left: auto; margin-right: auto; }
-.leadero-root .my-0 { margin-top: 0; margin-bottom: 0; }
-.leadero-root .my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; }
-.leadero-root .my-2 { margin-top: 0.5rem; margin-bottom: 0.5rem; }
-.leadero-root .my-3 { margin-top: 0.75rem; margin-bottom: 0.75rem; }
-.leadero-root .-ml-05 { margin-left: -0.125rem; }
-.leadero-root .-ml-1 { margin-left: -0.25rem; }
-.leadero-root .-ml-2 { margin-left: -0.5rem; }
-.leadero-root .-mr-05 { margin-right: -0.125rem; }
-.leadero-root .-mr-1 { margin-right: -0.25rem; }
-.leadero-root .-mr-2 { margin-right: -0.5rem; }
-.leadero-root .-mt-05 { margin-top: -0.125rem; }
-.leadero-root .-mt-1 { margin-top: -0.25rem; }
-.leadero-root .-mt-2 { margin-top: -0.5rem; }
-.leadero-root .-mt-3 { margin-top: -0.75rem; }
-.leadero-root .-mx-4 { margin-right: -0.75rem; margin-left: -0.75rem; }
+/* Overflow (used) */
+.leadero-root .overflow-y-auto, .leadero-root.overflow-y-auto { overflow-y: auto; }
+.leadero-root .overflow-hidden, .leadero-root.overflow-hidden { overflow: hidden; }
 
-/* Typography */
-.leadero-root .text-xs { font-size: 0.75rem; }
-.leadero-root .text-sm { font-size: 0.875rem; }
-.leadero-root .text-base { font-size: 1rem; }
-.leadero-root .text-lg { font-size: 1.125rem; }
-.leadero-root .text-xl { font-size: 1.25rem; }
-.leadero-root .text-2xl { font-size: 1.5rem; }
-.leadero-root .text-underline { text-decoration: underline; }
-.leadero-root .font-normal { font-weight: 400; }
-.leadero-root .font-medium { font-weight: 500; }
-.leadero-root .font-semibold { font-weight: 600; }
-.leadero-root .font-bold { font-weight: 700; }
+/* Background (used) */
+.leadero-root .bg-sidepane { background-color: var(--material-sidepane, #ffffff); }
+
+/* Font color (used) */
 .leadero-root .font-color-primary { color: var(--fill-primary, #1a1a1a); }
 .leadero-root .font-color-secondary { color: var(--fill-secondary, #666666); }
 .leadero-root .font-color-tertiary { color: var(--fill-tertiary, #999999); }
-.leadero-root .font-color-quaternary { color: var(--fill-quarternary, #cccccc); }
-.leadero-root .font-color-quinary { color: var(--fill-quinary, #e0e0e0); }
-.leadero-root .font-color-senary { color: var(--fill-senary, #f5f5f5); }
-.leadero-root .font-color-accent-blue { color: var(--accent-blue, #2ea8e5); }
 .leadero-root .font-color-red { color: var(--accent-red, #e5534b); }
 .leadero-root .font-color-green { color: var(--accent-green, #22c55e); }
 .leadero-root .font-color-orange { color: var(--accent-yellow, #f59e0b); }
-.leadero-root .uppercase { text-transform: uppercase; }
 .leadero-root .line-through { text-decoration: line-through; }
 
-/* States */
-.leadero-root .opacity-0 { opacity: 0; }
-.leadero-root .opacity-25 { opacity: 0.25; }
+/* States (used) */
 .leadero-root .opacity-50 { opacity: 0.5; }
-.leadero-root .opacity-60 { opacity: 0.6; }
-.leadero-root .opacity-70 { opacity: 0.7; }
-.leadero-root .opacity-75 { opacity: 0.75; }
-.leadero-root .opacity-80 { opacity: 0.8; }
-.leadero-root .opacity-90 { opacity: 0.9; }
 .leadero-root .cursor-pointer { cursor: pointer; }
 .leadero-root .cursor-default { cursor: default; }
-.leadero-root .cursor-not-allowed { cursor: not-allowed; }
 .leadero-root .pointer-events-none { pointer-events: none; }
-.leadero-root .pointer-events-auto { pointer-events: auto; }
 
-/* Hover interaction patterns (beaver-compatible) */
-.leadero-root .hover-trigger .hover-fade { opacity: 0; visibility: hidden; transition: opacity var(--transition-fast), visibility var(--transition-fast); pointer-events: none; }
-.leadero-root .hover-trigger:hover .hover-fade, .leadero-root .hover-trigger:focus-within .hover-fade { opacity: 1; visibility: visible; pointer-events: auto; }
-.leadero-root .hover-trigger .hover-fade-partial { opacity: 0.5; transition: opacity var(--transition-fast); }
-.leadero-root .hover-trigger:hover .hover-fade-partial { opacity: 1; }
-.leadero-root .hover-trigger .hover-fade-delay { transition-delay: 0.15s; }
-
-/* Scaling */
-.leadero-root .scale-90 { transform: scale(0.90); }
-.leadero-root .scale-95 { transform: scale(0.95); }
+/* Scaling (used) */
 .leadero-root .scale-11 { transform: scale(1.1); }
-.leadero-root .scale-12 { transform: scale(1.2); }
-.leadero-root .scale-14 { transform: scale(1.4); }
-.leadero-root .animate-spin { animation: leadero-spin 1.2s linear infinite; }
-.leadero-root .outline-none { outline: none; }
-.leadero-root .shadow-none { box-shadow: none; }
-
-/* Overflow */
-.leadero-root .overflow-auto, .leadero-root.overflow-auto { overflow: auto; }
-.leadero-root .overflow-x-auto, .leadero-root.overflow-x-auto { overflow-x: auto; }
-.leadero-root .overflow-y-auto, .leadero-root.overflow-y-auto { overflow-y: auto; }
-.leadero-root .overflow-hidden, .leadero-root.overflow-hidden { overflow: hidden; }
-.leadero-root .overflow-x-hidden, .leadero-root.overflow-x-hidden { overflow-x: hidden; }
-.leadero-root .overflow-y-hidden, .leadero-root.overflow-y-hidden { overflow-y: hidden; }
-
-/* Background colors */
-.leadero-root .bg-sidepane { background-color: var(--material-sidepane, #ffffff); }
-.leadero-root .bg-primary { background-color: var(--fill-primary, #1a1a1a); }
-.leadero-root .bg-secondary { background-color: var(--fill-secondary, #666666); }
-.leadero-root .bg-tertiary { background-color: var(--fill-tertiary, #999999); }
-.leadero-root .bg-quaternary { background-color: var(--material-mix-quarternary, rgba(0,0,0,0.06)); }
-.leadero-root .bg-quinary { background-color: var(--fill-quinary, #e0e0e0); }
-.leadero-root .bg-senary { background-color: var(--fill-senary, #f5f5f5); }
-.leadero-root .bg-transparent { background-color: transparent; }
-
-/* Rounded corners */
-.leadero-root .rounded-sm { border-radius: 0.125rem; }
-.leadero-root .rounded-md { border-radius: 0.375rem; }
-.leadero-root .rounded-lg { border-radius: 0.5rem; }
-.leadero-root .rounded-xl { border-radius: 0.75rem; }
-
-/* Borders */
-.leadero-root .border-quinary { border: 1px solid var(--fill-quinary, #e0e0e0); }
-.leadero-root .border-quarternary { border: 1px solid var(--material-mix-quarternary, rgba(0,0,0,0.06)); }
-.leadero-root .border-transparent { border: 1px solid transparent; }
-.leadero-root .border-popup { border: 1px solid var(--fill-quarternary, #cccccc); }
-
-/* Shadows */
-.leadero-root .shadow-sm { box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.1); }
-.leadero-root .shadow-md { box-shadow: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.15); }
-.leadero-root .shadow-md-top { box-shadow: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.125), 0 -0.075rem 0.75rem rgba(0, 0, 0, 0.075); }
-.leadero-root .shadow-lg { box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); }
-
-/* Transitions */
-.leadero-root .transition { transition: all 0.2s ease-in-out; }
-.leadero-root .transition-all { transition: all 0.2s ease-in-out; }
-.leadero-root .transition-colors { transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out; }
-.leadero-root .transition-opacity { transition: opacity 0.2s ease-in-out; }
-.leadero-root .duration-300 { transition-duration: 300ms; }
-.leadero-root .duration-500 { transition-duration: 500ms; }
 .leadero-root .ease-in-out { transition-timing-function: ease-in-out; }
 .leadero-root .ease-out { transition-timing-function: ease-out; }
 
@@ -415,6 +188,7 @@
   font-size: var(--text-base);
   color: var(--fill-primary, #1a1a1a);
   box-sizing: border-box;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* ==================== Root Layout ==================== */
@@ -831,10 +605,10 @@
   align-items: center;
   gap: 0.25rem;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   color: var(--fill-secondary, #666666);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   user-select: none;
   transition: all 0.2s ease-in-out;
 }
@@ -877,7 +651,7 @@
 /* Fixed footer — beaver: .flex-none.px-25 */
 .leadero-root .leadero-homepage-footer {
   flex-shrink: 0;
-  padding: 0 1.5625rem 0.75rem;
+  padding: 0 0.75rem 0.75rem;
 }
 
 .leadero-root .leadero-greeting {
@@ -1006,7 +780,7 @@
   right: 0; top: 0; bottom: 0;
   width: min(85%, 480px);
   background-color: var(--material-sidepane, #ffffff);
-  box-shadow: -6px 0 26px rgba(0, 0, 0, 0.175);
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.12);
   border-left: 1px solid var(--fill-quinary, #e0e0e0);
   display: flex;
   flex-direction: column;
@@ -1076,6 +850,7 @@
   font-size: 0.9rem;
   text-align: center;
 }
+/* (duplicate .settings-select removed — see line ~1060) */
 .leadero-root .settings-toggle {
   width: 32px; height: 18px;
   border-radius: 9px;
@@ -1149,15 +924,13 @@
   right: 0;
   top: 0;
   bottom: 0;
-  width: 90%;
+  width: min(85%, 480px);
   background-color: var(--material-sidepane, #ffffff);
-  box-shadow: -6px 0 26px rgba(0, 0, 0, 0.175);
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.12);
   border-left: 1px solid var(--fill-quinary, #e0e0e0);
   display: flex;
   flex-direction: column;
 }
-
-.leadero-root .thread-overlay-title {
   padding: 10px 12px 4px;
   font-size: 1.2rem;
   font-weight: 600;
@@ -1429,6 +1202,9 @@
   justify-content: flex-start;
   margin-bottom: 0.5rem;
 }
+.leadero-root .leadero-assistant-row .leadero-model-response {
+  max-width: var(--bubble-max-width);
+}
 .leadero-root .leadero-assistant-row.compact {
   margin-top: -2px;
 }
@@ -1649,85 +1425,6 @@
   vertical-align: middle;
 }
 
-.leadero-root .live-progress-active {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  margin-bottom: 4px;
-}
-.leadero-root .live-progress-active-label {
-  font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
-  font-weight: 500;
-}
-.leadero-root .live-progress-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.leadero-root .live-step-v2 {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 2px 0;
-  font-size: var(--text-xs);
-}
-.leadero-root .live-step-v2-icon {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 10px;
-}
-.leadero-root .live-step-v2.thinking-done .live-step-v2-icon {
-  background-color: var(--fill-quinary, #e0e0e0);
-}
-.leadero-root .live-step-v2.thinking-done .live-step-v2-text {
-  color: var(--fill-tertiary, #999999);
-  font-style: italic;
-}
-.leadero-root .live-step-v2.tool-done .live-step-v2-icon {
-  background-color: rgba(34, 197, 94, 0.06);
-  color: var(--accent-green, #22c55e);
-}
-.leadero-root .live-step-v2.tool-done .live-step-v2-name {
-  color: var(--fill-secondary, #666666);
-  font-weight: 500;
-}
-.leadero-root .live-step-v2.tool-running .live-step-v2-icon {
-  color: var(--accent-blue, #2ea8e5);
-}
-.leadero-root .live-step-v2.tool-running .live-step-v2-name {
-  color: var(--accent-blue, #2ea8e5);
-  font-weight: 500;
-}
-.leadero-root .live-step-v2.tool-failed .live-step-v2-icon {
-  background-color: rgba(229, 83, 75, 0.15);
-  color: var(--accent-red, #e5534b);
-}
-.leadero-root .live-step-v2.tool-failed .live-step-v2-name {
-  color: var(--accent-red, #e5534b);
-}
-.leadero-root .live-step-v2.system .live-step-v2-icon {
-  background-color: var(--fill-quinary, #e0e0e0);
-  color: var(--accent-yellow, #f59e0b);
-}
-.leadero-root .live-step-v2.system .live-step-v2-text {
-  color: var(--fill-tertiary, #999999);
-  font-style: italic;
-}
-.leadero-root .live-step-v2-error {
-  display: block;
-  font-size: 10px;
-  color: var(--accent-red, #e5534b);
-  margin-top: 2px;
-  opacity: 0.85;
-}
-
 /* ==================== Document Feel (Phase 3) ==================== */
 
 /* Enhanced citation blocks */
@@ -1805,11 +1502,11 @@
 /* System message (standalone, no user prefix) */
 .leadero-root .leadero-system-message {
   padding: 6px 16px;
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   font-style: italic;
   color: var(--fill-tertiary, #999999);
   text-align: center;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--fill-senary, #f5f5f5);
 }
 
@@ -1888,7 +1585,7 @@
   border-radius: 6px;
   resize: vertical;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   line-height: 1.4;
   outline: none;
   box-sizing: border-box;
@@ -1900,7 +1597,7 @@
 }
 
 .leadero-root .leadero-model-response-content {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   color: var(--fill-primary, #1a1a1a);
   user-select: text;
@@ -2622,7 +2319,7 @@
 
 /* ==================== Toast ==================== */
 .leadero-root .toast-container {
-  position: fixed;
+  position: absolute;
   top: 12px;
   right: 12px;
   z-index: 1000;
@@ -2742,7 +2439,7 @@
   position: relative;
 }
 
-/* Textarea — visible bg and border (matching original chatWindow.css) */
+/* Textarea — larger, more rounded */
 .leadero-root .chat-input {
   width: 100%;
   box-sizing: border-box;
@@ -2750,12 +2447,12 @@
   font-size: var(--text-base);
   background-color: var(--fill-senary, #f5f5f5);
   border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: 6px;
+  border-radius: 12px;
   outline: none;
   resize: none;
-  padding: 8px 12px;
+  padding: 10px 88px 10px 14px;
   line-height: 1.5;
-  min-height: 36px;
+  min-height: 44px;
   max-height: 200px;
   color: var(--fill-primary, #1a1a1a);
   caret-color: var(--fill-primary, #1a1a1a);
@@ -2768,12 +2465,14 @@
   box-shadow: 0 0 0 3px rgba(46, 168, 229, 0.1);
 }
 
-/* Button row below textarea (beaver: form > div.flex-row.items-center.pt-2) */
-.leadero-root .chat-input-actions {
+/* Floating buttons inside input — anchored to bottom-right */
+.leadero-root .chat-input-float {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
   display: flex;
-  flex-direction: row;
   align-items: center;
-  padding-top: 0.5rem;
+  gap: 4px;
 }
 
 .leadero-root .attachment-btn {
@@ -2785,7 +2484,7 @@
 .leadero-root .attachment-btn:active { background-color: var(--fill-senary, #f5f5f5); }
 
 .leadero-root .send-btn {
-  flex-shrink: 0; width: 36px; height: 36px; display: flex; align-items: center;
+  flex-shrink: 0; width: 32px; height: 32px; display: flex; align-items: center;
   justify-content: center; border-radius: 50%; background-color: var(--accent-blue, #2ea8e5);
   color: #fff; cursor: pointer; transition: all 0.15s ease; border: none;
 }
@@ -2797,7 +2496,7 @@
 .leadero-root .send-btn.stop:active { filter: brightness(0.9); }
 
 /* ==================== AttachmentPreview ==================== */
-.leadero-root .attachment-preview-area { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+.leadero-root .attachment-preview-area { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 0; }
 .leadero-root .attachment-chip {
   display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;
   border-radius: var(--radius-md); background-color: var(--fill-quinary, #e0e0e0);
@@ -2807,7 +2506,7 @@
 .leadero-root .attachment-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
 .leadero-root .attachment-remove {
   display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;
-  border-radius: 50%; background-color: rgba(0, 0, 0, 0.4); color: #fff; cursor: pointer; flex-shrink: 0;
+  border-radius: 50%; background-color: rgba(0, 0, 0, 0.4); color: var(--material-sidepane, #fff); cursor: pointer; flex-shrink: 0;
 }
 .leadero-root .item-chip .attachment-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -3147,9 +2846,6 @@
 .leadero-root .research-resume-meta { font-size: var(--text-xs); color: var(--fill-tertiary, #999999); margin-top: 2px; }
 .leadero-root .research-resume-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 
-/* ==================== ReviewCard ==================== */
-.leadero-root .review-info { flex: 1; min-width: 0; }
-
 /* ==================== MessageItem ==================== */
 .leadero-root .message-edit-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .leadero-root .message-edit-btn { padding: 3px 10px; border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; border: 1px solid var(--fill-quarternary, #cccccc); background: transparent; color: var(--fill-secondary, #666666); }
@@ -3391,7 +3087,6 @@
 .leadero-root .review-checkbox[aria-checked="true"] {
   background-color: var(--accent-blue, #2ea8e5); border-color: var(--accent-blue, #2ea8e5);
 }
-.leadero-root .review-info { flex: 1; min-width: 0; }
 .leadero-root .review-title {
   font-size: var(--text-sm); color: var(--fill-primary, #1a1a1a); line-height: 1.4;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -3686,84 +3381,75 @@
 }
 
 /* ================================================================
-   MARKDOWN RENDERING — Reading-focused typography
+   MARKDOWN RENDERING — GitHub-style typography
    Container class: .leadero-markdown (used by AgentRunView)
 
-   Design principles (Apple HIG / Tailwind Typography inspired):
-   1. Breathing space — generous, consistent margins between blocks
-   2. Visual hierarchy — weight/size/color instead of borders
-   3. Quiet — minimal borders, content is the focus
+   Based on github-markdown-css proportions, adapted for 15px base.
    ================================================================ */
+
+/* ── Base ── */
+.leadero-root .leadero-markdown {
+  word-wrap: break-word;
+  line-height: 1.5;
+}
+.leadero-root .leadero-markdown > *:first-child {
+  margin-top: 0 !important;
+}
+.leadero-root .leadero-markdown > *:last-child {
+  margin-bottom: 0 !important;
+}
 
 /* ── Paragraphs ── */
 .leadero-root .leadero-markdown p {
-  margin-block-start: 0px !important;
-  margin-block-end: 0px !important;
-}
-.leadero-root .leadero-markdown p:not(:last-child) {
-  margin-top: 0px !important;
-  margin-bottom: 0.75em !important;
+  margin-top: 0;
+  margin-bottom: 10px;
 }
 
-/* ── Headings ── */
+/* ── Headings (GitHub proportions) ── */
 .leadero-root .leadero-markdown h1,
 .leadero-root .leadero-markdown h2,
 .leadero-root .leadero-markdown h3,
-.leadero-root .leadero-markdown h4 {
-  margin-top: 1.5em;
-  margin-bottom: 0.5em;
+.leadero-root .leadero-markdown h4,
+.leadero-root .leadero-markdown h5,
+.leadero-root .leadero-markdown h6 {
+  margin-top: 24px;
+  margin-bottom: 16px;
   font-weight: 600;
-  line-height: 1.4;
-  color: var(--fill-primary, #1a1a1a);
+  line-height: 1.25;
 }
-.leadero-root .leadero-markdown h1 { font-size: 1.3em; letter-spacing: -0.01em; }
-.leadero-root .leadero-markdown h2 {
-  font-size: 1.15em;
-  font-weight: 700;
-  padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--fill-senary, #f5f5f5);
-}
-.leadero-root .leadero-markdown h3 { font-size: 1.05em; }
-.leadero-root .leadero-markdown h4 { font-size: 1em; color: var(--fill-secondary, #666666); }
-/* h5/h6 — de-emphasized, used rarely */
-.leadero-root .leadero-markdown h5 { font-size: 0.875em; color: var(--fill-secondary, #666666); }
-.leadero-root .leadero-markdown h6 { font-size: 0.8em; color: var(--fill-tertiary, #999999); text-transform: uppercase; letter-spacing: 0.05em; }
+.leadero-root .leadero-markdown h1 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--fill-quinary, #e0e0e0); }
+.leadero-root .leadero-markdown h2 { font-size: 1.25em; padding-bottom: 0.3em; border-bottom: 1px solid var(--fill-quinary, #e0e0e0); }
+.leadero-root .leadero-markdown h3 { font-size: 1em; }
+.leadero-root .leadero-markdown h4 { font-size: 0.875em; }
+.leadero-root .leadero-markdown h5 { font-size: 0.85em; }
+.leadero-root .leadero-markdown h6 { font-size: 0.8em; color: var(--fill-tertiary, #999999); }
 
-/* First heading after content start — no top margin */
-.leadero-root .leadero-markdown > h1:first-child,
-.leadero-root .leadero-markdown > h2:first-child,
-.leadero-root .leadero-markdown > h3:first-child {
-  margin-top: 0;
-}
-
-/* ── Code blocks ── */
+/* ── Code blocks (GitHub: 85%, 6px radius, muted bg) ── */
 .leadero-root .leadero-markdown pre {
-  margin: 1.25em 0;
-  padding: 1em 1.15em;
-  overflow-x: auto;
-  font-size: 88%;
-  line-height: 1.6;
-  font-family: var(--font-mono);
-  background-color: var(--fill-senary, #f5f5f5) !important;
-  border: none !important;
-  border-radius: 8px;
+  margin-top: 0;
+  margin-bottom: 16px;
+  padding: 16px;
+  overflow: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  border-radius: 6px;
 }
 .leadero-root .leadero-markdown pre code {
-  background: none !important;
-  border: none !important;
+  background: none;
+  border: none;
   padding: 0;
-  font-size: inherit;
+  font-size: 100%;
+  border-radius: 0;
 }
 
-/* ── Inline code ── */
+/* ── Inline code (GitHub: 85%, 6px radius, neutral-muted bg) ── */
 .leadero-root .leadero-markdown :not(pre) > code {
-  font-size: 86%;
-  padding: 0.15em 0.4em;
-  border-radius: 5px;
-  background-color: rgba(0, 0, 0, 0.05);
-  border: none !important;
+  padding: 0.2em 0.4em;
+  margin: 0;
+  font-size: 85%;
+  background-color: var(--fill-quinary, #e0e0e0);
+  border-radius: 6px;
   font-family: var(--font-mono);
-  color: var(--fill-secondary, #666666);
 }
 
 /* ── Bold/Italic/Strike — XUL-safe replacements ── */
@@ -3771,16 +3457,13 @@
 .leadero-root .leadero-markdown .md-italic { font-style: italic; }
 .leadero-root .leadero-markdown .md-strike { text-decoration: line-through; }
 
-/* ── Links ── */
+/* ── Links (GitHub: underline on hover) ── */
 .leadero-root .leadero-markdown a {
   color: var(--accent-blue, #2ea8e5);
   text-decoration: none;
-  text-underline-offset: 2px;
-  transition: text-decoration-color 0.15s ease;
-  text-decoration: underline transparent;
 }
 .leadero-root .leadero-markdown a:hover {
-  text-decoration-color: var(--accent-blue, #2ea8e5);
+  text-decoration: underline;
 }
 
 /* ── Citations ── */
@@ -3789,7 +3472,7 @@
   margin-left: 0.15em;
   background: var(--fill-senary, #f5f5f5);
   padding: 0.05em 0.4em;
-  border-radius: 4px;
+  border-radius: 6px;
   border: none;
   color: var(--accent-blue, #2ea8e5);
   cursor: pointer;
@@ -3799,80 +3482,67 @@
   background-color: var(--fill-quinary, #e0e0e0);
 }
 
-/* ── Lists ── */
+/* ── Lists (GitHub: 2em padding, no extra margin) ── */
 .leadero-root .leadero-markdown ul,
 .leadero-root .leadero-markdown ol {
-  margin: 0.75em 0;
-  padding-left: 1.6em;
-  margin-block-start: 0.5em;
-  margin-block-end: 0.5em;
+  margin-top: 0;
+  margin-bottom: 16px;
+  padding-left: 2em;
 }
 .leadero-root .leadero-markdown ul { list-style-type: disc; }
 .leadero-root .leadero-markdown ol { list-style-type: decimal; }
-.leadero-root .leadero-markdown li { margin-bottom: 0.3em; line-height: 1.65; }
-.leadero-root .leadero-markdown li > ul,
-.leadero-root .leadero-markdown li > ol { margin-top: 0.25em; }
-.leadero-root .leadero-markdown ul ul { list-style-type: circle; }
-.leadero-root .leadero-markdown ul ul ul { list-style-type: square; }
-.leadero-root .leadero-markdown ol ol { list-style-type: lower-latin; }
-.leadero-root .leadero-markdown ol ol ol { list-style-type: lower-roman; }
+.leadero-root .leadero-markdown li { margin-bottom: 0.25em; }
+.leadero-root .leadero-markdown li > p { margin-top: 16px; }
+.leadero-root .leadero-markdown li + li { margin-top: 0.25em; }
 
-/* ── Blockquote — reading-style callout ── */
+/* ── Blockquote (GitHub: 0.25em left border, muted color) ── */
 .leadero-root .leadero-markdown blockquote {
-  margin: 1em 0;
-  padding: 0.6em 1em;
-  border-left: 3px solid var(--accent-blue, #2ea8e5);
-  background-color: var(--fill-senary, #f5f5f5);
-  border-radius: 0 6px 6px 0;
-  color: var(--fill-secondary, #666666);
-  font-style: italic;
+  margin: 0;
+  padding: 0 1em;
+  color: var(--fill-tertiary, #999999);
+  border-left: 0.25em solid var(--fill-quinary, #e0e0e0);
 }
-.leadero-root .leadero-markdown blockquote p:last-child {
-  margin-bottom: 0 !important;
-}
+.leadero-root .leadero-markdown blockquote > :first-child { margin-top: 0; }
+.leadero-root .leadero-markdown blockquote > :last-child { margin-bottom: 0; }
 
 /* ── Images ── */
 .leadero-root .leadero-markdown img {
   max-width: 100%;
   box-sizing: content-box;
   background-color: transparent;
-  border-radius: 6px;
 }
 
-/* ── Horizontal rule — soft divider ── */
+/* ── Horizontal rule (GitHub: border-default) ── */
 .leadero-root .leadero-markdown hr {
-  height: 1px;
-  margin: 1.5em 0;
+  height: 0.25em;
+  margin: 24px 0;
+  padding: 0;
+  background-color: var(--fill-quinary, #e0e0e0);
   border: 0;
-  background-color: var(--fill-senary, #f5f5f5);
-  color: var(--fill-senary, #f5f5f5);
 }
 
-/* ── Tables — clean reading style ── */
+/* ── Tables (GitHub: 1px cell borders, alternating rows) ── */
 .leadero-root .leadero-markdown table {
-  margin: 1em 0;
   display: block;
   width: 100%;
   overflow: auto;
   border-spacing: 0;
   border-collapse: collapse;
+  font-size: 0.9em;
+  margin-top: 0;
+  margin-bottom: 16px;
 }
 .leadero-root .leadero-markdown table th {
   font-weight: 600;
-  text-align: left;
-  color: var(--fill-secondary, #666666);
-  font-size: 0.9em;
+  padding: 6px 13px;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
 }
-.leadero-root .leadero-markdown table th,
 .leadero-root .leadero-markdown table td {
-  padding: 8px 12px;
-  border: none;
-  border-bottom: 1px solid var(--fill-senary, #f5f5f5);
+  padding: 6px 13px;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
 }
-.leadero-root .leadero-markdown table tr:last-child th,
-.leadero-root .leadero-markdown table tr:last-child td {
-  border-bottom: none;
-}
+.leadero-root .leadero-markdown table tr { border-top: 1px solid var(--fill-quinary, #e0e0e0); }
+.leadero-root .leadero-markdown table tr:nth-child(2n) { background-color: var(--fill-senary, #f5f5f5); }
 
 /* ── KaTeX math ── */
 .leadero-root .leadero-markdown .katex {
@@ -3898,15 +3568,15 @@
 .leadero-root .leadero-markdown .error-card {
   margin: 10px 0;
   padding: 12px 16px;
-  border: 1px solid var(--fill-senary, #f5f5f5);
-  border-radius: 10px;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: 6px;
   background-color: var(--fill-senary, #f5f5f5);
 }
 
 /* ==================== Code Block (react-markdown) ==================== */
 .leadero-root .md-code-block {
   position: relative;
-  margin: 1.25em 0;
+  margin: 16px 0;
 }
 .leadero-root .md-code-block-header {
   display: flex;
@@ -3915,11 +3585,11 @@
   padding: 4px 12px;
   background: var(--fill-quinary, #e0e0e0);
   border: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: 6px 6px 0 0;
 }
 .leadero-root .md-code-block-lang {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--fill-tertiary, #999999);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -3937,7 +3607,7 @@
   border-radius: 4px;
   background: transparent;
   color: var(--fill-tertiary, #999999);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   cursor: pointer;
   font-family: inherit;
   line-height: 1.4;
@@ -3948,14 +3618,14 @@
 }
 .leadero-root .md-code-block-pre {
   margin: 0;
-  padding: 1em 1.15em;
+  padding: 16px;
   overflow-x: auto;
-  font-size: 88%;
-  line-height: 1.6;
+  font-size: 85%;
+  line-height: 1.45;
   font-family: var(--font-mono);
   background-color: var(--fill-senary, #f5f5f5) !important;
   border: none !important;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 6px 6px;
   position: relative;
 }
 .leadero-root .md-code-block-pre code {
@@ -4070,4 +3740,44 @@
     --accent-green: #22c55e;
     --accent-yellow: #f59e0b;
   }
+
+  /* Fix hardcoded colors that don't auto-adapt */
+  .leadero-root .dialog-backdrop {
+    background-color: rgba(0, 0, 0, 0.6);
+  }
+  .leadero-root .attachment-remove {
+    background-color: rgba(255, 255, 255, 0.3);
+    color: var(--material-sidepane, #fff);
+  }
+}
+
+/* ==================== Panel Slide Animations ==================== */
+.leadero-root .settings-overlay-panel {
+  animation: leadero-slide-in-right 0.2s ease-out;
+}
+.leadero-root .thread-overlay-panel {
+  animation: leadero-slide-in-right 0.2s ease-out;
+}
+.leadero-root .leadero-search-overlay {
+  animation: leadero-fade-in 0.15s ease-out;
+}
+@keyframes leadero-slide-in-right {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ==================== Focus Visible ==================== */
+.leadero-root :focus-visible {
+  outline: 2px solid var(--accent-blue, #2ea8e5);
+  outline-offset: 2px;
+}
+.leadero-root .leadero-thread-view:focus-visible {
+  outline: none;
+}
+.leadero-root .chat-input:focus-visible {
+  outline: none;
+}
+.leadero-root textarea:focus-visible,
+.leadero-root input:focus-visible {
+  outline: none;
 }
