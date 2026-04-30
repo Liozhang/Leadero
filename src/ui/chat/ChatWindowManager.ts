@@ -123,6 +123,9 @@ class ChatWindowManager {
     const chatWindow = this.windows.get(windowId);
     if (!chatWindow) return;
 
+    // Delete empty sessions (no messages sent) to avoid cluttering history
+    this.deleteSessionIfEmpty(chatWindow.sessionId);
+
     chatWindow.destroy();
     this.windows.delete(windowId);
 
@@ -230,6 +233,19 @@ class ChatWindowManager {
   }
 
   // ==================== Private Methods ====================
+
+  /**
+   * Delete a session from DB if it has no messages (user opened window but never chatted).
+   * Fire-and-forget — errors are silently ignored.
+   */
+  private deleteSessionIfEmpty(sessionId: string): void {
+    if (!sessionId) return;
+    chatHistoryStore.getSession(sessionId).then(session => {
+      if (session && session.messageCount === 0) {
+        chatHistoryStore.deleteSession(sessionId);
+      }
+    }).catch(() => {});
+  }
 
   private async openIndependentWindow(managedWindow: ManagedChatWindow): Promise<void> {
     const mainWindow = (Zotero as any).getMainWindow();
