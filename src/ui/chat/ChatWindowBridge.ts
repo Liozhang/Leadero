@@ -90,13 +90,8 @@ export class ChatWindowBridge {
   /** Initialize MathRenderer and DiagramRenderer for React bridge API */
   private initRenderers(win: Window): void {
     try {
-      // mermaid.js (via d3-selection) uses element.innerHTML which throws
-      // NS_ERROR_FAILURE in XUL documents. createHTMLDocument() produces a
-      // standalone HTML document where innerHTML works — no iframe needed,
-      // no async loading, no timing issues.
-      const htmlDoc = win.document.implementation.createHTMLDocument("leadero");
-      DiagramRenderer.getInstance().setHtmlDocument(htmlDoc);
-      DiagramRenderer.getInstance().initialize();
+      // DiagramRenderer creates its own off-screen iframe for an HTML document context
+      DiagramRenderer.getInstance().initialize(win.document);
       MathRenderer.getInstance().initialize();
     } catch {}
   }
