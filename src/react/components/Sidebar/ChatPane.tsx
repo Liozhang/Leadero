@@ -77,6 +77,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   // Read atoms
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
+  const activeSession = useAtomValue(activeSessionIdAtom);
   const chatMode = useAtomValue(chatModeAtom);
   const sidebarVisible = useAtomValue(sidebarVisibleAtom);
   const sessions = useAtomValue(sessionsAtom);
@@ -123,21 +124,21 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     thinkingExpandedAtom.init = {};
     toolExpandedAtom.init = {};
     errorExpandedAtom.init = {};
-  }, [sessionId]);
+  }, [activeSession]);
 
-  // Load messages with loading state
+  // Load messages when active session changes
   useEffect(() => {
     setLoadingMessages(true);
     async function load() {
       try {
-        const msgs = await api.chat.getMessages(sessionId);
+        const msgs = await api.chat.getMessages(activeSession);
         setMessages(msgs);
       } catch {} finally {
         setLoadingMessages(false);
       }
     }
     load();
-  }, [sessionId, api, setMessages]);
+  }, [activeSession, api, setMessages]);
 
   // Load sessions for sidebar/ThreadListView
   useEffect(() => {
@@ -173,8 +174,8 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   // Update status bar on session/messages change
   useEffect(() => {
     try {
-      const costData = api.cost.getTotal(sessionId);
-      const costNum = api.cost.estimateCost(sessionId);
+      const costData = api.cost.getTotal(activeSession);
+      const costNum = api.cost.estimateCost(activeSession);
       const modelList = api.model.list();
       const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
       const modelId = lastAssistant?.metadata?.model || '';
@@ -186,10 +187,10 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         costStr: costNum > 0 ? `$${costNum.toFixed(4)}` : '',
       });
     } catch {}
-  }, [sessionId, messages.length, api, setStatusBar]);
+  }, [activeSession, messages.length, api, setStatusBar]);
 
   // Subscribe to progress events
-  useProgressEvents(sessionId);
+  useProgressEvents(activeSession);
 
   // Status bar error from progress events
   useEffect(() => {
@@ -231,7 +232,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
           handleNewSession();
           return;
         case '/export':
-          sendToBackend('exportChat', { sessionId, format: 'markdown' });
+          sendToBackend('exportChat', { sessionId: activeSession, format: 'markdown' });
           return;
         default:
           break;
@@ -240,7 +241,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
     sendToBackend('sendMessage', {
       content: trimmed,
-      sessionId,
+      sessionId: activeSession,
       attachments: options?.attachments,
       options,
       mode: chatMode,
@@ -254,7 +255,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   function handleSystemMessage(content: string) {
     try {
-      api.chat.addMessage(sessionId, 'default', 'system', content).then((msg) => {
+      api.chat.addMessage(activeSession, 'default', 'system', content).then((msg) => {
         setMessages((prev) => [...prev, msg]);
       });
     } catch {}
@@ -263,7 +264,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   async function handleClearMessages() {
     try {
       if (api.chat?.clearSessionMessages) {
-        await api.chat.clearSessionMessages(sessionId);
+        await api.chat.clearSessionMessages(activeSession);
       }
       setMessages([]);
       handleSystemMessage(getString('chat-cleared'));
@@ -326,6 +327,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   async function handleSelectSession(id: string) {
     setActiveSession(id);
+    sendToBackend('loadSession', { sessionId: id });
     try {
       const msgs = await api.chat.getMessages(id);
       setMessages(msgs);
@@ -357,7 +359,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   function handleSearch(query: string) {
     try {
-      const results = api.chat?.searchMessages?.(sessionId, query) || [];
+      const results = api.chat?.searchMessages?.(activeSession, query) || [];
       setSearchResults(Array.isArray(results) ? results : []);
       setMatchIndex(results.length > 0 ? 0 : -1);
     } catch {
@@ -425,7 +427,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         ) : (
           <>
             <MessageList
-              sessionId={sessionId}
+              sessionId={activeSession}
               onSendMessage={handleSend}
               onMessageAction={(messageId, action) => {
                 switch (action) {

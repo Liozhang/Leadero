@@ -253,13 +253,13 @@ export function ThreadListView({
                         </div>
                       </div>
                       <div className="thread-list-item-actions">
-                        <span onClick={() => handleStartRename(session)} title="Rename">
+                        <span onClick={(e) => { e.stopPropagation(); handleStartRename(session); }} title="Rename">
                           <EditIcon size={12} />
                         </span>
-                        <span onClick={() => onTogglePin?.(session.id)} title={session.pinned ? 'Unpin' : 'Pin'}>
+                        <span onClick={(e) => { e.stopPropagation(); onTogglePin?.(session.id); }} title={session.pinned ? 'Unpin' : 'Pin'}>
                           <PinIcon size={12} />
                         </span>
-                        <span onClick={() => onDeleteSession?.(session.id)} title="Delete">
+                        <span onClick={(e) => { e.stopPropagation(); onDeleteSession?.(session.id); }} title="Delete">
                           <TrashIcon size={12} />
                         </span>
                       </div>
