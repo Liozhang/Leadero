@@ -171,8 +171,8 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               Simulates sphere curvature and suppresses back-side artifacts. */}
           <radialGradient id="globe-edge-fade">
             <stop offset="0%" stopColor="white" stopOpacity="1" />
-            <stop offset="70%" stopColor="white" stopOpacity="1" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
+            <stop offset="65%" stopColor="white" stopOpacity="1" />
+            <stop offset="100%" stopColor="#333333" stopOpacity="1" />
           </radialGradient>
           <mask id="globe-mask">
             <circle cx={cx} cy={cy} r={r} fill="url(#globe-edge-fade)" />
