@@ -19,9 +19,12 @@ export function useSearchHistory() {
     try {
       const api = (window as any).leaderoAPI;
       if (api?.prefs?.getDynamic) {
-        const saved: SearchHistoryEntry[] | null = api.prefs.getDynamic(PREF_KEY);
-        if (Array.isArray(saved)) {
-          setHistory(saved.slice(0, MAX_HISTORY));
+        const saved: string | null = api.prefs.getDynamic(PREF_KEY);
+        if (typeof saved === 'string') {
+          const parsed = JSON.parse(saved) as SearchHistoryEntry[];
+          if (Array.isArray(parsed)) {
+            setHistory(parsed.slice(0, MAX_HISTORY));
+          }
         }
       }
     } catch {
@@ -33,7 +36,7 @@ export function useSearchHistory() {
     try {
       const api = (window as any).leaderoAPI;
       if (api?.prefs?.setDynamic) {
-        api.prefs.setDynamic(PREF_KEY, entries);
+        api.prefs.setDynamic(PREF_KEY, JSON.stringify(entries));
       }
     } catch {
       // Prefs not available
