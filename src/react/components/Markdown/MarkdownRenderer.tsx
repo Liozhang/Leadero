@@ -164,6 +164,11 @@ const components: Record<string, React.FC<any>> = {
       const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
       const className = codeProps?.className || '';
 
+      // Detect ```mermaid blocks → render as interactive diagram
+      if (className === 'language-mermaid') {
+        return <MermaidBlock code={code} />;
+      }
+
       // Detect ```card blocks
       if (className === 'language-card') {
         try {
@@ -189,6 +194,85 @@ const components: Record<string, React.FC<any>> = {
     return <input type={type} checked={checked} disabled={disabled} />;
   },
 };
+
+/* ==================== MermaidBlock ==================== */
+
+/**
+ * Renders a mermaid diagram inside an isolated iframe.
+ *
+ * Why iframe? React cannot create SVG elements in XUL namespace (causes
+ * "Flattening unsafe node"). The iframe's contentDocument is a standard
+ * HTML document where innerHTML + SVG works natively.
+ * DiagramRenderer.renderDiagram() returns a pure SVG string via bridge API.
+ */
+function MermaidBlock({ code }: { code: string }) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const render = async () => {
+      try {
+        const api = (window as any).leaderoAPI?.render;
+        if (!api?.renderDiagram) return;
+        if (!iframeRef.current) return;
+
+        const result = await api.renderDiagram(code);
+        if (cancelled || !iframeRef.current) return;
+
+        if (result.startsWith('__MERMAID_ERROR__:')) {
+          setError(result.replace('__MERMAID_ERROR__:', ''));
+          return;
+        }
+        if (!result) return;
+
+        const iframe = iframeRef.current;
+        const doc = iframe.contentDocument;
+        if (!doc) return;
+
+        // iframe contentDocument is a standard HTML document —
+        // innerHTML is safe here (unlike on XUL documents)
+        doc.body.innerHTML = result;
+      } catch (err: any) {
+        if (!cancelled) setError(err.message || String(err));
+      }
+    };
+    render();
+    return () => { cancelled = true; };
+  }, [code]);
+
+  // Apply CSS transform zoom to the SVG inside the iframe
+  useEffect(() => {
+    const svg = iframeRef.current?.contentDocument?.querySelector('svg');
+    if (svg) {
+      svg.style.transform = `scale(${zoom})`;
+      svg.style.transformOrigin = 'top left';
+    }
+  }, [zoom]);
+
+  if (error) {
+    return (
+      <div className="mermaid-error">
+        <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: '12px' }}><code>{code}</code></pre>
+        <div style={{ fontSize: '11px', color: '#dc2626' }}>Mermaid error: {error}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mermaid-container">
+      <div className="mermaid-toolbar">
+        <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))} title="Zoom in">+</button>
+        <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} title="Zoom out">&minus;</button>
+        <button className="mermaid-zoom-btn" onClick={() => setZoom(1)} title="Reset">1:1</button>
+      </div>
+      <div className="mermaid-viewport">
+        <iframe ref={iframeRef} className="mermaid-iframe" />
+      </div>
+    </div>
+  );
+}
 
 /* ==================== CollapsibleBlock ==================== */
 
