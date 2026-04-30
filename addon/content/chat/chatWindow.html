@@ -20,11 +20,15 @@
       display: flex;
       flex-direction: column;
     }
+    /* @keyframes are injected by chatWindow.js showGlobeSpinner() */
   </style>
 </head>
 <body>
   <div id="leadero-chat-container">
-    <div class="loading-message" style="display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;color:#666;">Loading Leadero...</div>
+    <div class="loading-message" style="display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;color:#666;">
+      <!-- Empty SVG — chatWindow.js showGlobeSpinner() will populate it -->
+      <svg id="leadero-globe" width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
   </div>
 </body>
 </html>
