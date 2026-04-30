@@ -7,13 +7,13 @@
 
 import React from 'react';
 import { ChatInput } from './Input/ChatInput';
+import { GlobeSpinner } from './ui/GlobeSpinner';
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from '../utils/icons';
 import type { SendOptions } from '../../types/chat';
 
 interface HomePageProps {
   onSendMessage: (content: string, options?: SendOptions) => void;
   onCancel?: () => void;
-  onSelectSession?: (sessionId: string) => void;
 }
 
 interface ActionCard {
@@ -48,7 +48,6 @@ const ACTION_CARDS: ActionCard[] = [
 const HomePage: React.FC<HomePageProps> = ({
   onSendMessage,
   onCancel,
-  onSelectSession,
 }) => {
   function handleActionClick(prompt: string) {
     onSendMessage(prompt);
@@ -61,8 +60,10 @@ const HomePage: React.FC<HomePageProps> = ({
         {/* Top spacer — pushes content to vertical center */}
         <div className="leadero-homepage-spacer" />
 
-        {/* Greeting */}
-        <div className="leadero-greeting">How can I help you?</div>
+        {/* Globe branding */}
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <GlobeSpinner size={180} />
+        </div>
 
         {/* Action suggestions — horizontal pills */}
         <div className="leadero-action-cards">
