@@ -209,6 +209,8 @@ function MermaidBlock({ code }: { code: string }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [zoom, setZoom] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -251,6 +253,82 @@ function MermaidBlock({ code }: { code: string }) {
     }
   }, [zoom]);
 
+  const getSvgString = (): string | null => {
+    const svg = iframeRef.current?.contentDocument?.querySelector('svg');
+    if (!svg) return null;
+    return new XMLSerializer().serializeToString(svg);
+  };
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied('code');
+      setTimeout(() => setCopied(null), 1500);
+    } catch {
+      // Fallback for Zotero sandbox
+      try {
+        (Zotero as any).Utilities?.copyToClipboard?.(code);
+        setCopied('code');
+        setTimeout(() => setCopied(null), 1500);
+      } catch {}
+    }
+  };
+
+  const handleCopySvg = async () => {
+    const svgStr = getSvgString();
+    if (!svgStr) return;
+    try {
+      await navigator.clipboard.writeText(svgStr);
+      setCopied('svg');
+      setTimeout(() => setCopied(null), 1500);
+    } catch {
+      try {
+        (Zotero as any).Utilities?.copyToClipboard?.(svgStr);
+        setCopied('svg');
+        setTimeout(() => setCopied(null), 1500);
+      } catch {}
+    }
+  };
+
+  const handleDownloadSvg = () => {
+    const svgStr = getSvgString();
+    if (!svgStr) return;
+
+    try {
+      // Try Zotero file save picker first
+      const fp = (Zotero as any).FilePicker;
+      if (fp?.save) {
+        const defaultName = `diagram-${Date.now()}.svg`;
+        fp.save(svgStr, defaultName, (saved: boolean) => {
+          if (saved) {
+            setCopied('download');
+            setTimeout(() => setCopied(null), 1500);
+          }
+        });
+        return;
+      }
+    } catch {}
+
+    // Fallback: download via iframe (HTML context supports <a download>)
+    const iframe = iframeRef.current;
+    const iframeDoc = iframe?.contentDocument;
+    if (iframeDoc) {
+      try {
+        const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = iframeDoc.createElement('a');
+        a.href = url;
+        a.download = `diagram-${Date.now()}.svg`;
+        iframeDoc.body.appendChild(a);
+        a.click();
+        iframeDoc.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+        setCopied('download');
+        setTimeout(() => setCopied(null), 1500);
+      } catch {}
+    }
+  };
+
   if (error) {
     return (
       <div className="mermaid-error">
@@ -260,16 +338,48 @@ function MermaidBlock({ code }: { code: string }) {
     );
   }
 
+  const toolbarLabel = (key: string, text: string) =>
+    copied === key ? '\u2713 Copied!' : text;
+
   return (
     <div className="mermaid-container">
       <div className="mermaid-toolbar">
-        <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))} title="Zoom in">+</button>
-        <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} title="Zoom out">&minus;</button>
-        <button className="mermaid-zoom-btn" onClick={() => setZoom(1)} title="Reset">1:1</button>
+        {showCode ? (
+          <button className="mermaid-zoom-btn" onClick={() => setShowCode(false)} title="View diagram">
+            Diagram
+          </button>
+        ) : (
+          <>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))} title="Zoom in">+</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} title="Zoom out">&minus;</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(1)} title="Reset">1:1</button>
+          </>
+        )}
+        <div style={{ flex: 1 }} />
+        <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)} title={showCode ? 'View diagram' : 'View source code'}>
+          {showCode ? 'Diagram' : 'Code'}
+        </button>
+        <button className="mermaid-action-btn" onClick={handleCopyCode} title="Copy source code">
+          {toolbarLabel('code', 'Copy Code')}
+        </button>
+        {!showCode && (
+          <>
+            <button className="mermaid-action-btn" onClick={handleCopySvg} title="Copy SVG to clipboard">
+              {toolbarLabel('svg', 'Copy SVG')}
+            </button>
+            <button className="mermaid-action-btn" onClick={handleDownloadSvg} title="Download SVG file">
+              {toolbarLabel('download', 'Download')}
+            </button>
+          </>
+        )}
       </div>
-      <div className="mermaid-viewport">
-        <iframe ref={iframeRef} className="mermaid-iframe" />
-      </div>
+      {showCode ? (
+        <pre className="mermaid-source-view"><code>{code}</code></pre>
+      ) : (
+        <div className="mermaid-viewport">
+          <iframe ref={iframeRef} className="mermaid-iframe" />
+        </div>
+      )}
     </div>
   );
 }

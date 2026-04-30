@@ -5,9 +5,11 @@
  * 基于 Mermaid.js 实现，支持流程图、序列图、甘特图等多种图表类型
  *
  * 关键设计：mermaid.js 需要 HTML document 才能渲染（创建临时 DOM 元素）。
- * Zotero 沙箱的 document 是 XUL document，不能直接使用。
- * 解决方案：渲染前临时将 globalThis.document 替换为 iframe 的 HTML document，
- * 渲染完成后恢复。
+ * Zotero 沙箱的 document 是 XUL document（无 body、不兼容 HTML DOM）。
+ * 解决方案：initialize() 时动态创建 off-screen about:blank iframe，
+ * 其 contentDocument 是标准 HTML document。渲染前临时 globalThis.document 替换，
+ * 渲染后恢复。iframe 使用 off-screen positioning（非 display:none）以保持
+ * SVG 布局测量功能（序列图、关系图需要）。
  *
  * @since 2026-04-07
  */
@@ -22,8 +24,10 @@ export class DiagramRenderer {
   /** Mutex to prevent concurrent globalThis.document swaps */
   private renderLock: Promise<void> = Promise.resolve();
 
-  /** HTML document to use for mermaid rendering (typically iframe doc) */
+  /** HTML document for mermaid rendering — off-screen iframe's contentDocument */
   private htmlDocument: Document | null = null;
+  /** Reference to the iframe element for cleanup */
+  private iframeElement: HTMLIFrameElement | null = null;
 
   static getInstance(): DiagramRenderer {
     if (!DiagramRenderer.instance) {
@@ -33,22 +37,49 @@ export class DiagramRenderer {
   }
 
   /**
-   * Set the HTML document for rendering.
-   * Must be called before initialize() or renderDiagram().
+   * Set a pre-existing HTML document for rendering.
+   * Used as fallback if initialize(parentDoc) was not called.
    */
   setHtmlDocument(doc: Document): void {
     this.htmlDocument = doc;
   }
 
   /**
-   * Initialize Mermaid.
-   * Static import ensures esbuild handles default export correctly.
-   * initialize/render use the HTML document context.
+   * Initialize Mermaid by creating an off-screen iframe for the HTML document context.
+   * @param parentDoc — any document (including XUL) used to create the iframe element
    */
-  async initialize(): Promise<void> {
+  async initialize(parentDoc?: Document): Promise<void> {
     if (this.isInitialized) return;
 
-    // Initialize mermaid in the HTML document context
+    // Create off-screen iframe for a real HTML document context.
+    // Must be off-screen (not display:none) so SVG elements can be laid out
+    // and measured — needed for sequence diagrams, ER diagrams, gantt charts.
+    if (parentDoc && !this.htmlDocument) {
+      try {
+        const iframe = parentDoc.createElementNS(
+          'http://www.w3.org/1999/xhtml', 'iframe'
+        ) as HTMLIFrameElement;
+        iframe.setAttribute('src', 'about:blank');
+        iframe.setAttribute('id', 'leadero-mermaid-context');
+        iframe.style.cssText =
+          'position:absolute;top:-9999px;left:-9999px;width:1200px;height:800px;border:none;';
+
+        // Append to root element — XUL windows use documentElement, HTML uses body
+        const root = parentDoc.documentElement || parentDoc.body;
+        if (root) {
+          root.appendChild(iframe);
+          // about:blank iframe loads synchronously — contentDocument available now
+          const doc = iframe.contentDocument;
+          if (doc) {
+            this.htmlDocument = doc;
+            this.iframeElement = iframe;
+          }
+        }
+      } catch {
+        // If iframe creation fails, htmlDocument stays null — setHtmlDocument fallback
+      }
+    }
+
     if (this.htmlDocument) {
       const origDoc = (globalThis as any).document;
       (globalThis as any).document = this.htmlDocument;
@@ -166,6 +197,11 @@ export class DiagramRenderer {
   }
 
   destroy(): void {
+    // Remove the off-screen iframe from DOM
+    if (this.iframeElement?.parentNode) {
+      this.iframeElement.parentNode.removeChild(this.iframeElement);
+    }
+    this.iframeElement = null;
     this.htmlDocument = null;
     this.cache.clear();
     this.isInitialized = false;

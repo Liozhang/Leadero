@@ -47,6 +47,7 @@
   padding: 4px 8px;
   border-bottom: 1px solid var(--leadero-border, #e0e0e0);
   background: #f6f8fa;
+  flex-wrap: wrap;
 }
 .leadero-markdown .mermaid-zoom-btn {
   padding: 2px 8px;
@@ -58,6 +59,32 @@
   line-height: 1.4;
 }
 .leadero-markdown .mermaid-zoom-btn:hover { background: #f6f8fa; }
+.leadero-markdown .mermaid-action-btn {
+  padding: 2px 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #555;
+  white-space: nowrap;
+}
+.leadero-markdown .mermaid-action-btn:hover { background: #e8eaed; color: #333; }
+.leadero-markdown .mermaid-source-view {
+  padding: 12px;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+  line-height: 1.5;
+  background: #f6f8fa;
+  max-height: 400px;
+  overflow: auto;
+}
+.leadero-markdown .mermaid-source-view code {
+  font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+}
 .leadero-markdown .mermaid-viewport {
   overflow: auto;
   max-height: 500px;
