@@ -20,6 +20,8 @@ import { markdownToHtml } from '../utils/markdown';
 import type { LeaderoAPI } from './types';
 import type { FluentMessageId } from '../../typings/i10n';
 import { getString } from '../utils/locale';
+import { getCachedImage } from '../core/skill/builtin/atomic/image-generator';
+import { exportToFile, FileFilters } from '../utils/filePicker';
 
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
@@ -158,6 +160,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       markdownToHtml: (text: string) => markdownToHtml(text),
       renderLatex: (html: string) => MathRenderer.getInstance().renderText(html),
       renderMermaidAsync: (content: string) => DiagramRenderer.getInstance().renderTextAsync(content),
+      renderDiagram: (content: string) => DiagramRenderer.getInstance().renderDiagram(content),
       isMathReady: () => MathRenderer.getInstance().isReady(),
       isDiagramReady: () => DiagramRenderer.getInstance().isReady(),
     },
@@ -222,6 +225,32 @@ export function buildLeaderoAPI(): LeaderoAPI {
     progress: {
       subscribe: (callback: (event: any) => void) => {
         return progressTracker.subscribe(callback);
+      },
+    },
+    image: {
+      getCachedImage: (imageId: string) => {
+        return getCachedImage(imageId) || null;
+      },
+      saveToFile: async (content: string, filename: string) => {
+        return exportToFile(content, filename, [FileFilters.Images]);
+      },
+      openInSystem: async (content: string, ext: string) => {
+        const IOUtils = (globalThis as any).IOUtils;
+        const PathUtils = (globalThis as any).PathUtils;
+        if (!IOUtils || !PathUtils) return;
+        const tmpPath = PathUtils.join(PathUtils.tempDir, `leadero-img-${Date.now()}.${ext}`);
+        const isSvg = ext === 'svg' || content.trim().toLowerCase().startsWith('<svg');
+        if (isSvg) {
+          await IOUtils.writeUTF8(tmpPath, content);
+        } else {
+          const commaIdx = content.indexOf(',');
+          const b64 = commaIdx !== -1 ? content.slice(commaIdx + 1) : content;
+          const binary = atob(b64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          await IOUtils.write(tmpPath, bytes);
+        }
+        (window as any).Zotero?.launchURL?.(`file://${tmpPath}`);
       },
     },
   };

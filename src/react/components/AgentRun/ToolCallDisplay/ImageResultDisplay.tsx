@@ -1,0 +1,167 @@
+/**
+ * ImageResultDisplay — Renders generated images (raster + SVG) from cache or direct content.
+ *
+ * Raster images: <img> with base64 data URL or remote URL.
+ * SVG: encoded as data:image/svg+xml data URL and rendered via <img> to bypass XUL namespace issues.
+ * Fallback: file card with Open/Save actions when image is unavailable.
+ *
+ * Uses window.leaderoAPI for cache access and file operations (bridge pattern).
+ */
+
+import React, { useEffect, useState, useCallback } from 'react';
+
+interface CachedImage {
+  base64: string;
+  url?: string;
+  prompt: string;
+  revisedPrompt?: string;
+}
+
+interface ImageResultDisplayProps {
+  result: any;
+}
+
+/* ── Helpers ── */
+
+function isSvgContent(content: string): boolean {
+  if (!content) return false;
+  return content.trim().toLowerCase().startsWith('<svg') || content.includes('image/svg+xml');
+}
+
+function svgToDataUrl(svg: string): string {
+  if (svg.startsWith('data:')) return svg;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** Get a renderable src from cached or direct image data */
+function getImageSrc(data: { base64?: string; url?: string }): string | null {
+  if (data.base64) {
+    return isSvgContent(data.base64) ? svgToDataUrl(data.base64) : data.base64;
+  }
+  if (data.url) {
+    return data.url;
+  }
+  return null;
+}
+
+/** Get raw content for file operations (save/open) */
+function getRawContent(image: CachedImage): string | null {
+  if (image.base64) {
+    const commaIdx = image.base64.indexOf(',');
+    if (commaIdx !== -1) {
+      try { return atob(image.base64.slice(commaIdx + 1)); }
+      catch { return image.base64; }
+    }
+    return image.base64;
+  }
+  return null;
+}
+
+/** Determine file extension from content or URL */
+function getFileExtension(image: CachedImage): string {
+  if (image.url) {
+    const match = image.url.match(/\.(svg|png|jpe?g|gif|webp|bmp)(\?|$)/i);
+    if (match) return match[1].toLowerCase();
+  }
+  if (image.base64 && isSvgContent(image.base64)) return 'svg';
+  return 'png';
+}
+
+/* ── Component ── */
+
+export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }) => {
+  const [image, setImage] = useState<CachedImage | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Path 1: Direct SVG content from tool result
+    const svgContent = result?.svgContent || result?.svg;
+    if (typeof svgContent === 'string' && svgContent.trim().startsWith('<svg')) {
+      setImage({ base64: svgContent, prompt: result?.prompt || '', revisedPrompt: result?.revisedPrompt, createdAt: 0 });
+      setLoading(false);
+      return;
+    }
+
+    // Path 2: imageId from cache (generate-image tool) — via BridgeAPI
+    if (result?.imageId) {
+      const api = (window as any).leaderoAPI;
+      if (api?.image?.getCachedImage) {
+        const cached = api.image.getCachedImage(result.imageId);
+        setImage(cached);
+      }
+      setLoading(false);
+      return;
+    }
+
+    setLoading(false);
+  }, [result?.imageId, result?.svgContent, result?.svg]);
+
+  const handleOpen = useCallback(async () => {
+    if (!image) return;
+    try {
+      const api = (window as any).leaderoAPI;
+      if (api?.image?.openInSystem) {
+        const ext = getFileExtension(image);
+        const raw = getRawContent(image);
+        await api.image.openInSystem(raw || image.base64 || '', ext);
+      }
+    } catch { /* silently fail */ }
+  }, [image]);
+
+  const handleSave = useCallback(async () => {
+    if (!image) return;
+    try {
+      const api = (window as any).leaderoAPI;
+      if (api?.image?.saveToFile) {
+        const ext = getFileExtension(image);
+        const raw = getRawContent(image);
+        await api.image.saveToFile(raw || image.base64 || '', `leadero-image.${ext}`);
+      }
+    } catch { /* silently fail */ }
+  }, [image]);
+
+  if (loading) {
+    return <div className="tool-result-image-loading">Loading image...</div>;
+  }
+
+  const src = image ? getImageSrc(image) : null;
+  const isSvg = image ? isSvgContent(image.base64) || (image.url?.endsWith('.svg') ?? false) : false;
+  const badge = isSvg ? 'SVG' : 'IMG';
+
+  // Card view: image unavailable or no renderable src
+  if (!image || !src) {
+    const name = image?.prompt || result?.revisedPrompt || result?.message || badge;
+    const meta = !image
+      ? 'Image not found (may have expired from cache)'
+      : (image.revisedPrompt && image.revisedPrompt !== image.prompt ? image.revisedPrompt : '');
+
+    return (
+      <div className="tool-result-image-card" onClick={handleOpen}>
+        <span className="tool-result-image-card-badge">{badge}</span>
+        <div className="tool-result-image-card-info">
+          <div className="tool-result-image-card-name">{name}</div>
+          {meta && <div className="tool-result-image-card-meta">{meta}</div>}
+        </div>
+        <button className="tool-result-image-btn" onClick={(e) => { e.stopPropagation(); handleOpen(); }}>Open</button>
+      </div>
+    );
+  }
+
+  // Inline view: render image with footer
+  return (
+    <div className="tool-result-image">
+      <img className="tool-result-image-img" src={src} alt={image.prompt} />
+      {(image.revisedPrompt || true) && (
+        <div className="tool-result-image-footer">
+          {image.revisedPrompt && image.revisedPrompt !== image.prompt && (
+            <div className="tool-result-image-prompt">{image.revisedPrompt}</div>
+          )}
+          <div className="tool-result-image-actions">
+            <button className="tool-result-image-btn" onClick={handleOpen}>Open</button>
+            <button className="tool-result-image-btn" onClick={handleSave}>Save</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

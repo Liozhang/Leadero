@@ -10,6 +10,7 @@ import { CodeResultDisplay } from './CodeResultDisplay';
 import { PdfExcerptDisplay } from './PdfExcerptDisplay';
 import { KeyValueTable } from './KeyValueTable';
 import { TextPreview } from './TextPreview';
+import { ImageResultDisplay } from './ImageResultDisplay';
 
 interface ResultDisplayProps {
   toolName: string;
@@ -20,6 +21,19 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result }
   if (result === undefined || result === null) return null;
 
   const name = toolName.toLowerCase();
+
+  // SVG content from any tool result
+  if (typeof result === 'string' && result.trim().startsWith('<svg')) {
+    return <ImageResultDisplay result={{ svgContent: result }} />;
+  }
+  if (result?.svg && typeof result.svg === 'string') {
+    return <ImageResultDisplay result={{ svgContent: result.svg, prompt: result.prompt }} />;
+  }
+
+  // Image generation → render cached image
+  if (/image|draw|paint|generate-image/.test(name) || result?.hasImage) {
+    return <ImageResultDisplay result={result} />;
+  }
 
   // Search tools → check for array of results
   if (/search|find|recommend|discover/.test(name)) {

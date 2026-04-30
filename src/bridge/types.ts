@@ -57,6 +57,7 @@ export interface LeaderoAPI {
     markdownToHtml(text: string): string;
     renderLatex(html: string): string;
     renderMermaidAsync(content: string): Promise<string>;
+    renderDiagram(content: string): Promise<string>;
     isMathReady(): boolean;
     isDiagramReady(): boolean;
   };
@@ -84,6 +85,11 @@ export interface LeaderoAPI {
   };
   progress: {
     subscribe(callback: (event: any) => void): () => void;
+  };
+  image: {
+    getCachedImage(imageId: string): { base64: string; url?: string; prompt: string; revisedPrompt?: string } | null;
+    saveToFile(content: string, filename: string): Promise<boolean>;
+    openInSystem(content: string, ext: string): Promise<void>;
   };
 }
 
