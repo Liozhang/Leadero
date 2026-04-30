@@ -32,3 +32,39 @@
   max-width: none;
   height: auto;
 }
+
+/* Mermaid diagram with zoom — iframe isolates SVG from XUL sanitizer */
+.leadero-markdown .mermaid-container {
+  border: 1px solid var(--leadero-border, #e0e0e0);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 1em 0;
+  background: #fff;
+}
+.leadero-markdown .mermaid-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--leadero-border, #e0e0e0);
+  background: #f6f8fa;
+}
+.leadero-markdown .mermaid-zoom-btn {
+  padding: 2px 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.leadero-markdown .mermaid-zoom-btn:hover { background: #f6f8fa; }
+.leadero-markdown .mermaid-viewport {
+  overflow: auto;
+  max-height: 500px;
+}
+.leadero-markdown .mermaid-iframe {
+  border: none;
+  width: 100%;
+  min-height: 60px;
+  display: block;
+}
