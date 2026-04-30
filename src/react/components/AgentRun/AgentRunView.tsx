@@ -22,7 +22,7 @@ import React, { useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { ChatMessage } from '../../../types/chat';
 import {
-  EditIcon, CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
+  CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
   CheckIcon, CancelIcon,
 } from '../../utils/icons';
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
@@ -88,7 +88,7 @@ export function AgentRunView({
           onAction={onAction}
           onEdit={onEdit}
         />
-        <UserRequestActions message={userMessage} onAction={onAction} onEdit={onEdit} />
+        <UserRequestActions message={userMessage} onAction={onAction} />
       </div>
       {/* Error display */}
       {userMessage.role === 'error' && (
@@ -123,7 +123,6 @@ export function AgentRunView({
 interface UserRequestViewProps {
   message: ChatMessage;
   onAction: (messageId: string, action: string) => void;
-  onEdit: (messageId: string, newContent: string) => void;
 }
 
 function UserRequestView({ message }: UserRequestViewProps) {
@@ -136,66 +135,13 @@ function UserRequestView({ message }: UserRequestViewProps) {
   );
 }
 
-/* ==================== ModelResponseView ==================== */
-
 /* ==================== UserRequestActions (below bubble) ==================== */
 
-function UserRequestActions({ message, onAction, onEdit }: UserRequestViewProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editText, setEditText] = useState(message.content);
-
-  function handleStartEdit() {
-    setEditText(message.content);
-    setIsEditing(true);
-  }
-
-  function handleSave() {
-    if (editText.trim() && editText !== message.content) {
-      onEdit(message.id, editText.trim());
-    }
-    setIsEditing(false);
-  }
-
-  function handleCancel() {
-    setIsEditing(false);
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSave();
-    }
-    if (e.key === 'Escape') {
-      handleCancel();
-    }
-  }
-
-  if (isEditing) {
-    return (
-      <div className="leadero-user-request-edit">
-        <textarea
-          className="leadero-user-request-edit-textarea"
-          value={editText}
-          onChange={(e) => setEditText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          autoFocus
-          rows={Math.max(2, Math.min(6, editText.split('\n').length))}
-        />
-        <div className="leadero-user-request-edit-actions">
-          <button className="variant-ghost has-text" onClick={handleCancel}>Cancel</button>
-          <button className="variant-surface has-text" onClick={handleSave}>Save</button>
-        </div>
-      </div>
-    );
-  }
-
+function UserRequestActions({ message, onAction }: UserRequestViewProps) {
   return (
     <div className="leadero-user-request-actions">
       <div className="leadero-action-btn" data-tooltip="Copy" onClick={() => onAction(message.id, 'copy')}>
         <CopyIcon size={12} />
-      </div>
-      <div className="leadero-action-btn" data-tooltip="Edit" onClick={handleStartEdit}>
-        <EditIcon size={12} />
       </div>
     </div>
   );
