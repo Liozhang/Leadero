@@ -1,173 +1,10 @@
-/* Leadero - Markdown rendered content styles (Zotero variable-based) */
-
-.leadero-markdown h1 {
-  font-size: 1.35em;
-  font-weight: 600;
-  margin: 0.75em 0 0.25em;
-  line-height: 1.3;
-}
-
-.leadero-markdown h2 {
-  font-size: 1.2em;
-  font-weight: 600;
-  margin: 0.75em 0 0.25em;
-  line-height: 1.3;
-}
-
-.leadero-markdown h3 {
-  font-size: 1.1em;
-  font-weight: 600;
-  margin: 0.6em 0 0.2em;
-  line-height: 1.3;
-}
-
-.leadero-markdown h4 {
-  font-size: 1em;
-  font-weight: 600;
-  margin: 0.5em 0 0.15em;
-}
-
-.leadero-markdown h5 {
-  font-size: 0.9em;
-  font-weight: 600;
-  margin: 0.4em 0 0.1em;
-}
-
-.leadero-markdown h6 {
-  font-size: 0.8em;
-  font-weight: 600;
-  margin: 0.4em 0 0.1em;
-  color: var(--fill-tertiary, #999999);
-}
-
-.leadero-markdown p {
-  margin: 0 0 0.5em;
-  line-height: 1.5;
-}
-
-.leadero-markdown p:last-child {
-  margin-bottom: 0;
-}
-
-.leadero-markdown ul,
-.leadero-markdown ol {
-  margin: 0.5em 0;
-  padding-left: 1.5em;
-}
-
-.leadero-markdown ul {
-  list-style-type: disc;
-}
-
-.leadero-markdown ol {
-  list-style-type: decimal;
-}
-
-.leadero-markdown li {
-  margin: 0.25em 0;
-  line-height: 1.5;
-}
-
-.leadero-markdown li > ul,
-.leadero-markdown li > ol {
-  margin: 0.15em 0;
-}
-
-.leadero-markdown code {
-  background-color: var(--fill-quinary, #e0e0e0);
-  padding: 0.1em 0.25em;
-  border-radius: 3px;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.85em;
-  border: 1px solid var(--fill-quarternary, #cccccc);
-}
-
-.leadero-markdown pre {
-  background-color: var(--fill-senary, #f5f5f5);
-  padding: 0.75em 1em;
-  border-radius: 4px;
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  overflow-x: auto;
-  margin: 0.75em 0;
-  font-size: 0.9em;
-  line-height: 1.45;
-}
-
-.leadero-markdown pre code {
-  background: none;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  font-size: 1em;
-}
-
-.leadero-markdown blockquote {
-  border-left: 3px solid var(--fill-quarternary, #cccccc);
-  padding: 0 0.75em;
-  margin: 0.75em 0;
-  color: var(--fill-tertiary, #999999);
-}
-
-.leadero-markdown blockquote p:last-child {
-  margin-bottom: 0;
-}
-
-.leadero-markdown a {
-  color: var(--tag-blue-primary, var(--accent-blue, #2ea8e5));
-  opacity: 0.85;
-  text-decoration: none;
-}
-
-.leadero-markdown a:hover {
-  text-decoration: underline;
-  opacity: 1;
-}
-
-.leadero-markdown hr {
-  border: none;
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
-  margin: 1em 0;
-}
-
-.leadero-markdown strong {
-  font-weight: 600;
-}
-
-.leadero-markdown em {
-  font-style: italic;
-}
-
-.leadero-markdown del {
-  text-decoration: line-through;
-  opacity: 0.6;
-}
-
-.leadero-markdown img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-
-.leadero-markdown table {
-  display: block;
-  width: 100%;
-  overflow: auto;
-  border-spacing: 0;
-  border-collapse: collapse;
-  margin: 0.75em 0;
-  font-size: 0.9em;
-}
-
-.leadero-markdown th,
-.leadero-markdown td {
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  padding: 0.4em 0.6em;
-}
-
-.leadero-markdown th {
-  background-color: var(--fill-quinary, #e0e0e0);
-  font-weight: 600;
-}
+/* Leadero - Markdown special element styles (non-github, non-ds)
+ *
+ * Base markdown typography (h1-h6, p, code, pre, blockquote, table, etc.)
+ * is defined in leadero.css under .leadero-markdown scope.
+ * This file only contains elements NOT covered by the main CSS:
+ *   - Mermaid diagram styles
+ */
 
 /* Mermaid diagram styles */
 .leadero-markdown .mermaid {
@@ -176,7 +13,7 @@
   margin: 1em 0;
   overflow-x: auto;
   padding: 0.75em;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .leadero-markdown .mermaid-error {
@@ -184,7 +21,7 @@
   border: 1px solid var(--accent-red, #e5534b);
   background: rgba(239, 68, 68, 0.05);
   padding: 0.75em;
-  border-radius: 4px;
+  border-radius: 6px;
   font-family: monospace;
   color: var(--accent-red, #e5534b);
   white-space: pre-wrap;
