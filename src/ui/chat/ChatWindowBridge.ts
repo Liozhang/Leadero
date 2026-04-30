@@ -90,9 +90,22 @@ export class ChatWindowBridge {
   /** Initialize MathRenderer and DiagramRenderer for React bridge API */
   private initRenderers(win: Window): void {
     try {
-      const iframeDoc = win.document;
-      DiagramRenderer.getInstance().setHtmlDocument(iframeDoc);
-      DiagramRenderer.getInstance().initialize();
+      // Create a hidden iframe to provide a proper HTML document context.
+      // mermaid.js (via d3) needs an HTML document for innerHTML operations;
+      // the chat window's document is XUL where innerHTML throws NS_ERROR_FAILURE.
+      const XHTML_NS = "http://www.w3.org/1999/xhtml";
+      const iframe = win.document.createElementNS(XHTML_NS, "iframe") as HTMLIFrameElement;
+      iframe.style.cssText = "display:none;width:0;height:0;border:none;position:absolute;";
+      win.document.documentElement.appendChild(iframe);
+      this.destroyCallbacks.push(() => {
+        try { iframe.remove(); } catch {}
+      });
+
+      const iframeDoc = iframe.contentDocument;
+      if (iframeDoc) {
+        DiagramRenderer.getInstance().setHtmlDocument(iframeDoc);
+        DiagramRenderer.getInstance().initialize();
+      }
       MathRenderer.getInstance().initialize();
     } catch {}
   }
