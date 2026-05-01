@@ -1,55 +1,66 @@
 /**
- * Bridge helper — provides typed send/receive utilities over BridgeTransport.
+ * Bridge helper — provides typed send/receive utilities.
  *
- * React side uses `sendToBackend(type, payload)` instead of raw CustomEvents.
- * Falls back to direct CustomEvent dispatch if transport is not yet available.
+ * In iframe mode: uses PostMessageBridge (postMessage to parent).
+ * In legacy mode: uses BridgeTransport (CustomEvent on window).
+ * Auto-detects mode based on available globals.
  */
 
-import { BridgeTransport } from '../../bridge/BridgeTransport';
+import type { PostMessageBridge } from '../../bridge/PostMessageBridge';
 
-/** Get the shared BridgeTransport instance (set by ChatWindowBridge on window) */
-function getTransport(): BridgeTransport | null {
-  // Prefer session-specific transport for multi-window support
-  const transports = (window as any).__bridgeTransports;
-  if (transports) {
-    try {
-      // Try to resolve via active session (Jotai store)
-      const { getStore } = require('../store');
-      const { activeSessionIdAtom } = require('../atoms/chat');
-      const sessionId = getStore().get(activeSessionIdAtom);
-      if (sessionId && transports[sessionId]) {
-        return transports[sessionId];
-      }
-    } catch {}
+interface BridgeLike {
+  request<T = any>(method: string, payload?: any, timeoutMs?: number): Promise<T>;
+  notify(type: string, payload?: any): void;
+  on(type: string, handler: (payload: any) => void): () => void;
+}
+
+/** Detect and return the active bridge (PostMessageBridge or BridgeTransport) */
+function getBridge(): BridgeLike | null {
+  // Iframe mode: PostMessageBridge set by index.tsx
+  const pmBridge = (window as any).__bridge as PostMessageBridge | undefined;
+  if (pmBridge && typeof pmBridge.request === 'function') {
+    return pmBridge;
   }
-  return (window as any).__bridgeTransport ?? null;
+
+  // Legacy mode: BridgeTransport set by ChatWindowBridge on window
+  const transport = (window as any).__bridgeTransport;
+  if (transport && typeof transport.on === 'function') {
+    return transport;
+  }
+
+  return null;
+}
+
+/**
+ * Detect if running inside an iframe (HTML document) vs XUL window.
+ */
+function isIframeMode(): boolean {
+  return !!(window as any).__bridge;
 }
 
 /**
  * Send a notification to the backend.
- * Uses BridgeTransport when available, falls back to direct CustomEvent.
  */
 export function sendToBackend(type: string, payload?: any): void {
-  const transport = getTransport();
-  if (transport) {
-    transport.notify(type, payload);
+  const bridge = getBridge();
+  if (bridge) {
+    bridge.notify(type, payload);
   } else {
-    // Fallback: direct CustomEvent (backward compat during initialization)
+    // Fallback: direct CustomEvent
     window.dispatchEvent(new CustomEvent(`leadero:${type}`, { detail: payload }));
   }
 }
 
 /**
- * Subscribe to backend events via BridgeTransport.
- * Falls back to direct CustomEvent listener if transport is not yet available.
+ * Subscribe to backend events.
  */
 export function onBackendEvent(
   type: string,
   handler: (payload: any) => void,
 ): () => void {
-  const transport = getTransport();
-  if (transport) {
-    return transport.on(type, handler);
+  const bridge = getBridge();
+  if (bridge) {
+    return bridge.on(type, handler);
   }
 
   // Fallback: direct CustomEvent listener
@@ -58,4 +69,11 @@ export function onBackendEvent(
   };
   window.addEventListener(`leadero:${type}`, eventHandler);
   return () => window.removeEventListener(`leadero:${type}`, eventHandler);
+}
+
+/**
+ * Check if running in iframe mode.
+ */
+export function runningInIframe(): boolean {
+  return isIframeMode();
 }
