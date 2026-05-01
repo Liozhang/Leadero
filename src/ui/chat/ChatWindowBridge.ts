@@ -1,9 +1,13 @@
 /**
- * ChatWindowBridge — Bridges the main esbuild bundle with the React UI bundle.
+ * ChatWindowBridge — Bridges the main esbuild bundle with the React UI.
  *
- * Uses BridgeTransport for structured request/response communication.
- * Progress events (execution_start, iteration, execution_end, etc.) are sent
- * via transport.notify() for type-safe delivery.
+ * Supports two modes:
+ * - Legacy: React in XUL window via BridgeTransport (sidebar)
+ * - Iframe: React in iframe via postMessage (chat window)
+ *
+ * When iframeWindow is provided, progress/stream events are forwarded
+ * to the iframe via postMessage, and iframe requests are routed to
+ * the registered handlers.
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
@@ -14,55 +18,87 @@ import type { ChatMessage } from '../../types/chat';
 import { MathRenderer } from '../../core/utils/MathRenderer';
 import { DiagramRenderer } from '../../core/utils/DiagramRenderer';
 import { BridgeTransport } from '../../bridge/BridgeTransport';
+import { restoreUndefined } from '../../bridge/PostMessageBridge';
 
 export class ChatWindowBridge {
   private win: Window | null = null;
+  private iframeWin: Window | null = null;
   private sessionId: string;
   private soulId: string;
   private destroyCallbacks: Array<() => void> = [];
   private transport: BridgeTransport | null = null;
   private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
+  private activeResearchSessionId: string | null = null;
 
-  async initialize(win: Window, sessionId: string, soulId: string): Promise<void> {
+  async initialize(win: Window, sessionId: string, soulId: string, iframeWindow?: Window): Promise<void> {
     this.win = win;
     this.sessionId = sessionId;
     this.soulId = soulId;
+    this.iframeWin = iframeWindow || null;
 
-    // Create BridgeTransport instance
+    // Create BridgeTransport instance (used for sidebar / legacy mode)
     this.transport = new BridgeTransport(win);
 
-    // Expose transport for React to use
+    // Expose transport for React to use (legacy / sidebar)
     (win as any).__bridgeTransport = this.transport;
+
+    // Expose bridge for chatWindow.js to call setIframeWindow()
+    (win as any).__chatBridge = this;
 
     // Expose session info for chatWindow.js to pass to React
     (win as any).__leaderoSession = { sessionId, soulId };
 
-    // Expose API for React
+    // Expose API for React (legacy / sidebar)
     (win as any).leaderoAPI = buildLeaderoAPI();
 
-    // Register request handlers via transport
-    this.transport.on('sendMessage', this.handleSendMessage);
-    this.transport.on('loadSession', this.handleLoadSession);
-    this.transport.on('newSession', this.handleNewSession);
-    this.transport.on('deleteSession', this.handleDeleteSession);
-    this.transport.on('switchSoul', this.handleSwitchSoul);
-    this.transport.on('updateTitle', this.handleUpdateTitle);
-    this.transport.on('cancelExecution', this.handleCancelExecution);
-    this.transport.on('approval', this.handleApproval);
-    this.transport.on('exportChat', this.handleExportChat);
-    this.transport.on('editMessage', this.handleEditMessage);
-    this.transport.on('regenerateMessage', this.handleRegenerateMessage);
-    this.transport.on('saveAsNote', this.handleSaveAsNote);
-    this.transport.on('fillInput', this.handleFillInput);
-    this.transport.on('attachItems', this.handleAttachItems);
-    this.transport.on('researchStart', this.handleResearchStart);
-    this.transport.on('researchCancel', this.handleResearchCancel);
+    // Register request handlers — these are invoked by both BridgeTransport and postMessage
+    this.registerHandlers();
 
-    // Initialize renderers for React's useRenderers hook
-    this.initRenderers(win);
+    // Initialize renderers for React's useRenderers hook (legacy mode)
+    await this.initRenderers(win);
+  }
 
-    // CSS: loaded via <?xml-stylesheet?> in chatWindow.xhtml + nsIStyleSheetService in hooks.ts
-    // React rendering: handled by chatWindow.js onLoad() using mainWindow.LeaderoReact (beaver pattern)
+  /** Set iframe window reference (called after iframe loads) */
+  setIframeWindow(iframeWin: Window): void {
+    this.iframeWin = iframeWin;
+  }
+
+  /**
+   * Handle a postMessage from the iframe.
+   * Routes 'leadero-req' to the registered handler and sends back the response.
+   * Called by chatWindow.js.
+   */
+  handleIframeMessage(data: any, source: Window): void {
+    if (data.type === 'leadero-req' && data.method) {
+      // Restore undefined sentinels back to actual undefined before dispatching.
+      // The iframe's PostMessageBridge replaces undefined with sentinel objects
+      // (since structured clone drops undefined), so we must reverse that here.
+      const payload = restoreUndefined(data.payload);
+      // Dispatch via setTimeout(0) to decouple from the message event handler.
+      // This prevents unhandled rejections from handleRequest() (an async method)
+      // from silently swallowing the response — the .catch() ensures an error
+      // response is always sent back to the iframe, avoiding request timeouts.
+      setTimeout(() => {
+        this.handleRequest(data.id, data.method, payload, source).catch((err: any) => {
+          // Ensure error responses are sent
+          try {
+            (source || this.iframeWin)?.postMessage({ type: 'leadero-res', id: data.id, payload: { success: false, error: err.message || 'Unknown error' } }, '*');
+          } catch { /* iframe may be destroyed */ }
+        });
+      }, 0);
+      return;
+    }
+
+    // Handle fire-and-forget notifications from iframe (sendMessage, cancelExecution, etc.)
+    // These are sent via PostMessageBridge.notify() → { type: 'leadero-notify', event, payload }
+    if (data.type === 'leadero-notify' && data.event) {
+      const payload = restoreUndefined(data.payload);
+      setTimeout(() => {
+        this.handleRequest(null, data.event, payload).catch(() => {
+          // Fire-and-forget: no response needed, swallow errors
+        });
+      }, 0);
+    }
   }
 
   destroy(): void {
@@ -87,11 +123,255 @@ export class ChatWindowBridge {
     this.win = null;
   }
 
-  /** Initialize MathRenderer and DiagramRenderer for React bridge API */
-  private initRenderers(win: Window): void {
+  /** Register all request handlers */
+  private registerHandlers(): void {
+    this.transport.on('sendMessage', this.handleSendMessage);
+    this.transport.on('loadSession', this.handleLoadSession);
+    this.transport.on('newSession', this.handleNewSession);
+    this.transport.on('deleteSession', this.handleDeleteSession);
+    this.transport.on('switchSoul', this.handleSwitchSoul);
+    this.transport.on('updateTitle', this.handleUpdateTitle);
+    this.transport.on('cancelExecution', this.handleCancelExecution);
+    this.transport.on('approval', this.handleApproval);
+    this.transport.on('exportChat', this.handleExportChat);
+    this.transport.on('editMessage', this.handleEditMessage);
+    this.transport.on('regenerateMessage', this.handleRegenerateMessage);
+    this.transport.on('saveAsNote', this.handleSaveAsNote);
+    this.transport.on('fillInput', this.handleFillInput);
+    this.transport.on('attachItems', this.handleAttachItems);
+    this.transport.on('researchStart', this.handleResearchStart);
+    this.transport.on('researchCancel', this.handleResearchCancel);
+    this.transport.on('research', this.handleResearchAction);
+    this.transport.on('importArticles', this.handleImportArticles);
+    this.transport.on('cancelReview', this.handleCancelReview);
+    this.transport.on('resumeResearch', this.handleResumeResearch);
+  }
+
+  /**
+   * Route a request from either BridgeTransport or postMessage to the
+   * registered handler by method name.
+   *
+   * Supports two kinds of methods:
+   * 1. Action handlers (no meaningful return) — fire-and-forget
+   * 2. API query handlers (return data) — result sent back via leadero-res
+   */
+  private async handleRequest(id: string, method: string, payload: any, source?: Window): Promise<void> {
+    // Action handlers (no meaningful return value)
+    const handlerMap: Record<string, (p: any) => Promise<void> | void> = {
+      sendMessage: this.handleSendMessage,
+      loadSession: this.handleLoadSession,
+      newSession: this.handleNewSession,
+      deleteSession: this.handleDeleteSession,
+      switchSoul: this.handleSwitchSoul,
+      updateTitle: this.handleUpdateTitle,
+      cancelExecution: this.handleCancelExecution,
+      approval: this.handleApproval,
+      exportChat: this.handleExportChat,
+      editMessage: this.handleEditMessage,
+      regenerateMessage: this.handleRegenerateMessage,
+      saveAsNote: this.handleSaveAsNote,
+      fillInput: this.handleFillInput,
+      attachItems: this.handleAttachItems,
+      researchStart: this.handleResearchStart,
+      researchCancel: this.handleResearchCancel,
+      research: this.handleResearchAction,
+      importArticles: this.handleImportArticles,
+      cancelReview: this.handleCancelReview,
+      resumeResearch: this.handleResumeResearch,
+    };
+
+    const actionHandler = handlerMap[method];
+    if (actionHandler) {
+      try {
+        await actionHandler(payload);
+        const target = source || this.iframeWin;
+        if (target) {
+          target.postMessage({ type: 'leadero-res', id, payload: { success: true } }, '*');
+        }
+      } catch (err: any) {
+        const target = source || this.iframeWin;
+        if (target) {
+          target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: err.message } }, '*');
+        }
+      }
+      return;
+    }
+
+    // API query handlers (return data to iframe)
+    const api = (this.win as any).leaderoAPI;
+    if (!api) {
+      const target = source || this.iframeWin;
+      if (target) {
+        target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: 'API not available' } }, '*');
+      }
+      return;
+    }
+
     try {
-      // DiagramRenderer creates its own off-screen iframe for an HTML document context
-      DiagramRenderer.getInstance().initialize(win.document);
+      let result: any;
+      switch (method) {
+        // chat.*
+        case 'chat.listSessions':
+          result = await api.chat.listSessions(payload?.soulId);
+          break;
+        case 'chat.createSession':
+          result = await api.chat.createSession(payload?.soulId || this.soulId, payload?.context);
+          break;
+        case 'chat.deleteSession':
+          await api.chat.deleteSession(payload?.id);
+          result = { success: true };
+          break;
+        case 'chat.getMessages':
+          result = await api.chat.getMessages(payload?.sessionId);
+          break;
+        case 'chat.searchSessions':
+          result = await api.chat.searchSessions(payload?.query, payload?.soulId);
+          break;
+        case 'chat.updateSessionTitle':
+          await api.chat.updateSessionTitle(payload?.id, payload?.title);
+          result = { success: true };
+          break;
+        case 'chat.addMessage':
+          result = await api.chat.addMessage(payload?.sessionId, payload?.soulId, payload?.role, payload?.content, payload?.metadata);
+          break;
+        case 'chat.clearSessionMessages':
+          await api.chat.clearSessionMessages(payload?.sessionId);
+          result = { success: true };
+          break;
+        case 'chat.updateMessage':
+          result = await api.chat.updateMessage(payload?.id, payload?.newContent);
+          break;
+        case 'chat.searchMessages':
+          result = api.chat.searchMessages?.(payload?.sessionId, payload?.query) || [];
+          break;
+        // soul.*
+        case 'soul.list':
+          result = await api.soul.list();
+          break;
+        case 'soul.getActive':
+          result = api.soul.getActive();
+          break;
+        case 'soul.switchSoul':
+          result = api.soul.switchSoul(payload?.id);
+          break;
+        // session.*
+        case 'session.getSession':
+          result = await api.session.getSession(payload?.id);
+          break;
+        case 'session.toggleSessionPin':
+          result = await api.session.toggleSessionPin(payload?.id);
+          break;
+        // config.*
+        case 'config.getAllProviders':
+          result = await api.config.getAllProviders();
+          break;
+        case 'config.getModelsByProvider':
+          result = await api.config.getModelsByProvider(payload?.providerId);
+          break;
+        case 'config.getModelForFeature':
+          result = api.config.getModelForFeature(payload?.feature);
+          break;
+        case 'config.setModelForFeature':
+          api.config.setModelForFeature(payload?.feature, payload?.modelId);
+          result = { success: true };
+          break;
+        // model.*
+        case 'model.list':
+          result = await api.model.list();
+          break;
+        // skill.*
+        case 'skill.list':
+          result = await api.skill.list();
+          break;
+        // prefs.*
+        case 'prefs.get':
+          result = api.prefs.get(payload?.key);
+          break;
+        case 'prefs.getDynamic':
+          result = api.prefs.getDynamic(payload?.key);
+          break;
+        case 'prefs.setDynamic':
+          api.prefs.setDynamic(payload?.key, payload?.value);
+          result = { success: true };
+          break;
+        // cost.*
+        case 'cost.getTotal':
+          result = api.cost.getTotal(payload?.sessionId);
+          break;
+        case 'cost.estimateCost':
+          result = api.cost.estimateCost(payload?.sessionId);
+          break;
+        // locale.*
+        case 'locale.getString':
+          result = api.locale.getString(payload?.key, payload?.args);
+          break;
+        case 'locale.formatRelativeTime':
+          result = api.locale.formatRelativeTime(payload?.ts);
+          break;
+        // image.*
+        case 'image.getCachedImage':
+          result = api.image.getCachedImage(payload?.imageId);
+          break;
+        case 'image.saveToFile':
+          result = await api.image.saveToFile(payload?.content, payload?.filename);
+          break;
+        case 'image.openInSystem':
+          await api.image.openInSystem(payload?.content, payload?.ext);
+          result = { success: true };
+          break;
+        // zotero.*
+        case 'zotero.getSelectedItems':
+          result = api.zotero.getSelectedItems();
+          break;
+        case 'zotero.saveNote':
+          result = await api.zotero.saveNote(payload?.content, payload?.parentId);
+          break;
+        // research.*
+        case 'research.listPausedSessions':
+          result = await api.research.listPausedSessions();
+          break;
+        // locale.*
+        case 'locale.getAll': {
+          // Return all locale strings used in React UI
+          const localeKeys = [
+            'chat-help-text', 'chat-cleared', 'chat-sidebar-new-session',
+            'chat-sidebar-group-date', 'chat-sidebar-group-soul', 'chat-sidebar-group-all',
+            'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
+          ];
+          const localeMap: Record<string, string> = {};
+          for (const key of localeKeys) {
+            try { localeMap[key] = api.locale.getString(key); } catch { localeMap[key] = key; }
+          }
+          result = localeMap;
+          break;
+        }
+        default: {
+          const target = source || this.iframeWin;
+          if (target) {
+            target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: `Unknown method: ${method}` } }, '*');
+          }
+          return;
+        }
+      }
+
+      const target = source || this.iframeWin;
+      if (target) {
+        target.postMessage({ type: 'leadero-res', id, payload: { success: true, data: result } }, '*');
+      }
+    } catch (err: any) {
+      const target = source || this.iframeWin;
+      if (target) {
+        target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: err.message } }, '*');
+      }
+    }
+  }
+
+  /** Initialize MathRenderer and DiagramRenderer for React bridge API (legacy) */
+  private async initRenderers(win: Window): Promise<void> {
+    try {
+      // DiagramRenderer creates an off-screen iframe and loads mermaid into it.
+      // Must be awaited — React may call renderDiagram() before init completes.
+      await DiagramRenderer.getInstance().initialize(win.document);
       MathRenderer.getInstance().initialize();
     } catch {}
   }
@@ -127,20 +407,26 @@ export class ChatWindowBridge {
     this.notifyProgress({ type: 'toggle_sidebar', sessionId: this.sessionId });
   }
 
-  /** Send a structured notification via BridgeTransport + legacy CustomEvent */
+  /** Send a structured notification via BridgeTransport + iframe postMessage */
   private notifyProgress(event: any): void {
-    // Use transport for new React subscribers
+    // Use transport for sidebar / legacy React subscribers
     this.transport?.notify('progress', event);
-    // Also dispatch legacy CustomEvent for useProgressEvents backward compat
-    if (this.win) {
-      const evt = new (this.win as any).CustomEvent('leadero:progress', { detail: event });
-      this.win.dispatchEvent(evt);
+    // Forward to iframe via postMessage
+    if (this.iframeWin) {
+      try {
+        this.iframeWin.postMessage({ type: 'leadero-notify', event: 'progress', payload: event }, '*');
+      } catch { /* iframe may be destroyed */ }
     }
   }
 
-  /** Dispatch a stream event via BridgeTransport */
+  /** Dispatch a stream event via BridgeTransport + iframe postMessage */
   private notifyStream(event: any): void {
     this.transport?.notify('stream', event);
+    if (this.iframeWin) {
+      try {
+        this.iframeWin.postMessage({ type: 'leadero-notify', event: 'stream', payload: event }, '*');
+      } catch { /* iframe may be destroyed */ }
+    }
   }
 
   // --- Event Handlers -- delegate to backend modules ---
@@ -153,8 +439,10 @@ export class ChatWindowBridge {
     const sid = sessionId || this.sessionId;
 
     try {
-      // Save user message
-      await api.chat.addMessage(sid, this.soulId, 'user', content);
+      // Save user message with attachment metadata
+      await api.chat.addMessage(sid, this.soulId, 'user', content, {
+        attachments: attachments?.length ? attachments : undefined,
+      });
       this.notifyProgress({ type: 'user_message_added', sessionId: sid });
 
       // Signal execution start
@@ -487,7 +775,7 @@ export class ChatWindowBridge {
     try {
       this.notifyProgress({ type: 'execution_start', sessionId: this.sessionId });
 
-      await api.research.start(config, (event: any) => {
+      const result = await api.research.start(config, (event: any) => {
         this.notifyProgress({
           type: 'research_progress',
           sessionId: this.sessionId,
@@ -495,8 +783,25 @@ export class ChatWindowBridge {
         });
       });
 
+      this.activeResearchSessionId = result?.sessionId || null;
+
+      // Save research report as assistant chat message
+      if (result?.report?.fullContent) {
+        const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+        await api.chat.addMessage(this.sessionId, this.soulId, 'assistant', summary);
+      }
+      if (result?.phaseStateLost) {
+        await this.addSystemMessage('研究状态丢失，请重新开始。');
+      }
+
+      this.activeResearchSessionId = null;
       this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
     } catch (err: any) {
+      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+        this.activeResearchSessionId = null;
+        this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+        return;
+      }
       this.notifyProgress({
         type: 'error',
         sessionId: this.sessionId,
@@ -509,5 +814,115 @@ export class ChatWindowBridge {
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
     api.research.cancel();
+    // Notify frontend about paused state with sessionId for resume
+    if (this.activeResearchSessionId) {
+      this.notifyProgress({
+        type: 'research_paused',
+        sessionId: this.sessionId,
+        info: { sessionId: this.activeResearchSessionId },
+      });
+    }
+  };
+
+  /** Echo research actions (edit/answer/skip) back to React for state management */
+  private handleResearchAction = (payload: any): void => {
+    this.notifyProgress({
+      type: 'research_action',
+      sessionId: this.sessionId,
+      info: payload,
+    });
+  };
+
+  /** Import selected articles into Zotero as journalArticle items */
+  private handleImportArticles = async (payload: any): Promise<void> => {
+    const { articles } = payload;
+    if (!Array.isArray(articles) || articles.length === 0) return;
+
+    try {
+      let imported = 0;
+      for (const article of articles) {
+        try {
+          const item = new (Zotero as any).Item('journalArticle');
+          if (article.title) item.setField('title', article.title);
+          if (article.authors) {
+            const creators = article.authors.split(/[,;]/).map((name: string) => {
+              const parts = name.trim().split(/\s+/);
+              const lastName = parts.pop() || name.trim();
+              const firstName = parts.join(' ');
+              return {
+                firstName,
+                lastName,
+                creatorTypeID: (Zotero as any).CreatorTypes.getID('author'),
+              };
+            });
+            item.setCreators(creators);
+          }
+          if (article.year) item.setField('date', article.year);
+          if (article.doi) item.setField('DOI', article.doi);
+          if (article.abstract) item.setField('abstractNote', article.abstract);
+          if (article.url) item.setField('url', article.url);
+          await item.saveTx();
+          imported++;
+        } catch {
+          // Skip individual failures, continue with next
+        }
+      }
+      if (imported > 0) {
+        await this.addSystemMessage(`Imported ${imported} article(s) to Zotero.`);
+      }
+    } catch (err: any) {
+      this.notifyProgress({
+        type: 'error',
+        sessionId: this.sessionId,
+        error: `Import failed: ${err.message}`,
+      });
+    }
+  };
+
+  /** Echo cancel review action back to React to hide ReviewCard */
+  private handleCancelReview = (): void => {
+    this.notifyProgress({
+      type: 'cancel_review',
+      sessionId: this.sessionId,
+    });
+  };
+
+  /** Resume a paused research session */
+  private handleResumeResearch = async (payload: any): Promise<void> => {
+    const { sessionId: researchSessionId } = payload;
+    const api = (this.win as any).leaderoAPI;
+    if (!api) return;
+
+    try {
+      this.notifyProgress({ type: 'execution_start', sessionId: this.sessionId });
+      this.activeResearchSessionId = researchSessionId;
+
+      const result = await api.research.resume(researchSessionId, (event: any) => {
+        this.notifyProgress({
+          type: 'research_progress',
+          sessionId: this.sessionId,
+          info: event,
+        });
+      });
+
+      // Save research report as assistant chat message
+      if (result?.report?.fullContent) {
+        const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+        await api.chat.addMessage(this.sessionId, this.soulId, 'assistant', summary);
+      }
+      if (result?.phaseStateLost) {
+        await this.addSystemMessage('研究状态丢失，请重新开始。');
+      }
+
+      this.activeResearchSessionId = null;
+      this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+    } catch (err: any) {
+      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+        this.activeResearchSessionId = null;
+        this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+        return;
+      }
+      this.notifyProgress({ type: 'error', sessionId: this.sessionId, error: err.message });
+    }
   };
 }
