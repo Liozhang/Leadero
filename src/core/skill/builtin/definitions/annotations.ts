@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "sync-annotation-tags-to-parent",
         name: "Sync Annotation Tags to Parent",
-        description: "Sync annotation tags to their parent item. Add mode: add new tags from annotations. Sync mode: add new and remove orphaned. Remove mode: remove tags only on annotations. No AI required.",
+        description: "Sync annotation tags to their parent item. Add mode: add new tags from annotations without removing existing ones. Sync mode: add new tags and remove orphaned tags that no longer exist on any annotation. Remove mode: strip all annotation-originated tags from the parent. Use this to keep parent item tags in sync with your PDF highlights and comments. No AI required — operates on tag data only. The sync mode is the most thorough but will remove tags you manually added to the parent if they are not present on any annotation.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
@@ -19,7 +19,7 @@ const definitions: SkillConfig[] = [
       {
         id: "export-annotations-plain",
         name: "Export Plain Annotations",
-        description: "Export annotation text and comments in plain format. No metadata by default. Supports markdown, txt, and json output.",
+        description: "Export annotation text and comments in plain format. No metadata by default. Supports markdown, txt, and json output. Use this for a quick, readable dump of all highlights and notes from one or more papers. Enable includeMetadata to add page numbers, colors, and labels. For organized output grouped by category, use export-annotations-grouped instead. For tabular data suited for spreadsheets, use export-annotations-structured.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
@@ -35,7 +35,7 @@ const definitions: SkillConfig[] = [
       {
         id: "export-annotations-grouped",
         name: "Export Grouped Annotations",
-        description: "Export annotations grouped by color, tag, type, or page. Supports markdown, json, and csv output.",
+        description: "Export annotations grouped by color, tag, type, or page. Supports markdown, json, and csv output. Use this when you need annotations organized by a specific attribute — for example, group by color to separate your highlights from a collaborator's, or group by tag to gather all annotations marked 'key-finding'. The csv format is suitable for opening in Excel or Google Sheets. For a simple flat list, use export-annotations-plain instead.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
@@ -51,7 +51,7 @@ const definitions: SkillConfig[] = [
       {
         id: "export-annotations-structured",
         name: "Export Structured Annotations",
-        description: "Export annotations in structured formats with custom columns. Supports markdown table, CSV (Excel-compatible with UTF-8 BOM), TSV, and JSON.",
+        description: "Export annotations in structured formats with custom columns. Supports markdown table, CSV (Excel-compatible with UTF-8 BOM), TSV, and JSON. Use this when you need fine-grained control over which annotation fields appear and in what order. The columns parameter lets you pick exactly what to include (e.g., text, page, color, tag, comment). CSV output includes a UTF-8 BOM so Excel opens it with correct encoding. Image annotations are excluded by default — set includeImageAnnotations to true to include them.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
@@ -67,7 +67,7 @@ const definitions: SkillConfig[] = [
       {
         id: "export-image-annotations",
         name: "Export Image Annotations to Notes",
-        description: "Export image annotations as child notes with embedded images. Each image annotation becomes a child note of the parent item with the page info and comment.",
+        description: "Export image annotations as child notes with embedded images. Each image annotation becomes a child note of the parent item with the page info and comment. Use this to preserve figures, diagrams, and screenshots from PDFs as standalone Zotero notes. The embedded images are stored as base64 data URIs inside the note HTML. A custom noteTitle can be provided; otherwise each note is auto-titled with the page number and annotation type. Only processes image-type annotations — text highlights and notes are unaffected.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
@@ -81,7 +81,7 @@ const definitions: SkillConfig[] = [
       {
         id: "detect-external-annotations",
         name: "Detect External Annotations",
-        description: "Detect annotations from external PDF readers (isExternal=1). Read-only diagnostic. Shows which items have external annotations and their author names.",
+        description: "Detect annotations from external PDF readers (isExternal=1). Read-only diagnostic. Shows which items have external annotations and their author names. Use this after annotating PDFs in external readers (such as tablet apps or browser extensions) to verify that Zotero picked up the annotations. External annotations may lack the full metadata that Zotero-native annotations carry. Provide specific itemIds to check, or omit for a scan of the 50 most recent items.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs (omit for 50 most recent)", items: { type: "number" }, required: false },

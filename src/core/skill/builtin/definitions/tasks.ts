@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "task-create",
         name: "Create Task",
-        description: "Create a new task for tracking.",
+        description: "Create a new task with a title, optional description, priority level, tags, and due date. Use this to track to-dos, follow-ups, or research goals within Leadero. Priority levels are low, medium, high, and urgent. Tags help with categorization and filtering. Tasks are persisted across sessions so you can check progress over time. For listing existing tasks, use task-list.",
         category: "tasks",
         parameters: [
           { name: "title", type: "string", description: "Task title", required: true },
@@ -22,7 +22,7 @@ const definitions: SkillConfig[] = [
       {
         id: "task-list",
         name: "List Tasks",
-        description: "List tasks with optional filtering by status, priority, tags, or search query.",
+        description: "List tasks with optional filters: status, priority, tags, or search query. Use this to review your workload, find pending items, or check completed tasks. Completed tasks are excluded by default — set includeCompleted=true to show them. Combine multiple filters for precise queries (e.g., high-priority in-progress tasks matching a keyword). For a quick count by status, use task-stats instead.",
         category: "tasks",
         parameters: [
           { name: "status", type: "array", description: "Filter by status", required: false, enum: ["pending", "in_progress", "completed", "failed", "cancelled"] },
@@ -40,7 +40,7 @@ const definitions: SkillConfig[] = [
       {
         id: "task-get",
         name: "Get Task Details",
-        description: "Get detailed information about a specific task.",
+        description: "Get detailed information about a specific task by its ID. Use this to review a task's full details including description, priority, tags, due date, timestamps, and current status before updating it. Requires the taskId string. For listing all tasks, use task-list instead.",
         category: "tasks",
         parameters: [
           { name: "taskId", type: "string", description: "Task ID", required: true },
@@ -53,7 +53,7 @@ const definitions: SkillConfig[] = [
       {
         id: "task-update",
         name: "Update Task",
-        description: "Update task properties including status, priority, tags, etc.",
+        description: "Update task properties (status, priority, title, description, tags, due date). Use the status field to transition a task through its lifecycle: pending -> in_progress -> completed (or failed/cancelled). You can update any combination of fields in a single call. Only provided fields are changed — omitted fields retain their current values. Use task-get first if you need to review the current state before making changes.",
         category: "tasks",
         parameters: [
           { name: "taskId", type: "string", description: "Task ID", required: true },
@@ -74,7 +74,7 @@ const definitions: SkillConfig[] = [
       {
         id: "task-delete",
         name: "Delete Task",
-        description: "Delete a task. This action cannot be undone.",
+        description: "Permanently delete a task by its ID. This action cannot be undone — the task and all its metadata are removed immediately. Use this only for tasks that are no longer relevant. If you want to keep a record, consider setting the status to 'cancelled' instead via task-update.",
         category: "tasks",
         parameters: [
           { name: "taskId", type: "string", description: "Task ID to delete", required: true },
@@ -87,7 +87,7 @@ const definitions: SkillConfig[] = [
       {
         id: "task-stats",
         name: "Get Task Statistics",
-        description: "Get statistics about tasks including counts by status, priority, and due dates.",
+        description: "Get task statistics: counts grouped by status and priority, plus a list of overdue items. Use this for a quick overview of your workload without fetching full task details. Helpful for daily stand-ups or before planning new work. Returns aggregate numbers only — for individual task details, use task-list or task-get.",
         category: "tasks",
         parameters: [],
         handler: "taskStats",
@@ -98,7 +98,7 @@ const definitions: SkillConfig[] = [
       {
         id: "task-search",
         name: "Search Tasks",
-        description: "Search tasks by title and description.",
+        description: "Search tasks by title and description text using a free-text query. Use this when you remember a keyword from a task but not its exact title or ID. The search is case-insensitive and matches partial words. For structured filtering (by status, priority, or tags), use task-list with filter parameters instead — it is more precise than text search.",
         category: "tasks",
         parameters: [
           { name: "query", type: "string", description: "Search query", required: true },

@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "explain-text",
         name: "Explain Text in Context",
         description:
-          "Explain selected text in the context of its parent paper. Returns paper metadata and nearby annotations.",
+          "Explain selected text in the context of its parent paper. Returns paper metadata and nearby annotations for contextual grounding. Use this when a user asks 'what does this mean?' about a passage from a paper — the explanation is informed by the paper's topic and surrounding annotations. Requires both the text excerpt and the Zotero itemId of the source paper. Providing the pageLabel improves context retrieval. For summarizing an entire section, use summarize-section instead.",
         category: "reader",
         parameters: [
           { name: "text", type: "string", description: "The text to explain", required: true },
@@ -21,7 +21,7 @@ const definitions: SkillConfig[] = [
         id: "summarize-section",
         name: "Summarize Paper Section",
         description:
-          "Summarize a specific section of a paper by extracting text from a PAGE RANGE, then using AI to generate a summary. For whole-paper summary, use summarize-paper.",
+          "Summarize a specific section of a paper by extracting text from a page range, then using AI to generate a concise summary. Use this when you need an overview of a particular chapter, method, or results section without reading the entire paper. Requires a startPage and optionally an endPage — if endPage is omitted, only the single startPage is summarized. For a whole-paper summary, use summarize-paper instead. Relies on the PDF attachment being present and readable.",
         category: "reader",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -36,7 +36,7 @@ const definitions: SkillConfig[] = [
       {
         id: "clipboard-read",
         name: "Read Clipboard",
-        description: "Read text from the system clipboard.",
+        description: "Read text from the system clipboard. Use this when a user says 'paste this' or references content they have copied. Supports plain text and HTML formats — HTML preserves basic formatting like bold and lists. Returns the clipboard content as a string. On some platforms, clipboard access may require a focused window. For translating clipboard content, pair with translate-text rather than reading and pasting separately.",
         category: "utility",
         parameters: [
           {
@@ -55,7 +55,7 @@ const definitions: SkillConfig[] = [
       {
         id: "translate-text",
         name: "Translate Text",
-        description: "Translate text to a target language using AI. Supports independent model configuration.",
+        description: "Translate text to a target language using AI. Supports independent model configuration via the translate.defaultModel preference, so you can use a different model than your main chat model. Use this for translating paper excerpts, annotations, or notes between languages. Auto-detects the source language if omitted. Supports standard language codes (zh-CN, en-US, ja-JP, ko-KR, etc.). For casual or single-sentence translations, the main chat can handle it — use this tool for dedicated, higher-quality translation of longer passages.",
         category: "utility",
         parameters: [
           {

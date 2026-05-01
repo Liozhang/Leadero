@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "update-user-profile",
         name: "Update User Profile",
-        description: "Record an observation about the user's research context, cognitive profile, psychological traits, behavioral patterns, or workflow preferences. Only record positive or neutral observations.",
+        description: "Record an observation about the user's research habits or preferences. Only record positive or neutral observations. Each call records one observation into one dimension. Use extract-user-profile for a comprehensive 8-dimension analysis; use this for incremental updates. Observations accumulate over time to build the user model.",
         category: "memory",
         parameters: [
           {
@@ -78,7 +78,7 @@ const definitions: SkillConfig[] = [
       {
         id: "get-user-memory",
         name: "Get User Memory",
-        description: "Retrieve all remembered facts and profile observations about the user. Use this to recall what you know about the user before responding.",
+        description: "Retrieve all stored facts and profile observations. Use at conversation start or when you need context about the user. Returns everything including rules and session summaries. For targeted lookups, use search-user-memory instead to reduce noise and improve relevance.",
         category: "memory",
         parameters: [],
         handler: "getUserMemory",
@@ -89,7 +89,7 @@ const definitions: SkillConfig[] = [
       {
         id: "search-user-memory",
         name: "Search User Memory",
-        description: "Search user memory by multiple keywords. Returns ranked facts, profile observations, and session summaries that match. Use this instead of get-user-memory when you only need information about specific topics.",
+        description: "Search stored memory by keywords. Use instead of get-user-memory when you need specific topics rather than everything. Returns ranked facts, profile observations, and session summaries. Supports optional dimension filter to narrow results to a specific profile aspect.",
         category: "memory",
         parameters: [
           {
@@ -120,7 +120,7 @@ const definitions: SkillConfig[] = [
       {
         id: "forget-user-fact",
         name: "Forget User Fact",
-        description: "Remove an outdated or incorrect fact about the user from memory.",
+        description: "Remove a stored fact by its ID. Use when a fact becomes outdated or incorrect. The factId must come from a prior get-user-memory or search-user-memory result. This action is irreversible — if unsure, use remember-user-fact to save the corrected version before removing the old one.",
         category: "memory",
         parameters: [
           {
@@ -138,7 +138,7 @@ const definitions: SkillConfig[] = [
       {
         id: "set-user-rule",
         name: "Set User Rule",
-        description: "Set a behavioral rule about the user that should always be followed. Use this for high-confidence, frequently-reinforced preferences that should guide every interaction. Examples: 'Always respond in Chinese', 'Use APA citation format', 'Prefer concise answers'. Rules are limited to 200.",
+        description: "Set a behavioral rule the AI should always follow. Examples: 'Always respond in Chinese', 'Use APA format'. Max 200 rules. Only set rules for preferences the user has expressed clearly and repeatedly — not for one-time requests. Rules persist across sessions. Use get-user-memory to review existing rules before adding duplicates.",
         category: "memory",
         parameters: [
           {
@@ -156,7 +156,7 @@ const definitions: SkillConfig[] = [
       {
         id: "remove-user-rule",
         name: "Remove User Rule",
-        description: "Remove a previously set behavioral rule about the user.",
+        description: "Remove a previously set behavioral rule. The ruleId must come from a prior get-user-memory result. Use when a preference has changed or the rule is no longer relevant. This is irreversible — if the user wants to replace a rule, set the new one before removing the old one.",
         category: "memory",
         parameters: [
           {
@@ -174,7 +174,7 @@ const definitions: SkillConfig[] = [
       {
         id: "get-recent-summaries",
         name: "Get Recent Session Summaries",
-        description: "Retrieve recent session summaries to understand what was discussed in past conversations. Use this at the start of a new session to restore context continuity.",
+        description: "Get past session summaries for context continuity. Use at the start of a new session to restore context. Returns the most recent sessions first. Complements get-user-memory which provides persistent facts — summaries capture ephemeral discussion topics and decisions.",
         category: "memory",
         parameters: [
           {

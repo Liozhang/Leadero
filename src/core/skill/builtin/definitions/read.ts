@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "get-item",
         name: "Get Item Details",
         description:
-          "Get detailed information about a specific Zotero item by its ID.",
+          "Get detailed metadata (title, authors, abstract, DOI, tags, collections) for a Zotero item. Use this to retrieve item metadata for citations, summaries, or cross-referencing. For full-text content, use get-pdf-text instead. For annotations or notes, use their dedicated tools.",
         category: "read",
         parameters: [
           {
@@ -24,7 +24,7 @@ const definitions: SkillConfig[] = [
         id: "get-notes",
         name: "Get Notes",
         description:
-          "Get all notes associated with a specific item or the entire library.",
+          "Get all notes linked to an item, or list all library notes if no itemId. Returns note IDs, content, and parent item info. Use this to review existing notes or find note IDs for updates. For creating new notes, see write tools.",
         category: "read",
         parameters: [
           {
@@ -43,7 +43,7 @@ const definitions: SkillConfig[] = [
         id: "get-annotations",
         name: "Get Annotations",
         description:
-          "Get all annotations (highlights, notes) from a SINGLE item's PDF attachments. For cross-paper annotation search, use search-annotations.",
+          "Get all highlights and notes from a SINGLE item's PDF. Returns text, color, page, and comment for each annotation. Use this to review a specific paper's highlights. For searching ACROSS papers, use search-annotations instead. Returns only PDF annotations, not standalone notes.",
         category: "read",
         parameters: [
           {
@@ -62,7 +62,7 @@ const definitions: SkillConfig[] = [
         id: "get-pdf-text",
         name: "Get PDF Text",
         description:
-          "Extract text content from a PDF attachment of a Zotero item.",
+          "Extract raw text from a paper's PDF attachment. Use for reading full paper content when you need the body text. For structured extraction preserving tables and figures, use parse-pdf-to-markdown. For metadata only (title, authors, abstract), use get-item. Respects maxPages to control token usage.",
         category: "read",
         parameters: [
           {
@@ -77,6 +77,8 @@ const definitions: SkillConfig[] = [
             description: "Maximum pages to extract",
             required: false,
             default: 20,
+            minimum: 1,
+            maximum: 50,
           },
           {
             name: "goal",
@@ -94,7 +96,7 @@ const definitions: SkillConfig[] = [
         id: "parse-pdf-to-markdown",
         name: "Parse PDF to Markdown (MinerU)",
         description:
-          "Convert a PDF to structured Markdown using MinerU, preserving tables, formulas, and images. Requires MinerU server configured in preferences.",
+          "Convert PDF to structured Markdown preserving tables, formulas, and images. Requires MinerU server configured in preferences. Use when you need structured content extraction with layout fidelity. For plain text extraction, use get-pdf-text. May be slower than raw text extraction due to server processing.",
         category: "read",
         parameters: [
           {
@@ -125,7 +127,7 @@ const definitions: SkillConfig[] = [
         id: "extract-paper-images",
         name: "Extract Paper Images",
         description:
-          "Extract all images from a paper's PDF attachment and return them as base64 data URLs. Use this before analyzing figures or when you need raw image data.",
+          "Extract images from a PDF as base64 data URLs. Use before analyze-paper-figures when you need raw image data for visual analysis. Each image is returned with its page number and position. Respect maxImages to limit output size. Large PDFs with many figures can produce significant data.",
         category: "read",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -135,6 +137,8 @@ const definitions: SkillConfig[] = [
             description: "Maximum images to extract (default: 20)",
             required: false,
             default: 20,
+            minimum: 1,
+            maximum: 20,
           },
         ],
         handler: "extractPaperImages",
@@ -146,7 +150,7 @@ const definitions: SkillConfig[] = [
         id: "extract-paper-keywords",
         name: "Extract Paper Keywords",
         description:
-          "Extract key terms and phrases from a paper's title, abstract, and text. Uses statistical n-gram analysis (zero-cost) or AI for enhanced extraction.",
+          "Extract key terms from title, abstract, and text. Statistical mode is free and fast; AI mode costs an API call but produces higher-quality, semantically relevant terms. Use this for literature mapping, topic clustering, or building keyword indexes. Statistical mode is recommended for bulk operations.",
         category: "read",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -156,6 +160,8 @@ const definitions: SkillConfig[] = [
             description: "Maximum keywords to return (default: 8)",
             required: false,
             default: 8,
+            minimum: 1,
+            maximum: 30,
           },
           {
             name: "useAI",
@@ -174,7 +180,7 @@ const definitions: SkillConfig[] = [
         id: "extract-paper-references",
         name: "Extract Paper References",
         description:
-          "Extract bibliography/references from a paper's reference section. Returns author, title, year, DOI where detectable.",
+          "Parse the bibliography section of a paper to extract cited works. Returns structured reference data with author, title, year, and DOI where available. Use for building citation networks, finding related papers, or tracing research lineages. Accuracy depends on reference section formatting.",
         category: "read",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },

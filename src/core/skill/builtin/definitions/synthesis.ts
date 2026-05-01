@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "draft-review",
         name: "Draft Literature Review",
         description:
-          "Generate a literature review draft from papers in a collection. Provides structured data (papers, themes, timeline) for the AI to write a coherent review.",
+          "Generate a literature review draft from papers in a collection. Returns structured data (papers, themes, timeline) that you should use to write a coherent review. Use draft-review when you need a comprehensive, multi-paper synthesis; use compare-papers for a focused two-paper comparison. Best results with 10-30 papers in the collection.",
         category: "synthesis",
         parameters: [
           {
@@ -33,6 +33,8 @@ const definitions: SkillConfig[] = [
             type: "number",
             description: "Max papers to include in the review",
             required: false,
+            minimum: 1,
+            maximum: 30,
             default: 50,
           },
         ],
@@ -45,7 +47,7 @@ const definitions: SkillConfig[] = [
         id: "find-research-gaps",
         name: "Find Research Gaps",
         description:
-          "Analyze papers in a collection to identify under-explored research areas, methodological gaps, and opportunities for new research.",
+          "Identify under-explored areas, methodological gaps, and new research opportunities from papers in a collection. Requires AI and works best with a focused collection of 5-20 papers on a coherent topic. Complements research-trends which shows publication patterns; this tool goes deeper into conceptual gaps.",
         category: "synthesis",
         parameters: [
           {
@@ -65,6 +67,8 @@ const definitions: SkillConfig[] = [
             type: "number",
             description: "Max papers to analyze",
             required: false,
+            minimum: 1,
+            maximum: 30,
             default: 50,
           },
         ],
@@ -77,7 +81,7 @@ const definitions: SkillConfig[] = [
         id: "generate-hypotheses",
         name: "Generate Research Hypotheses",
         description:
-          "Generate testable research hypotheses based on existing literature in a collection. Identifies gaps and suggests experiments.",
+          "Propose testable research hypotheses based on existing literature. Identifies gaps and suggests experimental approaches. Requires AI and a collection with sufficient domain coverage. Use after find-research-gaps to turn identified gaps into concrete hypotheses. Hypotheses are generated, not validated — they require the user's expert judgment.",
         category: "synthesis",
         parameters: [
           {
@@ -97,6 +101,8 @@ const definitions: SkillConfig[] = [
             type: "number",
             description: "Max papers to consider",
             required: false,
+            minimum: 1,
+            maximum: 30,
             default: 30,
           },
         ],
@@ -109,12 +115,12 @@ const definitions: SkillConfig[] = [
         id: "cross-paper-qa",
         name: "Cross-Paper Q&A",
         description:
-          "Answer a question using multiple papers from a collection via semantic search.",
+          "Answer a question by semantically searching across multiple papers in a collection. Returns relevant passages and a synthesized answer. Use cross-paper-qa when a question spans multiple papers; use fulltext-qa for a single paper. Requires indexed full-text for best results.",
         category: "synthesis",
         parameters: [
           { name: "question", type: "string", description: "The question to answer", required: true },
           { name: "collectionId", type: "number", description: "Collection ID to search within", required: true },
-          { name: "topK", type: "number", description: "Max passages to retrieve", required: false, default: 10 },
+          { name: "topK", type: "number", description: "Max passages to retrieve", required: false, default: 10, minimum: 1, maximum: 20 },
         ],
         handler: "crossPaperQA",
         isPreset: true,
@@ -125,7 +131,7 @@ const definitions: SkillConfig[] = [
         id: "compare-papers",
         name: "Compare Papers",
         description:
-          "Compare two papers on a specific aspect (methods, conclusions, findings, overall).",
+          "Compare two papers on a specific aspect: methods, conclusions, findings, or overall. Both items must exist in the library. Use compare-papers for a structured, aspect-focused comparison; use draft-review for a broader multi-paper synthesis. Best when both papers share a common topic or methodology.",
         category: "synthesis",
         parameters: [
           { name: "itemId1", type: "number", description: "First paper item ID", required: true },
@@ -147,7 +153,7 @@ const definitions: SkillConfig[] = [
         id: "cluster-annotations",
         name: "Cluster Annotations by Topic",
         description:
-          "Group annotations from multiple papers into topic clusters using semantic similarity.",
+          "Group annotations from multiple papers into thematic clusters using semantic similarity. Useful for finding recurring themes across readings. Use cluster-annotations as a precursor to synthesize-notes which turns clusters into a structured note. Requires items with existing annotations.",
         category: "synthesis",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs to get annotations from", required: true },
@@ -163,7 +169,7 @@ const definitions: SkillConfig[] = [
         id: "synthesize-notes",
         name: "Synthesize Notes from Annotations",
         description:
-          "Generate a structured note from clustered annotations in a collection.",
+          "Generate a structured note from annotations in a collection. Combines clustered annotations into a coherent synthesis. Use synthesize-notes after cluster-annotations to produce a final, readable note. The note is saved as a Zotero note item in the specified collection.",
         category: "synthesis",
         parameters: [
           { name: "collectionId", type: "number", description: "Collection ID", required: true },

@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
       {
         id: "suggest-tags",
         name: "Suggest Tags",
-        description: "Suggest tags for an item based on keyword extraction and similar items' tags. Zero-cost, no AI required.",
+        description: "Suggest relevant tags for an item based on keyword extraction and similar items' existing tags. Zero-cost, no AI required. Use before update-tags to preview tag candidates. Prefers suggest-tags over AI-generated tags when speed or cost matters. Requires the item to have a title or abstract for keyword mode; fulltext mode requires an indexed PDF.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to suggest tags for", required: true },
@@ -20,7 +20,7 @@ const definitions: SkillConfig[] = [
       {
         id: "find-backlinks",
         name: "Find Backlinks",
-        description: "Find all items that have a relation pointing to the given item. Optionally include transitive (indirect) backlinks.",
+        description: "Find items that reference the given item via Zotero's relations. Set includeTransitive=true for indirect references. Use this instead of recommend-papers when you need citation provenance rather than similarity. Only works for items that have been explicitly linked via Zotero relations; it does not scan full-text for mentions.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to find backlinks for", required: true },
@@ -34,7 +34,7 @@ const definitions: SkillConfig[] = [
       {
         id: "research-trends",
         name: "Research Trends Analysis",
-        description: "Analyze research trends in the library or a collection. Returns year distribution, publication type breakdown, top authors, and top tags. Pure SQL aggregation, no AI required.",
+        description: "Analyze publication patterns in a collection or library. Pure SQL aggregation, no AI needed. Returns year distribution, top authors, venues, and tags. Use this for bibliometric overviews or to understand a collection's composition. Not a substitute for find-research-gaps which identifies conceptual gaps via AI analysis.",
         category: "analysis",
         parameters: [
           { name: "collectionId", type: "number", description: "Collection ID (omit for entire library)", required: false },
@@ -48,12 +48,12 @@ const definitions: SkillConfig[] = [
       {
         id: "recommend-papers",
         name: "Recommend Papers",
-        description: "Recommend similar papers based on a SINGLE paper's content. Strategies: keyword matching, fulltext similarity, citation network, or hybrid. No AI required for recommendation.",
+        description: "Find similar papers based on a SINGLE source item. Strategies: keyword (fast, free), fulltext (needs indexed PDFs), citation (needs Semantic Scholar), hybrid (combines all). No AI required. Use recommend-papers for discovering related work; use find-backlinks for known citation links. Each call requires exactly one itemId as the seed.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Source item ID", required: true },
           { name: "strategy", type: "string", description: "Recommendation strategy", required: false, enum: ["keyword", "fulltext", "citation", "hybrid"] },
-          { name: "maxResults", type: "number", description: "Maximum recommendations (default: 10)", required: false },
+          { name: "maxResults", type: "number", description: "Maximum recommendations (default: 10)", required: false, minimum: 1, maximum: 20 },
         ],
         handler: "recommendPapers",
         isPreset: true,
@@ -63,12 +63,12 @@ const definitions: SkillConfig[] = [
       {
         id: "summarize-paper",
         name: "Summarize Paper",
-        description: "Generate a summary for an ENTIRE paper. Extractive mode selects key sentences using TF-IDF scoring (no AI). Abstractive mode delegates to AI for generation. For section-level summary, use summarize-section.",
+        description: "Generate a summary for an entire paper. Extractive mode (free) selects key sentences via TF-IDF. Abstractive mode (AI) generates a new summary. For section-level, use summarize-section. Use fulltext-qa when you need to answer specific questions about a paper rather than getting a general summary.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to summarize", required: true },
           { name: "mode", type: "string", description: "Summary mode", required: false, enum: ["extractive", "abstractive"] },
-          { name: "maxLength", type: "number", description: "Maximum summary length in characters (default: 500)", required: false },
+          { name: "maxLength", type: "number", description: "Maximum summary length in characters (default: 500)", required: false, minimum: 100, maximum: 2000 },
         ],
         handler: "summarizePaper",
         isPreset: true,
@@ -78,13 +78,13 @@ const definitions: SkillConfig[] = [
       {
         id: "build-relationship-graph",
         name: "Build Relationship Graph",
-        description: "Build a relationship graph from seed items. Nodes include items, authors, tags, journals, and publishers. Edges represent relations, co-authorship, shared tags, and publication venues. No AI required. Without seedItemIds, returns an empty graph.",
+        description: "Build a knowledge graph from seed items showing co-authorship, shared tags, venues, and relations. No AI required. Provide seedItemIds to populate the graph. Use this for visualizing research networks; not a replacement for find-backlinks which traces directed citation links. Without seedItemIds the graph is empty.",
         category: "analysis",
         parameters: [
           { name: "seedItemIds", type: "array", description: "Seed item IDs to start graph from", items: { type: "number" }, required: false },
           { name: "depth", type: "number", description: "BFS depth (default: 1)", required: false },
           { name: "types", type: "array", description: "Edge types to include", items: { type: "string" }, required: false },
-          { name: "maxNodes", type: "number", description: "Maximum nodes (default: 50)", required: false },
+          { name: "maxNodes", type: "number", description: "Maximum nodes (default: 50)", required: false, minimum: 1, maximum: 200 },
         ],
         handler: "buildRelationshipGraph",
         isPreset: true,
@@ -94,13 +94,13 @@ const definitions: SkillConfig[] = [
       {
         id: "fulltext-qa",
         name: "Full-text Q&A",
-        description: "Full-text retrieval + QA: search within PDF full-text index to find relevant passages for a question. Returns passages for AI to answer. Retrieval is local (no AI), answer generation uses AI.",
+        description: "Search within PDF full-text to find passages relevant to a question, then use AI to generate an answer. Retrieval is local (no AI), answer generation uses AI. Use fulltext-qa for targeted questions about paper content; use summarize-paper for a general overview. Requires indexed PDFs — items without full-text index will return no results.",
         category: "analysis",
         parameters: [
           { name: "question", type: "string", description: "Question to answer", required: true },
           { name: "itemId", type: "number", description: "Scope to a specific item's PDFs", required: false },
           { name: "collectionId", type: "number", description: "Scope to a collection", required: false },
-          { name: "maxPassages", type: "number", description: "Maximum passages to return (default: 5)", required: false },
+          { name: "maxPassages", type: "number", description: "Maximum passages to return (default: 5)", required: false, minimum: 1, maximum: 20 },
         ],
         handler: "fulltextQA",
         isPreset: true,
@@ -113,7 +113,7 @@ const definitions: SkillConfig[] = [
         id: "analyze-paper-figures",
         name: "Analyze Paper Figures",
         description:
-          "Extract and analyze all figures from a paper's PDF using vision AI. Returns each image with AI-generated descriptions, labels, and interpretations. Useful for understanding methodology and results visualizations.",
+          "Extract and analyze all figures from a PDF using vision AI. Returns images with AI-generated descriptions and interpretations. Use this when the user needs to understand methodology or results visualizations. Requires a vision-capable AI provider. Each image costs a separate API call; use maxImages to control cost.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID of the paper", required: true },
@@ -147,7 +147,7 @@ const definitions: SkillConfig[] = [
         id: "score-paper",
         name: "Score Paper Quality",
         description:
-          "Evaluate a paper's quality, impact, and relevance using heuristic metrics (citation count, recency, venue) or AI assessment.",
+          "Evaluate a paper's quality and impact. Heuristic mode uses citation count, recency, venue (free). AI mode provides qualitative assessment. Use heuristic for quick ranking of many papers; use AI for a single in-depth evaluation. Citation data requires Semantic Scholar lookup and may be unavailable for very recent papers.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
