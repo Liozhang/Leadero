@@ -1,14 +1,38 @@
 /**
  * Hook for input history management.
- * Persisted via leaderoAPI.prefs, max 50 entries, max 500 chars each.
- * Deduplicates consecutive entries.
+ * Persisted via leaderoAPI.prefs (legacy) or PostMessageBridge (iframe).
+ * Max 50 entries, max 500 chars each. Deduplicates consecutive entries.
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { runningInIframe } from '../utils/bridge';
 
 const MAX_HISTORY = 50;
 const MAX_ENTRY_LENGTH = 500;
 const PREF_KEY = 'chat.input.history';
+
+async function prefsGetDynamic(key: string): Promise<any> {
+  if (runningInIframe()) {
+    const bridge = (window as any).__bridge;
+    if (bridge) {
+      const res = await bridge.request('prefs.getDynamic', { key });
+      return res?.data;
+    }
+    return null;
+  }
+  return (window as any).leaderoAPI?.prefs?.getDynamic?.(key) ?? null;
+}
+
+async function prefsSetDynamic(key: string, value: any): Promise<void> {
+  if (runningInIframe()) {
+    const bridge = (window as any).__bridge;
+    if (bridge) {
+      await bridge.request('prefs.setDynamic', { key, value });
+    }
+    return;
+  }
+  (window as any).leaderoAPI?.prefs?.setDynamic?.(key, value);
+}
 
 export function useInputHistory() {
   const [history, setHistory] = useState<string[]>([]);
@@ -20,28 +44,20 @@ export function useInputHistory() {
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    try {
-      const api = (window as any).leaderoAPI;
-      if (api?.prefs?.getDynamic) {
-        const saved: string[] | null = api.prefs.getDynamic(PREF_KEY);
+    (async () => {
+      try {
+        const saved = await prefsGetDynamic(PREF_KEY);
         if (Array.isArray(saved)) {
           setHistory(saved.slice(0, MAX_HISTORY));
         }
+      } catch {
+        // Prefs not available yet
       }
-    } catch {
-      // Prefs not available yet
-    }
+    })();
   }, []);
 
   const saveHistory = useCallback((entries: string[]) => {
-    try {
-      const api = (window as any).leaderoAPI;
-      if (api?.prefs?.setDynamic) {
-        api.prefs.setDynamic(PREF_KEY, entries);
-      }
-    } catch {
-      // Prefs not available
-    }
+    prefsSetDynamic(PREF_KEY, entries).catch(() => {});
   }, []);
 
   const add = useCallback(
