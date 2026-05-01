@@ -99,55 +99,110 @@ function limbArc(cx: number, cy: number, r: number, x1: number, y1: number, x2: 
 }
 
 /** Build SVG path for front-hemisphere continents only.
- *  Visibility-gated subpaths with limb interpolation + arc closure along globe edge. */
+ *  Visibility-gated subpaths with limb interpolation + arc closure along globe edge.
+ *
+ *  Handles two edge cases that previously caused artifacts around North America:
+ *  1. When a polygon's first vertex is visible (no limb interpolation for entry),
+ *     the closing edge from the last vertex back to the first must be checked
+ *     for a limb crossing to provide a proper arc instead of a straight Z.
+ *  2. When the polygon wraps around (last subpath open, first vertex visible),
+ *     the last and first subpaths are actually one continuous visible segment
+ *     and must be merged so a single arc closes the combined path. */
 function buildFrontContinentPath(
   cx: number, cy: number, r: number, rot: number
 ): string {
   let d = '';
   for (const poly of CONTINENTS) {
     if (poly.length < 3) continue;
-    // Track limb entry/exit points for arc closure
-    let sub = '';
-    let limbEntryX = 0, limbEntryY = 0;
-    let hasLimbEntry = false;
-    let prevCos = 0;
 
-    for (let i = 0; i < poly.length; i++) {
-      const [lon, lat] = poly[i];
-      const p = project(lon, lat, rot);
+    // Pass 1: classify each vertex as visible/invisible
+    const projs = poly.map(([lon, lat]) => project(lon, lat, rot));
 
-      if (p.vis) {
-        // Invisible → visible: interpolate to limb, record entry point
-        if (!sub && i > 0) {
-          const [plon, plat] = poly[i - 1];
-          const bp = interpolateToLimb(plon, plat, prevCos, lon, lat, p.cosC, rot);
-          const bx = cx + bp.x * r;
-          const by = cy + bp.y * r;
-          limbEntryX = bx;
-          limbEntryY = by;
-          hasLimbEntry = true;
-          sub = 'M' + bx.toFixed(1) + ',' + by.toFixed(1);
+    // Pass 2: collect visible segments as index ranges
+    // Each segment is [startIdx, endIdx] (inclusive) of consecutive visible vertices
+    const segments: [number, number][] = [];
+    let segStart = -1;
+    for (let i = 0; i < projs.length; i++) {
+      if (projs[i].vis) {
+        if (segStart < 0) segStart = i;
+      } else {
+        if (segStart >= 0) {
+          segments.push([segStart, i - 1]);
+          segStart = -1;
         }
-        sub += (sub ? 'L' : 'M') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
-      } else if (sub) {
-        // Visible → invisible: interpolate to limb, close with arc back to entry
-        const [plon, plat] = poly[i - 1];
-        const bp = interpolateToLimb(plon, plat, prevCos, lon, lat, p.cosC, rot);
-        const bx = cx + bp.x * r;
-        const by = cy + bp.y * r;
-        sub += 'L' + bx.toFixed(1) + ',' + by.toFixed(1);
-        // Arc along globe circle back to limb entry point
-        if (hasLimbEntry) {
-          sub += limbArc(cx, cy, r, bx, by, limbEntryX, limbEntryY);
-        }
-        d += sub + 'Z';
-        sub = '';
-        hasLimbEntry = false;
       }
-      prevCos = p.cosC;
     }
-    if (sub) {
-      // Polygon ends while visible: close normally (no limb arc needed)
+    if (segStart >= 0) segments.push([segStart, projs.length - 1]);
+
+    if (segments.length === 0) continue;
+
+    // Fully-visible polygon: no limb crossings, draw as a simple closed path
+    if (segments.length === 1 && segments[0][0] === 0 && segments[0][1] === projs.length - 1) {
+      let sub = '';
+      for (let i = 0; i < poly.length; i++) {
+        sub += (i === 0 ? 'M' : 'L') + (cx + projs[i].x * r).toFixed(1) + ',' + (cy + projs[i].y * r).toFixed(1);
+      }
+      d += sub + 'Z';
+      continue;
+    }
+
+    // Pass 3: merge wrap-around (last segment touches end, first segment starts at 0)
+    // This handles the case where the polygon's closing edge (last→first) doesn't
+    // cross the limb, so the last and first visible segments are one continuous run.
+    let merged = false;
+    if (
+      segments.length >= 2 &&
+      segments[0][0] === 0 &&
+      segments[segments.length - 1][1] === projs.length - 1 &&
+      projs[0].vis === projs[projs.length - 1].vis
+    ) {
+      // Merge last segment into first: last[0]..last[1] → 0..first[1]
+      const last = segments.pop()!;
+      segments[0] = [last[0], segments[0][1]];
+      merged = true;
+    }
+
+    // Pass 4: for each merged segment, build the subpath with limb arcs
+    for (const [sStart, sEnd] of segments) {
+      let sub = '';
+      let limbEntryX = 0, limbEntryY = 0;
+
+      // Build the visible-point path for each index in the segment
+      // (wrapping around for merged segments)
+      const segLen = merged
+        ? (sEnd - sStart + 1 + projs.length)
+        : (sEnd - sStart + 1);
+
+      for (let step = 0; step < segLen; step++) {
+        const i = (sStart + step) % projs.length;
+        const px = cx + projs[i].x * r;
+        const py = cy + projs[i].y * r;
+
+        if (step === 0) {
+          // First point of segment — interpolate limb entry from preceding invisible point
+          const prevI = (i - 1 + projs.length) % projs.length;
+          const bp = interpolateToLimb(
+            poly[prevI][0], poly[prevI][1], projs[prevI].cosC,
+            poly[i][0], poly[i][1], projs[i].cosC, rot
+          );
+          limbEntryX = cx + bp.x * r;
+          limbEntryY = cy + bp.y * r;
+          sub = 'M' + limbEntryX.toFixed(1) + ',' + limbEntryY.toFixed(1);
+        }
+        sub += 'L' + px.toFixed(1) + ',' + py.toFixed(1);
+      }
+
+      // Close: interpolate limb exit from last visible point, then arc to entry
+      const lastVisI = sEnd % projs.length;
+      const nextI = (lastVisI + 1) % projs.length;
+      const bp = interpolateToLimb(
+        poly[lastVisI][0], poly[lastVisI][1], projs[lastVisI].cosC,
+        poly[nextI][0], poly[nextI][1], projs[nextI].cosC, rot
+      );
+      const exitX = cx + bp.x * r;
+      const exitY = cy + bp.y * r;
+      sub += 'L' + exitX.toFixed(1) + ',' + exitY.toFixed(1);
+      sub += limbArc(cx, cy, r, exitX, exitY, limbEntryX, limbEntryY);
       d += sub + 'Z';
     }
   }
