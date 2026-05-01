@@ -38,10 +38,10 @@ function injectStyles() {
   (document.head || document.documentElement).appendChild(style);
 }
 
-/** Orthographic projection: lon/lat → unit circle x/y + front-hemisphere visibility. */
+/** Orthographic projection: lon/lat → unit circle x/y + front-hemisphere visibility + cosC. */
 function project(
   lon: number, lat: number, rot: number
-): { x: number; y: number; vis: boolean } {
+): { x: number; y: number; vis: boolean; cosC: number } {
   const lr = (lon * Math.PI) / 180;
   const pr = (lat * Math.PI) / 180;
   const r0 = (rot * Math.PI) / 180;
@@ -50,6 +50,7 @@ function project(
     x: Math.cos(pr) * Math.sin(lr - r0),
     y: -Math.sin(pr),
     vis: cosC > 0,
+    cosC,
   };
 }
 
@@ -71,24 +72,84 @@ function buildContinentPath(
   return d;
 }
 
-/** Build SVG path for front-hemisphere continents only (visibility-gated subpaths). */
+/** Interpolate between two points to find where cosC crosses zero (the limb).
+ *  Handles antimeridian wrapping (|lonB - lonA| > 180). */
+function interpolateToLimb(
+  lonA: number, latA: number, cosA: number,
+  lonB: number, latB: number, cosB: number,
+  rot: number
+) {
+  const t = cosA / (cosA - cosB);
+  let dlon = lonB - lonA;
+  if (dlon > 180) dlon -= 360;
+  if (dlon < -180) dlon += 360;
+  return project(lonA + t * dlon, latA + t * (latB - latA), rot);
+}
+
+/** Build SVG arc along globe circle from (x1,y1) to (x2,y2).
+ *  Chooses the shorter arc direction. */
+function limbArc(cx: number, cy: number, r: number, x1: number, y1: number, x2: number, y2: number): string {
+  // Cross product to determine arc direction (shorter path around circle)
+  const cross = (x1 - cx) * (y2 - cy) - (y1 - cy) * (x2 - cx);
+  const sweep = cross > 0 ? 1 : 0;
+  // Dot product to determine if arc > 180°
+  const dot = (x1 - cx) * (x2 - cx) + (y1 - cy) * (y2 - cy);
+  const largeArc = dot < 0 ? 1 : 0;
+  return `A${r} ${r} 0 ${largeArc} ${sweep} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+}
+
+/** Build SVG path for front-hemisphere continents only.
+ *  Visibility-gated subpaths with limb interpolation + arc closure along globe edge. */
 function buildFrontContinentPath(
   cx: number, cy: number, r: number, rot: number
 ): string {
   let d = '';
   for (const poly of CONTINENTS) {
     if (poly.length < 3) continue;
+    // Track limb entry/exit points for arc closure
     let sub = '';
+    let limbEntryX = 0, limbEntryY = 0;
+    let hasLimbEntry = false;
+    let prevCos = 0;
+
     for (let i = 0; i < poly.length; i++) {
-      const p = project(poly[i][0], poly[i][1], rot);
+      const [lon, lat] = poly[i];
+      const p = project(lon, lat, rot);
+
       if (p.vis) {
+        // Invisible → visible: interpolate to limb, record entry point
+        if (!sub && i > 0) {
+          const [plon, plat] = poly[i - 1];
+          const bp = interpolateToLimb(plon, plat, prevCos, lon, lat, p.cosC, rot);
+          const bx = cx + bp.x * r;
+          const by = cy + bp.y * r;
+          limbEntryX = bx;
+          limbEntryY = by;
+          hasLimbEntry = true;
+          sub = 'M' + bx.toFixed(1) + ',' + by.toFixed(1);
+        }
         sub += (sub ? 'L' : 'M') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
       } else if (sub) {
+        // Visible → invisible: interpolate to limb, close with arc back to entry
+        const [plon, plat] = poly[i - 1];
+        const bp = interpolateToLimb(plon, plat, prevCos, lon, lat, p.cosC, rot);
+        const bx = cx + bp.x * r;
+        const by = cy + bp.y * r;
+        sub += 'L' + bx.toFixed(1) + ',' + by.toFixed(1);
+        // Arc along globe circle back to limb entry point
+        if (hasLimbEntry) {
+          sub += limbArc(cx, cy, r, bx, by, limbEntryX, limbEntryY);
+        }
         d += sub + 'Z';
         sub = '';
+        hasLimbEntry = false;
       }
+      prevCos = p.cosC;
     }
-    if (sub) d += sub + 'Z';
+    if (sub) {
+      // Polygon ends while visible: close normally (no limb arc needed)
+      d += sub + 'Z';
+    }
   }
   return d;
 }
@@ -200,6 +261,15 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           <mask id="globe-mask">
             <circle cx={cx} cy={cy} r={r} fill="url(#globe-edge-fade)" />
           </mask>
+          {/* Gentler gradient for front layer: opaque until 80%, then soft fade */}
+          <radialGradient id="globe-front-fade">
+            <stop offset="0%" stopColor="white" stopOpacity="1" />
+            <stop offset="80%" stopColor="white" stopOpacity="1" />
+            <stop offset="100%" stopColor="#555555" stopOpacity="1" />
+          </radialGradient>
+          <mask id="globe-front-mask">
+            <circle cx={cx} cy={cy} r={r} fill="url(#globe-front-fade)" />
+          </mask>
         </defs>
 
         {/* Orbit rings */}
@@ -278,12 +348,13 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               clipPath="url(#globe-clip)"
               mask="url(#globe-mask)"
             />
-            {/* Front-side detail — front-only polygons, higher opacity */}
+            {/* Front-side detail — front-only polygons, higher opacity, soft edge mask */}
             <path
               ref={frontPathRef}
               fill={stroke}
               opacity={0.7}
               clipPath="url(#globe-clip)"
+              mask="url(#globe-front-mask)"
             />
 
             {/* Specular highlight */}
