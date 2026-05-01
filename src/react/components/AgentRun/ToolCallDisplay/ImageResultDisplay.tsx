@@ -9,6 +9,7 @@
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { runningInIframe } from '../../../utils/bridge';
 
 interface CachedImage {
   base64: string;
@@ -88,12 +89,23 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
       return;
     }
 
-    // Path 2: imageId from cache (generate-image tool) — via BridgeAPI
+    // Path 2: imageId from cache (generate-image tool) — via bridge
     if (data?.imageId) {
-      const api = (window as any).leaderoAPI;
-      if (api?.image?.getCachedImage) {
-        const cached = api.image.getCachedImage(data.imageId);
-        setImage(cached);
+      if (runningInIframe()) {
+        const bridge = (window as any).__bridge;
+        if (bridge) {
+          bridge.request('image.getCachedImage', { imageId: data.imageId })
+            .then((res: any) => {
+              if (res?.data) setImage(res.data);
+            })
+            .catch(() => {});
+        }
+      } else {
+        const api = (window as any).leaderoAPI;
+        if (api?.image?.getCachedImage) {
+          const cached = api.image.getCachedImage(data.imageId);
+          setImage(cached);
+        }
       }
       setLoading(false);
       return;
@@ -105,12 +117,20 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
   const handleOpen = useCallback(async () => {
     if (!image) return;
     try {
-      const api = (window as any).leaderoAPI;
-      if (api?.image?.openInSystem) {
-        const ext = getFileExtension(image);
-        // Pass raw base64 data URI (or URL) — openInSystem does its own decoding.
-        // getRawContent returns atob-decoded binary which would be double-decoded.
-        await api.image.openInSystem(image.base64 || image.url || '', ext);
+      const ext = getFileExtension(image);
+      if (runningInIframe()) {
+        const bridge = (window as any).__bridge;
+        if (bridge) {
+          await bridge.request('image.openInSystem', {
+            content: image.base64 || image.url || '',
+            ext,
+          });
+        }
+      } else {
+        const api = (window as any).leaderoAPI;
+        if (api?.image?.openInSystem) {
+          await api.image.openInSystem(image.base64 || image.url || '', ext);
+        }
       }
     } catch {}
   }, [image]);
@@ -118,12 +138,21 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
   const handleSave = useCallback(async () => {
     if (!image) return;
     try {
-      const api = (window as any).leaderoAPI;
-      if (api?.image?.saveToFile) {
-        const ext = getFileExtension(image);
-        // getRawContent decodes base64 → raw binary for write to file
-        const raw = getRawContent(image);
-        await api.image.saveToFile(raw || image.base64 || '', `leadero-image.${ext}`);
+      const ext = getFileExtension(image);
+      const raw = getRawContent(image);
+      if (runningInIframe()) {
+        const bridge = (window as any).__bridge;
+        if (bridge) {
+          await bridge.request('image.saveToFile', {
+            content: raw || image.base64 || '',
+            filename: `leadero-image.${ext}`,
+          });
+        }
+      } else {
+        const api = (window as any).leaderoAPI;
+        if (api?.image?.saveToFile) {
+          await api.image.saveToFile(raw || image.base64 || '', `leadero-image.${ext}`);
+        }
       }
     } catch {}
   }, [image]);
@@ -159,8 +188,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
   return (
     <div className="tool-result-image">
       <img className="tool-result-image-img" src={src} alt={image.prompt} />
-      {(image.revisedPrompt || true) && (
-        <div className="tool-result-image-footer">
+      <div className="tool-result-image-footer">
           {image.revisedPrompt && image.revisedPrompt !== image.prompt && (
             <div className="tool-result-image-prompt">{image.revisedPrompt}</div>
           )}
@@ -169,7 +197,6 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
             <button className="tool-result-image-btn" onClick={handleSave}>Save</button>
           </div>
         </div>
-      )}
     </div>
   );
 };

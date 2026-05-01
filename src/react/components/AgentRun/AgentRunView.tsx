@@ -163,47 +163,79 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
   const thinkingSteps = message.metadata?.thinkingSteps;
   const toolCalls = message.metadata?.toolCalls;
   const hasTimeline = timeline && timeline.length > 0;
+  const hasContent = message.content.trim().length > 0;
 
+  // Timeline + content → two separate bubbles
+  if (hasTimeline && hasContent) {
+    return (
+      <>
+        <div className="leadero-model-response">
+          <TimelineView timeline={timeline} messageId={message.id} />
+        </div>
+        <div className="leadero-model-response">
+          {renderContent(message, showSource)}
+          {renderTokenFooter(message, sessionId)}
+        </div>
+      </>
+    );
+  }
+
+  // Timeline only (no final content)
+  if (hasTimeline) {
+    return (
+      <div className="leadero-model-response">
+        <TimelineView timeline={timeline} messageId={message.id} />
+      </div>
+    );
+  }
+
+  // No timeline — legacy path (single bubble)
   return (
     <div className="leadero-model-response">
-      {/* Inline timeline (new) or legacy thinking (fallback) */}
-      {hasTimeline ? (
-        <TimelineView timeline={timeline} messageId={message.id} />
-      ) : thinkingSteps && (
+      {thinkingSteps && (
         <ThinkingPartView
           messageId={message.id}
           thinkingSteps={thinkingSteps}
         />
       )}
 
-      {/* Main content */}
-      {showSource ? (
-        <div className="leadero-model-response-content source-mode">
-          {message.content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
-        </div>
-      ) : (
-        <div className="leadero-model-response-content">
-          <MarkdownRenderer content={message.content} />
-        </div>
-      )}
+      {renderContent(message, showSource)}
 
-      {/* Legacy tool call display (fallback when no timeline) */}
-      {!hasTimeline && toolCalls && (
+      {toolCalls && (
         <ToolCallDisplay
           messageId={message.id}
           toolCalls={toolCalls}
         />
       )}
 
-      {/* Token footer */}
-      {message.metadata?.tokens && (
-        <div className="leadero-model-response-footer">
-          <TokenUsageDisplay
-            tokens={message.metadata.tokens}
-            sessionId={sessionId}
-          />
-        </div>
-      )}
+      {renderTokenFooter(message, sessionId)}
+    </div>
+  );
+}
+
+function renderContent(message: ChatMessage, showSource: boolean) {
+  if (showSource) {
+    return (
+      <div className="leadero-model-response-content source-mode">
+        {message.content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+      </div>
+    );
+  }
+  return (
+    <div className="leadero-model-response-content">
+      <MarkdownRenderer content={message.content} />
+    </div>
+  );
+}
+
+function renderTokenFooter(message: ChatMessage, sessionId: string) {
+  if (!message.metadata?.tokens) return null;
+  return (
+    <div className="leadero-model-response-footer">
+      <TokenUsageDisplay
+        tokens={message.metadata.tokens}
+        sessionId={sessionId}
+      />
     </div>
   );
 }

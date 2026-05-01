@@ -4,8 +4,8 @@
  */
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { useAtomValue } from 'jotai';
-import { isExecutingAtom, activeSessionIdAtom } from '../../atoms/chat';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { isExecutingAtom, activeSessionIdAtom, inputTextAtom } from '../../atoms/chat';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
@@ -15,6 +15,7 @@ import { ActionSuggestions } from './ActionSuggestions';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
 import { useSlashMenu } from '../../hooks/useSlashMenu';
+import { runningInIframe } from '../../utils/bridge';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { SendOptions } from '../../../types/chat';
 
@@ -71,25 +72,34 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
     });
   }, []);
 
-  const handleDropZoteroItems = useCallback((itemIds: number[]) => {
+  const handleDropZoteroItems = useCallback(async (itemIds: number[]) => {
     try {
-      const api = (window as any).leaderoAPI;
-      if (api?.zotero?.getSelectedItems) {
-        const items = api.zotero.getSelectedItems();
-        const newItems = items
-          .filter((item: any) => itemIds.includes(item.id))
-          .map((item: any) => ({
-            id: item.id,
-            title: item.title || item.key || `Item ${item.id}`,
-            creators: item.creators?.map((c: any) => c.name).join(', ') || '',
-            year: item.year || '',
-            itemType: item.itemType || '',
-          }));
-        setZoteroItems((prev) => {
-          const existingIds = new Set(prev.map((i) => i.id));
-          return [...prev, ...newItems.filter((i) => !existingIds.has(i.id))];
-        });
+      let items: any[] = [];
+      if (runningInIframe()) {
+        const bridge = (window as any).__bridge;
+        if (bridge) {
+          const res = await bridge.request('zotero.getSelectedItems');
+          items = res?.data || [];
+        }
+      } else {
+        const api = (window as any).leaderoAPI;
+        if (api?.zotero?.getSelectedItems) {
+          items = api.zotero.getSelectedItems();
+        }
       }
+      const newItems = items
+        .filter((item: any) => itemIds.includes(item.id))
+        .map((item: any) => ({
+          id: item.id,
+          title: item.title || item.key || `Item ${item.id}`,
+          creators: item.creators?.map((c: any) => c.name).join(', ') || '',
+          year: item.year || '',
+          itemType: item.itemType || '',
+        }));
+      setZoteroItems((prev) => {
+        const existingIds = new Set(prev.map((i) => i.id));
+        return [...prev, ...newItems.filter((i) => !existingIds.has(i.id))];
+      });
     } catch {}
   }, []);
 
@@ -104,6 +114,17 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
   useEffect(() => {
     if (textareaRef.current) resize(textareaRef.current);
   }, [text, resize]);
+
+  // Watch for external fill requests (quote, prompt templates)
+  const pendingFill = useAtomValue(inputTextAtom);
+  const setPendingFill = useSetAtom(inputTextAtom);
+  useEffect(() => {
+    if (pendingFill) {
+      setText(pendingFill);
+      setPendingFill('');
+      textareaRef.current?.focus();
+    }
+  }, [pendingFill, setPendingFill]);
 
   function handleSend() {
     const trimmed = text.trim();
@@ -149,6 +170,9 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
 
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+      // When SlashMenu is open, let its window-level keydown handler process the selection.
+      // SlashMenu's onSelect callback will call onSend directly for slash commands.
+      if (slashMenu.isOpen) return;
       handleSend();
       return;
     }
@@ -270,9 +294,15 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
           position={slashMenu.position}
           query={slashMenu.query}
           onSelect={(prompt) => {
-            setText(prompt);
             slashMenu.handleDismiss();
-            textareaRef.current?.focus();
+            if (prompt.startsWith('/')) {
+              // Slash commands are sent directly without setting text back
+              onSend(prompt);
+              setText('');
+            } else {
+              setText(prompt);
+              textareaRef.current?.focus();
+            }
           }}
           onDismiss={slashMenu.handleDismiss}
         />

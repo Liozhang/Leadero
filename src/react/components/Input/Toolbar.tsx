@@ -7,9 +7,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { chatModeAtom } from '../../atoms/agent';
 import { skillsAtom, promptTemplatesAtom, customInstructionsAtom } from '../../atoms/sidebar';
-import { activeSoulIdAtom } from '../../atoms/chat';
+import { activeSoulIdAtom, inputTextAtom } from '../../atoms/chat';
 import { ChevronDownIcon, EditIcon } from '../../utils/icons';
-import { sendToBackend } from '../../utils/bridge';
+import { sendToBackend, runningInIframe } from '../../utils/bridge';
+import { getStore } from '../../store';
 import type { SkillInfo, PromptTemplate } from '../../atoms/sidebar';
 
 export interface ToolbarProps {
@@ -35,9 +36,20 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   useEffect(() => {
     async function load() {
       try {
-        const api = (window as any).leaderoAPI;
-        if (api?.skill?.list) {
-          const list = await api.skill.list();
+        let list: any[] = [];
+        if (runningInIframe()) {
+          const bridge = (window as any).__bridge;
+          if (bridge) {
+            const res = await bridge.request('skill.list');
+            list = res?.data || [];
+          }
+        } else {
+          const api = (window as any).leaderoAPI;
+          if (api?.skill?.list) {
+            list = await api.skill.list();
+          }
+        }
+        if (list.length > 0) {
           const { getStore } = await import('../../store');
           getStore().set(skillsAtom, list);
         }
@@ -70,7 +82,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     setPromptDropdownOpen(false);
     // Insert prompt content into input
     if (template.content) {
-      sendToBackend('fillInput', { text: template.content });
+      getStore().set(inputTextAtom, template.content);
     }
   }
 

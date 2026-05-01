@@ -21,6 +21,7 @@ import {
   activeSessionIdAtom,
   activeSoulIdAtom,
   isExecutingAtom,
+  inputTextAtom,
 } from '../../atoms/chat';
 import { chatModeAtom, executionStateAtom, statusBarAtom } from '../../atoms/agent';
 import { customInstructionsAtom } from '../../atoms/sidebar';
@@ -31,15 +32,12 @@ import {
   sidebarVisibleAtom,
   soulsAtom,
 } from '../../atoms/sidebar';
-import {
-  thinkingExpandedAtom,
-  toolExpandedAtom,
-  errorExpandedAtom,
-} from '../../atoms/messageUIState';
+import { resetMessageUIStateAtom } from '../../atoms/messageUIState';
 import { useProgressEvents } from '../../hooks/useProgressEvents';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { useClipboard } from '../../hooks/useClipboard';
-import { sendToBackend } from '../../utils/bridge';
+import { sendToBackend, onBackendEvent } from '../../utils/bridge';
+import { getStore } from '../../store';
 
 import Header from '../Header';
 import HomePage from '../HomePage';
@@ -54,7 +52,6 @@ import { ApprovalCard } from '../Cards/ApprovalCard';
 import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchConfirmation } from '../Cards/ResearchConfirmation';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
-import { ResearchClarification } from '../Cards/ResearchClarification';
 
 import { getString } from '../../utils/locale';
 import type { SendOptions } from '../../../types/chat';
@@ -78,6 +75,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
   const activeSession = useAtomValue(activeSessionIdAtom);
+  const activeSoul = useAtomValue(activeSoulIdAtom);
   const chatMode = useAtomValue(chatModeAtom);
   const sidebarVisible = useAtomValue(sidebarVisibleAtom);
   const sessions = useAtomValue(sessionsAtom);
@@ -99,45 +97,38 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const [errorMessage, setErrorMessage] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [pausedSessions, setPausedSessions] = useState<any[]>([]);
 
   const setSearchResults = useSetAtom(searchResultsAtom);
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
 
-  // Set session/soul on mount and ensure correct bridge transport
+  // Set session/soul on mount
   useEffect(() => {
     setActiveSession(sessionId);
     setActiveSoul(soulId);
-
-    // Switch active bridge transport for multi-window support
-    const transports = (window as any).__bridgeTransports;
-    if (transports?.[sessionId]) {
-      (window as any).__bridgeTransport = transports[sessionId];
-    }
-    const apis = (window as any).__leaderoAPIs;
-    if (apis?.[sessionId]) {
-      (window as any).leaderoAPI = apis[sessionId];
-    }
   }, [sessionId, soulId, setActiveSession, setActiveSoul]);
+
+  const resetMessageUIState = useSetAtom(resetMessageUIStateAtom);
 
   // Reset UI state on session change (clear expansion states)
   useEffect(() => {
-    thinkingExpandedAtom.init = {};
-    toolExpandedAtom.init = {};
-    errorExpandedAtom.init = {};
-  }, [activeSession]);
+    resetMessageUIState();
+  }, [activeSession, resetMessageUIState]);
 
   // Load messages when active session changes
   useEffect(() => {
+    let cancelled = false;
     setLoadingMessages(true);
     async function load() {
       try {
         const msgs = await api.chat.getMessages(activeSession);
-        setMessages(msgs);
+        if (!cancelled) setMessages(msgs);
       } catch {} finally {
-        setLoadingMessages(false);
+        if (!cancelled) setLoadingMessages(false);
       }
     }
     load();
+    return () => { cancelled = true; };
   }, [activeSession, api, setMessages]);
 
   // Load sessions for sidebar/ThreadListView
@@ -165,28 +156,36 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   // Check if setup wizard should show
   useEffect(() => {
-    try {
-      const modelForChat = api.config?.getModelForFeature?.('chat');
-      if (!modelForChat) setShowSetupWizard(true);
-    } catch {}
+    async function check() {
+      try {
+        const modelForChat = await api.config?.getModelForFeature?.('chat');
+        if (!modelForChat) setShowSetupWizard(true);
+      } catch {}
+    }
+    check();
   }, [api]);
 
   // Update status bar on session/messages change
   useEffect(() => {
-    try {
-      const costData = api.cost.getTotal(activeSession);
-      const costNum = api.cost.estimateCost(activeSession);
-      const modelList = api.model.list();
-      const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
-      const modelId = lastAssistant?.metadata?.model || '';
-      const model = modelList.find((m: any) => m.modelId === modelId);
+    async function update() {
+      try {
+        const [costData, costNum, modelList] = await Promise.all([
+          api.cost.getTotal(activeSession),
+          api.cost.estimateCost(activeSession),
+          api.model.list(),
+        ]);
+        const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
+        const modelId = lastAssistant?.metadata?.model || '';
+        const model = modelList?.find?.((m: any) => m.modelId === modelId);
 
-      setStatusBar({
-        modelName: model?.name || modelId,
-        totalTokens: costData?.total || 0,
-        costStr: costNum > 0 ? `$${costNum.toFixed(4)}` : '',
-      });
-    } catch {}
+        setStatusBar({
+          modelName: model?.name || modelId,
+          totalTokens: costData?.total || 0,
+          costStr: costNum > 0 ? `$${costNum.toFixed(4)}` : '',
+        });
+      } catch {}
+    }
+    update();
   }, [activeSession, messages.length, api, setStatusBar]);
 
   // Subscribe to progress events
@@ -194,18 +193,14 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   // Status bar error from progress events
   useEffect(() => {
-    const transport = (window as any).__bridgeTransport as any;
-    const eventTarget = transport?.windowObj || window;
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
+    const unsub = onBackendEvent('progress', (detail: any) => {
       if (detail.type === 'error' && detail.info?.message) {
         setErrorMessage(detail.info.message);
       } else {
         setErrorMessage('');
       }
-    };
-    eventTarget.addEventListener('leadero:progress', handler);
-    return () => eventTarget.removeEventListener('leadero:progress', handler);
+    });
+    return () => { unsub(); };
   }, []);
 
   // Ensure overlay mutual exclusion (only one panel open at a time)
@@ -234,6 +229,15 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         case '/export':
           sendToBackend('exportChat', { sessionId: activeSession, format: 'markdown' });
           return;
+        case '/research': {
+          const question = trimmed.replace(/^\/research\s*/, '').trim();
+          if (question) {
+            getStore().set(researchStateAtom, { phase: 'confirming', question });
+          } else {
+            showPausedResearch();
+          }
+          return;
+        }
         default:
           break;
       }
@@ -255,7 +259,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   function handleSystemMessage(content: string) {
     try {
-      api.chat.addMessage(activeSession, 'default', 'system', content).then((msg) => {
+      api.chat.addMessage(activeSession, activeSoul, 'system', content).then((msg) => {
         setMessages((prev) => [...prev, msg]);
       });
     } catch {}
@@ -273,7 +277,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   async function handleNewSession() {
     try {
-      const session = await api.chat.createSession('default');
+      const session = await api.chat.createSession(activeSoul);
       setActiveSession(session.id);
       const msgs = await api.chat.getMessages(session.id);
       setMessages(msgs);
@@ -295,7 +299,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
     const content = msg.content.length > 300 ? msg.content.substring(0, 300) + '...' : msg.content;
-    sendToBackend('fillInput', { text: `> ${content}\n\n` });
+    getStore().set(inputTextAtom, `> ${content}\n\n`);
   }
 
   async function handleEditMessage(messageId: string, newContent: string) {
@@ -357,13 +361,30 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     } catch {}
   }
 
-  function handleSearch(query: string) {
+  async function handleSearch(query: string) {
     try {
-      const results = api.chat?.searchMessages?.(activeSession, query) || [];
+      const results = await api.chat?.searchMessages?.(activeSession, query) || [];
       setSearchResults(Array.isArray(results) ? results : []);
       setMatchIndex(results.length > 0 ? 0 : -1);
     } catch {
       setSearchResults([]);
+    }
+  }
+
+  async function showPausedResearch() {
+    try {
+      if (!api?.research?.listPausedSessions) {
+        handleSystemMessage('Usage: /research <your research question>');
+        return;
+      }
+      const paused = await api.research.listPausedSessions();
+      if (paused.length > 0) {
+        setPausedSessions(paused);
+      } else {
+        handleSystemMessage('No paused research sessions found. Usage: /research <your research question>');
+      }
+    } catch {
+      handleSystemMessage('Usage: /research <your research question>');
     }
   }
 
@@ -490,16 +511,22 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       {researchState?.phase === 'confirming' && researchState.question && (
         <ResearchConfirmation
           question={researchState.question}
-          onStart={() => sendToBackend('researchStart', { action: 'start' })}
+          onStart={() => sendToBackend('researchStart', { config: { question: researchState.question } })}
           onEdit={() => sendToBackend('research', { action: 'edit' })}
         />
       )}
-      {researchState?.phase === 'awaiting-answer' && (
-        <ResearchClarification
-          questions={[]}
-          savedAnswers={new Map()}
-          onAnswer={(answers) => sendToBackend('research', { action: 'answer', data: Object.fromEntries(answers) })}
-          onSkip={() => sendToBackend('research', { action: 'skip' })}
+      {researchState?.phase === 'paused' && pausedSessions.length > 0 && (
+        <ResearchResumeCard
+          sessions={pausedSessions}
+          onResume={(sid) => sendToBackend('resumeResearch', { sessionId: sid })}
+          onDiscard={(sid) => {
+            sendToBackend('deleteSession', { sessionId: sid });
+            setPausedSessions((prev) => prev.filter((s) => s.sessionId !== sid));
+          }}
+          onNewResearch={() => {
+            setPausedSessions([]);
+            getStore().set(researchStateAtom, null);
+          }}
         />
       )}
 

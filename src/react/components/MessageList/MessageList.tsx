@@ -9,8 +9,10 @@ import React, { useMemo } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/chat';
 import { approvalStateAtom, setApprovalStateAtom, reviewCardStateAtom } from '../../atoms/agent';
+import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
 import { LiveProgress } from '../Agent/LiveProgress';
+import { ResearchProgressView } from '../Agent/ResearchProgressView';
 import { ApprovalCard } from '../Cards/ApprovalCard';
 import { ReviewCard } from '../Cards/ReviewCard';
 import { sendToBackend } from '../../utils/bridge';
@@ -40,6 +42,8 @@ export function MessageList({
   const approvalState = useAtomValue(approvalStateAtom);
   const setApprovalState = useSetAtom(setApprovalStateAtom);
   const reviewCard = useAtomValue(reviewCardStateAtom);
+  const researchState = useAtomValue(researchStateAtom);
+  const researchProgress = useAtomValue(researchProgressAtom);
 
   const runs = useMemo(() => groupMessagesIntoRuns(messages), [messages]);
   // Determine scroll mode based on last message role and execution state.
@@ -65,7 +69,7 @@ export function MessageList({
             // Orphaned assistant message
             if (!run.userMessage && run.assistantMessages.length > 0) {
               return (
-                <div className="leadero-system-message">
+                <div key={run.id} className="leadero-system-message">
                   {run.assistantMessages[0].content}
                 </div>
               );
@@ -73,7 +77,7 @@ export function MessageList({
             // System/error standalone
             if (run.userMessage && (run.userMessage.role === 'system' || run.userMessage.role === 'error')) {
               return (
-                <div className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}`}>
+                <div key={run.id} className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}`}>
                   {run.userMessage.content}
                 </div>
               );
@@ -97,6 +101,11 @@ export function MessageList({
               </React.Fragment>
             );
           })}
+
+          {/* Research progress (5-phase pipeline) */}
+          {isExecuting && researchState?.phase === 'executing' && researchProgress.length > 0 && (
+            <ResearchProgressView />
+          )}
 
           {/* Live progress at the bottom of the thread */}
           {isExecuting && progressSteps.length > 0 && (

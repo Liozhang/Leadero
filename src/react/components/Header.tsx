@@ -11,7 +11,7 @@ import React, { useEffect } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { sidebarVisibleAtom } from '../atoms/sidebar';
 import { chatModeAtom } from '../atoms/agent';
-import { CloseIcon, ChatBubbleIcon, PlusIcon, BotIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
+import { CloseIcon, ClockIcon, PlusIcon, BotIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
 import { ModelSelectionButton } from './ui/ModelSelectionButton';
 
 interface HeaderProps {
@@ -61,7 +61,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
           tabIndex={0}
           title="Chat History"
         >
-          <ChatBubbleIcon size={16} />
+          <ClockIcon size={16} />
           <span className="leadero-header-btn-label">History</span>
         </div>
         <div

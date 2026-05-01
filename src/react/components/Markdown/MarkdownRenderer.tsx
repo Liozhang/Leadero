@@ -19,6 +19,7 @@ import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import { CodeBlock } from './CodeBlock';
 import { ChevronDownIcon } from '../../utils/icons';
+import { runningInIframe } from '../../utils/bridge';
 
 /* ==================== Citation Preprocessing ==================== */
 
@@ -32,6 +33,8 @@ function preprocessCitations(md: string): string {
   result = result.replace(
     /\(([A-Z][a-z]+(?:\s+[a-z]+)*(?:\s+(?:et\s+al\.|and\s+[A-Z][a-z]+(?:\s+[a-z]+)*))?)\s*,\s*(\d{4})\)/g,
     (_match, author: string, year: string) => {
+      // Skip false positives: author text containing digits (e.g. "See Figure 2")
+      if (/\d/.test(author)) return _match;
       return `<span class="citation-link citation-author-year" data-author="${author}" data-year="${year}">(${author}, ${year})</span>`;
     },
   );
@@ -128,90 +131,276 @@ function renderErrorCard(data: CardData): React.ReactNode {
 
 /* ==================== Component Overrides ==================== */
 
-/** XUL-safe overrides: replace tags stripped by chrome:// sanitizer.
- *  SVG elements are suppressed (return null) because React cannot create
- *  SVG elements in XUL namespace — causes "Flattening unsafe node" warnings.
+/**
+ * Component overrides for react-markdown.
+ *
+ * In iframe mode (standard HTML document): native elements work fine,
+ * no XUL workarounds needed. SVG renders natively with accessibility.
+ *
+ * In legacy mode (XUL document): strong/em/del are replaced with span+CSS
+ * because XUL sanitizer strips them. SVG elements are suppressed entirely.
  */
-const components: Record<string, React.FC<any>> = {
-  strong: ({ children }) => <span className="md-bold">{children}</span>,
-  em: ({ children }) => <span className="md-italic">{children}</span>,
-  del: ({ children }) => <span className="md-strike">{children}</span>,
-  // Suppress SVG elements — React can't create them in XUL context
-  svg: () => null,
-  line: () => null,
-  polyline: () => null,
-  circle: () => null,
-  path: () => null,
-  rect: () => null,
-  polygon: () => null,
-  ellipse: () => null,
-  g: ({ children }: any) => <>{children}</>,
-  text: ({ children }: any) => <>{children}</>,
-  a: ({ href, children }: any) => (
-    <span
-      className="citation-link"
-      role="link"
-      onClick={() => href && window.open(href, '_blank', 'noopener')}
-      style={{ cursor: href ? 'pointer' : undefined }}
-    >
-      {children}
-    </span>
-  ),
-  pre: ({ children }: any) => {
-    // Check if this is a code block from react-markdown
-    if (React.isValidElement(children) && children.type === 'code') {
-      const codeProps = children.props as { children?: string; className?: string };
-      const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
-      const className = codeProps?.className || '';
-
-      // Detect ```mermaid blocks → render as interactive diagram
-      if (className === 'language-mermaid') {
-        return <MermaidBlock code={code} />;
-      }
-
-      // Detect ```card blocks
-      if (className === 'language-card') {
-        try {
-          const data = JSON.parse(code) as CardData;
-          return <>{renderCardInline(data)}</>;
-        } catch {
-          // Fall through to normal code block
+function getComponents(): Record<string, React.FC<any>> {
+  if (runningInIframe()) {
+    // Iframe mode: use native HTML elements (standard HTML document)
+    return {
+      a: ({ href, children }: any) => (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => { if (href) { e.preventDefault(); window.open(href, '_blank', 'noopener'); } }}
+        >
+          {children}
+        </a>
+      ),
+      pre: ({ children }: any) => {
+        if (React.isValidElement(children) && children.type === 'code') {
+          const codeProps = children.props as { children?: string; className?: string };
+          const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
+          const className = codeProps?.className || '';
+          if (className === 'language-mermaid') return <MermaidBlock code={code} />;
+          if (className === 'language-card') {
+            try { return <>{renderCardInline(JSON.parse(code) as CardData)}</>; } catch { /* fall through */ }
+          }
+          return <CodeBlock className={className}>{code}</CodeBlock>;
         }
-      }
+        return <pre>{children}</pre>;
+      },
+      input: ({ checked, disabled, type }: any) => {
+        if (type === 'checkbox') return <input type="checkbox" checked={checked} disabled={disabled} readOnly />;
+        return <input type={type} checked={checked} disabled={disabled} />;
+      },
+    };
+  }
 
-      return <CodeBlock className={className}>{code}</CodeBlock>;
-    }
-    // Fallback for non-code <pre>
-    return <pre>{children}</pre>;
-  },
-  // Task list items (GFM)
-  input: ({ checked, disabled, type }: any) => {
-    if (type === 'checkbox') {
-      return (
-        <input type="checkbox" checked={checked} disabled={disabled} readOnly />
-      );
-    }
-    return <input type={type} checked={checked} disabled={disabled} />;
-  },
-};
+  // Legacy mode: XUL-safe overrides
+  return {
+    strong: ({ children }) => <span className="md-bold">{children}</span>,
+    em: ({ children }) => <span className="md-italic">{children}</span>,
+    del: ({ children }) => <span className="md-strike">{children}</span>,
+    svg: () => null,
+    line: () => null,
+    polyline: () => null,
+    circle: () => null,
+    path: () => null,
+    rect: () => null,
+    polygon: () => null,
+    ellipse: () => null,
+    g: ({ children }: any) => <>{children}</>,
+    text: ({ children }: any) => <>{children}</>,
+    a: ({ href, children }: any) => (
+      <span
+        className="citation-link"
+        role="link"
+        onClick={() => href && window.open(href, '_blank', 'noopener')}
+        style={{ cursor: href ? 'pointer' : undefined }}
+      >
+        {children}
+      </span>
+    ),
+    pre: ({ children }: any) => {
+      if (React.isValidElement(children) && children.type === 'code') {
+        const codeProps = children.props as { children?: string; className?: string };
+        const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
+        const className = codeProps?.className || '';
+        if (className === 'language-mermaid') return <MermaidBlock code={code} />;
+        if (className === 'language-card') {
+          try { return <>{renderCardInline(JSON.parse(code) as CardData)}</>; } catch { /* fall through */ }
+        }
+        return <CodeBlock className={className}>{code}</CodeBlock>;
+      }
+      return <pre>{children}</pre>;
+    },
+    input: ({ checked, disabled, type }: any) => {
+      if (type === 'checkbox') return <input type="checkbox" checked={checked} disabled={disabled} readOnly />;
+      return <input type={type} checked={checked} disabled={disabled} />;
+    },
+  };
+}
 
 /* ==================== MermaidBlock ==================== */
 
 /**
- * Renders a mermaid diagram inside an isolated iframe.
+ * Renders a mermaid diagram.
  *
- * Why iframe? React cannot create SVG elements in XUL namespace (causes
- * "Flattening unsafe node"). The iframe's contentDocument is a standard
- * HTML document where innerHTML + SVG works natively.
- * DiagramRenderer.renderDiagram() returns a pure SVG string via bridge API.
+ * In iframe mode: renders directly using window.mermaid (CDN loaded in chat.html).
+ *   - SVG is native HTML, fully accessible
+ *   - No double-iframe workaround needed
+ *
+ * In legacy mode (XUL): renders via leaderoAPI.renderDiagram into an isolated
+ *   iframe (Blob URL) to bypass XUL's SVG suppression.
  */
+
 function MermaidBlock({ code }: { code: string }) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  if (runningInIframe()) return <MermaidBlockIframe code={code} />;
+  return <MermaidBlockLegacy code={code} />;
+}
+
+/**
+ * Iframe mode: renders mermaid directly using window.mermaid (CDN loaded in chat.html).
+ * SVG is native HTML, fully accessible — no double-iframe workaround needed.
+ */
+function MermaidBlockIframe({ code }: { code: string }) {
+  const mermaidContainerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const svgRef = useRef<string>('');
 
+  useEffect(() => {
+    let cancelled = false;
+    const render = async () => {
+      try {
+        const mermaid = (window as any).mermaid;
+        if (!mermaid) {
+          setError('Mermaid not loaded');
+          return;
+        }
+        const id = `mermaid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const { svg } = await mermaid.render(id, code);
+        if (cancelled) return;
+        svgRef.current = svg;
+        setError(null);
+        if (mermaidContainerRef.current) {
+          mermaidContainerRef.current.innerHTML = svg;
+        }
+      } catch (err: any) {
+        if (!cancelled) setError(err.message || String(err));
+      }
+    };
+    render();
+    return () => { cancelled = true; };
+  }, [code]);
+
+  // Zoom via CSS transform on the container
+  useEffect(() => {
+    if (mermaidContainerRef.current) {
+      mermaidContainerRef.current.style.transform = `scale(${zoom})`;
+      mermaidContainerRef.current.style.transformOrigin = 'top center';
+    }
+  }, [zoom]);
+
+  if (error) {
+    return (
+      <div className="mermaid-error">
+        <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: '12px' }}><code>{code}</code></pre>
+        <div style={{ fontSize: '11px', color: '#dc2626' }}>Mermaid error: {error}</div>
+      </div>
+    );
+  }
+
+  const toolbarLabel = (key: string, text: string) =>
+    copied === key ? '\u2713 Copied!' : text;
+
+  return (
+    <div className="mermaid-container">
+      <div className="mermaid-toolbar">
+        {showCode ? (
+          <button className="mermaid-zoom-btn" onClick={() => setShowCode(false)}>Diagram</button>
+        ) : (
+          <>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))}>+</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))}>{'\u2212'}</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(1)}>1:1</button>
+          </>
+        )}
+        <div style={{ flex: 1 }} />
+        <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)}>
+          {showCode ? 'Diagram' : 'Code'}
+        </button>
+        <button className="mermaid-action-btn" onClick={async () => {
+          try { await navigator.clipboard.writeText(code); setCopied('code'); setTimeout(() => setCopied(null), 1500); } catch {}
+        }}>
+          {toolbarLabel('code', 'Copy Code')}
+        </button>
+        {!showCode && (
+          <button className="mermaid-action-btn" onClick={async () => {
+            if (!svgRef.current) return;
+            try { await navigator.clipboard.writeText(svgRef.current); setCopied('svg'); setTimeout(() => setCopied(null), 1500); } catch {}
+          }}>
+            {toolbarLabel('svg', 'Copy SVG')}
+          </button>
+        )}
+      </div>
+      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : { overflow: 'hidden' }}>
+        <div ref={mermaidContainerRef} style={{ transition: 'transform 0.15s ease' }} />
+      </div>
+      {showCode && (
+        <pre className="mermaid-source-view"><code>{code}</code></pre>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Legacy mode (XUL): renders via leaderoAPI.renderDiagram into an isolated
+ * iframe (Blob URL) to bypass XUL's SVG suppression.
+ */
+function MermaidBlockLegacy({ code }: { code: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const svgRef = useRef<string>('');
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const blobUrlRef = useRef<string>('');
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
+
+  function buildMermaidHtml(svg: string, z: number): string {
+    return (
+      '<!DOCTYPE html><html><head><style>' +
+      'body{margin:0;padding:12px;display:flex;justify-content:center;background:transparent;overflow:auto}' +
+      '.m-zoom{transform-origin:top center;transition:transform 0.15s ease}' +
+      '</style></head><body>' +
+      '<div class="m-zoom" style="transform:scale(' + z + ')">' + svg + '</div>' +
+      '</body></html>'
+    );
+  }
+
+  // Create HTML iframe via createElementNS (XUL-safe)
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const iframe = document.createElementNS(
+      'http://www.w3.org/1999/xhtml', 'iframe'
+    ) as HTMLIFrameElement;
+    iframe.className = 'mermaid-iframe';
+    container.appendChild(iframe);
+    iframeRef.current = iframe;
+
+    return () => {
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = '';
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      iframeRef.current = null;
+    };
+  }, []);
+
+  // Load handler — adjusts iframe height after blob URL loads
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    const onLoad = () => {
+      try {
+        const doc = iframe.contentDocument;
+        const svg = doc?.querySelector('svg');
+        if (svg) {
+          const h = parseFloat(svg.getAttribute('height')) || 200;
+          iframe.style.height = Math.ceil(h * zoomRef.current + 24) + 'px';
+        }
+      } catch {}
+    };
+    iframe.addEventListener('load', onLoad);
+    return () => iframe.removeEventListener('load', onLoad);
+  }, []);
+
+  // Render SVG via leaderoAPI.renderDiagram
   useEffect(() => {
     let cancelled = false;
     const render = async () => {
@@ -223,19 +412,19 @@ function MermaidBlock({ code }: { code: string }) {
         const result = await api.renderDiagram(code);
         if (cancelled || !iframeRef.current) return;
 
-        if (result.startsWith('__MERMAID_ERROR__:')) {
+        if (typeof result === 'string' && result.startsWith('__MERMAID_ERROR__:')) {
           setError(result.replace('__MERMAID_ERROR__:', ''));
           return;
         }
         if (!result) return;
 
-        const iframe = iframeRef.current;
-        const doc = iframe.contentDocument;
-        if (!doc) return;
+        svgRef.current = result;
+        setError(null);
 
-        // iframe contentDocument is a standard HTML document —
-        // innerHTML is safe here (unlike on XUL documents)
-        doc.body.innerHTML = result;
+        if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+        const blob = new Blob([buildMermaidHtml(result, zoomRef.current)], { type: 'text/html' });
+        blobUrlRef.current = URL.createObjectURL(blob);
+        iframeRef.current.src = blobUrlRef.current;
       } catch (err: any) {
         if (!cancelled) setError(err.message || String(err));
       }
@@ -244,20 +433,22 @@ function MermaidBlock({ code }: { code: string }) {
     return () => { cancelled = true; };
   }, [code]);
 
-  // Apply CSS transform zoom to the SVG inside the iframe
+  // Zoom update via DOM manipulation
   useEffect(() => {
-    const svg = iframeRef.current?.contentDocument?.querySelector('svg');
-    if (svg) {
-      svg.style.transform = `scale(${zoom})`;
-      svg.style.transformOrigin = 'top left';
-    }
+    const iframe = iframeRef.current;
+    if (!iframe || !svgRef.current) return;
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+      const zoomDiv = doc.querySelector('.m-zoom');
+      if (zoomDiv) zoomDiv.style.transform = 'scale(' + zoom + ')';
+      const svg = doc.querySelector('svg');
+      if (svg) {
+        const h = parseFloat(svg.getAttribute('height')) || 200;
+        iframe.style.height = Math.ceil(h * zoom + 24) + 'px';
+      }
+    } catch {}
   }, [zoom]);
-
-  const getSvgString = (): string | null => {
-    const svg = iframeRef.current?.contentDocument?.querySelector('svg');
-    if (!svg) return null;
-    return new XMLSerializer().serializeToString(svg);
-  };
 
   const handleCopyCode = async () => {
     try {
@@ -265,7 +456,6 @@ function MermaidBlock({ code }: { code: string }) {
       setCopied('code');
       setTimeout(() => setCopied(null), 1500);
     } catch {
-      // Fallback for Zotero sandbox
       try {
         (Zotero as any).Utilities?.copyToClipboard?.(code);
         setCopied('code');
@@ -275,15 +465,14 @@ function MermaidBlock({ code }: { code: string }) {
   };
 
   const handleCopySvg = async () => {
-    const svgStr = getSvgString();
-    if (!svgStr) return;
+    if (!svgRef.current) return;
     try {
-      await navigator.clipboard.writeText(svgStr);
+      await navigator.clipboard.writeText(svgRef.current);
       setCopied('svg');
       setTimeout(() => setCopied(null), 1500);
     } catch {
       try {
-        (Zotero as any).Utilities?.copyToClipboard?.(svgStr);
+        (Zotero as any).Utilities?.copyToClipboard?.(svgRef.current);
         setCopied('svg');
         setTimeout(() => setCopied(null), 1500);
       } catch {}
@@ -291,15 +480,13 @@ function MermaidBlock({ code }: { code: string }) {
   };
 
   const handleDownloadSvg = () => {
-    const svgStr = getSvgString();
-    if (!svgStr) return;
+    if (!svgRef.current) return;
 
     try {
-      // Try Zotero file save picker first
       const fp = (Zotero as any).FilePicker;
       if (fp?.save) {
         const defaultName = `diagram-${Date.now()}.svg`;
-        fp.save(svgStr, defaultName, (saved: boolean) => {
+        fp.save(svgRef.current, defaultName, (saved: boolean) => {
           if (saved) {
             setCopied('download');
             setTimeout(() => setCopied(null), 1500);
@@ -309,12 +496,12 @@ function MermaidBlock({ code }: { code: string }) {
       }
     } catch {}
 
-    // Fallback: download via iframe (HTML context supports <a download>)
+    // Fallback: download via iframe blob URL
     const iframe = iframeRef.current;
     const iframeDoc = iframe?.contentDocument;
     if (iframeDoc) {
       try {
-        const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+        const blob = new Blob([svgRef.current], { type: 'image/svg+xml' });
         const url = URL.createObjectURL(blob);
         const a = iframeDoc.createElement('a');
         a.href = url;
@@ -351,7 +538,7 @@ function MermaidBlock({ code }: { code: string }) {
         ) : (
           <>
             <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))} title="Zoom in">+</button>
-            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} title="Zoom out">&minus;</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} title="Zoom out">{'\u2212'}</button>
             <button className="mermaid-zoom-btn" onClick={() => setZoom(1)} title="Reset">1:1</button>
           </>
         )}
@@ -373,12 +560,12 @@ function MermaidBlock({ code }: { code: string }) {
           </>
         )}
       </div>
-      {showCode ? (
+      {/* Container for manually-created HTML iframe (createElementNS) */}
+      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : undefined}>
+        <div ref={containerRef} />
+      </div>
+      {showCode && (
         <pre className="mermaid-source-view"><code>{code}</code></pre>
-      ) : (
-        <div className="mermaid-viewport">
-          <iframe ref={iframeRef} className="mermaid-iframe" />
-        </div>
       )}
     </div>
   );
@@ -437,6 +624,9 @@ let githubCssLoaded = false;
 function useMarkdownTheme(): string {
   useEffect(() => {
     if (githubCssLoaded) return;
+    // In iframe mode, github.css is already bundled and injected via index.tsx
+    if (runningInIframe()) { githubCssLoaded = true; return; }
+    // Legacy XUL mode: load via chrome:// <link>
     const doc = document;
     const head = doc.head;
     if (!head) return;
@@ -461,13 +651,14 @@ interface MarkdownRendererProps {
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className }) => {
   const processed = useMemo(() => preprocessCitations(content), [content]);
   const themeClass = useMarkdownTheme();
+  const componentsMap = useMemo(() => getComponents(), []);
 
   const markdown = (
     <ReactMarkdown
       className={`leadero-markdown ${themeClass} ${className || ''}`}
       remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[rehypeRaw, rehypeKatex]}
-      components={components}
+      components={componentsMap}
     >
       {processed}
     </ReactMarkdown>
