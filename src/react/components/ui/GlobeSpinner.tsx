@@ -265,6 +265,18 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               cx={cx - r * 0.25} cy={cy - r * 0.25}
               r={r * 0.15} fill="white" opacity={0.15}
             />
+
+            {/* Hidden message — invisible but rotates with the globe */}
+            <text
+              x={cx} y={cy}
+              textAnchor="middle" dominantBaseline="central"
+              fontSize={r * 0.12}
+              fill={stroke}
+              opacity={0}
+              aria-hidden="true"
+            >
+              世界人民大团结万岁
+            </text>
           </g>
         </g>
       </svg>
