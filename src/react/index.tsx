@@ -103,7 +103,7 @@ export { unmountFromElement };
 if (typeof document !== 'undefined' && (document.contentType === 'text/html' || window.self !== window.top)) {
   const container = document.getElementById('root');
   if (container) {
-    container.classList.add('leadero-root');
+    container.classList.add('leadero-root', 'flex-col');
     const store = getStore();
     const root = createRoot(container);
     roots.set(container, root);
@@ -124,12 +124,14 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
         (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
-        initLocaleCache();
-        root.render(
-          <Provider store={store}>
-            <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
-          </Provider>
-        );
+        // Await locale cache before rendering ChatPane to avoid raw i18n key flash
+        initLocaleCache().then(() => {
+          root.render(
+            <Provider store={store}>
+              <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
+            </Provider>
+          );
+        });
       }
     });
   }
