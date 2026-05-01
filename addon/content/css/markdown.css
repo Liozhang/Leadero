@@ -33,44 +33,76 @@
   height: auto;
 }
 
-/* Mermaid diagram with zoom — iframe isolates SVG from XUL sanitizer */
+/* ── Mermaid interactive container ── */
+
 .leadero-markdown .mermaid-container {
-  border: 1px solid var(--leadero-border, #e0e0e0);
-  border-radius: 6px;
+  border: 1px solid var(--leadero-border, #d0d7de);
+  border-radius: 8px;
   overflow: hidden;
-  margin: 1em 0;
+  margin: 12px 0;
   background: #fff;
 }
+
+/* Toolbar */
 .leadero-markdown .mermaid-toolbar {
   display: flex;
-  gap: 4px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--leadero-border, #e0e0e0);
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--leadero-border, #d0d7de);
   background: #f6f8fa;
-  flex-wrap: wrap;
 }
-.leadero-markdown .mermaid-zoom-btn {
+
+.leadero-markdown .mermaid-toolbar button {
   padding: 2px 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid transparent;
   border-radius: 4px;
-  background: #fff;
-  cursor: pointer;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.leadero-markdown .mermaid-zoom-btn:hover { background: #f6f8fa; }
-.leadero-markdown .mermaid-action-btn {
-  padding: 2px 8px;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  background: #fff;
-  cursor: pointer;
+  background: transparent;
+  color: #57606a;
   font-size: 12px;
-  line-height: 1.4;
-  color: #555;
+  cursor: pointer;
+  line-height: 1.6;
   white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
 }
-.leadero-markdown .mermaid-action-btn:hover { background: #e8eaed; color: #333; }
+
+.leadero-markdown .mermaid-toolbar button:hover {
+  background: #eaeef2;
+  color: #1f2328;
+}
+
+.leadero-markdown .mermaid-toolbar button:active {
+  background: #d0d7de;
+}
+
+/* Zoom group */
+.leadero-markdown .mermaid-zoom-btn {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Action buttons */
+.leadero-markdown .mermaid-action-btn {
+  font-size: 11px;
+  color: #57606a;
+}
+
+/* Viewport (scrollable area for diagram) */
+.leadero-markdown .mermaid-viewport {
+  overflow: auto;
+  max-height: 520px;
+}
+
+/* Display iframe — renders SVG directly via innerHTML */
+.leadero-markdown .mermaid-iframe {
+  border: none;
+  width: 100%;
+  display: block;
+}
+
+/* Source code view */
 .leadero-markdown .mermaid-source-view {
   padding: 12px;
   margin: 0;
@@ -81,17 +113,9 @@
   background: #f6f8fa;
   max-height: 400px;
   overflow: auto;
+  border-top: 1px solid var(--leadero-border, #d0d7de);
 }
+
 .leadero-markdown .mermaid-source-view code {
   font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
-}
-.leadero-markdown .mermaid-viewport {
-  overflow: auto;
-  max-height: 500px;
-}
-.leadero-markdown .mermaid-iframe {
-  border: none;
-  width: 100%;
-  min-height: 60px;
-  display: block;
 }

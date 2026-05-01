@@ -168,9 +168,10 @@
 }
 
 /* ==================== Root Layout ==================== */
-.leadero-root.leadero-chat-root {
+.leadero-root .leadero-chat-root {
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: 100%;
   background-color: var(--material-sidepane, #ffffff);
   color: var(--fill-primary, #1a1a1a);
@@ -181,7 +182,7 @@
 }
 
 /* Standalone window: gray background for card-style layout */
-.leadero-root.leadero-chat-root[data-window] {
+.leadero-root .leadero-chat-root[data-window] {
   background-color: var(--leadero-window-bg, #e8e8e8);
 }
 
@@ -919,9 +920,12 @@
   display: flex;
   flex-direction: column;
 }
-  padding: 10px 12px 4px;
-  font-size: var(--text-xl);
+
+.leadero-root .thread-overlay-title {
+  padding: 12px 14px 8px;
+  font-size: var(--text-lg);
   font-weight: 600;
+  color: var(--fill-primary, #1a1a1a);
 }
 
 /* Thread Search */
@@ -933,24 +937,28 @@
 
 .leadero-root .thread-search-icon {
   position: absolute;
-  left: 8px;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--fill-tertiary, #999999);
   pointer-events: none;
+  display: flex;
 }
 
 .leadero-root .thread-search-input {
   width: 100%;
-  padding: 6px 28px 6px 28px;
+  padding: 7px 30px 7px 30px;
   background: var(--fill-senary, #f5f5f5);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-md);
   color: var(--fill-primary, #1a1a1a);
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   outline: none;
+  box-sizing: border-box;
 }
 
 .leadero-root .thread-search-input:focus {
-  border-color: var(--fill-quarternary, #cccccc);
+  border-color: var(--accent-blue, #2ea8e5);
 }
 
 .leadero-root .thread-search-input::placeholder {
@@ -972,15 +980,16 @@
   color: var(--fill-tertiary, #999999);
 }
 
-/* Thread List Item — exact beaver pattern */
+/* Thread List Item */
 .leadero-root .thread-list-item {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 6px 12px;
+  padding: 8px 12px;
   cursor: pointer;
   border-radius: var(--radius-md);
   margin: 0 4px;
+  border-bottom: 1px solid var(--fill-quinary, #e8e8e8);
 }
 
 .leadero-root .thread-list-item-hovered {
@@ -991,16 +1000,25 @@
   background: var(--fill-quinary, #e0e0e0);
 }
 
+.leadero-root .thread-list-item-name-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
 .leadero-root .thread-list-item-name {
   font-size: var(--text-base);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-primary, #1a1a1a);
+  font-weight: 500;
   line-height: 1.3;
+  min-width: 0;
 }
 
 .leadero-root .thread-list-item-time {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--fill-tertiary, #999999);
-  margin-top: 1px;
+  flex-shrink: 0;
 }
 
 .leadero-root .thread-list-item-meta {
@@ -1012,11 +1030,10 @@
 .leadero-root .thread-list-item-snippet {
   font-size: var(--text-xs);
   color: var(--fill-tertiary, #999999);
-  font-style: italic;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .leadero-root .thread-list-item-actions {
@@ -2948,6 +2965,38 @@
 .leadero-root .research-resume-question { font-size: var(--text-sm); color: var(--fill-primary, #1a1a1a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .research-resume-meta { font-size: var(--text-xs); color: var(--fill-tertiary, #999999); margin-top: 2px; }
 .leadero-root .research-resume-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+/* ==================== ResearchProgressView ==================== */
+.leadero-root .research-progress { margin: 8px 12px; padding: 12px 14px; border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-lg); background-color: var(--material-sidepane, #ffffff); box-shadow: var(--shadow-sm); }
+.leadero-root .research-progress-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.leadero-root .research-progress-icon { font-size: 16px; }
+.leadero-root .research-progress-title { font-size: var(--text-sm); font-weight: 600; color: var(--fill-primary, #1a1a1a); }
+/* 5-phase progress bar */
+.leadero-root .research-phase-bar { display: flex; align-items: center; gap: 0; padding: 8px 0; }
+.leadero-root .research-phase-step { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+.leadero-root .research-phase-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--fill-quarternary, #cccccc); background: transparent; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; }
+.leadero-root .research-phase-step.completed .research-phase-dot { border-color: var(--accent-green, #4caf50); background: var(--accent-green, #4caf50); }
+.leadero-root .research-phase-step.active .research-phase-dot { border-color: var(--accent-blue, #2ea8e5); background: transparent; }
+.leadero-root .research-phase-check { font-size: 11px; }
+.leadero-root .research-phase-label { font-size: 10px; color: var(--fill-tertiary, #999999); text-align: center; white-space: nowrap; }
+.leadero-root .research-phase-step.active .research-phase-label { color: var(--accent-blue, #2ea8e5); font-weight: 600; }
+.leadero-root .research-phase-step.completed .research-phase-label { color: var(--fill-secondary, #666666); }
+.leadero-root .research-phase-connector { width: 20px; height: 2px; background: var(--fill-quarternary, #cccccc); margin-bottom: 18px; }
+.leadero-root .research-phase-connector.completed { background: var(--accent-green, #4caf50); }
+.leadero-root .research-phase-spinner { width: 12px; height: 12px; border: 2px solid var(--fill-quinary, #e0e0e0); border-top-color: var(--accent-blue, #2ea8e5); border-radius: 50%; animation: research-spin 0.8s linear infinite; }
+@keyframes research-spin { to { transform: rotate(360deg); } }
+/* Detail text */
+.leadero-root .research-detail { padding: 6px 0; font-size: var(--text-sm); color: var(--fill-secondary, #666666); }
+.leadero-root .research-detail-text { line-height: 1.4; }
+/* Graph section */
+.leadero-root .research-graph-section { margin-top: 6px; border-top: 1px solid var(--fill-senary, #f5f5f5); padding-top: 6px; }
+.leadero-root .research-graph-toggle { display: flex; align-items: center; gap: 6px; padding: 4px 0; background: none; border: none; cursor: pointer; font-size: var(--text-xs); color: var(--fill-secondary, #666666); }
+.leadero-root .research-graph-toggle:hover { color: var(--fill-primary, #1a1a1a); }
+.leadero-root .research-graph-arrow { font-size: 8px; transition: transform 0.2s; display: inline-block; }
+.leadero-root .research-graph-arrow.open { transform: rotate(90deg); }
+.leadero-root .research-graph-content { margin-top: 4px; padding: 8px; background: var(--fill-senary, #f5f5f5); border-radius: var(--radius-sm); font-size: 11px; overflow-x: auto; white-space: pre; color: var(--fill-secondary, #666666); max-height: 200px; overflow-y: auto; }
+/* Progress actions */
+.leadero-root .research-progress-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 
 /* ==================== MessageItem ==================== */
 .leadero-root .message-edit-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
