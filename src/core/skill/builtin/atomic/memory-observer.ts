@@ -9,6 +9,7 @@
 import MemoryManager from "../../../memory/MemoryManager";
 import ProfileManager from "../../../memory/ProfileManager";
 import SemanticMemoryRetriever from "../../../memory/SemanticMemoryRetriever";
+import { agentEvents } from "../../../agent/AgentEventBus";
 import type { MemoryCategory, ProfileDimension } from "../../../../types/memory";
 import { textSimilarity } from "../../../memory/textSimilarity";
 
@@ -92,6 +93,9 @@ export async function rememberFact(
   }
 
   const entry = await MemoryManager.addFact(key, content, expiresAt, validCategory);
+
+  agentEvents.emit("memory:fact-remembered", { id: entry.id, key, content, category: validCategory });
+
   return { id: entry.id };
 }
 
