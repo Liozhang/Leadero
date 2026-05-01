@@ -5,28 +5,30 @@
  * 基于 Mermaid.js 实现，支持流程图、序列图、甘特图等多种图表类型
  *
  * 关键设计：mermaid.js 需要 HTML document 才能渲染（创建临时 DOM 元素）。
- * Zotero 沙箱的 document 是 XUL document（无 body、不兼容 HTML DOM）。
- * 解决方案：initialize() 时动态创建 off-screen about:blank iframe，
- * 其 contentDocument 是标准 HTML document。渲染前临时 globalThis.document 替换，
- * 渲染后恢复。iframe 使用 off-screen positioning（非 display:none）以保持
- * SVG 布局测量功能（序列图、关系图需要）。
+ * Zotero 的 leadero.js 在 XUL window 中加载，此时 document 是 XUL document。
+ * mermaid 模块初始化时通过闭包捕获了 XUL document，之后 swap globalThis.document
+ * 无法改变其内部引用（d3 的 htmlConstant 通过 this.ownerDocument 访问）。
+ *
+ * 解决方案：将 mermaid 单独打包为 mermaid-standalone.js，在 off-screen iframe
+ * 内加载运行。iframe 的 contentDocument 是标准 HTML document，mermaid 模块
+ * 初始化时自然捕获 HTML document，所有 DOM 操作正常工作。
+ *
+ * 构建流程：scripts/build-mermaid.cjs 使用 esbuild 将 mermaid 打包为
+ * addon/content/scripts/mermaid-standalone.js，通过 chrome:// URL 加载到 iframe。
  *
  * @since 2026-04-07
  */
 
-import mermaid from "mermaid";
-
 export class DiagramRenderer {
   private static instance: DiagramRenderer | null = null;
   private isInitialized = false;
+  /** Single init promise — prevents duplicate initialization */
+  private initPromise: Promise<void> | null = null;
   private cache: Map<string, string> = new Map();
   private idCounter = 0;
-  /** Mutex to prevent concurrent globalThis.document swaps */
+  /** Mutex to prevent concurrent renders (mermaid uses element IDs internally) */
   private renderLock: Promise<void> = Promise.resolve();
-
-  /** HTML document for mermaid rendering — off-screen iframe's contentDocument */
-  private htmlDocument: Document | null = null;
-  /** Reference to the iframe element for cleanup */
+  /** Reference to the off-screen iframe element */
   private iframeElement: HTMLIFrameElement | null = null;
 
   static getInstance(): DiagramRenderer {
@@ -37,71 +39,131 @@ export class DiagramRenderer {
   }
 
   /**
-   * Set a pre-existing HTML document for rendering.
-   * Used as fallback if initialize(parentDoc) was not called.
+   * @deprecated No longer needed — mermaid runs in its own iframe context.
    */
-  setHtmlDocument(doc: Document): void {
-    this.htmlDocument = doc;
+  setHtmlDocument(_doc: Document): void {
+    // Kept for backward compatibility; no-op
   }
 
   /**
-   * Initialize Mermaid by creating an off-screen iframe for the HTML document context.
-   * @param parentDoc — any document (including XUL) used to create the iframe element
+   * Initialize the off-screen iframe and load mermaid into it.
+   *
+   * Creates an about:blank iframe positioned off-screen (not display:none,
+   * to preserve SVG layout measurements for sequence/ER/gantt diagrams).
+   * Loads mermaid-standalone.js via chrome:// URL into the iframe.
+   * Falls back to CDN if chrome:// loading fails.
+   *
+   * Thread-safe: multiple calls await the same init promise.
    */
   async initialize(parentDoc?: Document): Promise<void> {
     if (this.isInitialized) return;
+    if (this.initPromise) return this.initPromise;
 
-    // Create off-screen iframe for a real HTML document context.
-    // Must be off-screen (not display:none) so SVG elements can be laid out
-    // and measured — needed for sequence diagrams, ER diagrams, gantt charts.
-    if (parentDoc && !this.htmlDocument) {
-      try {
-        const iframe = parentDoc.createElementNS(
-          'http://www.w3.org/1999/xhtml', 'iframe'
-        ) as HTMLIFrameElement;
-        iframe.setAttribute('src', 'about:blank');
-        iframe.setAttribute('id', 'leadero-mermaid-context');
-        iframe.style.cssText =
-          'position:absolute;top:-9999px;left:-9999px;width:1200px;height:800px;border:none;';
+    this.initPromise = this._initialize(parentDoc);
+    return this.initPromise;
+  }
 
-        // Append to root element — XUL windows use documentElement, HTML uses body
-        const root = parentDoc.documentElement || parentDoc.body;
-        if (root) {
-          root.appendChild(iframe);
-          // about:blank iframe loads synchronously — contentDocument available now
-          const doc = iframe.contentDocument;
-          if (doc) {
-            this.htmlDocument = doc;
-            this.iframeElement = iframe;
-          }
-        }
-      } catch {
-        // If iframe creation fails, htmlDocument stays null — setHtmlDocument fallback
-      }
+  private async _initialize(parentDoc?: Document): Promise<void> {
+    if (!parentDoc) {
+      this.isInitialized = true;
+      return;
     }
 
-    if (this.htmlDocument) {
-      const origDoc = (globalThis as any).document;
-      (globalThis as any).document = this.htmlDocument;
-      try {
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: "default",
-          securityLevel: "strict",
-        });
-      } catch {
-        // initialize() may fail; render() might still work
-      } finally {
-        (globalThis as any).document = origDoc;
+    try {
+      // Create off-screen iframe with live layout for SVG measurements
+      const iframe = parentDoc.createElementNS(
+        "http://www.w3.org/1999/xhtml",
+        "iframe"
+      ) as HTMLIFrameElement;
+      iframe.setAttribute("src", "about:blank");
+      iframe.setAttribute("id", "leadero-mermaid-context");
+      iframe.style.cssText =
+        "position:absolute;top:-9999px;left:-9999px;width:1200px;height:800px;border:none;";
+
+      const root = parentDoc.documentElement || parentDoc.body;
+      if (!root) {
+        this.isInitialized = true;
+        return;
       }
+
+      root.appendChild(iframe);
+
+      // Wait for iframe to load (about:blank loads synchronously but be safe)
+      await new Promise<void>((resolve, reject) => {
+        const onLoad = () => {
+          resolve();
+          cleanup();
+        };
+        const onError = () => {
+          reject(new Error("iframe load failed"));
+          cleanup();
+        };
+        const cleanup = () => {
+          iframe.removeEventListener("load", onLoad);
+          iframe.removeEventListener("error", onError);
+        };
+        iframe.addEventListener("load", onLoad);
+        iframe.addEventListener("error", onError);
+      });
+
+      const doc = iframe.contentDocument;
+      const win = iframe.contentWindow;
+      if (!doc || !win) {
+        this.isInitialized = true;
+        return;
+      }
+
+      // Load mermaid into the iframe context
+      await this.loadMermaid(doc, win);
+
+      this.iframeElement = iframe;
+    } catch {
+      // Initialization failed — mermaid won't be available
     }
 
     this.isInitialized = true;
   }
 
   /**
+   * Load mermaid library into the iframe via <script> tag.
+   * Tries chrome:// URL first (bundled with extension), falls back to CDN.
+   */
+  private async loadMermaid(doc: Document, win: Window): Promise<void> {
+    const scriptUrls = [
+      "chrome://leadero/content/scripts/mermaid-standalone.js",
+      "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js",
+    ];
+
+    for (const url of scriptUrls) {
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const script = doc.createElement("script");
+          script.src = url;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error(`Failed to load: ${url}`));
+          (doc.head || doc.documentElement).appendChild(script);
+        });
+
+        // Verify mermaid is available and initialize it
+        const m = (win as any).mermaid;
+        if (m && typeof m.initialize === "function") {
+          m.initialize({
+            startOnLoad: false,
+            theme: "default",
+            securityLevel: "strict",
+          });
+          return; // Success
+        }
+      } catch {
+        // Try next URL
+      }
+    }
+  }
+
+  /**
    * Render a single Mermaid diagram.
-   * Uses a mutex to prevent concurrent globalThis.document swaps.
+   * Runs entirely inside the off-screen iframe where mermaid's document
+   * is a standard HTML document — no XUL compatibility issues.
    */
   async renderDiagram(code: string): Promise<string> {
     const cacheKey = code.trim();
@@ -109,23 +171,31 @@ export class DiagramRenderer {
       return this.cache.get(cacheKey)!;
     }
 
-    // Acquire lock — prevents concurrent document swaps
+    // Ensure initialization is complete before rendering
+    await this.initialize();
+
+    // Acquire lock — prevents concurrent mermaid.render() calls (shared element IDs)
     let releaseLock!: () => void;
-    const waitForLock = new Promise<void>(resolve => { releaseLock = resolve; });
+    const waitForLock = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
     const prevLock = this.renderLock;
     this.renderLock = waitForLock;
 
     try {
       await prevLock;
 
-      const origDoc = (globalThis as any).document;
-      if (this.htmlDocument) {
-        (globalThis as any).document = this.htmlDocument;
+      const win = this.iframeElement?.contentWindow;
+      const mermaid = win ? (win as any).mermaid : null;
+
+      if (!mermaid) {
+        return "__MERMAID_ERROR__:Mermaid not available — failed to load in iframe";
       }
 
       try {
         const id = `mermaid-${++this.idCounter}`;
-        const { svg } = await mermaid.render(id, code);
+        const result = await mermaid.render(id, code);
+        const svg = result.svg || result;
 
         if (svg && svg.length > 0) {
           this.cache.set(cacheKey, svg);
@@ -134,8 +204,6 @@ export class DiagramRenderer {
         return "";
       } catch (error: any) {
         return `__MERMAID_ERROR__:${error?.message || String(error)}`;
-      } finally {
-        (globalThis as any).document = origDoc;
       }
     } finally {
       releaseLock();
@@ -189,7 +257,7 @@ export class DiagramRenderer {
   }
 
   isReady(): boolean {
-    return this.isInitialized;
+    return this.isInitialized && !!this.iframeElement?.contentWindow?.mermaid;
   }
 
   clearCache(): void {
@@ -197,14 +265,13 @@ export class DiagramRenderer {
   }
 
   destroy(): void {
-    // Remove the off-screen iframe from DOM
     if (this.iframeElement?.parentNode) {
       this.iframeElement.parentNode.removeChild(this.iframeElement);
     }
     this.iframeElement = null;
-    this.htmlDocument = null;
     this.cache.clear();
     this.isInitialized = false;
+    this.initPromise = null;
     DiagramRenderer.instance = null;
   }
 }
