@@ -62,6 +62,13 @@ const definitions: SkillConfig[] = [
             required: false,
             enum: ["30d", "90d", "1y", "never"],
           },
+          {
+            name: "category",
+            type: "string",
+            description: "Category for this fact: 'user' (personal info, preferences), 'project' (project goals, deadlines), 'reference' (key papers, methods), 'feedback' (user feedback on agent behavior).",
+            required: false,
+            enum: ["user", "project", "reference", "feedback"],
+          },
         ],
         handler: "rememberUserFact",
         isPreset: true,

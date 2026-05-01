@@ -30,6 +30,7 @@ import appStateManager from "../state/AppStateManager";
 
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
+  private static readonly MAX_EMERGENCY_COMPACTS = 2;
 
   private state: AgentState = {
     status: "idle",
@@ -42,6 +43,7 @@ class AgentEngine {
   private executionLock: Promise<void> | null = null;
   private currentApprovalUICallback?: AgentInput["onToolApproval"];
   private retryCount = 0;
+  private emergencyCompactCount = 0;
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -67,6 +69,7 @@ class AgentEngine {
     this.cancelToken = { aborted: false };
     this.currentApprovalUICallback = input.onToolApproval;
     this.retryCount = 0;
+    this.emergencyCompactCount = 0;
 
     // Clear session-level permission cache for each new execution
     try {
@@ -305,6 +308,23 @@ class AgentEngine {
           if (!this.cancelToken?.aborted) continue;
         }
 
+        // Reactive compact: context overflow → compress and retry instead of failing
+        if (this.isContextOverflowError(e) && !this.cancelToken?.aborted) {
+          this.emergencyCompactCount++;
+          if (this.emergencyCompactCount <= AgentEngine.MAX_EMERGENCY_COMPACTS) {
+            this.updateState({
+              status: "executing",
+              lastError: `Context overflow — compressing (attempt ${this.emergencyCompactCount}/${AgentEngine.MAX_EMERGENCY_COMPACTS})`,
+            });
+            const compacted = await this.emergencyCompact(messages, input.message);
+            if (compacted) {
+              messages = compacted;
+              callsAvailable++; // refund this iteration
+              continue;
+            }
+          }
+        }
+
         this.updateState({
           status: "error",
           lastError: this.extractErrorMessage(e),
@@ -406,15 +426,18 @@ class AgentEngine {
 
         // Progressive context compaction — truncate old tool results (all modes)
         if (callsAvailable > 1) {
-          contextCompactor.compact(messages, (truncatedCount, savedChars) => {
-            const key = `${truncatedCount}-${savedChars}`;
-            if (!compactedNotified.has(key)) {
-              compactedNotified.add(key);
-              input.onIteration?.(currentIteration, {
-                status: "executing",
-                compaction: { truncatedCount, savedChars },
-              });
-            }
+          contextCompactor.compact(messages, {
+            iteration: currentIteration,
+            onCompact: (truncatedCount, savedChars) => {
+              const key = `${truncatedCount}-${savedChars}`;
+              if (!compactedNotified.has(key)) {
+                compactedNotified.add(key);
+                input.onIteration?.(currentIteration, {
+                  status: "executing",
+                  compaction: { truncatedCount, savedChars },
+                });
+              }
+            },
           });
         }
 
@@ -462,6 +485,9 @@ class AgentEngine {
                   },
                   ...recentMessages,
                 ];
+
+                // Post-compact: recover paper references that were in truncated messages
+                await this.recoverPaperReferences(messages, summary);
                 input.onIteration?.(currentIteration, {
                   status: "executing",
                   compaction: { truncatedCount: oldMessages.length, savedChars: totalChars - summary.length },
@@ -649,6 +675,132 @@ class AgentEngine {
     return base;
   }
 
+  /**
+   * Detect context overflow errors across multiple AI providers.
+   */
+  private isContextOverflowError(e: any): boolean {
+    const msg = (e.message || "").toLowerCase();
+    const responseBody = (e.responseBody || "").toLowerCase();
+    const combined = `${msg} ${responseBody}`;
+
+    // Anthropic
+    if (combined.includes("prompt_too_long")) return true;
+    // OpenAI
+    if (combined.includes("maximum context length") || combined.includes("maximum number of tokens")) return true;
+    // Google/Gemini
+    if (combined.includes("exceeds the maximum number of tokens") || combined.includes("token limit exceeded")) return true;
+    // Common patterns
+    if (combined.includes("context_length_exceeded") || combined.includes("context window")) return true;
+    if (combined.includes("token limit") && !combined.includes("rate")) return true;
+    // HTTP 400 with token hints
+    const statusCode = e.statusCode || e.status;
+    if (statusCode === 400 && (combined.includes("token") || combined.includes("context") || combined.includes("input too large"))) return true;
+
+    return false;
+  }
+
+  /**
+   * Emergency compact: aggressively compress history when API reports context overflow.
+   * Falls back to hard truncation (keep only recent messages) if AI summarization fails.
+   */
+  private async emergencyCompact(messages: AIMessage[], question: string): Promise<AIMessage[] | null> {
+    const KEEP_RECENT = 6; // 3 rounds (user+assistant pairs)
+    if (messages.length <= KEEP_RECENT + 1) return null; // nothing to compress
+
+    const systemMsg = messages[0];
+    const history = messages.slice(1);
+    const oldMessages = history.slice(0, -KEEP_RECENT);
+    const recentMessages = history.slice(-KEEP_RECENT);
+
+    // Try AI summarization first
+    const summary = await this.summarizeConversation(question, oldMessages);
+    if (summary) {
+      const compacted = [
+        systemMsg,
+        {
+          role: "user" as const,
+          content: [
+            `Question: ${question}`,
+            "[Earlier conversation was compressed due to context limit]",
+            `Compressed Summary: ${summary}`,
+          ].join("\n"),
+        },
+        ...recentMessages,
+      ];
+      // Also run aggressive score-based truncation on remaining messages
+      contextCompactor.compact(compacted, { aggressive: true });
+      return compacted;
+    }
+
+    // Fallback: hard truncation — keep only recent messages (better than failing)
+    const fallback = [
+      systemMsg,
+      {
+        role: "user" as const,
+        content: `[Context overflow — earlier conversation was discarded. Only the most recent messages are preserved.]\nQuestion: ${question}`,
+      },
+      ...recentMessages,
+    ];
+    contextCompactor.compact(fallback, { aggressive: true });
+    return fallback;
+  }
+
+  /**
+   * After compaction, recover paper references (Zotero items) that were in
+   * the truncated messages by extracting [[itemId:N]] patterns from the summary
+   * and injecting lightweight metadata references.
+   */
+  private async recoverPaperReferences(messages: AIMessage[], summary: string): Promise<void> {
+    // Extract item IDs from summary text
+    const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
+    const ids: number[] = [];
+    let match: RegExpExecArray | null;
+    while ((match = itemIdPattern.exec(summary)) !== null) {
+      const id = parseInt(match[1], 10);
+      if (!isNaN(id)) ids.push(id);
+    }
+
+    if (ids.length === 0) return;
+
+    // Also check for "Zotero Items:" line in summary (from structured compact)
+    const zoteroLineMatch = summary.match(/Zotero Items:\s*([\d,\s]+)/);
+    if (zoteroLineMatch) {
+      for (const part of zoteroLineMatch[1].split(",")) {
+        const id = parseInt(part.trim(), 10);
+        if (!isNaN(id) && !ids.includes(id)) ids.push(id);
+      }
+    }
+
+    if (ids.length === 0) return;
+
+    // Check which items are already referenced in remaining messages
+    const remainingText = messages.map(m => typeof m.content === "string" ? m.content : "").join(" ");
+    const newIds = ids.filter(id => !remainingText.includes(`[[itemId:${id}]]`));
+    if (newIds.length === 0) return;
+
+    // Resolve metadata for up to 5 items (budget: 500 tokens ≈ 1500 chars each)
+    const METADATA_BUDGET = 500;
+    const refs: string[] = [];
+    for (const itemId of newIds.slice(0, 5)) {
+      try {
+        const contextBudgetManager = (await import("./ContextBudgetManager")).default;
+        const ctx = await contextBudgetManager.resolveItemContext(itemId, METADATA_BUDGET);
+        const info = [ctx.title];
+        if (ctx.metadata) info.push(ctx.metadata.slice(0, 200));
+        refs.push(`  - [[itemId:${itemId}]] ${info.join(" | ")}`);
+      } catch {
+        // Item may have been deleted — skip silently
+      }
+    }
+
+    if (refs.length > 0) {
+      messages.splice(2, 0, {
+        role: "user" as const,
+        content: `[Paper references from earlier conversation (metadata only, full text was in truncated messages):\n${refs.join("\n")}]`,
+      });
+    }
+  }
+
   private isRecoverableError(e: any): boolean {
     const msg = (e.message || "").toLowerCase();
     const statusCode = e.statusCode || e.status;
@@ -823,30 +975,39 @@ class AgentEngine {
     try {
       const { z } = await import("zod");
       const schema = z.object({
-        keyFindings: z.array(z.string()),
-        sourcesVisited: z.array(z.string()),
-        pendingQuestions: z.array(z.string()),
-        zoteroItems: z.array(z.number()).optional(),
-        pendingTasks: z.array(z.string()).optional(),
-        summary: z.string(),
+        analysis: z.string().max(300).describe("Brief analysis: which information is critical, what can be discarded, what is the current state"),
+        keyFindings: z.array(z.string().max(200)).max(5),
+        sourcesVisited: z.array(z.string().max(100)).max(10),
+        pendingQuestions: z.array(z.string().max(200)).max(3),
+        zoteroItems: z.array(z.number()).max(10).describe("Zotero item IDs from [[itemId:123]] patterns"),
+        pendingTasks: z.array(z.string().max(200)).max(3).describe("Incomplete tasks or follow-ups"),
+        currentState: z.string().max(200).describe("What the agent was doing when this summary was triggered"),
+        summary: z.string().max(500),
       });
       const result = await RequestQueue.enqueue(() =>
         provider.generateObject(
-          { messages: [{ role: "user" as const, content: `Compress the following research conversation into a structured summary.\n\nQuestion: ${question}\n\nConversation:\n${historyStr}\n\nAlso extract any Zotero item IDs mentioned (patterns like [[itemId:123]] or explicit references) and any pending/incomplete tasks.` }] },
+          { messages: [{ role: "user" as const, content: `Compress this research conversation into a structured summary.\n\nRules:\n- Preserve all key findings, paper references ([[itemId:N]]), and pending tasks\n- Discard verbose tool outputs, repeated attempts, and resolved errors\n- The currentState should capture what the agent was actively working on\n- Keep total output concise\n\nQuestion: ${question}\n\nConversation:\n${historyStr}` }] },
           schema,
         ),
       );
 
-      const parts: string[] = [
+      const parts: string[] = [];
+      if (result.object.analysis) {
+        parts.push(`[Analysis] ${result.object.analysis}`);
+      }
+      parts.push(
         `Key Findings: ${result.object.keyFindings.join("; ")}`,
         `Sources: ${result.object.sourcesVisited.join("; ")}`,
         `Pending: ${result.object.pendingQuestions.join("; ")}`,
-      ];
+      );
       if (result.object.zoteroItems?.length) {
         parts.push(`Zotero Items: ${result.object.zoteroItems.join(", ")}`);
       }
       if (result.object.pendingTasks?.length) {
         parts.push(`Pending Tasks: ${result.object.pendingTasks.join("; ")}`);
+      }
+      if (result.object.currentState) {
+        parts.push(`Current State: ${result.object.currentState}`);
       }
       parts.push(`Summary: ${result.object.summary}`);
 

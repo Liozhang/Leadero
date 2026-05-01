@@ -106,4 +106,10 @@ export interface IAIProvider {
     size?: string;
     model?: string;
   }): Promise<{ url?: string; base64?: string; revisedPrompt?: string }>;
+
+  /**
+   * Generate embedding vector for text.
+   * Optional capability - providers may throw if not supported.
+   */
+  embedText?(text: string): Promise<number[]>;
 }

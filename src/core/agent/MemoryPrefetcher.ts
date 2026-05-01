@@ -25,7 +25,14 @@ class MemoryPrefetcher {
           const topics = data.topics?.length
             ? ` (topics: ${data.topics.join(", ")})`
             : "";
-          lines.push(`- ${data.summary}${topics}`);
+          let line = `- ${data.summary}${topics}`;
+
+          // Extract pending tasks from structured summaries for cold-start continuity
+          if (data.structured?.pendingTasks?.length) {
+            line += `\n  Pending: ${data.structured.pendingTasks.join("; ")}`;
+          }
+
+          lines.push(line);
         }
       } catch {
         // Skip malformed entries

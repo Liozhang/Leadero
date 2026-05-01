@@ -1,4 +1,5 @@
-import type { MemoryEntry, MemoryStats } from "../../types/memory";
+import type { MemoryCategory, MemoryEntry, MemoryStats } from "../../types/memory";
+import type { StructuredSessionSummary } from "./SessionSummarizer";
 import MemoryStore from "./MemoryStore";
 
 const GLOBAL_SOUL_ID = "__global__";
@@ -47,7 +48,7 @@ class MemoryManager {
 
   // --- Facts (long-term memory) ---
 
-  async addFact(key: string, content: string, expiresAt?: number): Promise<MemoryEntry> {
+  async addFact(key: string, content: string, expiresAt?: number, category?: MemoryCategory): Promise<MemoryEntry> {
     const MAX_CONTENT_LENGTH = 500;
     if (content.length > MAX_CONTENT_LENGTH) {
       content = content.slice(0, MAX_CONTENT_LENGTH) + "...";
@@ -62,6 +63,7 @@ class MemoryManager {
       timestamp: Date.now(),
       updatedAt: Date.now(),
       expiresAt,
+      category,
     };
 
     await MemoryStore.create(entry);
@@ -70,6 +72,15 @@ class MemoryManager {
 
   async getFacts(): Promise<MemoryEntry[]> {
     return MemoryStore.getFacts(GLOBAL_SOUL_ID);
+  }
+
+  async getFactsByCategory(category: MemoryCategory): Promise<MemoryEntry[]> {
+    const now = Date.now();
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_memory WHERE soul_id = ? AND tier = ? AND category = ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY timestamp DESC`,
+      [GLOBAL_SOUL_ID, "facts", category, now],
+    )) as Array<any>;
+    return (rows || []).map((r: any) => MemoryStore.rowToEntry(r));
   }
 
   async getFactByKey(key: string): Promise<MemoryEntry | undefined> {
@@ -113,8 +124,8 @@ class MemoryManager {
 
   // --- Summaries (session-level summaries) ---
 
-  async addSummary(sessionId: string, summary: string, topics: string[]): Promise<void> {
-    const content = JSON.stringify({ summary, topics });
+  async addSummary(sessionId: string, summary: string, topics: string[], structured?: StructuredSessionSummary): Promise<void> {
+    const content = JSON.stringify({ summary, topics, ...(structured ? { structured } : {}) });
     const id = `summary_${sessionId}_${Date.now()}`;
     await MemoryStore.create({
       id,

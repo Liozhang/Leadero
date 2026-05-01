@@ -1,5 +1,6 @@
 
 export type MemoryTier = "facts" | "history" | "profile" | "rules" | "summary";
+export type MemoryCategory = "user" | "project" | "reference" | "feedback" | null;
 
 export type ProfileDimension = "research_context" | "cognitive_profile" | "psychological_traits" | "behavioral_patterns" | "workflow_preferences";
 
@@ -34,6 +35,7 @@ export interface MemoryEntry {
   timestamp: number;
   updatedAt: number;
   expiresAt?: number;
+  category?: MemoryCategory;
 }
 
 export interface MemoryQuery {

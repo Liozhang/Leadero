@@ -36,11 +36,12 @@ const handlers = {
     key: string;
     content: string;
     ttl?: string;
+    category?: string;
   }): Promise<{ success: boolean; id?: string; rejected?: string; autoRenamed?: boolean; newKey?: string }> {
     if (!args.key || !args.content) return { success: false };
     try {
       const { rememberFact } = await import("../atomic/memory-observer");
-      const result = await rememberFact(args.key, args.content, args.ttl);
+      const result = await rememberFact(args.key, args.content, args.ttl, args.category);
       if (result.rejected) {
         return { success: false, rejected: result.rejected };
       }
