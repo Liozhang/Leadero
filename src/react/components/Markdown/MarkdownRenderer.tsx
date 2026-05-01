@@ -138,6 +138,7 @@ function PreHandler({ children }: any): React.ReactElement {
     const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
     const className = codeProps?.className || '';
     if (className === 'language-mermaid') return <MermaidBlock code={code} />;
+    if (className === 'language-svg') return <SvgBlock code={code} />;
     if (className === 'language-card') {
       try { return <>{renderCardInline(JSON.parse(code) as CardData)}</>; } catch { /* fall through */ }
     }
@@ -238,7 +239,7 @@ function getComponents(): Record<string, React.FC<any>> {
  *   iframe (Blob URL) to bypass XUL's SVG suppression.
  */
 
-function MermaidBlock({ code }: { code: string }) {
+export function MermaidBlock({ code }: { code: string }) {
   if (runningInIframe()) return <MermaidBlockIframe code={code} />;
   return <MermaidBlockLegacy code={code} />;
 }
@@ -551,6 +552,295 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         )}
       </div>
       {/* Container for manually-created HTML iframe (createElementNS) */}
+      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : undefined}>
+        <div ref={containerRef} />
+      </div>
+      {showCode && (
+        <pre className="mermaid-source-view"><code>{code}</code></pre>
+      )}
+    </div>
+  );
+}
+
+/* ==================== SvgBlock ==================== */
+
+/**
+ * Renders an SVG code block as a live SVG graphic.
+ *
+ * In iframe mode: injects SVG via dangerouslySetInnerHTML — native HTML, fully accessible.
+ * In legacy mode (XUL): renders into an isolated iframe (Blob URL) to bypass XUL's SVG suppression.
+ */
+export function SvgBlock({ code }: { code: string }) {
+  if (runningInIframe()) return <SvgBlockIframe code={code} />;
+  return <SvgBlockLegacy code={code} />;
+}
+
+function SvgBlockIframe({ code }: { code: string }) {
+  const svgContainerRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = svgContainerRef.current;
+    if (!el) return;
+    // Basic validation: check that code contains <svg
+    if (!/<svg[\s>]/i.test(code.trim())) {
+      setError('Invalid SVG: missing <svg> element');
+      return;
+    }
+    setError(null);
+    el.innerHTML = code;
+    return () => { if (el) el.innerHTML = ''; };
+  }, [code]);
+
+  // Zoom via CSS transform
+  useEffect(() => {
+    if (svgContainerRef.current) {
+      svgContainerRef.current.style.transform = `scale(${zoom})`;
+      svgContainerRef.current.style.transformOrigin = 'top center';
+    }
+  }, [zoom]);
+
+  if (error) {
+    return <MermaidErrorDisplay code={code} error={error} />;
+  }
+
+  return (
+    <div className="mermaid-container svg-block">
+      <div className="mermaid-toolbar">
+        {showCode ? (
+          <button className="mermaid-zoom-btn" onClick={() => setShowCode(false)}>SVG</button>
+        ) : (
+          <>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))}>+</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))}>{'\u2212'}</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(1)}>1:1</button>
+          </>
+        )}
+        <div style={{ flex: 1 }} />
+        <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)}>
+          {showCode ? 'SVG' : 'Code'}
+        </button>
+        <button className="mermaid-action-btn" onClick={async () => {
+          try { await navigator.clipboard.writeText(code); setCopied('code'); setTimeout(() => setCopied(null), 1500); } catch {}
+        }}>
+          {mermaidToolbarLabel(copied, 'code', 'Copy Code')}
+        </button>
+        {!showCode && (
+          <button className="mermaid-action-btn" onClick={async () => {
+            try { await navigator.clipboard.writeText(code); setCopied('svg'); setTimeout(() => setCopied(null), 1500); } catch {}
+          }}>
+            {mermaidToolbarLabel(copied, 'svg', 'Copy SVG')}
+          </button>
+        )}
+        {!showCode && (
+          <button className="mermaid-action-btn" onClick={() => {
+            const blob = new Blob([code], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `diagram-${Date.now()}.svg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+            setCopied('download');
+            setTimeout(() => setCopied(null), 1500);
+          }}>
+            {mermaidToolbarLabel(copied, 'download', 'Download')}
+          </button>
+        )}
+      </div>
+      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : { overflow: 'hidden' }}>
+        <div ref={svgContainerRef} style={{ transition: 'transform 0.15s ease' }} />
+      </div>
+      {showCode && (
+        <pre className="mermaid-source-view"><code>{code}</code></pre>
+      )}
+    </div>
+  );
+}
+
+function SvgBlockLegacy({ code }: { code: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const blobUrlRef = useRef<string>('');
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
+
+  if (!/<svg[\s>]/i.test(code.trim())) {
+    setError('Invalid SVG: missing <svg> element');
+  }
+
+  function buildSvgHtml(svg: string, z: number): string {
+    return (
+      '<!DOCTYPE html><html><head><style>' +
+      'body{margin:0;padding:12px;display:flex;justify-content:center;background:transparent;overflow:auto}' +
+      '.m-zoom{transform-origin:top center;transition:transform 0.15s ease}' +
+      'svg{max-width:100%;height:auto}' +
+      '</style></head><body>' +
+      '<div class="m-zoom" style="transform:scale(' + z + ')">' + svg + '</div>' +
+      '</body></html>'
+    );
+  }
+
+  // Create HTML iframe via createElementNS (XUL-safe)
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const iframe = document.createElementNS(
+      'http://www.w3.org/1999/xhtml', 'iframe'
+    ) as HTMLIFrameElement;
+    iframe.className = 'mermaid-iframe';
+    container.appendChild(iframe);
+    iframeRef.current = iframe;
+
+    return () => {
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = '';
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      iframeRef.current = null;
+    };
+  }, []);
+
+  // Load handler — adjusts iframe height
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    const onLoad = () => {
+      try {
+        const doc = iframe.contentDocument;
+        const svg = doc?.querySelector('svg');
+        if (svg) {
+          const h = parseFloat(svg.getAttribute('height')) || 200;
+          iframe.style.height = Math.ceil(h * zoomRef.current + 24) + 'px';
+        }
+      } catch {}
+    };
+    iframe.addEventListener('load', onLoad);
+    return () => iframe.removeEventListener('load', onLoad);
+  }, []);
+
+  // Render SVG into iframe
+  useEffect(() => {
+    if (error) return;
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    const blob = new Blob([buildSvgHtml(code, zoomRef.current)], { type: 'text/html' });
+    blobUrlRef.current = URL.createObjectURL(blob);
+    iframe.src = blobUrlRef.current;
+  }, [code, error]);
+
+  // Zoom update
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+      const zoomDiv = doc.querySelector('.m-zoom');
+      if (zoomDiv) zoomDiv.style.transform = 'scale(' + zoom + ')';
+      const svg = doc.querySelector('svg');
+      if (svg) {
+        const h = parseFloat(svg.getAttribute('height')) || 200;
+        iframe.style.height = Math.ceil(h * zoom + 24) + 'px';
+      }
+    } catch {}
+  }, [zoom]);
+
+  const handleCopy = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
+      setTimeout(() => setCopied(null), 1500);
+    } catch {
+      try {
+        (Zotero as any).Utilities?.copyToClipboard?.(text);
+        setCopied(key);
+        setTimeout(() => setCopied(null), 1500);
+      } catch {}
+    }
+  };
+
+  const handleDownload = () => {
+    try {
+      const fp = (Zotero as any).FilePicker;
+      if (fp?.save) {
+        const defaultName = `diagram-${Date.now()}.svg`;
+        fp.save(code, defaultName, (saved: boolean) => {
+          if (saved) {
+            setCopied('download');
+            setTimeout(() => setCopied(null), 1500);
+          }
+        });
+        return;
+      }
+    } catch {}
+
+    // Fallback: download via iframe blob URL
+    const iframe = iframeRef.current;
+    const iframeDoc = iframe?.contentDocument;
+    if (iframeDoc) {
+      try {
+        const blob = new Blob([code], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = iframeDoc.createElement('a');
+        a.href = url;
+        a.download = `diagram-${Date.now()}.svg`;
+        iframeDoc.body.appendChild(a);
+        a.click();
+        iframeDoc.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+        setCopied('download');
+        setTimeout(() => setCopied(null), 1500);
+      } catch {}
+    }
+  };
+
+  if (error) {
+    return <MermaidErrorDisplay code={code} error={error} />;
+  }
+
+  return (
+    <div className="mermaid-container svg-block">
+      <div className="mermaid-toolbar">
+        {showCode ? (
+          <button className="mermaid-zoom-btn" onClick={() => setShowCode(false)} title="View SVG">SVG</button>
+        ) : (
+          <>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))} title="Zoom in">+</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} title="Zoom out">{'\u2212'}</button>
+            <button className="mermaid-zoom-btn" onClick={() => setZoom(1)} title="Reset">1:1</button>
+          </>
+        )}
+        <div style={{ flex: 1 }} />
+        <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)} title={showCode ? 'View SVG' : 'View source code'}>
+          {showCode ? 'SVG' : 'Code'}
+        </button>
+        <button className="mermaid-action-btn" onClick={() => handleCopy(code, 'code')} title="Copy source code">
+          {mermaidToolbarLabel(copied, 'code', 'Copy Code')}
+        </button>
+        {!showCode && (
+          <>
+            <button className="mermaid-action-btn" onClick={() => handleCopy(code, 'svg')} title="Copy SVG to clipboard">
+              {mermaidToolbarLabel(copied, 'svg', 'Copy SVG')}
+            </button>
+            <button className="mermaid-action-btn" onClick={handleDownload} title="Download SVG file">
+              {mermaidToolbarLabel(copied, 'download', 'Download')}
+            </button>
+          </>
+        )}
+      </div>
       <div className="mermaid-viewport" style={showCode ? { display: 'none' } : undefined}>
         <div ref={containerRef} />
       </div>
