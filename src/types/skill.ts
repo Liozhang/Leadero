@@ -43,6 +43,8 @@ export interface SkillParameter {
   enum?: string[];
   default?: any;
   items?: Record<string, any>;
+  minimum?: number;
+  maximum?: number;
 }
 
 export interface SkillFrontmatter {
