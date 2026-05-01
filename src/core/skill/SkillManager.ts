@@ -2,6 +2,7 @@ import type {
   SkillConfig,
   SkillExecutionResult,
   Skill,
+  SkillParameter,
 } from "../../types/skill";
 import undoStore from "../agent/UndoStore";
 import type { AITool, AIToolCall } from "../../types/ai";
@@ -27,6 +28,49 @@ import {
   autoTagging,
   draftPeerReview,
 } from "./builtin/skills";
+
+// ── Parameter validation ──────────────────────────────
+
+function validateToolArgs(
+  params: SkillParameter[],
+  args: Record<string, any>,
+): { valid: boolean; error?: string } {
+  for (const p of params) {
+    const val = args[p.name];
+
+    if (p.required && (val === undefined || val === null || val === "")) {
+      return { valid: false, error: `Missing required parameter: "${p.name}" (${p.description})` };
+    }
+    if (val === undefined || val === null) continue;
+
+    if (p.type === "number" && typeof val !== "number") {
+      return { valid: false, error: `Parameter "${p.name}" must be a number, got ${typeof val}: ${JSON.stringify(val)}` };
+    }
+    if (p.type === "boolean" && typeof val !== "boolean") {
+      return { valid: false, error: `Parameter "${p.name}" must be a boolean, got ${typeof val}` };
+    }
+    if (p.type === "string" && typeof val !== "string") {
+      return { valid: false, error: `Parameter "${p.name}" must be a string, got ${typeof val}` };
+    }
+    if (p.type === "array" && !Array.isArray(val)) {
+      return { valid: false, error: `Parameter "${p.name}" must be an array, got ${typeof val}` };
+    }
+
+    if (p.enum && p.enum.length > 0 && !p.enum.includes(val)) {
+      return { valid: false, error: `Parameter "${p.name}" must be one of [${p.enum.join(", ")}], got "${val}"` };
+    }
+
+    if (p.type === "number") {
+      if (p.minimum !== undefined && val < p.minimum) {
+        return { valid: false, error: `Parameter "${p.name}" must be >= ${p.minimum}, got ${val}` };
+      }
+      if (p.maximum !== undefined && val > p.maximum) {
+        return { valid: false, error: `Parameter "${p.name}" must be <= ${p.maximum}, got ${val}` };
+      }
+    }
+  }
+  return { valid: true };
+}
 
 export class SkillManager {
   private skills: Map<string, SkillConfig> = new Map();
@@ -502,6 +546,12 @@ export class SkillManager {
 
     try {
       const args = JSON.parse(toolArgs);
+
+      // Validate parameters before dispatching handler
+      const validation = validateToolArgs(skill.parameters, args);
+      if (!validation.valid) {
+        return { success: false, data: null, error: validation.error };
+      }
 
       if (skill.handler && (executeSkill as any)[skill.handler]) {
         // === Feature-based provider switching ===
