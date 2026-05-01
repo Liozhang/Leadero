@@ -3,8 +3,6 @@
 <?xml-stylesheet href="chrome://zotero/skin/zotero.css" type="text/css"?>
 <?xml-stylesheet href="chrome://zotero/skin/overlay.css" type="text/css"?>
 <?xml-stylesheet href="chrome://zotero-platform/content/zotero.css" type="text/css"?>
-<?xml-stylesheet href="chrome://leadero/content/chat/react/leadero.css" type="text/css"?>
-<?xml-stylesheet href="chrome://leadero/content/css/markdown.css" type="text/css"?>
 <!DOCTYPE window>
 <window
   id="leadero-chat-window"
@@ -20,9 +18,11 @@
 
   <script type="application/javascript" src="chrome://leadero/content/chat/chatWindow.js"/>
 
-  <!-- React mount point — same pattern as beaver-zotero -->
-  <html:div id="leadero-pane-chat" class="leadero-root"
-    style="height: 100%; width: 100%; display: flex; flex-direction: column;">
+  <!-- Iframe container: React runs inside an HTML iframe, isolated from XUL.
+       Uses absolute positioning to fill the window — CSS height:100% does not
+       resolve in XUL because the parent window uses XUL flex, not CSS height. -->
+  <html:div id="leadero-iframe-container" class="leadero-root"
+    style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;overflow:hidden;">
   </html:div>
 
 </window>

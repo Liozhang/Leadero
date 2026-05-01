@@ -3,9 +3,38 @@
 <head>
   <meta charset="utf-8">
   <title>Leadero Chat</title>
+  <style>html,body{margin:0;padding:0;overflow:hidden;}</style>
+  <!-- KaTeX CSS (required by rehype-katex for proper math rendering) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
-<body style="margin:0;padding:0;overflow:hidden;background:#ffffff;">
-  <div id="root" style="height:100vh;width:100vw;background:#ffffff;"></div>
+<body style="background:#ffffff;">
+  <!-- position:fixed fills the iframe viewport without depending on html/body height chain -->
+  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#ffffff;"></div>
+  <!-- KaTeX JS (renderKatex post-processing in useRenderers). Async to not block React init. -->
+  <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <!-- Mermaid JS (diagram rendering in MermaidBlockIframe + useRenderers). Initialize on load. -->
+  <script async src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    /* Initialize mermaid once the CDN script loads (async, may arrive after reactBundle.js).
+       The startOnLoad=false is critical — without it, mermaid auto-initializes on DOMContentLoaded
+       and will fail because the diagrams are rendered dynamically by React later. */
+    var _mermaidInitDone = false;
+    function _initMermaid() {
+      if (_mermaidInitDone) return;
+      if (typeof mermaid === 'undefined') return;
+      _mermaidInitDone = true;
+      try {
+        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+      } catch(e) {}
+    }
+    /* Try immediately (in case script loaded before this inline block) */
+    _initMermaid();
+    /* Also try when mermaid defines itself (async script may arrive later) */
+    var _mermaidTimer = setInterval(function() {
+      if (_initMermaid()) clearInterval(_mermaidTimer);
+      if (typeof mermaid !== 'undefined') clearInterval(_mermaidTimer);
+    }, 200);
+  </script>
   <!-- React bundle loaded from chrome:// (same-origin, must load before app starts) -->
   <script src="chrome://leadero/content/reactBundle.js"></script>
   <script>

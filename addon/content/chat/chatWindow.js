@@ -7,10 +7,15 @@ var _XHTML = "http://www.w3.org/1999/xhtml";
 var _bridge = null;
 var _iframe = null;
 
+// Minimal diagnostic state (check via: Zotero.debug(JSON.stringify(window.__leaderoDebug)))
+var _debug = { onLoadStart: false, bridgeAtLoad: null, iframeCreated: false, initSent: false, msgsReceived: 0, msgsRouted: 0, msgsDropped: 0, errors: [] };
+
+function _dbg(key, val) { _debug[key] = val; }
+
 /** Create the chat iframe and set up postMessage routing */
 function createChatIframe(sessionId, soulId) {
   var container = document.getElementById("leadero-iframe-container");
-  if (!container) return;
+  if (!container) { _dbg("errors", _debug.errors.concat(["no container"])); return; }
 
   var initialized = false;
 
@@ -20,6 +25,7 @@ function createChatIframe(sessionId, soulId) {
     initialized = true;
     try {
       _bridge = _bridge || window.__chatBridge;
+      _dbg("bridgeAtInit", _bridge ? "OK" : "NULL");
       if (_bridge && _bridge.setIframeWindow) {
         _bridge.setIframeWindow(_iframe.contentWindow);
       }
@@ -28,7 +34,9 @@ function createChatIframe(sessionId, soulId) {
         sessionId: sessionId,
         soulId: soulId,
       }, "*");
+      _dbg("initSent", true);
     } catch(ex) {
+      _dbg("errors", _debug.errors.concat(["init: " + ex.message]));
       initialized = false;
     }
   }
@@ -36,13 +44,14 @@ function createChatIframe(sessionId, soulId) {
   // Create HTML iframe via XHTML namespace (XUL-safe)
   var iframe = document.createElementNS(_XHTML, "iframe");
   iframe.setAttribute("src", "chrome://leadero/content/chat/chat.html");
-  iframe.setAttribute("style", "width:100%;height:100%;border:none;flex:1;");
+  iframe.setAttribute("style", "width:100%;height:100%;border:none;display:block;flex:1;");
   iframe.setAttribute("id", "leadero-chat-iframe");
 
   // Method 1 (primary): Listen for React-ready signal from iframe via postMessage.
   var readyHandler = function(e) {
     if (e.data && e.data.type === "leadero-react-ready") {
       window.removeEventListener("message", readyHandler);
+      _dbg("readySignal", true);
       initialize();
     }
   };
@@ -51,21 +60,29 @@ function createChatIframe(sessionId, soulId) {
   // Method 2 (fallback): load event
   iframe.addEventListener("load", function() {
     window.removeEventListener("message", readyHandler);
+    _dbg("loadFallback", true);
     initialize();
   });
 
   // Method 3: error event
   iframe.addEventListener("error", function() {
     window.removeEventListener("message", readyHandler);
-    container.innerHTML = '<div style="padding:20px;color:red;text-align:center;">Failed to load chat iframe.</div>';
+    try {
+      var msg = document.createElementNS(_XHTML, "div");
+      msg.setAttribute("style", "padding:20px;color:red;text-align:center;font-family:sans-serif;");
+      msg.textContent = "Failed to load chat iframe.";
+      container.appendChild(msg);
+    } catch(ex) {}
   });
 
   container.appendChild(iframe);
   _iframe = iframe;
+  _dbg("iframeCreated", true);
 
   // Timeout fallback
   setTimeout(function() {
     if (!initialized) {
+      _dbg("errors", _debug.errors.concat(["init timeout 10s"]));
       try {
         var msg = document.createElementNS(_XHTML, "div");
         msg.setAttribute("style", "padding:20px;color:#dc2626;text-align:center;font-family:sans-serif;");
@@ -79,20 +96,34 @@ function createChatIframe(sessionId, soulId) {
 /** Route postMessage from iframe to ChatWindowBridge */
 function onIframeMessage(e) {
   if (!_iframe) return;
-  if (e.source !== _iframe.contentWindow) return;
 
   var data = e.data;
   if (!data || typeof data !== "object") return;
+  // Validate by message type prefix instead of e.source reference comparison.
+  // In Firefox chrome:// privileged context, e.source returns XPCNativeWrapper
+  // objects that never === iframe.contentWindow, silently dropping all messages.
+  var t = data.type || "";
+  if (t !== "leadero-req" && t !== "leadero-notify") return;
+
+  _debug.msgsReceived++;
 
   // Lazy-get bridge
   var bridge = _bridge || window.__chatBridge;
   if (bridge && bridge.handleIframeMessage) {
     _bridge = bridge;
-    bridge.handleIframeMessage(data, e.source);
+    _debug.msgsRouted++;
+    bridge.handleIframeMessage(data, e.source || _iframe.contentWindow);
+  } else {
+    _debug.msgsDropped++;
+    // Re-check in case bridge was set after first attempt
+    if (_debug.msgsDropped <= 3) {
+      _dbg("dropInfo", { _bridge: !!_bridge, __chatBridge: !!window.__chatBridge, type: data.type, method: data.method });
+    }
   }
 }
 
 async function onLoad() {
+  _dbg("onLoadStart", true);
   await Zotero.initializationPromise;
   await Zotero.uiReadyPromise;
 
@@ -114,6 +145,10 @@ async function onLoad() {
   var soulId = sessionInfo.soulId || "(empty)";
 
   _bridge = window.__chatBridge || null;
+  _dbg("bridgeAtLoad", _bridge ? "OK" : "NULL");
+
+  // Expose debug state for console inspection
+  window.__leaderoDebug = _debug;
 
   // Listen for iframe postMessage
   window.addEventListener("message", onIframeMessage);

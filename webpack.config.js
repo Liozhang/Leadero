@@ -37,6 +37,10 @@ export default (env, argv) => {
             },
           },
         },
+        {
+          test: /\.css$/,
+          type: 'asset/source',
+        },
       ],
     },
     resolve: {
