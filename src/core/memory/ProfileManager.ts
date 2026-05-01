@@ -184,7 +184,27 @@ class ProfileManager {
         const summaryResult = await SessionSummarizer.summarize(transcript);
         if (summaryResult.summary) {
           const MemoryManager = (await import("./MemoryManager")).default;
-          await MemoryManager.addSummary(sessionId, summaryResult.summary, summaryResult.topics);
+          await MemoryManager.addSummary(
+            sessionId,
+            summaryResult.summary,
+            summaryResult.topics,
+            summaryResult.structured,
+          );
+
+          // Auto-extract user preferences as facts (from structured summary)
+          if (summaryResult.structured?.userPreferences?.length) {
+            for (const pref of summaryResult.structured.userPreferences) {
+              const key = `auto_${Date.now()}_${pref.slice(0, 20).replace(/\s+/g, "_").toLowerCase()}`;
+              try {
+                const existing = await MemoryManager.getFactByKey(key);
+                if (!existing) {
+                  await MemoryManager.addFact(key, pref, undefined, "user");
+                }
+              } catch {
+                // Individual fact extraction is best-effort
+              }
+            }
+          }
         }
       } catch {
         // Summary generation is best-effort
