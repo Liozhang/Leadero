@@ -23,6 +23,30 @@ export class PermissionManager {
   private static instance: PermissionManager;
   private sessionAllowCache: Set<string> = new Set();
 
+  /** Read-only tool patterns that are safe to auto-approve. */
+  private static readonly AUTO_APPROVE_PATTERNS: RegExp[] = [
+    /^get-(item|collection|tag|annotation|all-tags|item-count|user-memory|recent-summaries|pdf-text)$/,
+    /^search-(papers|academic-literature|user-memory)$/,
+    /^list-(collections|items|sessions)$/,
+    /^extract-(user-profile)$/,
+    /^cross-paper-qa$/,
+    /^compare-papers$/,
+    /^cluster-annotations$/,
+    /^remember-(user-fact)$/,
+    /^update-(user-profile)$/,
+    /^get-recent-summaries$/,
+    /^get-user-memory$/,
+    /^search-user-memory$/,
+  ];
+
+  /** High-risk patterns that always require confirmation. */
+  private static readonly ALWAYS_CONFIRM_PATTERNS: RegExp[] = [
+    /^delete-(item|collection|annotation|note|message)$/,
+    /^move-(item|collection)$/,
+    /^remove-(user-fact|user-rule)$/,
+    /^clear-(session|all|soul)$/,
+  ];
+
   static getInstance(): PermissionManager {
     if (!PermissionManager.instance) {
       PermissionManager.instance = new PermissionManager();
@@ -114,6 +138,17 @@ export class PermissionManager {
     // 1. Session cache (exact match)
     if (this.sessionAllowCache.has(cacheKey)) {
       return true;
+    }
+
+    // 2. Rule-based auto-approve for read operations
+    const autoApprove = getPref("security.autoApproveReadOps" as any) !== false;
+    if (autoApprove !== false) {
+      const isAutoApproved = PermissionManager.AUTO_APPROVE_PATTERNS.some(
+        (re) => re.test(skillId),
+      );
+      if (isAutoApproved) {
+        return true;
+      }
     }
 
     // 2. Show confirmation — use in-chat UI or native dialog
