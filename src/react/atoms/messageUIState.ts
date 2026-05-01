@@ -31,9 +31,9 @@ export const errorExpandedAtom = atom<BooleanMap>({});
 
 /**
  * Reset all UI state — called when switching sessions.
- * Usage: useSetAtom(resetMessageUIStateAtom) in ChatWindow.
  */
-export const resetMessageUIStateAtom = atom(null, () => {
-  // The actual reset is handled by the consumer reading this atom.
-  // It's used as a trigger signal.
+export const resetMessageUIStateAtom = atom(null, (_get, set) => {
+  set(thinkingExpandedAtom, {});
+  set(toolExpandedAtom, {});
+  set(errorExpandedAtom, {});
 });
