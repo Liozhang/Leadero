@@ -15,7 +15,7 @@ const topojson = require('topojson-client');
 const worldData = require('world-atlas/land-110m.json');
 
 const OUTPUT = path.join(__dirname, '..', 'src', 'react', 'data', 'continents.ts');
-const MIN_POINTS = 10;        // Skip islands smaller than this (after simplification)
+const MIN_POINTS = 5;         // Skip islands smaller than this (after simplification)
 const TOLERANCE = 0.5;         // Douglas-Peucker tolerance in degrees (~55km)
 
 // ─── Douglas-Peucker Simplification ─────────────────────────────────
