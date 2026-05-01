@@ -38,16 +38,18 @@ function injectStyles() {
   (document.head || document.documentElement).appendChild(style);
 }
 
-/** Orthographic projection: lon/lat → unit circle x/y. */
+/** Orthographic projection: lon/lat → unit circle x/y + front-hemisphere visibility. */
 function project(
   lon: number, lat: number, rot: number
-): { x: number; y: number } {
+): { x: number; y: number; vis: boolean } {
   const lr = (lon * Math.PI) / 180;
   const pr = (lat * Math.PI) / 180;
   const r0 = (rot * Math.PI) / 180;
+  const cosC = Math.cos(pr) * Math.cos(lr - r0);
   return {
     x: Math.cos(pr) * Math.sin(lr - r0),
     y: -Math.sin(pr),
+    vis: cosC > 0,
   };
 }
 
@@ -69,6 +71,28 @@ function buildContinentPath(
   return d;
 }
 
+/** Build SVG path for front-hemisphere continents only (visibility-gated subpaths). */
+function buildFrontContinentPath(
+  cx: number, cy: number, r: number, rot: number
+): string {
+  let d = '';
+  for (const poly of CONTINENTS) {
+    if (poly.length < 3) continue;
+    let sub = '';
+    for (let i = 0; i < poly.length; i++) {
+      const p = project(poly[i][0], poly[i][1], rot);
+      if (p.vis) {
+        sub += (sub ? 'L' : 'M') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
+      } else if (sub) {
+        d += sub + 'Z';
+        sub = '';
+      }
+    }
+    if (sub) d += sub + 'Z';
+  }
+  return d;
+}
+
 /** Build SVG path for longitude lines (meridians) visible on the front hemisphere. */
 function buildLongitudePath(
   cx: number, cy: number, r: number, rot: number
@@ -77,14 +101,9 @@ function buildLongitudePath(
   for (let lon = -180; lon < 180; lon += 30) {
     let moved = false;
     for (let lat = -90; lat <= 90; lat += 3) {
-      const lr = (lon * Math.PI) / 180;
-      const pr = (lat * Math.PI) / 180;
-      const r0 = (rot * Math.PI) / 180;
-      const cosC = Math.cos(pr) * Math.cos(lr - r0);
-      if (cosC > 0) {
-        const x = Math.cos(pr) * Math.sin(lr - r0);
-        const y = -Math.sin(pr);
-        d += (moved ? 'L' : 'M') + (cx + x * r).toFixed(1) + ',' + (cy + y * r).toFixed(1);
+      const p = project(lon, lat, rot);
+      if (p.vis) {
+        d += (moved ? 'L' : 'M') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
         moved = true;
       } else {
         moved = false;
@@ -99,6 +118,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   className = '',
 }) => {
   const pathRef = useRef<SVGPathElement>(null);
+  const frontPathRef = useRef<SVGPathElement>(null);
   const lonPathRef = useRef<SVGPathElement>(null);
   const frameRef = useRef<number>(0);
   const rotRef = useRef(0);
@@ -112,9 +132,12 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
 
     function draw() {
       const continents = buildContinentPath(cx, cy, r, rotRef.current);
+      const front = buildFrontContinentPath(cx, cy, r, rotRef.current);
       const lon = buildLongitudePath(cx, cy, r, rotRef.current);
       const el = pathRef.current;
       if (el) el.setAttribute('d', continents);
+      const fel = frontPathRef.current;
+      if (fel) fel.setAttribute('d', front);
       const lel = lonPathRef.current;
       if (lel) lel.setAttribute('d', lon);
       rotRef.current += 0.3;
@@ -247,13 +270,20 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               strokeWidth={0.4} opacity={0.2}
             />
 
-            {/* Continent paths — clipped to globe, faded at edge */}
+            {/* Back-side hint — all polygons, low opacity, gradient mask for depth cue */}
             <path
               ref={pathRef}
               fill={stroke}
-              opacity={0.7}
+              opacity={0.15}
               clipPath="url(#globe-clip)"
               mask="url(#globe-mask)"
+            />
+            {/* Front-side detail — front-only polygons, higher opacity */}
+            <path
+              ref={frontPathRef}
+              fill={stroke}
+              opacity={0.7}
+              clipPath="url(#globe-clip)"
             />
 
             {/* Specular highlight */}
