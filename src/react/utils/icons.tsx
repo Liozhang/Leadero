@@ -61,6 +61,7 @@ export const PlusIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="12" 
 export const PinIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></Svg>;
 export const QuoteIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V21z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3z"/></Svg>;
 export const ChatBubbleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4z"/><path d="m3 7 4 3"/></Svg>;
+export const ClockIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Svg>;
 export const ArrowDownIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="12" x2="12" y1="5" y2="19"/><polyline points="19 12 12 19 5 12"/></Svg>;
 export const ArrowLeftIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="19" x2="5" y1="12" y2="12"/><polyline points="12 19 5 12 12 5"/></Svg>;
 export const ChevronRightIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="9 6 15 12 9 18"/></Svg>;
@@ -105,6 +106,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   pin: PinIconSvg,
   quote: QuoteIconSvg,
   chatBubble: ChatBubbleIconSvg,
+  clock: ClockIconSvg,
   arrowDown: ArrowDownIconSvg,
   arrowLeft: ArrowLeftIconSvg,
   chevronRight: ChevronRightIconSvg,
@@ -166,6 +168,7 @@ export function MinusIcon(p: ConvenienceProps) { return <Icon name="minus" {...p
 export function PlayIcon(p: ConvenienceProps) { return <Icon name="play" {...p} />; }
 export function MaskIcon(p: ConvenienceProps) { return <Icon name="mask" {...p} />; }
 export function ChatBubbleIcon(p: ConvenienceProps) { return <Icon name="chatBubble" {...p} />; }
+export function ClockIcon(p: ConvenienceProps) { return <Icon name="clock" {...p} />; }
 export function ArrowDownIcon(p: ConvenienceProps) { return <Icon name="arrowDown" {...p} />; }
 export function ArrowLeftIcon(p: ConvenienceProps) { return <Icon name="arrowLeft" {...p} />; }
 export function ChevronRightIcon(p: ConvenienceProps) { return <Icon name="chevronRight" {...p} />; }
