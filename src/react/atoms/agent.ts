@@ -31,6 +31,15 @@ export const approvalStateAtom = atom<ApprovalState>({
   approvalId: '',
 });
 
+/** Default approval state — used to reset after user decision */
+export const DEFAULT_APPROVAL_STATE: ApprovalState = {
+  active: false,
+  skillId: '',
+  argsSummary: '',
+  resolver: null,
+  approvalId: '',
+};
+
 /** Write-only: set approval state */
 export const setApprovalStateAtom = atom(
   null,

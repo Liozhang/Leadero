@@ -82,7 +82,7 @@ export class ChatWindowBridge {
         this.handleRequest(data.id, data.method, payload, source).catch((err: any) => {
           // Ensure error responses are sent
           try {
-            (source || this.iframeWin)?.postMessage({ type: 'leadero-res', id: data.id, payload: { success: false, error: err.message || 'Unknown error' } }, '*');
+            this.sendResponse(data.id, { success: false, error: err.message || 'Unknown error' }, source);
           } catch { /* iframe may be destroyed */ }
         });
       }, 0);
@@ -123,28 +123,33 @@ export class ChatWindowBridge {
     this.win = null;
   }
 
-  /** Register all request handlers */
+  /** Single source of truth for action handler routing */
+  private readonly actionHandlers: Record<string, (p: any) => Promise<void> | void> = {
+    sendMessage: (p) => this.handleSendMessage(p),
+    loadSession: (p) => this.handleLoadSession(p),
+    deleteSession: (p) => this.handleDeleteSession(p),
+    switchSoul: (p) => this.handleSwitchSoul(p),
+    updateTitle: (p) => this.handleUpdateTitle(p),
+    cancelExecution: (_p) => this.handleCancelExecution(),
+    approval: (p) => this.handleApproval(p),
+    exportChat: (p) => this.handleExportChat(p),
+    editMessage: (p) => this.handleEditMessage(p),
+    regenerateMessage: (p) => this.handleRegenerateMessage(p),
+    saveAsNote: (p) => this.handleSaveAsNote(p),
+    attachItems: (p) => this.handleAttachItems(p),
+    researchStart: (p) => this.handleResearchStart(p),
+    researchCancel: (_p) => this.handleResearchCancel(),
+    research: (p) => this.handleResearchAction(p),
+    importArticles: (p) => this.handleImportArticles(p),
+    cancelReview: (_p) => this.handleCancelReview(),
+    resumeResearch: (p) => this.handleResumeResearch(p),
+  };
+
+  /** Register all request handlers on the transport */
   private registerHandlers(): void {
-    this.transport.on('sendMessage', this.handleSendMessage);
-    this.transport.on('loadSession', this.handleLoadSession);
-    this.transport.on('newSession', this.handleNewSession);
-    this.transport.on('deleteSession', this.handleDeleteSession);
-    this.transport.on('switchSoul', this.handleSwitchSoul);
-    this.transport.on('updateTitle', this.handleUpdateTitle);
-    this.transport.on('cancelExecution', this.handleCancelExecution);
-    this.transport.on('approval', this.handleApproval);
-    this.transport.on('exportChat', this.handleExportChat);
-    this.transport.on('editMessage', this.handleEditMessage);
-    this.transport.on('regenerateMessage', this.handleRegenerateMessage);
-    this.transport.on('saveAsNote', this.handleSaveAsNote);
-    this.transport.on('fillInput', this.handleFillInput);
-    this.transport.on('attachItems', this.handleAttachItems);
-    this.transport.on('researchStart', this.handleResearchStart);
-    this.transport.on('researchCancel', this.handleResearchCancel);
-    this.transport.on('research', this.handleResearchAction);
-    this.transport.on('importArticles', this.handleImportArticles);
-    this.transport.on('cancelReview', this.handleCancelReview);
-    this.transport.on('resumeResearch', this.handleResumeResearch);
+    for (const [method, handler] of Object.entries(this.actionHandlers)) {
+      this.transport.on(method, handler);
+    }
   }
 
   /**
@@ -157,42 +162,13 @@ export class ChatWindowBridge {
    */
   private async handleRequest(id: string, method: string, payload: any, source?: Window): Promise<void> {
     // Action handlers (no meaningful return value)
-    const handlerMap: Record<string, (p: any) => Promise<void> | void> = {
-      sendMessage: this.handleSendMessage,
-      loadSession: this.handleLoadSession,
-      newSession: this.handleNewSession,
-      deleteSession: this.handleDeleteSession,
-      switchSoul: this.handleSwitchSoul,
-      updateTitle: this.handleUpdateTitle,
-      cancelExecution: this.handleCancelExecution,
-      approval: this.handleApproval,
-      exportChat: this.handleExportChat,
-      editMessage: this.handleEditMessage,
-      regenerateMessage: this.handleRegenerateMessage,
-      saveAsNote: this.handleSaveAsNote,
-      fillInput: this.handleFillInput,
-      attachItems: this.handleAttachItems,
-      researchStart: this.handleResearchStart,
-      researchCancel: this.handleResearchCancel,
-      research: this.handleResearchAction,
-      importArticles: this.handleImportArticles,
-      cancelReview: this.handleCancelReview,
-      resumeResearch: this.handleResumeResearch,
-    };
-
-    const actionHandler = handlerMap[method];
+    const actionHandler = this.actionHandlers[method];
     if (actionHandler) {
       try {
         await actionHandler(payload);
-        const target = source || this.iframeWin;
-        if (target) {
-          target.postMessage({ type: 'leadero-res', id, payload: { success: true } }, '*');
-        }
+        this.sendResponse(id, { success: true }, source);
       } catch (err: any) {
-        const target = source || this.iframeWin;
-        if (target) {
-          target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: err.message } }, '*');
-        }
+        this.sendResponse(id, { success: false, error: err.message }, source);
       }
       return;
     }
@@ -200,10 +176,7 @@ export class ChatWindowBridge {
     // API query handlers (return data to iframe)
     const api = (this.win as any).leaderoAPI;
     if (!api) {
-      const target = source || this.iframeWin;
-      if (target) {
-        target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: 'API not available' } }, '*');
-      }
+      this.sendResponse(id, { success: false, error: 'API not available' }, source);
       return;
     }
 
@@ -346,23 +319,22 @@ export class ChatWindowBridge {
           break;
         }
         default: {
-          const target = source || this.iframeWin;
-          if (target) {
-            target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: `Unknown method: ${method}` } }, '*');
-          }
+          this.sendResponse(id, { success: false, error: `Unknown method: ${method}` }, source);
           return;
         }
       }
 
-      const target = source || this.iframeWin;
-      if (target) {
-        target.postMessage({ type: 'leadero-res', id, payload: { success: true, data: result } }, '*');
-      }
+      this.sendResponse(id, { success: true, data: result }, source);
     } catch (err: any) {
-      const target = source || this.iframeWin;
-      if (target) {
-        target.postMessage({ type: 'leadero-res', id, payload: { success: false, error: err.message } }, '*');
-      }
+      this.sendResponse(id, { success: false, error: err.message }, source);
+    }
+  }
+
+  /** Send a structured response back to the request source (iframe or transport) */
+  private sendResponse(id: string, payload: any, source?: Window): void {
+    const target = source || this.iframeWin;
+    if (target) {
+      target.postMessage({ type: 'leadero-res', id, payload }, '*');
     }
   }
 
@@ -378,7 +350,7 @@ export class ChatWindowBridge {
 
   updateSession(sessionId: string): void {
     this.sessionId = sessionId;
-    this.notifyProgress({ type: 'session_changed', sessionId });
+    this.notify('progress',{ type: 'session_changed', sessionId });
   }
 
   /** Add a system message (used by hooks.ts for action results) */
@@ -386,12 +358,12 @@ export class ChatWindowBridge {
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
     await api.chat.addMessage(this.sessionId, this.soulId, 'system', content);
-    this.notifyProgress({ type: 'user_message_added', sessionId: this.sessionId });
+    this.notify('progress',{ type: 'user_message_added', sessionId: this.sessionId });
   }
 
   /** Clear messages in current session (used by shortcuts) */
   async clearMessages(): Promise<void> {
-    this.notifyProgress({ type: 'clear_messages', sessionId: this.sessionId });
+    this.notify('progress',{ type: 'clear_messages', sessionId: this.sessionId });
   }
 
   /** Export current session as markdown (used by shortcuts) */
@@ -404,27 +376,17 @@ export class ChatWindowBridge {
 
   /** Toggle sidebar (used by shortcuts) — React will handle internally */
   toggleSidebar(): void {
-    this.notifyProgress({ type: 'toggle_sidebar', sessionId: this.sessionId });
+    this.notify('progress',{ type: 'toggle_sidebar', sessionId: this.sessionId });
   }
 
   /** Send a structured notification via BridgeTransport + iframe postMessage */
-  private notifyProgress(event: any): void {
+  private notify(channel: 'progress' | 'stream', event: any): void {
     // Use transport for sidebar / legacy React subscribers
-    this.transport?.notify('progress', event);
+    this.transport?.notify(channel, event);
     // Forward to iframe via postMessage
     if (this.iframeWin) {
       try {
-        this.iframeWin.postMessage({ type: 'leadero-notify', event: 'progress', payload: event }, '*');
-      } catch { /* iframe may be destroyed */ }
-    }
-  }
-
-  /** Dispatch a stream event via BridgeTransport + iframe postMessage */
-  private notifyStream(event: any): void {
-    this.transport?.notify('stream', event);
-    if (this.iframeWin) {
-      try {
-        this.iframeWin.postMessage({ type: 'leadero-notify', event: 'stream', payload: event }, '*');
+        this.iframeWin.postMessage({ type: 'leadero-notify', event: channel, payload: event }, '*');
       } catch { /* iframe may be destroyed */ }
     }
   }
@@ -443,10 +405,10 @@ export class ChatWindowBridge {
       await api.chat.addMessage(sid, this.soulId, 'user', content, {
         attachments: attachments?.length ? attachments : undefined,
       });
-      this.notifyProgress({ type: 'user_message_added', sessionId: sid });
+      this.notify('progress',{ type: 'user_message_added', sessionId: sid });
 
       // Signal execution start
-      this.notifyProgress({ type: 'execution_start', sessionId: sid });
+      this.notify('progress',{ type: 'execution_start', sessionId: sid });
 
       // Load conversation history for context
       const history: ChatMessage[] = await api.chat.getMessages(sid);
@@ -465,7 +427,7 @@ export class ChatWindowBridge {
           return this.requestApproval(toolId, argsSummary, sid);
         },
         onIteration: (iteration: number, info: any) => {
-          this.notifyProgress({
+          this.notify('progress',{
             type: 'iteration',
             sessionId: sid,
             iteration,
@@ -473,7 +435,7 @@ export class ChatWindowBridge {
           });
         },
         onStream: (event: any) => {
-          this.notifyStream(event);
+          this.notify('stream',event);
         },
         maxIterations: 20,
       });
@@ -495,16 +457,16 @@ export class ChatWindowBridge {
       }
 
       // Signal execution end
-      this.notifyProgress({ type: 'execution_end', sessionId: sid });
+      this.notify('progress',{ type: 'execution_end', sessionId: sid });
 
     } catch (err: any) {
       // Don't show error for user cancellation
       if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-        this.notifyProgress({ type: 'execution_end', sessionId: sid });
+        this.notify('progress',{ type: 'execution_end', sessionId: sid });
         return;
       }
       await api.chat.addMessage(sid, this.soulId, 'error', `Error: ${err.message}`);
-      this.notifyProgress({ type: 'error', sessionId: sid, error: err.message });
+      this.notify('progress',{ type: 'error', sessionId: sid, error: err.message });
     }
   };
 
@@ -547,15 +509,6 @@ export class ChatWindowBridge {
     this.updateSession(sessionId);
   };
 
-  private handleNewSession = async (payload: any): Promise<void> => {
-    const { soulId, context } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    const session = await api.chat.createSession(soulId || this.soulId, context);
-    this.updateSession(session.id);
-  };
-
   private handleDeleteSession = async (payload: any): Promise<void> => {
     const { sessionId } = payload;
     const api = (this.win as any).leaderoAPI;
@@ -590,7 +543,7 @@ export class ChatWindowBridge {
     return new Promise<string>((resolve) => {
       this.pendingApprovals.set(approvalId, { resolve });
 
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'approval_request',
         sessionId: sid,
         approvalId,
@@ -625,7 +578,7 @@ export class ChatWindowBridge {
       } catch {}
       this.addSystemMessage('Chat exported to clipboard');
     } catch (err: any) {
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'error',
         sessionId: this.sessionId,
         info: { message: `Export failed: ${err.message}` },
@@ -640,9 +593,9 @@ export class ChatWindowBridge {
 
     try {
       await api.chat.updateMessage(messageId, newContent);
-      this.notifyProgress({ type: 'messages_updated', sessionId: this.sessionId });
+      this.notify('progress',{ type: 'messages_updated', sessionId: this.sessionId });
     } catch (err: any) {
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'error',
         sessionId: this.sessionId,
         info: { message: `Edit failed: ${err.message}` },
@@ -671,7 +624,7 @@ export class ChatWindowBridge {
       if (!userContent) return;
 
       // Re-send the user message to trigger regeneration
-      this.notifyProgress({ type: 'execution_start', sessionId: this.sessionId });
+      this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
 
       const history = msgs
         .slice(0, targetIdx)
@@ -689,10 +642,10 @@ export class ChatWindowBridge {
           return this.requestApproval(toolId, argsSummary, this.sessionId);
         },
         onIteration: (iteration: number, info: any) => {
-          this.notifyProgress({ type: 'iteration', sessionId: this.sessionId, iteration, info });
+          this.notify('progress',{ type: 'iteration', sessionId: this.sessionId, iteration, info });
         },
         onStream: (event: any) => {
-          this.notifyStream(event);
+          this.notify('stream',event);
         },
         maxIterations: 20,
       });
@@ -710,13 +663,13 @@ export class ChatWindowBridge {
         });
       }
 
-      this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+      this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
     } catch (err: any) {
       if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-        this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+        this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
         return;
       }
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'error',
         sessionId: this.sessionId,
         error: err.message,
@@ -737,16 +690,12 @@ export class ChatWindowBridge {
       await api.zotero.saveNote(msg.content);
       await this.addSystemMessage(`Saved as Zotero note`);
     } catch (err: any) {
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'error',
         sessionId: this.sessionId,
         info: { message: `Save as note failed: ${err.message}` },
       });
     }
-  };
-
-  private handleFillInput = (_payload: any): void => {
-    // React handles this internally via atom state
   };
 
   private handleAttachItems = (_payload: any): void => {
@@ -773,10 +722,10 @@ export class ChatWindowBridge {
     if (!api) return;
 
     try {
-      this.notifyProgress({ type: 'execution_start', sessionId: this.sessionId });
+      this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
 
       const result = await api.research.start(config, (event: any) => {
-        this.notifyProgress({
+        this.notify('progress',{
           type: 'research_progress',
           sessionId: this.sessionId,
           info: event,
@@ -795,14 +744,14 @@ export class ChatWindowBridge {
       }
 
       this.activeResearchSessionId = null;
-      this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+      this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
     } catch (err: any) {
       if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
         this.activeResearchSessionId = null;
-        this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+        this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
         return;
       }
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'error',
         sessionId: this.sessionId,
         error: err.message,
@@ -816,7 +765,7 @@ export class ChatWindowBridge {
     api.research.cancel();
     // Notify frontend about paused state with sessionId for resume
     if (this.activeResearchSessionId) {
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'research_paused',
         sessionId: this.sessionId,
         info: { sessionId: this.activeResearchSessionId },
@@ -826,7 +775,7 @@ export class ChatWindowBridge {
 
   /** Echo research actions (edit/answer/skip) back to React for state management */
   private handleResearchAction = (payload: any): void => {
-    this.notifyProgress({
+    this.notify('progress',{
       type: 'research_action',
       sessionId: this.sessionId,
       info: payload,
@@ -871,7 +820,7 @@ export class ChatWindowBridge {
         await this.addSystemMessage(`Imported ${imported} article(s) to Zotero.`);
       }
     } catch (err: any) {
-      this.notifyProgress({
+      this.notify('progress',{
         type: 'error',
         sessionId: this.sessionId,
         error: `Import failed: ${err.message}`,
@@ -881,7 +830,7 @@ export class ChatWindowBridge {
 
   /** Echo cancel review action back to React to hide ReviewCard */
   private handleCancelReview = (): void => {
-    this.notifyProgress({
+    this.notify('progress',{
       type: 'cancel_review',
       sessionId: this.sessionId,
     });
@@ -894,11 +843,11 @@ export class ChatWindowBridge {
     if (!api) return;
 
     try {
-      this.notifyProgress({ type: 'execution_start', sessionId: this.sessionId });
+      this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
       this.activeResearchSessionId = researchSessionId;
 
       const result = await api.research.resume(researchSessionId, (event: any) => {
-        this.notifyProgress({
+        this.notify('progress',{
           type: 'research_progress',
           sessionId: this.sessionId,
           info: event,
@@ -915,14 +864,14 @@ export class ChatWindowBridge {
       }
 
       this.activeResearchSessionId = null;
-      this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+      this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
     } catch (err: any) {
       if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
         this.activeResearchSessionId = null;
-        this.notifyProgress({ type: 'execution_end', sessionId: this.sessionId });
+        this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
         return;
       }
-      this.notifyProgress({ type: 'error', sessionId: this.sessionId, error: err.message });
+      this.notify('progress',{ type: 'error', sessionId: this.sessionId, error: err.message });
     }
   };
 }
