@@ -8,7 +8,8 @@
  */
 import MemoryManager from "../../../memory/MemoryManager";
 import ProfileManager from "../../../memory/ProfileManager";
-import type { ProfileDimension } from "../../../../types/memory";
+import SemanticMemoryRetriever from "../../../memory/SemanticMemoryRetriever";
+import type { MemoryCategory, ProfileDimension } from "../../../../types/memory";
 import { textSimilarity } from "../../../memory/textSimilarity";
 
 export interface MemorySearchResult {
@@ -60,12 +61,14 @@ export async function rememberFact(
   key: string,
   content: string,
   ttl?: string,
+  category?: string,
 ): Promise<{ id: string; rejected?: string; autoRenamed?: boolean; newKey?: string }> {
   if (isEphemeralFact(key, content)) {
     return { id: "", rejected: "Ephemeral data (counts, current state, quantitative snapshots) should not be memorized — look it up live instead." };
   }
 
   const expiresAt = ttl ? (Date.now() + parseTTL(ttl)) : undefined;
+  const validCategory = category as MemoryCategory || undefined;
 
   // Check for existing fact with same key
   const existing = await MemoryManager.getFactByKey(key);
@@ -83,12 +86,12 @@ export async function rememberFact(
         counter++;
         newKey = `${key}-${counter}`;
       }
-      const entry = await MemoryManager.addFact(newKey, content, expiresAt);
+      const entry = await MemoryManager.addFact(newKey, content, expiresAt, validCategory);
       return { id: entry.id, autoRenamed: true, newKey };
     }
   }
 
-  const entry = await MemoryManager.addFact(key, content, expiresAt);
+  const entry = await MemoryManager.addFact(key, content, expiresAt, validCategory);
   return { id: entry.id };
 }
 
@@ -121,6 +124,7 @@ export async function getProfileSummary(): Promise<Record<string, string[]>> {
 
 /**
  * Search user memory by multiple keywords.
+ * Tries semantic search first (if embedding available), falls back to keyword search.
  * Searches facts (key + content), profile observations, and session summaries.
  * Returns results ranked by max similarity across all keywords.
  */
@@ -131,10 +135,41 @@ export async function searchMemory(
   if (!keywords || keywords.length === 0 || keywords.every(k => !k || k.trim().length === 0)) return [];
 
   const limit = options?.limit || 10;
-  const targetDimension = options?.dimension;
-  const results: MemorySearchResult[] = [];
+  const query = keywords.join(" ");
 
-  // Search facts
+  // Try semantic search first (better for natural language queries)
+  try {
+    const semanticResults = await SemanticMemoryRetriever.search(query, {
+      limit,
+      dimension: options?.dimension,
+    });
+    if (semanticResults.length > 0 && semanticResults[0].semantic) {
+      return semanticResults.map(r => ({
+        source: r.source,
+        dimension: r.dimension,
+        id: r.id,
+        key: r.key,
+        content: r.content,
+        score: r.score,
+      }));
+    }
+  } catch {
+    // Fallback to keyword search
+  }
+
+  // Keyword-only fallback
+  return keywordSearch(keywords, limit, options?.dimension);
+}
+
+/**
+ * Pure keyword search across facts, profile observations, and session summaries.
+ */
+async function keywordSearch(
+  keywords: string[],
+  limit: number,
+  targetDimension?: string,
+): Promise<MemorySearchResult[]> {
+  const results: MemorySearchResult[] = [];
   const facts = await MemoryManager.getFacts();
   for (const fact of facts) {
     const text = `${fact.key} ${fact.content}`;

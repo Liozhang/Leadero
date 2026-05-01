@@ -97,6 +97,9 @@ export interface ChatSessionContext {
 
   /** Whether user profile has been extracted from this session */
   profileExtracted?: boolean;
+
+  /** Whether session summary has been extracted */
+  summaryExtracted?: boolean;
 }
 
 /**

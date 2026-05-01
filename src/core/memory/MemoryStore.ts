@@ -6,7 +6,7 @@ import type { MemoryEntry, MemoryQuery, MemoryStats } from "../../types/memory";
  */
 class MemoryStore {
   private initialized = false;
-  private static readonly SCHEMA_VERSION = 2;
+  private static readonly SCHEMA_VERSION = 3;
   private static readonly PREF_KEY = "extensions.zotero.leadero.memorySchemaVersion";
 
   async initialize(): Promise<void> {
@@ -53,6 +53,17 @@ class MemoryStore {
             );
           }
         }
+
+        // Schema v3: add category column
+        if (currentVersion < 3) {
+          const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
+          const hasCategory = cols.some((c: any) => c.name === "category");
+          if (!hasCategory) {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_memory ADD COLUMN category TEXT",
+            );
+          }
+        }
       });
 
       Zotero.Prefs.set(MemoryStore.PREF_KEY, MemoryStore.SCHEMA_VERSION, true);
@@ -68,8 +79,8 @@ class MemoryStore {
     const now = Date.now();
     await Zotero.DB.queryAsync(
       `INSERT OR REPLACE INTO leadero_memory
-        (id, soul_id, tier, key, content, timestamp, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        (id, soul_id, tier, key, content, timestamp, updated_at, category)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         entry.id,
         entry.soulId,
@@ -78,6 +89,7 @@ class MemoryStore {
         entry.content,
         entry.timestamp || now,
         now,
+        entry.category || null,
       ],
     );
   }
@@ -242,7 +254,7 @@ class MemoryStore {
     await Zotero.DB.queryAsync("DELETE FROM leadero_memory");
   }
 
-  private rowToEntry(row: any): MemoryEntry {
+  rowToEntry(row: any): MemoryEntry {
     return {
       id: row.id,
       soulId: row.soul_id,
@@ -252,6 +264,7 @@ class MemoryStore {
       timestamp: row.timestamp,
       updatedAt: row.updated_at,
       expiresAt: row.expires_at || undefined,
+      category: row.category || undefined,
     };
   }
 }
