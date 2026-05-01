@@ -27,6 +27,7 @@ import permissionManager, { PermissionManager } from "../security/PermissionMana
 import progressTracker from "../progress/ProgressTracker";
 import { getString } from "../../utils/locale";
 import appStateManager from "../state/AppStateManager";
+import chatHistoryStore from "../memory/ChatHistoryStore";
 
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
@@ -194,6 +195,25 @@ class AgentEngine {
     );
     let messages = built.messages;
     const systemBlocks = built.systemBlocks;
+
+    // Time-gap micro-compact: when resuming a long conversation after idle,
+    // compress old tool results to reclaim context space
+    if (messages.length > 10 && input.context?.sessionId) {
+      try {
+        const session = await chatHistoryStore.getSession(input.context.sessionId);
+        if (session) {
+          const gap = Date.now() - session.updatedAt;
+          if (gap > 5 * 60 * 1000) {
+            contextCompactor.compact(messages, {
+              iteration: 0,
+              aggressive: gap > 30 * 60 * 1000,
+            });
+          }
+        }
+      } catch {
+        // Best-effort: failure shouldn't block execution
+      }
+    }
 
     let userContent = input.message;
 
