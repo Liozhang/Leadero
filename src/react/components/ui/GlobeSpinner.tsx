@@ -3,6 +3,9 @@
  * Features real continent outlines, orthographic projection with
  * axial rotation (requestAnimationFrame), and an orbital ring.
  * Pure SVG + CSS, XUL-safe (React JSX).
+ *
+ * Rendering: two layers of the same all-polygon path with different
+ * gradient masks. No front/back splitting → zero flickering.
  */
 
 import React, { useRef, useEffect } from 'react';
@@ -38,25 +41,21 @@ function injectStyles() {
   (document.head || document.documentElement).appendChild(style);
 }
 
-/** Orthographic projection: lon/lat → unit circle x/y + front-hemisphere visibility + cosC. */
+/** Orthographic projection: lon/lat → unit circle x/y. */
 function project(
   lon: number, lat: number, rot: number
-): { x: number; y: number; vis: boolean; cosC: number } {
+): { x: number; y: number } {
   const lr = (lon * Math.PI) / 180;
   const pr = (lat * Math.PI) / 180;
   const r0 = (rot * Math.PI) / 180;
-  const cosC = Math.cos(pr) * Math.cos(lr - r0);
   return {
     x: Math.cos(pr) * Math.sin(lr - r0),
     y: -Math.sin(pr),
-    vis: cosC > 0,
-    cosC,
   };
 }
 
-/** Build SVG path for all continent polygons (no front/back splitting).
- *  All points are projected and connected; clipPath + radial mask handle
- *  the visual boundary smoothly without per-frame shape jumps. */
+/** Build SVG path for all continent polygons.
+ *  No front/back splitting — path topology is stable every frame. */
 function buildContinentPath(
   cx: number, cy: number, r: number, rot: number
 ): string {
@@ -72,143 +71,6 @@ function buildContinentPath(
   return d;
 }
 
-/** Interpolate between two points to find where cosC crosses zero (the limb).
- *  Handles antimeridian wrapping (|lonB - lonA| > 180). */
-function interpolateToLimb(
-  lonA: number, latA: number, cosA: number,
-  lonB: number, latB: number, cosB: number,
-  rot: number
-) {
-  const t = cosA / (cosA - cosB);
-  let dlon = lonB - lonA;
-  if (dlon > 180) dlon -= 360;
-  if (dlon < -180) dlon += 360;
-  return project(lonA + t * dlon, latA + t * (latB - latA), rot);
-}
-
-/** Build SVG arc along globe circle from (x1,y1) to (x2,y2).
- *  Chooses the shorter arc direction. */
-function limbArc(cx: number, cy: number, r: number, x1: number, y1: number, x2: number, y2: number): string {
-  // Cross product to determine arc direction (shorter path around circle)
-  const cross = (x1 - cx) * (y2 - cy) - (y1 - cy) * (x2 - cx);
-  const sweep = cross > 0 ? 1 : 0;
-  // Dot product to determine if arc > 180°
-  const dot = (x1 - cx) * (x2 - cx) + (y1 - cy) * (y2 - cy);
-  const largeArc = dot < 0 ? 1 : 0;
-  return `A${r} ${r} 0 ${largeArc} ${sweep} ${x2.toFixed(1)},${y2.toFixed(1)}`;
-}
-
-/** Build SVG path for front-hemisphere continents only.
- *  Visibility-gated subpaths with limb interpolation + arc closure along globe edge.
- *
- *  Handles two edge cases that previously caused artifacts around North America:
- *  1. When a polygon's first vertex is visible (no limb interpolation for entry),
- *     the closing edge from the last vertex back to the first must be checked
- *     for a limb crossing to provide a proper arc instead of a straight Z.
- *  2. When the polygon wraps around (last subpath open, first vertex visible),
- *     the last and first subpaths are actually one continuous visible segment
- *     and must be merged so a single arc closes the combined path. */
-function buildFrontContinentPath(
-  cx: number, cy: number, r: number, rot: number
-): string {
-  let d = '';
-  for (const poly of CONTINENTS) {
-    if (poly.length < 3) continue;
-
-    // Pass 1: classify each vertex as visible/invisible
-    const projs = poly.map(([lon, lat]) => project(lon, lat, rot));
-
-    // Pass 2: collect visible segments as index ranges
-    // Each segment is [startIdx, endIdx] (inclusive) of consecutive visible vertices
-    const segments: [number, number][] = [];
-    let segStart = -1;
-    for (let i = 0; i < projs.length; i++) {
-      if (projs[i].vis) {
-        if (segStart < 0) segStart = i;
-      } else {
-        if (segStart >= 0) {
-          segments.push([segStart, i - 1]);
-          segStart = -1;
-        }
-      }
-    }
-    if (segStart >= 0) segments.push([segStart, projs.length - 1]);
-
-    if (segments.length === 0) continue;
-
-    // Fully-visible polygon: no limb crossings, draw as a simple closed path
-    if (segments.length === 1 && segments[0][0] === 0 && segments[0][1] === projs.length - 1) {
-      let sub = '';
-      for (let i = 0; i < poly.length; i++) {
-        sub += (i === 0 ? 'M' : 'L') + (cx + projs[i].x * r).toFixed(1) + ',' + (cy + projs[i].y * r).toFixed(1);
-      }
-      d += sub + 'Z';
-      continue;
-    }
-
-    // Pass 3: merge wrap-around (last segment touches end, first segment starts at 0)
-    // This handles the case where the polygon's closing edge (last→first) doesn't
-    // cross the limb, so the last and first visible segments are one continuous run.
-    let merged = false;
-    if (
-      segments.length >= 2 &&
-      segments[0][0] === 0 &&
-      segments[segments.length - 1][1] === projs.length - 1 &&
-      projs[0].vis === projs[projs.length - 1].vis
-    ) {
-      // Merge last segment into first: last[0]..last[1] → 0..first[1]
-      const last = segments.pop()!;
-      segments[0] = [last[0], segments[0][1]];
-      merged = true;
-    }
-
-    // Pass 4: for each merged segment, build the subpath with limb arcs
-    for (const [sStart, sEnd] of segments) {
-      let sub = '';
-      let limbEntryX = 0, limbEntryY = 0;
-
-      // Build the visible-point path for each index in the segment
-      // (wrapping around for merged segments)
-      const segLen = merged
-        ? (sEnd - sStart + 1 + projs.length)
-        : (sEnd - sStart + 1);
-
-      for (let step = 0; step < segLen; step++) {
-        const i = (sStart + step) % projs.length;
-        const px = cx + projs[i].x * r;
-        const py = cy + projs[i].y * r;
-
-        if (step === 0) {
-          // First point of segment — interpolate limb entry from preceding invisible point
-          const prevI = (i - 1 + projs.length) % projs.length;
-          const bp = interpolateToLimb(
-            poly[prevI][0], poly[prevI][1], projs[prevI].cosC,
-            poly[i][0], poly[i][1], projs[i].cosC, rot
-          );
-          limbEntryX = cx + bp.x * r;
-          limbEntryY = cy + bp.y * r;
-          sub = 'M' + limbEntryX.toFixed(1) + ',' + limbEntryY.toFixed(1);
-        }
-        sub += 'L' + px.toFixed(1) + ',' + py.toFixed(1);
-      }
-
-      // Close: interpolate limb exit from last visible point, then arc to entry
-      const lastVisI = sEnd % projs.length;
-      const nextI = (lastVisI + 1) % projs.length;
-      const bp = interpolateToLimb(
-        poly[lastVisI][0], poly[lastVisI][1], projs[lastVisI].cosC,
-        poly[nextI][0], poly[nextI][1], projs[nextI].cosC, rot
-      );
-      const exitX = cx + bp.x * r;
-      const exitY = cy + bp.y * r;
-      sub += 'L' + exitX.toFixed(1) + ',' + exitY.toFixed(1);
-      sub += limbArc(cx, cy, r, exitX, exitY, limbEntryX, limbEntryY);
-      d += sub + 'Z';
-    }
-  }
-  return d;
-}
-
 /** Build SVG path for longitude lines (meridians) visible on the front hemisphere. */
 function buildLongitudePath(
   cx: number, cy: number, r: number, rot: number
@@ -217,9 +79,14 @@ function buildLongitudePath(
   for (let lon = -180; lon < 180; lon += 30) {
     let moved = false;
     for (let lat = -90; lat <= 90; lat += 3) {
-      const p = project(lon, lat, rot);
-      if (p.vis) {
-        d += (moved ? 'L' : 'M') + (cx + p.x * r).toFixed(1) + ',' + (cy + p.y * r).toFixed(1);
+      const lr = (lon * Math.PI) / 180;
+      const pr = (lat * Math.PI) / 180;
+      const r0 = (rot * Math.PI) / 180;
+      const cosC = Math.cos(pr) * Math.cos(lr - r0);
+      if (cosC > 0) {
+        const x = Math.cos(pr) * Math.sin(lr - r0);
+        const y = -Math.sin(pr);
+        d += (moved ? 'L' : 'M') + (cx + x * r).toFixed(1) + ',' + (cy + y * r).toFixed(1);
         moved = true;
       } else {
         moved = false;
@@ -234,7 +101,6 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   className = '',
 }) => {
   const pathRef = useRef<SVGPathElement>(null);
-  const frontPathRef = useRef<SVGPathElement>(null);
   const lonPathRef = useRef<SVGPathElement>(null);
   const frameRef = useRef<number>(0);
   const rotRef = useRef(0);
@@ -247,13 +113,10 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
     const r = size * 0.35;
 
     function draw() {
-      const continents = buildContinentPath(cx, cy, r, rotRef.current);
-      const front = buildFrontContinentPath(cx, cy, r, rotRef.current);
+      const d = buildContinentPath(cx, cy, r, rotRef.current);
       const lon = buildLongitudePath(cx, cy, r, rotRef.current);
       const el = pathRef.current;
-      if (el) el.setAttribute('d', continents);
-      const fel = frontPathRef.current;
-      if (fel) fel.setAttribute('d', front);
+      if (el) el.setAttribute('d', d);
       const lel = lonPathRef.current;
       if (lel) lel.setAttribute('d', lon);
       rotRef.current += 0.3;
@@ -306,24 +169,16 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           <clipPath id="globe-clip">
             <circle cx={cx} cy={cy} r={r} />
           </clipPath>
-          {/* Radial gradient mask: opaque center → transparent edge.
-              Simulates sphere curvature and suppresses back-side artifacts. */}
+          {/* Radial gradient mask: bright center → dark edge.
+              Simulates sphere curvature; back-side projections
+              at the globe edge are naturally suppressed. */}
           <radialGradient id="globe-edge-fade">
             <stop offset="0%" stopColor="white" stopOpacity="1" />
-            <stop offset="65%" stopColor="white" stopOpacity="1" />
-            <stop offset="100%" stopColor="#333333" stopOpacity="1" />
+            <stop offset="50%" stopColor="white" stopOpacity="1" />
+            <stop offset="100%" stopColor="#222222" stopOpacity="1" />
           </radialGradient>
           <mask id="globe-mask">
             <circle cx={cx} cy={cy} r={r} fill="url(#globe-edge-fade)" />
-          </mask>
-          {/* Gentler gradient for front layer: opaque until 80%, then soft fade */}
-          <radialGradient id="globe-front-fade">
-            <stop offset="0%" stopColor="white" stopOpacity="1" />
-            <stop offset="80%" stopColor="white" stopOpacity="1" />
-            <stop offset="100%" stopColor="#555555" stopOpacity="1" />
-          </radialGradient>
-          <mask id="globe-front-mask">
-            <circle cx={cx} cy={cy} r={r} fill="url(#globe-front-fade)" />
           </mask>
         </defs>
 
@@ -395,21 +250,14 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               strokeWidth={0.4} opacity={0.2}
             />
 
-            {/* Back-side hint — all polygons, low opacity, gradient mask for depth cue */}
+            {/* Continent path — all polygons, no splitting, gradient mask for depth.
+                Same path data used every frame; only vertex positions change smoothly. */}
             <path
               ref={pathRef}
               fill={stroke}
-              opacity={0.15}
+              opacity={0.6}
               clipPath="url(#globe-clip)"
               mask="url(#globe-mask)"
-            />
-            {/* Front-side detail — front-only polygons, higher opacity, soft edge mask */}
-            <path
-              ref={frontPathRef}
-              fill={stroke}
-              opacity={0.7}
-              clipPath="url(#globe-clip)"
-              mask="url(#globe-front-mask)"
             />
 
             {/* Specular highlight */}
