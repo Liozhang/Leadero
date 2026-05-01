@@ -43,7 +43,6 @@ export interface AgentRunViewProps {
   isRunning?: boolean;
   compact?: boolean;
   onAction: (messageId: string, action: string) => void;
-  onEdit: (messageId: string, newContent: string) => void;
 }
 
 /* ==================== TimestampGap ==================== */
@@ -77,17 +76,12 @@ export function AgentRunView({
   isRunning,
   compact,
   onAction,
-  onEdit,
 }: AgentRunViewProps) {
   return (
     <div className={`leadero-agent-run${compact ? ' compact' : ''}${isRunning ? ' running' : ''}`}>
       {/* User Request — right-aligned bubble */}
       <div className="leadero-user-row">
-        <UserRequestView
-          message={userMessage}
-          onAction={onAction}
-          onEdit={onEdit}
-        />
+        <UserRequestView message={userMessage} />
         <UserRequestActions message={userMessage} onAction={onAction} />
       </div>
       {/* Error display */}
@@ -112,7 +106,7 @@ export function AgentRunView({
       ))}
       {/* Shimmer placeholder when running with no assistant messages yet */}
       {isRunning && assistantMessages.length === 0 && (
-        <RunStatusIndicator hasToolCall={false} />
+        <RunStatusIndicator />
       )}
     </div>
   );
@@ -120,12 +114,7 @@ export function AgentRunView({
 
 /* ==================== UserRequestView ==================== */
 
-interface UserRequestViewProps {
-  message: ChatMessage;
-  onAction: (messageId: string, action: string) => void;
-}
-
-function UserRequestView({ message }: UserRequestViewProps) {
+function UserRequestView({ message }: { message: ChatMessage }) {
   return (
     <div className="leadero-user-request">
       <div className="leadero-user-request-content">
@@ -330,8 +319,6 @@ interface TimelineViewProps {
 }
 
 function TimelineView({ timeline, messageId }: TimelineViewProps) {
-  if (!timeline || timeline.length === 0) return null;
-
   return (
     <div className="leadero-timeline">
       {timeline.map((entry, i) => {
