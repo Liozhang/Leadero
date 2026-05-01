@@ -19,6 +19,7 @@ import { getPref, getPrefDynamic } from "../../utils/prefs";
 
 import agentSessionManager from "./AgentSessionManager";
 import contextCompactor from "./ContextCompactor";
+import { HIGH_VALUE_TOOLS } from "./ContextCompactor";
 import tokenBudgetEstimator from "./TokenBudgetEstimator";
 import modelRouter from "../ai/ModelRouter";
 import costTracker from "../ai/CostTracker";
@@ -29,6 +30,23 @@ import { getString } from "../../utils/locale";
 import appStateManager from "../state/AppStateManager";
 import chatHistoryStore from "../memory/ChatHistoryStore";
 import { agentEvents } from "./AgentEventBus";
+
+// ── Tool result truncation ─────────────────────────────
+
+const TOOL_RESULT_LIMIT = 8000;
+const HIGH_VALUE_TOOL_LIMIT = 12000;
+
+function truncateToolResult(result: string, toolName: string): string {
+  const limit = HIGH_VALUE_TOOLS.has(toolName) ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
+  if (result.length <= limit) return result;
+  const head = Math.floor(limit * 0.6);
+  const tail = limit - head;
+  return (
+    result.slice(0, head) +
+    `\n\n... [truncated: ${result.length} chars total, showing first ${head} and last ${tail}] ...\n\n` +
+    result.slice(-tail)
+  );
+}
 
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
@@ -948,7 +966,10 @@ class AgentEngine {
               id: tc.id,
               name: tc.name,
               arguments: parsedArgs,
-              result: typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+              result: truncateToolResult(
+                typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+                tc.name,
+              ),
               success: result.success,
             };
           } catch (e: any) {
