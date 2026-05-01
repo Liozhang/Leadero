@@ -311,9 +311,14 @@ export class ChatWindowBridge {
             'chat-sidebar-group-date', 'chat-sidebar-group-soul', 'chat-sidebar-group-all',
             'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
           ];
+          const pluralKeys = new Set(['time-minutes-ago', 'time-hours-ago', 'time-days-ago']);
           const localeMap: Record<string, string> = {};
           for (const key of localeKeys) {
-            try { localeMap[key] = api.locale.getString(key); } catch { localeMap[key] = key; }
+            try {
+              localeMap[key] = pluralKeys.has(key)
+                ? api.locale.getString(key, { count: 1 })
+                : api.locale.getString(key);
+            } catch { localeMap[key] = key; }
           }
           result = localeMap;
           break;
@@ -770,6 +775,7 @@ export class ChatWindowBridge {
         sessionId: this.sessionId,
         info: { sessionId: this.activeResearchSessionId },
       });
+      this.activeResearchSessionId = null;
     }
   };
 

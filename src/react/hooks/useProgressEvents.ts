@@ -37,6 +37,11 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, true);
         store.set(executionStateAtom, 'thinking');
         store.set(progressStepsAtom, []);
+        // Transition from paused to executing when resuming research
+        const currentResearch = store.get(researchStateAtom);
+        if (currentResearch?.phase === 'paused') {
+          store.set(researchStateAtom, { ...currentResearch, phase: 'executing' as const });
+        }
         break;
 
       case 'iteration': {

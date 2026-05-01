@@ -202,6 +202,20 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     return () => { unsub(); };
   }, []);
 
+  // Auto-load paused sessions when research enters paused state (e.g. after cancel)
+  useEffect(() => {
+    if (researchState?.phase === 'paused' && api?.research?.listPausedSessions) {
+      api.research.listPausedSessions().then((paused) => {
+        const mapped = (paused as any[]).map((s: any) => ({
+          sessionId: s.sessionId,
+          question: s.question,
+          timestamp: s.createdAt,
+        }));
+        setPausedSessions(mapped);
+      }).catch(() => {});
+    }
+  }, [researchState?.phase, api]);
+
   // Close search when sidebar opens (Header opens sidebar directly via atom)
   useEffect(() => { if (sidebarVisible) setShowSearch(false); }, [sidebarVisible]);
 
@@ -379,7 +393,12 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       }
       const paused = await api.research.listPausedSessions();
       if (paused.length > 0) {
-        setPausedSessions(paused);
+        const mapped = paused.map((s: any) => ({
+          sessionId: s.sessionId,
+          question: s.question,
+          timestamp: s.updatedAt || s.createdAt,
+        }));
+        setPausedSessions(mapped);
       } else {
         handleSystemMessage('No paused research sessions found. Usage: /research <your research question>');
       }
