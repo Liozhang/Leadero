@@ -1,17 +1,19 @@
 /**
  * Hook to subscribe to progress events from the backend.
- * Listens on BOTH BridgeTransport ('progress' channel) and
- * legacy CustomEvent ('leadero:progress') for maximum compatibility.
+ * In iframe mode: events arrive via PostMessageBridge ('progress' channel).
+ * In legacy mode: events arrive via BridgeTransport ('progress' channel).
  */
 
 import { useEffect, useCallback } from 'react';
+import { runningInIframe } from '../utils/bridge';
 import { getStore } from '../store';
 import {
   messagesAtom,
   isExecutingAtom,
   progressStepsAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, reviewCardStateAtom } from '../atoms/agent';
+import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import type { ChatMessage } from '../../types/chat';
 import { ProgressStep } from '../atoms/chat';
 
@@ -24,9 +26,11 @@ export function useProgressEvents(sessionId: string) {
     const detail = event?.detail ?? event;
     const { type, info } = detail || {};
 
-    // Filter by sessionId (ignore events from other sessions)
+    // Filter by sessionId (ignore events from other sessions).
+    // All events from ChatWindowBridge carry sessionId; events without
+    // sessionId are let through for backward compatibility only.
     const eventSessionId = detail?.sessionId;
-    if (eventSessionId && eventSessionId !== sessionId) return;
+    if (eventSessionId != null && eventSessionId !== '' && eventSessionId !== sessionId) return;
 
     switch (type) {
       case 'execution_start':
@@ -50,6 +54,23 @@ export function useProgressEvents(sessionId: string) {
               args: tool.arguments,
               result: tool.result,
             });
+            // Populate ReviewCard when literature search returns articles
+            if (tool.name === 'search-academic-literature' && tool.success && tool.result?.articles) {
+              store.set(reviewCardStateAtom, {
+                visible: true,
+                articles: tool.result.articles.map((a: any) => ({
+                  title: a.title,
+                  authors: a.authors,
+                  year: a.year,
+                  source: a.source,
+                  doi: a.doi,
+                  citedBy: a.citationCount,
+                  abstract: a.abstract,
+                  url: a.url,
+                })),
+                selectedIndices: new Set<number>(),
+              });
+            }
           }
         }
         if (info.compaction) {
@@ -63,6 +84,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'idle');
         store.set(progressStepsAtom, []);
+        store.set(reviewCardStateAtom, null);
+        store.set(researchProgressAtom, []);
         reloadMessages(store, sessionId);
         break;
 
@@ -70,6 +93,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'error');
         store.set(progressStepsAtom, []);
+        store.set(reviewCardStateAtom, null);
+        store.set(researchProgressAtom, []);
         reloadMessages(store, sessionId);
         break;
 
@@ -105,30 +130,64 @@ export function useProgressEvents(sessionId: string) {
           approvalId: '',
         });
         break;
+
+      case 'research_progress': {
+        store.set(researchProgressAtom, (prev: any[]) => [...prev, info]);
+        if (info?.stage === 'done') {
+          // Research completed successfully — clear state, progress cleared on execution_end
+          store.set(researchStateAtom, null);
+        } else if (info?.stage === 'error') {
+          // Research error — keep state for potential resume
+        } else if (info?.type === 'phase') {
+          // First phase event confirms research is executing
+          const current = store.get(researchStateAtom);
+          if (current?.phase === 'confirming') {
+            store.set(researchStateAtom, { ...current, phase: 'executing' as const });
+          }
+        }
+        break;
+      }
+
+      case 'research_paused': {
+        // Cancel triggered — orchestrator saves state, mark as paused
+        store.set(researchStateAtom, (prev: any) => ({
+          phase: 'paused' as const,
+          question: prev?.question || '',
+          sessionId: info?.sessionId,
+        }));
+        break;
+      }
+
+      case 'research_action': {
+        const { action } = info || {};
+        if (action === 'edit') {
+          store.set(researchStateAtom, (prev: any) => prev ? { ...prev, phase: 'idle' as const } : null);
+        } else if (action === 'answer' || action === 'skip') {
+          store.set(researchStateAtom, (prev: any) => prev ? { ...prev, phase: 'executing' as const } : null);
+        }
+        break;
+      }
+
+      case 'cancel_review':
+        store.set(reviewCardStateAtom, null);
+        break;
     }
   }, [store, sessionId]);
 
   useEffect(() => {
-    // React runs in mainWindow's JS context, but events are dispatched
-    // on the chat window. Use the transport's windowObj for direct listeners.
+    // In iframe mode: events arrive via postMessage (routed through __bridge.on())
+    // In legacy mode: events arrive via BridgeTransport
+    const pmBridge = (window as any).__bridge as any;
     const transport = (window as any).__bridgeTransport as any;
-    const eventTarget = transport?.windowObj || window;
-    let unsubTransport: (() => void) | undefined;
+    let unsubBridge: (() => void) | undefined;
 
-    // Channel 1: BridgeTransport 'progress' notifications
-    if (transport && typeof transport.on === 'function') {
-      unsubTransport = transport.on('progress', handleProgress);
+    const bridge = pmBridge || transport;
+    if (bridge && typeof bridge.on === 'function') {
+      unsubBridge = bridge.on('progress', handleProgress);
     }
-
-    // Channel 2: Legacy CustomEvent (leadero:progress) — listen on the correct window
-    function handleCustomEvent(e: Event) {
-      handleProgress(e);
-    }
-    eventTarget.addEventListener('leadero:progress', handleCustomEvent);
 
     return () => {
-      unsubTransport?.();
-      eventTarget.removeEventListener('leadero:progress', handleCustomEvent);
+      unsubBridge?.();
     };
   }, [handleProgress]);
 }
@@ -138,11 +197,18 @@ async function reloadMessages(
   sessionId: string,
 ) {
   try {
-    const api = (window as any).leaderoAPI;
-    if (api?.chat?.getMessages) {
-      const msgs: ChatMessage[] = await api.chat.getMessages(sessionId);
-      store.set(messagesAtom, msgs);
+    let msgs: ChatMessage[];
+    if (runningInIframe()) {
+      const bridge = (window as any).__bridge;
+      if (!bridge) return;
+      const res = await bridge.request('chat.getMessages', { sessionId });
+      msgs = res?.data || [];
+    } else {
+      const api = (window as any).leaderoAPI;
+      if (!api?.chat?.getMessages) return;
+      msgs = await api.chat.getMessages(sessionId);
     }
+    store.set(messagesAtom, msgs);
   } catch (err: any) {
     // Surface reload errors via toast so they're visible
     try {

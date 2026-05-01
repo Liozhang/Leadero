@@ -24,11 +24,16 @@ export function useSlashMenu(textareaRef: React.RefObject<HTMLTextAreaElement | 
     if (value.startsWith('/')) {
       const query = value.substring(1);
       slashStartRef.current = 0;
-      setState({
-        isOpen: query.length < 30,
-        position: getPosition(textareaRef),
-        query,
-      });
+      if (query.includes(' ')) {
+        // User is typing command arguments — close menu so Enter can send
+        setState((prev) => (prev.isOpen ? { ...prev, isOpen: false } : prev));
+      } else {
+        setState({
+          isOpen: query.length < 30,
+          position: getPosition(textareaRef),
+          query,
+        });
+      }
     } else {
       // Check for "/ " pattern anywhere
       const lastSlash = value.lastIndexOf('/ ', cursorPos - 1);
@@ -48,22 +53,11 @@ export function useSlashMenu(textareaRef: React.RefObject<HTMLTextAreaElement | 
     }
   }, [textareaRef]);
 
-  const handleSelect = useCallback((prompt: string) => {
-    setState({ isOpen: false, position: { top: 0, left: 0 }, query: '' });
-    if (textareaRef.current) {
-      textareaRef.current.value = '';
-      // Dispatch input event for React to pick up
-      textareaRef.current.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    // Return the prompt for the parent to use
-    return prompt;
-  }, [textareaRef]);
-
   const handleDismiss = useCallback(() => {
     setState((prev) => ({ ...prev, isOpen: false }));
   }, []);
 
-  return { ...state, handleChange, handleSelect, handleDismiss };
+  return { ...state, handleChange, handleDismiss };
 }
 
 function getPosition(ref: React.RefObject<HTMLTextAreaElement | null>): { top: number; left: number } {
