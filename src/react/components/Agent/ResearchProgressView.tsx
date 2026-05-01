@@ -12,6 +12,7 @@ import React, { useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { researchProgressAtom } from '../../atoms/research';
 import { sendToBackend } from '../../utils/bridge';
+import { MermaidBlock } from '../Markdown/MarkdownRenderer';
 import type { ResearchPhaseInfo, ResearchProgressEvent } from '../../../core/research/types';
 
 const PHASE_LABELS: Record<string, string> = {
@@ -112,7 +113,9 @@ export function ResearchProgressView() {
             <span>{latestGraph?.keywordGraph ? '关键词网络图' : '搜索流程图'}</span>
           </button>
           {graphOpen && (
-            <pre className="research-graph-content">{graphSource}</pre>
+            <div className="leadero-markdown">
+              <MermaidBlock code={graphSource} />
+            </div>
           )}
         </div>
       )}
