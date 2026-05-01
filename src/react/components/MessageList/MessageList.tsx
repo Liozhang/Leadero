@@ -8,7 +8,7 @@
 import React, { useMemo } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/chat';
-import { approvalStateAtom, setApprovalStateAtom, reviewCardStateAtom } from '../../atoms/agent';
+import { approvalStateAtom, setApprovalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
 import { LiveProgress } from '../Agent/LiveProgress';
@@ -27,14 +27,12 @@ export interface MessageListProps {
   sessionId: string;
   onSendMessage: (content: string) => void;
   onMessageAction: (messageId: string, action: string) => void;
-  onEditMessage: (messageId: string, newContent: string) => void;
 }
 
 export function MessageList({
   sessionId,
   onSendMessage,
   onMessageAction,
-  onEditMessage,
 }: MessageListProps) {
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
@@ -96,7 +94,6 @@ export function MessageList({
                   isRunning={index === runs.length - 1 && isExecuting}
                   compact={run.compact}
                   onAction={onMessageAction}
-                  onEdit={onEditMessage}
                 />
               </React.Fragment>
             );
@@ -123,13 +120,7 @@ export function MessageList({
               approvalId: approvalState.approvalId,
               decision,
             });
-            setApprovalState({
-              active: false,
-              skillId: '',
-              argsSummary: '',
-              resolver: null,
-              approvalId: '',
-            });
+            setApprovalState(DEFAULT_APPROVAL_STATE);
           }}
         />
       )}

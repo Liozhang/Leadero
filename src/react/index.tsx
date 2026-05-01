@@ -40,6 +40,28 @@ function unmountFromElement(container: HTMLElement): void {
 }
 
 /**
+ * Mount a React element into a container with error handling.
+ * Sets __renderMethod for diagnostics.
+ */
+function mountElement(container: HTMLElement, element: React.ReactNode, label: string): void {
+  unmountFromElement(container);
+
+  const store = getStore();
+  const wrapped = <Provider store={store}>{element}</Provider>;
+
+  try {
+    const root = createRoot(container);
+    roots.set(container, root);
+    root.render(wrapped);
+    (__renderMethod as any) = label;
+  } catch (e) {
+    (__renderMethod as any) = `${label}-error:` + (e as Error).message;
+    container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
+      + (e as Error).message + '</div>';
+  }
+}
+
+/**
  * Mount React chat window (legacy — XUL window mode).
  * Same pattern as beaver-zotero: createRoot on html:div in XUL window.
  */
@@ -47,25 +69,11 @@ export function renderChatWindow(
   container: HTMLElement,
   props: { sessionId: string; soulId: string },
 ): void {
-  unmountFromElement(container);
-
-  const store = getStore();
-  const element = (
-    <Provider store={store}>
-      <ChatPane sessionId={props.sessionId} soulId={props.soulId} isWindow />
-    </Provider>
+  mountElement(
+    container,
+    <ChatPane sessionId={props.sessionId} soulId={props.soulId} isWindow />,
+    'createRoot',
   );
-
-  try {
-    const root = createRoot(container);
-    roots.set(container, root);
-    root.render(element);
-    (__renderMethod as any) = 'createRoot';
-  } catch (e) {
-    (__renderMethod as any) = 'createRoot-error:' + (e as Error).message;
-    container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
-      + (e as Error).message + '</div>';
-  }
 }
 
 /**
@@ -75,23 +83,7 @@ export function renderSidebar(
   container: HTMLElement,
   location: 'library' | 'reader',
 ): void {
-  unmountFromElement(container);
-
-  const store = getStore();
-  const element = (
-    <Provider store={store}>
-      <Sidebar location={location} />
-    </Provider>
-  );
-
-  try {
-    const root = createRoot(container);
-    roots.set(container, root);
-    root.render(element);
-  } catch (e) {
-    container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
-      + (e as Error).message + '</div>';
-  }
+  mountElement(container, <Sidebar location={location} />, 'createRoot-sidebar');
 }
 
 export { unmountFromElement };

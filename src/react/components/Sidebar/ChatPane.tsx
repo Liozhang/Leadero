@@ -147,7 +147,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     async function load() {
       try {
         const list = await api.soul.list();
-        const { getStore } = await import('../../store');
         getStore().set(soulsAtom, list);
       } catch {}
     }
@@ -158,7 +157,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   useEffect(() => {
     async function check() {
       try {
-        const modelForChat = await api.config?.getModelForFeature?.('chat');
+        const modelForChat = await api.config.getModelForFeature('chat');
         if (!modelForChat) setShowSetupWizard(true);
       } catch {}
     }
@@ -203,11 +202,16 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     return () => { unsub(); };
   }, []);
 
-  // Ensure overlay mutual exclusion (only one panel open at a time)
-  useEffect(() => { if (sidebarVisible) { setShowSearch(false); } }, [sidebarVisible]);
-  useEffect(() => { if (showSearch) { setSidebarVisible(false); } }, [showSearch]);
+  // Close search when sidebar opens (Header opens sidebar directly via atom)
+  useEffect(() => { if (sidebarVisible) setShowSearch(false); }, [sidebarVisible]);
 
   // ==================== Handlers ====================
+
+  function closeSearch() {
+    setShowSearch(false);
+    setSearchResults([]);
+    setMatchIndex(-1);
+  }
 
   async function handleSend(content: string, options?: SendOptions) {
     const trimmed = content.trim();
@@ -258,18 +262,14 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   }
 
   function handleSystemMessage(content: string) {
-    try {
-      api.chat.addMessage(activeSession, activeSoul, 'system', content).then((msg) => {
-        setMessages((prev) => [...prev, msg]);
-      });
-    } catch {}
+    api.chat.addMessage(activeSession, activeSoul, 'system', content).then((msg) => {
+      setMessages((prev) => [...prev, msg]);
+    });
   }
 
   async function handleClearMessages() {
     try {
-      if (api.chat?.clearSessionMessages) {
-        await api.chat.clearSessionMessages(activeSession);
-      }
+      await api.chat.clearSessionMessages(activeSession);
       setMessages([]);
       handleSystemMessage(getString('chat-cleared'));
     } catch (e) { setErrorMessage('Failed to clear messages: ' + (e as Error).message); }
@@ -304,7 +304,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   async function handleEditMessage(messageId: string, newContent: string) {
     try {
-      if (api.chat?.updateMessage) {
+      if (api.chat.updateMessage) {
         await api.chat.updateMessage(messageId, newContent);
         setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, content: newContent } : m)));
       }
@@ -319,7 +319,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
     try {
-      if (api.zotero?.saveNote) {
+      if (api.zotero.saveNote) {
         await api.zotero.saveNote(msg.content);
       }
     } catch (e) { setErrorMessage('Failed to save note: ' + (e as Error).message); }
@@ -354,7 +354,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   async function handleTogglePin(id: string) {
     try {
-      const pinned = await api.session?.toggleSessionPin(id);
+      const pinned = await api.session.toggleSessionPin(id);
       if (pinned !== undefined) {
         setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned } : s)));
       }
@@ -363,7 +363,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   async function handleSearch(query: string) {
     try {
-      const results = await api.chat?.searchMessages?.(activeSession, query) || [];
+      const results = await api.chat.searchMessages(activeSession, query) || [];
       setSearchResults(Array.isArray(results) ? results : []);
       setMatchIndex(results.length > 0 ? 0 : -1);
     } catch {
@@ -423,7 +423,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         backButton={!isWindow && !!onClose}
         onNewSession={handleNewSession}
         onToggleMode={handleModeToggle}
-        onToggleSearch={() => setShowSearch((v) => !v)}
+        onToggleSearch={() => { setSidebarVisible(false); setShowSearch((v) => !v); }}
       />
 
       {/* Content area */}
@@ -491,10 +491,10 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       {/* Search overlay */}
       {showSearch && (
         <div className="leadero-search-overlay">
-          <SearchBar onSearch={handleSearch} onNavigate={(i) => setMatchIndex(i)} onClose={() => { setShowSearch(false); setSearchResults([]); setMatchIndex(-1); }} />
+          <SearchBar onSearch={handleSearch} onNavigate={(i) => setMatchIndex(i)} onClose={closeSearch} />
           <SearchResults
             onNavigate={handleSearchNavigate}
-            onClose={() => { setShowSearch(false); setSearchResults([]); setMatchIndex(-1); }}
+            onClose={closeSearch}
           />
         </div>
       )}

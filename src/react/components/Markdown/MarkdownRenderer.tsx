@@ -131,6 +131,42 @@ function renderErrorCard(data: CardData): React.ReactNode {
 
 /* ==================== Component Overrides ==================== */
 
+/** Shared pre handler: detects mermaid/card language classes and renders accordingly */
+function PreHandler({ children }: any): React.ReactElement {
+  if (React.isValidElement(children) && children.type === 'code') {
+    const codeProps = children.props as { children?: string; className?: string };
+    const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
+    const className = codeProps?.className || '';
+    if (className === 'language-mermaid') return <MermaidBlock code={code} />;
+    if (className === 'language-card') {
+      try { return <>{renderCardInline(JSON.parse(code) as CardData)}</>; } catch { /* fall through */ }
+    }
+    return <CodeBlock className={className}>{code}</CodeBlock>;
+  }
+  return <pre>{children}</pre>;
+}
+
+/** Shared input handler: adds readOnly to checkboxes for display-only */
+function InputHandler({ checked, disabled, type }: any): React.ReactElement {
+  if (type === 'checkbox') return <input type="checkbox" checked={checked} disabled={disabled} readOnly />;
+  return <input type={type} checked={checked} disabled={disabled} />;
+}
+
+/** Mermaid error display: shows source code + error message */
+function MermaidErrorDisplay({ code, error }: { code: string; error: string }): React.ReactElement {
+  return (
+    <div className="mermaid-error">
+      <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: '12px' }}><code>{code}</code></pre>
+      <div style={{ fontSize: '11px', color: '#dc2626' }}>Mermaid error: {error}</div>
+    </div>
+  );
+}
+
+/** Mermaid toolbar label: shows copied feedback */
+function mermaidToolbarLabel(copied: string | null, key: string, text: string): string {
+  return copied === key ? '\u2713 Copied!' : text;
+}
+
 /**
  * Component overrides for react-markdown.
  *
@@ -154,23 +190,8 @@ function getComponents(): Record<string, React.FC<any>> {
           {children}
         </a>
       ),
-      pre: ({ children }: any) => {
-        if (React.isValidElement(children) && children.type === 'code') {
-          const codeProps = children.props as { children?: string; className?: string };
-          const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
-          const className = codeProps?.className || '';
-          if (className === 'language-mermaid') return <MermaidBlock code={code} />;
-          if (className === 'language-card') {
-            try { return <>{renderCardInline(JSON.parse(code) as CardData)}</>; } catch { /* fall through */ }
-          }
-          return <CodeBlock className={className}>{code}</CodeBlock>;
-        }
-        return <pre>{children}</pre>;
-      },
-      input: ({ checked, disabled, type }: any) => {
-        if (type === 'checkbox') return <input type="checkbox" checked={checked} disabled={disabled} readOnly />;
-        return <input type={type} checked={checked} disabled={disabled} />;
-      },
+      pre: PreHandler,
+      input: InputHandler,
     };
   }
 
@@ -199,23 +220,8 @@ function getComponents(): Record<string, React.FC<any>> {
         {children}
       </span>
     ),
-    pre: ({ children }: any) => {
-      if (React.isValidElement(children) && children.type === 'code') {
-        const codeProps = children.props as { children?: string; className?: string };
-        const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
-        const className = codeProps?.className || '';
-        if (className === 'language-mermaid') return <MermaidBlock code={code} />;
-        if (className === 'language-card') {
-          try { return <>{renderCardInline(JSON.parse(code) as CardData)}</>; } catch { /* fall through */ }
-        }
-        return <CodeBlock className={className}>{code}</CodeBlock>;
-      }
-      return <pre>{children}</pre>;
-    },
-    input: ({ checked, disabled, type }: any) => {
-      if (type === 'checkbox') return <input type="checkbox" checked={checked} disabled={disabled} readOnly />;
-      return <input type={type} checked={checked} disabled={disabled} />;
-    },
+    pre: PreHandler,
+    input: InputHandler,
   };
 }
 
@@ -283,16 +289,8 @@ function MermaidBlockIframe({ code }: { code: string }) {
   }, [zoom]);
 
   if (error) {
-    return (
-      <div className="mermaid-error">
-        <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: '12px' }}><code>{code}</code></pre>
-        <div style={{ fontSize: '11px', color: '#dc2626' }}>Mermaid error: {error}</div>
-      </div>
-    );
+    return <MermaidErrorDisplay code={code} error={error} />;
   }
-
-  const toolbarLabel = (key: string, text: string) =>
-    copied === key ? '\u2713 Copied!' : text;
 
   return (
     <div className="mermaid-container">
@@ -313,14 +311,14 @@ function MermaidBlockIframe({ code }: { code: string }) {
         <button className="mermaid-action-btn" onClick={async () => {
           try { await navigator.clipboard.writeText(code); setCopied('code'); setTimeout(() => setCopied(null), 1500); } catch {}
         }}>
-          {toolbarLabel('code', 'Copy Code')}
+          {mermaidToolbarLabel(copied, 'code', 'Copy Code')}
         </button>
         {!showCode && (
           <button className="mermaid-action-btn" onClick={async () => {
             if (!svgRef.current) return;
             try { await navigator.clipboard.writeText(svgRef.current); setCopied('svg'); setTimeout(() => setCopied(null), 1500); } catch {}
           }}>
-            {toolbarLabel('svg', 'Copy SVG')}
+            {mermaidToolbarLabel(copied, 'svg', 'Copy SVG')}
           </button>
         )}
       </div>
@@ -517,16 +515,8 @@ function MermaidBlockLegacy({ code }: { code: string }) {
   };
 
   if (error) {
-    return (
-      <div className="mermaid-error">
-        <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: '12px' }}><code>{code}</code></pre>
-        <div style={{ fontSize: '11px', color: '#dc2626' }}>Mermaid error: {error}</div>
-      </div>
-    );
+    return <MermaidErrorDisplay code={code} error={error} />;
   }
-
-  const toolbarLabel = (key: string, text: string) =>
-    copied === key ? '\u2713 Copied!' : text;
 
   return (
     <div className="mermaid-container">
@@ -547,15 +537,15 @@ function MermaidBlockLegacy({ code }: { code: string }) {
           {showCode ? 'Diagram' : 'Code'}
         </button>
         <button className="mermaid-action-btn" onClick={handleCopyCode} title="Copy source code">
-          {toolbarLabel('code', 'Copy Code')}
+          {mermaidToolbarLabel(copied, 'code', 'Copy Code')}
         </button>
         {!showCode && (
           <>
             <button className="mermaid-action-btn" onClick={handleCopySvg} title="Copy SVG to clipboard">
-              {toolbarLabel('svg', 'Copy SVG')}
+              {mermaidToolbarLabel(copied, 'svg', 'Copy SVG')}
             </button>
             <button className="mermaid-action-btn" onClick={handleDownloadSvg} title="Download SVG file">
-              {toolbarLabel('download', 'Download')}
+              {mermaidToolbarLabel(copied, 'download', 'Download')}
             </button>
           </>
         )}

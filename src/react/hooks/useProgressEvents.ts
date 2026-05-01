@@ -12,7 +12,7 @@ import {
   isExecutingAtom,
   progressStepsAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom, reviewCardStateAtom } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import type { ChatMessage } from '../../types/chat';
 import { ProgressStep } from '../atoms/chat';
@@ -102,9 +102,6 @@ export function useProgressEvents(sessionId: string) {
         reloadMessages(store, sessionId);
         break;
 
-      case 'session_changed':
-        break;
-
       case 'clear_messages':
         store.set(messagesAtom, []);
         break;
@@ -112,23 +109,17 @@ export function useProgressEvents(sessionId: string) {
       case 'approval_request': {
         const { approvalId, skillId, argsSummary } = detail;
         store.set(approvalStateAtom, {
+          ...DEFAULT_APPROVAL_STATE,
           active: true,
           skillId: skillId || '',
           argsSummary: argsSummary || '',
-          resolver: null,
           approvalId: approvalId || '',
         });
         break;
       }
 
       case 'approval_resolved':
-        store.set(approvalStateAtom, {
-          active: false,
-          skillId: '',
-          argsSummary: '',
-          resolver: null,
-          approvalId: '',
-        });
+        store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         break;
 
       case 'research_progress': {

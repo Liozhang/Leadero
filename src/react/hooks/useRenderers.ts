@@ -110,6 +110,15 @@ function initLocalRenderers(
   return () => { cancelled = true; };
 }
 
+/** Shared KaTeX renderToString options (only displayMode differs) */
+const KATEX_BASE = {
+  throwOnError: false,
+  errorColor: '#cc0000',
+  trust: true,
+  strict: false,
+  output: 'html' as const,
+};
+
 /**
  * Render LaTeX using KaTeX's renderToString (sync).
  */
@@ -124,14 +133,7 @@ function renderKatex(katex: any, html: string): string {
     const trimmed = formula.trim();
     if (!trimmed) return match;
     try {
-      return katex.renderToString(trimmed, {
-        displayMode: true,
-        throwOnError: false,
-        errorColor: '#cc0000',
-        trust: true,
-        strict: false,
-        output: 'html',
-      });
+      return katex.renderToString(trimmed, { ...KATEX_BASE, displayMode: true });
     } catch {
       return `<code class="latex-error">${trimmed}</code>`;
     }
@@ -142,14 +144,7 @@ function renderKatex(katex: any, html: string): string {
     const trimmed = formula.trim();
     if (!trimmed) return match;
     try {
-      return katex.renderToString(trimmed, {
-        displayMode: false,
-        throwOnError: false,
-        errorColor: '#cc0000',
-        trust: true,
-        strict: false,
-        output: 'html',
-      });
+      return katex.renderToString(trimmed, { ...KATEX_BASE, displayMode: false });
     } catch {
       return `<code class="latex-error">${trimmed}</code>`;
     }

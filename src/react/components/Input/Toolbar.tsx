@@ -13,6 +13,17 @@ import { sendToBackend, runningInIframe } from '../../utils/bridge';
 import { getStore } from '../../store';
 import type { SkillInfo, PromptTemplate } from '../../atoms/sidebar';
 
+/** Group items by their `category` field (defaults to 'General') */
+function groupByCategory<T extends { category?: string }>(items: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    const cat = item.category || 'General';
+    if (!map.has(cat)) map.set(cat, []);
+    map.get(cat)!.push(item);
+  }
+  return map;
+}
+
 export interface ToolbarProps {
   onSendMessage?: (content: string) => void;
 }
@@ -90,21 +101,9 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     setCustomInstructions(e.target.value);
   }
 
-  // Group skills by category
-  const skillsByCategory = new Map<string, SkillInfo[]>();
-  for (const skill of skills) {
-    const cat = skill.category || 'General';
-    if (!skillsByCategory.has(cat)) skillsByCategory.set(cat, []);
-    skillsByCategory.get(cat)!.push(skill);
-  }
-
-  // Group prompts by category
-  const promptsByCategory = new Map<string, PromptTemplate[]>();
-  for (const tpl of promptTemplates) {
-    const cat = tpl.category || 'General';
-    if (!promptsByCategory.has(cat)) promptsByCategory.set(cat, []);
-    promptsByCategory.get(cat)!.push(tpl);
-  }
+  // Group skills and prompts by category
+  const skillsByCategory = groupByCategory(skills);
+  const promptsByCategory = groupByCategory(promptTemplates);
 
   return (
     <>
