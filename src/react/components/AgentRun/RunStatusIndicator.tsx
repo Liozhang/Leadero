@@ -8,16 +8,8 @@
 import React from 'react';
 import Spinner from '../ui/Spinner';
 
-interface RunStatusIndicatorProps {
-  hasToolCall?: boolean;
-}
-
-export const RunStatusIndicator: React.FC<RunStatusIndicatorProps> = ({
-  hasToolCall = false,
-}) => (
-  <div
-    className={`run-status-indicator${hasToolCall ? ' has-tool-call' : ''}`}
-  >
+export const RunStatusIndicator: React.FC = () => (
+  <div className="run-status-indicator">
     <button
       className="variant-ghost-secondary disabled-but-styled"
       disabled

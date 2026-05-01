@@ -25,11 +25,12 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
   sessionId,
 }) => {
   const api = useLeaderoAPI();
-  const cost = tokens?.total
-    ? (api.cost?.estimateCost?.(sessionId) || 0)
-    : 0;
 
   if (!tokens || tokens.total === 0) return null;
+
+  const cost = api.cost.estimateCost
+    ? (api.cost.estimateCost(sessionId) || 0)
+    : 0;
 
   return (
     <span className="token-usage-inline">
