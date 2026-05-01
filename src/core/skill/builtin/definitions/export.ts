@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "export-notes",
         name: "Export Notes",
-        description: "Export notes in various formats.",
+        description: "Export notes attached to Zotero items in markdown, plain text, or JSON format. Omit itemId to export all notes in the library, or specify a single item to export only its notes. Use markdown format for readable output with basic formatting preserved. Use JSON when you need structured data for further processing. Does not export annotations — for annotated highlights and comments, use the annotation export tools instead.",
         category: "export",
         parameters: [
           {
@@ -31,7 +31,7 @@ const definitions: SkillConfig[] = [
         id: "export-docx",
         name: "Export to DOCX",
         description:
-          "Convert markdown content to a Word document (.docx) and save to file.",
+          "Convert markdown content to a Word document (.docx) and save to file. Use this when you need to share or submit notes and summaries in a format compatible with Microsoft Word or Google Docs. Supports standard markdown syntax including headings, lists, bold, italic, and code blocks. The output file is saved to Zotero's designated export directory. For PDF export, consider using the system print dialog instead.",
         category: "export",
         parameters: [
           {
@@ -55,7 +55,7 @@ const definitions: SkillConfig[] = [
       {
         id: "format-citation",
         name: "Format Citation",
-        description: "Format a citation for an item in a specific citation style",
+        description: "Format a citation for a single item in a specific citation style (APA, MLA, Chicago, IEEE, GB/T 7714, etc.). Use this when you need an in-text citation or a standalone reference entry for one paper. The style parameter accepts CSL style IDs — common values include 'apa', 'mla', 'chicago-author-date', 'ieee', and 'gb7714-2015-numeric'. For citing multiple items at once, use generate-bibliography instead.",
         category: "export",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -69,7 +69,7 @@ const definitions: SkillConfig[] = [
       {
         id: "generate-bibliography",
         name: "Generate Bibliography",
-        description: "Generate a formatted bibliography for multiple items",
+        description: "Generate a formatted bibliography for multiple items in a specific citation style. Use this when you need a complete reference list for a paper, thesis, or literature review. Provide an array of item IDs and an optional citation style (defaults to APA if omitted). The output is a single block of formatted references suitable for pasting into a document. For single-item citations, use format-citation instead.",
         category: "export",
         parameters: [
           { name: "itemIds", type: "array", description: "Zotero item IDs", items: { type: "number" }, required: true },

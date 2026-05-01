@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "create-note",
         name: "Create Note",
-        description: "Create a new note in the Zotero library.",
+        description: "Create a new note in the library. Supports Markdown formatting. Optionally link to a parent item. Use append-to-note to add content to existing notes. Use update-note to replace a note's full content.",
         category: "write",
         parameters: [
           {
@@ -29,7 +29,7 @@ const definitions: SkillConfig[] = [
       {
         id: "update-note",
         name: "Update Note",
-        description: "Update the content of an existing note.",
+        description: "Replace the entire content of an existing note. Use append-to-note to add content without replacing. Use get-notes first to retrieve the current content if you only need partial changes.",
         category: "write",
         parameters: [
           {
@@ -53,7 +53,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-note",
         name: "Delete Note",
-        description: "Delete a note by its ID.",
+        description: "Permanently delete a note. This cannot be undone. IMPORTANT: Always confirm with the user before deleting. Use get-notes first if you need to verify the note content or find the correct note ID.",
         category: "write",
         parameters: [
           {
@@ -90,7 +90,7 @@ const definitions: SkillConfig[] = [
       {
         id: "append-to-note",
         name: "Append to Note",
-        description: "Append content to an existing note.",
+        description: "Add content to the END of an existing note without modifying existing content. Use this to incrementally build up notes across multiple steps. Prefer this over update-note when adding new sections or appending analysis results.",
         category: "write",
         parameters: [
           {
@@ -204,7 +204,7 @@ const definitions: SkillConfig[] = [
         id: "download-pdf-from-url",
         name: "Download PDF from URL",
         description:
-          "Download a PDF file from a known URL and attach it to a Zotero item.",
+          "Download a PDF from a direct URL and attach it to a Zotero item. Use when you have the exact PDF URL. For finding open-access PDFs automatically, use find-and-attach-pdf. The URL must point directly to a PDF file, not a landing page.",
         category: "write",
         parameters: [
           {
@@ -235,7 +235,7 @@ const definitions: SkillConfig[] = [
         id: "attach-web-snapshot",
         name: "Attach Web Snapshot",
         description:
-          "Save a web page snapshot (HTML) as an attachment to a Zotero item. Use fullHtml=true to preserve the complete original HTML content.",
+          "Save a webpage as an HTML attachment. Use fullHtml=true to preserve the complete original page including styles and scripts. Use false for a lighter Zotero-built snapshot. Prefer this over download-pdf-from-url when the source is a web page, not a direct PDF link.",
         category: "write",
         parameters: [
           {
@@ -271,7 +271,7 @@ const definitions: SkillConfig[] = [
       {
         id: "update-item-field",
         name: "Update Item Field",
-        description: "Update a specific field on an item.",
+        description: "Modify a specific metadata field on an item. Common fields: title, abstractNote, DOI, url, date, publicationTitle, volume, issue, pages. See field enum for all options. Use get-item first to review current metadata before making changes. Only standard Zotero fields are supported.",
         category: "write",
         parameters: [
           {

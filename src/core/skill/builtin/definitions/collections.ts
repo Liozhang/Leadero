@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "update-tags",
         name: "Update Tags",
         description:
-          "Add, remove, or replace tags on one or more items. Supports batch operation. 'add' appends tags, 'remove' deletes specified tags, 'set' replaces all existing tags.",
+          "Modify tags on items. Three modes: 'add' appends, 'remove' deletes specified tags, 'set' replaces ALL tags. Use 'set' with caution as it removes existing tags. Prefer 'add' or 'remove' for incremental changes. Supports batch mode — pass multiple itemIds. Use suggest-tags first to preview candidates before committing changes.",
         category: "tags",
         parameters: [
           {
@@ -39,7 +39,7 @@ const definitions: SkillConfig[] = [
       {
         id: "create-collection",
         name: "Create Collection",
-        description: "Create a new collection in the library.",
+        description: "Create a new collection folder. Optionally nest under a parent collection. Use get-collections first to check if a collection with the same name already exists. Collection names are case-sensitive and must be unique among siblings.",
         category: "collections",
         parameters: [
           {
@@ -63,7 +63,7 @@ const definitions: SkillConfig[] = [
       {
         id: "add-to-collection",
         name: "Add to Collection",
-        description: "Add one or more items to a collection. Supports batch operation to avoid multiple calls.",
+        description: "Add items to a collection. Supports batch mode — pass multiple itemIds to avoid multiple calls. Items already in the collection are silently skipped. Does not remove items from other collections — an item can belong to multiple collections simultaneously.",
         category: "collections",
         parameters: [
           {
@@ -88,7 +88,7 @@ const definitions: SkillConfig[] = [
       {
         id: "get-collections",
         name: "Get Collections",
-        description: "List all collections in the library.",
+        description: "List all collections with optional item counts. Use to discover available collections before operations like add-to-collection or delete-collection. Enable includeItemCount when you need to assess collection size before destructive actions.",
         category: "collections",
         parameters: [
           {
@@ -108,7 +108,7 @@ const definitions: SkillConfig[] = [
       {
         id: "remove-from-collection",
         name: "Remove from Collection",
-        description: "Remove one or more items from a collection. The items themselves are NOT deleted from the library. Supports batch operation. IMPORTANT: You MUST confirm with the user before executing this action.",
+        description: "Remove items from a collection. Items stay in the library. IMPORTANT: Confirm with user first — tell them which items and which collection. Use remove-from-collection for selective removal; use move-to-collection when transferring items. Supports batch mode with multiple itemIds.",
         category: "collections",
         parameters: [
           {
@@ -133,7 +133,7 @@ const definitions: SkillConfig[] = [
       {
         id: "move-to-collection",
         name: "Move to Collection",
-        description: "Move items to a target collection. Optionally remove them from a source collection. Items are NOT deleted.",
+        description: "Move items between collections. Optionally remove from source. Items are NOT deleted. Use move-to-collection instead of separate add-to-collection and remove-from-collection calls when the intent is transfer. If fromCollectionId is omitted, items are only added to the target.",
         category: "collections",
         parameters: [
           {
@@ -163,7 +163,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-collection",
         name: "Delete Collection",
-        description: "Delete a collection from the library. Items inside the collection are preserved — only the collection container is removed. IMPORTANT: You MUST confirm with the user before deleting — tell them the collection name and how many items it contains, then ask 'Are you sure?'",
+        description: "Delete a collection container. Items inside are preserved. IMPORTANT: Confirm with user — tell them the collection name and item count. This action cannot be undone; nested subcollections are also deleted. Use get-collections with includeItemCount=true to gather information before confirming.",
         category: "collections",
         parameters: [
           {

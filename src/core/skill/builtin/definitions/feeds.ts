@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "rss-subscribe",
         name: "Subscribe to RSS Feed",
         description:
-          "Subscribe to a new RSS/Atom feed. New articles will be automatically added to your Zotero library.",
+          "Subscribe to a new RSS/Atom feed. New articles are automatically fetched and added to your Zotero library at the configured refresh interval. Use this to stay current with journals, preprint servers, or news sources. Provide a valid feed URL starting with http:// or https://. Optionally set a custom display name and refresh interval (1-168 hours, default 24). If you only know the website URL but not the feed URL, use rss-discover-from-url first to find available feeds.",
         category: "feeds",
         parameters: [
           {
@@ -36,7 +36,7 @@ const definitions: SkillConfig[] = [
       {
         id: "rss-list-feeds",
         name: "List RSS Subscriptions",
-        description: "List all RSS feed subscriptions with item counts and last update info.",
+        description: "List all RSS feed subscriptions with item counts and last update timestamps. Use this to get an overview of your active feeds, see which feeds are producing the most articles, and identify feeds that may need attention (e.g., zero items or stale timestamps). The feedKey returned for each feed is needed as a parameter by rss-update-feed and rss-list-items.",
         category: "feeds",
         parameters: [],
         handler: "rssListFeeds",
@@ -48,7 +48,7 @@ const definitions: SkillConfig[] = [
         id: "rss-update-feed",
         name: "Update RSS Feed",
         description:
-          "Manually update a specific RSS feed to fetch new articles immediately.",
+          "Manually refresh a specific RSS feed to fetch new articles immediately, bypassing the scheduled refresh interval. Use this when you need the latest articles right away — for example, after subscribing to a new feed or before starting a literature review. Requires the feedKey obtained from rss-list-feeds. Only fetches new articles since the last update; does not re-fetch existing items.",
         category: "feeds",
         parameters: [
           {
@@ -67,7 +67,7 @@ const definitions: SkillConfig[] = [
         id: "rss-list-items",
         name: "List RSS Feed Items",
         description:
-          "List articles from RSS feeds. Can filter by unread status and limit results.",
+          "List articles from RSS feeds. Filter by unread status to find new items you have not yet reviewed. Use this to browse incoming literature from your subscriptions. Omit feedKey to list articles from all feeds, or specify a single feed to narrow results. Set unreadOnly=true to see only new articles. The limit parameter caps the response size (default 50). For discovering new feeds to subscribe to, use rss-discover-from-url.",
         category: "feeds",
         parameters: [
           {
@@ -100,8 +100,7 @@ const definitions: SkillConfig[] = [
         id: "rss-discover-from-url",
         name: "Discover RSS Feed from URL",
         description:
-          "Discover RSS/Atom feed links from a webpage by parsing <link rel='alternate'> tags. " +
-          "Use this when you know the website URL but not the exact feed URL.",
+          "Discover RSS/Atom feed links from a webpage URL by parsing <link rel='alternate'> tags. Use this when you know the website URL (e.g., a journal homepage) but not the exact feed URL. Returns all discovered feed URLs with their titles and types, so you can pick the right one to pass to rss-subscribe. Some websites may block automated fetching or use JavaScript-rendered feeds that this tool cannot detect.",
         category: "feeds",
         parameters: [
           {

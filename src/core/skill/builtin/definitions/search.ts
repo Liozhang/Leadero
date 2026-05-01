@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "search-library",
         name: "Search Library",
         description:
-          "Search the LOCAL Zotero library for items matching a query. Returns item titles, authors, and IDs. Use this for library-internal search — for web search, use search-web instead.",
+          "Search the LOCAL Zotero library for items matching a query. Returns item titles, authors, and IDs. Use for finding items already in your Zotero library. Do NOT use for discovering new papers online — use search-academic-literature for that. For web search, use search-web instead.",
         category: "search",
         parameters: [
           {
@@ -20,6 +20,8 @@ const definitions: SkillConfig[] = [
             description: "Maximum number of results to return",
             required: false,
             default: 10,
+            minimum: 1,
+            maximum: 50,
           },
         ],
         handler: "searchLibrary",
@@ -31,7 +33,7 @@ const definitions: SkillConfig[] = [
         id: "list-missing-pdfs",
         name: "List Missing PDFs",
         description:
-          "List library items that do not have a PDF attachment. Supports filtering by collection, year range, and item type. Use before find-and-attach-pdf to identify papers needing PDF downloads.",
+          "List library items that do not have a PDF attachment. Supports filtering by collection, year range, and item type. Use as a diagnostic step before find-and-attach-pdf to identify papers needing PDF downloads. No PDFs are downloaded by this tool.",
         category: "search",
         parameters: [
           {
@@ -63,6 +65,8 @@ const definitions: SkillConfig[] = [
             type: "number",
             description: "Maximum items to return (default: 50)",
             required: false,
+            minimum: 1,
+            maximum: 100,
           },
         ],
         handler: "listMissingPdfs",
@@ -74,7 +78,7 @@ const definitions: SkillConfig[] = [
         id: "search-academic-literature",
         name: "Search Academic Literature",
         description:
-          "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC, Dimensions, PubMed) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Use this for broad literature discovery.",
+          "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC, Dimensions, PubMed) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Best for discovering NEW papers not yet in your library. For items already imported, use search-library.",
         category: "search",
         parameters: [
           {
@@ -95,6 +99,8 @@ const definitions: SkillConfig[] = [
             description: "Max results after deduplication (1-50)",
             required: false,
             default: 20,
+            minimum: 1,
+            maximum: 30,
           },
           {
             name: "sources",
@@ -133,7 +139,7 @@ const definitions: SkillConfig[] = [
         id: "search-web",
         name: "Search Web",
         description:
-          "Search the web using a search engine. Providers: DuckDuckGo (free, no key), Serper.dev (Google results), SerpAPI (Google), Brave, Tavily, Google CSE, Perplexity (AI-powered search with synthesized answer), Exa.ai (semantic search), Bing, SearXNG (self-hosted), Wikipedia (encyclopedia, free), archive.org (web archive, free). Returns titles, URLs, and snippets.",
+          "Search the web using a search engine. Providers: DuckDuckGo (free, no key), Serper.dev (Google results), SerpAPI (Google), Brave, Tavily, Google CSE, Perplexity (AI-powered search with synthesized answer), Exa.ai (semantic search), Bing, SearXNG (self-hosted), Wikipedia (encyclopedia, free), archive.org (web archive, free). Best for non-academic web content. For scholarly articles, prefer search-academic-literature.",
         category: "search",
         parameters: [
           {
@@ -154,6 +160,8 @@ const definitions: SkillConfig[] = [
             type: "number",
             description: "Max results (1-20)",
             required: false,
+            minimum: 1,
+            maximum: 20,
           },
         ],
         handler: "searchWeb",
@@ -185,6 +193,8 @@ const definitions: SkillConfig[] = [
             type: "number",
             description: "Maximum characters of text to return (default: 8000)",
             required: false,
+            minimum: 500,
+            maximum: 30000,
           },
         ],
         handler: "visitWebpage",
@@ -196,7 +206,7 @@ const definitions: SkillConfig[] = [
         id: "get-citation-chain",
         name: "Get Citation Chain",
         description:
-          "Trace the citation chain of a paper (both forward and backward): find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library. Provide either 'doi' or 'paperTitle' to identify the paper.",
+          "Trace the citation chain of a paper (both forward and backward): find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library. Requires either a DOI or paper title. The paper itself should ideally already be in your library.",
         category: "search",
         parameters: [
           {
@@ -225,6 +235,8 @@ const definitions: SkillConfig[] = [
             description: "Maximum results per direction (1-50)",
             required: false,
             default: 20,
+            minimum: 1,
+            maximum: 30,
           },
         ],
         handler: "getCitationChain",
@@ -236,7 +248,7 @@ const definitions: SkillConfig[] = [
         id: "sort-items-by-relevance",
         name: "Sort Items by Relevance",
         description:
-          "Sort LOCAL library items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores.",
+          "Sort LOCAL library items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores. Requires embeddings to be indexed (runs automatically). Use when you need to rank papers by relevance to a specific question.",
         category: "search",
         parameters: [
           {
@@ -263,6 +275,8 @@ const definitions: SkillConfig[] = [
             description: "Max items to return",
             required: false,
             default: 20,
+            minimum: 1,
+            maximum: 50,
           },
         ],
         handler: "sortItemsByRelevance",
@@ -274,7 +288,7 @@ const definitions: SkillConfig[] = [
         id: "search-annotations",
         name: "Search Annotations Across Papers",
         description:
-          "Search through annotations/highlights ACROSS papers using semantic similarity. Find relevant passages even across different papers. For single-item annotations, use get-annotations.",
+          "Search through annotations/highlights ACROSS papers using semantic similarity. Find relevant passages even across different papers. Use for finding specific passages ACROSS multiple papers. For annotations from a single paper, use get-annotations instead.",
         category: "search",
         parameters: [
           {
@@ -301,6 +315,8 @@ const definitions: SkillConfig[] = [
             description: "Max results to return",
             required: false,
             default: 15,
+            minimum: 1,
+            maximum: 20,
           },
         ],
         handler: "searchAnnotations",

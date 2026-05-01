@@ -6,7 +6,7 @@ const definitions: SkillConfig[] = [
         id: "get-skill",
         name: "Get Skill",
         description:
-          "Read the raw markdown content of an existing skill (builtin or custom). Use before editing a skill.",
+          "Read the raw markdown content of an existing skill (builtin or custom). Use this before editing a skill to see its current content, or to inspect how a builtin skill is structured. Returns the full markdown source including frontmatter, parameters, and handler code. Custom skills are stored as .md files in the user's skill directory. For creating new skills, use create-skill instead.",
         category: "tools",
         parameters: [
           { name: "skillId", type: "string", description: "Skill ID to read", required: true },
