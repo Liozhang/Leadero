@@ -23,7 +23,7 @@ const AGGRESSIVE_KEEP = 3;
 const AGGRESSIVE_PREVIEW = 200;
 
 /** Tools whose results are typically high-value and should be preserved. */
-const HIGH_VALUE_TOOLS = new Set([
+export const HIGH_VALUE_TOOLS = new Set([
   "search-papers", "search-academic-literature", "get-citation-chain",
   "read-paper", "explain-text", "summarize-section",
   "cross-paper-qa", "compare-papers", "synthesize-notes",
