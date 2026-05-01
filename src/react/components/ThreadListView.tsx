@@ -228,29 +228,20 @@ export function ThreadListView({
                   ) : (
                     <>
                       <div className="flex-1 min-w-0">
-                        <div className="thread-list-item-name truncate">
-                          {session.pinned && <PinIcon size={10} />}
-                          {highlightMatch(session.title || 'Untitled', debouncedQuery)}
-                        </div>
-                        <div className="thread-list-item-meta">
-                          {soulMap?.get(session.soulId) && (
-                            <>{soulMap.get(session.soulId)}</>
-                          )}
-                          {soulMap?.get(session.soulId) && session.messageCount > 0 && (
-                            <> · </>
-                          )}
-                          {session.messageCount > 0 && (
-                            <>{session.messageCount} msg{session.messageCount > 1 ? 's' : ''}</>
-                          )}
+                        <div className="thread-list-item-name-row">
+                          <span className="thread-list-item-name truncate">
+                            {session.pinned && <PinIcon size={10} />}
+                            {highlightMatch(session.title || 'Untitled', debouncedQuery)}
+                          </span>
+                          <span className="thread-list-item-time">
+                            {formatRelativeTime(session.updatedAt)}
+                          </span>
                         </div>
                         {session.lastMessageSnippet && (
                           <div className="thread-list-item-snippet">
                             {session.lastMessageSnippet}
                           </div>
                         )}
-                        <div className="thread-list-item-time">
-                          {formatRelativeTime(session.updatedAt)}
-                        </div>
                       </div>
                       <div className="thread-list-item-actions">
                         <span onClick={(e) => { e.stopPropagation(); handleStartRename(session); }} title="Rename">

@@ -22,7 +22,7 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ result
   return (
     <div className="tool-result-search">
       {visible.map((item, i) => (
-        <SearchResultItem key={i} item={item} />
+        <SearchResultItem key={item.doi || item.title || `result-${i}`} item={item} />
       ))}
       {hasMore && (
         <button

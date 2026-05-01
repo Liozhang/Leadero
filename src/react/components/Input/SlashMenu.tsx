@@ -31,6 +31,8 @@ const COMMANDS: SlashMenuItem[] = [
   { label: 'Cite', description: 'Generate citations', prompt: 'Generate citations for the selected items' },
   { label: 'Compare', description: 'Compare papers', prompt: 'Compare the selected papers' },
   { label: 'Outline', description: 'Create an outline', prompt: 'Create an outline for a literature review on ' },
+  { label: 'Research', description: 'Start deep research', prompt: '/research ' },
+  { label: 'Export', description: 'Export conversation', prompt: '/export' },
   { label: 'Help', description: 'Show available commands', prompt: '/help' },
   { label: 'Clear', description: 'Clear conversation', prompt: '/clear' },
   { label: 'New Thread', description: 'Start a new session', prompt: '/new' },
