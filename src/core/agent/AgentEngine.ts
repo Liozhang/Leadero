@@ -28,6 +28,7 @@ import progressTracker from "../progress/ProgressTracker";
 import { getString } from "../../utils/locale";
 import appStateManager from "../state/AppStateManager";
 import chatHistoryStore from "../memory/ChatHistoryStore";
+import { agentEvents } from "./AgentEventBus";
 
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
@@ -350,6 +351,12 @@ class AgentEngine {
           lastError: this.extractErrorMessage(e),
         });
 
+        agentEvents.emit("agent:error", {
+          sessionId: input.context?.sessionId,
+          error: this.extractErrorMessage(e),
+          isContextOverflow: this.isContextOverflowError(e),
+        });
+
         return {
           content: `Error: ${this.extractErrorMessage(e)}`,
           actions,
@@ -666,6 +673,7 @@ class AgentEngine {
     }
     } finally {
       agentSessionManager.setCurrentLeaderId(null);
+      agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
     }
   }
 
