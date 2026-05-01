@@ -5,34 +5,11 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { runningInIframe } from '../utils/bridge';
+import { prefsGetDynamic, prefsSetDynamic } from '../utils/prefsHelpers';
 
 const MAX_HISTORY = 50;
 const MAX_ENTRY_LENGTH = 500;
 const PREF_KEY = 'chat.input.history';
-
-async function prefsGetDynamic(key: string): Promise<any> {
-  if (runningInIframe()) {
-    const bridge = (window as any).__bridge;
-    if (bridge) {
-      const res = await bridge.request('prefs.getDynamic', { key });
-      return res?.data;
-    }
-    return null;
-  }
-  return (window as any).leaderoAPI?.prefs?.getDynamic?.(key) ?? null;
-}
-
-async function prefsSetDynamic(key: string, value: any): Promise<void> {
-  if (runningInIframe()) {
-    const bridge = (window as any).__bridge;
-    if (bridge) {
-      await bridge.request('prefs.setDynamic', { key, value });
-    }
-    return;
-  }
-  (window as any).leaderoAPI?.prefs?.setDynamic?.(key, value);
-}
 
 export function useInputHistory() {
   const [history, setHistory] = useState<string[]>([]);
