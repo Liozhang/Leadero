@@ -144,6 +144,72 @@ class MemoryManager {
       limit,
     });
   }
+
+  // ── Memory quality tracking ──────────────────────────
+
+  /**
+   * Record that a memory was retrieved for use in a session.
+   * Called by MemoryPrefetcher when it loads recent sessions.
+   */
+  async trackMemoryUse(memoryId: string, sessionId: string, rank?: number): Promise<void> {
+    const id = `mq_${memoryId}_${sessionId}_${Date.now()}`;
+    try {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO memory_qualities
+          (id, memory_id, session_id, was_used, retrieval_rank, created_at)
+         VALUES (?, ?, ?, 1, ?, ?)`,
+        [id, memoryId, sessionId, rank ?? null, Date.now()],
+      );
+    } catch {
+      // Best-effort tracking
+    }
+  }
+
+  /**
+   * Mark a memory as relevant or irrelevant based on session outcome.
+   */
+  async updateMemoryRelevance(memoryId: string, relevant: boolean, score?: number): Promise<void> {
+    try {
+      await Zotero.DB.queryAsync(
+        `UPDATE memory_qualities SET was_relevant = ?, relevance_score = ?
+         WHERE memory_id = ? AND was_relevant = -1`,
+        [relevant ? 1 : 0, score ?? null, memoryId],
+      );
+    } catch {
+      // Best-effort
+    }
+  }
+
+  /**
+   * Get quality stats for a specific memory.
+   */
+  async getMemoryQuality(memoryId: string): Promise<{
+    timesUsed: number;
+    timesRelevant: number;
+    avgRelevanceScore: number;
+  } | null> {
+    try {
+      const rows = (await Zotero.DB.queryAsync(
+        `SELECT
+           COUNT(*) as used,
+           SUM(CASE WHEN was_relevant = 1 THEN 1 ELSE 0 END) as relevant,
+           AVG(relevance_score) as avg_score
+         FROM memory_qualities WHERE memory_id = ?`,
+        [memoryId],
+      )) as Array<any>;
+
+      const r = rows?.[0];
+      if (!r || r.used === 0) return null;
+
+      return {
+        timesUsed: r.used,
+        timesRelevant: r.relevant || 0,
+        avgRelevanceScore: r.avg_score || 0,
+      };
+    } catch {
+      return null;
+    }
+  }
 }
 
 export default new MemoryManager();

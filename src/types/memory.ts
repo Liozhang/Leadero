@@ -54,3 +54,16 @@ export interface MemoryStats {
   totalSummary: number;
   bySoul: Record<string, { facts: number; history: number; profile: number; rules: number; summary: number }>;
 }
+
+// ── Memory quality tracking (experience system) ────────
+
+export interface MemoryQualityEntry {
+  id: string;
+  memoryId: string;
+  sessionId: string;
+  wasUsed: boolean;
+  wasRelevant: number;  // -1=unknown, 0=no, 1=yes
+  relevanceScore?: number;
+  retrievalRank?: number;
+  createdAt: number;
+}
