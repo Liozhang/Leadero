@@ -37,32 +37,28 @@ const handlers = {
 
   /**
    * Summarize a section of a paper by extracting text from a page range.
+   * Uses extractPageRange for centralized page boundary handling.
    */
   async summarizeSection(args: { itemId: number; startPage: number; endPage?: number }): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
-    // Get full-text content
-    const pdfResult = await this.getPdfText({ itemId: args.itemId, maxPages: args.endPage || args.startPage + 5 });
-    if (pdfResult.error) {
-      return { error: pdfResult.error };
+    const { extractPageRange } = await import("../atomic/pdf-text-extractor");
+    const result = await extractPageRange(args.itemId, args.startPage, args.endPage);
+
+    if (!result.success) {
+      return { error: result.error };
     }
 
-    const text = pdfResult.text as string;
-    // Rough page-based extraction (~5000 chars per page)
-    const startChar = (args.startPage - 1) * 5000;
-    const endChar = (args.endPage || args.startPage + 1) * 5000;
-    const sectionText = text.slice(startChar, endChar);
-
-    if (!sectionText.trim()) {
+    if (!result.text.trim()) {
       return { error: "No text found in the specified page range" };
     }
 
     return {
       paperTitle: item.getField("title"),
-      pageRange: `${args.startPage}${args.endPage ? `-${args.endPage}` : ""}`,
-      sectionText,
-      totalChars: sectionText.length,
+      pageRange: result.pageRange,
+      sectionText: result.text,
+      totalChars: result.text.length,
     };
   },
 

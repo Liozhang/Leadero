@@ -3,6 +3,80 @@
 import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import FulltextSearch from "../../../search/FulltextSearch";
 
+// ==================== Journal Helpers ====================
+
+async function analyzeLibraryJournals(): Promise<Array<{ journal: string; count: number }>> {
+  const journalCount = new Map<string, number>();
+  try {
+    const search = new Zotero.Search();
+    search.addCondition("itemType", "is", "journalArticle");
+    const ids = await search.search();
+    for (const id of ids) {
+      const item = Zotero.Items.get(id);
+      if (item) {
+        const pub = item.getField("publicationTitle");
+        if (pub) {
+          journalCount.set(pub, (journalCount.get(pub) || 0) + 1);
+        }
+      }
+    }
+  } catch {
+    // Search may fail in some contexts
+  }
+  return Array.from(journalCount.entries())
+    .map(([journal, count]) => ({ journal, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10);
+}
+
+async function getJournalStats(
+  journalName: string,
+): Promise<{ totalPapers: number; topTopics: string[]; yearRange: string }> {
+  const topTopics: string[] = [];
+  const years: number[] = [];
+  let totalPapers = 0;
+
+  try {
+    const search = new Zotero.Search();
+    search.addCondition("itemType", "is", "journalArticle");
+    search.addCondition("publicationTitle", "is", journalName);
+    const ids = await search.search();
+    totalPapers = ids.length;
+
+    const tagCount = new Map<string, number>();
+    for (const id of ids) {
+      const item = Zotero.Items.get(id);
+      if (item) {
+        const dateStr = item.getField("date") || "";
+        const year = parseInt(dateStr.match(/\d{4}/)?.[0] || "0", 10);
+        if (year > 0) years.push(year);
+        for (const t of item.getTags()) {
+          const tag = (t as any).tag || t;
+          tagCount.set(tag, (tagCount.get(tag) || 0) + 1);
+        }
+      }
+    }
+
+    topTopics.push(
+      ...Array.from(tagCount.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([tag]) => tag),
+    );
+  } catch {
+    // Search may fail
+  }
+
+  const minYear = years.length > 0 ? Math.min(...years) : 0;
+  const maxYear = years.length > 0 ? Math.max(...years) : 0;
+
+  return {
+    totalPapers,
+    topTopics,
+    yearRange: minYear > 0 ? `${minYear}-${maxYear}` : "N/A",
+  };
+}
+
 const handlers = {
   async suggestTags(args: {
     itemId: number;
@@ -606,6 +680,65 @@ const handlers = {
   },
 
   // ==================== Annotation Management ====================
+
+  // ==================== Journal Recommendation ====================
+
+  async recommendJournals(args: {
+    itemId: number;
+    field?: string;
+    openAccess?: boolean;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const title = item.getField("title") || "";
+    const abstract = item.getField("abstractNote") || "";
+    const tags = (item.getTags() || []).map((t: any) => t.tag).join(", ");
+    const doi = item.getField("DOI") || "";
+
+    const libraryJournals = await analyzeLibraryJournals();
+
+    return {
+      itemId: args.itemId,
+      paperTitle: title,
+      abstract: abstract.slice(0, 800),
+      tags,
+      doi,
+      field: args.field || "",
+      openAccess: args.openAccess || false,
+      libraryJournals,
+      instruction:
+        "Based on this paper's topic, methodology, and scope, recommend 5 suitable journals for submission. " +
+        "Consider the user's library journal distribution as context for their research area. " +
+        (args.openAccess ? "Prioritize open access journals. " : "") +
+        (args.field ? `Field: ${args.field}. ` : "") +
+        'Respond with a ranked list: [{"journal":"...","reason":"...","fitScore":0.9,"openAccess":true}].',
+    };
+  },
+
+  async analyzeJournalFit(args: {
+    itemId: number;
+    journalName: string;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const title = item.getField("title") || "";
+    const abstract = item.getField("abstractNote") || "";
+    const journalStats = await getJournalStats(args.journalName);
+
+    return {
+      itemId: args.itemId,
+      paperTitle: title,
+      abstract: abstract.slice(0, 600),
+      journalName: args.journalName,
+      journalStats,
+      instruction:
+        `Analyze the fit between this paper and the journal "${args.journalName}". ` +
+        "Evaluate scope match, methodology alignment, audience fit, and novelty contribution. " +
+        "Provide a fit score (0-1), list strengths and concerns, and give a recommendation.",
+    };
+  },
 };
 
 export default handlers;

@@ -177,6 +177,37 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "recommend-journals",
+        name: "Recommend Journals",
+        description:
+          "Analyze a paper's content and the user's library journal distribution to recommend suitable journals for submission. Returns paper metadata and library context for AI-powered journal selection. Use analyze-journal-fit for evaluating a specific journal.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID of the paper", required: true },
+          { name: "field", type: "string", description: "Research field (optional, helps narrow recommendations)", required: false },
+          { name: "openAccess", type: "boolean", description: "Prefer open access journals", required: false, default: false },
+        ],
+        handler: "recommendJournals",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "analyze-journal-fit",
+        name: "Analyze Journal Fit",
+        description:
+          "Analyze how well a specific journal fits a paper, considering the paper's content and the user's existing publications in that journal. Returns structured data for AI evaluation of fit.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID of the paper", required: true },
+          { name: "journalName", type: "string", description: "Journal name to evaluate", required: true },
+        ],
+        handler: "analyzeJournalFit",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

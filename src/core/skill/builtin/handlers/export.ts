@@ -79,6 +79,78 @@ const handlers = {
     }
   },
 
+  async exportBibtex(args: { itemIds: number[] | string }): Promise<{ success: boolean; bibtex?: string; error?: string }> {
+    try {
+      const ids: number[] = typeof args.itemIds === "string"
+        ? args.itemIds.split(",").map(s => parseInt(s.trim())).filter((n): n is number => !isNaN(n))
+        : args.itemIds;
+      if (ids.length === 0) return { success: false, error: "No valid item IDs" };
+
+      const items = ids.map(id => Zotero.Items.get(id)).filter(Boolean) as Zotero.Item[];
+
+      // Try Zotero's built-in export translator
+      try {
+        const QuickCopy = (Zotero as any).QuickCopy;
+        if (QuickCopy && QuickCopy.getContentFromItems) {
+          const result = await QuickCopy.getContentFromItems(items, "biblatex", "bib");
+          if (result && result.length > 0 && result[0][1]) {
+            return { success: true, bibtex: result.map((r: any) => r[1]).join("\n\n") };
+          }
+        }
+      } catch {
+        // Fall through to manual generation
+      }
+
+      // Fallback: manual BibTeX generation
+      const entries = items.map(item => {
+        const creators = item.getCreators() || [];
+        const authorTypeId = (Zotero as any).CreatorTypes.getID("author");
+        const authors = creators
+          .filter((c: any) => c.creatorTypeID === authorTypeId)
+          .map((c: any) => `${c.lastName}, ${c.firstName}`)
+          .join(" and ");
+        const year = (item.getField("date") || "").match(/\d{4}/)?.[0] || "";
+        const title = item.getField("title") || "";
+        const journal = item.getField("publicationTitle") || "";
+        const volume = item.getField("volume") || "";
+        const issue = item.getField("issue") || "";
+        const pages = item.getField("pages") || "";
+        const doi = item.getField("DOI") || "";
+        const itemType = item.getField("itemType") || "journalArticle";
+
+        const firstAuthor = creators[0]?.lastName || "unknown";
+        const citeKey = `${firstAuthor.toLowerCase()}${year}`.replace(/[^a-z0-9]/g, "");
+
+        const typeMap: Record<string, string> = {
+          journalArticle: "article",
+          conferencePaper: "inproceedings",
+          book: "book",
+          bookChapter: "incollection",
+          thesis: "phdthesis",
+          preprint: "misc",
+          webpage: "misc",
+          report: "techreport",
+        };
+        const bibType = typeMap[itemType] || "misc";
+
+        let entry = `@${bibType}{${citeKey},\n  title = {${title}},\n`;
+        if (authors) entry += `  author = {${authors}},\n`;
+        if (journal) entry += `  journal = {${journal}},\n`;
+        if (year) entry += `  year = {${year}},\n`;
+        if (volume) entry += `  volume = {${volume}},\n`;
+        if (issue) entry += `  number = {${issue}},\n`;
+        if (pages) entry += `  pages = {${pages}},\n`;
+        if (doi) entry += `  doi = {${doi}},\n`;
+        entry += "}";
+        return entry;
+      });
+
+      return { success: true, bibtex: entries.join("\n\n") };
+    } catch (e: any) {
+      return { success: false, error: e.message || "BibTeX export failed" };
+    }
+  },
+
 };
 
 export default handlers;
