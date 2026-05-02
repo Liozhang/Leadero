@@ -1,0 +1,313 @@
+/**
+ * ExperienceStore — CRUD for tool execution logs (experience_log table).
+ *
+ * Every tool call through SkillManager passes through here, building a
+ * persistent record of what worked, what failed, and why.
+ */
+
+import type { ExperienceEntry, ExperienceQuery, ErrorType } from "../../types/experience";
+
+const GLOBAL_SOUL_ID = "__global__";
+
+class ExperienceStore {
+  private initialized = false;
+
+  async initialize(): Promise<void> {
+    if (this.initialized) return;
+
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS experience_log (
+          id              TEXT PRIMARY KEY,
+          session_id      TEXT NOT NULL,
+          soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+          tool_id         TEXT NOT NULL,
+          input_summary   TEXT,
+          success         INTEGER NOT NULL DEFAULT 1,
+          error_type      TEXT,
+          error_detail    TEXT,
+          duration_ms     INTEGER,
+          tokens_used     INTEGER DEFAULT 0,
+          result_size     INTEGER DEFAULT 0,
+          session_context TEXT,
+          created_at      INTEGER NOT NULL
+        )
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_exp_tool
+        ON experience_log (tool_id)
+      `);
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_exp_success
+        ON experience_log (success)
+      `);
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_exp_session
+        ON experience_log (session_id)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS skill_metrics (
+          tool_id         TEXT PRIMARY KEY,
+          total_calls     INTEGER DEFAULT 0,
+          success_count   INTEGER DEFAULT 0,
+          fail_count      INTEGER DEFAULT 0,
+          avg_duration_ms REAL DEFAULT 0,
+          avg_result_size INTEGER DEFAULT 0,
+          total_tokens    INTEGER DEFAULT 0,
+          last_called_at  INTEGER,
+          last_error_at   INTEGER,
+          dominant_error  TEXT,
+          error_patterns  TEXT,
+          context_profile TEXT,
+          updated_at      INTEGER NOT NULL
+        )
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS reflections (
+          id              TEXT PRIMARY KEY,
+          session_id      TEXT NOT NULL,
+          soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+          trigger_type    TEXT NOT NULL,
+          confidence      REAL,
+          satisfaction    REAL,
+          issues          TEXT,
+          improvements    TEXT,
+          outcome_summary TEXT,
+          created_at      INTEGER NOT NULL
+        )
+      `);
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_reflections_session
+        ON reflections (session_id)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS session_strategies (
+          id               TEXT PRIMARY KEY,
+          soul_id          TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+          strategy_key     TEXT NOT NULL,
+          pattern_desc     TEXT NOT NULL,
+          success_rate     REAL DEFAULT 0,
+          sample_count     INTEGER DEFAULT 0,
+          recommended_tools TEXT,
+          avoided_tools    TEXT,
+          context_hints    TEXT,
+          last_used_at     INTEGER,
+          created_at       INTEGER NOT NULL,
+          updated_at       INTEGER NOT NULL
+        )
+      `);
+      await Zotero.DB.queryAsync(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
+        ON session_strategies (soul_id, strategy_key)
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS memory_qualities (
+          id              TEXT PRIMARY KEY,
+          memory_id       TEXT NOT NULL,
+          session_id      TEXT NOT NULL,
+          was_used        INTEGER DEFAULT 0,
+          was_relevant    INTEGER DEFAULT -1,
+          relevance_score REAL,
+          retrieval_rank  INTEGER,
+          created_at      INTEGER NOT NULL
+        )
+      `);
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_mq_memory
+        ON memory_qualities (memory_id)
+      `);
+    });
+
+    this.initialized = true;
+  }
+
+  // ── Record a tool execution ──────────────────────────
+
+  async record(entry: Omit<ExperienceEntry, "id" | "createdAt">): Promise<string> {
+    if (!this.initialized) await this.initialize();
+
+    const id = `exp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const createdAt = Date.now();
+
+    await Zotero.DB.queryAsync(
+      `INSERT INTO experience_log
+        (id, session_id, soul_id, tool_id, input_summary, success,
+         error_type, error_detail, duration_ms, tokens_used, result_size,
+         session_context, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        entry.sessionId || "",
+        entry.soulId || GLOBAL_SOUL_ID,
+        entry.toolId,
+        entry.inputSummary || null,
+        entry.success ? 1 : 0,
+        entry.errorType || null,
+        entry.errorDetail || null,
+        entry.durationMs || 0,
+        entry.tokensUsed || 0,
+        entry.resultSize || 0,
+        entry.sessionContext ? JSON.stringify(entry.sessionContext) : null,
+        createdAt,
+      ],
+    );
+
+    return id;
+  }
+
+  // ── Query experience entries ─────────────────────────
+
+  async query(filter: ExperienceQuery): Promise<ExperienceEntry[]> {
+    if (!this.initialized) await this.initialize();
+
+    const conditions: string[] = [];
+    const params: any[] = [];
+
+    if (filter.toolId) {
+      conditions.push("tool_id = ?");
+      params.push(filter.toolId);
+    }
+    if (filter.sessionId) {
+      conditions.push("session_id = ?");
+      params.push(filter.sessionId);
+    }
+    if (filter.soulId) {
+      conditions.push("soul_id = ?");
+      params.push(filter.soulId);
+    }
+    if (filter.success !== undefined) {
+      conditions.push("success = ?");
+      params.push(filter.success ? 1 : 0);
+    }
+    if (filter.errorType) {
+      conditions.push("error_type = ?");
+      params.push(filter.errorType);
+    }
+    if (filter.since) {
+      conditions.push("created_at >= ?");
+      params.push(filter.since);
+    }
+
+    let sql = "SELECT * FROM experience_log";
+    if (conditions.length > 0) {
+      sql += " WHERE " + conditions.join(" AND ");
+    }
+    sql += " ORDER BY created_at DESC";
+
+    if (filter.limit) {
+      sql += " LIMIT ?";
+      params.push(filter.limit);
+    }
+    if (filter.offset) {
+      sql += " OFFSET ?";
+      params.push(filter.offset);
+    }
+
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as Array<any>;
+    return (rows || []).map((r) => this.rowToEntry(r));
+  }
+
+  // ── Get raw stats for a tool ─────────────────────────
+
+  async getToolStats(toolId: string): Promise<{
+    totalCalls: number;
+    successCount: number;
+    failCount: number;
+    avgDurationMs: number;
+  }> {
+    if (!this.initialized) await this.initialize();
+
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT
+         COUNT(*) as total,
+         SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as successes,
+         SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as failures,
+         AVG(duration_ms) as avg_dur
+       FROM experience_log WHERE tool_id = ?`,
+      [toolId],
+    )) as Array<any>;
+
+    const r = rows?.[0] || {};
+    return {
+      totalCalls: r.total || 0,
+      successCount: r.successes || 0,
+      failCount: r.failures || 0,
+      avgDurationMs: Math.round(r.avg_dur || 0),
+    };
+  }
+
+  // ── Get recent failures for pattern analysis ─────────
+
+  async getRecentFailures(toolId?: string, limit: number = 50): Promise<ExperienceEntry[]> {
+    return this.query({ toolId, success: false, limit });
+  }
+
+  // ── Get recent entries for strategy learning ─────────
+
+  async getRecentEntries(daysBack: number = 30, limit: number = 200): Promise<ExperienceEntry[]> {
+    const since = Date.now() - daysBack * 24 * 60 * 60 * 1000;
+    return this.query({ since, limit });
+  }
+
+  // ── Count entries ────────────────────────────────────
+
+  async count(filter?: { toolId?: string; success?: boolean; since?: number }): Promise<number> {
+    if (!this.initialized) await this.initialize();
+
+    const conditions: string[] = [];
+    const params: any[] = [];
+
+    if (filter?.toolId) { conditions.push("tool_id = ?"); params.push(filter.toolId); }
+    if (filter?.success !== undefined) { conditions.push("success = ?"); params.push(filter.success ? 1 : 0); }
+    if (filter?.since) { conditions.push("created_at >= ?"); params.push(filter.since); }
+
+    let sql = "SELECT COUNT(*) as cnt FROM experience_log";
+    if (conditions.length > 0) sql += " WHERE " + conditions.join(" AND ");
+
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as Array<any>;
+    return rows?.[0]?.cnt || 0;
+  }
+
+  // ── Cleanup old entries ──────────────────────────────
+
+  async cleanupOlderThan(days: number): Promise<number> {
+    if (!this.initialized) await this.initialize();
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    const before = await this.count();
+    await Zotero.DB.queryAsync("DELETE FROM experience_log WHERE created_at < ?", [cutoff]);
+    const after = await this.count();
+    return before - after;
+  }
+
+  // ── Row mapping ──────────────────────────────────────
+
+  private rowToEntry(row: any): ExperienceEntry {
+    let sessionContext: Record<string, unknown> | undefined;
+    if (row.session_context) {
+      try { sessionContext = JSON.parse(row.session_context); } catch { /* ignore */ }
+    }
+
+    return {
+      id: row.id,
+      sessionId: row.session_id,
+      soulId: row.soul_id,
+      toolId: row.tool_id,
+      inputSummary: row.input_summary || undefined,
+      success: row.success === 1,
+      errorType: (row.error_type as ErrorType) || undefined,
+      errorDetail: row.error_detail || undefined,
+      durationMs: row.duration_ms || 0,
+      tokensUsed: row.tokens_used || 0,
+      resultSize: row.result_size || 0,
+      sessionContext,
+      createdAt: row.created_at,
+    };
+  }
+}
+
+export default new ExperienceStore();
