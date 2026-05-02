@@ -314,6 +314,172 @@ export const feedSkills = {
       };
     }
   },
+
+  /**
+   * rss-score-relevance
+   *
+   * Score RSS feed items by relevance using embedding similarity.
+   */
+  async "rss-score-relevance"(
+    args: { feedKey?: string; maxItems?: number; query?: string },
+    _context: SkillContext,
+  ): Promise<SkillResult> {
+    const maxItems = Math.min(args.maxItems || 30, 50);
+
+    try {
+      // Collect unread feed items
+      let allItems: FeedItemSummary[] = [];
+      if (args.feedKey) {
+        const feed = await FeedAdapter.getFeedByURL(args.feedKey);
+        if (!feed) return { success: false, error: `Feed not found: ${args.feedKey}` };
+        const result = await FeedAdapter.listItems(feed.url, { unreadOnly: true, limit: maxItems });
+        if (result.success) allItems = result.items || [];
+      } else {
+        const feeds = await FeedAdapter.getAllFeeds();
+        for (const feed of feeds) {
+          const result = await FeedAdapter.listItems(feed.url, { unreadOnly: true, limit: 20 });
+          if (result.success && result.items) allItems.push(...result.items);
+          if (allItems.length >= maxItems) break;
+        }
+        allItems = allItems.slice(0, maxItems);
+      }
+
+      if (allItems.length === 0) {
+        return { success: true, data: { total: 0, items: [] } };
+      }
+
+      // Build query embedding
+      let queryText = args.query || "";
+      if (!queryText) {
+        // Build profile from library top tags + recent titles
+        const tagCount = new Map<string, number>();
+        const recentTitles: string[] = [];
+        try {
+          const search = new Zotero.Search();
+          search.addCondition("itemType", "is", "journalArticle");
+          search.addCondition("dateAdded", "isAfter", "365 days ago");
+          const ids = await search.search();
+          for (const id of ids.slice(0, 30)) {
+            const item = Zotero.Items.get(id);
+            if (item) {
+              recentTitles.push(item.getField("title") || "");
+              for (const t of item.getTags()) {
+                const tag = (t as any).tag || t;
+                tagCount.set(tag, (tagCount.get(tag) || 0) + 1);
+              }
+            }
+          }
+        } catch {
+          // Search may fail
+        }
+        const topTags = Array.from(tagCount.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map(([tag]) => tag);
+        queryText = topTags.join(", ") + " " + recentTitles.slice(0, 5).join(" ");
+      }
+
+      if (!queryText.trim()) {
+        return { success: true, data: { total: allItems.length, items: allItems.map(i => ({ ...i, relevanceScore: 0 })) } };
+      }
+
+      // Embed query and items
+      const embedModule: any = await import("../../ai/EmbeddingsManager");
+      const EmbeddingsManager = embedModule.default || embedModule;
+      let queryEmbedding: number[];
+      try {
+        queryEmbedding = await EmbeddingsManager.embedText(queryText);
+      } catch {
+        // Fallback to keyword matching
+        return keywordRelevanceFallback(allItems, queryText);
+      }
+
+      // Embed items in batches of 10
+      const scored: Array<{ item: FeedItemSummary; score: number }> = [];
+      const BATCH = 10;
+      for (let i = 0; i < allItems.length; i += BATCH) {
+        const batch = allItems.slice(i, i + BATCH);
+        const texts = batch.map(item => {
+          const authors = Array.isArray(item.authors) ? item.authors.join(", ") : (item.authors || "");
+          return `${item.title || ""} ${authors}`;
+        });
+
+        let embeddings: number[][] = [];
+        try {
+          embeddings = await Promise.all(texts.map(t => EmbeddingsManager.embedText(t)));
+        } catch {
+          return keywordRelevanceFallback(allItems, queryText);
+        }
+
+        for (let j = 0; j < batch.length; j++) {
+          if (embeddings[j]) {
+            scored.push({ item: batch[j], score: cosineSim(queryEmbedding, embeddings[j]) });
+          }
+        }
+      }
+
+      scored.sort((a, b) => b.score - a.score);
+
+      return {
+        success: true,
+        data: {
+          query: args.query || "(library profile)",
+          total: allItems.length,
+          items: scored.map(({ item, score }) => ({
+            title: item.title,
+            url: item.url,
+            authors: item.authors,
+            dateAdded: item.dateAdded,
+            relevanceScore: Math.round(score * 100) / 100,
+          })),
+        },
+      };
+    } catch (err: any) {
+      return { success: false, error: err.message || "Failed to score items" };
+    }
+  },
 };
+
+function cosineSim(a: number[], b: number[]): number {
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB) + 1e-8);
+}
+
+function keywordRelevanceFallback(
+  items: FeedItemSummary[],
+  query: string,
+): SkillResult {
+  const queryWords = new Set(query.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
+  const scored = items.map(item => {
+    const text = `${item.title || ""} ${Array.isArray(item.authors) ? item.authors.join(" ") : (item.authors || "")}`.toLowerCase();
+    let hits = 0;
+    for (const w of queryWords) {
+      if (text.includes(w)) hits++;
+    }
+    return { item, score: queryWords.size > 0 ? hits / queryWords.size : 0 };
+  });
+  scored.sort((a, b) => b.score - a.score);
+
+  return {
+    success: true,
+    data: {
+      query,
+      total: items.length,
+      mode: "keyword-fallback",
+      items: scored.map(({ item, score }) => ({
+        title: item.title,
+        url: item.url,
+        authors: item.authors,
+        dateAdded: item.dateAdded,
+        relevanceScore: Math.round(score * 100) / 100,
+      })),
+    },
+  };
+}
 
 export default feedSkills;

@@ -80,6 +80,26 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "export-bibtex",
+        name: "Export BibTeX",
+        description:
+          "Export items in BibTeX format for use in LaTeX documents. Uses Zotero's built-in export translator when available, with manual BibTeX generation as fallback. Returns raw BibTeX entries that can be pasted into a .bib file. For formatted citations in a specific style (APA, IEEE, etc.), use format-citation or generate-bibliography instead.",
+        category: "export",
+        parameters: [
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Zotero item IDs to export",
+            items: { type: "number" },
+            required: true,
+          },
+        ],
+        handler: "exportBibtex",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

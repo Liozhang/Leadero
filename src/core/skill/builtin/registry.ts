@@ -114,6 +114,14 @@ export const executeSkill = {
     return feedSkills["rss-discover-from-url"](args, null);
   },
 
+  async rssScoreRelevance(args: {
+    feedKey?: string;
+    maxItems?: number;
+    query?: string;
+  }): Promise<any> {
+    return feedSkills["rss-score-relevance"](args, null);
+  },
+
   async duplicatesFind(args: { libraryID?: number; limit?: number }): Promise<any> {
     return duplicateSkills["duplicates-find"](args, null);
   },

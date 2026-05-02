@@ -700,6 +700,46 @@ const handlers = {
       const summaryData = JSON.parse(summaryResp.responseText);
       const result = summaryData.result || {};
 
+      // Step 3: EFetch - get abstracts (ESummary doesn't include them)
+      const abstractMap = new Map<string, string>();
+      try {
+        let fetchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${pmids}&retmode=xml&tool=leadero`;
+        if (apiKey) fetchUrl += `&api_key=${encodeURIComponent(apiKey)}`;
+
+        const fetchResp = await Zotero.HTTP.request("GET", fetchUrl, {
+          headers: {
+            Accept: "application/xml",
+            "X-Plugin-Name": "leadero",
+            "X-Leadero-Version": "0.1.0",
+            "X-Addon-ID": "leadero@leadero.dev",
+          },
+          timeout: 15000,
+        } as any);
+
+        if (fetchResp.status < 400) {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(fetchResp.responseText, "text/xml") as XMLDocument;
+          const articleEls = doc.getElementsByTagName("PubmedArticle");
+          for (let i = 0; i < articleEls.length; i++) {
+            const articleEl = articleEls[i];
+            const pmidEls = articleEl.getElementsByTagName("PMID");
+            const pmid = pmidEls[0]?.textContent || "";
+            const abstractEls = articleEl.getElementsByTagName("AbstractText");
+            if (abstractEls.length > 0) {
+              const parts: string[] = [];
+              for (let j = 0; j < abstractEls.length; j++) {
+                const label = abstractEls[j].getAttribute("Label");
+                const text = abstractEls[j].textContent?.trim() || "";
+                parts.push(label ? `${label}: ${text}` : text);
+              }
+              abstractMap.set(pmid, parts.join(" "));
+            }
+          }
+        }
+      } catch {
+        // Non-critical: abstracts are supplementary
+      }
+
       const articles = idList.map((pmid) => {
         const item = result[pmid];
         if (!item) return null;
@@ -712,7 +752,7 @@ const handlers = {
           title: item.title || "",
           authors: (item.authors || []).map((a: any) => a.name).join(", "),
           year: (item.pubdate || "").split(" ")[0] || "",
-          abstract: "", // ESummary doesn't provide abstracts; filled by Europe PMC dedup
+          abstract: abstractMap.get(pmid) || "",
           doi: doiEntry?.value || "",
           url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
           pdfUrl: pmcEntry ? `https://www.ncbi.nlm.nih.gov/pmc/articles/${pmcEntry.value}/pdf/` : "",

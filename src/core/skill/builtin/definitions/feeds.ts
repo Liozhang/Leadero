@@ -115,6 +115,40 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "rss-score-relevance",
+        name: "Score RSS Items by Relevance",
+        description:
+          "Score RSS feed items by relevance to a research query using embedding similarity. Returns ranked items with relevance scores. Requires an embedding API key to be configured. Use after rss-list-items to prioritize which articles to read. If no query is provided, uses your library's top tags and recent paper titles as a research profile.",
+        category: "feeds",
+        parameters: [
+          {
+            name: "feedKey",
+            type: "string",
+            description: "Feed key (omit to score all unread items across feeds)",
+            required: false,
+          },
+          {
+            name: "maxItems",
+            type: "number",
+            description: "Maximum items to score (default: 30)",
+            required: false,
+            default: 30,
+            minimum: 1,
+            maximum: 50,
+          },
+          {
+            name: "query",
+            type: "string",
+            description: "Research topic to score against (optional; uses library profile if omitted)",
+            required: false,
+          },
+        ],
+        handler: "rssScoreRelevance",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
