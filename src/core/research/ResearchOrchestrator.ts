@@ -184,137 +184,15 @@ class ResearchOrchestrator {
       ));
       await this.saveSession(sessionId, { currentPhaseIndex: 1, updatedAt: Date.now() });
 
-      // --- Phase 2: Deep Dives ---
-      this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
-      report(`阶段 2/5: 深度调研 (${dimensions.length} 个维度)`);
-
-      for (let d = 0; d < dimensions.length; d++) {
-        trackedSubIndex = d;
-        researchGraphTracker.setCurrentDimension(d);
-        this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
-        report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
-
-        const ddResult = await this.executePhase(
-          agent, config, evidenceStore, report, onProgress, allActions,
-          {
-            systemPromptKey: 'research-deep-dive',
-            fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
-            userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length),
-            maxIterations: 15,
-            disableForceSynthesis: true,
-          },
-        );
-        phase2Summaries.push(ddResult.content);
-        if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
-        await evidenceStore.flush();
-        // Save state after each dimension
-        await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions,
-        ));
-        await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
-        this.checkCancel();
-      }
-
-      // --- Phase 3: Outline ---
-      this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
-      report('阶段 3/5: 生成大纲');
-      const outlineResult = await this.executePhase(
-        agent, config, evidenceStore, report, onProgress, allActions,
-        {
-          systemPromptKey: 'research-outline',
-          fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
-          userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
-          maxIterations: 5,
-          disableForceSynthesis: false,
-        },
+      // --- Phase 2-5: Delegate to shared runPhases ---
+      const result = await this.runPhases(
+        agent, config, sessionId, queueId,
+        evidenceStore, report, onProgress, allActions,
+        { phase1Content, phase2Summaries: [], dimensions, outline: '', sections: [], sectionDrafts: [], sectionDraftNoteIds: [] },
+        1, 0, researchCollectionId,
       );
-      outline = outlineResult.content;
-      if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
-      this.checkCancel();
 
-      // Save phase 3 state
-      const sections = this.parseSections(outline);
-      await this.savePhaseState(sessionId, this.buildPhaseState(
-        sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, [], [], 3, 0, evidenceStore, allActions,
-      ));
-      await this.saveSession(sessionId, { currentPhaseIndex: 3, updatedAt: Date.now() });
-
-      // --- Phase 4: Section Writing ---
-      this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: sections.length });
-      report(`阶段 4/5: 分节撰写 (${sections.length} 个章节)`);
-
-      for (let s = 0; s < sections.length; s++) {
-        trackedSubIndex = s;
-        this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: sections.length });
-        report(`阶段 4/5: 撰写章节 ${s + 1}/${sections.length}: ${sections[s].title.slice(0, 40)}`);
-
-        const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
-        const draftResult = await this.executePhase(
-          agent, config, evidenceStore, report, onProgress, allActions,
-          {
-            systemPromptKey: 'research-section-writing',
-            fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
-            userMessage: this.buildSectionWritingMessage(
-              config, sections[s], outline, prevDraft,
-            ),
-            maxIterations: 8,
-            disableForceSynthesis: true,
-          },
-        );
-        sectionDrafts.push(draftResult.content);
-        // Archive section draft to Zotero note for crash-safe persistence
-        const noteId = await evidenceStore.archiveSectionDraft(s, sections[s].title, draftResult.content);
-        sectionDraftNoteIds.push(noteId ?? 0);
-        if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
-        // Save state after each section
-        await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions,
-        ));
-        await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
-        this.checkCancel();
-      }
-
-      // --- Phase 5: Review ---
-      this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
-      report('阶段 5/5: 合并审校');
-      const reviewResult = await this.executePhase(
-        agent, config, evidenceStore, report, onProgress, allActions,
-        {
-          systemPromptKey: 'research-review',
-          fallbackPrompt: FALLBACK_REVIEW_PROMPT,
-          userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds),
-          maxIterations: 3,
-          disableForceSynthesis: false,
-        },
-      );
-      const finalContent = reviewResult.content;
-
-      // Build keyword network from all collected content
-      const allContent = this.collectResearchContent(config.question, allActions);
-      await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
-
-      // Build report
-      const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore);
-
-      await this.saveSession(sessionId, {
-        status: 'completed',
-        completedAt: Date.now(),
-        updatedAt: Date.now(),
-      });
-      // Clean up phase state — no longer needed
-      MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
-      completeQueue(queueId, '研究完成');
-      onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成' });
-
-      // Save research outputs sequentially to avoid DB transaction contention
-      try {
-        await this.saveGraphNote(config.question, researchCollectionId);
-        if (researchCollectionId && finalContent) {
-          await this.saveReportNote(config.question, finalContent, researchCollectionId);
-        }
-      } catch { /* best-effort */ }
-
-      return { sessionId, report: reportData, critique: null };
+      return result;
     } catch (error: any) {
       if (error.message === 'cancelled') {
         // Save state before pausing so user can resume
@@ -627,13 +505,15 @@ class ResearchOrchestrator {
     const parts = [
       `## Research Question\n${config.question}`,
       '\n## Exploration Findings (Phase 1)',
-      phase1Content.slice(0, 6000),
+      this.smartTruncate(phase1Content, 6000),
     ];
 
     if (phase2Summaries.length > 0) {
       parts.push('\n## Deep Dive Summaries (Phase 2)');
+      // Dynamic budget: allocate evenly across dimensions
+      const budget = Math.min(3000, Math.floor(18000 / phase2Summaries.length));
       for (let i = 0; i < phase2Summaries.length; i++) {
-        parts.push(`\n### Dimension ${i + 1}\n${phase2Summaries[i].slice(0, 3000)}`);
+        parts.push(`\n### Dimension ${i + 1}\n${this.smartTruncate(phase2Summaries[i], budget)}`);
       }
     }
 
@@ -649,13 +529,23 @@ class ResearchOrchestrator {
     section: { title: string; content: string },
     outline: string,
     prevDraftSummary: string,
+    phase2Summaries?: string[],
+    dimensions?: string[],
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
       `\n## Your Assigned Section\n${section.title}`,
       section.content,
-      `\n## Full Outline (for context)\n${outline.slice(0, 4000)}`,
+      `\n## Full Outline (for context)\n${this.smartTruncate(outline, 4000)}`,
     ];
+
+    // R6: Inject most relevant Phase 2 deep dive summary
+    if (phase2Summaries && phase2Summaries.length > 0 && dimensions && dimensions.length > 0) {
+      const bestIdx = this.findBestDimensionMatch(section.title, dimensions);
+      if (bestIdx >= 0 && phase2Summaries[bestIdx]) {
+        parts.push(`\n## Relevant Deep Dive Findings\n${this.smartTruncate(phase2Summaries[bestIdx], 2000)}`);
+      }
+    }
 
     if (prevDraftSummary) {
       // Include last paragraph of previous draft for transition
@@ -675,71 +565,142 @@ class ResearchOrchestrator {
     return parts.join('\n');
   }
 
+  /**
+   * R5: Build review message with section draft summaries injected directly,
+   * so Phase 5 AI can review without spending all iterations on get-notes calls.
+   */
   private buildReviewMessage(
     config: ResearchConfig,
     outline: string,
     sectionDraftNoteIds: number[],
+    sectionDrafts?: string[],
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
-      `\n## Outline\n${outline.slice(0, 3000)}`,
-      '\n## Section Drafts (saved as Zotero notes)',
+      `\n## Outline\n${this.smartTruncate(outline, 3000)}`,
     ];
 
-    for (let i = 0; i < sectionDraftNoteIds.length; i++) {
-      const noteId = sectionDraftNoteIds[i];
-      if (noteId > 0) {
-        parts.push(`- Section ${i + 1}: noteId ${noteId}`);
+    // R5: Inject section draft summaries directly (500 chars each)
+    if (sectionDrafts && sectionDrafts.length > 0) {
+      parts.push('\n## Section Drafts');
+      for (let i = 0; i < sectionDrafts.length; i++) {
+        if (sectionDrafts[i]) {
+          parts.push(`\n### Section ${i + 1}\n${this.smartTruncate(sectionDrafts[i], 500)}`);
+        }
+      }
+    }
+
+    // Provide noteIds for deep review
+    const validNoteIds = sectionDraftNoteIds.filter(id => id > 0);
+    if (validNoteIds.length > 0) {
+      parts.push('\n## Full Draft Notes (for deep review)');
+      for (let i = 0; i < sectionDraftNoteIds.length; i++) {
+        if (sectionDraftNoteIds[i] > 0) {
+          parts.push(`- Section ${i + 1}: noteId ${sectionDraftNoteIds[i]}`);
+        }
       }
     }
 
     parts.push(
-      '\n\nUse get-notes tool to read each section draft by noteId. ' +
-      'Review all sections for consistency, fix transitions, verify citations, ' +
-      'and produce the complete final report.',
+      '\n\nReview all sections above for consistency, fix transitions, verify citations, ' +
+      'and produce the complete final report. ' +
+      'Use get-notes on specific noteIds if you need to see full section content.',
     );
     return parts.join('\n');
+  }
+
+  /**
+   * R3: Truncate text at paragraph boundaries instead of mid-sentence.
+   */
+  private smartTruncate(content: string, budget: number): string {
+    if (content.length <= budget) return content;
+    const paragraphs = content.split('\n\n');
+    const result: string[] = [];
+    let total = 0;
+    for (const p of paragraphs) {
+      if (total + p.length > budget * 0.95) break;
+      result.push(p);
+      total += p.length + 2;
+    }
+    result.push('\n[内容因长度限制截断，完整证据已归档到 Zotero 笔记，可用 get-notes 读取]');
+    return result.join('\n\n');
+  }
+
+  /**
+   * R6: Find the Phase 2 dimension most relevant to a section title using simple keyword overlap.
+   */
+  private findBestDimensionMatch(sectionTitle: string, dimensions: string[]): number {
+    const sectionWords = new Set(sectionTitle.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
+    if (sectionWords.size === 0) return 0;
+    let bestIdx = 0;
+    let bestScore = 0;
+    for (let i = 0; i < dimensions.length; i++) {
+      const dimWords = new Set(dimensions[i].toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
+      let overlap = 0;
+      for (const w of sectionWords) { if (dimWords.has(w)) overlap++; }
+      const score = overlap / sectionWords.size;
+      if (score > bestScore) { bestScore = score; bestIdx = i; }
+    }
+    return bestScore > 0.1 ? bestIdx : -1;
   }
 
   // --- Parsers ---
 
   /**
-   * Extract dimension titles from Phase 1 exploration output.
-   * Looks for "### N. {title}" format in the Markdown.
-   * Falls back to treating the whole content as a single dimension.
+   * R4: Extract dimension titles from Phase 1 exploration output.
+   * Multiple fallback strategies for robustness against varying AI output formats.
    */
   private parseDimensions(content: string): string[] {
     if (!content.trim()) return [];
 
-    // Match ### 1. Title, ### 2. Title, ### 1、Title, ### 1) Title, etc.
-    const matches = content.match(/^###\s*\d+[.、)\]）]\s*.+$/gm);
-    if (matches && matches.length > 0) {
-      const dimensions = matches.map(m => m.replace(/^###\s*\d+[.、)\]）]\s*/, '').trim());
-      return dimensions.slice(0, MAX_DIMENSIONS);
+    // Strategy 1: numbered ### headers (### 1. Title, ### 2. Title, etc.)
+    const h3Num = content.match(/^###\s*\d+[.、)\]）]\s*.+$/gm);
+    if (h3Num && h3Num.length >= 2) {
+      return h3Num.map(m => m.replace(/^###\s*\d+[.、)\]）]\s*/, '').trim()).slice(0, MAX_DIMENSIONS);
     }
 
-    // Fallback: try ## numbered headers
-    const h2Matches = content.match(/^##\s*\d+[.、)\]）]\s*.+$/gm);
-    if (h2Matches && h2Matches.length > 0) {
-      const dimensions = h2Matches.map(m => m.replace(/^##\s*\d+[.、)\]）]\s*/, '').trim());
-      return dimensions.slice(0, MAX_DIMENSIONS);
+    // Strategy 2: unnumbered ### headers
+    const h3Plain = content.match(/^###\s+(?!\d)[^\n]+$/gm);
+    if (h3Plain && h3Plain.length >= 2) {
+      return h3Plain.map(m => m.replace(/^###\s+/, '').trim()).slice(0, MAX_DIMENSIONS);
     }
+
+    // Strategy 3: numbered ## headers
+    const h2Num = content.match(/^##\s*\d+[.、)\]）]\s*.+$/gm);
+    if (h2Num && h2Num.length >= 2) {
+      return h2Num.map(m => m.replace(/^##\s*\d+[.、)\]）]\s*/, '').trim()).slice(0, MAX_DIMENSIONS);
+    }
+
+    // Strategy 4: keyword-prefixed lines (Dimension:, 维度:, Aspect:, etc.)
+    const kwLines = content.match(/^(?:Dimension|Aspect|维度|方向|方面)\s*[\d：:)]\s*.+$/gim);
+    if (kwLines && kwLines.length >= 2) {
+      return kwLines.map(m => m.replace(/^(?:Dimension|Aspect|维度|方向|方面)\s*[\d：:)]\s*/i, '').trim()).slice(0, MAX_DIMENSIONS);
+    }
+
+    // Strategy 5: JSON array
+    try {
+      const jsonMatch = content.match(/\[[\s\S]*?\]/);
+      if (jsonMatch) {
+        const arr = JSON.parse(jsonMatch[0]);
+        if (Array.isArray(arr) && arr.length >= 2 && arr.every(x => typeof x === 'string' && x.trim())) {
+          return arr.map(x => x.trim()).slice(0, MAX_DIMENSIONS);
+        }
+      }
+    } catch { /* not JSON */ }
 
     // Last fallback: single dimension from first 2000 chars
     return [content.slice(0, 2000)];
   }
 
   /**
-   * Extract sections from Phase 3 outline output.
-   * Splits on "## N." headers and returns title + bullet content.
-   * Skips the first ## if it's the report title (## # or just #).
+   * R4+R12: Extract sections from Phase 3 outline output.
+   * Multiple fallback strategies + quality check.
    */
   private parseSections(outline: string): Array<{ title: string; content: string }> {
     if (!outline.trim()) return [];
 
-    // Split by ## headers (not ### sub-headers)
+    // Strategy 1: Split by ## headers
     const parts = outline.split(/^(?=##\s)/m).filter(Boolean);
-
     const sections: Array<{ title: string; content: string }> = [];
     for (const part of parts) {
       const trimmed = part.trim();
@@ -755,7 +716,20 @@ class ResearchOrchestrator {
       }
     }
 
-    return sections.length > 0 ? sections.slice(0, MAX_SECTIONS) : [];
+    if (sections.length > 0) return sections.slice(0, MAX_SECTIONS);
+
+    // Strategy 2: Split by **bold** lines (AI may use bold instead of headers)
+    const boldLines = outline.split(/\n/).filter(l => l.trim().startsWith('**') && l.trim().endsWith('**'));
+    if (boldLines.length >= 2) {
+      return boldLines.map(l => {
+        const title = l.trim().replace(/^\*\*|\*\*$/g, '').trim();
+        return { title, content: '' };
+      }).slice(0, MAX_SECTIONS);
+    }
+
+    // R12 Fallback: if no sections parsed, create a single section from the outline
+    // to prevent Phase 4/5 from being completely skipped
+    return [{ title: 'Main Content', content: outline.slice(0, 4000) }];
   }
 
   // --- Progress Helpers ---
@@ -815,6 +789,7 @@ class ResearchOrchestrator {
     content: string | undefined,
     actions: AgentAction[],
     evidenceStore: EvidenceStore,
+    sectionDrafts: string[] = [],
   ): ResearchReport {
     const entries = evidenceStore.getEntries();
     const bibliography: BibliographyEntry[] = [];
@@ -840,16 +815,37 @@ class ResearchOrchestrator {
 
     const effectiveContent = content && content.trim()
       ? content
-      : this.buildFallbackContent(question, actions, evidenceStore);
+      : this.buildFallbackContent(question, actions, evidenceStore, sectionDrafts);
+
+    // R9: Citation validity check — verify all [[noteId]] references exist
+    const validNoteIds = new Set(
+      evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0),
+    );
+    const citationPattern = /\[\[(\d+)\]\]/g;
+    let citationMatch;
+    let checkedContent = effectiveContent;
+    while ((citationMatch = citationPattern.exec(effectiveContent)) !== null) {
+      const citedNoteId = parseInt(citationMatch[1], 10);
+      if (!validNoteIds.has(citedNoteId)) {
+        checkedContent = checkedContent.replace(
+          `[[${citedNoteId}]]`,
+          `[引用校验失败: noteId ${citedNoteId} 不存在于证据库]`,
+        );
+      }
+    }
+
+    // Count verified vs invalid citations for confidence
+    const totalCitations = (effectiveContent.match(/\[\[\d+\]\]/g) || []).length;
+    const validCitations = totalCitations - ((checkedContent.match(/引用校验失败/g) || []).length);
 
     return {
       sessionId,
       title: `研究报告: ${question.slice(0, 50)}`,
       sections: [],
       bibliography,
-      summary: effectiveContent.slice(0, 500),
-      fullContent: effectiveContent,
-      confidence: 0,
+      summary: checkedContent.slice(0, 500),
+      fullContent: checkedContent,
+      confidence: totalCitations > 0 ? validCitations / totalCitations : 0,
       generatedAt: Date.now(),
     };
   }
@@ -857,36 +853,48 @@ class ResearchOrchestrator {
   /**
    * Build a fallback report from evidence store when final synthesis fails.
    */
-  private buildFallbackContent(question: string, actions: AgentAction[], evidenceStore: EvidenceStore): string {
+  private buildFallbackContent(
+    question: string,
+    actions: AgentAction[],
+    evidenceStore: EvidenceStore,
+    sectionDrafts: string[] = [],
+  ): string {
     const parts: string[] = [`# ${question}`];
 
-    const entries = evidenceStore.getEntries();
-    if (entries.length > 0) {
-      parts.push(`\n## 已收集证据 (${entries.length} 条)`);
-      for (const e of entries) {
-        const icon = e.type === "pdf-text" ? "📄" : e.type === "webpage" ? "🌐" : "🎓";
-        const link = e.parentItemId
-          ? `[笔记:${e.noteId}](zotero://select?item=${e.noteId}) | [条目:${e.parentItemId}](zotero://select?itemId=${e.parentItemId})`
-          : `[笔记:${e.noteId}](zotero://select?item=${e.noteId})`;
-        parts.push(`- ${icon} ${e.title} — ${link}`);
+    // R11: If section drafts exist, assemble them as the primary content
+    const validDrafts = sectionDrafts.filter(d => d && d.trim().length > 0);
+    if (validDrafts.length > 0) {
+      parts.push('\n' + validDrafts.join('\n\n'));
+      parts.push('\n> 注：以下为各章节独立草稿拼接而成，未经最终审校。');
+    } else {
+      const entries = evidenceStore.getEntries();
+      if (entries.length > 0) {
+        parts.push(`\n## 已收集证据 (${entries.length} 条)`);
+        for (const e of entries) {
+          const icon = e.type === "pdf-text" ? "📄" : e.type === "webpage" ? "🌐" : "🎓";
+          const link = e.parentItemId
+            ? `[笔记:${e.noteId}](zotero://select?item=${e.noteId}) | [条目:${e.parentItemId}](zotero://select?itemId=${e.parentItemId})`
+            : `[笔记:${e.noteId}](zotero://select?item=${e.noteId})`;
+          parts.push(`- ${icon} ${e.title} — ${link}`);
+        }
       }
-    }
 
-    const searchTools = ["search-web", "search-library", "search-academic-literature"];
-    const searchQueries = actions
-      .filter(a => searchTools.includes(a.toolName) && a.success)
-      .map(a => {
-        try {
-          const args = typeof a.arguments === "string" ? JSON.parse(a.arguments) : a.arguments;
-          return args?.query;
-        } catch { return null; }
-      })
-      .filter(Boolean);
-    if (searchQueries.length > 0) {
-      parts.push(`\n## 搜索记录 (${searchQueries.length} 次)\n${searchQueries.map(q => `- ${q}`).join("\n")}`);
-    }
+      const searchTools = ["search-web", "search-library", "search-academic-literature"];
+      const searchQueries = actions
+        .filter(a => searchTools.includes(a.toolName) && a.success)
+        .map(a => {
+          try {
+            const args = typeof a.arguments === "string" ? JSON.parse(a.arguments) : a.arguments;
+            return args?.query;
+          } catch { return null; }
+        })
+        .filter(Boolean);
+      if (searchQueries.length > 0) {
+        parts.push(`\n## 搜索记录 (${searchQueries.length} 次)\n${searchQueries.map(q => `- ${q}`).join("\n")}`);
+      }
 
-    parts.push(`\n> 注：AI 综合生成失败，以上为研究过程中收集的证据。证据已归档到 Zotero 笔记中，可按笔记链接查看。`);
+      parts.push(`\n> 注：AI 综合生成失败，以上为研究过程中收集的证据。证据已归档到 Zotero 笔记中，可按笔记链接查看。`);
+    }
     return parts.join("\n");
   }
 
@@ -989,7 +997,6 @@ class ResearchOrchestrator {
 
     const resumePhase = phaseState.currentPhaseIndex;
     const resumeSub = phaseState.currentSubIndex;
-    let trackedSubIndex = resumeSub;
 
     await this.saveSession(sessionId, { status: 'executing', updatedAt: Date.now() });
 
@@ -1008,134 +1015,21 @@ class ResearchOrchestrator {
       const AgentModule = await import('../agent/AgentEngine');
       const agent = (AgentModule as any).default;
 
-      // --- Resume Phase 2 (if paused during or before phase 2) ---
-      if (resumePhase < 2 && dimensions.length > 0) {
-        this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
-        const startD = resumePhase === 2 ? resumeSub : 0;
-        for (let d = startD; d < dimensions.length; d++) {
-          trackedSubIndex = d;
-          researchGraphTracker.setCurrentDimension(d);
-          this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
-          report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
-          const ddResult = await this.executePhase(
-            agent, config, evidenceStore, report, onProgress, allActions,
-            {
-              systemPromptKey: 'research-deep-dive',
-              fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
-              userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length),
-              maxIterations: 15,
-              disableForceSynthesis: true,
-            },
-          );
-          phase2Summaries.push(ddResult.content);
-          if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
-          await evidenceStore.flush();
-          await this.savePhaseState(sessionId, this.buildPhaseState(
-            sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions,
-          ));
-          await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
-          this.checkCancel();
-        }
-      }
+      // Delegate Phase 2-5 to shared runPhases method
+      const result = await this.runPhases(
+        agent, config, sessionId, queueId,
+        evidenceStore, report, onProgress, allActions,
+        { phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds },
+        resumePhase, resumeSub, collectionId,
+      );
 
-      // --- Resume Phase 3 ---
-      if (resumePhase < 3) {
-        this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
-        report('阶段 3/5: 生成大纲');
-        const outlineResult = await this.executePhase(
-          agent, config, evidenceStore, report, onProgress, allActions,
-          {
-            systemPromptKey: 'research-outline',
-            fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
-            userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
-            maxIterations: 5,
-            disableForceSynthesis: false,
-          },
-        );
-        outline = outlineResult.content;
-        if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, [], [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
-        const parsedSections = this.parseSections(outline);
-        await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries, dimensions, outline, parsedSections, [], [], 3, 0, evidenceStore, allActions,
-        ));
-        await this.saveSession(sessionId, { currentPhaseIndex: 3, updatedAt: Date.now() });
-        this.checkCancel();
-      }
-
-      // --- Resume Phase 4 ---
-      const activeSections = sections.length > 0 ? sections : this.parseSections(outline);
-      if (resumePhase < 4 && activeSections.length > 0) {
-        this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: activeSections.length });
-        const startS = resumePhase === 4 ? resumeSub : 0;
-        for (let s = startS; s < activeSections.length; s++) {
-          trackedSubIndex = s;
-          this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
-          report(`阶段 4/5: 撰写章节 ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
-          const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
-          const draftResult = await this.executePhase(
-            agent, config, evidenceStore, report, onProgress, allActions,
-            {
-              systemPromptKey: 'research-section-writing',
-              fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
-              userMessage: this.buildSectionWritingMessage(config, activeSections[s], outline, prevDraft),
-              maxIterations: 8,
-              disableForceSynthesis: true,
-            },
-          );
-          sectionDrafts.push(draftResult.content);
-          // Archive section draft to Zotero note for crash-safe persistence
-          const noteId = await evidenceStore.archiveSectionDraft(s, activeSections[s].title, draftResult.content);
-          sectionDraftNoteIds.push(noteId ?? 0);
-          if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
-          await this.savePhaseState(sessionId, this.buildPhaseState(
-            sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions,
-          ));
-          await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
-          this.checkCancel();
-        }
-      }
-
-      // --- Phase 5: Review ---
-      if (resumePhase < 5) {
-        this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
-        report('阶段 5/5: 合并审校');
-        const reviewResult = await this.executePhase(
-          agent, config, evidenceStore, report, onProgress, allActions,
-          {
-            systemPromptKey: 'research-review',
-            fallbackPrompt: FALLBACK_REVIEW_PROMPT,
-            userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds),
-            maxIterations: 3,
-            disableForceSynthesis: false,
-          },
-        );
-        const finalContent = reviewResult.content;
-
-        const allContent = this.collectResearchContent(config.question, allActions);
-        await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
-        const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore);
-
-        await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
-        MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
-        completeQueue(queueId, '研究完成');
-        onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成（从暂停恢复）' });
-        try {
-          await this.saveGraphNote(config.question, collectionId);
-          if (collectionId && finalContent) {
-            await this.saveReportNote(config.question, finalContent, collectionId);
-          }
-        } catch { /* best-effort */ }
-        return { sessionId, report: reportData, critique: null };
-      }
-
-      // Should not reach here
-      return { sessionId, report: null, critique: null };
+      return result;
     } catch (error: any) {
       // Re-pause on cancel or quota error
       if (error.message === 'cancelled' || error.message?.includes('429') || error.message?.includes('quota')) {
         await this.savePhaseState(sessionId, this.buildPhaseState(
           sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds,
-          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), trackedSubIndex, evidenceStore, allActions,
+          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), resumeSub, evidenceStore, allActions,
         ));
         await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
         failQueue(queueId, '研究已暂停');
@@ -1148,6 +1042,174 @@ class ResearchOrchestrator {
     } finally {
       this.activeSessionId = null;
     }
+  }
+
+  /**
+   * runPhases — Shared Phase 2-5 execution used by both startResearch and resumeResearch.
+   * On resume, phase2Summaries/sectionDrafts may contain prior entries — we use index
+   * assignment (not push) to avoid duplicate accumulation.
+   */
+  private async runPhases(
+    agent: any,
+    config: ResearchConfig,
+    sessionId: string,
+    queueId: string,
+    evidenceStore: EvidenceStore,
+    report: (detail: string, iteration?: number) => void,
+    onProgress: ((event: ResearchProgressEvent) => void) | undefined,
+    allActions: AgentAction[],
+    state: {
+      phase1Content: string;
+      phase2Summaries: string[];
+      dimensions: string[];
+      outline: string;
+      sections: Array<{ title: string; content: string }>;
+      sectionDrafts: string[];
+      sectionDraftNoteIds: number[];
+    },
+    startPhase: number,
+    startSub: number,
+    collectionId: number | undefined,
+  ): Promise<ResearchResult> {
+    const { phase1Content, dimensions } = state;
+    let { phase2Summaries, outline, sections, sectionDrafts, sectionDraftNoteIds } = state;
+    let trackedSubIndex = startSub;
+
+    // --- Phase 2: Deep Dives ---
+    if (startPhase < 2 && dimensions.length > 0) {
+      this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
+      report(`阶段 2/5: 深度调研 (${dimensions.length} 个维度)`);
+      const startD = startPhase === 2 ? startSub : 0;
+
+      for (let d = startD; d < dimensions.length; d++) {
+        trackedSubIndex = d;
+        researchGraphTracker.setCurrentDimension(d);
+        this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
+        report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
+
+        const ddResult = await this.executePhase(
+          agent, config, evidenceStore, report, onProgress, allActions,
+          {
+            systemPromptKey: 'research-deep-dive',
+            fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
+            userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length),
+            maxIterations: 15,
+            disableForceSynthesis: true,
+          },
+        );
+        // Use index assignment to avoid duplicate accumulation on resume
+        phase2Summaries[d] = ddResult.content;
+        if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions, queueId, onProgress);
+        await evidenceStore.flush();
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions,
+        ));
+        await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
+        this.checkCancel();
+      }
+    }
+
+    // --- Phase 3: Outline ---
+    if (startPhase < 3) {
+      this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
+      report('阶段 3/5: 生成大纲');
+      const outlineResult = await this.executePhase(
+        agent, config, evidenceStore, report, onProgress, allActions,
+        {
+          systemPromptKey: 'research-outline',
+          fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
+          userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
+          maxIterations: 5,
+          disableForceSynthesis: false,
+        },
+      );
+      outline = outlineResult.content;
+      if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, [], [], [], 3, 0, evidenceStore, allActions, queueId, onProgress);
+      this.checkCancel();
+
+      sections = this.parseSections(outline);
+      await this.savePhaseState(sessionId, this.buildPhaseState(
+        sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, [], [], 3, 0, evidenceStore, allActions,
+      ));
+      await this.saveSession(sessionId, { currentPhaseIndex: 3, updatedAt: Date.now() });
+    }
+
+    // --- Phase 4: Section Writing ---
+    const activeSections = sections.length > 0 ? sections : (outline ? this.parseSections(outline) : []);
+    if (startPhase < 4 && activeSections.length > 0) {
+      this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: activeSections.length });
+      report(`阶段 4/5: 分节撰写 (${activeSections.length} 个章节)`);
+      const startS = startPhase === 4 ? startSub : 0;
+
+      for (let s = startS; s < activeSections.length; s++) {
+        trackedSubIndex = s;
+        this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
+        report(`阶段 4/5: 撰写章节 ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
+
+        const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
+        const draftResult = await this.executePhase(
+          agent, config, evidenceStore, report, onProgress, allActions,
+          {
+            systemPromptKey: 'research-section-writing',
+            fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
+            userMessage: this.buildSectionWritingMessage(
+              config, activeSections[s], outline, prevDraft,
+              phase2Summaries, dimensions,
+            ),
+            maxIterations: 8,
+            disableForceSynthesis: true,
+          },
+        );
+        // Use index assignment to avoid duplicate accumulation on resume
+        sectionDrafts[s] = draftResult.content;
+        const noteId = await evidenceStore.archiveSectionDraft(s, activeSections[s].title, draftResult.content);
+        sectionDraftNoteIds[s] = noteId ?? 0;
+        if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, queueId, onProgress);
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions,
+        ));
+        await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
+        this.checkCancel();
+      }
+    }
+
+    // --- Phase 5: Review ---
+    if (startPhase < 5) {
+      this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
+      report('阶段 5/5: 合并审校');
+      const reviewResult = await this.executePhase(
+        agent, config, evidenceStore, report, onProgress, allActions,
+        {
+          systemPromptKey: 'research-review',
+          fallbackPrompt: FALLBACK_REVIEW_PROMPT,
+          userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts),
+          maxIterations: 5,
+          disableForceSynthesis: false,
+        },
+      );
+      const finalContent = reviewResult.content;
+
+      const allContent = this.collectResearchContent(config.question, allActions);
+      await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
+      const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts);
+
+      await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
+      MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
+      completeQueue(queueId, '研究完成');
+      onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成' });
+
+      try {
+        await this.saveGraphNote(config.question, collectionId);
+        if (collectionId && finalContent) {
+          await this.saveReportNote(config.question, finalContent, collectionId);
+        }
+      } catch { /* best-effort */ }
+
+      return { sessionId, report: reportData, critique: null };
+    }
+
+    // Should not reach here (resume at phase >= 5)
+    return { sessionId, report: null, critique: null };
   }
 
   // --- Helpers ---
