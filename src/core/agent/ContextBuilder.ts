@@ -89,6 +89,7 @@ class ContextBuilder {
       rulesContext,
       profileSummary,
       recentSessions,
+      await this.buildExperienceBlocks(),
     ].filter(Boolean);
 
     // Dynamic block: content that may change per-request (appended after cache prefix)
@@ -169,6 +170,26 @@ class ContextBuilder {
     }
 
     return lines.join("\n");
+  }
+
+  /**
+   * Build experience-driven context blocks: strategy hints + failure patterns.
+   * These change slowly (cross-session) so they live in the stable zone.
+   */
+  private async buildExperienceBlocks(): Promise<string> {
+    try {
+      const { default: strategyLearner } = await import("../experience/StrategyLearner");
+      const { default: failurePatterns } = await import("../experience/FailurePatternAnalyzer");
+
+      const [strategyHints, patternsBlock] = await Promise.all([
+        strategyLearner.buildStrategyHintsBlock(),
+        failurePatterns.buildPatternsBlock(),
+      ]);
+
+      return [strategyHints, patternsBlock].filter(Boolean).join("\n\n");
+    } catch {
+      return ""; // Experience system unavailable — skip silently
+    }
   }
 }
 

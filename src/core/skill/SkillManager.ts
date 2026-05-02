@@ -19,6 +19,7 @@ import type { AIFeature } from "../../types/config";
 import { getString } from "../../utils/locale";
 import toolResultCache from "../cache/ToolResultCache";
 import providerHealthChecker from "../search/ProviderHealthChecker";
+import type { ErrorType } from "../../types/experience";
 import {
   translateAndSummarize,
   deepLiteratureReview,
@@ -529,6 +530,31 @@ export class SkillManager {
     const toolArgs = toolCall.function.arguments;
     const isWrite = SkillManager.isWriteSkill(toolName);
 
+    // Skip experience recording for cache hits — they were already recorded
+    // when the original execution happened.
+    if (!isWrite) {
+      const cached = toolResultCache.get(toolName, toolArgs);
+      if (cached) return cached;
+    }
+
+    const start = Date.now();
+    const result = await this.executeToolCallInternal(toolCall, sessionId);
+    const durationMs = Date.now() - start;
+    this.recordExperience(toolName, toolArgs, result, durationMs, sessionId);
+    return result;
+  }
+
+  /**
+   * Internal execution logic — separated so experience recording wraps it cleanly.
+   */
+  private async executeToolCallInternal(
+    toolCall: AIToolCall,
+    sessionId?: string,
+  ): Promise<SkillExecutionResult> {
+    const toolName = toolCall.function.name;
+    const toolArgs = toolCall.function.arguments;
+    const isWrite = SkillManager.isWriteSkill(toolName);
+
     // 1. Check cache for non-write tools
     if (!isWrite) {
       const cached = toolResultCache.get(toolName, toolArgs);
@@ -648,6 +674,119 @@ export class SkillManager {
         data: null,
         error: `Execution error: ${e.message || String(e)}`,
       };
+    }
+  }
+
+  // ── Experience recording ─────────────────────────────
+
+  /**
+   * Record tool execution to experience_log and update skill_metrics.
+   * Fire-and-forget: errors here must not propagate to the caller.
+   */
+  private async recordExperience(
+    toolName: string,
+    toolArgs: string,
+    result: SkillExecutionResult,
+    durationMs: number,
+    sessionId?: string,
+  ): Promise<void> {
+    try {
+      const { default: experienceStore } = await import("../experience/ExperienceStore");
+      const { default: skillMetricsManager } = await import("../experience/SkillMetricsManager");
+
+      const errorType = this.classifyError(result);
+      const resultData = result.data;
+      const resultSize = typeof resultData === "string"
+        ? resultData.length
+        : resultData ? JSON.stringify(resultData).length : 0;
+
+      // Truncate input summary to avoid flooding the DB
+      let inputSummary = "";
+      try {
+        inputSummary = toolArgs.length > 200 ? toolArgs.slice(0, 200) + "..." : toolArgs;
+      } catch { /* ignore */ }
+
+      await experienceStore.record({
+        sessionId: sessionId || "",
+        soulId: "__global__",
+        toolId: toolName,
+        inputSummary,
+        success: result.success,
+        errorType: result.success ? undefined : errorType,
+        errorDetail: result.success ? undefined : (result.error || "").slice(0, 500),
+        durationMs,
+        tokensUsed: 0,
+        resultSize,
+      });
+
+      await skillMetricsManager.recordCall({
+        toolId: toolName,
+        success: result.success,
+        durationMs,
+        errorType: result.success ? undefined : errorType,
+        resultSize,
+      });
+
+      // Trigger quick heuristic reflection on failure (fire-and-forget)
+      if (!result.success && errorType) {
+        this.triggerFailureReflection(toolName, errorType, result.error, sessionId);
+      }
+    } catch {
+      // Experience recording must never propagate to the caller
+    }
+  }
+
+  /**
+   * Quick heuristic reflection on tool failure — fire-and-forget.
+   */
+  private triggerFailureReflection(
+    toolName: string,
+    errorType: ErrorType,
+    errorDetail: string | undefined,
+    sessionId: string | undefined,
+  ): void {
+    if (!sessionId) return;
+    (async () => {
+      try {
+        const { default: reflectionEngine } = await import("../experience/ReflectionEngine");
+        await reflectionEngine.evaluateToolFailure({
+          toolId: toolName,
+          errorType,
+          errorDetail,
+          sessionId,
+        });
+      } catch {
+        // Reflection is best-effort
+      }
+    })();
+  }
+
+  /**
+   * Classify execution errors into the ErrorType taxonomy.
+   */
+  private classifyError(result: SkillExecutionResult): ErrorType {
+    if (result.success) return "unknown"; // shouldn't be called for successes
+    const msg = (result.error || "").toLowerCase();
+
+    if (msg.includes("validation") || msg.includes("missing required") || msg.includes("must be")) return "validation";
+    if (msg.includes("timeout") || msg.includes("timed out")) return "timeout";
+    if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("429")) return "rate_limit";
+    if (msg.includes("unauthorized") || msg.includes("auth") || msg.includes("permission") || msg.includes("403") || msg.includes("401")) return "auth_error";
+    if (msg.includes("no result") || msg.includes("empty") || msg.includes("not found") || msg.includes("no item")) return "empty_result";
+    if (msg.includes("api") || msg.includes("network") || msg.includes("fetch") || msg.includes("request failed")) return "api_error";
+
+    return "unknown";
+  }
+
+  /**
+   * Get effectiveness stats for a tool from the experience system.
+   */
+  async getEffectiveness(toolId: string): Promise<{ successRate: number; avgDurationMs: number; totalCalls: number } | null> {
+    try {
+      const { default: skillMetricsManager } = await import("../experience/SkillMetricsManager");
+      return await skillMetricsManager.getEffectiveness(toolId);
+    } catch {
+      return null;
     }
   }
 }
