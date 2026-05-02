@@ -6,8 +6,10 @@ node_modules
 pnpm-lock.yaml
 yarn.lock
 
-# TSC
+# TSC compiled output
 tsconfig.tsbuildinfo
+src/**/*.js
+src/**/*.d.ts
 
 # Scaffold
 .env
