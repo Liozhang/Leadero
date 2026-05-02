@@ -446,7 +446,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       />
 
       {/* Content area */}
-      <div key={isEmpty ? 'empty' : showLoading ? 'loading' : 'chat'} className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden leadero-content-transition">
+      <div className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden" data-state={isEmpty ? 'empty' : showLoading ? 'loading' : 'chat'}>
         {showLoading ? (
           <div className="leadero-homepage">
             <div className="leadero-homepage-scroll scrollbar">
@@ -482,15 +482,15 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
               onEditMessage={handleEditMessage}
             />
 
-            {/* Toolbar (skills, prompts, custom instructions) */}
-            <Toolbar onSendMessage={handleSend} />
-
-            {/* Input */}
-            <ChatInput
-              onSend={handleSend}
-              onCancel={handleCancel}
-              onAttachItems={handleAttachItems}
-            />
+            {/* Unified input area (toolbar + input) */}
+            <div className="leadero-input-area">
+              <Toolbar onSendMessage={handleSend} />
+              <ChatInput
+                onSend={handleSend}
+                onCancel={handleCancel}
+                onAttachItems={handleAttachItems}
+              />
+            </div>
           </>
         )}
       </div>

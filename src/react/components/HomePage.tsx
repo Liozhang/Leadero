@@ -60,6 +60,11 @@ const HomePage: React.FC<HomePageProps> = ({
           <GlobeSpinner size={180} />
         </div>
 
+        {/* Tagline */}
+        <div className="leadero-tagline">
+          <span className="leadero-tagline-text">知识无界，科研自由</span>
+        </div>
+
         {/* Action suggestions — horizontal pills */}
         <div className="leadero-action-cards">
           {ACTION_CARDS.map((card) => (

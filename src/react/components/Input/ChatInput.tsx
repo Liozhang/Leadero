@@ -319,10 +319,10 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
             </div>
           )}
           <div
-            className={`send-btn${isExecuting ? ' stop' : ''}`}
+            className={`send-btn${isExecuting ? ' stop' : ''}${!isExecuting && !text.trim() ? ' disabled' : ''}${!isExecuting && text.trim() ? ' ready' : ''}`}
             onClick={isExecuting ? onCancel : handleSend}
             role="button"
-            tabIndex={0}
+            tabIndex={text.trim() ? 0 : -1}
           >
             {isExecuting ? <StopIcon size={16} /> : <SendIcon size={16} />}
           </div>
