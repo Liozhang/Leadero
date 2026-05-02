@@ -1,6 +1,7 @@
 # Leadero
 
 > **Leading open academic agent for Zotero**
+> *与其从头造轮子，不如一起让它转得更好。*
 
 一个轻量级 AI Agent 插件，为 Zotero 8 带来智能对话、Soul 人格系统和多渠道通讯能力
 
@@ -13,25 +14,24 @@
 ### 🤖 AI Agent 核心
 - **ReAct 循环**：Think → Act → Observe 智能推理
 - **工具调用**：支持 Zotero 数据查询、笔记创建、标注提取等
-- **多 Provider**：OpenAI、Claude、智谱 GLM、本地模型（Ollama/LM Studio）
+- **多 Provider**：OpenAI、Claude、智谱 GLM、Gemini、DeepSeek、Moonshot、Groq、Together、本地模型（Ollama/LM Studio）
 
 ### 🎭 Soul 系统
-- **预设人格**：Default（通用助手）、Academic（学术严谨）、Creative（创意发散）
+- **预设人格（7）**：Default（通用助手）、Academic（学术严谨）、Creative（创意发散）、Digest Agent（文献摘要）、Reader Copilot（阅读助手）、Synthesis Agent（综合分析）、User Memory（用户画像）
 - **自定义人格**：通过 Markdown 定义，支持 YAML frontmatter 配置
 - **独立记忆**：每个 Soul 拥有独立的长期记忆和对话历史
 - **动态切换**：无缝切换人格，保持上下文连贯性
 
 ### 🛠️ Skill 系统
 - **Markdown 定义**：技能以 Markdown 文件定义，易于扩展
-- **内置技能（20+）**：
-  - **搜索与检索**：search-items, get-item, get-notes, get-annotations, get-pdf-text, get-collections
+- **内置技能（100+）**：
+  - **搜索与检索**：search-library, search-academic-literature, search-web, get-item, get-notes, get-annotations, get-pdf-text, get-collections
   - **笔记管理**：create-note, update-note, delete-note, append-to-note
   - **标签管理**：add-tags, remove-tags, set-tags
   - **收藏夹管理**：create-collection, add-to-collection
-  - **字段修改**：update-item-field
-  - **批量操作**：batch-update-tags
-  - **导出功能**：export-notes (Markdown/JSON/文本)
-  - **分析技能**：analyze-paper, summarize-pdf, generate-notes, manage-citations
+  - **批量操作**：batch-update-tags, batch-normalize, batch-merge-duplicates, batch-rename-attachments
+  - **导出功能**：export-notes (Markdown/JSON/文本), export-bibliography
+  - **分析技能**：analyze-paper, summarize-pdf, generate-notes, manage-citations, paper-gap-analysis, deep-literature-review
 
 ### 📚 Memory 系统
 - **双层架构**：
@@ -46,11 +46,11 @@
 - **企业微信/飞书**：Webhook 集成
 - **Discord**：WebSocket Gateway 实时通讯
 - **Slack**：Socket Mode WebSocket
+- **LINE / Matrix / DingTalk**：更多渠道支持
 
-### 🔌 MCP Server (预留功能)
-> ⚠️ **注意：MCP 功能当前默认关闭，暂未启用。未来版本中将支持通过 MCP 协议连接外部 AI 工具。**
+### 🔌 MCP Server
 - **本地 TCP 服务**：在 localhost 启动 JSON-RPC 2.0 服务
-- **工具暴露**：search_items、get_item、get_notes、list_collections、ask_claw
+- **工具桥接**：将 Zotero 工具暴露给外部 MCP 客户端
 - **Claude 集成**：可被 Claude Desktop 等 MCP 客户端调用
 
 ### 🎯 命令模式（规划中）
@@ -68,18 +68,18 @@
 
 1. **下载插件**
    ```bash
-   git clone https://github.com/user/zotero-claw.git
-   cd zotero-claw
+   git clone https://github.com/user/leadero.git
+   cd leadero
    npm install
    npm run build
    ```
 
 2. **在 Zotero 8 中安装**
-   - 拖拽 `.scaffold/build/zotero-claw.xpi` 到 Zotero 窗口
+   - 拖拽 `.scaffold/build/leadero.xpi` 到 Zotero 窗口
    - 或：Zotero → Tools → Add-ons → Install Add-on from File
 
 3. **配置 AI Provider**
-   - 打开 Zotero → Edit → Preferences → Claw → AI Provider
+   - 打开 Zotero → Edit → Preferences → Leadero → AI Provider
    - 选择默认 AI 提供商（OpenAI/Claude/智谱/本地模型等）
    - 输入对应的 API Key
    - 配置 Base URL（如使用自定义端点）
@@ -103,15 +103,15 @@
 ### 使用聊天面板
 
 1. 选中任意文献条目
-2. 在右侧 ItemPane 找到 "Claw Chat"
+2. 在右侧 ItemPane 找到 "Leadero Chat"
 3. 输入消息并发送
 4. AI 将基于 Soul 人格和 Memory 记忆进行回复
 
 ### 使用右键菜单
 
 1. 右键点击文献条目
-2. 选择 Claw 子菜单：
-   - **Ask Claw** - 打开聊天面板询问关于此条目
+2. 选择 Leadero 子菜单：
+   - **Ask Leadero** - 打开聊天面板询问关于此条目
    - **Summarize this item** - AI 生成摘要
    - **Generate notes** - AI 创建阅读笔记
    - **Find related items** - 查找相关文献
@@ -122,7 +122,7 @@
 
 ### AI 提供商设置
 
-打开 Zotero → Edit → Preferences → Claw → AI Provider 标签页：
+打开 Zotero → Edit → Preferences → Leadero → AI Provider 标签页：
 
 1. **选择默认 AI 提供商**：OpenAI、Claude (Anthropic)、Zhipu、Gemini、GLM Coding、DeepSeek、Moonshot、Groq、Together、Local (Ollama/LM Studio)
 2. **输入 API Key**：根据所选提供商填写对应的密钥
@@ -170,7 +170,7 @@
 ## 🏗️ 项目结构
 
 ```
-zotero-claw/
+leadero/
 ├── addon/                    # 插件资源
 │   ├── manifest.json         # 插件清单
 │   ├── bootstrap.js          # 生命周期脚本
@@ -179,30 +179,34 @@ zotero-claw/
 │   │   ├── icons/            # 图标资源
 │   │   ├── css/              # 样式文件
 │   │   ├── skills/           # 技能定义
-│   │   └── souls/            # 人格定义
-│   └── locale/               # 本地化
+│   │   ├── souls/            # 人格定义
+│   │   └── prompts/          # 提示词模板
+│   └── locale/               # 本地化 (zh-CN/zh-TW/en-US)
 ├── src/                     # TypeScript 源码
+│   ├── react/                # React UI (iframe 模式)
 │   ├── types/                # 类型定义
 │   ├── core/                 # 核心系统
-│   │   ├── agent/            # Agent 引擎
+│   │   ├── agent/            # Agent 引擎 (ReAct 循环)
 │   │   ├── ai/               # AI Provider 集成
 │   │   │   └── providers/    # 各提供商实现
 │   │   ├── soul/             # Soul 人格系统
 │   │   ├── skill/            # Skill 系统
-│   │   │   └── builtin/      # 内置技能
+│   │   │   └── builtin/      # 内置技能 (100+)
 │   │   ├── memory/           # Memory 记忆系统
 │   │   ├── channel/          # 通讯渠道
 │   │   │   └── channels/     # 各渠道实现
-│   │   ├── command/          # 命令模式（ExecutionPlanner）
+│   │   ├── command/          # 命令模式（规划中）
 │   │   ├── vision/           # 视觉分析
 │   │   ├── metadata/         # 元数据提取
 │   │   ├── mcp/              # MCP Server
-│   │   └── ...               # 其他核心模块
-│   ├── ui/                   # UI 组件
+│   │   ├── reading/          # 阅读调度
+│   │   ├── research/         # 研究辅助 (词典/期刊/综述)
+│   │   └── translate/        # 翻译管理
+│   ├── ui/                   # XUL UI 组件
 │   │   ├── chat/             # 聊天窗口
 │   │   ├── command/          # 命令输入
 │   │   ├── semantic/         # 语义搜索
-│   │   └── ...               # 其他 UI
+│   │   └── shortcuts/        # 快捷键管理
 │   ├── modules/              # Zotero 集成模块
 │   ├── utils/                # 工具函数
 │   ├── hooks.ts              # 应用钩子
@@ -262,13 +266,34 @@ npm run release
 
 ---
 
-## 🤝 贡献
+## 🤝 贡献与支持
 
-欢迎贡献！请随时：
+Leadero 凝聚了开源社区的集体智慧——每一行代码背后，都有全球开发者的心血。
 
-1. 提交 Issue 报告 Bug
-2. 提交 Pull Request 贡献代码
-3. 分享您创建的 Soul 或 Skill
+### 开源承诺
+
+本项目基于 [AGPL-3.0](LICENSE) 协议开源。任何基于本项目的二次开发必须同样开源。
+你可以 fork、修改、再分发，但源代码必须保持开放。知识应当自由流通。
+
+### 支持我们
+
+与其默默 fork 从头来过，不如成为贡献者：
+
+- 💬 **提 Issue 和功能需求** —— 每一条都会被认真对待
+- 🔧 **提 Pull Request** —— 代码、文档、翻译均可
+- ☕ **[赞助](FUNDING.md)** —— 帮助项目持续发展
+
+赞助者的功能需求会被优先考虑。我们不承诺全部实现，但承诺认真倾听。
+
+### 加入讨论
+
+Leadero 服务于全球研究者。我们欢迎：
+
+- 需要更好研究工具的学者
+- 想要塑造学术 AI 未来的开发者
+- 任何有想法、有反馈、有问题的人
+
+让我们一起把它做好。
 
 ### 开发规范
 
@@ -295,13 +320,13 @@ npm run release
 
 ## 📮 联系方式
 
-- Issues: [GitHub Issues](https://github.com/user/zotero-claw/issues)
-- Discussions: [GitHub Discussions](https://github.com/user/zotero-claw/discussions)
+- Issues: [GitHub Issues](https://github.com/user/leadero/issues)
+- Discussions: [GitHub Discussions](https://github.com/user/leadero/discussions)
 
 ---
 
 <div align="center">
 
-**Made with ❤️ for the Zotero community**
+**Built by researchers, for researchers.**
 
 </div>
