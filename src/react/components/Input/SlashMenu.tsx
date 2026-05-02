@@ -3,6 +3,7 @@
  * Matches beaver-zotero's useSlashMenu pattern:
  * - Filters commands as user types
  * - Keyboard navigation (up/down/enter/esc)
+ * - Grouped display with emoji icons
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -12,6 +13,7 @@ interface SlashMenuItem {
   description?: string;
   prompt: string;
   icon?: string;
+  group?: string;
 }
 
 interface SlashMenuProps {
@@ -23,19 +25,18 @@ interface SlashMenuProps {
 }
 
 const COMMANDS: SlashMenuItem[] = [
-  { label: 'Summarize', description: 'Summarize selected items', prompt: 'Summarize the selected items' },
-  { label: 'Take Notes', description: 'Create reading notes', prompt: 'Take reading notes for the selected paper' },
-  { label: 'Explain', description: 'Explain key concepts', prompt: 'Explain the key concepts in this paper' },
-  { label: 'Find Related', description: 'Find related literature', prompt: 'Find related literature for this topic' },
-  { label: 'Translate', description: 'Translate text', prompt: 'Translate the following text: ' },
-  { label: 'Cite', description: 'Generate citations', prompt: 'Generate citations for the selected items' },
-  { label: 'Compare', description: 'Compare papers', prompt: 'Compare the selected papers' },
-  { label: 'Outline', description: 'Create an outline', prompt: 'Create an outline for a literature review on ' },
-  { label: 'Research', description: 'Start deep research', prompt: '/research ' },
-  { label: 'Export', description: 'Export conversation', prompt: '/export' },
-  { label: 'Help', description: 'Show available commands', prompt: '/help' },
-  { label: 'Clear', description: 'Clear conversation', prompt: '/clear' },
-  { label: 'New Thread', description: 'Start a new session', prompt: '/new' },
+  { label: 'Summarize', description: 'Summarize selected items', prompt: 'Summarize the selected items', icon: '📋', group: 'Actions' },
+  { label: 'Take Notes', description: 'Create reading notes', prompt: 'Take reading notes for the selected paper', icon: '📝', group: 'Actions' },
+  { label: 'Explain', description: 'Explain key concepts', prompt: 'Explain the key concepts in this paper', icon: '💡', group: 'Actions' },
+  { label: 'Translate', description: 'Translate text', prompt: 'Translate the following text: ', icon: '🌐', group: 'Actions' },
+  { label: 'Cite', description: 'Generate citations', prompt: 'Generate citations for the selected items', icon: '📖', group: 'Actions' },
+  { label: 'Compare', description: 'Compare papers', prompt: 'Compare the selected papers', icon: '⚖️', group: 'Actions' },
+  { label: 'Outline', description: 'Create an outline', prompt: 'Create an outline for a literature review on ', icon: '📑', group: 'Actions' },
+  { label: 'Research', description: 'Start deep research', prompt: '/research ', icon: '🔬', group: 'Research' },
+  { label: 'Help', description: 'Show available commands', prompt: '/help', icon: '❓', group: 'Commands' },
+  { label: 'Clear', description: 'Clear conversation', prompt: '/clear', icon: '🧹', group: 'Commands' },
+  { label: 'New Thread', description: 'Start a new session', prompt: '/new', icon: '➕', group: 'Commands' },
+  { label: 'Export', description: 'Export conversation', prompt: '/export', icon: '📤', group: 'Commands' },
 ];
 
 export const SlashMenu: React.FC<SlashMenuProps> = ({
@@ -48,16 +49,33 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   const [focusedIndex, setFocusedIndex] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const filtered = query
-    ? COMMANDS.filter((cmd) =>
-        cmd.label.toLowerCase().includes(query.toLowerCase()),
-      )
-    : COMMANDS;
+  // Group filtered items
+  const grouped = query
+    ? (() => {
+        const f = COMMANDS.filter(cmd => cmd.label.toLowerCase().includes(query.toLowerCase()));
+        const map = new Map<string, SlashMenuItem[]>();
+        for (const cmd of f) {
+          const g = cmd.group || 'Other';
+          if (!map.has(g)) map.set(g, []);
+          map.get(g)!.push(cmd);
+        }
+        return map;
+      })()
+    : (() => {
+        const map = new Map<string, SlashMenuItem[]>();
+        for (const cmd of COMMANDS) {
+          const g = cmd.group || 'Other';
+          if (!map.has(g)) map.set(g, []);
+          map.get(g)!.push(cmd);
+        }
+        return map;
+      })();
+
+  // Flatten for keyboard navigation
+  const flatItems = Array.from(grouped.values()).flat();
 
   // Reset focused index when filtered list changes
-  useEffect(() => {
-    setFocusedIndex(0);
-  }, [query]);
+  useEffect(() => { setFocusedIndex(0); }, [query]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -65,7 +83,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
       switch (e.key) {
         case 'ArrowDown':
           e.preventDefault();
-          setFocusedIndex((i) => Math.min(i + 1, filtered.length - 1));
+          setFocusedIndex((i) => Math.min(i + 1, flatItems.length - 1));
           break;
         case 'ArrowUp':
           e.preventDefault();
@@ -73,8 +91,8 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
           break;
         case 'Enter':
           e.preventDefault();
-          if (filtered[focusedIndex]) {
-            onSelect(filtered[focusedIndex].prompt);
+          if (flatItems[focusedIndex]) {
+            onSelect(flatItems[focusedIndex].prompt);
           }
           break;
         case 'Escape':
@@ -83,7 +101,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
           break;
       }
     },
-    [isOpen, filtered, focusedIndex, onSelect, onDismiss],
+    [isOpen, flatItems, focusedIndex, onSelect, onDismiss],
   );
 
   useEffect(() => {
@@ -97,7 +115,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
     el?.scrollIntoView({ block: 'nearest' });
   }, [focusedIndex]);
 
-  if (!isOpen || filtered.length === 0) return null;
+  if (!isOpen || flatItems.length === 0) return null;
 
   return (
     <div
@@ -105,19 +123,30 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
       ref={menuRef}
       style={{ top: position.top, left: position.left }}
     >
-      {filtered.map((cmd, i) => (
-        <div
-          key={cmd.label}
-          className={`slash-menu-item${i === focusedIndex ? ' focused' : ''}`}
-          data-focused={i === focusedIndex}
-          onClick={() => onSelect(cmd.prompt)}
-          onMouseEnter={() => setFocusedIndex(i)}
-        >
-          <span className="slash-menu-item-label">{cmd.label}</span>
-          {cmd.description && (
-            <span className="slash-menu-item-desc">{cmd.description}</span>
+      {Array.from(grouped.entries()).map(([group, items]) => (
+        <React.Fragment key={group}>
+          {grouped.size > 1 && (
+            <div className="slash-menu-group-label">{group}</div>
           )}
-        </div>
+          {items.map((cmd) => {
+            const flatIndex = flatItems.indexOf(cmd);
+            return (
+              <div
+                key={cmd.label}
+                className={`slash-menu-item${flatIndex === focusedIndex ? ' focused' : ''}`}
+                data-focused={flatIndex === focusedIndex}
+                onClick={() => onSelect(cmd.prompt)}
+                onMouseEnter={() => setFocusedIndex(flatIndex)}
+              >
+                <span className="slash-menu-item-icon">{cmd.icon}</span>
+                <span className="slash-menu-item-label">{cmd.label}</span>
+                {cmd.description && (
+                  <span className="slash-menu-item-desc">{cmd.description}</span>
+                )}
+              </div>
+            );
+          })}
+        </React.Fragment>
       ))}
     </div>
   );
