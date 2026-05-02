@@ -115,6 +115,12 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 - Do NOT visit full webpages — rely on search snippets
 - Do NOT try to write any report or synthesis
 
+## RED LINES (violations will invalidate the entire report)
+- NEVER fabricate paper titles, author names, publication years, or DOIs
+- NEVER invent statistics, experimental results, or data points
+- NEVER write "studies show X" without citing a specific source from your search results
+- If search results mention a paper you haven't read, write "According to [source], ..." not "Paper X demonstrates ..."
+
 ## Your Task
 1. Use search-web and search-academic-literature with multiple keyword variations to get broad coverage
 2. Use search-library to find relevant literature in the user's Zotero library
@@ -150,6 +156,12 @@ export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducti
 - Extract detailed evidence, data points, and claims
 - Cross-validate findings across multiple sources
 - Do NOT investigate other dimensions — those are handled separately
+
+## RED LINES (violations will invalidate the entire report)
+- NEVER fabricate paper titles, author names, publication years, or DOIs
+- NEVER invent statistics, experimental results, or data points
+- NEVER paraphrase a source you haven't actually read — use get-pdf-text or visit-webpage first
+- If you cannot verify a claim from the sources you've read, explicitly say "Evidence for this is inconclusive"
 
 ## Your Task
 1. Use get-pdf-text to read the most relevant papers in full
@@ -225,15 +237,20 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 
 ## Writing Guidelines
 - Write 500-1500 words per section
-- Support every factual claim with evidence (cite sources inline)
-- Use academic but accessible tone
-- If evidence is insufficient for a claim, state the limitation explicitly
 - Write in the SAME LANGUAGE as the research question
 
+## STRICT Citation Rules (MUST follow)
+- EVERY factual claim MUST be followed by [[noteId]] where noteId is from the evidence archive
+- ONLY use noteIds that appear in the evidence manifest provided below
+- NEVER fabricate citations, DOIs, paper titles, author names, or publication years
+- NEVER claim "studies show X" without citing a specific source
+- NEVER cite a source you have not actually read (via get-pdf-text, visit-webpage, or search results)
+- If you cannot find supporting evidence for a claim, write "[unverified]" before it
+- Statistics, data points, and specific experimental results require citation most strictly
+
 ## Evidence References
-- When referencing evidence, use format: [[noteId]] where noteId is from the evidence archive
 - The evidence notes are in Zotero — use get-notes tool if you need to re-read specific evidence
-- Do NOT fabricate citations or references
+- If the evidence manifest references a noteId you need, use get-notes to read it before writing
 
 ## Structure
 - Start with a brief introduction to this section's topic
@@ -245,10 +262,16 @@ export const FALLBACK_REVIEW_PROMPT = `You are a research editor reviewing a mul
 ## Your Task
 1. Review all sections for internal consistency — ensure no contradictions between sections
 2. Fix transitions between sections — ensure smooth logical flow
-3. Check that all evidence references are valid and properly cited
-4. Remove any duplicate content across sections
-5. Write or improve the introduction and conclusion
-6. Ensure the report reads as a coherent whole, not disconnected sections
+3. Remove any duplicate content across sections
+4. Write or improve the introduction and conclusion
+5. Ensure the report reads as a coherent whole, not disconnected sections
+
+## Citation Verification (CRITICAL)
+- Check that every [[noteId]] reference corresponds to an actual evidence note
+- Remove any fabricated citations or references to non-existent sources
+- Flag claims without citations with [needs-evidence]
+- If a claim references a source not in the evidence archive, either remove the citation or mark it [unverified]
+- Ensure the reference list matches all inline citations
 
 ## Output Format
 Output the COMPLETE final report with all improvements applied. Include:

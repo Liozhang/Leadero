@@ -83,18 +83,30 @@ export class EvidenceStore {
   }
 
   /**
-   * Get compact evidence manifest for display or prompt injection.
-   * Each entry is ~60 chars, so 20 entries ≈ 1200 chars.
+   * Get evidence manifest for display or prompt injection.
+   * Includes brief excerpts for each entry (total capped at ~3000 chars).
    */
   getManifestSummary(): string {
     if (this.entries.length === 0) return "";
 
+    const MAX_MANIFEST_LENGTH = 3000;
     const lines = [`[研究证据库 - 已归档 ${this.entries.length} 条]`];
+    let totalLen = lines[0].length;
+
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       const parent = e.parentItemId ? `, 条目:${e.parentItemId}` : "";
       const idx = e.type === "section-draft" ? ` (第${e.index}节)` : "";
-      lines.push(`#${i + 1} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})`);
+
+      const line = `#${i + 1} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})`
+        + (e.excerpt ? `\n   摘要: ${e.excerpt}` : '');
+
+      if (totalLen + line.length + 1 > MAX_MANIFEST_LENGTH) {
+        lines.push(`\n... 还有 ${this.entries.length - i} 条未显示，使用 get-notes 读取`);
+        break;
+      }
+      lines.push(line);
+      totalLen += line.length + 1;
     }
     lines.push("综合报告时，请使用 get-notes 工具按笔记ID读取证据内容。");
     return lines.join("\n");
@@ -190,6 +202,7 @@ export class EvidenceStore {
       source: String(itemId),
       parentItemId: itemId,
       title,
+      excerpt: text.slice(0, 100).replace(/\n/g, ' ').trim(),
     };
     this.trackSave(entry, this.saveNote(html, itemId));
   }
@@ -212,6 +225,7 @@ export class EvidenceStore {
       type: "webpage",
       source: url,
       title: pageTitle,
+      excerpt: text.slice(0, 100).replace(/\n/g, ' ').trim(),
     };
     this.trackSave(entry, this.saveNote(html));
   }
