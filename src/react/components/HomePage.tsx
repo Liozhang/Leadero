@@ -38,11 +38,6 @@ const ACTION_CARDS: ActionCard[] = [
     label: 'Explain',
     prompt: 'Explain the key concepts in this paper',
   },
-  {
-    icon: <BoltIcon size={14} />,
-    label: 'Find Related',
-    prompt: 'Find related literature for this topic',
-  },
 ];
 
 const HomePage: React.FC<HomePageProps> = ({
@@ -80,11 +75,13 @@ const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>
 
-      {/* Fixed bottom: Input */}
-      <ChatInput
-        onSend={onSendMessage}
-        onCancel={onCancel}
-      />
+      {/* Fixed bottom: Unified input area */}
+      <div className="leadero-input-area">
+        <ChatInput
+          onSend={onSendMessage}
+          onCancel={onCancel}
+        />
+      </div>
     </div>
   );
 };
