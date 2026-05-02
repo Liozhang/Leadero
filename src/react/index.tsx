@@ -100,11 +100,16 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
     const root = createRoot(container);
     roots.set(container, root);
 
-    // Phase 1: Immediate globe spinner (no session info needed)
+    // Phase 1: Immediate globe spinner + tagline (no session info needed)
     root.render(
       <Provider store={store}>
         <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
-          <GlobeSpinner size={200} />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <GlobeSpinner size={200} />
+            <div className="leadero-tagline">
+              <span className="leadero-tagline-text">知识无界，科研自由</span>
+            </div>
+          </div>
         </div>
       </Provider>
     );

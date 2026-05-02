@@ -211,7 +211,8 @@
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: leadero-shimmer 1.4s linear infinite;
+  animation: leadero-shimmer 1.4s linear 3;
+  animation-fill-mode: forwards;
 }
 
 /* Scroll down button (beaver pattern) */
@@ -1811,7 +1812,8 @@
 
 @keyframes leadero-shimmer {
   0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  85% { background-position: -200% 0; }
+  100% { background-position: 0% 0; }
 }
 
 /* ToolCallPartView */
