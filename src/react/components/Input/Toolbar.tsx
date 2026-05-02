@@ -1,6 +1,5 @@
 /**
- * Toolbar — Mode selector, Skill/Prompt selectors, custom instructions toggle.
- * Matches the original chatWindowTemplate's .chat-toolbar section.
+ * Toolbar — Tools dropdown (Skills + Templates merged), custom instructions chip.
  */
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -8,7 +7,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { chatModeAtom } from '../../atoms/agent';
 import { skillsAtom, promptTemplatesAtom, customInstructionsAtom } from '../../atoms/sidebar';
 import { activeSoulIdAtom, inputTextAtom } from '../../atoms/chat';
-import { ChevronDownIcon, EditIcon } from '../../utils/icons';
+import { ChevronDownIcon, EditIcon, SettingsIcon, CloseIcon } from '../../utils/icons';
 import { sendToBackend, runningInIframe } from '../../utils/bridge';
 import { getStore } from '../../store';
 import type { SkillInfo, PromptTemplate } from '../../atoms/sidebar';
@@ -36,12 +35,10 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   const setCustomInstructions = useSetAtom(customInstructionsAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
 
-  const [skillDropdownOpen, setSkillDropdownOpen] = useState(false);
-  const [promptDropdownOpen, setPromptDropdownOpen] = useState(false);
-  const [showPromptPanel, setShowPromptPanel] = useState(false);
+  const [toolDropdownOpen, setToolDropdownOpen] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
 
-  const skillRef = useRef<HTMLDivElement>(null);
-  const promptRef = useRef<HTMLDivElement>(null);
+  const toolRef = useRef<HTMLDivElement>(null);
 
   // Load skills and prompt templates on mount
   useEffect(() => {
@@ -69,14 +66,11 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     load();
   }, []);
 
-  // Close dropdowns on outside click
+  // Close dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      if (skillRef.current && !skillRef.current.contains(e.target as Node)) {
-        setSkillDropdownOpen(false);
-      }
-      if (promptRef.current && !promptRef.current.contains(e.target as Node)) {
-        setPromptDropdownOpen(false);
+      if (toolRef.current && !toolRef.current.contains(e.target as Node)) {
+        setToolDropdownOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClick);
@@ -84,13 +78,13 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   }, []);
 
   function handleSkillSelect(skill: SkillInfo) {
-    setSkillDropdownOpen(false);
+    setToolDropdownOpen(false);
     // Send skill as a command
     onSendMessage?.(`/skill ${skill.id}`);
   }
 
   function handlePromptSelect(template: PromptTemplate) {
-    setPromptDropdownOpen(false);
+    setToolDropdownOpen(false);
     // Insert prompt content into input
     if (template.content) {
       getStore().set(inputTextAtom, template.content);
@@ -108,21 +102,22 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   return (
     <>
       <div className="leadero-toolbar">
-        {/* Skill Selector */}
-        {skills.length > 0 && (
-          <div className="toolbar-select" ref={skillRef}>
+        {/* Single Tools dropdown (Skills + Templates merged) */}
+        {(skills.length > 0 || promptTemplates.length > 0) && (
+          <div className="toolbar-select" ref={toolRef}>
             <div
               className="toolbar-select-trigger"
-              onClick={() => { setSkillDropdownOpen(!skillDropdownOpen); setPromptDropdownOpen(false); }}
+              onClick={() => { setToolDropdownOpen(!toolDropdownOpen); }}
             >
-              <span>Skills...</span>
+              <SettingsIcon size={13} />
+              <span>Tools</span>
               <ChevronDownIcon size={10} />
             </div>
-            {skillDropdownOpen && (
+            {toolDropdownOpen && (
               <div className="toolbar-select-dropdown dropdown-up">
-                {Array.from(skillsByCategory.entries()).map(([category, catSkills]) => (
+                {skillsByCategory.size > 0 && Array.from(skillsByCategory.entries()).map(([category, catSkills]) => (
                   <React.Fragment key={category}>
-                    <div className="toolbar-option-group">{category}</div>
+                    <div className="toolbar-option-group">Skills</div>
                     {catSkills.map((skill) => (
                       <div
                         key={skill.id}
@@ -135,26 +130,9 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                     ))}
                   </React.Fragment>
                 ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Prompt Template Selector */}
-        {promptTemplates.length > 0 && (
-          <div className="toolbar-select" ref={promptRef}>
-            <div
-              className="toolbar-select-trigger"
-              onClick={() => { setPromptDropdownOpen(!promptDropdownOpen); setSkillDropdownOpen(false); }}
-            >
-              <span>Prompts...</span>
-              <ChevronDownIcon size={10} />
-            </div>
-            {promptDropdownOpen && (
-              <div className="toolbar-select-dropdown dropdown-up">
-                {Array.from(promptsByCategory.entries()).map(([category, catTemplates]) => (
+                {promptsByCategory.size > 0 && Array.from(promptsByCategory.entries()).map(([category, catTemplates]) => (
                   <React.Fragment key={category}>
-                    <div className="toolbar-option-group">{category}</div>
+                    <div className="toolbar-option-group">Templates</div>
                     {catTemplates.map((tpl) => (
                       <div
                         key={tpl.id}
@@ -172,28 +150,37 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
           </div>
         )}
 
-        {/* Custom Instructions Toggle */}
-        <div
-          className={`toolbar-icon-btn ${showPromptPanel ? 'active' : ''}`}
-          onClick={() => setShowPromptPanel(!showPromptPanel)}
-          title="Custom Instructions"
-        >
-          <EditIcon size={13} />
-        </div>
-      </div>
+        {/* Custom Instructions chip or editor */}
+        {customInstructions && !showEditor && (
+          <div className="custom-instructions-chip" onClick={() => setShowEditor(true)}>
+            <EditIcon size={12} />
+            <span className="custom-instructions-chip-label">{customInstructions}</span>
+            <span className="custom-instructions-chip-remove" onClick={(e) => { e.stopPropagation(); setCustomInstructions(''); }}>
+              <CloseIcon size={10} />
+            </span>
+          </div>
+        )}
+        {showEditor && (
+          <div className="custom-instructions-editor">
+            <textarea
+              className="custom-instructions-input"
+              placeholder="Custom instructions for this session..."
+              rows={3}
+              value={customInstructions}
+              onChange={handleCustomInstructionsChange}
+              autoFocus
+              onBlur={() => { if (!customInstructions) setShowEditor(false); }}
+            />
+          </div>
+        )}
 
-      {/* Custom Instructions Panel (collapsible) */}
-      {showPromptPanel && (
-        <div className="leadero-prompt-panel">
-          <textarea
-            className="custom-instructions-input"
-            placeholder="Custom instructions for this session..."
-            rows={3}
-            value={customInstructions}
-            onChange={handleCustomInstructionsChange}
-          />
-        </div>
-      )}
+        {/* Add custom instructions button (when no instructions set) */}
+        {!customInstructions && !showEditor && (
+          <div className="toolbar-icon-btn" onClick={() => setShowEditor(true)} title="Custom Instructions">
+            <EditIcon size={14} />
+          </div>
+        )}
+      </div>
     </>
   );
 }
