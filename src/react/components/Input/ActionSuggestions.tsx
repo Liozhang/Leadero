@@ -53,14 +53,6 @@ export const ActionSuggestions: React.FC<ActionSuggestionsProps> = ({
     );
   }
 
-  // Global actions (always shown if no context actions)
-  if (actions.length === 0) {
-    actions.push(
-      { label: 'Find Related', prompt: 'Find related literature for this topic', icon: <BookIcon size={12} /> },
-      { label: 'Manage Tags', prompt: 'Suggest tags for the selected items', icon: <TagIcon size={12} /> },
-    );
-  }
-
   if (actions.length === 0) return null;
 
   return (
