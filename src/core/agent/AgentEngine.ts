@@ -692,14 +692,77 @@ class AgentEngine {
     } finally {
       agentSessionManager.setCurrentLeaderId(null);
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
+
+      // Trigger post-session reflection (fire-and-forget)
+      if (input.context?.sessionId && messages.length > 2) {
+        this.triggerSessionReflection(
+          input.context.sessionId,
+          messages,
+          actions,
+        );
+      }
     }
   }
 
+  private pendingSessionReflection = false;
+
   /**
-   * Execute tool calls with bounded concurrency.
-  /**
-   * Check if an error is transient and can be recovered by retrying after a delay.
+   * Trigger post-session reflection — fire-and-forget, must not block the response.
+   * Deduplicates: skips if a previous reflection is still in flight.
    */
+  private triggerSessionReflection(
+    sessionId: string,
+    messages: AIMessage[],
+    actions: AgentAction[],
+  ): void {
+    if (this.pendingSessionReflection) return; // Skip if previous still running
+    this.pendingSessionReflection = true;
+
+    // Fire-and-forget: don't await, don't block the response
+    (async () => {
+      try {
+        const { default: reflectionEngine } = await import("../experience/ReflectionEngine");
+        const transcript = messages.map((m) => ({
+          role: m.role,
+          content: typeof m.content === "string" ? m.content : JSON.stringify(m.content),
+        }));
+        const toolActions = actions.map((a) => ({
+          name: a.toolName,
+          success: a.success,
+          error: typeof a.result === "string" ? a.result.slice(0, 200) : undefined,
+        }));
+
+        await reflectionEngine.evaluateSessionEnd({
+          sessionId,
+          messages: transcript,
+          toolActions: toolActions.length > 0 ? toolActions : undefined,
+        });
+
+        // Also trigger strategy discovery after reflection
+        try {
+          const { default: strategyLearner } = await import("../experience/StrategyLearner");
+          await strategyLearner.discoverStrategies();
+        } catch {
+          // Strategy discovery is best-effort
+        }
+
+        // Probabilistic cleanup of old experience_log entries (~1/20 sessions)
+        if (Math.random() < 0.05) {
+          try {
+            const { default: experienceStore } = await import("../experience/ExperienceStore");
+            await experienceStore.cleanupOlderThan(90);
+          } catch {
+            // Cleanup is best-effort
+          }
+        }
+      } catch {
+        // Reflection must never throw to the caller
+      } finally {
+        this.pendingSessionReflection = false;
+      }
+    })();
+  }
+
   /**
    * Extract meaningful error message from SDK errors (APICallError, etc.)
    * which often have the real info in cause/responseBody instead of message.
