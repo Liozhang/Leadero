@@ -275,7 +275,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               opacity={0}
               aria-hidden="true"
             >
-              世界人民大团结万岁
+              SJRMDTJWS · liozh-z.ai
             </text>
           </g>
         </g>
