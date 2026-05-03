@@ -6,7 +6,15 @@
 import { getString } from "../utils/locale";
 import chatWindowManager from "./chat/ChatWindowManager";
 
-const COLLECTION_MENU_IDS = ["leadero-collection-build-index", "leadero-collection-ask", "leadero-collection-synthesize"];
+const COLLECTION_MENU_IDS = [
+  "leadero-collection-build-index",
+  "leadero-collection-ask",
+  "leadero-collection-synthesize",
+  "leadero-collection-compare",
+  "leadero-collection-draft-review",
+  "leadero-collection-find-gaps",
+  "leadero-collection-generate-hypotheses",
+];
 
 export function registerCollectionMenu(win: Window): void {
   try {
@@ -53,6 +61,58 @@ export function registerCollectionMenu(win: Window): void {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },
               initialPrompt: `Please synthesize all annotations in the collection "${collection.name}" into structured notes grouped by topic.`,
+            });
+          }
+        },
+      },
+      {
+        id: COLLECTION_MENU_IDS[3],
+        label: getString("menu-compare-papers") || "Compare Papers",
+        action: async () => {
+          const collection = Zotero.getSelectedCollection?.();
+          if (collection) {
+            await chatWindowManager.openChat({
+              context: { collectionId: collection.id },
+              initialPrompt: `Compare the key papers in the collection "${collection.name}" — identify their similarities, differences, and complementary findings.`,
+            });
+          }
+        },
+      },
+      {
+        id: COLLECTION_MENU_IDS[4],
+        label: getString("menu-draft-review") || "Draft Literature Review",
+        action: async () => {
+          const collection = Zotero.getSelectedCollection?.();
+          if (collection) {
+            await chatWindowManager.openChat({
+              context: { collectionId: collection.id },
+              initialPrompt: `Draft a literature review based on the papers in the collection "${collection.name}". Organize by themes, identify consensus and debates, and suggest future directions.`,
+            });
+          }
+        },
+      },
+      {
+        id: COLLECTION_MENU_IDS[5],
+        label: getString("menu-find-gaps") || "Find Research Gaps",
+        action: async () => {
+          const collection = Zotero.getSelectedCollection?.();
+          if (collection) {
+            await chatWindowManager.openChat({
+              context: { collectionId: collection.id },
+              initialPrompt: `Analyze the papers in the collection "${collection.name}" and identify research gaps — underexplored topics, methodological limitations, and unanswered questions.`,
+            });
+          }
+        },
+      },
+      {
+        id: COLLECTION_MENU_IDS[6],
+        label: getString("menu-generate-hypotheses") || "Generate Hypotheses",
+        action: async () => {
+          const collection = Zotero.getSelectedCollection?.();
+          if (collection) {
+            await chatWindowManager.openChat({
+              context: { collectionId: collection.id },
+              initialPrompt: `Based on the papers in the collection "${collection.name}", generate testable research hypotheses that could extend or bridge the existing work.`,
             });
           }
         },

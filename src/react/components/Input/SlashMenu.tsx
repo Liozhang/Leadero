@@ -25,6 +25,7 @@ interface SlashMenuProps {
 }
 
 const COMMANDS: SlashMenuItem[] = [
+  // ── Actions ──
   { label: 'Summarize', description: 'Summarize selected items', prompt: 'Summarize the selected items', icon: '📋', group: 'Actions' },
   { label: 'Take Notes', description: 'Create reading notes', prompt: 'Take reading notes for the selected paper', icon: '📝', group: 'Actions' },
   { label: 'Explain', description: 'Explain key concepts', prompt: 'Explain the key concepts in this paper', icon: '💡', group: 'Actions' },
@@ -32,7 +33,28 @@ const COMMANDS: SlashMenuItem[] = [
   { label: 'Cite', description: 'Generate citations', prompt: 'Generate citations for the selected items', icon: '📖', group: 'Actions' },
   { label: 'Compare', description: 'Compare papers', prompt: 'Compare the selected papers', icon: '⚖️', group: 'Actions' },
   { label: 'Outline', description: 'Create an outline', prompt: 'Create an outline for a literature review on ', icon: '📑', group: 'Actions' },
+  // ── Analysis ──
+  { label: 'Q&A', description: 'Ask about a paper', prompt: 'I have a question about the selected paper: ', icon: '❓', group: 'Analysis' },
+  { label: 'Score', description: 'Score paper quality', prompt: 'Score the selected paper on quality, impact, and novelty', icon: '📊', group: 'Analysis' },
+  { label: 'Trends', description: 'Research trends analysis', prompt: 'Analyze research trends in my library', icon: '📈', group: 'Analysis' },
+  { label: 'Graph', description: 'Build relationship graph', prompt: 'Build a relationship graph for the selected items', icon: '🔗', group: 'Analysis' },
+  { label: 'Review', description: 'Draft literature review', prompt: 'Draft a literature review for the selected collection', icon: '📄', group: 'Analysis' },
+  { label: 'Gaps', description: 'Find research gaps', prompt: 'Find research gaps in the selected collection', icon: '🎯', group: 'Analysis' },
+  // ── Search & Import ──
+  { label: 'Search', description: 'Search library', prompt: 'Search my library for: ', icon: '🔍', group: 'Search' },
+  { label: 'Find', description: 'Search academic literature', prompt: 'Search academic literature for: ', icon: '🎓', group: 'Search' },
+  { label: 'Import', description: 'Import article by DOI/URL', prompt: 'Import article: ', icon: '📥', group: 'Search' },
+  { label: 'Find PDF', description: 'Find and attach PDF', prompt: 'Find and attach PDFs for the selected items', icon: '📄', group: 'Search' },
+  // ── Export ──
+  { label: 'BibTeX', description: 'Export BibTeX', prompt: 'Export BibTeX for the selected items', icon: '🗃️', group: 'Export' },
+  { label: 'Bibliography', description: 'Generate bibliography', prompt: 'Generate a bibliography for the selected items', icon: '📚', group: 'Export' },
+  // ── Management ──
+  { label: 'Tags', description: 'Suggest tags', prompt: 'Suggest tags for the selected items', icon: '🏷️', group: 'Management' },
+  { label: 'Tasks', description: 'View task list', prompt: 'Show my task list', icon: '✅', group: 'Management' },
+  { label: 'Note', description: 'Create note from template', prompt: 'Create a note from template for the selected item', icon: '📝', group: 'Management' },
+  // ── Research ──
   { label: 'Research', description: 'Start deep research', prompt: '/research ', icon: '🔬', group: 'Research' },
+  // ── Commands ──
   { label: 'Help', description: 'Show available commands', prompt: '/help', icon: '❓', group: 'Commands' },
   { label: 'Clear', description: 'Clear conversation', prompt: '/clear', icon: '🧹', group: 'Commands' },
   { label: 'New Thread', description: 'Start a new session', prompt: '/new', icon: '➕', group: 'Commands' },

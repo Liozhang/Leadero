@@ -583,7 +583,69 @@ export const defaultShortcuts: ShortcutConfig[] = [
     customizable: true,
     category: "Library",
   },
-
+  {
+    id: "item.findPdf",
+    name: "Find PDF",
+    description: "Find and attach PDF for selected item",
+    defaultKey: "control,shift,f",
+    action: async () => {
+      const addon = (window as any).Zotero.Leadero;
+      if (addon?.hooks?.onShortcuts) {
+        await addon.hooks.onShortcuts("findPdf");
+      }
+    },
+    context: "library",
+    customizable: true,
+    category: "Library",
+  },
+  {
+    id: "item.semanticSearch",
+    name: "Semantic Search",
+    description: "Open semantic search panel",
+    defaultKey: "control,shift,q",
+    action: async () => {
+      const addon = (window as any).Zotero.Leadero;
+      if (addon?.hooks?.onShortcuts) {
+        await addon.hooks.onShortcuts("semanticSearch");
+      }
+    },
+    context: "global",
+    customizable: true,
+    category: "Search",
+  },
+  {
+    id: "item.importArticle",
+    name: "Import Article",
+    description: "Import article by DOI/URL/title",
+    defaultKey: "control,shift,i",
+    action: async () => {
+      await chatWindowManager.openChat();
+      // Focus input for user to type DOI/URL
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        const input = (chat as any).inputElement as HTMLTextAreaElement | null;
+        if (input) input.focus();
+      }
+    },
+    context: "global",
+    customizable: true,
+    category: "Import",
+  },
+  {
+    id: "item.suggestTags",
+    name: "Suggest Tags",
+    description: "Suggest tags for selected items",
+    defaultKey: "control,shift,t",
+    action: async () => {
+      const addon = (window as any).Zotero.Leadero;
+      if (addon?.hooks?.onShortcuts) {
+        await addon.hooks.onShortcuts("suggestTags");
+      }
+    },
+    context: "library",
+    customizable: true,
+    category: "Library",
+  },
   {
     id: "app.showHelp",
     name: "Show Shortcuts Help",
