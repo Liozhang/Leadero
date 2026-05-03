@@ -9,6 +9,7 @@ import React from 'react';
 import { ChatInput } from './Input/ChatInput';
 import { GlobeSpinner } from './ui/GlobeSpinner';
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from '../utils/icons';
+import { getString } from '../utils/locale';
 import type { SendOptions } from '../../types/chat';
 
 interface HomePageProps {
@@ -22,20 +23,20 @@ interface ActionCard {
   prompt: string;
 }
 
-const ACTION_CARDS: ActionCard[] = [
+const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; prompt: string }[] = [
   {
     icon: <SearchIcon size={14} />,
-    label: 'Summarize',
+    labelKey: 'action-summarize',
     prompt: 'Summarize the selected items',
   },
   {
     icon: <NoteIcon size={14} />,
-    label: 'Take Notes',
+    labelKey: 'action-take-notes',
     prompt: 'Take reading notes for the selected paper',
   },
   {
     icon: <CodeIcon size={14} />,
-    label: 'Explain',
+    labelKey: 'action-explain',
     prompt: 'Explain the key concepts in this paper',
   },
 ];
@@ -62,19 +63,19 @@ const HomePage: React.FC<HomePageProps> = ({
 
         {/* Tagline */}
         <div className="leadero-tagline">
-          <span className="leadero-tagline-text">知识无界，科研自由</span>
+          <span className="leadero-tagline-text">{getString('homepage-tagline')}</span>
         </div>
 
         {/* Action suggestions — horizontal pills */}
         <div className="leadero-action-cards">
           {ACTION_CARDS.map((card) => (
             <div
-              key={card.label}
+              key={card.labelKey}
               className="leadero-action-card"
               onClick={() => handleActionClick(card.prompt)}
             >
               {card.icon}
-              <span>{card.label}</span>
+              <span>{getString(card.labelKey)}</span>
             </div>
           ))}
         </div>

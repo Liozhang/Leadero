@@ -6,6 +6,7 @@
 import React from 'react';
 import { ProgressStep } from '../../atoms/chat';
 import { escapeHtml } from '../../utils/escapeHtml';
+import { getString } from '../../utils/locale';
 import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
 import { CheckIcon, CancelIcon } from '../../utils/icons';
 
@@ -29,7 +30,7 @@ export function LiveProgress({ steps }: LiveProgressProps) {
           <span className="live-progress-v2-spinner" />
         )}
         <span className="live-progress-v2-label">
-          {isLastStepDone ? '完成' : '执行中...'}
+          {isLastStepDone ? getString('live-progress-done') : getString('live-progress-running')}
         </span>
       </div>
       <div className="live-progress-v2-steps">
