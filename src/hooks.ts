@@ -9,7 +9,6 @@ import appStateManager from "./core/state/AppStateManager";
 import {
   registerStyleSheet,
   unregisterStyleSheet,
-  registerReaderItemPaneSection,
   registerItemPaneSection,
   registerNoteEditSection,
   registerToolbarButton,
@@ -38,7 +37,6 @@ import shortcutManager, { registerDefaultShortcuts } from "./ui/shortcuts/Shortc
 import SemanticSearchPanel from "./ui/semantic/SemanticSearchPanel";
 
 // Additional API managers (kept - used by other modules)
-import metadataExtractor from "./core/metadata/MetadataExtractor";
 import progressWindowManager from "./core/progress/ProgressWindowManager";
 
 // Newly implemented Zotero 8 API managers
@@ -74,9 +72,10 @@ import AutoActions from "./core/AutoActions";
 import AgentSessionManager from "./core/agent/AgentSessionManager";
 import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
 
-import { createProgressQueue, updateProgress, completeQueue } from "./utils/progressQueue";
-
 import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
+import providerHealthChecker from "./core/search/ProviderHealthChecker";
+import hookManager from "./core/hooks/HookManager";
+import { registerContextPane } from "./modules/contextPane";
 
 async function onStartup() {
 
@@ -96,8 +95,30 @@ async function onStartup() {
     // 1. Memory (creates DB tables)
     await MemoryManager.initialize();
 
+    // 1.0.1 Background: detect stale facts (fire-and-forget)
+    (async () => {
+      try {
+        const { default: driftDetector } = await import("./core/memory/DriftDetector");
+        const result = await driftDetector.detectDrift();
+        if (result.markedStale > 0) {
+          Zotero.debug(`[Leadero] DriftDetector: ${result.markedStale} facts marked stale`);
+        }
+      } catch (e) {}
+    })();
+
     // 1.1 Chat History Store (creates chat-specific DB tables)
     await chatHistoryStore.initialize();
+
+    // 1.1.1 Background: extract missing session summaries (fire-and-forget)
+    (async () => {
+      try {
+        const { default: backgroundExtractor } = await import("./core/memory/BackgroundExtractor");
+        const count = await backgroundExtractor.extractMissingSummaries();
+        if (count > 0) {
+          Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);
+        }
+      } catch (e) {}
+    })();
 
     // 2. AI Providers are now dynamically managed via ConfigManager
     //    No static registration needed — getProviderForFeature() resolves on demand
@@ -112,6 +133,9 @@ async function onStartup() {
     // 3.5. Task system
     await TaskManager.init();
 
+    // 3.5.1 Initialize HookManager (subscribe to agent events)
+    hookManager.initialize();
+
     // 3.6. Multi-Agent System (AgentSessionManager)
     try {
       await AgentSessionManager.initialize();
@@ -121,6 +145,9 @@ async function onStartup() {
 
     // 4. Skill system (tools + workflow skills)
     await SkillManager.initialize();
+
+    // 4.0.1 Run provider health checks so API-based search tools become visible
+    try { providerHealthChecker.runAllTests(); } catch (e) {}
 
     // 4.1 MCP Client — connect to external MCP servers (optional)
     let mcpManager: MCPManager | null = null;
@@ -173,6 +200,7 @@ async function onStartup() {
 
     // 6.6 Initialize new Zotero 8 API integrations
     await noteTemplate.initialize(); // Note template system
+    registerContextPane(); // Zotero 8 context pane (AI analysis + related items)
     await AICache.initialize(); // AI caching system
     await EmbeddingStore.initialize(); // Embedding storage
 
@@ -506,6 +534,16 @@ async function onShortcuts(type: string) {
       await chatWindowManager.openChat();
       break;
 
+    case "semanticSearch": {
+      await chatWindowManager.openChat();
+      const chat = chatWindowManager.getActiveChat();
+      if (chat) {
+        const input = (chat as any).inputElement as HTMLTextAreaElement | null;
+        if (input) input.focus();
+      }
+      break;
+    }
+
     case "openProfile": {
       const wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
         .getService(Components.interfaces.nsIWindowMediator);
@@ -596,12 +634,17 @@ async function onShortcuts(type: string) {
       break;
     }
     case "batchReplaceField": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
       const cw4 = await chatWindowManager.openChat();
       if (!cw4) break;
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 300));
       await cw4.addSystemMessage(
-        "**Batch Replace Field**\n\nPlease use the AI to perform field replacement:\n" +
-        "Example: \"Replace 'old text' with 'new text' in the title field of selected items\""
+        `**Batch Replace Field** — ${ids.length} item(s) selected.\n\n` +
+        "Tell me what to replace:\n" +
+        "- Field: title, abstractNote, DOI, url, publicationTitle, volume, issue, pages, etc.\n" +
+        "- Search text and replacement text\n\n" +
+        "Example: \"Replace 'old' with 'new' in the title field\""
       );
       break;
     }
@@ -610,11 +653,14 @@ async function onShortcuts(type: string) {
       if (ids.length === 0) return;
       const cw5 = await chatWindowManager.openChat();
       if (!cw5) break;
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 300));
       await cw5.addSystemMessage(
-        "**Batch Move Attachments**\n\nPlease use the AI to move attachments:\n" +
-        "Modes: linked-to-embedded, embedded-to-linked, relink\n" +
-        "Example: \"Convert all selected items' attachments from embedded to linked\""
+        `**Batch Move Attachments** — ${ids.length} item(s) selected.\n\n` +
+        "Modes:\n" +
+        "- **linked-to-embedded**: Convert linked files to stored copies\n" +
+        "- **embedded-to-linked**: Move stored copies to linked files\n" +
+        "- **relink**: Fix broken linked file paths\n\n" +
+        "Example: \"Convert all attachments from embedded to linked\""
       );
       break;
     }
@@ -753,6 +799,68 @@ async function onShortcuts(type: string) {
       }
       graphMsg += "```\n";
       await cw11.addSystemMessage(graphMsg);
+      break;
+    }
+    case "askPaper": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw12 = await chatWindowManager.openChat();
+      if (!cw12) break;
+      await new Promise(r => setTimeout(r, 300));
+      await cw12.addSystemMessage(
+        "**Full-text Q&A** — Ask any question about the selected paper(s).\n\n" +
+        "Type your question in the chat, e.g.:\n" +
+        "- \"What methodology did they use?\"\n" +
+        "- \"What are the main limitations?\"\n" +
+        "- \"How does this compare to prior work?\""
+      );
+      break;
+    }
+    case "scorePaper": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cwScore = await chatWindowManager.openChat();
+      if (!cwScore) break;
+      await new Promise(r => setTimeout(r, 500));
+      for (const id of ids.slice(0, 3)) {
+        const r = await executeSkill.scorePaper({ itemId: id });
+        const item = Zotero.Items.get(id);
+        const title = item ? item.getField("title") : `Item ${id}`;
+        if (r.error) {
+          await cwScore.addSystemMessage(`- **${title}**: Error - ${r.error}`);
+        } else {
+          const dims = r.dimensions
+            ? Object.entries(r.dimensions).map(([k, v]) => `${k}: ${v}`).join(", ")
+            : "";
+          await cwScore.addSystemMessage(
+            `**${title}** — Overall: ${r.overall ?? "N/A"} (${r.method})\n${dims ? "  " + dims : ""}`
+          );
+        }
+      }
+      break;
+    }
+    case "recommendJournals": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cwJ = await chatWindowManager.openChat();
+      if (!cwJ) break;
+      await new Promise(r => setTimeout(r, 300));
+      await cwJ.addSystemMessage("**Journal Recommendation** — Analyzing selected paper(s)...\n");
+      for (const id of ids.slice(0, 3)) {
+        const item = Zotero.Items.get(id);
+        const title = item ? item.getField("title") : `Item ${id}`;
+        try {
+          const r = await executeSkill.recommendJournals({ itemId: id });
+          if (r.journals?.length > 0) {
+            const list = r.journals.slice(0, 5).map((j: any) => `- **${j.name}** (IF: ${j.impactFactor ?? "N/A"}, ${j.matchReason ?? ""})`).join("\n");
+            await cwJ.addSystemMessage(`**${title}**\n${list}`);
+          } else {
+            await cwJ.addSystemMessage(`**${title}**: No journals found.`);
+          }
+        } catch (e: any) {
+          await cwJ.addSystemMessage(`**${title}**: Error - ${e.message}`);
+        }
+      }
       break;
     }
 
@@ -989,6 +1097,36 @@ async function onShortcuts(type: string) {
             await cw22.addSystemMessage(`**Export Note**: Failed — ${e.message}`);
           }
         }
+      }
+      break;
+    }
+    case "exportNotes": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cwEN = await chatWindowManager.openChat();
+      if (!cwEN) break;
+      await new Promise(r => setTimeout(r, 500));
+      try {
+        const result = await executeSkill.exportNotes({ itemId: ids[0], format: "markdown" });
+        const content = (result as any).content ?? (result as any).notes ?? "";
+        await cwEN.addSystemMessage(`**Export Notes**\n\n${String(content).slice(0, 3000)}${String(content).length > 3000 ? "\n\n(truncated — use AI to export full content)" : ""}`);
+      } catch (e: any) {
+        await cwEN.addSystemMessage(`**Export Notes**: Failed — ${e.message}`);
+      }
+      break;
+    }
+    case "exportBibtex": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cwEB = await chatWindowManager.openChat();
+      if (!cwEB) break;
+      await new Promise(r => setTimeout(r, 500));
+      try {
+        const result = await executeSkill.exportBibtex({ itemIds: ids });
+        const bibtex = (result as any).bibtex ?? "";
+        await cwEB.addSystemMessage(`**BibTeX Export** (${ids.length} items)\n\n\`\`\`bibtex\n${bibtex.slice(0, 3000)}${bibtex.length > 3000 ? "\n... (truncated)" : ""}\n\`\`\``);
+      } catch (e: any) {
+        await cwEB.addSystemMessage(`**BibTeX Export**: Failed — ${e.message}`);
       }
       break;
     }

@@ -159,6 +159,37 @@ export const executeSkill = {
     return retractionSkills["retractions-lookup"](args, null);
   },
 
+  // ── Citation Advisor (writing assistant) ────────────────────────
+
+  async suggestCitations(args: {
+    text: string;
+    maxSuggestions?: number;
+  }): Promise<any> {
+    const citationAdvisor = (await import("../../writing/CitationAdvisor")).default;
+    return citationAdvisor.suggestCitations(args.text, args.maxSuggestions);
+  },
+
+  async checkCitations(args: {
+    text: string;
+    existingCitationIds: number[];
+  }): Promise<any> {
+    const citationAdvisor = (await import("../../writing/CitationAdvisor")).default;
+    return citationAdvisor.checkCitations(args.text, args.existingCitationIds);
+  },
+
+  // ── Reading Scheduler ──────────────────────────────────────────
+
+  async suggestReadings(args: {
+    count?: number;
+    plan?: string;
+  }): Promise<any> {
+    const readingScheduler = (await import("../../reading/ReadingScheduler")).default;
+    if (args.plan === "weekly") {
+      return readingScheduler.generateWeeklyPlan();
+    }
+    return readingScheduler.suggestNextReads(args.count);
+  },
+
   // ── Deep Paper Analysis (large interconnected handlers) ──────────
 
   async extractPaperImages(args: { itemId: number; maxImages?: number }): Promise<any> {

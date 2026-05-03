@@ -208,6 +208,48 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "suggest-citations",
+        name: "Suggest Citations",
+        description: "Analyze text and suggest relevant citations from the Zotero library. Uses semantic search to find candidate papers, then AI ranks them and explains why each should be cited and where. Falls back to keyword search if semantic search is unavailable. Requires text of at least 20 characters.",
+        category: "analysis",
+        parameters: [
+          { name: "text", type: "string", description: "Text passage to find citations for (min 20 chars)", required: true, minimum: 20 },
+          { name: "maxSuggestions", type: "number", description: "Maximum citation suggestions (default: 5)", required: false, minimum: 1, maximum: 15 },
+        ],
+        handler: "suggestCitations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "check-citations",
+        name: "Check Citation Completeness",
+        description: "Check academic text for citation completeness. Identifies claims that need citations but don't have them, and citations that may be unnecessary. Uses AI to analyze the text against existing citations. Returns a structured assessment with missing topics and over-cited items.",
+        category: "analysis",
+        parameters: [
+          { name: "text", type: "string", description: "Academic text to check (min 50 chars)", required: true, minimum: 50 },
+          { name: "existingCitationIds", type: "array", description: "Zotero item IDs of currently cited items", items: { type: "number" }, required: true },
+        ],
+        handler: "checkCitations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "suggest-readings",
+        name: "Suggest Reading Order",
+        description: "AI-powered reading recommendations based on research topics, current reading progress, and relevance analysis. Ranks unread and in-progress papers by priority. Can generate a weekly reading plan. Requires AI for optimal ranking; falls back to recency-based ordering.",
+        category: "analysis",
+        parameters: [
+          { name: "count", type: "number", description: "Number of reading suggestions (default: 5)", required: false, minimum: 1, maximum: 20 },
+          { name: "plan", type: "string", description: "Generate a weekly plan instead of a flat list", required: false, enum: ["list", "weekly"] },
+        ],
+        handler: "suggestReadings",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
