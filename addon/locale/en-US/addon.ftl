@@ -811,3 +811,177 @@ menuitem-quick-actions = Quick Actions
 menuitem-check-retraction = Check Retraction
 menuitem-find-pdf = Find PDF
 tools-library-health-check = Library Health Check
+
+# Collapsible
+markdown-expand-full = Expand full text
+
+# Code Block
+codeblock-show-all = Show all ({ $count })
+codeblock-collapse = Collapse
+codeblock-copied = Copied
+codeblock-copy = Copy
+
+# Mermaid Toolbar
+mermaid-btn-diagram = Diagram
+mermaid-btn-code = Code
+mermaid-btn-svg = SVG
+mermaid-btn-copy-code = Copy Code
+mermaid-btn-copy-svg = Copy SVG
+mermaid-btn-download = Download
+mermaid-tooltip-view-diagram = View diagram
+mermaid-tooltip-view-svg = View SVG
+mermaid-tooltip-zoom-in = Zoom in
+mermaid-tooltip-zoom-out = Zoom out
+mermaid-tooltip-reset = Reset
+mermaid-tooltip-view-source = View source code
+mermaid-tooltip-copy-source = Copy source code
+mermaid-tooltip-copy-svg = Copy SVG to clipboard
+mermaid-tooltip-download-svg = Download SVG file
+
+# Agent Run
+btn-retry = Retry
+btn-open = Open
+btn-save = Save
+btn-show-less = Show less
+btn-show-more-results = Show { $count } more results
+chat-status-generating = Generating
+
+# Argument Display
+arg-badge-items = { $count } items
+arg-badge-more = +{ $count } more
+arg-badge-fields = { $count } fields
+
+# Token Usage
+token-usage-format = { $input } in / { $output } out
+
+# Agent Status
+status-tokens = { $count } tokens
+
+# Header
+header-chat-history = Chat History
+header-history = History
+header-new-session = New Session
+header-new = New
+header-search = Search
+header-back = Back
+header-close = Close
+header-agent-mode = Agent Mode
+header-chat-mode = Chat Mode
+
+# Sidebar
+sidebar-soul-label = Soul:
+sidebar-export-chat = Export chat
+sidebar-import-history = Import history
+
+# Settings
+settings-title = Settings
+settings-tab-ai = AI
+settings-tab-soul = Soul
+settings-tab-chat = Chat
+settings-tab-about = About
+settings-version = Version
+settings-description = Description
+settings-actions = Actions
+settings-open-prefs = Open Zotero Preferences
+settings-feature-model-title = Feature Model Assignment
+settings-feature-chat = Chat
+settings-feature-agent = Agent
+settings-feature-translation = Translation
+settings-feature-metadata = Metadata
+settings-feature-vision = Vision
+settings-default = Default
+settings-chat-title = Chat Preferences
+settings-chat-streaming = Stream Responses
+settings-chat-temperature = Temperature
+settings-chat-max-iterations = Max Agent Iterations
+settings-no-souls = No souls available
+settings-select-soul = Select Soul
+settings-soul-details = Soul Details
+settings-soul-personality = Personality
+settings-soul-values = Values
+settings-soul-constraints = Constraints
+
+# Action Suggestions
+action-summarize = Summarize
+action-take-notes = Take Notes
+action-explain = Explain
+action-explain-selection = Explain Selection
+action-improve-note = Improve Note
+
+# Drag & Drop
+drop-images = Drop images here
+drop-pdf = Drop PDF files here
+drop-text = Drop text files here
+drop-zotero-items = Drop Zotero items here
+drop-files = Drop files here
+drop-item-count = { $count } items
+
+# Search
+search-back-to-chat = Back to chat
+search-placeholder = Search messages...
+search-recent = Recent
+search-clear = Clear
+
+# Scroll
+btn-scroll-to-bottom = Scroll to bottom
+
+# Live Progress
+live-progress-done = Done
+live-progress-running = Running...
+
+# Research Progress
+research-progress-title = Deep Research
+research-phase-exploration = Initial Survey
+research-phase-deep-dive = Deep Dive
+research-phase-outline = Outline
+research-phase-writing = Writing
+research-phase-review = Review
+research-keyword-graph = Keyword Network
+research-flow-graph = Search Flow
+research-cancel = Cancel Research
+research-phase-label = Phase { $index }/{ $total }: { $name }
+research-dimension-label = — Dimension { $index }/{ $total }
+
+# Home
+homepage-tagline = Boundless Knowledge, Free Research
+
+# Semantic Search Panel
+semantic-tab-search = Semantic Search
+semantic-tab-similar = Find Similar
+semantic-tab-duplicates = Duplicate Detection
+semantic-placeholder = Enter search query...
+semantic-btn-search = Search
+semantic-btn-clear = Clear
+semantic-searching = Searching...
+semantic-threshold-label = Similarity Threshold:
+semantic-results-label = Results
+semantic-results-header-search = Search Results
+semantic-results-header-similar = Similar Items
+semantic-results-header-duplicates = Duplicate Detection
+semantic-empty-hint = Enter a query to search for semantically similar items
+semantic-no-results = No results found. Try lowering the similarity threshold.
+semantic-scan-btn = Scan Library for Duplicates
+semantic-scan-desc = Scanning will compare all items in your library for semantic similarity
+semantic-scanning = Scanning: { $current }/{ $total } ({ $percent }%)
+semantic-scan-failed = Scan failed: { $error }
+semantic-search-failed = Search failed: { $error }
+semantic-duplicate-groups = Duplicate Groups ({ $count })
+semantic-no-duplicates = No duplicates found!
+semantic-duplicate-item = { $title } + { $count } duplicates
+semantic-results-count = Results ({ $count })
+semantic-limit-label = Results:
+
+# Profile Window
+profile-title = User Model
+profile-btn-refresh = Refresh
+profile-btn-extracting = Extracting...
+profile-btn-close = Close
+profile-section-summary = Overall Summary
+profile-section-dimensions = Dimensions
+profile-section-facts = Key Facts
+profile-status-bar = Sessions: { $sessions }  |  Chunks: { $chunks }  |  Last: { $date }
+profile-empty-desc = No user model extracted yet.
+profile-empty-hint = Click the button below to analyze your conversation history and build a user model with 8 scored dimensions.
+profile-btn-extract = Extract User Model
+profile-analyzing = Analyzing conversations...
+profile-extraction-failed = Extraction failed: { $error }
