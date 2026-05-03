@@ -631,7 +631,7 @@ class AgentSessionStore {
       createdAt: row.created_at,
       startedAt: row.started_at,
       completedAt: row.completed_at,
-      assignedModel: row.assigned_model || undefined,
+      assignedModel: row.assigned_model ?? undefined,
       metadata: JSON.parse(row.metadata || "{}"),
     };
   }

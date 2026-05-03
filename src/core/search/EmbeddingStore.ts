@@ -93,7 +93,7 @@ class EmbeddingStore {
            dimension = excluded.dimension,
            search_text = excluded.search_text,
            updated_at = excluded.updated_at`,
-        [itemId, itemType, blob, model, embedding.length, searchText || null, now, now],
+        [itemId, itemType, blob, model, embedding.length, searchText ?? null, now, now],
       );
     } catch (e) {
     }
@@ -132,7 +132,7 @@ class EmbeddingStore {
       return (rows || []).map((row: any) => ({
         itemId: row.item_id,
         embedding: this.blobToFloat32(row.embedding),
-        searchText: row.search_text || undefined,
+        searchText: row.search_text ?? undefined,
       }));
     } catch (e) {
       return [];
@@ -151,7 +151,7 @@ class EmbeddingStore {
       return (rows || []).map((row: any) => ({
         itemId: row.item_id,
         embedding: this.blobToFloat32(row.embedding),
-        searchText: row.search_text || undefined,
+        searchText: row.search_text ?? undefined,
       }));
     } catch (e) {
       return [];

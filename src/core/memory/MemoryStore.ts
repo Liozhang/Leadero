@@ -85,11 +85,11 @@ class MemoryStore {
         entry.id,
         entry.soulId,
         entry.tier,
-        entry.key || null,
+        entry.key ?? null,
         entry.content,
-        entry.timestamp || now,
+        entry.timestamp ?? now,
         now,
-        entry.category || null,
+        entry.category ?? null,
       ],
     );
   }
@@ -263,8 +263,8 @@ class MemoryStore {
       content: row.content,
       timestamp: row.timestamp,
       updatedAt: row.updated_at,
-      expiresAt: row.expires_at || undefined,
-      category: row.category || undefined,
+      expiresAt: row.expires_at ?? undefined,
+      category: row.category ?? undefined,
     };
   }
 }
