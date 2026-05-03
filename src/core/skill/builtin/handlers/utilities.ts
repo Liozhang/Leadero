@@ -3,6 +3,7 @@
 import { getString } from "../../../../utils/locale";
 import { getPrefDynamic } from "../../../../utils/prefs";
 import modelRouter from "../../../ai/ModelRouter";
+import { executeSkill } from "../registry";
 import ConfigManager from "../../../../utils/config/ConfigManager";
 import { ClipboardManager } from "../../../utils/ClipboardManager";
 
@@ -93,7 +94,7 @@ const handlers = {
       ? (getString(`language-${sourceLanguage}` as any) || sourceLanguage)
       : (getString("language-auto") || "auto-detected");
 
-    const targetLangDesc = this.getLanguageName(targetLanguage);
+    const targetLangDesc = executeSkill.getLanguageName(targetLanguage);
 
     const systemPrompt = `You are a professional academic translator.
 Translate the following text from ${sourceLangDesc} to ${targetLangDesc}.

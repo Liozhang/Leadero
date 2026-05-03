@@ -1,5 +1,7 @@
 /** reader skill handlers. */
 
+import itemsHandlers from "./items";
+
 const handlers = {
   async explainText(args: { text: string; itemId: number; pageLabel?: string }): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
@@ -18,7 +20,7 @@ const handlers = {
     // Get annotations from the same page if pageLabel provided
     if (args.pageLabel) {
       try {
-        const annResult = await this.getAnnotations({ itemId: args.itemId });
+        const annResult = await itemsHandlers.getAnnotations({ itemId: args.itemId });
         const samePage = annResult.annotations.filter(
           (a: any) => a.pageLabel === args.pageLabel && a.text !== args.text,
         );

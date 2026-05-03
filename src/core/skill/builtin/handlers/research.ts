@@ -2,6 +2,8 @@
 
 import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../../search/EmbeddingStore";
+import academicSearchHandlers from "./academic-search";
+import itemsHandlers from "./items";
 
 const handlers = {
   async searchAcademicLiterature(args: {
@@ -24,7 +26,7 @@ const handlers = {
     const filters = { author: args.author, journal: args.journal, sort: args.sort };
 
     const promises = sources.map((source) =>
-      this.callSearchAPI(source, args.query, args.year, perApi, filters).catch(() => ({ articles: [] as any[] }))
+      academicSearchHandlers.callSearchAPI(source, args.query, args.year, perApi, filters).catch(() => ({ articles: [] as any[] }))
     );
     const results = await Promise.allSettled(promises);
 
@@ -35,7 +37,7 @@ const handlers = {
       }
     }
 
-    const deduped = this.deduplicateArticles(allArticles);
+    const deduped = academicSearchHandlers.deduplicateArticles(allArticles);
     const articles = deduped.slice(0, maxResults);
 
     return {
@@ -265,7 +267,7 @@ const handlers = {
     const allAnnotations: Array<{ id: number; text: string; itemId: number; pageLabel?: string; comment?: string }> = [];
     for (const itemId of itemIds) {
       try {
-        const annResult = await this.getAnnotations({ itemId });
+        const annResult = await itemsHandlers.getAnnotations({ itemId });
         for (const ann of annResult.annotations) {
           if (ann.text && ann.text.trim()) {
             allAnnotations.push({

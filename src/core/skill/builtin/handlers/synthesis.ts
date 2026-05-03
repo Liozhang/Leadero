@@ -2,6 +2,7 @@
 
 import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../../search/EmbeddingStore";
+import itemsHandlers from "./items";
 
 const handlers = {
   async crossPaperQA(args: { question: string; collectionId: number; topK?: number }): Promise<any> {
@@ -70,13 +71,13 @@ const handlers = {
 
   async comparePapers(args: { itemId1: number; itemId2: number; aspect?: string }): Promise<any> {
     const [item1, item2] = await Promise.all([
-      this.getItem({ itemId: args.itemId1 }),
-      this.getItem({ itemId: args.itemId2 }),
+      itemsHandlers.getItem({ itemId: args.itemId1 }),
+      itemsHandlers.getItem({ itemId: args.itemId2 }),
     ]);
 
     const [ann1, ann2] = await Promise.all([
-      this.getAnnotations({ itemId: args.itemId1 }).catch(() => ({ total: 0, annotations: [] as any[] })),
-      this.getAnnotations({ itemId: args.itemId2 }).catch(() => ({ total: 0, annotations: [] as any[] })),
+      itemsHandlers.getAnnotations({ itemId: args.itemId1 }).catch(() => ({ total: 0, annotations: [] as any[] })),
+      itemsHandlers.getAnnotations({ itemId: args.itemId2 }).catch(() => ({ total: 0, annotations: [] as any[] })),
     ]);
 
     return {
@@ -95,7 +96,7 @@ const handlers = {
     const allAnnotations: Array<{ id: number; text: string; itemId: number; pageLabel?: string }> = [];
     for (const itemId of args.itemIds) {
       try {
-        const result = await this.getAnnotations({ itemId });
+        const result = await itemsHandlers.getAnnotations({ itemId });
         for (const ann of result.annotations) {
           if (ann.text && ann.text.trim()) {
             allAnnotations.push({

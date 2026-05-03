@@ -48,10 +48,15 @@ const COMMANDS: SlashMenuItem[] = [
   // ── Export ──
   { label: 'BibTeX', description: 'Export BibTeX', prompt: 'Export BibTeX for the selected items', icon: '🗃️', group: 'Export' },
   { label: 'Bibliography', description: 'Generate bibliography', prompt: 'Generate a bibliography for the selected items', icon: '📚', group: 'Export' },
+  { label: 'Citation', description: 'Format citation for selected items', prompt: 'Generate citations for the selected items', icon: '📝', group: 'Export' },
+  { label: 'DOCX', description: 'Export note as Word document', prompt: 'Export the selected note as DOCX', icon: '📄', group: 'Export' },
   // ── Management ──
   { label: 'Tags', description: 'Suggest tags', prompt: 'Suggest tags for the selected items', icon: '🏷️', group: 'Management' },
   { label: 'Tasks', description: 'View task list', prompt: 'Show my task list', icon: '✅', group: 'Management' },
   { label: 'Note', description: 'Create note from template', prompt: 'Create a note from template for the selected item', icon: '📝', group: 'Management' },
+  { label: 'Memory', description: 'View and manage AI memory', prompt: 'Show me what you remember about me and my research', icon: '🧠', group: 'Management' },
+  { label: 'Feeds', description: 'Manage RSS subscriptions', prompt: 'Show my RSS feed subscriptions and recent items', icon: '📡', group: 'Management' },
+  { label: 'Rules', description: 'Manage AI behavior rules', prompt: 'Show my current AI rules and preferences', icon: '⚙️', group: 'Management' },
   // ── Research ──
   { label: 'Research', description: 'Start deep research', prompt: '/research ', icon: '🔬', group: 'Research' },
   // ── Commands ──
