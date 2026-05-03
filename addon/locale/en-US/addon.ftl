@@ -583,6 +583,12 @@ prompt-writing-assistant-desc = Provide improvement suggestions on academic pape
 # ============================================================
 
 prefs-soul-not-found = Soul not found
+skill-shell-blocked = Shell command blocked: not in whitelist or session cache
+skill-shell-error = Shell error: { $stderr }
+skill-shell-failed = Shell execution failed: { $message }
+skill-no-provider = No AI provider configured
+skill-empty-response = AI returned empty response
+skill-exec-failed = Prompt skill execution failed: { $message }
 prefs-no-skills-loaded = No skills loaded
 prefs-no-prompts-loaded = No prompt templates loaded
 prefs-skill-tag-preset = [preset]

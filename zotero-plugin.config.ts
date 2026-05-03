@@ -103,8 +103,7 @@ if (typeof Buffer === "undefined") {
 `,
         },
         // Drop code that tries to use Zotero's internal React (which causes errors)
-        drop: [], // Temporarily disable console dropping for debugging
-        // drop: console.log(process.env.NODE_ENV) === "development" ? [] : ["console"],
+        drop: process.env.NODE_ENV === "development" ? [] : ["console"],
         // Post-build: replace problematic console calls
         write: true,
         bundle: true,

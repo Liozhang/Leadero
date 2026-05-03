@@ -13,6 +13,7 @@
 import type { SkillConfig } from "../../types/skill";
 import type { AIRequest } from "../../types/ai";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
+import { getString } from "../../utils/locale";
 import PermissionManager from "../security/PermissionManager";
 
 // ── Argument substitution (ported from argumentSubstitution.ts) ──
@@ -135,8 +136,7 @@ async function executeSingleCommand(
   // Permission check: whitelist + session cache (no dialog)
   if (!PermissionManager.isWhitelisted(shellLang, cmd) &&
       !PermissionManager.isSessionAllowed(shellLang, cmd)) {
-    // TODO: i18n
-    return `[Shell command blocked: not in whitelist or session cache]`;
+    return `[${getString("skill-shell-blocked", { fallback: "Shell command blocked: not in whitelist or session cache" })}]`;
   }
 
   try {
@@ -150,11 +150,9 @@ async function executeSingleCommand(
     if (result.success) {
       return result.stdout || "";
     }
-    // TODO: i18n
-    return `[Shell error: ${result.stderr || "unknown error"}]`;
+    return `[${getString("skill-shell-error", { fallback: `Shell error: ${result.stderr || "unknown error"}` })}]`;
   } catch (e: any) {
-    // TODO: i18n
-    return `[Shell execution failed: ${e.message || String(e)}]`;
+    return `[${getString("skill-shell-failed", { fallback: `Shell execution failed: ${e.message || String(e)}` })}]`;
   }
 }
 
@@ -195,7 +193,7 @@ export async function executeClaudeSkill(
       return {
         success: false,
         data: "",
-        error: "No AI provider configured", // TODO: i18n
+        error: getString("skill-no-provider", { fallback: "No AI provider configured" }),
       };
     }
 
@@ -222,13 +220,13 @@ export async function executeClaudeSkill(
     return {
       success: false,
       data: "",
-      error: "AI returned empty response", // TODO: i18n
+      error: getString("skill-empty-response", { fallback: "AI returned empty response" }),
     };
   } catch (e: any) {
     return {
       success: false,
       data: "",
-      error: `Prompt skill execution failed: ${e.message || String(e)}`, // TODO: i18n
+      error: getString("skill-exec-failed", { fallback: `Prompt skill execution failed: ${e.message || String(e)}` }),
     };
   }
 }

@@ -300,6 +300,7 @@ async function onStartup() {
     }
 
   } catch (e) {
+    Zotero.debug("[Leadero] Startup subsystems initialization error: " + e);
   }
 
   registerPrefs();
