@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
+import { getString } from '../../utils/locale';
 
 interface TokenUsageDisplayProps {
   tokens?: { prompt: number; completion: number; total: number };
@@ -34,7 +35,7 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
 
   return (
     <span className="token-usage-inline">
-      {formatTokens(tokens.prompt)} in / {formatTokens(tokens.completion)} out
+      {getString('token-usage-format', { input: formatTokens(tokens.prompt), output: formatTokens(tokens.completion) })}
       {cost > 0 && <span className="token-usage-cost"> · {formatCost(cost)}</span>}
     </span>
   );

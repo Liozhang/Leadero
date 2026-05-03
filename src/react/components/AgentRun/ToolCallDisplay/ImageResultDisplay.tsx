@@ -10,6 +10,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { runningInIframe } from '../../../utils/bridge';
+import { getString } from '../../../utils/locale';
 
 interface CachedImage {
   base64: string;
@@ -179,7 +180,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
           <div className="tool-result-image-card-name">{name}</div>
           {meta && <div className="tool-result-image-card-meta">{meta}</div>}
         </div>
-        <button className="tool-result-image-btn" onClick={(e) => { e.stopPropagation(); handleOpen(); }}>Open</button>
+        <button className="tool-result-image-btn" onClick={(e) => { e.stopPropagation(); handleOpen(); }}>{getString('btn-open')}</button>
       </div>
     );
   }
@@ -193,8 +194,8 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
             <div className="tool-result-image-prompt">{image.revisedPrompt}</div>
           )}
           <div className="tool-result-image-actions">
-            <button className="tool-result-image-btn" onClick={handleOpen}>Open</button>
-            <button className="tool-result-image-btn" onClick={handleSave}>Save</button>
+            <button className="tool-result-image-btn" onClick={handleOpen}>{getString('btn-open')}</button>
+            <button className="tool-result-image-btn" onClick={handleSave}>{getString('btn-save')}</button>
           </div>
         </div>
     </div>

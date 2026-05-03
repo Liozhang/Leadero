@@ -7,6 +7,7 @@ import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { errorExpandedAtom } from '../../atoms/messageUIState';
 import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
+import { getString } from '../../utils/locale';
 
 interface RunErrorDisplayProps {
   messageId: string;
@@ -39,7 +40,7 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
         <span className="run-error-icon">
           <AlertIcon size={14} />
         </span>
-        <span className="font-color-red">Error</span>
+        <span className="font-color-red">{getString('chat-msg-role-error')}</span>
         <span className={`run-error-chevron${isExpanded ? ' expanded' : ''}`}>
           <ChevronDownIcon size={12} />
         </span>
@@ -54,7 +55,7 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
                 className="variant-surface has-text"
                 onClick={onRetry}
               >
-                Retry
+                {getString('btn-retry')}
               </button>
             </div>
           )}

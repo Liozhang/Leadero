@@ -7,6 +7,7 @@
 
 import React from 'react';
 import Spinner from '../ui/Spinner';
+import { getString } from '../../utils/locale';
 
 export const RunStatusIndicator: React.FC = () => (
   <div className="run-status-indicator">
@@ -17,7 +18,7 @@ export const RunStatusIndicator: React.FC = () => (
       aria-live="polite"
     >
       <Spinner size={16} />
-      <span className="shimmer-text">Generating</span>
+      <span className="shimmer-text">{getString('chat-status-generating')}</span>
     </button>
   </div>
 );
