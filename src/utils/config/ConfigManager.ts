@@ -407,45 +407,6 @@ class ConfigManagerClass {
     };
     return map[key] || key.toUpperCase().replace(/\./g, '_').replace(/AI_/g, '');
   }
-
-  /** @deprecated Backward compat for CodingPlanManager */
-  async getApiKey(provider: string): Promise<string> {
-    this.ensurePrefsLoaded();
-    const p = this.providers.find(pr => pr.id === provider);
-    if (p) return p.apiKey;
-    const result = await this.get(`ai.${provider}.apiKey`);
-    return result.value;
-  }
-
-  /** @deprecated Backward compat for CodingPlanManager */
-  async getBaseUrl(provider: string): Promise<string> {
-    this.ensurePrefsLoaded();
-    const p = this.providers.find(pr => pr.id === provider);
-    if (p) return p.baseUrl;
-    const result = await this.get(`ai.${provider}.baseUrl`);
-    return result.value;
-  }
-
-  /** @deprecated Backward compat - use getModel(modelId) for new code */
-  async getModelAsync(provider: string): Promise<string> {
-    this.ensurePrefsLoaded();
-    const model = this.models.find(m => m.providerId === provider);
-    if (model) return model.modelId;
-    const result = await this.get(`ai.${provider}.model`);
-    return result.value;
-  }
-
-  /** @deprecated Backward compat for ClaudeCodeSettings */
-  async getAllApiKeys(): Promise<Record<string, ConfigValue>> {
-    this.ensurePrefsLoaded();
-    const result: Record<string, ConfigValue> = {};
-    for (const p of this.providers) {
-      if (p.apiKey) {
-        result[p.id] = { value: p.apiKey, source: ConfigSource.PREFS };
-      }
-    }
-    return result;
-  }
 }
 
 function isValidProvider(p: any): p is ProviderConfig {

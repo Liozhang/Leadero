@@ -93,7 +93,7 @@ export abstract class HTTPPollingChannel extends BaseChannel {
         try {
           await this.pollOnce();
         } catch (e) {
-          // Continue polling despite errors
+          this.onPollError?.(e);
         }
       },
       interval,

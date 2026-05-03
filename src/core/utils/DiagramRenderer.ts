@@ -39,13 +39,6 @@ export class DiagramRenderer {
   }
 
   /**
-   * @deprecated No longer needed — mermaid runs in its own iframe context.
-   */
-  setHtmlDocument(_doc: Document): void {
-    // Kept for backward compatibility; no-op
-  }
-
-  /**
    * Initialize the off-screen iframe and load mermaid into it.
    *
    * Creates an about:blank iframe positioned off-screen (not display:none,

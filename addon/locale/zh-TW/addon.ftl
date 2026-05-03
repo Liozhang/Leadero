@@ -625,6 +625,12 @@ prompt-writing-assistant-desc = 就学术论文的结构、逻辑、语言和引
 # ============================================================
 
 prefs-soul-not-found = Soul 未找到
+skill-shell-blocked = Shell 命令被封鎖：不在白名單或工作階段快取中
+skill-shell-error = Shell 錯誤：{ $stderr }
+skill-shell-failed = Shell 執行失敗：{ $message }
+skill-no-provider = 未設定 AI 提供者
+skill-empty-response = AI 回傳了空回應
+skill-exec-failed = Prompt 技能執行失敗：{ $message }
 prefs-no-skills-loaded = 暂无已加载的技能
 prefs-no-prompts-loaded = 暂无已加载的提示模板
 prefs-skill-tag-preset = [预设]

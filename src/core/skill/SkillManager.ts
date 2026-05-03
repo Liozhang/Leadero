@@ -97,12 +97,7 @@ export class SkillManager {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    // Preset skills (addon/content/skills/*.md) are deprecated.
-    // They are superseded by builtin skills (registerBuiltinSkills) with identical IDs.
-    // The preset markdown files have been moved to docs/skill-templates/ for reference.
-    // await this.loadPresetSkills();
-
-    // Register builtin skills (must be called explicitly now that loadPresetSkills is disabled)
+    // Register builtin skills
     this.registerBuiltinSkills();
 
     // Load custom skills from user-configured directory
@@ -307,40 +302,6 @@ export class SkillManager {
       if (!disabled.includes(skillId)) disabled.push(skillId);
     }
     setPref("skills.disabled", JSON.stringify(disabled));
-  }
-
-  /**
-   * @deprecated Preset skills are superseded by builtin skills.
-   * The markdown files have been moved to docs/skill-templates/ for reference.
-   * This method is no longer called during initialization.
-   */
-  private async loadPresetSkills(): Promise<void> {
-    const presetFiles = [
-      "search-library.md",
-      "explain-text.md",
-      "summarize-section.md",
-      "cross-paper-qa.md",
-      "compare-papers.md",
-      "cluster-annotations.md",
-      "synthesize-notes.md",
-    ];
-
-    for (const filename of presetFiles) {
-      try {
-        const url = `chrome://leadero/content/skills/${filename}`;
-        const response = await Zotero.HTTP.request("GET", url, {
-          responseType: "text",
-        });
-        const content = response.response as string;
-        const parsed = parseSkillMarkdown(content);
-        const skill = skillFromParsed(parsed, true);
-        this.skills.set(skill.id, skill);
-      } catch (e) {
-      }
-    }
-
-    // Preset skills are deprecated; builtin skills are registered directly from initialize()
-    // this.registerBuiltinSkills();
   }
 
   private registerBuiltinSkills(): void {
