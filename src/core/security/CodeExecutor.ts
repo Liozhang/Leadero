@@ -131,11 +131,16 @@ export class CodeExecutor {
 
   private executeJavaScript(code: string, inputArgs?: Record<string, any>): ExecutionResult {
     try {
-      // Inject __args__ so the code can access skill parameters
-      // eslint-disable-next-line no-eval
-      const result = (0, eval)(`
-        (function(__args__) { ${code} })
-      `)(inputArgs);
+      // Use evalInSandbox to run JS in an isolated scope instead of global eval
+      const Cu = Components.utils as any;
+      const sandbox: Record<string, any> = { __args__: inputArgs };
+      const result = Cu.evalInSandbox(
+        `(function(__args__) { ${code} })(__args__)`,
+        sandbox,
+        "1.8",
+        "leadero://sandbox",
+        1,
+      );
       return {
         success: true,
         stdout: result !== undefined ? String(result) : "",
