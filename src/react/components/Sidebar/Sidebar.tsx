@@ -82,13 +82,21 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
 
   async function handleNewSession() {
     try {
-      const api = (window as any).leaderoAPI;
-      if (api?.chat?.createSession) {
-        const session = await api.chat.createSession(activeSoulId || 'default');
-        setSessions([session, ...sessions]);
-        setActiveSessionId(session.id);
-        setSidebarChatSession(session.id);
-      }
+      // Create session in memory only — persisted to DB on first message
+      const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const now = Date.now();
+      const session = {
+        id,
+        soulId: activeSoulId || 'default',
+        title: `Chat ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 0,
+        pinned: false,
+      };
+      setSessions([session, ...sessions]);
+      setActiveSessionId(id);
+      setSidebarChatSession(id);
     } catch {}
   }
 

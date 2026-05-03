@@ -29,12 +29,18 @@ export class ChatWindowBridge {
   private transport: BridgeTransport | null = null;
   private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
   private activeResearchSessionId: string | null = null;
+  /** Whether the session has been persisted to DB. */
+  private sessionPersisted = false;
+  /** Context to pass when session is lazily created in DB. */
+  private pendingContext?: Record<string, any>;
 
-  async initialize(win: Window, sessionId: string, soulId: string, iframeWindow?: Window): Promise<void> {
+  async initialize(win: Window, sessionId: string, soulId: string, iframeWindow?: Window, context?: Record<string, any>, sessionExists?: boolean): Promise<void> {
     this.win = win;
     this.sessionId = sessionId;
     this.soulId = soulId;
     this.iframeWin = iframeWindow || null;
+    this.pendingContext = context;
+    if (sessionExists) this.sessionPersisted = true;
 
     // Create BridgeTransport instance (used for sidebar / legacy mode)
     this.transport = new BridgeTransport(win);
@@ -420,13 +426,28 @@ export class ChatWindowBridge {
 
   updateSession(sessionId: string): void {
     this.sessionId = sessionId;
+    this.sessionPersisted = true; // switching to an existing session
     this.notify('progress',{ type: 'session_changed', sessionId });
+  }
+
+  /**
+   * Ensure the current session exists in DB before writing messages.
+   * Sessions created via openChat() are deferred — this persists them on first use.
+   */
+  private async ensureSessionPersisted(): Promise<void> {
+    if (this.sessionPersisted) return;
+    const api = (this.win as any).leaderoAPI;
+    if (!api) return;
+    await api.chat.createSession(this.soulId, this.pendingContext, this.sessionId);
+    this.sessionPersisted = true;
+    this.pendingContext = undefined;
   }
 
   /** Add a system message (used by hooks.ts for action results) */
   async addSystemMessage(content: string): Promise<void> {
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
+    await this.ensureSessionPersisted();
     await api.chat.addMessage(this.sessionId, this.soulId, 'system', content);
     this.notify('progress',{ type: 'user_message_added', sessionId: this.sessionId });
   }
@@ -471,6 +492,17 @@ export class ChatWindowBridge {
     const sid = sessionId || this.sessionId;
 
     try {
+      // If React switched to a different session, sync bridge state
+      if (sid !== this.sessionId) {
+        this.sessionId = sid;
+        // Check if this session already exists in DB
+        const session = await api.session.getSession(sid).catch((): null => null);
+        this.sessionPersisted = !!session;
+      }
+
+      // Persist session to DB on first message
+      await this.ensureSessionPersisted();
+
       // Save user message with attachment metadata
       await api.chat.addMessage(sid, this.soulId, 'user', content, {
         attachments: attachments?.length ? attachments : undefined,

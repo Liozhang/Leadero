@@ -18,7 +18,7 @@ interface SlashMenuItem {
 
 interface SlashMenuProps {
   isOpen: boolean;
-  position: { top: number; left: number };
+  position: { bottom: number; left: number };
   query: string;
   onSelect: (prompt: string) => void;
   onDismiss: () => void;
@@ -148,7 +148,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
     <div
       className="slash-menu"
       ref={menuRef}
-      style={{ top: position.top, left: position.left }}
+      style={{ bottom: position.bottom, left: position.left }}
     >
       {Array.from(grouped.entries()).map(([group, items]) => (
         <React.Fragment key={group}>
