@@ -775,3 +775,177 @@ menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 檢查撤回
 menuitem-find-pdf = 尋找 PDF
 tools-library-health-check = 庫健康檢查
+
+# Collapsible
+markdown-expand-full = 展開全文
+
+# Code Block
+codeblock-show-all = 顯示全部 ({ $count })
+codeblock-collapse = 收起
+codeblock-copied = 已複製
+codeblock-copy = 複製
+
+# Mermaid Toolbar
+mermaid-btn-diagram = 圖表
+mermaid-btn-code = 程式碼
+mermaid-btn-svg = SVG
+mermaid-btn-copy-code = 複製程式碼
+mermaid-btn-copy-svg = 複製 SVG
+mermaid-btn-download = 下載
+mermaid-tooltip-view-diagram = 檢視圖表
+mermaid-tooltip-view-svg = 檢視 SVG
+mermaid-tooltip-zoom-in = 放大
+mermaid-tooltip-zoom-out = 縮小
+mermaid-tooltip-reset = 重設
+mermaid-tooltip-view-source = 檢視原始碼
+mermaid-tooltip-copy-source = 複製原始碼
+mermaid-tooltip-copy-svg = 複製 SVG 到剪貼簿
+mermaid-tooltip-download-svg = 下載 SVG 檔案
+
+# Agent Run
+btn-retry = 重試
+btn-open = 開啟
+btn-save = 儲存
+btn-show-less = 收起
+btn-show-more-results = 顯示更多 { $count } 筆結果
+chat-status-generating = 產生中
+
+# Argument Display
+arg-badge-items = { $count } 項
+arg-badge-more = +{ $count} 更多
+arg-badge-fields = { $count} 個欄位
+
+# Token Usage
+token-usage-format = { $input } 入 / { $output } 出
+
+# Agent Status
+status-tokens = { $count } tokens
+
+# Header
+header-chat-history = 聊天記錄
+header-history = 記錄
+header-new-session = 新會話
+header-new = 新建
+header-search = 搜尋
+header-back = 返回
+header-close = 關閉
+header-agent-mode = 代理模式
+header-chat-mode = 聊天模式
+
+# Sidebar
+sidebar-soul-label = 靈魂：
+sidebar-export-chat = 匯出聊天
+sidebar-import-history = 匯入歷史
+
+# Settings
+settings-title = 設定
+settings-tab-ai = AI
+settings-tab-soul = 靈魂
+settings-tab-chat = 聊天
+settings-tab-about = 關於
+settings-version = 版本
+settings-description = 描述
+settings-actions = 操作
+settings-open-prefs = 開啟 Zotero 偏好設定
+settings-feature-model-title = 功能模型分配
+settings-feature-chat = 聊天
+settings-feature-agent = 代理
+settings-feature-translation = 翻譯
+settings-feature-metadata = 元資料
+settings-feature-vision = 視覺
+settings-default = 預設
+settings-chat-title = 聊天偏好
+settings-chat-streaming = 串流回應
+settings-chat-temperature = 溫度
+settings-chat-max-iterations = 最大代理疊代次數
+settings-no-souls = 暫無可用靈魂
+settings-select-soul = 選擇靈魂
+settings-soul-details = 靈魂詳情
+settings-soul-personality = 個性
+settings-soul-values = 價值觀
+settings-soul-constraints = 約束
+
+# Action Suggestions
+action-summarize = 摘要
+action-take-notes = 做筆記
+action-explain = 解釋
+action-explain-selection = 解釋選區
+action-improve-note = 改進筆記
+
+# Drag & Drop
+drop-images = 拖放圖片到此處
+drop-pdf = 拖放 PDF 到此處
+drop-text = 拖放文字檔案到此處
+drop-zotero-items = 拖放 Zotero 項目到此處
+drop-files = 拖放檔案到此處
+drop-item-count = { $count } 項
+
+# Search
+search-back-to-chat = 返回聊天
+search-placeholder = 搜尋訊息...
+search-recent = 最近
+search-clear = 清除
+
+# Scroll
+btn-scroll-to-bottom = 捲動到底部
+
+# Live Progress
+live-progress-done = 完成
+live-progress-running = 執行中...
+
+# Research Progress
+research-progress-title = 深度研究
+research-phase-exploration = 初步調研
+research-phase-deep-dive = 深度調研
+research-phase-outline = 產生大綱
+research-phase-writing = 分節撰寫
+research-phase-review = 審校
+research-keyword-graph = 關鍵字網路圖
+research-flow-graph = 搜尋流程圖
+research-cancel = 取消研究
+research-phase-label = 階段 { $index }/{ $total }: { $name }
+research-dimension-label = — 維度 { $index }/{ $total }
+
+# Home
+homepage-tagline = 知識無界，科研自由
+
+# Semantic Search Panel
+semantic-tab-search = 語義搜尋
+semantic-tab-similar = 尋找相似
+semantic-tab-duplicates = 重複偵測
+semantic-placeholder = 輸入搜尋查詢...
+semantic-btn-search = 搜尋
+semantic-btn-clear = 清除
+semantic-searching = 搜尋中...
+semantic-threshold-label = 相似度閾值：
+semantic-results-label = 結果
+semantic-results-header-search = 搜尋結果
+semantic-results-header-similar = 相似項目
+semantic-results-header-duplicates = 重複偵測
+semantic-empty-hint = 輸入查詢以搜尋語義相似的項目
+semantic-no-results = 未找到結果。請嘗試降低相似度閾值。
+semantic-scan-btn = 掃描文庫中的重複項
+semantic-scan-desc = 掃描將比較文庫中所有項目的語義相似度
+semantic-scanning = 掃描中：{ $current }/{ $total } ({ $percent }%)
+semantic-scan-failed = 掃描失敗：{ $error }
+semantic-search-failed = 搜尋失敗：{ $error }
+semantic-duplicate-groups = 重複組 ({ $count })
+semantic-no-duplicates = 未發現重複項！
+semantic-duplicate-item = { $title } + { $count } 個重複項
+semantic-results-count = 結果 ({ $count })
+semantic-limit-label = 結果數：
+
+# Profile Window
+profile-title = 使用者模型
+profile-btn-refresh = 重新整理
+profile-btn-extracting = 提取中...
+profile-btn-close = 關閉
+profile-section-summary = 總體摘要
+profile-section-dimensions = 維度
+profile-section-facts = 關鍵資訊
+profile-status-bar = 會話：{ $sessions }  |  分塊：{ $chunks }  |  最近：{ $date }
+profile-empty-desc = 尚未提取使用者模型。
+profile-empty-hint = 點擊下方按鈕分析您的對話歷史，建構包含 8 個評分維度的使用者模型。
+profile-btn-extract = 提取使用者模型
+profile-analyzing = 正在分析對話...
+profile-extraction-failed = 提取失敗：{ $error }
