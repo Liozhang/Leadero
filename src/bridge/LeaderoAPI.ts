@@ -30,9 +30,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await chatHistoryStore.initialize();
         return chatHistoryStore.listSessions(soulId);
       },
-      createSession: async (soulId: string, context?: Record<string, any>) => {
+      createSession: async (soulId: string, context?: Record<string, any>, id?: string) => {
         await chatHistoryStore.initialize();
-        return chatHistoryStore.createSession(soulId, undefined, context);
+        return chatHistoryStore.createSession(soulId, undefined, context, id);
       },
       deleteSession: async (id: string) => {
         await chatHistoryStore.initialize();

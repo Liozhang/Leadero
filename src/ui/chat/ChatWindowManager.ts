@@ -24,6 +24,10 @@ class ManagedChatWindow {
   soulId: string;
   state: ChatWindowState;
   chatWindow: ChatWindowBridge | null = null;
+  /** Context to pass when session is lazily created in DB. */
+  pendingContext?: Record<string, any>;
+  /** True if session was created in memory and not yet persisted. */
+  isNewSession = false;
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -75,10 +79,11 @@ class ChatWindowManager {
     const { sessionId, soulId, context, initialPrompt } = options;
 
     let finalSessionId = sessionId;
+    let pendingContext: Record<string, any> | undefined;
     if (!finalSessionId) {
-      const activeSoulId = soulId || getPref("soul.active") as string || "default";
-      const session = await chatHistoryStore.createSession(activeSoulId, undefined, context);
-      finalSessionId = session.id;
+      // Generate ID in memory — session is created in DB lazily on first message
+      finalSessionId = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      pendingContext = context;
     }
 
     // Check if window already exists for this session
@@ -94,6 +99,8 @@ class ChatWindowManager {
       finalSessionId,
       soulId || getPref("soul.active") as string || "default"
     );
+    managedWindow.pendingContext = pendingContext;
+    managedWindow.isNewSession = !sessionId;
 
     this.windows.set(windowId, managedWindow);
 
@@ -122,9 +129,6 @@ class ChatWindowManager {
   closeChat(windowId: string): void {
     const chatWindow = this.windows.get(windowId);
     if (!chatWindow) return;
-
-    // Delete empty sessions (no messages sent) to avoid cluttering history
-    this.deleteSessionIfEmpty(chatWindow.sessionId);
 
     chatWindow.destroy();
     this.windows.delete(windowId);
@@ -234,19 +238,6 @@ class ChatWindowManager {
 
   // ==================== Private Methods ====================
 
-  /**
-   * Delete a session from DB if it has no messages (user opened window but never chatted).
-   * Fire-and-forget — errors are silently ignored.
-   */
-  private deleteSessionIfEmpty(sessionId: string): void {
-    if (!sessionId) return;
-    chatHistoryStore.getSession(sessionId).then(session => {
-      if (session && session.messageCount === 0) {
-        chatHistoryStore.deleteSession(sessionId);
-      }
-    }).catch(() => {});
-  }
-
   private async openIndependentWindow(managedWindow: ManagedChatWindow): Promise<void> {
     const mainWindow = (Zotero as any).getMainWindow();
     if (!mainWindow) {
@@ -268,7 +259,7 @@ class ChatWindowManager {
 
     // Create ChatWindowBridge for transport/API (chatWindow.js handles React rendering)
     const bridge = new ChatWindowBridge();
-    bridge.initialize(chatWin, managedWindow.sessionId, managedWindow.soulId);
+    bridge.initialize(chatWin, managedWindow.sessionId, managedWindow.soulId, undefined, managedWindow.pendingContext, !managedWindow.isNewSession);
     managedWindow.chatWindow = bridge;
 
     // Listen for window close to clean up

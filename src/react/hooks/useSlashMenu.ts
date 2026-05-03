@@ -7,14 +7,14 @@ import { useState, useCallback, useRef } from 'react';
 
 interface SlashMenuState {
   isOpen: boolean;
-  position: { top: number; left: number };
+  position: { bottom: number; left: number };
   query: string;
 }
 
 export function useSlashMenu(textareaRef: React.RefObject<HTMLTextAreaElement | null>) {
   const [state, setState] = useState<SlashMenuState>({
     isOpen: false,
-    position: { top: 0, left: 0 },
+    position: { bottom: 0, left: 0 },
     query: '',
   });
   const slashStartRef = useRef(0);
@@ -60,11 +60,16 @@ export function useSlashMenu(textareaRef: React.RefObject<HTMLTextAreaElement | 
   return { ...state, handleChange, handleDismiss };
 }
 
-function getPosition(ref: React.RefObject<HTMLTextAreaElement | null>): { top: number; left: number } {
-  if (!ref.current) return { top: 0, left: 0 };
+function getPosition(ref: React.RefObject<HTMLTextAreaElement | null>): { bottom: number; left: number } {
+  if (!ref.current) return { bottom: 0, left: 0 };
   const rect = ref.current.getBoundingClientRect();
-  return {
-    top: rect.top,
-    left: rect.left,
-  };
+  const parent = ref.current.closest('.chat-input-body');
+  if (parent) {
+    const parentRect = parent.getBoundingClientRect();
+    return {
+      bottom: parentRect.bottom - rect.top + 4,
+      left: rect.left - parentRect.left,
+    };
+  }
+  return { bottom: 0, left: rect.left };
 }

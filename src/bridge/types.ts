@@ -13,7 +13,7 @@ import type { ResearchConfig, ResearchResult, ResearchProgressEvent } from '../c
 export interface LeaderoAPI {
   chat: {
     listSessions(soulId?: string): Promise<ChatSession[]>;
-    createSession(soulId: string, context?: Record<string, any>): Promise<ChatSession>;
+    createSession(soulId: string, context?: Record<string, any>, id?: string): Promise<ChatSession>;
     deleteSession(id: string): Promise<void>;
     getMessages(sessionId: string): Promise<ChatMessage[]>;
     searchSessions(query: string, soulId?: string): Promise<SessionSearchResult[]>;

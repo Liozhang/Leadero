@@ -291,10 +291,20 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
 
   async function handleNewSession() {
     try {
-      const session = await api.chat.createSession(activeSoul);
-      setActiveSession(session.id);
-      const msgs = await api.chat.getMessages(session.id);
-      setMessages(msgs);
+      // Create session in memory only — persisted to DB on first message
+      const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const now = Date.now();
+      const session = {
+        id,
+        soulId: activeSoul,
+        title: `Chat ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 0,
+        pinned: false,
+      };
+      setActiveSession(id);
+      setMessages([]);
       setSessions([session, ...sessions]);
     } catch (e) { setErrorMessage('Failed to create session: ' + (e as Error).message); }
   }
@@ -399,6 +409,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
           timestamp: s.updatedAt || s.createdAt,
         }));
         setPausedSessions(mapped);
+        getStore().set(researchStateAtom, { phase: 'paused' });
       } else {
         handleSystemMessage('No paused research sessions found. Usage: /research <your research question>');
       }
