@@ -12,15 +12,16 @@ import React, { useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { researchProgressAtom } from '../../atoms/research';
 import { sendToBackend } from '../../utils/bridge';
+import { getString } from '../../utils/locale';
 import { MermaidBlock } from '../Markdown/MarkdownRenderer';
 import type { ResearchPhaseInfo, ResearchProgressEvent } from '../../../core/research/types';
 
 const PHASE_LABELS: Record<string, string> = {
-  exploration: '初步调研',
-  'deep-dive': '深度调研',
-  outline: '生成大纲',
-  writing: '分节撰写',
-  review: '审校',
+  exploration: 'research-phase-exploration',
+  'deep-dive': 'research-phase-deep-dive',
+  outline: 'research-phase-outline',
+  writing: 'research-phase-writing',
+  review: 'research-phase-review',
 };
 
 const PHASE_ORDER = ['exploration', 'deep-dive', 'outline', 'writing', 'review'];
@@ -71,7 +72,7 @@ export function ResearchProgressView() {
     <div className="research-progress">
       <div className="research-progress-header">
         <span className="research-progress-icon">&#x1F52C;</span>
-        <span className="research-progress-title">深度研究</span>
+        <span className="research-progress-title">{getString('research-progress-title')}</span>
       </div>
 
       {/* 5-phase progress bar */}
@@ -83,7 +84,7 @@ export function ResearchProgressView() {
             )}
             <div
               className={`research-phase-step${seg.isCompleted ? ' completed' : ''}${seg.isActive ? ' active' : ''}`}
-              title={PHASE_LABELS[seg.name] || seg.name}
+              title={getString(PHASE_LABELS[seg.name] || seg.name)}
             >
               <span className="research-phase-dot">
                 {seg.isCompleted ? (
@@ -92,7 +93,7 @@ export function ResearchProgressView() {
                   <span className="research-phase-spinner" />
                 ) : null}
               </span>
-              <span className="research-phase-label">{PHASE_LABELS[seg.name] || seg.name}</span>
+              <span className="research-phase-label">{getString(PHASE_LABELS[seg.name] || seg.name)}</span>
             </div>
           </React.Fragment>
         ))}
@@ -110,7 +111,7 @@ export function ResearchProgressView() {
         <div className="research-graph-section">
           <button className="research-graph-toggle" onClick={() => setGraphOpen(!graphOpen)}>
             <span className={`research-graph-arrow${graphOpen ? ' open' : ''}`}>&#x25B6;</span>
-            <span>{latestGraph?.keywordGraph ? '关键词网络图' : '搜索流程图'}</span>
+            <span>{latestGraph?.keywordGraph ? getString('research-keyword-graph') : getString('research-flow-graph')}</span>
           </button>
           {graphOpen && (
             <div className="leadero-markdown">
@@ -126,7 +127,7 @@ export function ResearchProgressView() {
           className="research-btn research-btn-cancel"
           onClick={() => sendToBackend('researchCancel')}
         >
-          取消研究
+          {getString('research-cancel')}
         </button>
       </div>
     </div>
@@ -142,10 +143,10 @@ function buildDetailText(
 
   const parts: string[] = [];
   if (phase) {
-    const phaseName = PHASE_LABELS[phase.name] || phase.name;
-    parts.push(`阶段 ${phase.index + 1}/${phase.total}: ${phaseName}`);
+    const phaseName = getString(PHASE_LABELS[phase.name] || phase.name);
+    parts.push(getString('research-phase-label', { index: phase.index + 1, total: phase.total, name: phaseName }));
     if (phase.subTotal && phase.subTotal > 1 && phase.subIndex !== undefined) {
-      parts.push(` — 维度 ${phase.subIndex + 1}/${phase.subTotal}`);
+      parts.push(getString('research-dimension-label', { index: phase.subIndex + 1, total: phase.subTotal }));
     }
   }
   if (detail) {
