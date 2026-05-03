@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDownIcon } from '../../../utils/icons';
+import { getString } from '../../../utils/locale';
 
 interface ArgumentDisplayProps {
   args: Record<string, any>;
@@ -76,7 +77,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
       <div className="tool-call-arg-row">
         <span className="tool-call-arg-key">{name}</span>
         <span className="tool-call-arg-value">
-          <span className="tool-call-arg-badge">{value.length} items</span>
+          <span className="tool-call-arg-badge">{getString('arg-badge-items', { count: value.length })}</span>
           {value.length > 0 && (
             <button
               className="tool-call-arg-toggle"
@@ -97,7 +98,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
               ))}
               {value.length > 10 && (
                 <div className="tool-call-arg-list-more">
-                  +{value.length - 10} more
+                  {getString('arg-badge-more', { count: value.length - 10 })}
                 </div>
               )}
             </div>
@@ -114,7 +115,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
       <div className="tool-call-arg-row">
         <span className="tool-call-arg-key">{name}</span>
         <span className="tool-call-arg-value">
-          <span className="tool-call-arg-badge">{keys.length} fields</span>
+          <span className="tool-call-arg-badge">{getString('arg-badge-fields', { count: keys.length })}</span>
           {keys.length > 0 && (
             <button
               className="tool-call-arg-toggle"

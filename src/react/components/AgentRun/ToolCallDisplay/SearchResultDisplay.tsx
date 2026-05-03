@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDownIcon } from '../../../utils/icons';
+import { getString } from '../../../utils/locale';
 
 interface SearchResultDisplayProps {
   results: any[];
@@ -34,8 +35,8 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ result
             className={`chevron-toggle${expanded ? ' expanded' : ''}`}
           />
           {expanded
-            ? 'Show less'
-            : `Show ${results.length - MAX_VISIBLE} more results`}
+            ? getString('btn-show-less')
+            : getString('btn-show-more-results', { count: results.length - MAX_VISIBLE })}
         </button>
       )}
     </div>

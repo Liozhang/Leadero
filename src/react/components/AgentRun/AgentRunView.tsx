@@ -28,6 +28,7 @@ import {
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
 import { showSourceMessageIdAtom } from '../../atoms/chat';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
+import { getString, formatRelativeTime } from '../../utils/locale';
 import { ToolCallDisplay } from './ToolCallDisplay/ToolCallDisplay';
 import { RunStatusIndicator } from './RunStatusIndicator';
 import { RunErrorDisplay } from './RunErrorDisplay';
@@ -48,19 +49,7 @@ export interface AgentRunViewProps {
 /* ==================== TimestampGap ==================== */
 
 export function TimestampGap({ timestamp }: { timestamp: number }) {
-  const d = new Date(timestamp);
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-  const diffHr = Math.floor(diffMin / 60);
-  const diffDay = Math.floor(diffMin / (60 * 24));
-
-  let text: string;
-  if (diffMin < 1) text = 'Just now';
-  else if (diffMin < 60) text = `${diffMin}m ago`;
-  else if (diffHr < 24) text = `${diffHr}h ago`;
-  else if (diffDay < 7) text = `${diffDay}d ago`;
-  else text = d.toLocaleDateString();
+  const text = formatRelativeTime(timestamp);
 
   return (
     <div className="leadero-timestamp-gap">{text}</div>
@@ -129,7 +118,7 @@ function UserRequestView({ message }: { message: ChatMessage }) {
 function UserRequestActions({ message, onAction }: UserRequestViewProps) {
   return (
     <div className="leadero-user-request-actions">
-      <div className="leadero-action-btn" data-tooltip="Copy" onClick={() => onAction(message.id, 'copy')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
         <CopyIcon size={12} />
       </div>
     </div>
@@ -243,20 +232,20 @@ function ModelResponseActions({ message, onAction }: ModelResponseActionsProps) 
 
   return (
     <div className="leadero-model-response-actions">
-      <div className="leadero-action-btn" data-tooltip="Copy" onClick={() => onAction(message.id, 'copy')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
         <CopyIcon size={12} />
       </div>
       <div
         className={`leadero-action-btn${isSourceMode ? ' active' : ''}`}
-        data-tooltip={isSourceMode ? 'Render markdown' : 'View source'}
+        data-tooltip={getString('chat-action-view-source')}
         onClick={() => setShowSourceId(isSourceMode ? null : message.id)}
       >
         <CodeIcon size={12} />
       </div>
-      <div className="leadero-action-btn" data-tooltip="Regenerate" onClick={() => onAction(message.id, 'regenerate')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-regenerate')} onClick={() => onAction(message.id, 'regenerate')}>
         <RefreshIcon size={12} />
       </div>
-      <div className="leadero-action-btn" data-tooltip="Save as note" onClick={() => onAction(message.id, 'saveAsNote')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-save-as-note')} onClick={() => onAction(message.id, 'saveAsNote')}>
         <NoteIcon size={12} />
       </div>
     </div>
@@ -288,7 +277,7 @@ function ThinkingPartView({ messageId, thinkingSteps }: ThinkingPartViewProps) {
           size={12}
           className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
         />
-        <span className="leadero-thinking-part-label">Thinking</span>
+        <span className="leadero-thinking-part-label">{getString('chat-thinking-label')}</span>
       </div>
       {isExpanded && (
         <div className="leadero-thinking-part-content">
