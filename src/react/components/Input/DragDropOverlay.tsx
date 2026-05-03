@@ -8,6 +8,7 @@
 
 import React from 'react';
 import { FileTextIcon, BookIcon, PaperclipIcon } from '../../utils/icons';
+import { getString } from '../../utils/locale';
 
 interface DragDropOverlayProps {
   visible: boolean;
@@ -15,12 +16,12 @@ interface DragDropOverlayProps {
   itemCount: number;
 }
 
-const DRAG_LABELS: Record<string, { icon: React.ReactNode; text: string }> = {
-  image: { icon: <PaperclipIcon size={24} />, text: 'Drop images here' },
-  pdf: { icon: <FileTextIcon size={24} />, text: 'Drop PDF files here' },
-  text: { icon: <FileTextIcon size={24} />, text: 'Drop text files here' },
-  'zotero-item': { icon: <BookIcon size={24} />, text: 'Drop Zotero items here' },
-  file: { icon: <PaperclipIcon size={24} />, text: 'Drop files here' },
+const DRAG_LABELS: Record<string, { icon: React.ReactNode; textKey: string }> = {
+  image: { icon: <PaperclipIcon size={24} />, textKey: 'drop-images' },
+  pdf: { icon: <FileTextIcon size={24} />, textKey: 'drop-pdf' },
+  text: { icon: <FileTextIcon size={24} />, textKey: 'drop-text' },
+  'zotero-item': { icon: <BookIcon size={24} />, textKey: 'drop-zotero-items' },
+  file: { icon: <PaperclipIcon size={24} />, textKey: 'drop-files' },
 };
 
 export const DragDropOverlay: React.FC<DragDropOverlayProps> = ({
@@ -36,9 +37,9 @@ export const DragDropOverlay: React.FC<DragDropOverlayProps> = ({
     <div className="drag-drop-overlay">
       <div className="drag-drop-content">
         <span className="drag-drop-icon">{label.icon}</span>
-        <span className="drag-drop-text">{label.text}</span>
+        <span className="drag-drop-text">{getString(label.textKey)}</span>
         {itemCount > 1 && (
-          <span className="drag-drop-count">{itemCount} items</span>
+          <span className="drag-drop-count">{getString('drop-item-count', { count: itemCount })}</span>
         )}
       </div>
     </div>
