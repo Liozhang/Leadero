@@ -4,10 +4,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
+import { getString } from '../../utils/locale';
 
 interface PrefSetting {
   key: string;
-  label: string;
+  labelKey: string;
   type: 'toggle' | 'number';
   default: any;
   min?: number;
@@ -15,9 +16,9 @@ interface PrefSetting {
 }
 
 const PREFS: PrefSetting[] = [
-  { key: 'chat.streaming', label: 'Stream Responses', type: 'toggle', default: true },
-  { key: 'ai.temperature', label: 'Temperature', type: 'number', default: 0.7, min: 0, max: 2 },
-  { key: 'ai.maxIterations', label: 'Max Agent Iterations', type: 'number', default: 10, min: 1, max: 50 },
+  { key: 'chat.streaming', labelKey: 'settings-chat-streaming', type: 'toggle', default: true },
+  { key: 'ai.temperature', labelKey: 'settings-chat-temperature', type: 'number', default: 0.7, min: 0, max: 2 },
+  { key: 'ai.maxIterations', labelKey: 'settings-chat-max-iterations', type: 'number', default: 10, min: 1, max: 50 },
 ];
 
 export function ChatTab() {
@@ -39,10 +40,10 @@ export function ChatTab() {
 
   return (
     <div className="settings-section">
-      <div className="settings-section-title">Chat Preferences</div>
+      <div className="settings-section-title">{getString('settings-chat-title')}</div>
       {PREFS.map((p) => (
         <div key={p.key} className="settings-row">
-          <span className="settings-label">{p.label}</span>
+          <span className="settings-label">{getString(p.labelKey)}</span>
           {p.type === 'toggle' ? (
             <div
               className={`settings-toggle${values[p.key] ? ' active' : ''}`}

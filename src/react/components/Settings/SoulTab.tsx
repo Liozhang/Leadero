@@ -7,6 +7,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { soulsAtom } from '../../atoms/sidebar';
 import { activeSoulIdAtom } from '../../atoms/chat';
 import { sendToBackend } from '../../utils/bridge';
+import { getString } from '../../utils/locale';
 
 export function SoulTab() {
   const souls = useAtomValue(soulsAtom);
@@ -33,14 +34,14 @@ export function SoulTab() {
   if (souls.length === 0) {
     return (
       <div className="settings-section">
-        <div className="font-color-secondary" style={{ padding: '12px 0' }}>No souls available</div>
+        <div className="font-color-secondary" style={{ padding: '12px 0' }}>{getString('settings-no-souls')}</div>
       </div>
     );
   }
 
   return (
     <div className="settings-section">
-      <div className="settings-section-title">Select Soul</div>
+      <div className="settings-section-title">{getString('settings-select-soul')}</div>
       {souls.map((soul) => (
         <div
           key={soul.id}
@@ -56,22 +57,22 @@ export function SoulTab() {
 
       {activeSoul && (
         <>
-          <div className="settings-section-title" style={{ marginTop: 16 }}>Soul Details</div>
+          <div className="settings-section-title" style={{ marginTop: 16 }}>{getString('settings-soul-details')}</div>
           {activeSoul.personality && (
             <div className="settings-detail">
-              <div className="settings-detail-label">Personality</div>
+              <div className="settings-detail-label">{getString('settings-soul-personality')}</div>
               <div className="settings-detail-value">{activeSoul.personality}</div>
             </div>
           )}
           {activeSoul.values && (
             <div className="settings-detail">
-              <div className="settings-detail-label">Values</div>
+              <div className="settings-detail-label">{getString('settings-soul-values')}</div>
               <div className="settings-detail-value">{activeSoul.values}</div>
             </div>
           )}
           {activeSoul.constraints && (
             <div className="settings-detail">
-              <div className="settings-detail-label">Constraints</div>
+              <div className="settings-detail-label">{getString('settings-soul-constraints')}</div>
               <div className="settings-detail-value">{activeSoul.constraints}</div>
             </div>
           )}

@@ -4,13 +4,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
+import { getString } from '../../utils/locale';
 
 const FEATURES = [
-  { key: 'chat', label: 'Chat' },
-  { key: 'agent', label: 'Agent' },
-  { key: 'translation', label: 'Translation' },
-  { key: 'metadata', label: 'Metadata' },
-  { key: 'vision', label: 'Vision' },
+  { key: 'chat', labelKey: 'settings-feature-chat' },
+  { key: 'agent', labelKey: 'settings-feature-agent' },
+  { key: 'translation', labelKey: 'settings-feature-translation' },
+  { key: 'metadata', labelKey: 'settings-feature-metadata' },
+  { key: 'vision', labelKey: 'settings-feature-vision' },
 ] as const;
 
 export function AITab() {
@@ -40,16 +41,16 @@ export function AITab() {
 
   return (
     <div className="settings-section">
-      <div className="settings-section-title">Feature Model Assignment</div>
+      <div className="settings-section-title">{getString('settings-feature-model-title')}</div>
       {FEATURES.map((f) => (
         <div key={f.key} className="settings-row">
-          <span className="settings-label">{f.label}</span>
+          <span className="settings-label">{getString(f.labelKey)}</span>
           <select
             className="settings-select"
             value={assignments[f.key] || ''}
             onChange={(e) => handleChange(f.key, e.target.value)}
           >
-            <option value="">Default</option>
+            <option value="">{getString('settings-default')}</option>
             {models.map((m) => (
               <option key={m.id} value={m.modelId}>
                 {m.name}
