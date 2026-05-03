@@ -6,6 +6,7 @@
  */
 
 import { DIMENSION_LABELS } from "../../core/memory/ProfileBuilder";
+import { getString } from "../../utils/locale";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const RADAR_CX = 150;
@@ -73,20 +74,20 @@ export class ProfileWindow {
     const header = doc.createElement("div");
     header.className = "profile-header";
     const title = doc.createElement("h1");
-    title.textContent = "User Model";
+    title.textContent = getString("profile-title");
     const actions = doc.createElement("div");
     actions.className = "profile-header-actions";
 
-    const refreshBtn = this.createButton("Refresh", "primary", async () => {
+    const refreshBtn = this.createButton(getString("profile-btn-refresh"), "primary", async () => {
       refreshBtn.disabled = true;
-      refreshBtn.textContent = "Extracting...";
+      refreshBtn.textContent = getString("profile-btn-extracting");
       await this.runExtraction(root);
       refreshBtn.disabled = false;
-      refreshBtn.textContent = "Refresh";
+      refreshBtn.textContent = getString("profile-btn-refresh");
     });
     actions.appendChild(refreshBtn);
 
-    const closeBtn = this.createButton("Close", "", () => {
+    const closeBtn = this.createButton(getString("profile-btn-close"), "", () => {
       this.win.close();
     });
     actions.appendChild(closeBtn);
@@ -118,7 +119,7 @@ export class ProfileWindow {
       summarySection.className = "profile-section";
       const summaryTitle = doc.createElement("div");
       summaryTitle.className = "profile-section-title";
-      summaryTitle.textContent = "Overall Summary";
+      summaryTitle.textContent = getString("profile-section-summary");
       summarySection.appendChild(summaryTitle);
       const summaryBody = doc.createElement("div");
       summaryBody.className = "profile-overall";
@@ -132,7 +133,7 @@ export class ProfileWindow {
     dimSection.className = "profile-section";
     const dimTitle = doc.createElement("div");
     dimTitle.className = "profile-section-title";
-    dimTitle.textContent = "Dimensions";
+    dimTitle.textContent = getString("profile-section-dimensions");
     dimSection.appendChild(dimTitle);
     for (const [dimId, dimData] of Object.entries(model.dimensions)) {
       dimSection.appendChild(this.renderDimension(dimId, dimData));
@@ -145,7 +146,7 @@ export class ProfileWindow {
       factSection.className = "profile-section";
       const factTitle = doc.createElement("div");
       factTitle.className = "profile-section-title";
-      factTitle.textContent = "Key Facts";
+      factTitle.textContent = getString("profile-section-facts");
       factSection.appendChild(factTitle);
       const factBody = doc.createElement("div");
       factBody.className = "profile-facts";
@@ -170,7 +171,7 @@ export class ProfileWindow {
     const status = doc.createElement("div");
     status.className = "profile-status";
     const date = model.extractedAt ? new Date(model.extractedAt).toLocaleString() : "Unknown";
-    status.textContent = "Sessions: " + model.sessionCount + "  |  Chunks: " + model.chunkCount + "  |  Last: " + date;
+    status.textContent = getString("profile-status-bar", { args: { sessions: model.sessionCount, chunks: model.chunkCount, date } });
     root.appendChild(status);
 
     container.appendChild(root);
@@ -225,10 +226,10 @@ export class ProfileWindow {
     const header = doc.createElement("div");
     header.className = "profile-header";
     const title = doc.createElement("h1");
-    title.textContent = "User Model";
+    title.textContent = getString("profile-title");
     const actions = doc.createElement("div");
     actions.className = "profile-header-actions";
-    const closeBtn = this.createButton("Close", "", () => { this.win.close(); });
+    const closeBtn = this.createButton(getString("profile-btn-close"), "", () => { this.win.close(); });
     actions.appendChild(closeBtn);
     header.appendChild(title);
     header.appendChild(actions);
@@ -244,14 +245,14 @@ export class ProfileWindow {
     empty.appendChild(icon);
 
     const desc = doc.createElement("p");
-    desc.textContent = "No user model extracted yet.";
+    desc.textContent = getString("profile-empty-desc");
     empty.appendChild(desc);
 
     const hint = doc.createElement("p");
-    hint.textContent = "Click the button below to analyze your conversation history and build a user model with 8 scored dimensions.";
+    hint.textContent = getString("profile-empty-hint");
     empty.appendChild(hint);
 
-    const extractBtn = this.createButton("Extract User Model", "primary", async () => {
+    const extractBtn = this.createButton(getString("profile-btn-extract"), "primary", async () => {
       empty.style.display = "none";
       await this.runExtraction(root);
     });
@@ -273,7 +274,7 @@ export class ProfileWindow {
 
     const label = doc.createElement("p");
     label.id = "profile-progress-label";
-    label.textContent = "Analyzing conversations...";
+    label.textContent = getString("profile-analyzing");
     progress.appendChild(label);
 
     const bar = doc.createElement("div");
@@ -302,7 +303,7 @@ export class ProfileWindow {
 
       const errorEl = doc.createElement("div");
       errorEl.className = "profile-error";
-      errorEl.textContent = "Extraction failed: " + (e.message || "Unknown error");
+      errorEl.textContent = getString("profile-extraction-failed", { args: { error: e.message || "Unknown error" } });
       root.appendChild(errorEl);
     }
   }

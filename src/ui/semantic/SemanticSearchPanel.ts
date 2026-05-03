@@ -10,6 +10,7 @@
 import SemanticSearch from '../../core/search/SemanticSearch';
 
 import { getPref } from '../../utils/prefs';
+import { getString } from '../../utils/locale';
 
 interface PanelState {
   searchQuery: string;
@@ -128,9 +129,9 @@ export class SemanticSearchPanel {
     tabbox.setAttribute('style', 'margin-bottom: 10px;');
 
     const tabs = [
-      { id: 'search', label: 'Semantic Search' },
-      { id: 'similar', label: 'Find Similar' },
-      { id: 'duplicates', label: 'Duplicate Detection' },
+      { id: 'search', label: getString('semantic-tab-search') },
+      { id: 'similar', label: getString('semantic-tab-similar') },
+      { id: 'duplicates', label: getString('semantic-tab-duplicates') },
     ];
 
     tabs.forEach(tab => {
@@ -168,19 +169,19 @@ export class SemanticSearchPanel {
     const input = this.panel.createElement('textbox');
     input.id = 'leadero-semantic-search-input';
     input.setAttribute('flex', '1');
-    input.setAttribute('placeholder', 'Enter search query...');
+    input.setAttribute('placeholder', getString('semantic-placeholder'));
     this.boundHandlers.searchInput = (e: Event) => {
       this.state.searchQuery = (e.target as HTMLInputElement).value;
     };
     input.addEventListener('input', this.boundHandlers.searchInput);
 
     const searchButton = this.panel.createElement('button');
-    searchButton.setAttribute('label', 'Search');
+    searchButton.setAttribute('label', getString('semantic-btn-search'));
     this.boundHandlers.searchBtnClick = () => this.performSearch();
     searchButton.addEventListener('click', this.boundHandlers.searchBtnClick);
 
     const clearButton = this.panel.createElement('button');
-    clearButton.setAttribute('label', 'Clear');
+    clearButton.setAttribute('label', getString('semantic-btn-clear'));
     this.boundHandlers.clearBtnClick = () => this.clearResults();
     clearButton.addEventListener('click', this.boundHandlers.clearBtnClick);
 
@@ -194,7 +195,7 @@ export class SemanticSearchPanel {
     optionsBox.setAttribute('style', 'margin-top: 5px;');
 
     const thresholdLabel = this.panel.createElement('label');
-    thresholdLabel.setAttribute('value', 'Similarity Threshold:');
+    thresholdLabel.setAttribute('value', getString('semantic-threshold-label'));
 
     const thresholdSlider = this.panel.createElement('scale');
     thresholdSlider.id = 'leadero-similarity-threshold';
@@ -215,7 +216,7 @@ export class SemanticSearchPanel {
     thresholdSlider.addEventListener('input', this.boundHandlers.thresholdChange);
 
     const limitLabel = this.panel.createElement('label');
-    limitLabel.setAttribute('value', 'Results:');
+    limitLabel.setAttribute('value', getString('semantic-limit-label'));
 
     const limitInput = this.panel.createElement('textbox');
     limitInput.id = 'leadero-result-limit';
@@ -240,7 +241,7 @@ export class SemanticSearchPanel {
 
     const header = this.panel.createElement('label');
     header.id = 'leadero-results-header';
-    header.setAttribute('value', 'Search Results');
+    header.setAttribute('value', getString('semantic-results-header-search'));
     header.setAttribute('style', 'font-weight: bold; margin-top: 10px;');
     vbox.appendChild(header);
 
@@ -252,7 +253,7 @@ export class SemanticSearchPanel {
     const emptyItem = this.panel.createElement('richlistitem');
     emptyItem.setAttribute('disabled', 'true');
     const emptyLabel = this.panel.createElement('label');
-    emptyLabel.setAttribute('value', 'Enter a query to search for semantically similar items');
+    emptyLabel.setAttribute('value', getString('semantic-empty-hint'));
     emptyLabel.setAttribute('style', 'color: gray; text-align: center;');
     emptyItem.appendChild(emptyLabel);
     list.appendChild(emptyItem);
@@ -308,16 +309,16 @@ export class SemanticSearchPanel {
     switch (tabId) {
       case 'search':
         searchSection?.setAttribute('hidden', 'false');
-        resultsHeader?.setAttribute('value', 'Search Results');
+        resultsHeader?.setAttribute('value', getString('semantic-results-header-search'));
         break;
       case 'similar':
         searchSection?.setAttribute('hidden', 'true');
-        resultsHeader?.setAttribute('value', 'Similar Items');
+        resultsHeader?.setAttribute('value', getString('semantic-results-header-similar'));
         this.findSimilarToSelected();
         break;
       case 'duplicates':
         searchSection?.setAttribute('hidden', 'true');
-        resultsHeader?.setAttribute('value', 'Duplicate Detection');
+        resultsHeader?.setAttribute('value', getString('semantic-results-header-duplicates'));
         this.showDuplicateScanner();
         break;
     }
@@ -349,7 +350,7 @@ export class SemanticSearchPanel {
       this.displayResults(results);
 
     } catch (error: any) {
-      this.showError('Search failed: ' + error.message);
+      this.showError(getString('semantic-search-failed', { args: { error: error.message } }));
     } finally {
       this.state.isSearching = false;
       this.updateSearchButton(false);
@@ -379,7 +380,7 @@ export class SemanticSearchPanel {
 
       this.displayResults(results);
     } catch (error: any) {
-      this.showError('Search failed: ' + error.message);
+      this.showError(getString('semantic-search-failed', { args: { error: error.message } }));
     }
   }
 
@@ -393,7 +394,7 @@ export class SemanticSearchPanel {
 
     const scanItem = this.panel.createElement('richlistitem');
     const scanButton = this.panel.createElement('button');
-    scanButton.setAttribute('label', 'Scan Library for Duplicates');
+    scanButton.setAttribute('label', getString('semantic-scan-btn'));
     this.boundHandlers.scanBtnClick = () => this.scanForDuplicates();
     scanButton.addEventListener('click', this.boundHandlers.scanBtnClick);
     scanItem.appendChild(scanButton);
@@ -402,7 +403,7 @@ export class SemanticSearchPanel {
     const infoItem = this.panel.createElement('richlistitem');
     infoItem.setAttribute('disabled', 'true');
     const infoLabel = this.panel.createElement('label');
-    infoLabel.setAttribute('value', 'Scanning will compare all items in your library for semantic similarity');
+    infoLabel.setAttribute('value', getString('semantic-scan-desc'));
     infoLabel.setAttribute('style', 'color: gray;');
     infoItem.appendChild(infoLabel);
     list.appendChild(infoItem);
@@ -433,7 +434,7 @@ export class SemanticSearchPanel {
 
       this.displayDuplicateResults(results);
     } catch (error: any) {
-      this.showError('Scan failed: ' + error.message);
+      this.showError(getString('semantic-scan-failed', { args: { error: error.message } }));
     }
   }
 
@@ -452,14 +453,14 @@ export class SemanticSearchPanel {
 
     const header = this.panel.getElementById('leadero-results-header');
     if (header) {
-      header.setAttribute('value', `Results (${results.length})`);
+      header.setAttribute('value', getString('semantic-results-count', { args: { count: results.length } }));
     }
 
     if (results.length === 0) {
       const emptyItem = this.panel.createElement('richlistitem');
       emptyItem.setAttribute('disabled', 'true');
       const emptyLabel = this.panel.createElement('label');
-      emptyLabel.setAttribute('value', 'No results found. Try lowering the similarity threshold.');
+      emptyLabel.setAttribute('value', getString('semantic-no-results'));
       emptyLabel.setAttribute('style', 'color: gray;');
       emptyItem.appendChild(emptyLabel);
       list.appendChild(emptyItem);
@@ -514,14 +515,14 @@ export class SemanticSearchPanel {
 
     const header = this.panel.getElementById('leadero-results-header');
     if (header) {
-      header.setAttribute('value', `Duplicate Groups (${results.length})`);
+      header.setAttribute('value', getString('semantic-duplicate-groups', { args: { count: results.length } }));
     }
 
     if (results.length === 0) {
       const emptyItem = this.panel.createElement('richlistitem');
       emptyItem.setAttribute('disabled', 'true');
       const emptyLabel = this.panel.createElement('label');
-      emptyLabel.setAttribute('value', 'No duplicates found!');
+      emptyLabel.setAttribute('value', getString('semantic-no-duplicates'));
       emptyLabel.setAttribute('style', 'color: green; font-weight: bold;');
       emptyItem.appendChild(emptyLabel);
       list.appendChild(emptyItem);
@@ -538,7 +539,7 @@ export class SemanticSearchPanel {
       const mainTitle = mainItem ? mainItem.getDisplayName() : `Item ${group.itemID}`;
 
       const titleLabel = this.panel.createElement('label');
-      titleLabel.setAttribute('value', `${mainTitle} + ${group.duplicateIDs.length} duplicates`);
+      titleLabel.setAttribute('value', getString('semantic-duplicate-item', { args: { title: mainTitle, count: group.duplicateIDs.length } }));
       titleLabel.setAttribute('style', 'font-weight: bold; color: #d32f2f;');
       vbox.appendChild(titleLabel);
 
@@ -562,7 +563,7 @@ export class SemanticSearchPanel {
 
     const progressItem = this.panel.createElement('richlistitem');
     const progressLabel = this.panel.createElement('label');
-    progressLabel.setAttribute('value', `Scanning: ${current}/${total} (${((current / total) * 100).toFixed(0)}%)`);
+    progressLabel.setAttribute('value', getString('semantic-scanning', { args: { current, total, percent: ((current / total) * 100).toFixed(0) } }));
     progressLabel.setAttribute('style', 'font-weight: bold; color: #1976d2;');
     progressItem.appendChild(progressLabel);
     list.appendChild(progressItem);
@@ -577,13 +578,13 @@ export class SemanticSearchPanel {
   }
 
   private updateSearchButton(isSearching: boolean): void {
-    const button = this.panel.querySelector('button[label="Search"]');
+    const button = this.panel.querySelector(`button[label="${getString('semantic-btn-search')}"]`);
     if (button) {
       if (isSearching) {
-        button.setAttribute('label', 'Searching...');
+        button.setAttribute('label', getString('semantic-searching'));
         button.setAttribute('disabled', 'true');
       } else {
-        button.setAttribute('label', 'Search');
+        button.setAttribute('label', getString('semantic-btn-search'));
         button.removeAttribute('disabled');
       }
     }
