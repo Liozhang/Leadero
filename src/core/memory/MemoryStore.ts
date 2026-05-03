@@ -244,14 +244,18 @@ class MemoryStore {
   // --- Cleanup ---
 
   async clearSoulMemory(soulId: string): Promise<void> {
-    await Zotero.DB.queryAsync(
-      "DELETE FROM leadero_memory WHERE soul_id = ?",
-      [soulId],
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_memory WHERE soul_id = ?",
+        [soulId],
+      );
+    });
   }
 
   async clearAllMemory(): Promise<void> {
-    await Zotero.DB.queryAsync("DELETE FROM leadero_memory");
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync("DELETE FROM leadero_memory");
+    });
   }
 
   rowToEntry(row: any): MemoryEntry {
