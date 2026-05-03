@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { CopyIcon, CheckIcon, ChevronDownIcon } from '../../utils/icons';
+import { getString } from '../../utils/locale';
 
 interface CodeBlockProps {
   children: string;
@@ -54,12 +55,12 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
                   size={11}
                   className={`chevron-toggle${collapsed ? '' : ' expanded'}`}
                 />
-                {collapsed ? `Show all (${lines.length})` : 'Collapse'}
+                {collapsed ? getString('codeblock-show-all', { count: lines.length }) : getString('codeblock-collapse')}
               </button>
             )}
             <button className="md-code-block-btn" onClick={handleCopy}>
               {copied ? <CheckIcon size={11} /> : <CopyIcon size={11} />}
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? getString('codeblock-copied') : getString('codeblock-copy')}
             </button>
           </div>
         </div>
