@@ -310,6 +310,71 @@ export class ChatWindowBridge {
             'chat-help-text', 'chat-cleared', 'chat-sidebar-new-session',
             'chat-sidebar-group-date', 'chat-sidebar-group-soul', 'chat-sidebar-group-all',
             'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
+            // Collapsible
+            'markdown-expand-full',
+            // Code Block
+            'codeblock-show-all', 'codeblock-collapse', 'codeblock-copied', 'codeblock-copy',
+            // Mermaid Toolbar
+            'mermaid-btn-diagram', 'mermaid-btn-code', 'mermaid-btn-svg',
+            'mermaid-btn-copy-code', 'mermaid-btn-copy-svg', 'mermaid-btn-download',
+            'mermaid-tooltip-view-diagram', 'mermaid-tooltip-view-svg',
+            'mermaid-tooltip-zoom-in', 'mermaid-tooltip-zoom-out', 'mermaid-tooltip-reset',
+            'mermaid-tooltip-view-source', 'mermaid-tooltip-copy-source',
+            'mermaid-tooltip-copy-svg', 'mermaid-tooltip-download-svg',
+            // Agent Run
+            'btn-retry', 'btn-open', 'btn-save', 'btn-show-less',
+            'btn-show-more-results', 'chat-status-generating',
+            // Argument Display
+            'arg-badge-items', 'arg-badge-more', 'arg-badge-fields',
+            // Token Usage
+            'token-usage-format',
+            // Agent Status
+            'status-tokens',
+            // Header
+            'header-chat-history', 'header-history', 'header-new-session',
+            'header-new', 'header-search', 'header-back', 'header-close',
+            'header-agent-mode', 'header-chat-mode',
+            // Sidebar
+            'sidebar-soul-label', 'sidebar-export-chat', 'sidebar-import-history',
+            'menuitem-leadero-label',
+            // Settings
+            'settings-title', 'settings-tab-ai', 'settings-tab-soul',
+            'settings-tab-chat', 'settings-tab-about', 'settings-version',
+            'settings-description', 'settings-actions', 'settings-open-prefs',
+            'settings-feature-model-title', 'settings-feature-chat',
+            'settings-feature-agent', 'settings-feature-translation',
+            'settings-feature-metadata', 'settings-feature-vision',
+            'settings-default', 'settings-chat-title', 'settings-chat-streaming',
+            'settings-chat-temperature', 'settings-chat-max-iterations',
+            'settings-no-souls', 'settings-select-soul', 'settings-soul-details',
+            'settings-soul-personality', 'settings-soul-values', 'settings-soul-constraints',
+            // Action Suggestions
+            'action-summarize', 'action-take-notes', 'action-explain',
+            'action-explain-selection', 'action-improve-note',
+            // Drag & Drop
+            'drop-images', 'drop-pdf', 'drop-text', 'drop-zotero-items',
+            'drop-files', 'drop-item-count',
+            // Search
+            'search-back-to-chat', 'search-placeholder', 'search-recent', 'search-clear',
+            // Scroll
+            'btn-scroll-to-bottom',
+            // Live Progress
+            'live-progress-done', 'live-progress-running',
+            // Research Progress
+            'research-progress-title', 'research-phase-exploration',
+            'research-phase-deep-dive', 'research-phase-outline',
+            'research-phase-writing', 'research-phase-review',
+            'research-keyword-graph', 'research-flow-graph', 'research-cancel',
+            'research-phase-label', 'research-dimension-label',
+            // Home
+            'homepage-tagline',
+            // Existing chat keys used in React
+            'chat-thinking-label', 'chat-msg-role-error',
+            'chat-action-copy-markdown', 'chat-action-view-source',
+            'chat-action-regenerate', 'chat-action-save-as-note',
+            'chat-sidebar-action-export', 'chat-sidebar-action-rename',
+            'chat-sidebar-action-pin', 'chat-sidebar-action-unpin',
+            'chat-sidebar-action-delete',
           ];
           const pluralKeys = new Set(['time-minutes-ago', 'time-hours-ago', 'time-days-ago']);
           const localeMap: Record<string, string> = {};
