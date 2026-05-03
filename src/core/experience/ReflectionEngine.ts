@@ -275,7 +275,7 @@ Respond in JSON:
           entry.confidence ?? null, entry.satisfaction ?? null,
           entry.issues ? JSON.stringify(entry.issues) : null,
           entry.improvements ? JSON.stringify(entry.improvements) : null,
-          entry.outcomeSummary || null,
+          entry.outcomeSummary ?? null,
           createdAt,
         ],
       );

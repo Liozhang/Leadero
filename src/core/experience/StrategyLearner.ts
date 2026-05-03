@@ -266,7 +266,7 @@ Respond with 1-3 concise strategy recommendations in this format:
         recommendedTools: JSON.parse(r.recommended_tools || "[]"),
         avoidedTools: JSON.parse(r.avoided_tools || "[]"),
         contextHints: r.context_hints ? JSON.parse(r.context_hints) : undefined,
-        lastUsedAt: r.last_used_at || undefined,
+        lastUsedAt: r.last_used_at ?? null,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
       }));
@@ -289,7 +289,7 @@ Respond with 1-3 concise strategy recommendations in this format:
             s.sampleCount, JSON.stringify(s.recommendedTools),
             JSON.stringify(s.avoidedTools),
             s.contextHints ? JSON.stringify(s.contextHints) : null,
-            s.lastUsedAt, s.createdAt, s.updatedAt,
+            s.lastUsedAt ?? null, s.createdAt, s.updatedAt,
           ],
         );
       } catch {

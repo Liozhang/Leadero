@@ -59,14 +59,14 @@ class ReadingProgressManager {
 
     const existing = await this.getEntry(itemId);
     const status: ReadingStatus = progress >= 1.0 ? "read" : "reading";
-    const startedAt = existing?.startedAt || now;
+    const startedAt = existing?.startedAt ?? now;
     const finishedAt = progress >= 1.0 ? now : null;
 
     await (Zotero as any).DB.queryAsync(
       "INSERT OR REPLACE INTO " + TABLE +
         " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at)" +
         " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [itemId, status, progress, page, totalPages, existing?.priority || 0, startedAt, finishedAt, now]
+      [itemId, status, progress, page, totalPages, existing?.priority ?? 0, startedAt, finishedAt, now]
     );
   }
 
@@ -77,7 +77,7 @@ class ReadingProgressManager {
       "INSERT OR REPLACE INTO " + TABLE +
         " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at)" +
         " VALUES (?, 'read', 1.0, ?, ?, ?, ?, ?, ?)",
-      [itemId, existing?.totalPages || 0, existing?.totalPages || 0, existing?.priority || 0, existing?.startedAt || now, now, now]
+      [itemId, existing?.totalPages ?? 0, existing?.totalPages ?? 0, existing?.priority ?? 0, existing?.startedAt ?? now, now, now]
     );
   }
 
