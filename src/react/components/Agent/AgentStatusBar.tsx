@@ -61,7 +61,7 @@ export function AgentStatusBar({ errorMessage }: AgentStatusBarProps) {
         <span className="status-meta">
           {statusInfo.modelName && <span className="status-model">{statusInfo.modelName}</span>}
           {statusInfo.totalTokens > 0 && (
-            <span className="status-tokens">{statusInfo.totalTokens} tokens</span>
+            <span className="status-tokens">{getString('status-tokens', { count: statusInfo.totalTokens })}</span>
           )}
           {statusInfo.costStr && <span className="status-cost">{statusInfo.costStr}</span>}
         </span>
