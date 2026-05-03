@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CloseIcon } from '../../utils/icons';
+import { getString } from '../../utils/locale';
 import { AITab } from './AITab';
 import { SoulTab } from './SoulTab';
 import { ChatTab } from './ChatTab';
@@ -16,11 +17,11 @@ export interface SettingsPanelProps {
 
 type SettingsTab = 'ai' | 'soul' | 'chat' | 'about';
 
-const TABS: { key: SettingsTab; label: string }[] = [
-  { key: 'ai', label: 'AI' },
-  { key: 'soul', label: 'Soul' },
-  { key: 'chat', label: 'Chat' },
-  { key: 'about', label: 'About' },
+const TABS: { key: SettingsTab; labelKey: string }[] = [
+  { key: 'ai', labelKey: 'settings-tab-ai' },
+  { key: 'soul', labelKey: 'settings-tab-soul' },
+  { key: 'chat', labelKey: 'settings-tab-chat' },
+  { key: 'about', labelKey: 'settings-tab-about' },
 ];
 
 export function SettingsPanel({ onClose }: SettingsPanelProps) {
@@ -41,7 +42,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       <div className="settings-overlay-panel">
         {/* Header */}
         <div className="settings-header">
-          <span className="settings-title">Settings</span>
+          <span className="settings-title">{getString('settings-title')}</span>
           <CloseIcon size={14} className="cursor-pointer font-color-secondary" onClick={onClose} />
         </div>
 
@@ -53,7 +54,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
               className={`settings-tab${activeTab === tab.key ? ' active' : ''}`}
               onClick={() => setActiveTab(tab.key)}
             >
-              {tab.label}
+              {getString(tab.labelKey)}
             </div>
           ))}
         </div>
@@ -70,23 +71,23 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 function AboutTab() {
   return (
     <div className="settings-section">
-      <div className="settings-section-title">Leadero</div>
+      <div className="settings-section-title">{getString('menuitem-leadero-label')}</div>
       <div className="settings-row">
-        <span className="settings-label">Version</span>
+        <span className="settings-label">{getString('settings-version')}</span>
         <span className="font-color-secondary">0.1.0</span>
       </div>
       <div className="settings-row">
-        <span className="settings-label">Description</span>
+        <span className="settings-label">{getString('settings-description')}</span>
         <span className="font-color-secondary">Leading open academic agent for Zotero</span>
       </div>
-      <div className="settings-section-title" style={{ marginTop: 16 }}>Actions</div>
+      <div className="settings-section-title" style={{ marginTop: 16 }}>{getString('settings-actions')}</div>
       <button
         className="settings-btn"
         onClick={() => {
           try { Zotero.openPreferences('extensions.zotero.leadero'); } catch {}
         }}
       >
-        Open Zotero Preferences
+        {getString('settings-open-prefs')}
       </button>
     </div>
   );
