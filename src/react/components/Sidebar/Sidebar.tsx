@@ -175,7 +175,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
             className="soul-select-trigger"
             onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
           >
-            <span className="soul-select-label">Soul:</span>
+            <span className="soul-select-label">{getString('sidebar-soul-label')}</span>
             <span className="soul-select-value">{activeSoulName}</span>
             <ChevronDownIcon size={12} className={`soul-select-arrow ${soulDropdownOpen ? 'open' : ''}`} />
           </div>
@@ -211,10 +211,10 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
             </span>
           </div>
           <div className="sidebar-action-btns">
-            <button className="sidebar-icon-btn" onClick={handleExportAll} title="Export chat">
+            <button className="sidebar-icon-btn" onClick={handleExportAll} title={getString('sidebar-export-chat')}>
               <DownloadIcon size={13} />
             </button>
-            <button className="sidebar-icon-btn" onClick={handleImportHistory} title="Import history">
+            <button className="sidebar-icon-btn" onClick={handleImportHistory} title={getString('sidebar-import-history')}>
               <DownloadIcon size={13} style={{ transform: 'rotate(180deg)' }} />
             </button>
           </div>

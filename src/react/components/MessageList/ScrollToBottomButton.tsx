@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { ArrowDownIcon } from '../../utils/icons';
+import { getString } from '../../utils/locale';
 
 export interface ScrollToBottomButtonProps {
   visible: boolean;
@@ -24,7 +25,7 @@ export function ScrollToBottomButton({ visible, onClick, unreadCount }: ScrollTo
       onClick={onClick}
       role="button"
       tabIndex={0}
-      title="Scroll to bottom"
+      title={getString('btn-scroll-to-bottom')}
     >
       <ArrowDownIcon size={14} />
       {unreadCount !== undefined && unreadCount > 0 && (
