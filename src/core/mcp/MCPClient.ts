@@ -241,13 +241,14 @@ class MCPClient {
     }
 
     // Register the server with the relay
+    // Note: Do NOT send config.env — it may contain API keys and secrets
     await Zotero.HTTP.request("POST", `${relayUrl}/register`, {
       body: JSON.stringify({
         serverId: config.id,
         name: config.name,
         command: config.command,
         args: config.args,
-        env: config.env,
+        // env intentionally omitted to avoid leaking secrets to remote relay
       }),
       headers: {
         "Content-Type": "application/json",

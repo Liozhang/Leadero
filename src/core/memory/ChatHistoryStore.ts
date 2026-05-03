@@ -107,9 +107,10 @@ class ChatHistoryStore {
   async createSession(
     soulId: string,
     title?: string,
-    context?: ChatSessionContext
+    context?: ChatSessionContext,
+    id?: string
   ): Promise<ChatSession> {
-    const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const sessionId = id || `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const now = Date.now();
 
     // Generate default title if not provided
@@ -120,7 +121,7 @@ class ChatHistoryStore {
         (id, soul_id, title, created_at, updated_at, message_count, pinned, context)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        id,
+        sessionId,
         soulId,
         sessionTitle,
         now,
@@ -132,7 +133,7 @@ class ChatHistoryStore {
     );
 
     return {
-      id,
+      id: sessionId,
       soulId,
       title: sessionTitle,
       createdAt: now,
@@ -257,24 +258,26 @@ class ChatHistoryStore {
     const id = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const now = Date.now();
 
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_chat_messages
-        (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        sessionId,
-        soulId,
-        role,
-        content,
-        metadata ? JSON.stringify(metadata) : null,
-        now,
-        now,
-      ]
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_chat_messages
+          (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          sessionId,
+          soulId,
+          role,
+          content,
+          metadata ? JSON.stringify(metadata) : null,
+          now,
+          now,
+        ]
+      );
 
-    // Update session timestamp and message count
-    await this.updateSessionTimestamp(sessionId);
+      // Update session timestamp and message count
+      await this.updateSessionTimestamp(sessionId);
+    });
 
     return {
       id,
@@ -355,8 +358,12 @@ class ChatHistoryStore {
     const params: any[] = [];
 
     if (query) {
-      sql += " AND content LIKE ?";
-      params.push(`%${query}%`);
+      const escaped = query
+        .replace(/\\/g, '\\\\')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
+      sql += " AND content LIKE ? ESCAPE '\\'";
+      params.push(`%${escaped}%`);
     }
 
     if (soulId) {
@@ -391,12 +398,16 @@ class ChatHistoryStore {
   }
 
   async searchSessions(query: string, soulId?: string): Promise<ChatSession[]> {
+    const escaped = query
+      .replace(/\\/g, '\\\\')
+      .replace(/%/g, '\\%')
+      .replace(/_/g, '\\_');
     let sql = `
       SELECT DISTINCT s.* FROM leadero_chat_sessions s
       LEFT JOIN leadero_chat_messages m ON s.id = m.session_id
-      WHERE (s.title LIKE ? OR m.content LIKE ?)
+      WHERE (s.title LIKE ? ESCAPE '\\' OR m.content LIKE ? ESCAPE '\\')
     `;
-    const params: any[] = [`%${query}%`, `%${query}%`];
+    const params: any[] = [`%${escaped}%`, `%${escaped}%`];
 
     if (soulId) {
       sql += " AND s.soul_id = ?";
@@ -477,13 +488,15 @@ class ChatHistoryStore {
     const message = await this.getMessage(id);
     if (!message) return;
 
-    await Zotero.DB.queryAsync(
-      "DELETE FROM leadero_chat_messages WHERE id = ?",
-      [id]
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_chat_messages WHERE id = ?",
+        [id]
+      );
 
-    // Update session timestamp and message count
-    await this.updateSessionTimestamp(message.sessionId);
+      // Update session timestamp and message count
+      await this.updateSessionTimestamp(message.sessionId);
+    });
   }
 
   async updateMessage(id: string, newContent: string): Promise<ChatMessage | null> {
@@ -511,12 +524,14 @@ class ChatHistoryStore {
   }
 
   async clearSessionMessages(sessionId: string): Promise<void> {
-    await Zotero.DB.queryAsync(
-      "DELETE FROM leadero_chat_messages WHERE session_id = ?",
-      [sessionId]
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_chat_messages WHERE session_id = ?",
+        [sessionId]
+      );
 
-    await this.updateSessionTimestamp(sessionId);
+      await this.updateSessionTimestamp(sessionId);
+    });
   }
 
   /**
@@ -525,22 +540,18 @@ class ChatHistoryStore {
    * and all subsequent messages in the same session
    */
   async deleteMessagesFrom(sessionId: string, messageId: string): Promise<void> {
-    const messages = await this.getMessages(sessionId, 100000);
-    const targetIndex = messages.findIndex(m => m.id === messageId);
-    if (targetIndex === -1) return;
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_chat_messages
+         WHERE session_id = ? AND timestamp >= (
+           SELECT timestamp FROM leadero_chat_messages WHERE id = ?
+         )`,
+        [sessionId, messageId]
+      );
 
-    const toDelete = messages.slice(targetIndex);
-    if (toDelete.length === 0) return;
-
-    const placeholders = toDelete.map(() => "?").join(",");
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_chat_messages WHERE id IN (${placeholders})`,
-      toDelete.map(m => m.id)
-    );
-
-    // Update session timestamp and message count
-    await this.updateSessionTimestamp(sessionId);
-
+      // Update session timestamp and message count
+      await this.updateSessionTimestamp(sessionId);
+    });
   }
 
   // ==================== Statistics ====================
@@ -775,12 +786,22 @@ class ChatHistoryStore {
     return text;
   }
 
+  private escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
   private exportToHtml(session: ChatSession, messages: ChatMessage[]): string {
+    const esc = (s: string) => this.escapeHtml(s);
     let html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>${session.title}</title>
+  <title>${esc(session.title)}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
     .header { border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; }
@@ -796,18 +817,18 @@ class ChatHistoryStore {
 </head>
 <body>
   <div class="header">
-    <h1>${session.title}</h1>
-    <p><strong>Soul:</strong> ${session.soulId}</p>
-    <p><strong>Created:</strong> ${new Date(session.createdAt).toLocaleString()}</p>
+    <h1>${esc(session.title)}</h1>
+    <p><strong>Soul:</strong> ${esc(session.soulId)}</p>
+    <p><strong>Created:</strong> ${esc(new Date(session.createdAt).toLocaleString())}</p>
     <p><strong>Messages:</strong> ${session.messageCount}</p>
   </div>
 `;
 
     for (const msg of messages) {
-      html += `  <div class="message ${msg.role}">
-    <div class="role">${msg.role}</div>
-    <div class="timestamp">${new Date(msg.timestamp).toLocaleString()}</div>
-    <div class="content">${msg.content}</div>
+      html += `  <div class="message ${esc(msg.role)}">
+    <div class="role">${esc(msg.role)}</div>
+    <div class="timestamp">${esc(new Date(msg.timestamp).toLocaleString())}</div>
+    <div class="content">${esc(msg.content)}</div>
   </div>\n`;
     }
 
