@@ -96,6 +96,8 @@ class EmbeddingStore {
         [itemId, itemType, blob, model, embedding.length, searchText ?? null, now, now],
       );
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.storeEmbedding failed for item ${itemId}: ${e}`);
+      throw e;
     }
   }
 
@@ -165,6 +167,7 @@ class EmbeddingStore {
         [itemId, model],
       );
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.deleteEmbedding failed for item ${itemId}: ${e}`);
     }
   }
 
@@ -179,6 +182,7 @@ class EmbeddingStore {
         await Zotero.DB.queryAsync(`DELETE FROM leadero_embeddings`);
       }
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.clearAll failed: ${e}`);
     }
   }
 

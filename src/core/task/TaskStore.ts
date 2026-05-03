@@ -408,10 +408,69 @@ class TaskStore {
   }
 
   async count(filter: TaskFilter = {}): Promise<number> {
-    const list = await this.list({ ...filter, limit: 1 });
-    // This is inefficient - in production, use COUNT(*) query
-    // For now, return list length as approximation
-    return list.length;
+    await this.ensureInitialized();
+
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+
+    // Build WHERE clause (same logic as list() but without ORDER BY / LIMIT)
+    const conditions: string[] = [];
+    const values: any[] = [];
+
+    if (filter.status && filter.status.length > 0) {
+      conditions.push(`status IN (${filter.status.map(() => "?").join(",")})`);
+      values.push(...filter.status);
+    }
+    if (filter.priority && filter.priority.length > 0) {
+      conditions.push(`priority IN (${filter.priority.map(() => "?").join(",")})`);
+      values.push(...filter.priority);
+    }
+    if (filter.soulId) {
+      conditions.push("soul_id = ?");
+      values.push(filter.soulId);
+    }
+    if (filter.sessionId) {
+      conditions.push("session_id = ?");
+      values.push(filter.sessionId);
+    }
+    if (filter.parentTaskId !== undefined) {
+      if (filter.parentTaskId === null) {
+        conditions.push("parent_task_id IS NULL");
+      } else {
+        conditions.push("parent_task_id = ?");
+        values.push(filter.parentTaskId);
+      }
+    }
+    if (filter.tags && filter.tags.length > 0) {
+      conditions.push(`id IN (SELECT task_id FROM task_tags WHERE tag IN (${filter.tags.map(() => "?").join(",")}))`);
+      values.push(...filter.tags);
+    }
+    if (filter.dueBefore) {
+      conditions.push("due_date <= ?");
+      values.push(filter.dueBefore);
+    }
+    if (filter.dueAfter) {
+      conditions.push("due_date >= ?");
+      values.push(filter.dueAfter);
+    }
+    if (filter.searchQuery) {
+      conditions.push("(title LIKE ? OR description LIKE ?)");
+      const searchTerm = `%${filter.searchQuery}%`;
+      values.push(searchTerm, searchTerm);
+    }
+    if (!filter.includeCompleted) {
+      conditions.push("status != 'completed'");
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) as cnt FROM tasks ${whereClause}`,
+      values,
+      { db: dbPath }
+    );
+
+    return rows?.[0]?.cnt ?? 0;
   }
 
   async getStats(soulId: string): Promise<TaskStats> {
