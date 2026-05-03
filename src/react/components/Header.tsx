@@ -12,6 +12,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { sidebarVisibleAtom } from '../atoms/sidebar';
 import { chatModeAtom } from '../atoms/agent';
 import { CloseIcon, ClockIcon, PlusIcon, BotIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
+import { getString } from '../utils/locale';
 import { ModelSelectionButton } from './ui/ModelSelectionButton';
 
 interface HeaderProps {
@@ -49,7 +50,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
             onClick={onClose}
             role="button"
             tabIndex={0}
-            title={backButton ? 'Back' : 'Close'}
+            title={backButton ? getString('header-back') : getString('header-close')}
           >
             {backButton ? <ArrowLeftIcon size={16} /> : <CloseIcon size={16} />}
           </div>
@@ -59,20 +60,20 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
           onClick={() => setSidebarVisible(true)}
           role="button"
           tabIndex={0}
-          title="Chat History"
+          title={getString('header-chat-history')}
         >
           <ClockIcon size={16} />
-          <span className="leadero-header-btn-label">History</span>
+          <span className="leadero-header-btn-label">{getString('header-history')}</span>
         </div>
         <div
           className="leadero-header-btn"
           onClick={onNewSession}
           role="button"
           tabIndex={0}
-          title="New Session"
+          title={getString('header-new-session')}
         >
           <PlusIcon size={16} />
-          <span className="leadero-header-btn-label">New</span>
+          <span className="leadero-header-btn-label">{getString('header-new')}</span>
         </div>
       </div>
 
@@ -84,7 +85,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
             onClick={onToggleSearch}
             role="button"
             tabIndex={0}
-            title="Search"
+            title={getString('header-search')}
           >
             <SearchIcon size={16} />
           </div>
@@ -94,10 +95,10 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
           onClick={onToggleMode}
           role="button"
           tabIndex={0}
-          title={chatMode === 'agent' ? 'Agent Mode' : 'Chat Mode'}
+          title={chatMode === 'agent' ? getString('header-agent-mode') : getString('header-chat-mode')}
         >
           <BotIcon size={16} />
-          <span className="leadero-header-btn-label">{chatMode === 'agent' ? 'Agent' : 'Chat'}</span>
+          <span className="leadero-header-btn-label">{chatMode === 'agent' ? getString('header-agent-mode') : getString('header-chat-mode')}</span>
         </div>
         <ModelSelectionButton compact />
       </div>

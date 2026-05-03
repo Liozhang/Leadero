@@ -6,6 +6,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom, searchHistoryAtom } from '../../atoms/search';
 import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
+import { getString } from '../../utils/locale';
 import { useSearchHistory } from '../../hooks/useSearchHistory';
 
 export interface SearchBarProps {
@@ -71,7 +72,7 @@ export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
   return (
     <div className="search-bar">
       {onClose && (
-        <span className="search-bar-back" onClick={onClose} title="Back to chat">
+        <span className="search-bar-back" onClick={onClose} title={getString('search-back-to-chat')}>
           <ArrowLeftIcon size={16} />
         </span>
       )}
@@ -87,7 +88,7 @@ export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
           onFocus={() => {
             if (!query) setShowHistory(true);
           }}
-          placeholder="Search messages..."
+          placeholder={getString('search-placeholder')}
         />
         {query && (
           <span className="search-bar-clear" onClick={() => { setQuery(''); setShowHistory(true); }}>
@@ -99,8 +100,8 @@ export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
       {showHistory && history.length > 0 && (
         <div className="search-history-dropdown">
           <div className="search-history-header">
-            <span>Recent</span>
-            <span className="search-history-clear" onClick={clear}>Clear</span>
+            <span>{getString('search-recent')}</span>
+            <span className="search-history-clear" onClick={clear}>{getString('search-clear')}</span>
           </div>
           {history.map((entry) => (
             <div
