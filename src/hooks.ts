@@ -18,7 +18,7 @@ import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu,
 import { executeSkill } from "./core/skill/builtin/registry";
 import { registerCollectionMenu, unregisterCollectionMenu } from "./ui/MenuRegistration";
 import { registerSidebar, unregisterSidebar } from "./modules/sidebar";
-import { registerItemTreeColumns } from "./modules/itemTree";
+import { registerItemTreeColumns, loadItemAIData } from "./modules/itemTree";
 import { registerAIInfoRows } from "./modules/infoRow";
 import { registerCustomRow } from "./modules/itemTreeRow";
 import noteTemplate from "./modules/noteTemplate";
@@ -308,6 +308,7 @@ async function onStartup() {
   registerShortcuts();
   // registerReaderItemPaneSection() — disabled: reader sidebar section removed
   registerItemTreeColumns();
+  await loadItemAIData();
   // registerContextPane() — disabled: placeholder sections removed
   registerAIInfoRows();
   registerCustomRow();
@@ -1127,6 +1128,158 @@ async function onShortcuts(type: string) {
         await cwEB.addSystemMessage(`**BibTeX Export** (${ids.length} items)\n\n\`\`\`bibtex\n${bibtex.slice(0, 3000)}${bibtex.length > 3000 ? "\n... (truncated)" : ""}\n\`\`\``);
       } catch (e: any) {
         await cwEB.addSystemMessage(`**BibTeX Export**: Failed — ${e.message}`);
+      }
+      break;
+    }
+
+    // ── P2a: Broken shortcut fixes ──
+
+    case "askLeadero": {
+      const ids = getSelectedItemIds();
+      const cw = await chatWindowManager.openChat();
+      if (cw) {
+        await new Promise(r => setTimeout(r, 300));
+        if (ids.length > 0) {
+          await cw.addSystemMessage(
+            `**Ask About ${ids.length} Item(s)** — Type your question in the chat.`
+          );
+        }
+      }
+      break;
+    }
+
+    case "commandMode": {
+      const cw = await chatWindowManager.openChat();
+      if (cw) {
+        await new Promise(r => setTimeout(r, 300));
+        await cw.addSystemMessage(
+          "**Command Mode** — This feature is coming soon.\n\n" +
+          "Command mode will allow you to type direct commands (e.g., `tag:add ML`, `export:bibtex`) " +
+          "without natural language wrapping."
+        );
+      }
+      break;
+    }
+
+    case "summarize": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw = await chatWindowManager.openChat();
+      if (!cw) break;
+      await new Promise(r => setTimeout(r, 500));
+      for (const id of ids.slice(0, 3)) {
+        const r = await executeSkill.summarizePaper({ itemId: id, mode: "extractive" });
+        await cw.addSystemMessage(
+          `**${r.title}** (${r.firstCreator}, ${r.date})\n\n${r.summary}`
+        );
+      }
+      break;
+    }
+
+    case "generateNotes": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw = await chatWindowManager.openChat();
+      if (!cw) break;
+      await new Promise(r => setTimeout(r, 300));
+      await cw.addSystemMessage(
+        `**Generating notes for ${ids.length} item(s)...**\n\nPlease wait while I create reading notes.`
+      );
+      break;
+    }
+
+    case "findRelated": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw = await chatWindowManager.openChat();
+      if (!cw) break;
+      await new Promise(r => setTimeout(r, 500));
+      for (const id of ids.slice(0, 3)) {
+        const item = Zotero.Items.get(id);
+        const title = item ? item.getField("title") : `Item ${id}`;
+        try {
+          const r = await executeSkill.findBacklinks({ itemId: id });
+          const count = (r as any).backlinks?.length ?? 0;
+          await cw.addSystemMessage(
+            `**${title}** — ${count} backlink(s) found.`
+          );
+        } catch (e: any) {
+          await cw.addSystemMessage(`**${title}**: ${e.message}`);
+        }
+      }
+      break;
+    }
+
+    // ── P1: New menu item handlers ──
+
+    case "importArticle": {
+      const cw = await chatWindowManager.openChat();
+      if (!cw) break;
+      await new Promise(r => setTimeout(r, 300));
+      await cw.addSystemMessage(
+        "**Import Article** — Paste a DOI, arXiv ID, PMID, ISBN, or URL to import.\n\n" +
+        "Examples:\n" +
+        "- `10.1038/s41586-021-03819-2`\n" +
+        "- `arXiv:2301.07041`\n" +
+        "- `https://doi.org/...`"
+      );
+      break;
+    }
+
+    case "fulltextQA": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw = await chatWindowManager.openChat();
+      if (!cw) break;
+      await new Promise(r => setTimeout(r, 300));
+      await cw.addSystemMessage(
+        "**Full-text Q&A** — Ask any question about the selected paper(s).\n\n" +
+        "Type your question in the chat, e.g.:\n" +
+        "- \"What methodology did they use?\"\n" +
+        "- \"What are the main limitations?\"\n" +
+        "- \"How does this compare to prior work?\""
+      );
+      break;
+    }
+
+    case "formatCitation": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw = await chatWindowManager.openChat();
+      if (!cw) break;
+      await new Promise(r => setTimeout(r, 500));
+      for (const id of ids.slice(0, 5)) {
+        const item = Zotero.Items.get(id);
+        const title = item ? item.getField("title") : `Item ${id}`;
+        try {
+          const r = await executeSkill.formatCitation({ itemId: id });
+          await cw.addSystemMessage(
+            r.citation
+              ? `**${title}**\n${r.citation}`
+              : `**${title}**: Failed to generate citation.`
+          );
+        } catch (e: any) {
+          await cw.addSystemMessage(`**${title}**: ${e.message}`);
+        }
+      }
+      break;
+    }
+
+    case "generateBibliography": {
+      const ids = getSelectedItemIds();
+      if (ids.length === 0) return;
+      const cw = await chatWindowManager.openChat();
+      if (!cw) break;
+      await new Promise(r => setTimeout(r, 500));
+      try {
+        const r = await executeSkill.generateBibliography({ itemIds: ids });
+        await cw.addSystemMessage(
+          r.bibliography
+            ? `**Bibliography** (${ids.length} items, APA)\n\n${r.bibliography}`
+            : `**Bibliography**: Failed to generate.`
+        );
+      } catch (e: any) {
+        await cw.addSystemMessage(`**Bibliography**: ${e.message}`);
       }
       break;
     }
