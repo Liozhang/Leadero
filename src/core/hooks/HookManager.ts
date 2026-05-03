@@ -54,6 +54,9 @@ class HookManager {
     agentEvents.on("agent:error", (_event, data) => {
       this.dispatch("agent:error", data);
     });
+    agentEvents.on("tool:call", (_event, data) => {
+      this.dispatch("tool:call", data);
+    });
 
     this.initialized = true;
   }
