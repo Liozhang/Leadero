@@ -117,6 +117,7 @@ chat-action-stop = 停止
 chat-action-send = 发送
 chat-status-ready = 就绪
 chat-status-thinking = 思考中...
+chat-status-approving = 等待审批...
 chat-status-error = 错误
 chat-quote-block = [引用: { $role } { $time }]
 

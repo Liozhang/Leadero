@@ -7,8 +7,8 @@ import { atom } from 'jotai';
 /** Chat/Agent mode toggle */
 export const chatModeAtom = atom<'chat' | 'agent'>('agent');
 
-/** Derived execution state: idle → thinking → error */
-export const executionStateAtom = atom<'idle' | 'thinking' | 'error'>('idle');
+/** Derived execution state: idle → thinking → approving → error */
+export const executionStateAtom = atom<'idle' | 'thinking' | 'approving' | 'error'>('idle');
 
 /** Zotero item IDs attached to the current message being composed */
 export const activeItemIdsAtom = atom<number[]>([]);

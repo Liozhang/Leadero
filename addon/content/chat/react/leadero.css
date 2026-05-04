@@ -2488,6 +2488,7 @@
 .leadero-root .status-text { color: var(--fill-secondary, #666666); }
 .leadero-root .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .leadero-root .status-dot.thinking { background-color: var(--accent-blue, #2ea8e5); animation: leadero-live-pulse 1.5s ease-in-out infinite; }
+.leadero-root .status-dot.approving { background-color: var(--accent-yellow, #d29922); animation: leadero-live-pulse 2s ease-in-out infinite; }
 .leadero-root .status-dot.error { background-color: var(--accent-red, #e5534b); }
 .leadero-root .status-dot.idle { background-color: var(--fill-quarternary, #cccccc); }
 .leadero-root .tool-badge {
