@@ -86,7 +86,9 @@ class AgentEngine {
     let releaseLock!: () => void;
     this.executionLock = new Promise<void>(resolve => { releaseLock = resolve; });
 
-    this.cancelToken = { aborted: false };
+    // Preserve any externally-set cancel state (e.g. cancelStream() called between phases)
+    const wasAborted = this.cancelToken?.aborted ?? false;
+    this.cancelToken = { aborted: wasAborted };
     this.currentApprovalUICallback = input.onToolApproval;
     this.retryCount = 0;
     this.emergencyCompactCount = 0;
@@ -101,7 +103,7 @@ class AgentEngine {
 
     // Idle timeout: reset after each progress step (AI response or tool execution)
     // Only triggers if no progress is made for the configured duration
-    const idleTimeoutMs = (getPref("advanced.timeout") as number) || 120000;
+    const idleTimeoutMs = input.idleTimeoutMs ?? (getPref("advanced.timeout") as number) ?? 120000;
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
     let executionAborted = false;
 
@@ -141,6 +143,8 @@ class AgentEngine {
             iterations: result.iterations,
             soulId: result.soulId,
             usage: result.usage,
+            cancelled: true,
+            needsMore: true,
           };
         }
 
