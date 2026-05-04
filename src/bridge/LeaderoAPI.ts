@@ -62,6 +62,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await chatHistoryStore.initialize();
         return chatHistoryStore.updateMessage(id, newContent);
       },
+      searchMessages: async (sessionId: string, query: string) => {
+        await chatHistoryStore.initialize();
+        return chatHistoryStore.searchMessagesAdvanced({ query, sessionId });
+      },
     },
     agent: {
       execute: async (input: any) => {
@@ -132,6 +136,59 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       setModelForFeature: (feature: string, modelId: string) => {
         ConfigManager.setModelForFeature(feature as any, modelId);
+      },
+      testApiKey: async (providerId: string, apiKey: string) => {
+        const provider = ConfigManager.getProvider(providerId);
+        if (!provider) return { success: false, error: 'Provider not found' };
+        try {
+          const baseUrl = provider.baseUrl.replace(/\/+$/, '');
+          // OpenAI-compatible: use /models endpoint to validate key
+          if (provider.adapter === 'openai') {
+            await Zotero.HTTP.request('GET' as any, `${baseUrl}/models`, {
+              headers: { 'Authorization': `Bearer ${apiKey}` },
+              responseType: 'text',
+              timeout: 15000,
+            });
+            return { success: true };
+          }
+          // Anthropic: use /messages with minimal payload to validate key
+          if (provider.adapter === 'anthropic') {
+            await Zotero.HTTP.request('POST' as any, `${baseUrl}/v1/messages`, {
+              headers: {
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1, messages: [{ role: 'user', content: 'hi' }] }),
+              responseType: 'text',
+              timeout: 15000,
+            });
+            return { success: true };
+          }
+          // Google: use minimal request to validate key
+          if (provider.adapter === 'google') {
+            await Zotero.HTTP.request('GET' as any, `${baseUrl}/v1beta/models?key=${apiKey}`, {
+              responseType: 'text',
+              timeout: 15000,
+            });
+            return { success: true };
+          }
+          return { success: false, error: 'Unsupported provider adapter' };
+        } catch (err: any) {
+          const msg = err?.message || String(err);
+          // Auth errors indicate the request reached the server (key is wrong)
+          // Network errors mean we can't reach the server at all
+          if (msg.includes('401') || msg.includes('403')) {
+            return { success: false, error: 'Invalid API key' };
+          }
+          return { success: false, error: msg.slice(0, 120) };
+        }
+      },
+      setApiKeyForProvider: (providerId: string, apiKey: string) => {
+        const provider = ConfigManager.getProvider(providerId);
+        if (!provider) return;
+        provider.apiKey = apiKey;
+        ConfigManager.updateProvider(provider);
       },
     },
     model: {
