@@ -17,7 +17,7 @@ import type { SkillInfo, PromptTemplate } from '../../atoms/sidebar';
 function groupByCategory<T extends { category?: string }>(items: T[]): Map<string, T[]> {
   const map = new Map<string, T[]>();
   for (const item of items) {
-    const cat = item.category || 'General';
+    const cat = item.category || getString('toolbar-default-category');
     if (!map.has(cat)) map.set(cat, []);
     map.get(cat)!.push(item);
   }
