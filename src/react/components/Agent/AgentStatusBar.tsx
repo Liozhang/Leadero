@@ -16,17 +16,21 @@ export function AgentStatusBar({ errorMessage }: AgentStatusBarProps) {
   const statusInfo = useAtomValue(statusBarAtom);
   const toolBadges = useAtomValue(toolProgressAtom);
 
-  const stateText = state === 'thinking'
-    ? getString('chat-status-thinking')
-    : state === 'error'
-      ? (errorMessage || getString('chat-status-error'))
-      : '';
+  const stateText = state === 'approving'
+    ? getString('chat-status-approving')
+    : state === 'thinking'
+      ? getString('chat-status-thinking')
+      : state === 'error'
+        ? (errorMessage || getString('chat-status-error'))
+        : '';
 
-  const dotClass = state === 'thinking'
-    ? 'status-dot thinking'
-    : state === 'error'
-      ? 'status-dot error'
-      : 'status-dot idle';
+  const dotClass = state === 'approving'
+    ? 'status-dot approving'
+    : state === 'thinking'
+      ? 'status-dot thinking'
+      : state === 'error'
+        ? 'status-dot error'
+        : 'status-dot idle';
 
   // Render up to 3 tool badges
   const badgeEntries = Array.from(toolBadges.entries()).slice(-3);

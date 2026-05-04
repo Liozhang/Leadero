@@ -330,7 +330,7 @@ export class ChatWindowBridge {
             'chat-custom-instructions-placeholder', 'chat-prompt-toggle',
             'chat-attach-item', 'chat-loading', 'chat-session-title-prefix',
             'chat-thinking-label', 'chat-msg-role-error', 'chat-status-generating',
-            'chat-status-ready', 'chat-status-thinking', 'chat-status-error',
+            'chat-status-ready', 'chat-status-thinking', 'chat-status-approving', 'chat-status-error',
             'chat-quote-block', 'chat-tool-calls-label', 'chat-tool-calls-summary',
             'chat-tool-args', 'chat-tool-result',
             'chat-font-decrease', 'chat-font-increase',
@@ -775,6 +775,13 @@ export class ChatWindowBridge {
 
   private handleCancelExecution = (): void => {
     AgentEngine.cancelStream();
+    // Resolve pending approvals so the agent doesn't stay blocked waiting
+    for (const [, { resolve }] of this.pendingApprovals) {
+      resolve('block');
+    }
+    this.pendingApprovals.clear();
+    // Immediately notify frontend to hide approval card
+    this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
     // Safety net: if execution doesn't end naturally within 3s, force-reset UI.
     // This handles cases where provider.abort() doesn't work or tool execution
     // ignores the cancel token.

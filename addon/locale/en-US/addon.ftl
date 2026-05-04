@@ -124,6 +124,7 @@ chat-action-stop = Stop
 chat-action-send = Send
 chat-status-ready = Ready
 chat-status-thinking = Thinking...
+chat-status-approving = Waiting for approval...
 chat-status-error = Error
 chat-quote-block = [Quote: { $role } { $time }]
 

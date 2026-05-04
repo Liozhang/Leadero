@@ -149,11 +149,18 @@ export function useProgressEvents(sessionId: string) {
           argsSummary: argsSummary || '',
           approvalId: approvalId || '',
         });
+        store.set(executionStateAtom, 'approving');
         break;
       }
 
       case 'approval_resolved':
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        // Restore thinking state after approval (execution is still ongoing)
+        const currentExecState = store.get(executionStateAtom);
+        if (currentExecState === 'approving') {
+          store.set(executionStateAtom, 'thinking');
+        }
+        break;
         break;
 
       case 'research_progress': {
