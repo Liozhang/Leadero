@@ -731,6 +731,11 @@ export class ChatWindowBridge {
 
   private handleLoadSession = async (payload: any): Promise<void> => {
     const { sessionId } = payload;
+    // Cancel any in-flight execution before switching session
+    const state = AgentEngine.getState();
+    if (state.status !== 'idle') {
+      AgentEngine.cancelStream();
+    }
     this.updateSession(sessionId);
   };
 
@@ -759,6 +764,18 @@ export class ChatWindowBridge {
 
   private handleCancelExecution = (): void => {
     AgentEngine.cancelStream();
+    // Safety net: if execution doesn't end naturally within 3s, force-reset UI.
+    // This handles cases where provider.abort() doesn't work or tool execution
+    // ignores the cancel token.
+    setTimeout(() => {
+      const state = AgentEngine.getState();
+      if (state.status !== 'idle') {
+        this.notify('progress', {
+          type: 'execution_end',
+          sessionId: this.sessionId,
+        });
+      }
+    }, 3000);
   };
 
   /** Request tool approval from the user via frontend UI */

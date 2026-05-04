@@ -43,16 +43,16 @@ export interface AgentInput {
     /** All tool calls executed in this iteration (when status is "executing") */
     tools?: Array<{
       name: string;
-      arguments: Record<string, any>;
-      success: boolean;
-      result: string;
+      arguments: Record<string, any> | string;
+      success?: boolean;
+      result?: string;
     }>;
     /** @deprecated Use tools instead */
     lastTool?: {
       name: string;
-      arguments: Record<string, any>;
-      success: boolean;
-      result: string;
+      arguments: Record<string, any> | string;
+      success?: boolean;
+      result?: string;
     };
     /** Context compaction occurred */
     compaction?: {

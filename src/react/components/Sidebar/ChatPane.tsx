@@ -22,6 +22,7 @@ import {
   activeSoulIdAtom,
   isExecutingAtom,
   inputTextAtom,
+  progressStepsAtom,
 } from '../../atoms/chat';
 import { chatModeAtom, executionStateAtom, statusBarAtom } from '../../atoms/agent';
 import { customInstructionsAtom } from '../../atoms/sidebar';
@@ -354,6 +355,16 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   }
 
   async function handleSelectSession(id: string) {
+    // Cancel any in-flight execution before switching session
+    if (isExecuting) {
+      sendToBackend('cancelExecution');
+    }
+    // Reset execution state to prevent stale "generating" UI
+    const store = getStore();
+    store.set(isExecutingAtom, false);
+    store.set(executionStateAtom, 'idle');
+    store.set(progressStepsAtom, []);
+
     setActiveSession(id);
     sendToBackend('loadSession', { sessionId: id });
     try {

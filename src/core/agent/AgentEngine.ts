@@ -301,6 +301,13 @@ class AgentEngine {
       if (this.cancelToken?.aborted) break;
       this.updateState({ currentIteration });
 
+      // Notify frontend: AI is thinking (before provider.execute call)
+      if (currentIteration > 1) {
+        input.onIteration?.(currentIteration, {
+          status: "thinking",
+        });
+      }
+
       let response: AIResponse;
 
       try {
@@ -435,6 +442,16 @@ class AgentEngine {
           role: "assistant",
           content: response.content || "",
           toolCalls: response.toolCalls,
+        });
+
+        // Notify frontend: tools about to execute (running state)
+        input.onIteration?.(currentIteration, {
+          status: "executing",
+          thinking: (response.content || response.reasoning || undefined),
+          tools: response.toolCalls.map(tc => ({
+            name: tc.function.name,
+            arguments: tc.function.arguments,
+          })),
         });
 
         const concurrency = getPref("ai.toolConcurrency") || 3;
