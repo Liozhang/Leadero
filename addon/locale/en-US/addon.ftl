@@ -991,3 +991,21 @@ profile-empty-hint = Click the button below to analyze your conversation history
 profile-btn-extract = Extract User Model
 profile-analyzing = Analyzing conversations...
 profile-extraction-failed = Extraction failed: { $error }
+
+chat-loading = Loading...
+
+# Toolbar
+toolbar-tools = Tools
+toolbar-skills = Skills
+toolbar-templates = Templates
+toolbar-agent-running = Agent is running...
+
+# Tool Result Displays
+tool-result-no-output = No output
+tool-result-exit-code = Exit code:
+tool-result-no-text = No text extracted
+tool-result-pages = pages
+tool-result-note = Note
+tool-result-item-id = Item #{ $id }
+tool-result-loading-image = Loading image...
+tool-result-image-not-found = Image not found (may have expired from cache)
