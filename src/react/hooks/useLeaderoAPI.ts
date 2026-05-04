@@ -67,6 +67,8 @@ function createIframeAPI(): LeaderoAPI {
       getModelsByProvider: (providerId: string) => request('config.getModelsByProvider', { providerId }),
       getModelForFeature: (feature: string) => request('config.getModelForFeature', { feature }),
       setModelForFeature: (feature: string, modelId: string) => request('config.setModelForFeature', { feature, modelId }),
+      testApiKey: (providerId: string, apiKey: string) => request('config.testApiKey', { providerId, apiKey }),
+      setApiKeyForProvider: (providerId: string, apiKey: string) => request('config.setApiKeyForProvider', { providerId, apiKey }),
     } as any,
     model: {
       list: () => request('model.list'),

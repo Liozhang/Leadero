@@ -221,7 +221,7 @@ export class ChatWindowBridge {
           result = await api.chat.updateMessage(payload?.id, payload?.newContent);
           break;
         case 'chat.searchMessages':
-          result = api.chat.searchMessages?.(payload?.sessionId, payload?.query) || [];
+          result = await api.chat.searchMessages(payload?.sessionId, payload?.query);
           break;
         // soul.*
         case 'soul.list':
@@ -252,6 +252,13 @@ export class ChatWindowBridge {
           break;
         case 'config.setModelForFeature':
           api.config.setModelForFeature(payload?.feature, payload?.modelId);
+          result = { success: true };
+          break;
+        case 'config.testApiKey':
+          result = await api.config.testApiKey(payload?.providerId, payload?.apiKey);
+          break;
+        case 'config.setApiKeyForProvider':
+          api.config.setApiKeyForProvider(payload?.providerId, payload?.apiKey);
           result = { success: true };
           break;
         // model.*
