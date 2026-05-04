@@ -97,8 +97,9 @@ export class EvidenceStore {
       const e = this.entries[i];
       const parent = e.parentItemId ? `, 条目:${e.parentItemId}` : "";
       const idx = e.type === "section-draft" ? ` (第${e.index}节)` : "";
+      const confLabel = e.confidence ? ` [${e.confidence.toUpperCase()}]` : '';
 
-      const line = `#${i + 1} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})`
+      const line = `#${i + 1}${confLabel} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})`
         + (e.excerpt ? `\n   摘要: ${e.excerpt}` : '');
 
       if (totalLen + line.length + 1 > MAX_MANIFEST_LENGTH) {
@@ -167,6 +168,13 @@ export class EvidenceStore {
       const idx = this.pendingSaves.indexOf(tracked);
       if (idx >= 0) this.pendingSaves.splice(idx, 1);
     };
+    savePromise.then(noteId => {
+      if (noteId) {
+        entry.noteId = noteId;
+      }
+    }).catch(() => {
+      // Save failed, entry stays with noteId: 0
+    });
     const tracked: Promise<void> = savePromise.then(onDone, onDone);
     this.pendingSaves.push(tracked);
   }
@@ -203,6 +211,7 @@ export class EvidenceStore {
       parentItemId: itemId,
       title,
       excerpt: text.slice(0, 100).replace(/\n/g, ' ').trim(),
+      confidence: 'high',
     };
     this.trackSave(entry, this.saveNote(html, itemId));
   }
@@ -226,6 +235,7 @@ export class EvidenceStore {
       source: url,
       title: pageTitle,
       excerpt: text.slice(0, 100).replace(/\n/g, ' ').trim(),
+      confidence: 'medium',
     };
     this.trackSave(entry, this.saveNote(html));
   }
@@ -263,6 +273,7 @@ export class EvidenceStore {
       type: "academic-search",
       source: query,
       title: `学术搜索: ${query}`,
+      confidence: 'low',
     };
     this.trackSave(entry, this.saveNote(html));
   }
