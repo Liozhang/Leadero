@@ -939,6 +939,37 @@ research-dimension-label = — 维度 { $index }/{ $total }
 # Home
 homepage-tagline = 知识无界，科研自由
 
+# Shared fallbacks
+fallback-untitled = 无标题
+
+# Markdown Renderer
+markdown-doi-prefix = DOI:
+markdown-progress = 进度
+markdown-error = 错误
+markdown-unknown-error = 未知错误
+markdown-copied = \u2713 已复制！
+markdown-mermaid-error = Mermaid 错误：
+markdown-loading = 加载中
+
+# Search Result Display
+search-result-et-al =  等
+
+# Settings
+settings-description-text = 领先的开源学术智能助手 for Zotero
+
+# Toolbar
+toolbar-default-category = 通用
+
+# Sidebar
+sidebar-jump-placeholder = 跳转到会话 ID...
+chat-session-title-prefix = 对话
+
+# Action Suggestions (prompt text)
+slash-summarize-desc = 总结选中的条目
+slash-notes-desc = 为选中的论文做阅读笔记
+slash-explain-desc = 解释这篇论文的关键概念
+action-improve-note-prompt = 改进并扩展这条笔记
+
 # Semantic Search Panel
 semantic-tab-search = 语义搜索
 semantic-tab-similar = 查找相似
@@ -997,3 +1028,93 @@ tool-result-note = 笔记
 tool-result-item-id = 条目 #{ $id }
 tool-result-loading-image = 图片加载中...
 tool-result-image-not-found = 图片未找到（可能已从缓存过期）
+
+# Missing keys (used in code but not in FTL)
+chat-cleared = 对话已清空
+chat-help-text = 输入 / 查看命令。在 Zotero 阅读器中选择文本以提供上下文。
+chat-sidebar-group-pinned = 已置顶
+research-submit-answers = 提交回答
+
+# Chat Errors
+chat-error-clear-messages = 清空消息失败
+chat-error-create-session = 创建会话失败
+chat-error-edit-message = 编辑消息失败
+chat-error-save-note = 保存笔记失败
+chat-error-delete-session = 删除会话失败
+
+# Markdown Renderer
+markdown-untitled = 无标题
+
+# Search Result
+search-result-untitled = 无标题
+
+# Slash Menu Commands
+slash-summarize = 总结
+slash-notes = 笔记
+slash-explain = 解释
+slash-translate = 翻译
+slash-translate-desc = 翻译文本
+slash-cite = 引用
+slash-cite-desc = 生成引用
+slash-compare = 比较
+slash-compare-desc = 比较论文
+slash-outline = 大纲
+slash-outline-desc = 创建大纲
+slash-qa = 问答
+slash-qa-desc = 询问论文相关问题
+slash-score = 评分
+slash-score-desc = 论文质量评分
+slash-trends = 趋势
+slash-trends-desc = 研究趋势分析
+slash-graph = 图谱
+slash-graph-desc = 构建关系图谱
+slash-review = 综述
+slash-review-desc = 撰写文献综述
+slash-gaps = 空白
+slash-gaps-desc = 发现研究空白
+slash-search = 搜索
+slash-search-desc = 搜索文献库
+slash-find = 查找
+slash-find-desc = 搜索学术文献
+slash-import = 导入
+slash-import-desc = 通过 DOI/URL 导入文献
+slash-find-pdf = 查找 PDF
+slash-find-pdf-desc = 查找并附加 PDF
+slash-bibtex = BibTeX
+slash-bibtex-desc = 导出 BibTeX
+slash-bibliography = 参考文献
+slash-bibliography-desc = 生成参考文献列表
+slash-citation = 格式化引用
+slash-citation-desc = 格式化所选条目的引用
+slash-docx = DOCX
+slash-docx-desc = 导出笔记为 Word 文档
+slash-tags = 标签
+slash-tags-desc = 推荐标签
+slash-tasks = 任务
+slash-tasks-desc = 查看任务列表
+slash-note = 笔记模板
+slash-note-desc = 从模板创建笔记
+slash-memory = 记忆
+slash-memory-desc = 查看和管理 AI 记忆
+slash-feeds = 订阅
+slash-feeds-desc = 管理 RSS 订阅
+slash-rules = 规则
+slash-rules-desc = 管理 AI 行为规则
+slash-research = 研究
+slash-research-desc = 开始深度研究
+slash-help = 帮助
+slash-help-desc = 显示可用命令
+slash-clear = 清空
+slash-clear-desc = 清空对话
+slash-new-thread = 新会话
+slash-new-thread-desc = 开始新会话
+slash-export = 导出
+slash-export-desc = 导出对话
+slash-group-actions = 操作
+slash-group-analysis = 分析
+slash-group-search = 搜索
+slash-group-export = 导出
+slash-group-management = 管理
+slash-group-research = 研究
+slash-group-commands = 命令
+slash-group-other = 其他

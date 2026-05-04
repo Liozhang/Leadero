@@ -915,6 +915,37 @@ research-dimension-label = — 維度 { $index }/{ $total }
 # Home
 homepage-tagline = 知識無界，科研自由
 
+# Shared fallbacks
+fallback-untitled = 無標題
+
+# Markdown Renderer
+markdown-doi-prefix = DOI:
+markdown-progress = 進度
+markdown-error = 錯誤
+markdown-unknown-error = 未知錯誤
+markdown-copied = \u2713 已複製！
+markdown-mermaid-error = Mermaid 錯誤：
+markdown-loading = 載入中
+
+# Search Result Display
+search-result-et-al =  等
+
+# Settings
+settings-description-text = 領先的開源學術智能助手 for Zotero
+
+# Toolbar
+toolbar-default-category = 通用
+
+# Sidebar
+sidebar-jump-placeholder = 跳轉到會話 ID...
+chat-session-title-prefix = 對話
+
+# Action Suggestions (prompt text)
+slash-summarize-desc = 總結選中的條目
+slash-notes-desc = 為選中的論文做閱讀筆記
+slash-explain-desc = 解釋這篇論文的關鍵概念
+action-improve-note-prompt = 改進並擴展這條筆記
+
 # Semantic Search Panel
 semantic-tab-search = 語義搜尋
 semantic-tab-similar = 尋找相似
@@ -967,3 +998,124 @@ tool-result-note = 筆記
 tool-result-item-id = 條目 #{ $id }
 tool-result-loading-image = 圖片載入中...
 tool-result-image-not-found = 圖片未找到（可能已從快取過期）
+
+# Missing keys (used in code but not in FTL)
+chat-cleared = 對話已清空
+chat-help-text = 輸入 / 查看命令。在 Zotero 閱讀器中選取文字以提供上下文。
+chat-sidebar-group-pinned = 已置頂
+research-submit-answers = 提交回答
+
+# Chat Errors
+chat-error-clear-messages = 清空訊息失敗
+chat-error-create-session = 建立會話失敗
+chat-error-edit-message = 編輯訊息失敗
+chat-error-save-note = 儲存筆記失敗
+chat-error-delete-session = 刪除會話失敗
+
+# Markdown Renderer
+markdown-untitled = 無標題
+
+# Search Result
+search-result-untitled = 無標題
+
+# Toolbar
+toolbar-tools = 工具
+toolbar-skills = 技能
+toolbar-templates = 模板
+toolbar-agent-running = 代理執行中...
+
+# Profile Memory System
+profile-clear-confirm = 確定清除所有已學習的用戶畫像資料？
+profile-cleared = 用戶畫像已清除
+profile-comprehension = 理解水平
+profile-emotions = 情緒模式
+profile-empty = 暫無畫像資料。畫像會在對話過程中逐步累積。
+profile-extracted = 用戶畫像已更新
+profile-extracting = 正在提取用戶畫像...
+profile-ideas = 研究想法
+profile-interests = 研究興趣
+profile-no-new-insights = 本次會話未發現新的用戶特徵。
+profile-preferences = 偏好
+profile-section-title = 用戶畫像
+profile-sources = 基於與用戶的 { $count } 次對話
+
+# Skill keys
+skill-format-citation-name = 格式化引用
+skill-format-citation-desc = 按指定引用格式格式化文獻引用
+skill-generate-bibliography-name = 生成參考文獻列表
+skill-generate-bibliography-desc = 為多個文獻條目生成格式化的參考文獻列表
+skill-generate-image-name = 生成圖片
+skill-generate-image-desc = 使用文生圖模型根據文字提示生成圖片
+skill-update-user-profile-name = 更新用戶畫像
+skill-update-user-profile-desc = 記錄關於用戶偏好、研究興趣、情緒狀態等的觀察。
+
+# Slash Menu Commands
+slash-summarize = 總結
+slash-notes = 筆記
+slash-explain = 解釋
+slash-translate = 翻譯
+slash-translate-desc = 翻譯文字
+slash-cite = 引用
+slash-cite-desc = 生成引用
+slash-compare = 比較
+slash-compare-desc = 比較論文
+slash-outline = 大綱
+slash-outline-desc = 建立大綱
+slash-qa = 問答
+slash-qa-desc = 詢問論文相關問題
+slash-score = 評分
+slash-score-desc = 論文品質評分
+slash-trends = 趨勢
+slash-trends-desc = 研究趨勢分析
+slash-graph = 圖譜
+slash-graph-desc = 建立關係圖譜
+slash-review = 綜述
+slash-review-desc = 撰寫文獻綜述
+slash-gaps = 空白
+slash-gaps-desc = 發現研究空白
+slash-search = 搜尋
+slash-search-desc = 搜尋文獻庫
+slash-find = 查找
+slash-find-desc = 搜尋學術文獻
+slash-import = 匯入
+slash-import-desc = 透過 DOI/URL 匯入文獻
+slash-find-pdf = 查找 PDF
+slash-find-pdf-desc = 查找並附加 PDF
+slash-bibtex = BibTeX
+slash-bibtex-desc = 匯出 BibTeX
+slash-bibliography = 參考文獻
+slash-bibliography-desc = 生成參考文獻列表
+slash-citation = 格式化引用
+slash-citation-desc = 格式化所選條目的引用
+slash-docx = DOCX
+slash-docx-desc = 匯出筆記為 Word 文件
+slash-tags = 標籤
+slash-tags-desc = 推薦標籤
+slash-tasks = 任務
+slash-tasks-desc = 檢視任務列表
+slash-note = 筆記模板
+slash-note-desc = 從模板建立筆記
+slash-memory = 記憶
+slash-memory-desc = 檢視和管理 AI 記憶
+slash-feeds = 訂閱
+slash-feeds-desc = 管理 RSS 訂閱
+slash-rules = 規則
+slash-rules-desc = 管理 AI 行為規則
+slash-research = 研究
+slash-research-desc = 開始深度研究
+slash-help = 說明
+slash-help-desc = 顯示可用命令
+slash-clear = 清空
+slash-clear-desc = 清空對話
+slash-new-thread = 新會話
+slash-new-thread-desc = 開始新會話
+slash-export = 匯出
+slash-export-desc = 匯出對話
+slash-group-actions = 操作
+slash-group-analysis = 分析
+slash-group-search = 搜尋
+slash-group-export = 匯出
+slash-group-management = 管理
+slash-group-research = 研究
+slash-group-commands = 命令
+slash-group-other = 其他

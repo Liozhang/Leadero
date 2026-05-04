@@ -951,6 +951,37 @@ research-dimension-label = — Dimension { $index }/{ $total }
 # Home
 homepage-tagline = Boundless Knowledge, Free Research
 
+# Shared fallbacks
+fallback-untitled = Untitled
+
+# Markdown Renderer
+markdown-doi-prefix = DOI:
+markdown-progress = Progress
+markdown-error = Error
+markdown-unknown-error = Unknown error
+markdown-copied = \u2713 Copied!
+markdown-mermaid-error = Mermaid error:
+markdown-loading = Loading
+
+# Search Result Display
+search-result-et-al =  et al.
+
+# Settings
+settings-description-text = Leading open academic agent for Zotero
+
+# Toolbar
+toolbar-default-category = General
+
+# Sidebar
+sidebar-jump-placeholder = Jump to session ID...
+chat-session-title-prefix = Chat
+
+# Action Suggestions (prompt text)
+slash-summarize-desc = Summarize the selected items
+slash-notes-desc = Take reading notes for the selected paper
+slash-explain-desc = Explain the key concepts in this paper
+action-improve-note-prompt = Improve and expand this note
+
 # Semantic Search Panel
 semantic-tab-search = Semantic Search
 semantic-tab-similar = Find Similar
@@ -1009,3 +1040,93 @@ tool-result-note = Note
 tool-result-item-id = Item #{ $id }
 tool-result-loading-image = Loading image...
 tool-result-image-not-found = Image not found (may have expired from cache)
+
+# Missing keys (used in code but not in FTL)
+chat-cleared = Conversation cleared
+chat-help-text = Type / for commands. Select text in Zotero reader for context.
+chat-sidebar-group-pinned = Pinned
+research-submit-answers = Submit Answers
+
+# Chat Errors
+chat-error-clear-messages = Failed to clear messages
+chat-error-create-session = Failed to create session
+chat-error-edit-message = Failed to edit message
+chat-error-save-note = Failed to save note
+chat-error-delete-session = Failed to delete session
+
+# Markdown Renderer
+markdown-untitled = Untitled
+
+# Search Result
+search-result-untitled = Untitled
+
+# Slash Menu Commands
+slash-summarize = Summarize
+slash-notes = Take Notes
+slash-explain = Explain
+slash-translate = Translate
+slash-translate-desc = Translate text
+slash-cite = Cite
+slash-cite-desc = Generate citations
+slash-compare = Compare
+slash-compare-desc = Compare papers
+slash-outline = Outline
+slash-outline-desc = Create an outline
+slash-qa = Q&A
+slash-qa-desc = Ask about a paper
+slash-score = Score
+slash-score-desc = Score paper quality
+slash-trends = Trends
+slash-trends-desc = Research trends analysis
+slash-graph = Graph
+slash-graph-desc = Build relationship graph
+slash-review = Review
+slash-review-desc = Draft literature review
+slash-gaps = Gaps
+slash-gaps-desc = Find research gaps
+slash-search = Search
+slash-search-desc = Search library
+slash-find = Find
+slash-find-desc = Search academic literature
+slash-import = Import
+slash-import-desc = Import article by DOI/URL
+slash-find-pdf = Find PDF
+slash-find-pdf-desc = Find and attach PDF
+slash-bibtex = BibTeX
+slash-bibtex-desc = Export BibTeX
+slash-bibliography = Bibliography
+slash-bibliography-desc = Generate bibliography
+slash-citation = Citation
+slash-citation-desc = Format citation for selected items
+slash-docx = DOCX
+slash-docx-desc = Export note as Word document
+slash-tags = Tags
+slash-tags-desc = Suggest tags
+slash-tasks = Tasks
+slash-tasks-desc = View task list
+slash-note = Note
+slash-note-desc = Create note from template
+slash-memory = Memory
+slash-memory-desc = View and manage AI memory
+slash-feeds = Feeds
+slash-feeds-desc = Manage RSS subscriptions
+slash-rules = Rules
+slash-rules-desc = Manage AI behavior rules
+slash-research = Research
+slash-research-desc = Start deep research
+slash-help = Help
+slash-help-desc = Show available commands
+slash-clear = Clear
+slash-clear-desc = Clear conversation
+slash-new-thread = New Thread
+slash-new-thread-desc = Start a new session
+slash-export = Export
+slash-export-desc = Export conversation
+slash-group-actions = Actions
+slash-group-analysis = Analysis
+slash-group-search = Search
+slash-group-export = Export
+slash-group-management = Management
+slash-group-research = Research
+slash-group-commands = Commands
+slash-group-other = Other
