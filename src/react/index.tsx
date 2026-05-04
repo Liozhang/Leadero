@@ -14,6 +14,7 @@ import { initLocaleCache } from './utils/locale';
 import leaderoCss from '../../addon/content/chat/react/leadero.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
+import katexBundledCss from '../../addon/content/css/katex-bundled.css';
 
 function injectStyles(...sheets: string[]) {
   const target = document.head || document.documentElement;
@@ -24,7 +25,7 @@ function injectStyles(...sheets: string[]) {
     target.appendChild(el);
   }
 }
-try { injectStyles(leaderoCss, markdownCss, githubCss); } catch { /* non-critical */ }
+try { injectStyles(leaderoCss, markdownCss, githubCss, katexBundledCss); } catch { /* non-critical */ }
 
 let roots = new Map<HTMLElement, Root>();
 

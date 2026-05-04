@@ -3,7 +3,7 @@
  */
 
 import { atom } from 'jotai';
-import type { ResearchProgressEvent } from '../../core/research/types';
+import type { ResearchProgressEvent, ResearchPhaseInfo } from '../../core/research/types';
 
 /** Research workflow phases */
 export type ResearchPhase = 'idle' | 'awaiting-answer' | 'confirming' | 'executing' | 'paused';
@@ -14,11 +14,31 @@ export interface ResearchState {
   sessionId?: string;
 }
 
+/** Bounded research progress summary — constant size regardless of event count */
+export interface ResearchProgressSummary {
+  /** Incremented on every event to trigger re-renders */
+  version: number;
+  /** Phase events seen so far (bounded: max ~15, deduplicated by name) */
+  phaseEvents: Array<{ phase: ResearchPhaseInfo; detail: string }>;
+  /** Latest detail text from non-phase events */
+  latestDetail: string;
+  /** Latest graph event (keywordGraph / flowGraph) */
+  latestGraph: ResearchProgressEvent | null;
+  /** Stage from last event: 'researching' | 'done' | 'error' */
+  stage: string;
+}
+
 /** Current research workflow state */
 export const researchStateAtom = atom<ResearchState | null>(null);
 
-/** Research progress events for display */
-export const researchProgressAtom = atom<ResearchProgressEvent[]>([]);
+/** Compacted research progress summary for display */
+export const researchProgressAtom = atom<ResearchProgressSummary>({
+  version: 0,
+  phaseEvents: [],
+  latestDetail: '',
+  latestGraph: null,
+  stage: '',
+});
 
 /** Version counter to discard stale mermaid renders */
 export const graphRenderVersionAtom = atom<number>(0);

@@ -14,7 +14,7 @@ import { researchProgressAtom } from '../../atoms/research';
 import { sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import { MermaidBlock } from '../Markdown/MarkdownRenderer';
-import type { ResearchPhaseInfo, ResearchProgressEvent } from '../../../core/research/types';
+import type { ResearchPhaseInfo } from '../../../core/research/types';
 
 const PHASE_LABELS: Record<string, string> = {
   exploration: 'research-phase-exploration',
@@ -27,34 +27,24 @@ const PHASE_LABELS: Record<string, string> = {
 const PHASE_ORDER = ['exploration', 'deep-dive', 'outline', 'writing', 'review'];
 
 export function ResearchProgressView() {
-  const events = useAtomValue(researchProgressAtom);
+  const summary = useAtomValue(researchProgressAtom);
   const [graphOpen, setGraphOpen] = useState(false);
 
-  // Extract phase info from events
+  // Extract phase info from compacted summary (bounded: max ~15 entries)
   const phaseState = useMemo(() => {
-    const phaseEvents = events.filter((e) => e.type === 'phase' && e.phase);
-    const latestPhase = phaseEvents.length > 0 ? phaseEvents[phaseEvents.length - 1]!.phase! : null;
-
-    // Track completed phases (we've seen at least one phase event for them)
-    const completedNames = new Set(phaseEvents.map((e) => e.phase!.name));
-
+    const phaseEvents = summary.phaseEvents;
+    const latestPhase = phaseEvents.length > 0
+      ? phaseEvents[phaseEvents.length - 1]!.phase
+      : null;
+    const completedNames = new Set(phaseEvents.map((e) => e.phase.name));
     return { latestPhase, completedNames };
-  }, [events]);
+  }, [summary.phaseEvents]);
 
-  // Latest detail text
-  const latestDetail = useMemo(() => {
-    const details = events.filter((e) => e.detail);
-    return details.length > 0 ? details[details.length - 1]!.detail : '';
-  }, [events]);
+  // Latest detail text (already extracted in summary)
+  const latestDetail = summary.latestDetail;
 
-  // Latest graph (keywordGraph or flowGraph)
-  const latestGraph = useMemo(() => {
-    for (let i = events.length - 1; i >= 0; i--) {
-      const e = events[i];
-      if (e.keywordGraph || e.flowGraph) return e;
-    }
-    return null;
-  }, [events]);
+  // Latest graph (already extracted, single object)
+  const latestGraph = summary.latestGraph;
 
   const hasGraph = !!(latestGraph?.keywordGraph || latestGraph?.flowGraph);
   const graphSource = latestGraph?.keywordGraph || latestGraph?.flowGraph || '';
