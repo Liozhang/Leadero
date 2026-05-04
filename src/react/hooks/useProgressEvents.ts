@@ -15,6 +15,7 @@ import {
 import { executionStateAtom, approvalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, toolProgressAtom } from '../atoms/agent';
 import type { ToolBadge } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
+import { sessionsAtom } from '../atoms/sidebar';
 import type { ResearchProgressSummary } from '../atoms/research';
 import type { ChatMessage } from '../../types/chat';
 import { ProgressStep } from '../atoms/chat';
@@ -227,6 +228,17 @@ export function useProgressEvents(sessionId: string) {
       case 'cancel_review':
         store.set(reviewCardStateAtom, null);
         break;
+
+      case 'session_title_updated': {
+        const updatedSid = detail?.sessionId;
+        const updatedTitle = detail?.title;
+        if (updatedSid && updatedTitle) {
+          store.set(sessionsAtom, (prev: any[]) =>
+            prev.map((s: any) => s.id === updatedSid ? { ...s, title: updatedTitle } : s)
+          );
+        }
+        break;
+      }
     }
   }, [store, sessionId]);
 
