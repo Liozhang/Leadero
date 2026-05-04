@@ -3,13 +3,14 @@
  */
 
 import React from 'react';
+import { getString } from '../../../utils/locale';
 
 interface NotePreviewProps {
   result: any;
 }
 
 export const NotePreview: React.FC<NotePreviewProps> = ({ result }) => {
-  const title = result?.title || result?.noteTitle || 'Note';
+  const title = result?.title || result?.noteTitle || getString('tool-result-note');
   const body = result?.body || result?.content || result?.noteBody || '';
   const itemId = result?.itemId || result?.parentItemID;
 
@@ -20,7 +21,7 @@ export const NotePreview: React.FC<NotePreviewProps> = ({ result }) => {
     <div className="tool-result-note">
       <div className="tool-result-note-title">
         {title}
-        {itemId && <span className="tool-result-note-id">Item #{itemId}</span>}
+        {itemId && <span className="tool-result-note-id">{getString('tool-result-item-id', { id: itemId })}</span>}
       </div>
       {display && (
         <div className="tool-result-note-body">{display}</div>

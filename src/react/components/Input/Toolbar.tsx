@@ -9,6 +9,7 @@ import { skillsAtom, promptTemplatesAtom, customInstructionsAtom } from '../../a
 import { activeSoulIdAtom, inputTextAtom } from '../../atoms/chat';
 import { ChevronDownIcon, EditIcon, SettingsIcon, CloseIcon } from '../../utils/icons';
 import { sendToBackend, runningInIframe } from '../../utils/bridge';
+import { getString } from '../../utils/locale';
 import { getStore } from '../../store';
 import type { SkillInfo, PromptTemplate } from '../../atoms/sidebar';
 
@@ -110,14 +111,14 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
               onClick={() => { setToolDropdownOpen(!toolDropdownOpen); }}
             >
               <SettingsIcon size={13} />
-              <span>Tools</span>
+              <span>{getString('toolbar-tools')}</span>
               <ChevronDownIcon size={10} />
             </div>
             {toolDropdownOpen && (
               <div className="toolbar-select-dropdown dropdown-up">
                 {skillsByCategory.size > 0 && Array.from(skillsByCategory.entries()).map(([category, catSkills]) => (
                   <React.Fragment key={category}>
-                    <div className="toolbar-option-group">Skills</div>
+                    <div className="toolbar-option-group">{getString('toolbar-skills')}</div>
                     {catSkills.map((skill) => (
                       <div
                         key={skill.id}
@@ -132,7 +133,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                 ))}
                 {promptsByCategory.size > 0 && Array.from(promptsByCategory.entries()).map(([category, catTemplates]) => (
                   <React.Fragment key={category}>
-                    <div className="toolbar-option-group">Templates</div>
+                    <div className="toolbar-option-group">{getString('toolbar-templates')}</div>
                     {catTemplates.map((tpl) => (
                       <div
                         key={tpl.id}
@@ -164,7 +165,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
           <div className="custom-instructions-editor">
             <textarea
               className="custom-instructions-input"
-              placeholder="Custom instructions for this session..."
+              placeholder={getString('chat-custom-instructions-placeholder')}
               rows={3}
               value={customInstructions}
               onChange={handleCustomInstructionsChange}
@@ -176,7 +177,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
 
         {/* Add custom instructions button (when no instructions set) */}
         {!customInstructions && !showEditor && (
-          <div className="toolbar-icon-btn" onClick={() => setShowEditor(true)} title="Custom Instructions">
+          <div className="toolbar-icon-btn" onClick={() => setShowEditor(true)} title={getString('chat-prompt-toggle')}>
             <EditIcon size={14} />
           </div>
         )}

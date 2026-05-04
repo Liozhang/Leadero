@@ -9,7 +9,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
 import { activeSessionIdAtom } from '../atoms/chat';
 import { SearchIcon, CloseIcon, TrashIcon, EditIcon, CheckIcon, PinIcon } from '../utils/icons';
-import { formatRelativeTime } from '../utils/locale';
+import { getString, formatRelativeTime } from '../utils/locale';
 
 export interface ThreadListViewProps {
   onSelectSession?: (sessionId: string) => void;
@@ -17,19 +17,6 @@ export interface ThreadListViewProps {
   onRenameSession?: (sessionId: string, title: string) => void;
   onTogglePin?: (sessionId: string) => void;
   soulMap?: Map<string, string>;
-}
-
-/** Date grouping helper (beaver pattern) */
-function getDateGroup(timestamp: number): string {
-  const now = new Date();
-  const date = new Date(timestamp);
-  const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return 'This Week';
-  if (diffDays < 30) return 'This Month';
-  return 'Older';
 }
 
 /** Highlight matching text */
@@ -94,16 +81,38 @@ export function ThreadListView({
     });
   }, [filtered]);
 
-  // Group by date
+  // Group by date (stable keys for map, display labels applied in render)
   const grouped = useMemo(() => {
     const groups: Record<string, typeof sorted> = {};
     for (const session of sorted) {
-      const group = session.pinned ? 'Pinned' : getDateGroup(session.updatedAt);
-      if (!groups[group]) groups[group] = [];
-      groups[group].push(session);
+      let key: string;
+      if (session.pinned) {
+        key = '__pinned__';
+      } else {
+        const diffDays = Math.floor((Date.now() - session.updatedAt) / (1000 * 60 * 60 * 24));
+        if (diffDays === 0) key = 'today';
+        else if (diffDays === 1) key = 'yesterday';
+        else if (diffDays < 7) key = 'this_week';
+        else if (diffDays < 30) key = 'this_month';
+        else key = 'older';
+      }
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(session);
     }
     return groups;
   }, [sorted]);
+
+  const groupLabel = useCallback((key: string): string => {
+    switch (key) {
+      case '__pinned__': return getString('chat-sidebar-group-pinned');
+      case 'today': return getString('chat-sidebar-group-today');
+      case 'yesterday': return getString('chat-sidebar-group-yesterday');
+      case 'this_week': return getString('chat-sidebar-group-this-week');
+      case 'this_month': return getString('chat-sidebar-group-this-month');
+      case 'older': return getString('chat-sidebar-group-earlier');
+      default: return key;
+    }
+  }, []);
 
   const handleClose = useCallback(() => {
     setSidebarVisible(false);
@@ -161,7 +170,7 @@ export function ThreadListView({
       {/* Panel */}
       <div className="thread-overlay-panel">
         {/* Title */}
-        <div className="thread-overlay-title">Chats</div>
+        <div className="thread-overlay-title">{getString('header-chat-history')}</div>
 
         {/* Search */}
         <div className="px-3 pb-2">
@@ -172,7 +181,7 @@ export function ThreadListView({
             <input
               className="thread-search-input"
               type="text"
-              placeholder="Search chats..."
+              placeholder={getString('chat-sidebar-search-placeholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoFocus
@@ -192,13 +201,13 @@ export function ThreadListView({
         <div className="flex-1 overflow-y-auto px-1">
           {sorted.length === 0 && (
             <div className="thread-list-empty">
-              {debouncedQuery ? 'No matching chats' : 'No chats yet'}
+              {debouncedQuery ? getString('chat-sidebar-no-results') : getString('chat-sidebar-empty')}
             </div>
           )}
 
           {Object.entries(grouped).map(([groupName, items]) => (
             <React.Fragment key={groupName}>
-              <div className="thread-group-header">{groupName}</div>
+              <div className="thread-group-header">{groupLabel(groupName)}</div>
               {items.map((session) => (
                 <div
                   key={session.id}
@@ -244,13 +253,13 @@ export function ThreadListView({
                         )}
                       </div>
                       <div className="thread-list-item-actions">
-                        <span onClick={(e) => { e.stopPropagation(); handleStartRename(session); }} title="Rename">
+                        <span onClick={(e) => { e.stopPropagation(); handleStartRename(session); }} title={getString('chat-sidebar-action-rename')}>
                           <EditIcon size={12} />
                         </span>
-                        <span onClick={(e) => { e.stopPropagation(); onTogglePin?.(session.id); }} title={session.pinned ? 'Unpin' : 'Pin'}>
+                        <span onClick={(e) => { e.stopPropagation(); onTogglePin?.(session.id); }} title={session.pinned ? getString('chat-sidebar-action-unpin') : getString('chat-sidebar-action-pin')}>
                           <PinIcon size={12} />
                         </span>
-                        <span onClick={(e) => { e.stopPropagation(); onDeleteSession?.(session.id); }} title="Delete">
+                        <span onClick={(e) => { e.stopPropagation(); onDeleteSession?.(session.id); }} title={getString('chat-sidebar-action-delete')}>
                           <TrashIcon size={12} />
                         </span>
                       </div>
