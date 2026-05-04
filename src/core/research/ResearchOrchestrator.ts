@@ -142,8 +142,9 @@ class ResearchOrchestrator {
     let sectionDraftNoteIds: number[] = [];
     let allActions: AgentAction[] = [];
     let learnings: LearningsEntry[] = [];
-    // Mutable tracking for crash-safe subIndex in error handlers
-    let trackedSubIndex = 0;
+    // Mutable tracking for crash-safe subIndex in error handlers.
+    // Wrapped in object so runPhases can update it (it has its own local copy otherwise).
+    const subIndexTracker = { value: 0 };
 
     // Save initial phaseState immediately so Zotero crash doesn't lose session
     await this.savePhaseState(sessionId, this.buildPhaseState(
@@ -152,6 +153,8 @@ class ResearchOrchestrator {
 
     try {
       this.checkCancel();
+      // Emit sessionId immediately so bridge can capture it for cancel/pause routing
+      onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
       report('正在启动深度研究...');
 
       // Load AgentEngine singleton
@@ -193,22 +196,30 @@ class ResearchOrchestrator {
         agent, config, sessionId, queueId,
         evidenceStore, report, onProgress, allActions, learnings,
         { phase1Content, phase2Summaries: [], dimensions, outline: '', sections: [], sectionDrafts: [], sectionDraftNoteIds: [] },
-        1, 0, researchCollectionId,
+        1, 0, researchCollectionId, subIndexTracker,
       );
 
       return result;
     } catch (error: any) {
+      // Determine if error originated from Phase 1 (local vars valid)
+      // or Phase 2-5 via runPhases (local vars stale — runPhases already persisted state).
+      const errorPhase = this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds);
+      const stateFromRunPhases = errorPhase >= 2;
+
       if (error.message === 'cancelled') {
-        // Save state before pausing so user can resume
         await evidenceStore.flush();
-        await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries,
-          phase1Content ? this.parseDimensions(phase1Content) : [],
-          outline, outline ? this.parseSections(outline) : [],
-          sectionDrafts, sectionDraftNoteIds,
-          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), trackedSubIndex,
-          evidenceStore, allActions, learnings,
-        ));
+        // Only save phase state from local vars if error is from Phase 1.
+        // For Phase 2-5, runPhases already called savePhaseState at each sub-iteration.
+        if (!stateFromRunPhases) {
+          await this.savePhaseState(sessionId, this.buildPhaseState(
+            sessionId, phase1Content, phase2Summaries,
+            phase1Content ? this.parseDimensions(phase1Content) : [],
+            outline, outline ? this.parseSections(outline) : [],
+            sectionDrafts, sectionDraftNoteIds,
+            errorPhase, subIndexTracker.value,
+            evidenceStore, allActions, learnings,
+          ));
+        }
         await this.saveSession(sessionId, {
           status: 'paused',
           updatedAt: Date.now(),
@@ -223,14 +234,16 @@ class ResearchOrchestrator {
 
       if (isQuotaError) {
         await evidenceStore.flush();
-        await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries,
-          phase1Content ? this.parseDimensions(phase1Content) : [],
-          outline, outline ? this.parseSections(outline) : [],
-          sectionDrafts, sectionDraftNoteIds,
-          this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), trackedSubIndex,
-          evidenceStore, allActions, learnings,
-        ));
+        if (!stateFromRunPhases) {
+          await this.savePhaseState(sessionId, this.buildPhaseState(
+            sessionId, phase1Content, phase2Summaries,
+            phase1Content ? this.parseDimensions(phase1Content) : [],
+            outline, outline ? this.parseSections(outline) : [],
+            sectionDrafts, sectionDraftNoteIds,
+            errorPhase, subIndexTracker.value,
+            evidenceStore, allActions, learnings,
+          ));
+        }
         await this.saveSession(sessionId, {
           status: 'paused',
           error: error.message,
@@ -243,14 +256,16 @@ class ResearchOrchestrator {
 
       // All non-cancel errors: save as paused for resumption
       await evidenceStore.flush();
-      await this.savePhaseState(sessionId, this.buildPhaseState(
-        sessionId, phase1Content, phase2Summaries,
-        phase1Content ? this.parseDimensions(phase1Content) : [],
-        outline, outline ? this.parseSections(outline) : [],
-        sectionDrafts, sectionDraftNoteIds,
-        this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), trackedSubIndex,
-        evidenceStore, allActions, learnings,
-      ));
+      if (!stateFromRunPhases) {
+        await this.savePhaseState(sessionId, this.buildPhaseState(
+          sessionId, phase1Content, phase2Summaries,
+          phase1Content ? this.parseDimensions(phase1Content) : [],
+          outline, outline ? this.parseSections(outline) : [],
+          sectionDrafts, sectionDraftNoteIds,
+          errorPhase, subIndexTracker.value,
+          evidenceStore, allActions, learnings,
+        ));
+      }
       await this.saveSession(sessionId, {
         status: 'paused',
         error: error.message,
@@ -1111,6 +1126,8 @@ class ResearchOrchestrator {
 
     const resumePhase = phaseState.currentPhaseIndex;
     const resumeSub = phaseState.currentSubIndex;
+    // Mutable tracker so runPhases can update subIndex for error handlers
+    const subIndexTracker = { value: resumeSub };
 
     await this.saveSession(sessionId, { status: 'executing', updatedAt: Date.now() });
 
@@ -1126,6 +1143,9 @@ class ResearchOrchestrator {
     };
 
     try {
+      // Emit sessionId immediately so bridge can capture it for cancel/pause routing
+      onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
+
       const AgentModule = await import('../agent/AgentEngine');
       const agent = (AgentModule as any).default;
 
@@ -1134,7 +1154,7 @@ class ResearchOrchestrator {
         agent, config, sessionId, queueId,
         evidenceStore, report, onProgress, allActions, learnings,
         { phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds },
-        resumePhase, resumeSub, collectionId,
+        resumePhase, resumeSub, collectionId, subIndexTracker,
       );
 
       return result;
@@ -1143,7 +1163,7 @@ class ResearchOrchestrator {
       await evidenceStore.flush();
       await this.savePhaseState(sessionId, this.buildPhaseState(
         sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds,
-        this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), resumeSub, evidenceStore, allActions, learnings,
+        this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), subIndexTracker.value, evidenceStore, allActions, learnings,
       ));
       await this.saveSession(sessionId, { status: 'paused', error: error.message, updatedAt: Date.now() });
       failQueue(queueId, '研究已暂停');
@@ -1181,10 +1201,10 @@ class ResearchOrchestrator {
     startPhase: number,
     startSub: number,
     collectionId: number | undefined,
+    subIndexTracker?: { value: number },
   ): Promise<ResearchResult> {
     const { phase1Content, dimensions } = state;
     let { phase2Summaries, outline, sections, sectionDrafts, sectionDraftNoteIds } = state;
-    let trackedSubIndex = startSub;
 
     // --- Phase 2: Deep Dives ---
     if (startPhase < 2 && dimensions.length > 0) {
@@ -1193,7 +1213,7 @@ class ResearchOrchestrator {
       const startD = startPhase === 2 ? startSub : 0;
 
       for (let d = startD; d < dimensions.length; d++) {
-        trackedSubIndex = d;
+        if (subIndexTracker) subIndexTracker.value = d;
         researchGraphTracker.setCurrentDimension(d);
         this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
         report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
@@ -1255,7 +1275,7 @@ class ResearchOrchestrator {
       const startS = startPhase === 4 ? startSub : 0;
 
       for (let s = startS; s < activeSections.length; s++) {
-        trackedSubIndex = s;
+        if (subIndexTracker) subIndexTracker.value = s;
         this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
         report(`阶段 4/5: 撰写章节 ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
 
@@ -1361,7 +1381,7 @@ class ResearchOrchestrator {
     await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
     failQueue(queueId, '研究已暂停');
     onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停（达到迭代上限，可稍后继续）' });
-    return { sessionId, report: null, critique: null };
+    return { sessionId, report: null, critique: null, paused: true };
   }
 
   private checkCancel(): void {

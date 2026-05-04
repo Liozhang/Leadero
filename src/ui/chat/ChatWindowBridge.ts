@@ -985,6 +985,11 @@ export class ChatWindowBridge {
       this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
 
       const result = await api.research.start(config, (event: any) => {
+        // Capture sessionId from orchestrator's first progress event
+        // so handleResearchCancel can emit research_paused correctly
+        if (event?.sessionId && !this.activeResearchSessionId) {
+          this.activeResearchSessionId = event.sessionId;
+        }
         this.notify('progress',{
           type: 'research_progress',
           sessionId: this.sessionId,
@@ -992,7 +997,22 @@ export class ChatWindowBridge {
         });
       });
 
-      this.activeResearchSessionId = result?.sessionId || null;
+      // Ensure sessionId is captured even if no progress event contained it
+      if (result?.sessionId && !this.activeResearchSessionId) {
+        this.activeResearchSessionId = result.sessionId;
+      }
+
+      // Paused due to iteration limit (truncated) — emit research_paused, not execution_end
+      if (result?.paused) {
+        const rsid = result.sessionId;
+        this.activeResearchSessionId = null;
+        this.notify('progress',{
+          type: 'research_paused',
+          sessionId: this.sessionId,
+          info: { sessionId: rsid },
+        });
+        return;
+      }
 
       // Save research report as assistant chat message
       if (result?.report?.fullContent) {
@@ -1007,8 +1027,19 @@ export class ChatWindowBridge {
       this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
     } catch (err: any) {
       if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-        this.activeResearchSessionId = null;
-        this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
+        // Cancelled — send research_paused if we have a sessionId, otherwise execution_end
+        if (this.activeResearchSessionId) {
+          const rsid = this.activeResearchSessionId;
+          this.activeResearchSessionId = null;
+          this.notify('progress',{
+            type: 'research_paused',
+            sessionId: this.sessionId,
+            info: { sessionId: rsid },
+          });
+        } else {
+          this.activeResearchSessionId = null;
+          this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
+        }
         return;
       }
       // Non-cancel error: emit research_paused so UI shows ResumeCard
