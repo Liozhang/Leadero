@@ -107,6 +107,7 @@ export type FluentMessageId =
   | 'chat-sidebar-new-session'
   | 'chat-sidebar-no-results'
   | 'chat-sidebar-search-placeholder'
+  | 'chat-status-approving'
   | 'chat-status-error'
   | 'chat-status-generating'
   | 'chat-status-ready'
