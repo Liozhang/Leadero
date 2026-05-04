@@ -70,6 +70,7 @@ export interface ResearchResult {
   report: ResearchReport | null;
   critique: null;
   cancelled?: boolean;
+  paused?: boolean;
   phaseStateLost?: boolean;
 }
 
