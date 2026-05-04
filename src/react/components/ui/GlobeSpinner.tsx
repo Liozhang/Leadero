@@ -10,6 +10,7 @@
 
 import React, { useRef, useEffect } from 'react';
 import { CONTINENTS } from '../../data/continents';
+import { getString } from '../../utils/locale';
 
 interface GlobeSpinnerProps {
   size?: number;
@@ -155,7 +156,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
         height: size,
       }}
       aria-busy="true"
-      aria-label="Loading"
+      aria-label={getString('markdown-loading')}
     >
       <svg
         width={size}

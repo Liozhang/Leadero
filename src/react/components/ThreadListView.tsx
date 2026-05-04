@@ -240,7 +240,7 @@ export function ThreadListView({
                         <div className="thread-list-item-name-row">
                           <span className="thread-list-item-name truncate">
                             {session.pinned && <PinIcon size={10} />}
-                            {highlightMatch(session.title || 'Untitled', debouncedQuery)}
+                            {highlightMatch(session.title || getString('fallback-untitled'), debouncedQuery)}
                           </span>
                           <span className="thread-list-item-time">
                             {formatRelativeTime(session.updatedAt)}

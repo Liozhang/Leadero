@@ -92,7 +92,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
               }}
             />
             <div className="review-info">
-              <div className="review-title">{article.title || 'Untitled'}</div>
+              <div className="review-title">{article.title || getString('fallback-untitled')}</div>
               <div className="review-meta">
                 {[
                   article.authors?.slice(0, 3).join(', '),

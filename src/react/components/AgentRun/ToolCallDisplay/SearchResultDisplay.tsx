@@ -50,7 +50,7 @@ interface SearchResultItemProps {
 }
 
 const SearchResultItem: React.FC<SearchResultItemProps> = ({ item }) => {
-  const title = item.title || item.name || 'Untitled';
+  const title = item.title || item.name || getString('fallback-untitled');
   const authors = formatAuthors(item.authors || item.author);
   const year = item.year || item.date?.substring(0, 4) || '';
   const source = item.source || item.journal || item.venue || '';
@@ -80,7 +80,7 @@ function formatAuthors(authors: any): string {
   if (typeof authors === 'string') return authors;
   if (Array.isArray(authors)) {
     if (authors.length <= 3) return authors.join(', ');
-    return `${authors[0]} et al.`;
+    return `${authors[0]}${getString('search-result-et-al')}`;
   }
   return String(authors);
 }

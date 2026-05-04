@@ -21,23 +21,24 @@ interface ActionCard {
   icon: React.ReactNode;
   label: string;
   prompt: string;
+  promptKey?: string;
 }
 
-const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; prompt: string }[] = [
+const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string }[] = [
   {
     icon: <SearchIcon size={14} />,
     labelKey: 'action-summarize',
-    prompt: 'Summarize the selected items',
+    promptKey: 'slash-summarize-desc',
   },
   {
     icon: <NoteIcon size={14} />,
     labelKey: 'action-take-notes',
-    prompt: 'Take reading notes for the selected paper',
+    promptKey: 'slash-notes-desc',
   },
   {
     icon: <CodeIcon size={14} />,
     labelKey: 'action-explain',
-    prompt: 'Explain the key concepts in this paper',
+    promptKey: 'slash-explain-desc',
   },
 ];
 
@@ -47,6 +48,11 @@ const HomePage: React.FC<HomePageProps> = ({
 }) => {
   function handleActionClick(prompt: string) {
     onSendMessage(prompt);
+  }
+
+  function getPrompt(card: typeof ACTION_CARDS[number]): string {
+    if (card.promptKey) return getString(card.promptKey);
+    return '';
   }
 
   return (
@@ -72,7 +78,7 @@ const HomePage: React.FC<HomePageProps> = ({
             <div
               key={card.labelKey}
               className="leadero-action-card"
-              onClick={() => handleActionClick(card.prompt)}
+              onClick={() => handleActionClick(getPrompt(card))}
             >
               {card.icon}
               <span>{getString(card.labelKey)}</span>

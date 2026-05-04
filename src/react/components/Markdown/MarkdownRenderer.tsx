@@ -83,10 +83,10 @@ function renderPaperCard(data: CardData): React.ReactNode {
   const meta = [authors, year].filter(Boolean).join(' · ');
   return (
     <div className="structured-card paper-card">
-      <div className="sc-title">{data.title || 'Untitled'}</div>
+      <div className="sc-title">{data.title || getString('fallback-untitled')}</div>
       {meta && <div className="sc-meta">{meta}</div>}
       {data.abstract && <div className="sc-abstract">{data.abstract.slice(0, 300)}</div>}
-      {data.doi && <div className="sc-doi">DOI: {data.doi}</div>}
+      {data.doi && <div className="sc-doi">{getString('markdown-doi-prefix')} {data.doi}</div>}
     </div>
   );
 }
@@ -95,7 +95,7 @@ function renderProgressCard(data: CardData): React.ReactNode {
   const percent = Math.max(0, Math.min(100, data.percent || 0));
   return (
     <div className="structured-card progress-card">
-      <div className="sc-title">{data.title || 'Progress'}</div>
+      <div className="sc-title">{data.title || getString('markdown-progress')}</div>
       <div className="sc-progress-bar">
         <div className="sc-progress-fill" style={{ width: `${percent}%` }} />
       </div>
@@ -124,8 +124,8 @@ function renderCodeCard(data: CardData): React.ReactNode {
 function renderErrorCard(data: CardData): React.ReactNode {
   return (
     <div className="structured-card error-card">
-      <div className="sc-title">{data.title || 'Error'}</div>
-      <div className="sc-error-msg">{data.message || data.error || 'Unknown error'}</div>
+      <div className="sc-title">{data.title || getString('markdown-error')}</div>
+      <div className="sc-error-msg">{data.message || data.error || getString('markdown-unknown-error')}</div>
     </div>
   );
 }
@@ -159,14 +159,14 @@ function MermaidErrorDisplay({ code, error }: { code: string; error: string }): 
   return (
     <div className="mermaid-error">
       <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: '12px' }}><code>{code}</code></pre>
-      <div style={{ fontSize: '11px', color: '#dc2626' }}>Mermaid error: {error}</div>
+      <div style={{ fontSize: '11px', color: '#dc2626' }}>{getString('markdown-mermaid-error')} {error}</div>
     </div>
   );
 }
 
 /** Mermaid toolbar label: shows copied feedback */
 function mermaidToolbarLabel(copied: string | null, key: string, text: string): string {
-  return copied === key ? '\u2713 Copied!' : text;
+  return copied === key ? getString('markdown-copied') : text;
 }
 
 /**

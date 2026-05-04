@@ -88,7 +88,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
       const session = {
         id,
         soulId: activeSoulId || 'default',
-        title: `Chat ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
         createdAt: now,
         updatedAt: now,
         messageCount: 0,
@@ -164,7 +164,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
     setJumpValue('');
   }
 
-  const activeSoulName = soulMap.get(activeSoulId) || activeSoulId || 'Default';
+  const activeSoulName = soulMap.get(activeSoulId) || activeSoulId || getString('settings-default');
 
   return (
     <div className="sidebar-container">
@@ -248,7 +248,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
           ref={jumpInputRef}
           type="text"
           className="sidebar-jump-input"
-          placeholder="Jump to session ID..."
+          placeholder={getString('sidebar-jump-placeholder')}
           value={jumpValue}
           onChange={(e) => setJumpValue(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') handleJumpToSession(); }}

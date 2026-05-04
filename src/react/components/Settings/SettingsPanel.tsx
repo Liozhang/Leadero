@@ -78,7 +78,7 @@ function AboutTab() {
       </div>
       <div className="settings-row">
         <span className="settings-label">{getString('settings-description')}</span>
-        <span className="font-color-secondary">Leading open academic agent for Zotero</span>
+        <span className="font-color-secondary">{getString('settings-description-text')}</span>
       </div>
       <div className="settings-section-title" style={{ marginTop: 16 }}>{getString('settings-actions')}</div>
       <button

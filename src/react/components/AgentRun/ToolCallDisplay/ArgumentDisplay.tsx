@@ -44,7 +44,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
       <div className="tool-call-arg-row">
         <span className="tool-call-arg-key">{name}</span>
         <span className="tool-call-arg-value tool-call-arg-item">
-          Item #{value}
+          {getString('tool-result-item-id', { id: value })}
         </span>
       </div>
     );
@@ -136,7 +136,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
               ))}
               {keys.length > 8 && (
                 <div className="tool-call-arg-list-more">
-                  +{keys.length - 8} more
+                  {getString('arg-badge-more', { count: keys.length - 8 })}
                 </div>
               )}
             </div>
