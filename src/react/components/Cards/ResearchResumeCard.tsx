@@ -54,7 +54,7 @@ export function ResearchResumeCard({
       </div>
       <div className="research-card-actions">
         <button className="research-btn research-btn-start" onClick={onNewResearch}>
-          {getString('research-new')}
+          {getString('research-start-new')}
         </button>
       </div>
     </div>

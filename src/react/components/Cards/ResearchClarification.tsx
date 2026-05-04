@@ -75,7 +75,7 @@ export function ResearchClarification({
             {getString('research-submit-answers')}
           </button>
           <button type="button" className="research-btn research-btn-cancel" onClick={onSkip}>
-            {getString('research-skip')}
+            {getString('research-skip-clarification')}
           </button>
         </div>
       </form>
