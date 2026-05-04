@@ -313,40 +313,57 @@ export class ChatWindowBridge {
         case 'locale.getAll': {
           // Return all locale strings used in React UI
           const localeKeys = [
-            'chat-help-text', 'chat-cleared', 'chat-sidebar-new-session',
+            // === Chat Input ===
+            'chat-input-placeholder', 'chat-input-attach-file',
+            'chat-input-attach-zotero-item', 'chat-input-clear', 'chat-input-send',
+            'chat-input-send-pdf-page', 'chat-input-pdf-screenshot',
+            'chat-pdf-page-no-content', 'chat-pdf-page-no-reader', 'chat-pdf-screenshot-failed',
+            // === Chat Window ===
+            'chat-help-text', 'chat-cleared', 'chat-placeholder',
+            'chat-custom-instructions-placeholder', 'chat-prompt-toggle',
+            'chat-attach-item', 'chat-loading', 'chat-session-title-prefix',
+            'chat-thinking-label', 'chat-msg-role-error', 'chat-status-generating',
+            'chat-status-ready', 'chat-status-thinking', 'chat-status-error',
+            'chat-quote-block', 'chat-tool-calls-label', 'chat-tool-calls-summary',
+            'chat-tool-args', 'chat-tool-result',
+            'chat-font-decrease', 'chat-font-increase',
+            'chat-error-clear-messages', 'chat-error-create-session',
+            'chat-error-edit-message', 'chat-error-save-note', 'chat-error-delete-session',
+            // === Chat Actions ===
+            'chat-action-copy-markdown', 'chat-action-view-source',
+            'chat-action-regenerate', 'chat-action-save-as-note',
+            'chat-action-edit', 'chat-action-stop', 'chat-action-send', 'chat-action-quote',
+            // === Chat Message Actions ===
+            'chat-msg-action-save', 'chat-msg-action-cancel', 'chat-msg-action-copy',
+            'chat-msg-action-edit', 'chat-msg-action-regenerate', 'chat-msg-action-delete',
+            'chat-msg-role-user', 'chat-msg-role-assistant', 'chat-msg-role-system',
+            // === Chat System Messages ===
+            'chat-agent-max-iterations',
+            'chat-compact-starting', 'chat-compact-done', 'chat-compact-failed',
+            // === Chat Sidebar ===
+            'chat-sidebar-new-session', 'chat-sidebar-search-placeholder',
             'chat-sidebar-group-date', 'chat-sidebar-group-soul', 'chat-sidebar-group-all',
-            'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
-            // Collapsible
-            'markdown-expand-full',
-            // Code Block
-            'codeblock-show-all', 'codeblock-collapse', 'codeblock-copied', 'codeblock-copy',
-            // Mermaid Toolbar
-            'mermaid-btn-diagram', 'mermaid-btn-code', 'mermaid-btn-svg',
-            'mermaid-btn-copy-code', 'mermaid-btn-copy-svg', 'mermaid-btn-download',
-            'mermaid-tooltip-view-diagram', 'mermaid-tooltip-view-svg',
-            'mermaid-tooltip-zoom-in', 'mermaid-tooltip-zoom-out', 'mermaid-tooltip-reset',
-            'mermaid-tooltip-view-source', 'mermaid-tooltip-copy-source',
-            'mermaid-tooltip-copy-svg', 'mermaid-tooltip-download-svg',
-            // Agent Run
-            'btn-retry', 'btn-open', 'btn-save', 'btn-show-less',
-            'btn-show-more-results', 'chat-status-generating',
-            // Argument Display
-            'arg-badge-items', 'arg-badge-more', 'arg-badge-fields',
-            // Token Usage
-            'token-usage-format',
-            // Agent Status
-            'status-tokens',
-            // Header
+            'chat-sidebar-group-pinned', 'chat-sidebar-group-today',
+            'chat-sidebar-group-yesterday', 'chat-sidebar-group-this-week',
+            'chat-sidebar-group-this-month', 'chat-sidebar-group-earlier',
+            'chat-sidebar-no-results', 'chat-sidebar-empty',
+            'chat-sidebar-messages-count',
+            'chat-sidebar-action-export', 'chat-sidebar-action-rename',
+            'chat-sidebar-action-pin', 'chat-sidebar-action-unpin',
+            'chat-sidebar-action-delete', 'chat-sidebar-action-save',
+            'chat-sidebar-action-cancel', 'chat-sidebar-save',
+            // === Header ===
             'header-chat-history', 'header-history', 'header-new-session',
             'header-new', 'header-search', 'header-back', 'header-close',
             'header-agent-mode', 'header-chat-mode',
-            // Sidebar
+            // === Sidebar ===
             'sidebar-soul-label', 'sidebar-export-chat', 'sidebar-import-history',
-            'menuitem-leadero-label',
-            // Settings
+            'sidebar-jump-placeholder', 'menuitem-leadero-label',
+            // === Settings ===
             'settings-title', 'settings-tab-ai', 'settings-tab-soul',
             'settings-tab-chat', 'settings-tab-about', 'settings-version',
-            'settings-description', 'settings-actions', 'settings-open-prefs',
+            'settings-description', 'settings-description-text',
+            'settings-actions', 'settings-open-prefs',
             'settings-feature-model-title', 'settings-feature-chat',
             'settings-feature-agent', 'settings-feature-translation',
             'settings-feature-metadata', 'settings-feature-vision',
@@ -354,35 +371,134 @@ export class ChatWindowBridge {
             'settings-chat-temperature', 'settings-chat-max-iterations',
             'settings-no-souls', 'settings-select-soul', 'settings-soul-details',
             'settings-soul-personality', 'settings-soul-values', 'settings-soul-constraints',
-            // Action Suggestions
-            'action-summarize', 'action-take-notes', 'action-explain',
-            'action-explain-selection', 'action-improve-note',
-            // Drag & Drop
-            'drop-images', 'drop-pdf', 'drop-text', 'drop-zotero-items',
-            'drop-files', 'drop-item-count',
-            // Search
-            'search-back-to-chat', 'search-placeholder', 'search-recent', 'search-clear',
-            // Scroll
-            'btn-scroll-to-bottom',
-            // Live Progress
+            // === Toolbar ===
+            'toolbar-tools', 'toolbar-skills', 'toolbar-templates',
+            'toolbar-agent-running', 'toolbar-default-category',
+            // === Collapsible ===
+            'markdown-expand-full',
+            // === Code Block ===
+            'codeblock-show-all', 'codeblock-collapse', 'codeblock-copied', 'codeblock-copy',
+            // === Mermaid Toolbar ===
+            'mermaid-btn-diagram', 'mermaid-btn-code', 'mermaid-btn-svg',
+            'mermaid-btn-copy-code', 'mermaid-btn-copy-svg', 'mermaid-btn-download',
+            'mermaid-tooltip-view-diagram', 'mermaid-tooltip-view-svg',
+            'mermaid-tooltip-zoom-in', 'mermaid-tooltip-zoom-out', 'mermaid-tooltip-reset',
+            'mermaid-tooltip-view-source', 'mermaid-tooltip-copy-source',
+            'mermaid-tooltip-copy-svg', 'mermaid-tooltip-download-svg',
+            // === Markdown ===
+            'fallback-untitled', 'markdown-doi-prefix', 'markdown-progress',
+            'markdown-error', 'markdown-unknown-error', 'markdown-copied',
+            'markdown-mermaid-error', 'markdown-loading',
+            // === Agent Run ===
+            'btn-retry', 'btn-open', 'btn-save', 'btn-show-less',
+            'btn-show-more-results',
+            // === Argument Display ===
+            'arg-badge-items', 'arg-badge-more', 'arg-badge-fields',
+            // === Tool Results ===
+            'tool-result-no-output', 'tool-result-exit-code', 'tool-result-no-text',
+            'tool-result-pages', 'tool-result-note', 'tool-result-item-id',
+            'tool-result-loading-image', 'tool-result-image-not-found',
+            // === Token Usage ===
+            'token-usage-format',
+            // === Agent Status ===
+            'status-tokens',
+            // === Live Progress ===
             'live-progress-done', 'live-progress-running',
-            // Research Progress
+            // === Research Progress ===
             'research-progress-title', 'research-phase-exploration',
             'research-phase-deep-dive', 'research-phase-outline',
             'research-phase-writing', 'research-phase-review',
             'research-keyword-graph', 'research-flow-graph', 'research-cancel',
             'research-phase-label', 'research-dimension-label',
-            // Home
+            // === Research Cards ===
+            'research-clarification-title', 'research-confirm-title',
+            'research-refined-question', 'research-scope', 'research-constraints',
+            'research-edit', 'research-start', 'research-usage',
+            'research-submit-answers', 'research-skip-clarification',
+            'research-start-new', 'research-resume-title', 'research-resume',
+            'research-discard', 'research-bibliography', 'research-iteration',
+            'research-status-executing', 'research-status-responding',
+            // === Search ===
+            'search-back-to-chat', 'search-placeholder', 'search-recent', 'search-clear',
+            'search-result-untitled', 'search-result-et-al',
+            // === Scroll ===
+            'btn-scroll-to-bottom',
+            // === Action Suggestions ===
+            'action-summarize', 'action-take-notes', 'action-explain',
+            'action-explain-selection', 'action-improve-note', 'action-improve-note-prompt',
+            // === Drag & Drop ===
+            'drop-images', 'drop-pdf', 'drop-text', 'drop-zotero-items',
+            'drop-files', 'drop-item-count',
+            // === Approval Card ===
+            'approval-card-block', 'approval-card-allow-once', 'approval-card-allow-session',
+            // === Review Card ===
+            'review-card-title', 'review-card-select-all', 'review-card-deselect-all',
+            'review-card-import', 'review-card-save-note', 'review-card-cancel',
+            'review-card-importing',
+            // === Diff Preview ===
+            'diff-accept', 'diff-reject',
+            // === Note Edit ===
+            'note-edit-btn', 'note-edit-instruction-placeholder', 'note-edit-generating',
+            'note-edit-accept', 'note-edit-reject', 'note-edit-no-text',
+            // === Citation ===
+            'citation-not-found',
+            // === Progress Bar ===
+            'progress-working', 'progress-hide', 'progress-failed', 'progress-error-prefix',
+            // === Undo ===
+            'undo-toast-message', 'undo-action-label',
+            // === Time (relative) ===
+            'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
+            // === Home ===
             'homepage-tagline',
-            // Existing chat keys used in React
-            'chat-thinking-label', 'chat-msg-role-error',
-            'chat-action-copy-markdown', 'chat-action-view-source',
-            'chat-action-regenerate', 'chat-action-save-as-note',
-            'chat-sidebar-action-export', 'chat-sidebar-action-rename',
-            'chat-sidebar-action-pin', 'chat-sidebar-action-unpin',
-            'chat-sidebar-action-delete',
+            // === Setup Wizard ===
+            'setup-wizard-header', 'setup-wizard-desc', 'setup-wizard-no-key',
+            'setup-wizard-testing', 'setup-wizard-test-success', 'setup-wizard-test-failed',
+            'setup-wizard-enter-key', 'setup-wizard-model',
+            'setup-wizard-test', 'setup-wizard-save', 'setup-wizard-skip',
+            // === Slash Menu Commands ===
+            'slash-summarize', 'slash-summarize-desc',
+            'slash-notes', 'slash-notes-desc',
+            'slash-explain', 'slash-explain-desc',
+            'slash-translate', 'slash-translate-desc',
+            'slash-cite', 'slash-cite-desc',
+            'slash-compare', 'slash-compare-desc',
+            'slash-outline', 'slash-outline-desc',
+            'slash-qa', 'slash-qa-desc',
+            'slash-score', 'slash-score-desc',
+            'slash-trends', 'slash-trends-desc',
+            'slash-graph', 'slash-graph-desc',
+            'slash-review', 'slash-review-desc',
+            'slash-gaps', 'slash-gaps-desc',
+            'slash-search', 'slash-search-desc',
+            'slash-find', 'slash-find-desc',
+            'slash-import', 'slash-import-desc',
+            'slash-find-pdf', 'slash-find-pdf-desc',
+            'slash-bibtex', 'slash-bibtex-desc',
+            'slash-bibliography', 'slash-bibliography-desc',
+            'slash-citation', 'slash-citation-desc',
+            'slash-docx', 'slash-docx-desc',
+            'slash-tags', 'slash-tags-desc',
+            'slash-tasks', 'slash-tasks-desc',
+            'slash-note', 'slash-note-desc',
+            'slash-memory', 'slash-memory-desc',
+            'slash-feeds', 'slash-feeds-desc',
+            'slash-rules', 'slash-rules-desc',
+            'slash-research', 'slash-research-desc',
+            'slash-help', 'slash-help-desc',
+            'slash-clear', 'slash-clear-desc',
+            'slash-new-thread', 'slash-new-thread-desc',
+            'slash-export', 'slash-export-desc',
+            // === Slash Menu Groups ===
+            'slash-group-actions', 'slash-group-analysis', 'slash-group-search',
+            'slash-group-export', 'slash-group-management', 'slash-group-research',
+            'slash-group-commands', 'slash-group-other',
           ];
-          const pluralKeys = new Set(['time-minutes-ago', 'time-hours-ago', 'time-days-ago']);
+          const pluralKeys = new Set([
+            'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
+            'codeblock-show-all', 'arg-badge-items', 'arg-badge-more', 'arg-badge-fields',
+            'btn-show-more-results', 'drop-item-count', 'status-tokens',
+            'tool-result-pages',
+          ]);
           const localeMap: Record<string, string> = {};
           for (const key of localeKeys) {
             try {
