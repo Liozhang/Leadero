@@ -6,7 +6,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatSession } from '../../../types/chat';
 import { CloseIcon, PinIcon } from '../../utils/icons';
-import { formatRelativeTime } from '../../utils/locale';
+import { formatRelativeTime, getString } from '../../utils/locale';
 
 export interface SessionItemProps {
   session: ChatSession;
@@ -101,7 +101,7 @@ export function SessionItem({
             e.stopPropagation();
             onDelete(session.id);
           }}
-          title="Delete"
+          title={getString('chat-sidebar-action-delete')}
         >
           <CloseIcon size={12} />
         </span>

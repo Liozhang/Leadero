@@ -16,6 +16,7 @@ import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
 import { useSlashMenu } from '../../hooks/useSlashMenu';
 import { runningInIframe } from '../../utils/bridge';
+import { getString } from '../../utils/locale';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { SendOptions } from '../../../types/chat';
 
@@ -277,7 +278,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
         <textarea
           ref={textareaRef}
           className="chat-input"
-          placeholder={isExecuting ? 'Agent is running...' : 'Type a message...'}
+          placeholder={isExecuting ? getString('toolbar-agent-running') : getString('chat-input-placeholder')}
           value={text}
           onChange={(e) => {
             setText(e.target.value);

@@ -5,7 +5,7 @@
 import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
-import { formatRelativeTime } from '../../utils/locale';
+import { formatRelativeTime, getString } from '../../utils/locale';
 
 export interface SearchResultsProps {
   onNavigate: (messageId: string) => void;
@@ -24,7 +24,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
         <span>
           {matchIndex >= 0 ? `${matchIndex + 1}/${results.length}` : `${results.length} results`}
         </span>
-        <span className="search-results-close" onClick={onClose}>Close</span>
+        <span className="search-results-close" onClick={onClose}>{getString('header-close')}</span>
       </div>
       <div className="search-results-list">
         {results.map((r, i) => (

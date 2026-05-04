@@ -159,7 +159,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
   }, [image]);
 
   if (loading) {
-    return <div className="tool-result-image-loading">Loading image...</div>;
+    return <div className="tool-result-image-loading">{getString('tool-result-loading-image')}</div>;
   }
 
   const src = image ? getImageSrc(image) : null;
@@ -170,7 +170,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
   if (!image || !src) {
     const name = image?.prompt || result?.revisedPrompt || result?.message || badge;
     const meta = !image
-      ? 'Image not found (may have expired from cache)'
+      ? getString('tool-result-image-not-found')
       : (image.revisedPrompt && image.revisedPrompt !== image.prompt ? image.revisedPrompt : '');
 
     return (

@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { getString } from '../../../utils/locale';
 
 interface PdfExcerptDisplayProps {
   result: any;
@@ -22,7 +23,7 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) 
   }
 
   if (!text) {
-    return <div className="tool-result-text">No text extracted</div>;
+    return <div className="tool-result-text">{getString('tool-result-no-text')}</div>;
   }
 
   const display = typeof text === 'string'
@@ -33,7 +34,7 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) 
     <div className="tool-result-pdf">
       {title && <div className="tool-result-pdf-title">{title}</div>}
       {pageCount > 0 && (
-        <div className="tool-result-pdf-meta">{pageCount} pages</div>
+        <div className="tool-result-pdf-meta">{pageCount} {getString('tool-result-pages')}</div>
       )}
       <pre className="tool-result-code-output">{display}</pre>
     </div>

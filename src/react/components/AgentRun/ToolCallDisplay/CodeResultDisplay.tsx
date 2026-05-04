@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { getString } from '../../../utils/locale';
 
 interface CodeResultDisplayProps {
   result: any;
@@ -26,7 +27,7 @@ export const CodeResultDisplay: React.FC<CodeResultDisplayProps> = ({ result }) 
   }
 
   if (!output && exitCode === null) {
-    return <div className="tool-result-code-output">No output</div>;
+    return <div className="tool-result-code-output">{getString('tool-result-no-output')}</div>;
   }
 
   return (
@@ -34,7 +35,7 @@ export const CodeResultDisplay: React.FC<CodeResultDisplayProps> = ({ result }) 
       <pre className="tool-result-code-output">{output}</pre>
       {exitCode !== null && (
         <div className="tool-result-code-exit">
-          Exit code: {exitCode}
+          {getString('tool-result-exit-code')}{exitCode}
         </div>
       )}
     </div>
