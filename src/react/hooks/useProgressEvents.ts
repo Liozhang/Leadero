@@ -14,6 +14,7 @@ import {
 } from '../atoms/chat';
 import { executionStateAtom, approvalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
+import type { ResearchProgressSummary } from '../atoms/research';
 import type { ChatMessage } from '../../types/chat';
 import { ProgressStep } from '../atoms/chat';
 
@@ -37,9 +38,9 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, true);
         store.set(executionStateAtom, 'thinking');
         store.set(progressStepsAtom, []);
-        // Transition from paused to executing when resuming research
+        // Transition from paused/confirming to executing for research
         const currentResearch = store.get(researchStateAtom);
-        if (currentResearch?.phase === 'paused') {
+        if (currentResearch?.phase === 'paused' || currentResearch?.phase === 'confirming') {
           store.set(researchStateAtom, { ...currentResearch, phase: 'executing' as const });
         }
         break;
@@ -85,21 +86,33 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
 
-      case 'execution_end':
+      case 'execution_end': {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'idle');
         store.set(progressStepsAtom, []);
         store.set(reviewCardStateAtom, null);
-        store.set(researchProgressAtom, []);
+        // Only clear research progress if research is not active.
+        // execution_end fires after every agent step, not just the final one.
+        const endResearch = store.get(researchStateAtom);
+        if (!endResearch || endResearch.phase !== 'executing') {
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
+        }
         reloadMessages(store, sessionId);
         break;
+      }
 
       case 'error':
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'error');
         store.set(progressStepsAtom, []);
         store.set(reviewCardStateAtom, null);
-        store.set(researchProgressAtom, []);
+        // For research mode: preserve progress, transition to paused for resume
+        const errorResearch = store.get(researchStateAtom);
+        if (errorResearch?.phase === 'executing') {
+          store.set(researchStateAtom, { ...errorResearch, phase: 'paused' as const });
+        } else {
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
+        }
         reloadMessages(store, sessionId);
         break;
 
@@ -128,17 +141,46 @@ export function useProgressEvents(sessionId: string) {
         break;
 
       case 'research_progress': {
-        store.set(researchProgressAtom, (prev: any[]) => [...prev, info]);
+        store.set(researchProgressAtom, (prev: ResearchProgressSummary) => {
+          const next: ResearchProgressSummary = {
+            version: prev.version + 1,
+            phaseEvents: [...prev.phaseEvents],
+            latestDetail: prev.latestDetail,
+            latestGraph: prev.latestGraph,
+            stage: info?.stage || prev.stage,
+          };
+
+          if (info?.type === 'phase' && info.phase) {
+            // Deduplicate: replace existing entry with same phase name
+            const existIdx = next.phaseEvents.findIndex(
+              (e) => e.phase.name === info.phase!.name
+            );
+            if (existIdx >= 0) {
+              next.phaseEvents[existIdx] = { phase: info.phase, detail: info.detail };
+            } else {
+              next.phaseEvents.push({ phase: info.phase, detail: info.detail });
+            }
+          }
+
+          if (info?.detail && info?.type !== 'phase') {
+            next.latestDetail = info.detail;
+          }
+
+          if (info?.keywordGraph || info?.flowGraph) {
+            next.latestGraph = info;
+          }
+
+          return next;
+        });
+
         if (info?.stage === 'done') {
-          // Research completed successfully — clear state, progress cleared on execution_end
           store.set(researchStateAtom, null);
         } else if (info?.stage === 'error') {
-          // Research error — keep state for potential resume
+          // Keep state for potential resume
         } else if (info?.type === 'phase') {
-          // First phase event confirms research is executing
-          const current = store.get(researchStateAtom);
-          if (current?.phase === 'confirming') {
-            store.set(researchStateAtom, { ...current, phase: 'executing' as const });
+          const rpCurrent = store.get(researchStateAtom);
+          if (rpCurrent?.phase === 'confirming' || rpCurrent?.phase === 'paused') {
+            store.set(researchStateAtom, { ...rpCurrent, phase: 'executing' as const });
           }
         }
         break;
@@ -146,6 +188,9 @@ export function useProgressEvents(sessionId: string) {
 
       case 'research_paused': {
         // Cancel triggered — orchestrator saves state, mark as paused
+        store.set(isExecutingAtom, false);
+        store.set(executionStateAtom, 'idle');
+        store.set(progressStepsAtom, []);
         store.set(researchStateAtom, (prev: any) => ({
           phase: 'paused' as const,
           question: prev?.question || '',
