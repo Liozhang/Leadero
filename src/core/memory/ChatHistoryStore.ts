@@ -181,6 +181,92 @@ class ChatHistoryStore {
     );
   }
 
+  /**
+   * Auto-generate a concise session title based on conversation content.
+   * Uses the first 5 user+assistant messages (or first 2000 chars) with the chat model.
+   * Returns the generated title, or null on failure.
+   */
+  async generateSessionTitle(sessionId: string): Promise<string | null> {
+    try {
+      const session = await this.getSession(sessionId);
+      if (!session) return null;
+
+      // Skip if title was already customized (doesn't match default pattern)
+      if (!session.title.startsWith("Chat ")) return null;
+
+      const messages = await this.getMessages(sessionId, 10);
+      const exchangeMessages = messages.filter(
+        (m) => m.role === "user" || m.role === "assistant"
+      );
+
+      if (exchangeMessages.length < 2) return null;
+
+      // Build conversation summary: first 5 messages or 2000 chars
+      let totalChars = 0;
+      const MAX_CHARS = 2000;
+      const MAX_MESSAGES = 5;
+      const parts: string[] = [];
+      for (const m of exchangeMessages) {
+        if (parts.length >= MAX_MESSAGES) break;
+        const text = m.content.slice(0, 500);
+        if (totalChars + text.length > MAX_CHARS) break;
+        parts.push(`${m.role}: ${text}`);
+        totalChars += text.length;
+      }
+
+      if (parts.length < 1) return null;
+
+      const conversation = parts.join("\n");
+
+      // Use chat model for title generation
+      const { default: ConfigManager } = await import("../../utils/config/ConfigManager");
+      const { default: AIProviderRegistry } = await import("../ai/AIProviderRegistry");
+      const { default: RequestQueue } = await import("../ai/RequestQueue");
+
+      const modelId = ConfigManager.getModelForFeature("chat");
+      AIProviderRegistry.setActiveProvider(modelId || null);
+      const provider = AIProviderRegistry.getActive();
+      if (!provider) return null;
+
+      const response = await RequestQueue.enqueue(() =>
+        provider.execute({
+          messages: [
+            {
+              role: "user",
+              content:
+                `Generate a concise title for this chat session. Rules:\n` +
+                `- Maximum 30 characters\n` +
+                `- Use the same language as the conversation\n` +
+                `- No quotes, no punctuation at the end\n` +
+                `- Just output the title, nothing else\n\n` +
+                `Conversation:\n${conversation}`,
+            },
+          ],
+        }),
+      );
+
+      let title = (response.content || "").trim();
+      // Clean up: remove surrounding quotes if present
+      if (title.startsWith('"') && title.endsWith('"')) title = title.slice(1, -1);
+      if (title.startsWith("'") && title.endsWith("'")) title = title.slice(1, -1);
+      // Truncate to 30 chars
+      if (title.length > 30) title = title.slice(0, 27) + "...";
+
+      if (!title || title.length < 2) return null;
+
+      // Update in DB
+      await this.updateSessionTitle(sessionId, title);
+      return title;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Check if a session title is the auto-generated default */
+  isDefaultTitle(title: string): boolean {
+    return title.startsWith("Chat ");
+  }
+
   async updateSessionContext(id: string, partial: Record<string, any>): Promise<void> {
     const session = await this.getSession(id);
     if (!session) return;

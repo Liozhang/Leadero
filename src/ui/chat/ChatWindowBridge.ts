@@ -681,6 +681,17 @@ export class ChatWindowBridge {
         });
       }
 
+      // Auto-generate session title (fire-and-forget)
+      chatHistoryStore.generateSessionTitle(sid).then((title) => {
+        if (title) {
+          this.notify('progress', {
+            type: 'session_title_updated',
+            sessionId: sid,
+            title,
+          });
+        }
+      });
+
       // Signal execution end
       this.notify('progress',{ type: 'execution_end', sessionId: sid });
 
