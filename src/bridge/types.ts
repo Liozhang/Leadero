@@ -21,6 +21,7 @@ export interface LeaderoAPI {
     addMessage(sessionId: string, soulId: string, role: 'user' | 'assistant' | 'system' | 'error', content: string, metadata?: any): Promise<ChatMessage>;
     clearSessionMessages(sessionId: string): Promise<void>;
     updateMessage(id: string, newContent: string): Promise<ChatMessage | null>;
+    searchMessages(sessionId: string, query: string): Promise<ChatMessage[]>;
   };
   agent: {
     execute(input: any): Promise<AgentOutput>;
@@ -46,6 +47,8 @@ export interface LeaderoAPI {
     getModelsByProvider(providerId: string): Promise<Array<{ id: string; name: string; modelId: string }>>;
     getModelForFeature(feature: string): string | undefined;
     setModelForFeature(feature: string, modelId: string): void;
+    testApiKey(providerId: string, apiKey: string): Promise<{ success: boolean; error?: string }>;
+    setApiKeyForProvider(providerId: string, apiKey: string): void;
   };
   model: {
     list(): Promise<Array<{ id: string; name: string; modelId: string; providerId: string }>>;
@@ -97,36 +100,34 @@ export interface LeaderoAPI {
 export type BridgeEventType =
   | 'leadero:sendMessage'
   | 'leadero:loadSession'
-  | 'leadero:newSession'
   | 'leadero:deleteSession'
   | 'leadero:switchSoul'
-  | 'leadero:updateTitle'
   | 'leadero:cancelExecution'
   | 'leadero:approval'
   | 'leadero:exportChat'
-  | 'leadero:editMessage'
   | 'leadero:regenerateMessage'
-  | 'leadero:saveAsNote'
-  | 'leadero:fillInput'
   | 'leadero:attachItems'
   | 'leadero:researchStart'
-  | 'leadero:researchCancel';
+  | 'leadero:researchCancel'
+  | 'leadero:importArticles'
+  | 'leadero:cancelReview'
+  | 'leadero:research'
+  | 'leadero:resumeResearch';
 
 export interface BridgeEvents {
   'leadero:sendMessage': { content: string; sessionId: string; attachments?: any[]; options?: SendOptions };
   'leadero:loadSession': { sessionId: string };
-  'leadero:newSession': { soulId: string; context?: Record<string, any> };
   'leadero:deleteSession': { sessionId: string };
   'leadero:switchSoul': { soulId: string };
-  'leadero:updateTitle': { sessionId: string; title: string };
   'leadero:cancelExecution': void;
-  'leadero:approval': { decision: 'block' | 'allow_once' | 'allow_session'; skillId?: string };
+  'leadero:approval': { decision: 'block' | 'allow_once' | 'allow_session'; approvalId?: string };
   'leadero:exportChat': { sessionId: string; format: string };
-  'leadero:editMessage': { messageId: string; newContent: string };
   'leadero:regenerateMessage': { messageId: string };
-  'leadero:saveAsNote': { messageId: string };
-  'leadero:fillInput': { text: string };
   'leadero:attachItems': void;
   'leadero:researchStart': { config: any };
   'leadero:researchCancel': void;
+  'leadero:importArticles': { articles: any[] };
+  'leadero:cancelReview': void;
+  'leadero:research': { action: string };
+  'leadero:resumeResearch': { sessionId: string };
 }

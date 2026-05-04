@@ -12,7 +12,8 @@ import {
   isExecutingAtom,
   progressStepsAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, toolProgressAtom } from '../atoms/agent';
+import type { ToolBadge } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import type { ResearchProgressSummary } from '../atoms/research';
 import type { ChatMessage } from '../../types/chat';
@@ -47,6 +48,7 @@ export function useProgressEvents(sessionId: string) {
 
       case 'iteration': {
         const steps: ProgressStep[] = [];
+        const toolBadges = new Map<string, ToolBadge>();
         if (info.thinking) {
           steps.push({ type: 'thinking', content: info.thinking });
         }
@@ -60,6 +62,16 @@ export function useProgressEvents(sessionId: string) {
               args: tool.arguments,
               result: tool.result,
             });
+            // Populate tool progress badges for AgentStatusBar
+            const toolName = tool.name || 'tool';
+            const badgeStatus: ToolBadge['status'] =
+              tool.success === true ? 'complete'
+                : tool.success === false ? 'failed'
+                  : 'running';
+            const badgeDetail = tool.result
+              ? (typeof tool.result === 'string' ? tool.result : JSON.stringify(tool.result).slice(0, 80))
+              : '';
+            toolBadges.set(toolName, { status: badgeStatus, detail: badgeDetail });
             // Populate ReviewCard when literature search returns articles
             if (tool.name === 'search-academic-literature' && tool.success && tool.result?.articles) {
               store.set(reviewCardStateAtom, {
@@ -83,6 +95,7 @@ export function useProgressEvents(sessionId: string) {
           steps.push({ type: 'system', content: info.compaction });
         }
         store.set(progressStepsAtom, steps);
+        store.set(toolProgressAtom, toolBadges);
         break;
       }
 
@@ -90,6 +103,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'idle');
         store.set(progressStepsAtom, []);
+        store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
         // Only clear research progress if research is not active.
         // execution_end fires after every agent step, not just the final one.
@@ -105,6 +119,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'error');
         store.set(progressStepsAtom, []);
+        store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
         // For research mode: preserve progress, transition to paused for resume
         const errorResearch = store.get(researchStateAtom);
