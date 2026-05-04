@@ -26,7 +26,7 @@ import {
 } from '../../atoms/chat';
 import { chatModeAtom, executionStateAtom, statusBarAtom } from '../../atoms/agent';
 import { customInstructionsAtom } from '../../atoms/sidebar';
-import { researchStateAtom } from '../../atoms/research';
+import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import {
   sessionsAtom,
@@ -358,12 +358,17 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     // Cancel any in-flight execution before switching session
     if (isExecuting) {
       sendToBackend('cancelExecution');
+      // Also cancel research if active — orchestrator.cancelRequested must be set
+      // so it treats the cancellation as intentional (paused) rather than an error
+      sendToBackend('researchCancel');
     }
     // Reset execution state to prevent stale "generating" UI
     const store = getStore();
     store.set(isExecutingAtom, false);
     store.set(executionStateAtom, 'idle');
     store.set(progressStepsAtom, []);
+    store.set(researchStateAtom, null);
+    store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
 
     setActiveSession(id);
     sendToBackend('loadSession', { sessionId: id });

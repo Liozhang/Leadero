@@ -106,10 +106,14 @@ export function useProgressEvents(sessionId: string) {
         store.set(progressStepsAtom, []);
         store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
-        // Only clear research progress if research is not active.
-        // execution_end fires after every agent step, not just the final one.
+        // Clear research state & progress on execution_end (final cleanup).
+        // execution_end fires after every agent step, so only clear when
+        // research was actually in 'executing' phase (not during mid-step ends).
         const endResearch = store.get(researchStateAtom);
-        if (!endResearch || endResearch.phase !== 'executing') {
+        if (endResearch?.phase === 'executing') {
+          store.set(researchStateAtom, null);
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
+        } else if (!endResearch) {
           store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
         }
         reloadMessages(store, sessionId);
@@ -161,7 +165,6 @@ export function useProgressEvents(sessionId: string) {
           store.set(executionStateAtom, 'thinking');
         }
         break;
-        break;
 
       case 'research_progress': {
         store.set(researchProgressAtom, (prev: ResearchProgressSummary) => {
@@ -196,9 +199,10 @@ export function useProgressEvents(sessionId: string) {
           return next;
         });
 
-        if (info?.stage === 'done') {
-          store.set(researchStateAtom, null);
-        } else if (info?.stage === 'error') {
+        // Don't clear researchState on 'done' — let execution_end handle final cleanup.
+        // Clearing here causes the progress card to vanish prematurely because
+        // handleResearchStart still needs to save messages before sending execution_end.
+        if (info?.stage === 'error') {
           // Keep state for potential resume
         } else if (info?.type === 'phase') {
           const rpCurrent = store.get(researchStateAtom);
