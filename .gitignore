@@ -18,3 +18,6 @@ build
 logs
 .playwright-mcp
 *.png
+
+# Build-generated CSS (fonts embedded)
+addon/content/css/katex-bundled.css

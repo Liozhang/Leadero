@@ -4,18 +4,15 @@
   <meta charset="utf-8">
   <title>Leadero Chat</title>
   <style>html,body{margin:0;padding:0;overflow:hidden;}</style>
-  <!-- KaTeX CSS (required by rehype-katex for proper math rendering) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body style="background:#ffffff;">
   <!-- position:fixed fills the iframe viewport without depending on html/body height chain -->
   <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#ffffff;"></div>
-  <!-- KaTeX JS (renderKatex post-processing in useRenderers). Async to not block React init. -->
-  <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <!-- KaTeX JS: bundled into reactBundle.js via rehype-katex, no separate CDN needed -->
   <!-- Mermaid JS (diagram rendering in MermaidBlockIframe + useRenderers). Initialize on load. -->
-  <script async src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script async src="chrome://leadero/content/scripts/mermaid-standalone.js"></script>
   <script>
-    /* Initialize mermaid once the CDN script loads (async, may arrive after reactBundle.js).
+    /* Initialize mermaid once the local script loads (async, may arrive after reactBundle.js).
        The startOnLoad=false is critical — without it, mermaid auto-initializes on DOMContentLoaded
        and will fail because the diagrams are rendered dynamically by React later. */
     var _mermaidInitDone = false;

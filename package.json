@@ -20,7 +20,7 @@
   "scripts": {
     "dev": "zotero-plugin serve",
     "build:react": "webpack --config webpack.config.js --mode=production",
-    "build": "node scripts/build-continents.cjs && node scripts/clean-build.cjs && zotero-plugin build && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
+    "build": "node scripts/build-continents.cjs && node scripts/clean-build.cjs && zotero-plugin build && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
     "rebuild": "npm run build && npm run restart",
     "restart": "node scripts/deploy.js",
     "lint": "prettier --check . && eslint .",
