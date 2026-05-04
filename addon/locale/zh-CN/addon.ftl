@@ -979,3 +979,21 @@ profile-empty-hint = 点击下方按钮分析您的对话历史，构建包含 8
 profile-btn-extract = 提取用户模型
 profile-analyzing = 正在分析对话...
 profile-extraction-failed = 提取失败：{ $error }
+
+chat-loading = 加载中...
+
+# Toolbar
+toolbar-tools = 工具
+toolbar-skills = 技能
+toolbar-templates = 模板
+toolbar-agent-running = 代理执行中...
+
+# Tool Result Displays
+tool-result-no-output = 无输出
+tool-result-exit-code = 退出码：
+tool-result-no-text = 未提取到文本
+tool-result-pages = 页
+tool-result-note = 笔记
+tool-result-item-id = 条目 #{ $id }
+tool-result-loading-image = 图片加载中...
+tool-result-image-not-found = 图片未找到（可能已从缓存过期）

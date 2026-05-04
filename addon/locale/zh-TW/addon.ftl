@@ -955,3 +955,15 @@ profile-empty-hint = 點擊下方按鈕分析您的對話歷史，建構包含 8
 profile-btn-extract = 提取使用者模型
 profile-analyzing = 正在分析對話...
 profile-extraction-failed = 提取失敗：{ $error }
+
+chat-loading = 載入中...
+
+# Tool Result Displays
+tool-result-no-output = 無輸出
+tool-result-exit-code = 退出碼：
+tool-result-no-text = 未擷取到文字
+tool-result-pages = 頁
+tool-result-note = 筆記
+tool-result-item-id = 條目 #{ $id }
+tool-result-loading-image = 圖片載入中...
+tool-result-image-not-found = 圖片未找到（可能已從快取過期）
