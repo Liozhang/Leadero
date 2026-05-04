@@ -106,8 +106,8 @@
       <html:div class="list-header">
         <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label">模型 ID</html:span>
         <html:span class="list-header-col" style="width: 100px;" data-l10n-id="pref-model-provider-label">所属供应商</html:span>
-        <html:span class="list-header-col" style="width: 60px;">Temp</html:span>
-        <html:span class="list-header-col" style="width: 60px;">Context</html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="prefs-column-temp">Temp</html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="prefs-column-context">Context</html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
       <richlistbox id="leadero-model-list" style="height: 200px;">
@@ -564,67 +564,67 @@
 
     <!-- ==================== MinerU PDF Parser ==================== -->
     <groupbox aria-label="MinerU PDF Parser">
-      <label><html:h2 class="groupbox-title">MinerU PDF 解析</html:h2></label>
-      <description class="pref-description">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-mineru-title">MinerU PDF 解析</html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-mineru-desc">
         使用 MinerU 将 PDF 转换为结构化 Markdown，保留表格、公式和图片。支持本地部署和云 API。
       </description>
 
       <html:div class="form-grid">
-        <label>启用 MinerU</label>
+        <label data-l10n-id="prefs-mineru-enable">启用 MinerU</label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-enabled" />
 
-        <label>服务地址</label>
+        <label data-l10n-id="prefs-mineru-server">服务地址</label>
         <html:input type="text" id="zotero-prefpane-__addonRef__-mineru-server-url"
           placeholder="http://127.0.0.1:8000" />
 
-        <label>API 密钥</label>
+        <label data-l10n-id="prefs-mineru-api-key">API 密钥</label>
         <html:input type="password" id="zotero-prefpane-__addonRef__-mineru-api-key"
           placeholder="云 API 密钥（本地部署可留空）" />
 
-        <label>解析引擎</label>
+        <label data-l10n-id="prefs-mineru-engine">解析引擎</label>
         <menulist id="zotero-prefpane-__addonRef__-mineru-backend" native="true">
           <menupopup>
-            <menuitem label="自动 (hybrid-auto-engine)" value="hybrid-auto-engine" />
-            <menuitem label="Pipeline (多语言)" value="pipeline" />
-            <menuitem label="VLM 本地 (高精度)" value="vlm-auto-engine" />
+            <menuitem label="自动 (hybrid-auto-engine)" value="hybrid-auto-engine" data-l10n-id="prefs-mineru-engine-auto" />
+            <menuitem label="Pipeline (多语言)" value="pipeline" data-l10n-id="prefs-mineru-engine-pipeline" />
+            <menuitem label="VLM 本地 (高精度)" value="vlm-auto-engine" data-l10n-id="prefs-mineru-engine-vlm" />
           </menupopup>
         </menulist>
 
-        <label>解析方式</label>
+        <label data-l10n-id="prefs-mineru-parse-mode">解析方式</label>
         <menulist id="zotero-prefpane-__addonRef__-mineru-parse-method" native="true">
           <menupopup>
-            <menuitem label="自动" value="auto" />
-            <menuitem label="文本提取" value="txt" />
-            <menuitem label="OCR" value="ocr" />
+            <menuitem label="自动" value="auto" data-l10n-id="prefs-mineru-parse-auto" />
+            <menuitem label="文本提取" value="txt" data-l10n-id="prefs-mineru-parse-text" />
+            <menuitem label="OCR" value="ocr" data-l10n-id="prefs-mineru-parse-ocr" />
           </menupopup>
         </menulist>
 
-        <label>文档语言</label>
+        <label data-l10n-id="prefs-mineru-language">文档语言</label>
         <menulist id="zotero-prefpane-__addonRef__-mineru-lang" native="true">
           <menupopup>
-            <menuitem label="中文" value="ch" />
-            <menuitem label="英文" value="en" />
-            <menuitem label="韩文" value="korean" />
-            <menuitem label="日文" value="japan" />
+            <menuitem label="中文" value="ch" data-l10n-id="prefs-mineru-lang-zh" />
+            <menuitem label="英文" value="en" data-l10n-id="prefs-mineru-lang-en" />
+            <menuitem label="韩文" value="korean" data-l10n-id="prefs-mineru-lang-ko" />
+            <menuitem label="日文" value="japan" data-l10n-id="prefs-mineru-lang-ja" />
           </menupopup>
         </menulist>
 
-        <label>公式识别</label>
+        <label data-l10n-id="prefs-mineru-formula">公式识别</label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
 
-        <label>表格识别</label>
+        <label data-l10n-id="prefs-mineru-table">表格识别</label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
 
-        <label>提取图片</label>
+        <label data-l10n-id="prefs-mineru-images">提取图片</label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
 
-        <label>超时 (秒)</label>
+        <label data-l10n-id="prefs-mineru-timeout">超时 (秒)</label>
         <html:input type="number" id="zotero-prefpane-__addonRef__-mineru-timeout" min="30" max="600" />
       </html:div>
 
       <html:div class="full-width" style="margin-top: 8px;">
         <hbox align="center" style="gap: 10px;">
-          <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-mineru-test-btn">测试连接</html:div>
+          <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-mineru-test-btn" data-l10n-id="prefs-mineru-test">测试连接</html:div>
           <html:span id="zotero-prefpane-__addonRef__-mineru-test-status" class="connection-status"></html:span>
           <html:span id="zotero-prefpane-__addonRef__-mineru-test-message" class="connection-message"></html:span>
         </hbox>
@@ -633,13 +633,13 @@
 
     <!-- ==================== Custom PDF Sources ==================== -->
     <groupbox aria-label="Custom PDF Sources">
-      <label><html:h2 class="groupbox-title">自定义 PDF 源</html:h2></label>
-      <description class="pref-description">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-custom-pdf-title">自定义 PDF 源</html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-custom-pdf-desc">
         添加自定义 PDF 代理地址。URL 模板中使用 {doi} 作为占位符，按优先级排序尝试。
       </description>
 
       <html:div class="form-grid">
-        <label>自定义源 (JSON)</label>
+        <label data-l10n-id="prefs-custom-pdf-json-label">自定义源 (JSON)</label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-pdffinder-custom-sources"
           rows="3"
