@@ -100,7 +100,7 @@ export function MessageList({
           })}
 
           {/* Research progress (5-phase pipeline) */}
-          {isExecuting && researchState?.phase === 'executing' && researchProgress.length > 0 && (
+          {isExecuting && researchState?.phase === 'executing' && researchProgress.version > 0 && (
             <ResearchProgressView />
           )}
 

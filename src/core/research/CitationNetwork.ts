@@ -23,6 +23,14 @@ export interface CitationGraph {
   edges: CitationEdge[];
 }
 
+/** Lightweight relation based on Zotero metadata overlap (no API calls) */
+export interface MetadataRelation {
+  itemId: number;
+  relatedItemId: number;
+  relationType: 'shared-author' | 'shared-tag' | 'same-journal' | 'same-year';
+  score: number;
+}
+
 class CitationNetwork {
   async buildCitationGraph(
     itemId: number,
@@ -137,7 +145,88 @@ class CitationNetwork {
     }
   }
 
+  /**
+   * Find metadata-based relations between Zotero items.
+   * Uses only Zotero.Items.get (cached), no network calls.
+   */
+  findMetadataRelations(itemIds: number[]): MetadataRelation[] {
+    if (itemIds.length < 2) return [];
+
+    const items = itemIds.map(id => Zotero.Items.get(id)).filter(Boolean);
+    const relations: MetadataRelation[] = [];
+
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j];
+        const score = this.computeMetadataScore(a, b);
+        if (score > 0) {
+          relations.push({
+            itemId: a.id,
+            relatedItemId: b.id,
+            relationType: this.getRelationType(a, b),
+            score,
+          });
+        }
+      }
+    }
+
+    return relations.sort((a, b) => b.score - a.score);
+  }
+
   // ==================== Private ====================
+
+  private computeMetadataScore(a: any, b: any): number {
+    let score = 0;
+
+    // Shared authors (high signal)
+    const authorsA = new Set(this.getCreators(a));
+    const authorsB = new Set(this.getCreators(b));
+    let sharedAuthors = 0;
+    for (const c of authorsA) { if (authorsB.has(c)) sharedAuthors++; }
+    if (sharedAuthors > 0) score += Math.min(0.5, sharedAuthors * 0.15);
+
+    // Shared tags
+    const tagsA = new Set((a.getTags?.() || []).map((t: any) => t.tag));
+    const tagsB = new Set((b.getTags?.() || []).map((t: any) => t.tag));
+    let sharedTags = 0;
+    for (const t of tagsA) { if (tagsB.has(t)) sharedTags++; }
+    if (sharedTags > 0) score += Math.min(0.3, sharedTags * 0.1);
+
+    // Same journal/publication
+    const pubA = (a.getField('publicationTitle') || '').toLowerCase();
+    const pubB = (b.getField('publicationTitle') || '').toLowerCase();
+    if (pubA && pubB && pubA === pubB) score += 0.2;
+
+    // Same year (weak signal)
+    const yearA = a.getField('year') || '';
+    const yearB = b.getField('year') || '';
+    if (yearA && yearB && yearA === yearB) score += 0.05;
+
+    return Math.min(1, score);
+  }
+
+  private getRelationType(a: any, b: any): MetadataRelation['relationType'] {
+    const authorsA = new Set(this.getCreators(a));
+    const authorsB = new Set(this.getCreators(b));
+    for (const c of authorsA) { if (authorsB.has(c)) return 'shared-author'; }
+
+    const tagsA = new Set((a.getTags?.() || []).map((t: any) => t.tag));
+    const tagsB = new Set((b.getTags?.() || []).map((t: any) => t.tag));
+    for (const t of tagsA) { if (tagsB.has(t)) return 'shared-tag'; }
+
+    const pubA = (a.getField('publicationTitle') || '').toLowerCase();
+    const pubB = (b.getField('publicationTitle') || '').toLowerCase();
+    if (pubA && pubB && pubA === pubB) return 'same-journal';
+
+    return 'same-year';
+  }
+
+  /** Extract normalized creator last names */
+  private getCreators(item: any): string[] {
+    return (item.getCreators?.() || []).map((c: any) =>
+      (c.lastName || c.name || '').toLowerCase().trim()
+    ).filter(Boolean);
+  }
 
   private async expandGraph(
     itemId: number,

@@ -46,7 +46,8 @@ export function useRenderers() {
 
 /**
  * Initialize renderers locally in the iframe (standard HTML document).
- * KaTeX and mermaid are loaded via CDN in chat.html.
+ * KaTeX is bundled into reactBundle.js via rehype-katex (dynamic import).
+ * Mermaid is loaded locally via chrome:// in chat.html.
  * markdown-it is bundled into reactBundle.js.
  */
 function initLocalRenderers(
@@ -71,12 +72,14 @@ function initLocalRenderers(
       markdownToHtml = (text: string) => md.render(text);
     } catch { /* markdown-it not available, passthrough */ }
 
-    // KaTeX: loaded via async CDN in chat.html, may not be ready yet
-    // Poll for window.katex (CDN loads asynchronously)
-    mathReady = !!(await pollForGlobal('katex', 3000));
-    if (mathReady) {
-      renderLatex = (html: string) => renderKatex((window as any).katex, html);
-    }
+    // KaTeX: bundled via rehype-katex into reactBundle.js — use dynamic import
+    try {
+      const katex = await import('katex');
+      if (katex?.default) {
+        renderLatex = (html: string) => renderKatex(katex.default, html);
+        mathReady = true;
+      }
+    } catch { /* katex not available in bundle */ }
 
     // Mermaid: loaded via async CDN in chat.html, may not be ready yet
     // Poll for window.mermaid (CDN loads asynchronously)

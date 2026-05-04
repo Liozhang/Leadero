@@ -853,11 +853,21 @@ export class ChatWindowBridge {
         this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
         return;
       }
-      this.notify('progress',{
-        type: 'error',
-        sessionId: this.sessionId,
-        error: err.message,
-      });
+      // Non-cancel error: emit research_paused so UI shows ResumeCard
+      if (this.activeResearchSessionId) {
+        this.notify('progress',{
+          type: 'research_paused',
+          sessionId: this.sessionId,
+          info: { sessionId: this.activeResearchSessionId },
+        });
+      } else {
+        this.notify('progress',{
+          type: 'error',
+          sessionId: this.sessionId,
+          error: err.message,
+        });
+      }
+      this.activeResearchSessionId = null;
     }
   };
 
@@ -974,7 +984,13 @@ export class ChatWindowBridge {
         this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
         return;
       }
-      this.notify('progress',{ type: 'error', sessionId: this.sessionId, error: err.message });
+      // Resume error: emit research_paused so UI shows ResumeCard
+      this.notify('progress',{
+        type: 'research_paused',
+        sessionId: this.sessionId,
+        info: { sessionId: researchSessionId },
+      });
+      this.activeResearchSessionId = null;
     }
   };
 }

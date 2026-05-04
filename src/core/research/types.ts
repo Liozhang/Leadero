@@ -102,6 +102,9 @@ export interface ResearchProgressEvent {
   phase?: ResearchPhaseInfo;
 }
 
+/** Evidence confidence level based on source quality */
+export type EvidenceConfidence = 'high' | 'medium' | 'low';
+
 /** Evidence entry metadata (shared with EvidenceStore) */
 export interface EvidenceEntry {
   noteId: number;
@@ -113,6 +116,20 @@ export interface EvidenceEntry {
   index?: number;
   /** Brief excerpt of content (first 100 chars), for manifest display */
   excerpt?: string;
+  /** Auto-assigned evidence confidence based on source quality */
+  confidence?: EvidenceConfidence;
+}
+
+/** Accumulated learnings from search/reading iterations for cross-dimension feedback */
+export interface LearningsEntry {
+  /** Search query that produced good results */
+  query: string;
+  /** Tool that found this (search-web, search-academic-literature, search-library) */
+  source: string;
+  /** Brief description of what was found */
+  finding: string;
+  /** Which dimension produced this (index in dimensions array, -1 for Phase 1) */
+  dimensionIndex: number;
 }
 
 /** Persisted phase state for session resumption */
@@ -130,4 +147,5 @@ export interface ResearchPhaseState {
   currentSubIndex: number;
   evidenceEntries: EvidenceEntry[];
   allActions: AgentAction[];
+  learnings?: LearningsEntry[];
 }

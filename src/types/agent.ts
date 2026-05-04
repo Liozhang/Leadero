@@ -20,6 +20,8 @@ export interface AgentInput {
   };
   /** Override default maxIterations for this execution */
   maxIterations?: number;
+  /** Override default idle timeout (ms). Research mode uses 600000 (10 min). */
+  idleTimeoutMs?: number;
   /** Research mode: disable force synthesis at 95% context, let AI decide when to stop */
   disableForceSynthesis?: boolean;
   /** Images for vision requests (base64 data URLs) */
