@@ -18,7 +18,7 @@ import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu,
 import { executeSkill } from "./core/skill/builtin/registry";
 import { registerCollectionMenu, unregisterCollectionMenu } from "./ui/MenuRegistration";
 import { registerSidebar, unregisterSidebar } from "./modules/sidebar";
-import { registerItemTreeColumns, loadItemAIData } from "./modules/itemTree";
+import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerAIInfoRows } from "./modules/infoRow";
 import { registerCustomRow } from "./modules/itemTreeRow";
 import noteTemplate from "./modules/noteTemplate";
@@ -309,7 +309,6 @@ async function onStartup() {
   registerShortcuts();
   // registerReaderItemPaneSection() — disabled: reader sidebar section removed
   registerItemTreeColumns();
-  await loadItemAIData();
   // registerContextPane() — disabled: placeholder sections removed
   registerAIInfoRows();
   registerCustomRow();

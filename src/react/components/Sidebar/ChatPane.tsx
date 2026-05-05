@@ -51,7 +51,6 @@ import { Toolbar } from '../Input/Toolbar';
 import { AgentStatusBar } from '../Agent/AgentStatusBar';
 import { ApprovalCard } from '../Cards/ApprovalCard';
 import { SetupWizard } from '../Cards/SetupWizard';
-import { ResearchConfirmation } from '../Cards/ResearchConfirmation';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 
 import { getString } from '../../utils/locale';
@@ -251,7 +250,8 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         case '/research': {
           const question = trimmed.replace(/^\/research\s*/, '').trim();
           if (question) {
-            getStore().set(researchStateAtom, { phase: 'confirming', question });
+            getStore().set(researchStateAtom, { phase: 'executing', question });
+            sendToBackend('researchStart', { config: { question } });
           } else {
             showPausedResearch();
           }
@@ -554,13 +554,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       )}
 
       {/* Research workflow cards */}
-      {researchState?.phase === 'confirming' && researchState.question && (
-        <ResearchConfirmation
-          question={researchState.question}
-          onStart={() => sendToBackend('researchStart', { config: { question: researchState.question } })}
-          onEdit={() => sendToBackend('research', { action: 'edit' })}
-        />
-      )}
       {researchState?.phase === 'paused' && pausedSessions.length > 0 && (
         <ResearchResumeCard
           sessions={pausedSessions}
