@@ -842,7 +842,7 @@ header-new = 新建
 header-search = 搜尋
 header-back = 返回
 header-close = 關閉
-header-agent-mode = 代理模式
+header-agent-mode = 智慧體模式
 header-chat-mode = 聊天模式
 
 # Sidebar
@@ -862,7 +862,7 @@ settings-actions = 操作
 settings-open-prefs = 開啟 Zotero 偏好設定
 settings-feature-model-title = 功能模型分配
 settings-feature-chat = 聊天
-settings-feature-agent = 代理
+settings-feature-agent = 智慧體
 settings-feature-translation = 翻譯
 settings-feature-metadata = 元資料
 settings-feature-vision = 視覺
@@ -870,7 +870,7 @@ settings-default = 預設
 settings-chat-title = 聊天偏好
 settings-chat-streaming = 串流回應
 settings-chat-temperature = 溫度
-settings-chat-max-iterations = 最大代理疊代次數
+settings-chat-max-iterations = 最大智慧體疊代次數
 settings-no-souls = 暫無可用靈魂
 settings-select-soul = 選擇靈魂
 settings-soul-details = 靈魂詳情
@@ -1029,7 +1029,7 @@ search-result-untitled = 無標題
 toolbar-tools = 工具
 toolbar-skills = 技能
 toolbar-templates = 模板
-toolbar-agent-running = 代理執行中...
+toolbar-agent-running = 智慧體執行中...
 
 # Profile Memory System
 profile-clear-confirm = 確定清除所有已學習的用戶畫像資料？

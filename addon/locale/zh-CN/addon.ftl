@@ -866,7 +866,7 @@ header-new = 新建
 header-search = 搜索
 header-back = 返回
 header-close = 关闭
-header-agent-mode = 代理模式
+header-agent-mode = 智能体模式
 header-chat-mode = 聊天模式
 
 # Sidebar
@@ -886,7 +886,7 @@ settings-actions = 操作
 settings-open-prefs = 打开 Zotero 偏好设置
 settings-feature-model-title = 功能模型分配
 settings-feature-chat = 聊天
-settings-feature-agent = 代理
+settings-feature-agent = 智能体
 settings-feature-translation = 翻译
 settings-feature-metadata = 元数据
 settings-feature-vision = 视觉
@@ -894,7 +894,7 @@ settings-default = 默认
 settings-chat-title = 聊天偏好
 settings-chat-streaming = 流式响应
 settings-chat-temperature = 温度
-settings-chat-max-iterations = 最大代理迭代次数
+settings-chat-max-iterations = 最大智能体迭代次数
 settings-no-souls = 暂无可用灵魂
 settings-select-soul = 选择灵魂
 settings-soul-details = 灵魂详情
@@ -1024,7 +1024,7 @@ chat-loading = 加载中...
 toolbar-tools = 工具
 toolbar-skills = 技能
 toolbar-templates = 模板
-toolbar-agent-running = 代理执行中...
+toolbar-agent-running = 智能体执行中...
 
 # Tool Result Displays
 tool-result-no-output = 无输出
