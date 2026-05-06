@@ -116,9 +116,9 @@ export function useProgressEvents(sessionId: string) {
         const endResearch = store.get(researchStateAtom);
         if (endResearch?.phase === 'executing') {
           store.set(researchStateAtom, null);
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '', dimensions: [], sections: [] });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
         } else if (!endResearch) {
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '', dimensions: [], sections: [] });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
         }
         reloadMessages(store, sessionId);
         break;
@@ -137,7 +137,7 @@ export function useProgressEvents(sessionId: string) {
         if (errorResearch?.phase === 'executing') {
           store.set(researchStateAtom, { ...errorResearch, phase: 'paused' as const });
         } else {
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '', dimensions: [], sections: [] });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
         }
         reloadMessages(store, sessionId);
         break;
@@ -193,7 +193,8 @@ export function useProgressEvents(sessionId: string) {
             version: prev.version + 1,
             phaseEvents: [...prev.phaseEvents],
             latestDetail: prev.latestDetail,
-            latestGraph: prev.latestGraph,
+            dimensions: [...prev.dimensions],
+            sections: [...prev.sections],
             stage: info?.stage || prev.stage,
           };
 
@@ -207,6 +208,10 @@ export function useProgressEvents(sessionId: string) {
             } else {
               next.phaseEvents.push({ phase: info.phase, detail: info.detail });
             }
+            // Clear latestDetail to prevent duplicate display — the phase info
+            // already carries the structured label; stale report() detail text
+            // (e.g. "阶段 1/5: 初步调研") would be appended by buildDetailText.
+            next.latestDetail = '';
           }
 
           // Extract structured metadata (dimensions/sections) when available
@@ -219,10 +224,6 @@ export function useProgressEvents(sessionId: string) {
 
           if (info?.detail && info?.type !== 'phase') {
             next.latestDetail = info.detail;
-          }
-
-          if (info?.keywordGraph || info?.flowGraph) {
-            next.latestGraph = info;
           }
 
           return next;

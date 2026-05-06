@@ -413,7 +413,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     store.set(executionStateAtom, 'idle');
     store.set(progressStepsAtom, []);
     store.set(researchStateAtom, null);
-    store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
+    store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
 
     setActiveSession(id);
     sendToBackend('loadSession', { sessionId: id });

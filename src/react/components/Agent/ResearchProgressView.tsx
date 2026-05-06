@@ -5,16 +5,14 @@
  * - 5-phase progress bar (exploration → deep-dive → outline → writing → review)
  * - Dimension/section subtask lists (Phase 2 / Phase 4)
  * - Current phase detail text
- * - Collapsible mermaid graph (keyword network / flow)
  * - Cancel button
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useAtomValue } from 'jotai';
 import { researchProgressAtom } from '../../atoms/research';
 import { sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
-import { MermaidBlock } from '../Markdown/MarkdownRenderer';
 import type { ResearchPhaseInfo } from '../../../core/research/types';
 
 const PHASE_LABELS: Record<string, string> = {
@@ -29,7 +27,6 @@ const PHASE_ORDER = ['exploration', 'deep-dive', 'outline', 'writing', 'review']
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);
-  const [graphOpen, setGraphOpen] = useState(false);
 
   // Extract phase info from compacted summary (bounded: max ~15 entries)
   const phaseState = useMemo(() => {
@@ -43,12 +40,6 @@ export function ResearchProgressView() {
 
   // Latest detail text (already extracted in summary)
   const latestDetail = summary.latestDetail;
-
-  // Latest graph (already extracted, single object)
-  const latestGraph = summary.latestGraph;
-
-  const hasGraph = !!(latestGraph?.keywordGraph || latestGraph?.flowGraph);
-  const graphSource = latestGraph?.keywordGraph || latestGraph?.flowGraph || '';
 
   // Build phase bar segments
   const phaseSegments = PHASE_ORDER.map((name) => {
@@ -119,21 +110,6 @@ export function ResearchProgressView() {
         />
       )}
 
-      {/* Collapsible graph */}
-      {hasGraph && (
-        <div className="research-graph-section">
-          <button className="research-graph-toggle" onClick={() => setGraphOpen(!graphOpen)}>
-            <span className={`research-graph-arrow${graphOpen ? ' open' : ''}`}>&#x25B6;</span>
-            <span>{latestGraph?.keywordGraph ? getString('research-keyword-graph') : getString('research-flow-graph')}</span>
-          </button>
-          {graphOpen && (
-            <div className="leadero-markdown">
-              <MermaidBlock code={graphSource} />
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Cancel button */}
       <div className="research-progress-actions">
         <button
@@ -185,9 +161,9 @@ function buildDetailText(
   const parts: string[] = [];
   if (phase) {
     const phaseName = getString(PHASE_LABELS[phase.name] || phase.name);
-    parts.push(getString('research-phase-label', { index: phase.index + 1, total: phase.total, name: phaseName }));
+    parts.push(getString('research-phase-label', { index: phase.index, total: phase.total, name: phaseName }));
     if (phase.subTotal && phase.subTotal > 1 && phase.subIndex !== undefined) {
-      parts.push(getString('research-dimension-label', { index: phase.subIndex + 1, total: phase.subTotal }));
+      parts.push(getString('research-dimension-label', { index: phase.subIndex, total: phase.subTotal }));
     }
   }
   if (detail) {
