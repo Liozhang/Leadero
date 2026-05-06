@@ -84,9 +84,10 @@ export class EvidenceStore {
 
   /**
    * Get evidence manifest for display or prompt injection.
-   * Includes brief excerpts for each entry (total capped at ~3000 chars).
+   * Includes excerpts for each entry (total capped at ~3000 chars by default).
+   * @param excerptLength Max characters per excerpt (default 100, use 300 for Phase 4 writing)
    */
-  getManifestSummary(): string {
+  getManifestSummary(excerptLength: number = 100): string {
     if (this.entries.length === 0) return "";
 
     const MAX_MANIFEST_LENGTH = 3000;
@@ -99,8 +100,14 @@ export class EvidenceStore {
       const idx = e.type === "section-draft" ? ` (第${e.index}节)` : "";
       const confLabel = e.confidence ? ` [${e.confidence.toUpperCase()}]` : '';
 
-      const line = `#${i + 1}${confLabel} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})`
-        + (e.excerpt ? `\n   摘要: ${e.excerpt}` : '');
+      // Use longer excerpt when requested, re-slicing from stored excerpt or truncating
+      const excerpt = e.excerpt
+        ? (excerptLength > 100 && e.excerpt.length >= 100 ? e.excerpt : e.excerpt.slice(0, excerptLength))
+        : '';
+      const source = e.source ? ` | 来源: ${e.source}` : "";
+
+      const line = `#${i + 1}${confLabel} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})${source}`
+        + (excerpt ? `\n   摘要: ${excerpt}` : '');
 
       if (totalLen + line.length + 1 > MAX_MANIFEST_LENGTH) {
         lines.push(`\n... 还有 ${this.entries.length - i} 条未显示，使用 get-notes 读取`);
@@ -212,7 +219,7 @@ export class EvidenceStore {
       source: String(itemId),
       parentItemId: itemId,
       title,
-      excerpt: text.slice(0, 100).replace(/\n/g, ' ').trim(),
+      excerpt: text.slice(0, 300).replace(/\n/g, ' ').trim(),
       confidence: 'high',
     };
     this.trackSave(entry, this.saveNote(html, itemId));
@@ -236,7 +243,7 @@ export class EvidenceStore {
       type: "webpage",
       source: url,
       title: pageTitle,
-      excerpt: text.slice(0, 100).replace(/\n/g, ' ').trim(),
+      excerpt: text.slice(0, 300).replace(/\n/g, ' ').trim(),
       confidence: 'medium',
     };
     this.trackSave(entry, this.saveNote(html));
