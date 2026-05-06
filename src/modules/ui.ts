@@ -1,6 +1,6 @@
 import { getLocaleID, getString } from "../utils/locale";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
-import { ensureSidebarVisible } from "./sidebar";
+import { ensureSidebarVisible, toggleSidebar } from "./sidebar";
 import { setHtmlContent } from "./_dom";
 
 export { registerItemPaneSection } from "./itemPaneSection";
@@ -137,8 +137,27 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
     "list-style-image: url('chrome://leadero/content/icons/icon.svg')",
   );
 
-  btn.addEventListener("command", () => {
-    chatWindowManager.openChat();
+  let clickTimer: ReturnType<typeof setTimeout> | null = null;
+  btn.addEventListener("click", (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.detail === 2) {
+      // Double-click → open standalone window
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+      chatWindowManager.openChat();
+    } else if (clickTimer) {
+      // Rapid second click, treat as double-click
+      clearTimeout(clickTimer);
+      clickTimer = null;
+      chatWindowManager.openChat();
+    } else {
+      // Single click (with delay to detect potential double-click)
+      clickTimer = setTimeout(() => {
+        clickTimer = null;
+        const location = (win as any).Zotero_Tabs?.selectedType === 'library' ? 'library' : 'reader';
+        toggleSidebar(win, location);
+      }, 250);
+    }
   });
 
   tabsToolbar.appendChild(btn);

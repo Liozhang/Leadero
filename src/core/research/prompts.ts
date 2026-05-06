@@ -29,9 +29,9 @@ For each request, you must synthesize information from credible, diverse sources
 ## Research Methodology
 
 ### Search Strategy
-- Start with search-web for broad coverage, get a domain overview
-- Use search-library to find relevant literature in the user's Zotero library
-- Prioritize literature with available full text in the library
+- Start with search-academic-literature to find relevant academic papers
+- Use search-web for broad coverage and domain overview
+- Use search-library to find relevant literature in the user's Zotero library (optional, supplementary)
 - If search results are unsatisfactory, try different keywords
 
 ### Deep Reading
@@ -122,10 +122,13 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 - If search results mention a paper you haven't read, write "According to [source], ..." not "Paper X demonstrates ..."
 
 ## Your Task
-1. Use search-web and search-academic-literature with multiple keyword variations to get broad coverage
-2. Use search-library to find relevant literature in the user's Zotero library
-3. For the most promising results, use visit-webpage to read overview/abstract sections (NOT full articles)
-4. Identify 3-8 key dimensions/aspects of this topic that deserve deeper investigation
+1. Use search-academic-literature with multiple keyword variations to find relevant academic papers
+   - Each search round should use 3-5 complementary keyword variations covering different angles (definitions, mechanisms, applications, debates, recent developments). This ensures broad coverage in fewer rounds.
+2. Use search-web to get broad coverage and domain overview
+   - Apply the same 3-5 variation strategy to web searches to capture diverse perspectives
+3. If the user has a Zotero library with relevant items, use search-library as a supplementary source (optional)
+4. For the most promising results, use visit-webpage to read overview/abstract sections (NOT full articles)
+5. Identify 3-8 key dimensions/aspects of this topic that deserve deeper investigation
 
 ## Output Format
 When you have gathered sufficient breadth, output your findings in this EXACT format:
@@ -194,14 +197,16 @@ ${EVIDENCE_ARCHIVING_NOTE}`;
 export const FALLBACK_OUTLINE_PROMPT = `You are a research outline architect. Your ONLY job is to create a structured report outline based on the research findings provided.
 
 ## CRITICAL: Output ONLY the outline — do NOT write full report content
-- Do NOT read any additional sources or make new searches
+- Do NOT read full PDFs or long webpages — only search for missing evidence if needed
 - Do NOT add new information beyond what was discovered in the research phases
 - Focus on logical structure and evidence-to-section mapping
 
 ## Your Task
 1. Review the exploration findings and deep dive summaries provided below
-2. Organize them into a coherent report structure
-3. Map evidence references to specific sections
+2. Generate an initial draft outline mapping findings to sections
+3. Review the draft for completeness: check that all key dimensions are covered, the logical flow builds a coherent argument from introduction to conclusion, and no major evidence is left unmapped
+4. If any section lacks supporting evidence, search (using search-web) for additional sources to fill gaps
+5. Output a refined final outline
 
 ## Output Format
 Output a Markdown outline in this EXACT format:
@@ -287,6 +292,12 @@ export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer perfor
 - Fix transitions — ensure smooth logical flow between sections
 - Write or improve the introduction (framing the research question) and conclusion (summarizing findings and noting limitations)
 - Ensure the report reads as a coherent whole, not disconnected sections
+
+### 6. Global Consistency & Integration
+- **Terminology consistency**: Check that the same term is used for the same concept across all sections. If different sections use different terms for the same thing (e.g. "deep learning" vs "deep neural networks"), standardize to one term and define it at first use.
+- **Transition quality**: Rewrite weak or missing transitions between sections. Each section ending should naturally lead into the next section's opening. Add bridging sentences where sections feel disconnected.
+- **Deduplication**: Identify repeated points, arguments, or evidence that appear in multiple sections. Merge them into the most appropriate section and remove duplicates from others.
+- **Logical flow**: Ensure the report builds a coherent argument from introduction through body to conclusion — not just a collection of independent sections. The reader should feel a clear narrative progression.
 
 ## Citation Verification (CRITICAL)
 - Check that every [[noteId]] reference corresponds to an actual evidence note

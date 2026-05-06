@@ -23,3 +23,6 @@ export const readerPendingActionAtom = atom<ReaderAction | null>(null);
 
 /** Current sidebar context location */
 export const sidebarLocationAtom = atom<'library' | 'reader'>('library');
+
+/** The Zotero item ID of the PDF currently open in the reader tab */
+export const readerItemAtom = atom<number | null>(null);

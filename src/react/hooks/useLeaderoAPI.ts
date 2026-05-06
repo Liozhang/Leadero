@@ -42,6 +42,7 @@ function createIframeAPI(): LeaderoAPI {
       clearSessionMessages: (sessionId: string) => request('chat.clearSessionMessages', { sessionId }),
       updateMessage: (id: string, newContent: string) => request('chat.updateMessage', { id, newContent }),
       searchMessages: (sessionId: string, query: string) => request('chat.searchMessages', { sessionId, query }),
+      findLatestSessionByItemId: (itemId: number, soulId?: string) => request('chat.findLatestSessionByItemId', { itemId, soulId }),
     } as any,
     agent: {
       execute: () => Promise.reject(new Error('agent.execute not available in iframe')),

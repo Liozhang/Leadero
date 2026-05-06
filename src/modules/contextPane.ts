@@ -1,37 +1,34 @@
 /**
- * Zotero 8 ContextPane Integration
+ * Zotero Item Pane Section Integration
  *
- * Displays AI analysis results in the right sidebar
+ * Displays AI analysis, related items, and chat entry in the item pane.
+ * Uses Zotero.ItemPaneManager.registerSection (Zotero 9+ API).
  */
 
-import { getString } from "../utils/locale";
+import { getLocaleID, getString } from "../utils/locale";
 
 import { getItemAIData } from "./itemTree";
 import { ensureSidebarVisible } from "./sidebar";
 import { setHtmlContent } from "./_dom";
 
 export function registerContextPane(): void {
-  const ContextPane = (Zotero as any).ContextPane;
-
-  if (!ContextPane) {
-    return;
-  }
+  const ItemPaneManager = (Zotero as any).ItemPaneManager;
+  if (!ItemPaneManager) return;
 
   try {
-    ContextPane.registerSection({
+    ItemPaneManager.registerSection({
       paneID: "leadero-analysis",
       pluginID: addon.data.config.addonID,
       header: {
-        label: getString("context-pane-analysis-label"),
-        icon: "chrome://zotero/skin/16/universal/chat.svg",
+        l10nID: getLocaleID("context-pane-analysis-label"),
+        icon: "chrome://leadero/content/icons/icon.svg",
       },
       sidenav: {
-        tooltip: getString("context-pane-analysis-tooltip"),
-        icon: "chrome://zotero/skin/20/universal/chat.svg",
+        l10nID: getLocaleID("context-pane-analysis-tooltip"),
+        icon: "chrome://leadero/content/icons/icon.svg",
       },
       onItemChange: ({ item, setEnabled }: any) => {
         try {
-          // Only enable for items with PDF attachments
           const attachments = item.getAttachments ? item.getAttachments() : [];
           const hasPDF = attachments.some((attID: number) => {
             const att = Zotero.Items.get(attID);
@@ -43,54 +40,53 @@ export function registerContextPane(): void {
         }
         return true;
       },
-      onRender: async ({ body, item }: any) => {
+      onRender: ({ body, item }: any) => {
         renderAIAnalysis(body, item);
       },
     });
 
     // Register second section for related items
-    ContextPane.registerSection({
+    ItemPaneManager.registerSection({
       paneID: "leadero-related",
       pluginID: addon.data.config.addonID,
       header: {
-        label: getString("context-pane-related-label"),
-        icon: "chrome://zotero/skin/16/universal/link.svg",
+        l10nID: getLocaleID("context-pane-related-label"),
+        icon: "chrome://zotero/skin/default/zotero/16/universal/link.svg",
       },
       sidenav: {
-        tooltip: getString("context-pane-related-tooltip"),
-        icon: "chrome://zotero/skin/20/universal/link.svg",
+        l10nID: getLocaleID("context-pane-related-tooltip"),
+        icon: "chrome://zotero/skin/default/zotero/20/universal/note.svg",
       },
       onItemChange: ({ item, setEnabled }: any) => {
         const aiData = getItemAIData(item.id);
         setEnabled(!!aiData && aiData.status === "analyzed");
         return true;
       },
-      onRender: async ({ body, item }: any) => {
+      onRender: ({ body, item }: any) => {
         renderRelatedItems(body, item);
       },
     });
 
     // Register AI Chat section — opens the React sidebar chat
-    ContextPane.registerSection({
+    ItemPaneManager.registerSection({
       paneID: "leadero-chat",
       pluginID: addon.data.config.addonID,
       header: {
-        label: getString("context-pane-chat-label"),
-        icon: "chrome://zotero/skin/16/universal/chat.svg",
+        l10nID: getLocaleID("context-pane-chat-label"),
+        icon: "chrome://leadero/content/icons/icon.svg",
       },
       sidenav: {
-        tooltip: getString("context-pane-chat-tooltip"),
-        icon: "chrome://zotero/skin/20/universal/chat.svg",
+        l10nID: getLocaleID("context-pane-chat-tooltip"),
+        icon: "chrome://leadero/content/icons/icon.svg",
       },
       onItemChange: ({ setEnabled }: any) => {
         setEnabled(true);
         return true;
       },
-      onRender: async ({ body, item }: any) => {
+      onRender: ({ body, item }: any) => {
         renderChatEntry(body, item);
       },
     });
-
   } catch (e) {
   }
 }
@@ -280,9 +276,7 @@ function renderChatEntry(body: HTMLElement, item: Zotero.Item): void {
   }
 }
 
-export function updateContextPane(itemID: number): void {
-  const ContextPane = (Zotero as any).ContextPane;
-  if (ContextPane && ContextPane.refresh) {
-    ContextPane.refresh();
-  }
+export function updateContextPane(_itemID?: number): void {
+  // Zotero 9 ItemPaneManager doesn't expose a public refresh for sections.
+  // Sections auto-refresh on item change via onItemChange/onRender hooks.
 }

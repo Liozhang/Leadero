@@ -1005,6 +1005,17 @@ slash-notes-desc = 为选中的论文做阅读笔记
 slash-explain-desc = 解释这篇论文的关键概念
 action-improve-note-prompt = 改进并扩展这条笔记
 
+# Reader Sidebar Quick Actions
+action-summarize-pdf = 总结 PDF
+action-take-notes-pdf = 阅读笔记
+action-explain-pdf = 解释 PDF
+action-key-arguments = 核心论点
+slash-summarize-pdf-desc = 总结这篇 PDF 文档
+slash-notes-pdf-desc = 为这篇 PDF 做结构化阅读笔记
+slash-explain-pdf-desc = 解释这篇 PDF 的关键概念
+slash-key-arguments-desc = 提取并分析这篇 PDF 的核心论点
+homepage-tagline-reader = 与这篇 PDF 对话
+
 # Semantic Search Panel
 semantic-tab-search = 语义搜索
 semantic-tab-similar = 查找相似

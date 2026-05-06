@@ -200,7 +200,7 @@ async function onStartup() {
 
     // 6.6 Initialize new Zotero 8 API integrations
     await noteTemplate.initialize(); // Note template system
-    registerContextPane(); // Zotero 8 context pane (AI analysis + related items)
+    // registerContextPane() — disabled: redundant with toolbar button + sidebar
     await AICache.initialize(); // AI caching system
     await EmbeddingStore.initialize(); // Embedding storage
 

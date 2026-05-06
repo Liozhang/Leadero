@@ -173,7 +173,9 @@ export class EvidenceStore {
         entry.noteId = noteId;
       }
     }).catch(() => {
-      // Save failed, entry stays with noteId: 0
+      // Save failed — remove stale entry so getManifestSummary doesn't include it
+      const idx = this.entries.indexOf(entry);
+      if (idx >= 0) this.entries.splice(idx, 1);
     });
     const tracked: Promise<void> = savePromise.then(onDone, onDone);
     this.pendingSaves.push(tracked);

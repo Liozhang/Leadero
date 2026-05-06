@@ -7,7 +7,7 @@
 import type { AgentAction } from "../../types/agent";
 
 /** Status of a research session */
-export type ResearchStatus = 'executing' | 'completed' | 'failed' | 'cancelled' | 'paused';
+export type ResearchStatus = 'planning' | 'executing' | 'completed' | 'failed' | 'cancelled' | 'paused';
 
 /** A section in the final report */
 export interface ReportSection {

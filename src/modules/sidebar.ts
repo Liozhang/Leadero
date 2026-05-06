@@ -27,7 +27,7 @@ const registeredElements = new Map<Window, Array<HTMLElement | { remove: () => v
 /** Track sidebar state per window, per location */
 const sidebarState = new Map<Window, {
   library: { isVisible: boolean; width: number; savedCollapsed: boolean | null };
-  reader: { isVisible: boolean; width: number };
+  reader: { isVisible: boolean; width: number; savedCollapsed: boolean | null };
 }>();
 
 type SidebarLocation = 'library' | 'reader';
@@ -66,7 +66,7 @@ export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
   // Initialize state
   sidebarState.set(win, {
     library: { isVisible: false, width: DEFAULT_WIDTH, savedCollapsed: null },
-    reader: { isVisible: false, width: DEFAULT_WIDTH },
+    reader: { isVisible: false, width: DEFAULT_WIDTH, savedCollapsed: null },
   });
 
   // Listen for openChat events from React sidebar
@@ -146,7 +146,7 @@ function createMountPane(doc: Document, paneId: string, rootId: string): HTMLEle
   ) as HTMLElement;
   vbox.setAttribute('id', paneId);
   vbox.setAttribute('class', 'leadero-root leadero-chat-root');
-  vbox.setAttribute('style', 'display: none; flex-direction: column; min-width: 280px; max-width: 500px; width: 100%; height: 100%;');
+  vbox.setAttribute('style', 'display: none; flex-direction: column; width: 100%; height: 100%; overflow: hidden;');
 
   const div = doc.createElementNS(
     'http://www.w3.org/1999/xhtml',
@@ -165,7 +165,7 @@ function togglePane(
   paneId: string,
   containerId: string,
   wasVisible: boolean,
-  state: { library: { width: number; savedCollapsed: boolean | null }; reader: { width: number } },
+  state: { library: { width: number; savedCollapsed: boolean | null }; reader: { width: number; savedCollapsed: boolean | null } },
 ): void {
   const doc = win.document;
   const container = doc.getElementById(containerId);
@@ -178,7 +178,18 @@ function togglePane(
     // Closing — restore Zotero's native content
     pane.style.display = 'none';
     restoreNativeChildren(win, containerId, paneId);
-    if (isLibrary) restoreCollapsedState(win, state.library.savedCollapsed);
+    if (isLibrary) {
+      restoreCollapsedState(win, state.library.savedCollapsed);
+    } else {
+      // Re-collapse context pane if we expanded it
+      if (state.reader.savedCollapsed) {
+        const ctxPane = (win as any).ZoteroContextPane;
+        if (ctxPane && !ctxPane.collapsed) {
+          ctxPane.togglePane();
+        }
+        state.reader.savedCollapsed = null;
+      }
+    }
   } else {
     // Opening — hide Zotero's native content, show Leadero
     if (isLibrary) {
@@ -191,10 +202,18 @@ function togglePane(
           }
         }
       } catch {}
+    } else {
+      // Expand context pane if collapsed (default in reader view)
+      try {
+        const ctxPane = (win as any).ZoteroContextPane;
+        if (ctxPane?.collapsed) {
+          state.reader.savedCollapsed = true;
+          ctxPane.togglePane();
+        }
+      } catch {}
     }
     hideNativeChildren(win, containerId, paneId);
     pane.style.display = 'flex';
-    pane.style.width = `${isLibrary ? state.library.width : state.reader.width}px`;
   }
 }
 

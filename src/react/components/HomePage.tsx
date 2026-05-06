@@ -16,6 +16,8 @@ interface HomePageProps {
   onSendMessage: (content: string, options?: SendOptions) => void;
   onCancel?: () => void;
   onAttachItems?: () => void;
+  /** Sidebar location context for reader-specific actions */
+  location?: 'library' | 'reader';
 }
 
 interface ActionCard {
@@ -43,10 +45,34 @@ const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string
   },
 ];
 
+const READER_ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string }[] = [
+  {
+    icon: <SearchIcon size={14} />,
+    labelKey: 'action-summarize-pdf',
+    promptKey: 'slash-summarize-pdf-desc',
+  },
+  {
+    icon: <NoteIcon size={14} />,
+    labelKey: 'action-take-notes-pdf',
+    promptKey: 'slash-notes-pdf-desc',
+  },
+  {
+    icon: <CodeIcon size={14} />,
+    labelKey: 'action-explain-pdf',
+    promptKey: 'slash-explain-pdf-desc',
+  },
+  {
+    icon: <BoltIcon size={14} />,
+    labelKey: 'action-key-arguments',
+    promptKey: 'slash-key-arguments-desc',
+  },
+];
+
 const HomePage: React.FC<HomePageProps> = ({
   onSendMessage,
   onCancel,
   onAttachItems,
+  location,
 }) => {
   function handleActionClick(prompt: string) {
     onSendMessage(prompt);
@@ -66,17 +92,19 @@ const HomePage: React.FC<HomePageProps> = ({
 
         {/* Globe branding */}
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <GlobeSpinner size={180} />
+          <GlobeSpinner size={location === 'reader' ? 100 : 180} />
         </div>
 
         {/* Tagline */}
         <div className="leadero-tagline">
-          <span className="leadero-tagline-text">{getString('homepage-tagline')}</span>
+          <span className="leadero-tagline-text">
+            {location === 'reader' ? getString('homepage-tagline-reader') : getString('homepage-tagline')}
+          </span>
         </div>
 
         {/* Action suggestions — horizontal pills */}
         <div className="leadero-action-cards">
-          {ACTION_CARDS.map((card) => (
+          {(location === 'reader' ? READER_ACTION_CARDS : ACTION_CARDS).map((card) => (
             <div
               key={card.labelKey}
               className="leadero-action-card"
