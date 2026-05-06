@@ -320,11 +320,9 @@ class AgentEngine {
       this.updateState({ currentIteration });
 
       // Notify frontend: AI is thinking (before provider.execute call)
-      if (currentIteration > 1) {
-        input.onIteration?.(currentIteration, {
-          status: "thinking",
-        });
-      }
+      input.onIteration?.(currentIteration, {
+        status: "thinking",
+      });
 
       let response: AIResponse;
 
@@ -471,6 +469,12 @@ class AgentEngine {
         });
 
         const concurrency = getPref("ai.toolConcurrency") || 3;
+
+        // Track per-tool completions for real-time progress updates
+        const iterationThinking = (response.content || response.reasoning || undefined);
+        const completedTools: Array<{ name: string; arguments: any; success: boolean; result: string }> = [];
+        const totalToolCount = response.toolCalls.length;
+
         const toolResults = await this.runToolCallsConcurrently(
           response.toolCalls.map(tc => ({
             id: tc.id,
@@ -485,6 +489,25 @@ class AgentEngine {
             type: "function",
             function: { name: tc.name, arguments: tc.arguments },
           }, input.context?.sessionId),
+          // Per-tool completion callback: fire intermediate iteration event
+          (_completedIndex, completedResult) => {
+            completedTools.push(completedResult);
+            // Build tools snapshot: completed ones with results + remaining pending ones
+            const completedSoFar = completedTools.length;
+            const toolsSnapshot = [
+              ...completedTools,
+              // Remaining pending tools (those not yet completed)
+              ...response.toolCalls.slice(completedSoFar).map(tc => ({
+                name: tc.function.name,
+                arguments: tc.function.arguments,
+              })),
+            ];
+            input.onIteration?.(currentIteration, {
+              status: "executing",
+              thinking: iterationThinking,
+              tools: toolsSnapshot,
+            });
+          },
         );
 
         for (const r of toolResults) {
@@ -635,11 +658,11 @@ class AgentEngine {
         }));
 
         // Collect thinking text from this iteration
-        const iterationThinking = thinkingSteps.length > 0 ? thinkingSteps[thinkingSteps.length - 1] : undefined;
+        const finalIterationThinking = thinkingSteps.length > 0 ? thinkingSteps[thinkingSteps.length - 1] : undefined;
 
         input.onIteration?.(currentIteration, {
           status: "executing",
-          thinking: iterationThinking,
+          thinking: finalIterationThinking,
           tools: iterationTools,
           lastTool: iterationTools[iterationTools.length - 1],
         });
@@ -944,11 +967,16 @@ class AgentEngine {
    * Splits toolCalls into batches of `concurrency` size, runs each batch in parallel.
    * Write tools requiring approval are approved sequentially within a batch
    * to avoid approval card race conditions.
+   *
+   * When `onToolComplete` is provided, it is called after each individual tool
+   * finishes (success or failure), enabling real-time progress updates instead
+   * of waiting for the entire batch to complete.
    */
   private async runToolCallsConcurrently(
     toolCalls: Array<{ id: string; name: string; arguments: string }>,
     concurrency: number,
     execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any }>,
+    onToolComplete?: (completedIndex: number, result: { name: string; success: boolean; result: string; arguments: any }) => void,
   ): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }>> {
     const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }> = [];
 
@@ -975,15 +1003,24 @@ class AgentEngine {
       }
 
       const batchResults = await Promise.all(
-        batch.map(async (tc) => {
+        batch.map(async (tc, batchIdx) => {
+          const globalIdx = i + batchIdx;
+
           if (this.cancelToken?.aborted && !approvedIds.has(tc.id)) {
-            return {
+            const cancelledResult = {
               id: tc.id,
               name: tc.name,
               arguments: {},
               result: "Cancelled: previous operation was blocked by user",
               success: false,
             };
+            onToolComplete?.(globalIdx, {
+              name: tc.name,
+              success: false,
+              result: cancelledResult.result,
+              arguments: {},
+            });
+            return cancelledResult;
           }
 
           const progressId = progressTracker.start({
@@ -1003,7 +1040,7 @@ class AgentEngine {
               parsedArgs = { raw: tc.arguments };
             }
 
-            return {
+            const toolResult = {
               id: tc.id,
               name: tc.name,
               arguments: parsedArgs,
@@ -1014,15 +1051,31 @@ class AgentEngine {
               success: result.success,
               _preState: result._preState,
             };
+
+            onToolComplete?.(globalIdx, {
+              name: tc.name,
+              success: result.success,
+              result: toolResult.result,
+              arguments: parsedArgs,
+            });
+
+            return toolResult;
           } catch (e: any) {
             progressTracker.fail(progressId, String(e));
-            return {
+            const errorResult = {
               id: tc.id,
               name: tc.name,
               arguments: {},
               result: `Error: ${this.extractErrorMessage(e)}`,
               success: false,
             };
+            onToolComplete?.(globalIdx, {
+              name: tc.name,
+              success: false,
+              result: errorResult.result,
+              arguments: {},
+            });
+            return errorResult;
           }
         }),
       );

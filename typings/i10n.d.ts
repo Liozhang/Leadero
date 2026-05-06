@@ -114,6 +114,7 @@ export type FluentMessageId =
   | 'chat-sidebar-search-placeholder'
   | 'chat-status-approving'
   | 'chat-status-error'
+  | 'chat-status-executing'
   | 'chat-status-generating'
   | 'chat-status-ready'
   | 'chat-status-thinking'
