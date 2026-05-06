@@ -952,9 +952,14 @@ export class ChatWindowBridge {
   };
 
   private handleRegenerateMessage = async (payload: any): Promise<void> => {
-    const { messageId } = payload;
+    const { messageId, sessionId: sid } = payload;
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
+
+    // Sync sessionId if React switched sessions
+    if (sid && sid !== this.sessionId) {
+      this.sessionId = sid;
+    }
 
     try {
       const msgs = await api.chat.getMessages(this.sessionId);
@@ -1068,9 +1073,14 @@ export class ChatWindowBridge {
   };
 
   private handleResearchStart = async (payload: any): Promise<void> => {
-    const { config } = payload;
+    const { config, sessionId: sid } = payload;
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
+
+    // Sync sessionId if React switched to a different session (same pattern as handleSendMessage)
+    if (sid && sid !== this.sessionId) {
+      this.sessionId = sid;
+    }
 
     try {
       this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
@@ -1231,9 +1241,14 @@ export class ChatWindowBridge {
 
   /** Resume a paused research session */
   private handleResumeResearch = async (payload: any): Promise<void> => {
-    const { sessionId: researchSessionId } = payload;
+    const { sessionId: researchSessionId, chatSessionId } = payload;
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
+
+    // Sync chat sessionId if React switched sessions
+    if (chatSessionId && chatSessionId !== this.sessionId) {
+      this.sessionId = chatSessionId;
+    }
 
     try {
       this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
@@ -1275,7 +1290,12 @@ export class ChatWindowBridge {
   };
 
   /** Execute the most recent undo entry for the current session */
-  private handleExecuteUndo = async (_payload: any): Promise<void> => {
+  private handleExecuteUndo = async (payload: any): Promise<void> => {
+    const { sessionId: sid } = payload || {};
+    // Sync sessionId if React switched sessions
+    if (sid && sid !== this.sessionId) {
+      this.sessionId = sid;
+    }
     const entry = undoStore.pop(this.sessionId);
     if (!entry) {
       this.notify('progress', { type: 'undo_empty', sessionId: this.sessionId });
