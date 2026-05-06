@@ -14,6 +14,7 @@ import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import chatHistoryStore from '../../core/memory/ChatHistoryStore';
 import AgentEngine from '../../core/agent/AgentEngine';
 import undoStore from '../../core/agent/UndoStore';
+import PermissionManager from '../../core/security/PermissionManager';
 import { setPrefDynamic } from '../../utils/prefs';
 import type { ChatMessage } from '../../types/chat';
 import { MathRenderer } from '../../core/utils/MathRenderer';
@@ -609,6 +610,7 @@ export class ChatWindowBridge {
   updateSession(sessionId: string): void {
     this.sessionId = sessionId;
     this.sessionPersisted = true; // switching to an existing session
+    PermissionManager.clearSessionCache();
     this.notify('progress',{ type: 'session_changed', sessionId });
   }
 
