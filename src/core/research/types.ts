@@ -101,6 +101,10 @@ export interface ResearchProgressEvent {
   flowGraph?: string;
   /** Phase info for multi-stage research progress */
   phase?: ResearchPhaseInfo;
+  /** Dimension titles (sent when Phase 2 starts) */
+  dimensions?: string[];
+  /** Section titles (sent when Phase 4 starts) */
+  sections?: string[];
 }
 
 /** Evidence confidence level based on source quality */

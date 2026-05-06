@@ -116,9 +116,9 @@ export function useProgressEvents(sessionId: string) {
         const endResearch = store.get(researchStateAtom);
         if (endResearch?.phase === 'executing') {
           store.set(researchStateAtom, null);
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '', dimensions: [], sections: [] });
         } else if (!endResearch) {
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '', dimensions: [], sections: [] });
         }
         reloadMessages(store, sessionId);
         break;
@@ -137,7 +137,7 @@ export function useProgressEvents(sessionId: string) {
         if (errorResearch?.phase === 'executing') {
           store.set(researchStateAtom, { ...errorResearch, phase: 'paused' as const });
         } else {
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '' });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', latestGraph: null, stage: '', dimensions: [], sections: [] });
         }
         reloadMessages(store, sessionId);
         break;
@@ -207,6 +207,14 @@ export function useProgressEvents(sessionId: string) {
             } else {
               next.phaseEvents.push({ phase: info.phase, detail: info.detail });
             }
+          }
+
+          // Extract structured metadata (dimensions/sections) when available
+          if (info?.dimensions && info.dimensions.length > 0) {
+            next.dimensions = info.dimensions;
+          }
+          if (info?.sections && info.sections.length > 0) {
+            next.sections = info.sections;
           }
 
           if (info?.detail && info?.type !== 'phase') {

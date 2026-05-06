@@ -107,6 +107,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const orchestrator = ResearchOrchestrator.getInstance();
         return orchestrator.listPausedSessions();
       },
+      deleteSession: async (sessionId: string) => {
+        const orchestrator = ResearchOrchestrator.getInstance();
+        return orchestrator.deleteSession(sessionId);
+      },
     },
     soul: {
       list: async () => {
