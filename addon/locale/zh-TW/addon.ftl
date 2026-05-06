@@ -98,7 +98,18 @@ chat-compact-starting = 正在压缩对话历史...
 chat-compact-too-short = 对话历史较短，无需压缩。
 chat-compact-summary-label = [对话历史摘要]
 chat-compact-done = 已压缩 { $count } 条历史消息为 1 条摘要。
-chat-compact-failed = 压缩失败: { $error }
+chat-compact-failed = 壓縮失敗: { $error }
+chat-compact-auto = 上下文壓縮在長對話中自動運行，無需手動操作。
+context-report-title = 上下文報告
+context-model = 模型
+context-window = 上下文視窗
+context-composition = 組成
+context-estimated = 估算值
+context-usage = 用量
+context-actual-input = 實際輸入 token
+context-actual-output = 實際輸出 token
+context-remaining = 剩餘
+context-error = 取得上下文資訊失敗
 
 # Chat Window - Toolbar & Status
 chat-mode-chat = 普通对话

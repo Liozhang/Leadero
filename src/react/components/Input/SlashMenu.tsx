@@ -84,7 +84,10 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   // Group filtered items
   const grouped = query
     ? (() => {
-        const f = getCommands().filter(cmd => cmd.label.toLowerCase().includes(query.toLowerCase()));
+        const q = query.toLowerCase();
+        const f = getCommands().filter(cmd =>
+          cmd.label.toLowerCase().includes(q) || cmd.prompt.toLowerCase().includes(q)
+        );
         const map = new Map<string, SlashMenuItem[]>();
         for (const cmd of f) {
           const g = cmd.group || getString('slash-group-other');
