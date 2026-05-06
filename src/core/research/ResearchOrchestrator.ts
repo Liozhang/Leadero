@@ -174,6 +174,7 @@ class ResearchOrchestrator {
 
           disableForceSynthesis: false,
         },
+        researchCollectionId,
       );
       phase1Content = phase1Result.content;
       await evidenceStore.flush();
@@ -404,6 +405,7 @@ class ResearchOrchestrator {
       userMessage: string;
       disableForceSynthesis: boolean;
     },
+    researchCollectionId?: number,
   ): Promise<{ content: string; truncated: boolean }> {
     // Build system prompt: template or fallback, with evidence manifest appended
     const template = promptTemplateManager.getTemplate(phaseConfig.systemPromptKey);
@@ -506,6 +508,7 @@ class ResearchOrchestrator {
       },
       context: {
         collectionId: config.collectionId,
+        researchCollectionId,
         selectedItems: config.selectedItems,
       },
     });
@@ -1226,6 +1229,7 @@ class ResearchOrchestrator {
             userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length, learnings),
             disableForceSynthesis: true,
           },
+          collectionId,
         );
         // Use index assignment to avoid duplicate accumulation on resume
         phase2Summaries[d] = ddResult.content;
@@ -1252,6 +1256,7 @@ class ResearchOrchestrator {
           userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
           disableForceSynthesis: false,
         },
+        collectionId,
       );
       outline = outlineResult.content;
       if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, [], [], [], 3, 0, evidenceStore, allActions, learnings, queueId, onProgress);
@@ -1289,6 +1294,7 @@ class ResearchOrchestrator {
             ),
             disableForceSynthesis: true,
           },
+          collectionId,
         );
         // Use index assignment to avoid duplicate accumulation on resume
         sectionDrafts[s] = draftResult.content;
@@ -1316,6 +1322,7 @@ class ResearchOrchestrator {
           userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts),
           disableForceSynthesis: false,
         },
+        collectionId,
       );
       const finalContent = reviewResult.content;
 

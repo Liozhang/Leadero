@@ -44,8 +44,8 @@ category: research
 - 使用 score-paper 评估文献质量
 
 ### 保存文献
-- 搜索发现重要论文后，使用 import-article 将其导入 Zotero（通过 DOI、arXiv ID 或 URL）
-- 导入后使用 find-and-attach-pdf 自动下载开放获取的 PDF
+- 搜索发现重要论文后，使用 import-article 将其导入 Zotero（通过 DOI、arXiv ID 或 URL）。**必须传入 collectionId 参数**（从 Context 中获取的 Research collection ID），确保所有导入的文献自动归入研究集合
+- 导入后使用 find-and-attach-pdf 自动下载开放获取的 PDF（同样传入 collectionId）
 - 如果有直接 PDF 链接（如 arXiv），使用 download-pdf-from-url 附加
 - 对重要网页资源，使用 attach-web-snapshot 保存快照到 Zotero 条目
 - 优先保存有全文的论文，方便用户后续查阅

@@ -266,6 +266,11 @@ class AgentEngine {
           `Current collection ID: ${input.context.collectionId}`,
         );
       }
+      if (input.context.researchCollectionId) {
+        contextParts.push(
+          `Research collection ID: ${input.context.researchCollectionId} (IMPORTANT: all import-article, find-and-attach-pdf, and attach-web-snapshot calls MUST include collectionId: ${input.context.researchCollectionId})`,
+        );
+      }
       if (input.context.selectedItems?.length) {
         contextParts.push(`Selected item IDs: [${input.context.selectedItems.join(", ")}]`);
       }

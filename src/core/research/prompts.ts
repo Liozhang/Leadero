@@ -19,7 +19,7 @@ For each request, you must synthesize information from credible, diverse sources
 - get-item: Get detailed information about a literature item
 - get-notes: Get notes attached to a literature item
 - score-paper: Evaluate literature quality/relevance
-- import-article: Import newly discovered literature into Zotero by DOI, arXiv ID, PMID, or URL
+- import-article: Import newly discovered literature into Zotero by DOI, arXiv ID, PMID, or URL. IMPORTANT: always include the research collectionId parameter to add items to the research collection
 - download-pdf-from-url: Download a PDF from a URL and attach it to a Zotero item (requires itemId and url)
 - find-and-attach-pdf: Automatically find and attach open-access PDF for a Zotero item (queries Unpaywall, arXiv, etc.)
 - attach-web-snapshot: Save a web page as an HTML snapshot attachment to a Zotero item
@@ -40,8 +40,8 @@ For each request, you must synthesize information from credible, diverse sources
 - Use score-paper to evaluate literature quality
 
 ### Saving Literature
-- After identifying key papers via search, use import-article to add them to Zotero (by DOI, arXiv ID, or URL)
-- After importing an article, use find-and-attach-pdf to automatically download its open-access PDF
+- After identifying key papers via search, use import-article to add them to Zotero (by DOI, arXiv ID, or URL). ALWAYS include the research collectionId parameter to add items to the research collection.
+- After importing an article, use find-and-attach-pdf to automatically download its open-access PDF. Include the collectionId if attaching to the research collection.
 - If a direct PDF URL is available (e.g., from arXiv), use download-pdf-from-url to attach it
 - For important web resources, use attach-web-snapshot to save a snapshot to the Zotero item
 - Prioritize saving papers with full text so the user can access them later
@@ -168,7 +168,7 @@ export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducti
 2. Use visit-webpage to read key web resources
 3. Use get-annotations to check existing highlights
 4. Extract structured evidence for each claim
-5. Save important papers: use import-article (by DOI/arXiv ID/URL), then find-and-attach-pdf to download open-access PDFs
+5. Save important papers: use import-article (by DOI/arXiv ID/URL, always include collectionId), then find-and-attach-pdf to download open-access PDFs
 6. For web sources, use attach-web-snapshot to save a snapshot to the Zotero item
 
 ## Output Format
