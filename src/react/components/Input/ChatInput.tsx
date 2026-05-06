@@ -350,6 +350,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
               onClick={onAttachItems}
               role="button"
               tabIndex={0}
+              title="Attach"
             >
               <PaperclipIcon size={16} />
             </div>
@@ -359,6 +360,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
             onClick={isExecuting ? onCancel : handleSend}
             role="button"
             tabIndex={text.trim() ? 0 : -1}
+            title={isExecuting ? 'Stop' : getString('chat-input-send')}
           >
             {isExecuting ? <StopIcon size={16} /> : <SendIcon size={16} />}
           </div>
