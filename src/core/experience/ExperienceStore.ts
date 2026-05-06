@@ -29,7 +29,6 @@ class ExperienceStore {
           duration_ms     INTEGER,
           tokens_used     INTEGER DEFAULT 0,
           result_size     INTEGER DEFAULT 0,
-          session_context TEXT,
           created_at      INTEGER NOT NULL
         )
       `);
@@ -104,23 +103,6 @@ class ExperienceStore {
         CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
         ON session_strategies (soul_id, strategy_key)
       `);
-
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS memory_qualities (
-          id              TEXT PRIMARY KEY,
-          memory_id       TEXT NOT NULL,
-          session_id      TEXT NOT NULL,
-          was_used        INTEGER DEFAULT 0,
-          was_relevant    INTEGER DEFAULT -1,
-          relevance_score REAL,
-          retrieval_rank  INTEGER,
-          created_at      INTEGER NOT NULL
-        )
-      `);
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_mq_memory
-        ON memory_qualities (memory_id)
-      `);
     });
 
     this.initialized = true;
@@ -138,8 +120,8 @@ class ExperienceStore {
       `INSERT INTO experience_log
         (id, session_id, soul_id, tool_id, input_summary, success,
          error_type, error_detail, duration_ms, tokens_used, result_size,
-         session_context, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         entry.sessionId ?? "",
@@ -152,7 +134,6 @@ class ExperienceStore {
         entry.durationMs ?? 0,
         entry.tokensUsed ?? 0,
         entry.resultSize ?? 0,
-        entry.sessionContext ? JSON.stringify(entry.sessionContext) : null,
         createdAt,
       ],
     );
@@ -287,11 +268,6 @@ class ExperienceStore {
   // ── Row mapping ──────────────────────────────────────
 
   private rowToEntry(row: any): ExperienceEntry {
-    let sessionContext: Record<string, unknown> | undefined;
-    if (row.session_context) {
-      try { sessionContext = JSON.parse(row.session_context); } catch { /* ignore */ }
-    }
-
     return {
       id: row.id,
       sessionId: row.session_id,
@@ -304,7 +280,6 @@ class ExperienceStore {
       durationMs: row.duration_ms ?? 0,
       tokensUsed: row.tokens_used ?? 0,
       resultSize: row.result_size ?? 0,
-      sessionContext,
       createdAt: row.created_at,
     };
   }

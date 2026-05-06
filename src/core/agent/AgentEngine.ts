@@ -51,6 +51,7 @@ function truncateToolResult(result: string, toolName: string): string {
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
   private static readonly MAX_EMERGENCY_COMPACTS = 2;
+  private static readonly MAX_SUMMARIZE_FAILURES = 3;
 
   private state: AgentState = {
     status: "idle",
@@ -65,6 +66,7 @@ class AgentEngine {
   private currentContinuationCallback?: AgentInput["onContinuation"];
   private retryCount = 0;
   private emergencyCompactCount = 0;
+  private summarizeFailCount = 0;
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -98,6 +100,7 @@ class AgentEngine {
     this.currentContinuationCallback = input.onContinuation;
     this.retryCount = 0;
     this.emergencyCompactCount = 0;
+    this.summarizeFailCount = 0;
 
     // Clear session-level permission cache for each new execution
     try {
@@ -548,7 +551,7 @@ class AgentEngine {
           // Compress at 85% context limit (auto-trigger) or when manually requested
           const shouldCompress = estimatedTokens >= contextLimit * 0.85
             || input.forceCompress;
-          if (shouldCompress) {
+          if (shouldCompress && this.summarizeFailCount < AgentEngine.MAX_SUMMARIZE_FAILURES) {
             const KEEP_RECENT_ROUNDS = 5;
             const keepRecentCount = KEEP_RECENT_ROUNDS * 2;
             const history = messages.slice(1); // exclude system
@@ -558,6 +561,7 @@ class AgentEngine {
               const recentMessages = history.slice(-keepRecentCount);
               const summary = await this.summarizeConversation(input.message, oldMessages);
               if (summary) {
+                this.summarizeFailCount = 0;
                 messages = [
                   messages[0], // keep system prompt
                   {
@@ -580,6 +584,7 @@ class AgentEngine {
                 onProgress?.();
                 continue;
               }
+              this.summarizeFailCount++;
             }
           }
 
@@ -717,56 +722,26 @@ class AgentEngine {
   private pendingSessionReflection = false;
 
   /**
-   * Trigger post-session reflection — fire-and-forget, must not block the response.
-   * Deduplicates: skips if a previous reflection is still in flight.
+   * Trigger post-session cleanup — fire-and-forget, must not block the response.
+   * Probabilistic cleanup of old experience_log entries (~1/20 sessions).
    */
   private triggerSessionReflection(
     sessionId: string,
     messages: AIMessage[],
     actions: AgentAction[],
   ): void {
-    if (this.pendingSessionReflection) return; // Skip if previous still running
+    if (this.pendingSessionReflection) return;
     this.pendingSessionReflection = true;
 
-    // Fire-and-forget: don't await, don't block the response
     (async () => {
       try {
-        const { default: reflectionEngine } = await import("../experience/ReflectionEngine");
-        const transcript = messages.map((m) => ({
-          role: m.role,
-          content: typeof m.content === "string" ? m.content : JSON.stringify(m.content),
-        }));
-        const toolActions = actions.map((a) => ({
-          name: a.toolName,
-          success: a.success,
-          error: typeof a.result === "string" ? a.result.slice(0, 200) : undefined,
-        }));
-
-        await reflectionEngine.evaluateSessionEnd({
-          sessionId,
-          messages: transcript,
-          toolActions: toolActions.length > 0 ? toolActions : undefined,
-        });
-
-        // Also trigger strategy discovery after reflection
-        try {
-          const { default: strategyLearner } = await import("../experience/StrategyLearner");
-          await strategyLearner.discoverStrategies();
-        } catch {
-          // Strategy discovery is best-effort
-        }
-
-        // Probabilistic cleanup of old experience_log entries (~1/20 sessions)
+        // Probabilistic cleanup of old experience_log entries
         if (Math.random() < 0.05) {
-          try {
-            const { default: experienceStore } = await import("../experience/ExperienceStore");
-            await experienceStore.cleanupOlderThan(90);
-          } catch {
-            // Cleanup is best-effort
-          }
+          const { default: experienceStore } = await import("../experience/ExperienceStore");
+          await experienceStore.cleanupOlderThan(90);
         }
       } catch {
-        // Reflection must never throw to the caller
+        // Cleanup must never throw to the caller
       } finally {
         this.pendingSessionReflection = false;
       }

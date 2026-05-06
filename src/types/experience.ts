@@ -30,7 +30,6 @@ export interface ExperienceEntry {
   durationMs: number;
   tokensUsed: number;
   resultSize: number;
-  sessionContext?: Record<string, unknown>;
   createdAt: number;
 }
 
@@ -59,7 +58,6 @@ export interface SkillMetric {
   lastErrorAt?: number;
   dominantError?: string;
   errorPatterns: Array<{ errorType: string; count: number }>;
-  contextProfile?: Record<string, { calls: number; successRate: number }>;
   updatedAt: number;
 }
 
@@ -95,7 +93,6 @@ export interface SessionStrategy {
   sampleCount: number;
   recommendedTools: string[];
   avoidedTools: string[];
-  contextHints?: Record<string, unknown>;
   lastUsedAt?: number;
   createdAt: number;
   updatedAt: number;
