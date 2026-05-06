@@ -10,7 +10,8 @@ import MemoryManager from "../../../memory/MemoryManager";
 import ProfileManager from "../../../memory/ProfileManager";
 import SemanticMemoryRetriever from "../../../memory/SemanticMemoryRetriever";
 import { agentEvents } from "../../../agent/AgentEventBus";
-import type { MemoryCategory, ProfileDimension } from "../../../../types/memory";
+import type { MemoryCategory } from "../../../../types/memory";
+import { PROFILE_DIMENSIONS } from "../../../../types/memory";
 import { textSimilarity } from "../../../memory/textSimilarity";
 
 export interface MemorySearchResult {
@@ -49,14 +50,6 @@ function parseTTL(ttl: string): number | undefined {
 }
 
 const SIMILARITY_THRESHOLD = 0.5;
-
-const DIMENSIONS: ProfileDimension[] = [
-  "research_context",
-  "cognitive_profile",
-  "psychological_traits",
-  "behavioral_patterns",
-  "workflow_preferences",
-];
 
 export async function rememberFact(
   key: string,
@@ -113,12 +106,12 @@ export async function forgetFact(id: string): Promise<boolean> {
 }
 
 export async function getProfileSummary(): Promise<Record<string, string[]>> {
-  const profile = await ProfileManager.getProfile();
-  if (!profile) return {};
+  const model = await ProfileManager.getModel();
+  if (!model) return {};
 
   const result: Record<string, string[]> = {};
-  for (const dim of DIMENSIONS) {
-    const obs = (profile as any)[dim]?.observations;
+  for (const dim of PROFILE_DIMENSIONS) {
+    const obs = model.dimensions[dim]?.observations;
     if (obs && obs.length > 0) {
       result[dim] = obs;
     }
@@ -190,11 +183,11 @@ async function keywordSearch(
   }
 
   // Search profile observations
-  const profile = await ProfileManager.getProfile();
-  if (profile) {
-    for (const dim of DIMENSIONS) {
+  const model = await ProfileManager.getModel();
+  if (model) {
+    for (const dim of PROFILE_DIMENSIONS) {
       if (targetDimension && dim !== targetDimension) continue;
-      const obs = (profile as any)[dim]?.observations || [];
+      const obs = model.dimensions[dim]?.observations || [];
       for (const o of obs) {
         const score = maxSimilarity(keywords, o);
         if (score > 0) {

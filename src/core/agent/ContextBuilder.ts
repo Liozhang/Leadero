@@ -77,7 +77,9 @@ class ContextBuilder {
     const skillContext = skillManager.toSkillContext();
 
     const citationFormat = mode === "agent"
-      ? "## Citation Format\nWhen referencing Zotero library items in your response, use the format [[itemId:{id}]] where {id} is the numeric item ID. This creates clickable links for the user."
+      ? `## Citation Format
+When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
+NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:概念]] or [[itemId:some text]] — only digits are valid inside the brackets.`
       : "";
 
     // Stable block: content that stays constant across requests (maximizes cache prefix)

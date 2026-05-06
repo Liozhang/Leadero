@@ -11,7 +11,8 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryManager from "./MemoryManager";
 import ProfileManager from "./ProfileManager";
 import { textSimilarity } from "./textSimilarity";
-import type { ProfileDimension, MemoryCategory } from "../../types/memory";
+import { PROFILE_DIMENSIONS } from "../../types/memory";
+import type { MemoryCategory } from "../../types/memory";
 
 const MAX_CACHE_SIZE = 100;
 const KEYWORD_PRE_FILTER_THRESHOLD = 0.1;
@@ -22,14 +23,6 @@ interface CachedEmbedding {
   text: string;
   vector: number[];
 }
-
-const DIMENSIONS: ProfileDimension[] = [
-  "research_context",
-  "cognitive_profile",
-  "psychological_traits",
-  "behavioral_patterns",
-  "workflow_preferences",
-];
 
 class SemanticMemoryRetriever {
   private embeddingCache: CachedEmbedding[] = [];
@@ -136,11 +129,11 @@ class SemanticMemoryRetriever {
 
     // Search profile observations
     if (!options?.dimension) {
-      const profile = await ProfileManager.getProfile();
-      if (profile) {
-        for (const dim of DIMENSIONS) {
+      const model = await ProfileManager.getModel();
+      if (model) {
+        for (const dim of PROFILE_DIMENSIONS) {
           if (options?.dimension && dim !== options.dimension) continue;
-          const obs = (profile as any)[dim]?.observations || [];
+          const obs = model.dimensions[dim]?.observations || [];
           for (const o of obs) {
             const score = this.maxSimilarity(keywords, o);
             if (score > KEYWORD_PRE_FILTER_THRESHOLD) {

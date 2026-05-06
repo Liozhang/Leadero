@@ -2,28 +2,43 @@
 export type MemoryTier = "facts" | "history" | "profile" | "rules" | "summary";
 export type MemoryCategory = "user" | "project" | "reference" | "feedback" | null;
 
-export type ProfileDimension = "research_context" | "cognitive_profile" | "psychological_traits" | "behavioral_patterns" | "workflow_preferences";
+export const PROFILE_DIMENSIONS = [
+  "research_depth",
+  "domain_breadth",
+  "methodology",
+  "tool_proficiency",
+  "query_precision",
+  "exploration_tendency",
+  "reading_depth",
+  "output_quality",
+] as const;
 
-export interface ProfileData {
+export type ProfileDimension = (typeof PROFILE_DIMENSIONS)[number];
+
+export const DIMENSION_LABELS: Record<string, string> = {
+  research_depth: "研究深度",
+  domain_breadth: "领域广度",
+  methodology: "方法论",
+  tool_proficiency: "工具熟练度",
+  query_precision: "提问精确度",
+  exploration_tendency: "探索倾向",
+  reading_depth: "阅读深度",
+  output_quality: "输出质量",
+};
+
+export interface DimensionData {
+  score: number;
+  summary: string;
   observations: string[];
-  sourceCount: number;
-  lastObserved: number;
-  summary?: string;
 }
 
-export interface UserProfile {
-  soulId: string;
-  preferences: ProfileData;
-  interests: ProfileData;
-  emotions: ProfileData;
-  comprehension: ProfileData;
-  ideas: ProfileData;
-  research_context: ProfileData;
-  cognitive_profile: ProfileData;
-  psychological_traits: ProfileData;
-  behavioral_patterns: ProfileData;
-  workflow_preferences: ProfileData;
-  updatedAt: number;
+export interface UserModelResult {
+  dimensions: Record<string, DimensionData>;
+  facts: Array<{ key: string; value: string }>;
+  overall_summary: string;
+  extractedAt: number;
+  sessionCount: number;
+  chunkCount: number;
 }
 
 export interface MemoryEntry {
