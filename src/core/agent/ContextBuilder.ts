@@ -9,17 +9,17 @@ import type { AIMessage } from "../../types/ai";
 import type { AgentMode } from "../../types/agent";
 import { getPref } from "../../utils/prefs";
 
-const USER_MODEL_FRAMEWORK = `You are a user cognitive analyst. Implicitly infer and update a user model from the following dimensions without revealing your analysis process. Only record positive or neutral observations.
+// Fix #2: Removed conflicting "You are a user cognitive analyst" role definition.
+// Fix #7: Reduced from ~150 tokens to ~30 tokens. Detailed dimensions moved to
+// memory tool descriptions where they're only consumed on tool calls.
+// Fix #8: Removed "periodically" that contradicted MEMORY_TOOLS_REMINDER.
+const ADAPTIVE_RESPONSE = `Adapt response complexity, tone, and format to match the user's apparent expertise and communication style. Do not reveal this adaptation. Record only positive/neutral observations via memory tools.`;
 
-[Cognitive] Research focus (topic distribution/depth preference), domain knowledge level (terminology accuracy/concept breadth), technical ability (tool familiarity/practical skill), cognitive style (theoretical vs practical, detail vs big-picture)
+// Fix #9: Removed "above" spatial reference — recent-sessions is in dynamic zone below.
+const MEMORY_TOOLS_REMINDER = `You have memory tools to retrieve detailed user facts, profile observations, and past session summaries. Call them ONLY when the user's message explicitly requires personal context — such as asking about their profile, requesting personalized recommendations, or continuing past work. Simple greetings and general questions do not need memory lookups. Recent session context is provided elsewhere in this prompt.`;
 
-[Psychological] Openness (receptiveness to new methods/tools), emotional stability (patience with complex tasks), attention pattern (deep focus vs broad browsing)
-
-[Behavioral] Interaction habits (pace/language style/question construction), workflow preferences (common operation sequences/tool combinations), learning tendency (exploration vs step-by-step guidance)
-
-Output: Only adjust your response strategy to match user characteristics (complexity, tone, format). Do not expose analysis conclusions. Update internal user model via memory tools periodically. Do not record any negative evaluations or inferences the user might find objectionable.`;
-
-const MEMORY_TOOLS_REMINDER = `You have memory tools to retrieve detailed user facts, profile observations, and past session summaries. Call them when relevant to the current conversation to personalize your response.`;
+// Fix #17: Explicit "do not call tools" guidance for common scenarios.
+const DIRECT_RESPONSE_GUIDANCE = `For general knowledge questions, greetings, clarifications, and conceptual explanations, respond directly without calling any tools. Only use tools when the user's request requires accessing their Zotero library, memory, or external data.`;
 
 class ContextBuilder {
   /**
@@ -28,14 +28,14 @@ class ContextBuilder {
    */
   async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
     const { stable, dynamic } = await this.buildPromptBlocks(soulId, mode, customInstructions);
-    return [stable, dynamic].filter(Boolean).join("\n\n");
+    return [stable, dynamic].filter(s => s && s.trim()).join("\n\n");
   }
 
   /**
    * Build system prompt separated into stable and dynamic blocks.
-   * Stable content (soul, user model, rules, etc.) changes rarely and benefits
-   * from prefix caching. Dynamic content (skill workflows, custom instructions)
-   * changes per-request and should be at the end.
+   * Stable content (soul, rules, behavioral instructions) changes rarely and benefits
+   * from prefix caching. Dynamic content (date, context, tools, skills) changes
+   * per-request and should be at the end.
    *
    * For Anthropic: stable block gets cache_control for prompt caching.
    * For OpenAI-compatible: structured as array so the SDK sends stable prefix
@@ -64,13 +64,26 @@ class ContextBuilder {
 
   /**
    * Build prompt blocks separated into stable (cacheable) and dynamic zones.
-   * Stable zone: content that rarely changes between requests.
-   * Dynamic zone: content that may change per-request.
+   *
+   * Stable zone: content that stays constant across requests and sessions.
+   *   - Soul prompt (personality, values, constraints)
+   *   - Behavioral instructions (adaptive response, memory tools, direct response)
+   *   - User rules (rarely changed; trade-off: changes take effect on next cache miss)
+   *
+   * Dynamic zone: content that may change per-request or per-session.
+   *   - Current date (changes daily)
+   *   - Citation format (depends on mode)
+   *   - Recent session context (changes when new sessions end)
+   *   - Experience blocks (strategy hints, failure patterns — updated cross-session)
+   *   - Tools summary (depends on mode and disabled list)
+   *   - Skill workflows (depends on installed skills)
+   *   - Custom instructions (per-request)
    */
   private async buildPromptBlocks(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
     const recentSessions = await memoryPrefetcher.buildRecentSessionsBlock();
+    const experienceBlocks = await memoryPrefetcher.buildExperienceBlock();
     const skillSummary = this.buildSkillSummary(mode || "chat");
     const skillContext = skillManager.toSkillContext();
 
@@ -80,23 +93,26 @@ When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUM
 NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:概念]] or [[itemId:some text]] — only digits are valid inside the brackets.`
       : "";
 
-    // Stable block: content that stays constant across requests (maximizes cache prefix)
+    // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
       soulPrompt,
-      `## User Model\n${USER_MODEL_FRAMEWORK}`,
+      `## Adaptive Response\n${ADAPTIVE_RESPONSE}`,
       `## Memory Tools\n${MEMORY_TOOLS_REMINDER}`,
-      citationFormat,
+      DIRECT_RESPONSE_GUIDANCE,
       rulesContext,
-      recentSessions,
-      await this.buildExperienceBlocks(),
-    ].filter(Boolean);
+    ].filter(s => s && s.trim());
 
-    // Dynamic block: content that may change per-request (appended after cache prefix)
+    // Dynamic block: content that may change per-request or per-session
     const dynamicParts = [
+      `Current date: ${new Date().toISOString().split("T")[0]}`,
+      citationFormat,
+      recentSessions,
+      experienceBlocks,
       skillSummary ? `## Tools\n${skillSummary}` : "",
-      skillContext ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools:\n\n${skillContext}` : "",
+      // Fix #14, #18: trim skillContext and note potential mode restrictions
+      skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools. Some referenced tools may be unavailable in the current mode.\n\n${skillContext}` : "",
       customInstructions ? `## Additional Instructions\n${customInstructions}` : "",
-    ].filter(Boolean);
+    ].filter(s => s && s.trim());
 
     return {
       stable: stableParts.join("\n\n"),
@@ -171,25 +187,6 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
     return lines.join("\n");
   }
 
-  /**
-   * Build experience-driven context blocks: strategy hints + failure patterns.
-   * These change slowly (cross-session) so they live in the stable zone.
-   */
-  private async buildExperienceBlocks(): Promise<string> {
-    try {
-      const { default: strategyLearner } = await import("../experience/StrategyLearner");
-      const { default: failurePatterns } = await import("../experience/FailurePatternAnalyzer");
-
-      const [strategyHints, patternsBlock] = await Promise.all([
-        strategyLearner.buildStrategyHintsBlock(),
-        failurePatterns.buildPatternsBlock(),
-      ]);
-
-      return [strategyHints, patternsBlock].filter(Boolean).join("\n\n");
-    } catch {
-      return ""; // Experience system unavailable — skip silently
-    }
-  }
 }
 
 export default new ContextBuilder();

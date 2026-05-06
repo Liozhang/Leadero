@@ -212,7 +212,7 @@ class SoulManager {
 
     // If soul has a custom system prompt, use it directly
     if (soul.systemPrompt) {
-      return `${soul.systemPrompt}\n\nCurrent date: ${new Date().toISOString().split("T")[0]}`;
+      return soul.systemPrompt;
     }
 
     let prompt = `You are ${soul.name}. ${soul.personality}.`;
@@ -225,9 +225,6 @@ class SoulManager {
     if (soul.examples) {
       prompt += `\n\nExamples and guidelines:\n${soul.examples}`;
     }
-
-    prompt += `\n\nYou have access to the user's Zotero library. Use the available tools to search items, read notes, get annotations, and perform other Zotero operations.`;
-    prompt += `\n\nCurrent date: ${new Date().toISOString().split("T")[0]}`;
 
     return prompt;
   }
