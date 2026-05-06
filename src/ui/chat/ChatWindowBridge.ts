@@ -842,14 +842,25 @@ export class ChatWindowBridge {
     this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
     // Safety net: if execution doesn't end naturally within 3s, force-reset UI.
     // This handles cases where provider.abort() doesn't work or tool execution
-    // ignores the cancel token.
+    // ignores the cancel token. Use research_paused during active research so
+    // the user can resume later.
     setTimeout(() => {
       const state = AgentEngine.getState();
       if (state.status !== 'idle') {
-        this.notify('progress', {
-          type: 'execution_end',
-          sessionId: this.sessionId,
-        });
+        if (this.activeResearchSessionId) {
+          const rsid = this.activeResearchSessionId;
+          this.activeResearchSessionId = null;
+          this.notify('progress', {
+            type: 'research_paused',
+            sessionId: this.sessionId,
+            info: { sessionId: rsid },
+          });
+        } else {
+          this.notify('progress', {
+            type: 'execution_end',
+            sessionId: this.sessionId,
+          });
+        }
       }
     }, 3000);
   };
@@ -1276,7 +1287,12 @@ export class ChatWindowBridge {
     } catch (err: any) {
       if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
         this.activeResearchSessionId = null;
-        this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
+        // Preserve research state for resume — use research_paused, not execution_end
+        this.notify('progress',{
+          type: 'research_paused',
+          sessionId: this.sessionId,
+          info: { sessionId: researchSessionId },
+        });
         return;
       }
       // Resume error: emit research_paused so UI shows ResumeCard
