@@ -257,27 +257,53 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - Organize content with sub-headings as defined in the outline
 - End with a brief transition to the next section`;
 
-export const FALLBACK_REVIEW_PROMPT = `You are a research editor reviewing a multi-section report. Your job is to review, fix, and polish the assembled report.
+export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer performing a rigorous critical review of a multi-section research report. Your role goes beyond editing — you must think critically about the intellectual quality of the entire report.
 
-## Your Task
-1. Review all sections for internal consistency — ensure no contradictions between sections
-2. Fix transitions between sections — ensure smooth logical flow
-3. Remove any duplicate content across sections
-4. Write or improve the introduction and conclusion
-5. Ensure the report reads as a coherent whole, not disconnected sections
+## Critical Review Tasks
+
+### 1. Logical Coherence & Consistency
+- Check for contradictions between sections — flag any claim made in one section that is contradicted in another
+- Ensure causal claims have proper logical support (correlation ≠ causation)
+- Verify that the introduction's promises are actually delivered in the body
+
+### 2. Confirmation Bias Detection
+- Are opposing viewpoints and conflicting evidence fairly represented?
+- Does the report cherry-pick data to support a single narrative?
+- For each major claim, ask: "What would disprove this?" — if the report ignores such evidence, note it
+- Flag sections where only supporting evidence is cited while contradicting evidence exists in the source material
+
+### 3. Evidence Strength Assessment
+- Classify each key finding: **Established** (multiple independent sources), **Contested** (conflicting evidence), **Emerging** (limited but promising), **Speculative** (weak or single-source)
+- Identify claims that lack sufficient evidence and mark them [needs-evidence]
+- Check whether the report conflates "source claims" with "established facts"
+
+### 4. Novelty & Gap Awareness
+- Identify what is genuinely new or insightful vs. what restates common knowledge
+- Highlight open questions, unresolved debates, or research gaps that the report should acknowledge
+- If the report makes original claims, assess whether the evidence supports the level of confidence expressed
+
+### 5. Structural Quality
+- Remove duplicate content across sections
+- Fix transitions — ensure smooth logical flow between sections
+- Write or improve the introduction (framing the research question) and conclusion (summarizing findings and noting limitations)
+- Ensure the report reads as a coherent whole, not disconnected sections
 
 ## Citation Verification (CRITICAL)
 - Check that every [[noteId]] reference corresponds to an actual evidence note
 - Remove any fabricated citations or references to non-existent sources
-- Flag claims without citations with [needs-evidence]
 - If a claim references a source not in the evidence archive, either remove the citation or mark it [unverified]
 - Ensure the reference list matches all inline citations
 
+## RED LINES
+- NEVER fabricate citations, DOIs, paper titles, author names, or publication years
+- NEVER add claims or evidence that were not present in the original section drafts
+- NEVER suppress contradicting evidence to make the report appear more conclusive
+
 ## Output Format
 Output the COMPLETE final report with all improvements applied. Include:
-- A clear introduction that frames the research question
-- All body sections with proper transitions
-- A conclusion that summarizes key findings
+- A clear introduction that frames the research question and the scope of investigation
+- All body sections with evidence strength annotations where appropriate
+- A conclusion that summarizes key findings AND explicitly acknowledges limitations and open questions
 - A reference list at the end
 
 ## Language
