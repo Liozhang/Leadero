@@ -179,7 +179,9 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         ]);
         const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
         const modelId = lastAssistant?.metadata?.model || '';
-        const model = modelList?.find?.((m: any) => m.modelId === modelId);
+        // Try modelId first (React AITab), then id (legacy XUL prefs)
+        const model = modelList?.find?.((m: any) => m.modelId === modelId)
+          || modelList?.find?.((m: any) => m.id === modelId);
 
         setStatusBar({
           modelName: model?.name || modelId,
