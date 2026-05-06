@@ -64,39 +64,7 @@ class StrategyLearner {
       ));
     }
 
-    // Strategy 2: Search tool patterns (Chinese vs English)
-    const searchEntries = entries.filter((e) =>
-      e.toolId === "search-academic-literature" || e.toolId === "search-library" || e.toolId === "search-web",
-    );
-    if (searchEntries.length >= minSamples) {
-      const chineseEntries = searchEntries.filter((e) =>
-        e.inputSummary && /[\u4e00-\u9fff]/.test(e.inputSummary),
-      );
-      const englishEntries = searchEntries.filter((e) =>
-        e.inputSummary && !/[\u4e00-\u9fff]/.test(e.inputSummary),
-      );
-
-      if (chineseEntries.length >= 3 && englishEntries.length >= 3) {
-        const cnSuccess = chineseEntries.filter((e) => e.success).length / chineseEntries.length;
-        const enSuccess = englishEntries.filter((e) => e.success).length / englishEntries.length;
-
-        if (Math.abs(cnSuccess - enSuccess) > 0.15) {
-          const better = cnSuccess > enSuccess ? "Chinese" : "English";
-          const worse = cnSuccess > enSuccess ? "English" : "Chinese";
-          strategies.push(this.makeStrategy(
-            "search-language-preference",
-            `${better} queries succeed more often (${Math.round(Math.max(cnSuccess, enSuccess) * 100)}% vs ${Math.round(Math.min(cnSuccess, enSuccess) * 100)}%). Consider translating ${worse} queries.`,
-            cnSuccess > enSuccess
-              ? ["search-academic-literature", "search-library"]
-              : ["search-web"],
-            [],
-            searchEntries.length,
-          ));
-        }
-      }
-    }
-
-    // Strategy 3: Write operations that commonly fail
+    // Strategy 2: Write operations that commonly fail
     const writeFailures = entries.filter((e) =>
       !e.success && ["create-note", "update-tags", "update-item-field", "append-to-note"].includes(e.toolId),
     );
@@ -165,63 +133,12 @@ class StrategyLearner {
     const relevant = await this.suggestStrategy(context);
     if (relevant.length === 0) return "";
 
-    const lines = relevant.map((s) => `- ${s.patternDesc}`);
+    const lines = relevant.map((s) => {
+      const ageDays = Math.round((Date.now() - s.updatedAt) / (24 * 60 * 60 * 1000));
+      const freshness = ageDays <= 7 ? "recent" : ageDays <= 30 ? `${ageDays}d ago` : `${Math.round(ageDays / 7)}w ago`;
+      return `- ${s.patternDesc} (based on ${s.sampleCount} calls, ${freshness})`;
+    });
     return `## Strategy Hints (learned from past sessions)\n${lines.join("\n")}`;
-  }
-
-  // ── LLM-assisted deep strategy discovery ─────────────
-
-  /**
-   * Use LLM to analyze aggregated failure/success data for non-obvious patterns.
-   * Called periodically (not every session) to keep costs low.
-   */
-  async deepAnalyze(transcript?: string): Promise<string | null> {
-    try {
-      const { default: experienceStore } = await import("../experience/ExperienceStore");
-      const { default: failurePatterns } = await import("../experience/FailurePatternAnalyzer");
-      const AIProviderRegistry = (await import("../ai/AIProviderRegistry")).default;
-
-      const provider = AIProviderRegistry.getProviderForFeature("chat");
-      if (!provider || !provider.execute) return null;
-
-      const patterns = await failurePatterns.detectPatterns();
-      const stats = await experienceStore.query({ limit: 100 });
-
-      const successRate = stats.length > 0
-        ? stats.filter((s) => s.success).length / stats.length
-        : 0;
-
-      const patternText = patterns.length > 0
-        ? patterns.map((p) => `- ${p.errorType} on ${p.toolIds.join(", ")} (${p.frequency}x): ${p.suggestedFix || "no fix suggested"}`).join("\n")
-        : "No failure patterns detected.";
-
-      const toolSummary = this.buildToolSummary(stats);
-
-      const prompt = `Analyze this agent execution data and identify 1-3 actionable strategies for improvement:
-
-Overall success rate: ${Math.round(successRate * 100)}% (${stats.length} calls)
-
-Tool performance:
-${toolSummary}
-
-Failure patterns:
-${patternText}
-
-${transcript ? `Session context: ${transcript.slice(0, 500)}` : ""}
-
-Respond with 1-3 concise strategy recommendations in this format:
-- [Strategy Name]: [One sentence describing the pattern and recommendation]`;
-
-      const response = await provider.execute({
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.1,
-        maxTokens: 300,
-      });
-
-      return typeof response.content === "string" ? response.content : null;
-    } catch {
-      return null;
-    }
   }
 
   // ── Private helpers ──────────────────────────────────
@@ -265,7 +182,6 @@ Respond with 1-3 concise strategy recommendations in this format:
         sampleCount: r.sample_count || 0,
         recommendedTools: JSON.parse(r.recommended_tools || "[]"),
         avoidedTools: JSON.parse(r.avoided_tools || "[]"),
-        contextHints: r.context_hints ? JSON.parse(r.context_hints) : undefined,
         lastUsedAt: r.last_used_at ?? null,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
@@ -281,14 +197,13 @@ Respond with 1-3 concise strategy recommendations in this format:
         await Zotero.DB.queryAsync(
           `INSERT OR REPLACE INTO session_strategies
             (id, soul_id, strategy_key, pattern_desc, success_rate, sample_count,
-             recommended_tools, avoided_tools, context_hints, last_used_at,
+             recommended_tools, avoided_tools, last_used_at,
              created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             s.id, s.soulId, s.strategyKey, s.patternDesc, s.successRate,
             s.sampleCount, JSON.stringify(s.recommendedTools),
             JSON.stringify(s.avoidedTools),
-            s.contextHints ? JSON.stringify(s.contextHints) : null,
             s.lastUsedAt ?? null, s.createdAt, s.updatedAt,
           ],
         );
