@@ -495,6 +495,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
           <HomePage
             onSendMessage={handleSend}
             onCancel={handleCancel}
+            onAttachItems={handleAttachItems}
           />
         ) : (
           <>
