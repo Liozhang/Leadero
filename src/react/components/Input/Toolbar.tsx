@@ -1,14 +1,13 @@
 /**
- * Toolbar — Tools dropdown (Skills + Templates merged), custom instructions chip.
+ * Toolbar — Tools dropdown (Skills + Templates merged).
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { chatModeAtom } from '../../atoms/agent';
-import { skillsAtom, promptTemplatesAtom, customInstructionsAtom } from '../../atoms/sidebar';
-import { activeSoulIdAtom, inputTextAtom } from '../../atoms/chat';
-import { ChevronDownIcon, EditIcon, SettingsIcon, CloseIcon } from '../../utils/icons';
-import { sendToBackend, runningInIframe } from '../../utils/bridge';
+import { useAtomValue } from 'jotai';
+import { skillsAtom, promptTemplatesAtom } from '../../atoms/sidebar';
+import { inputTextAtom } from '../../atoms/chat';
+import { ChevronDownIcon, SettingsIcon } from '../../utils/icons';
+import { runningInIframe } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import { getStore } from '../../store';
 import type { SkillInfo, PromptTemplate } from '../../atoms/sidebar';
@@ -29,15 +28,10 @@ export interface ToolbarProps {
 }
 
 export function Toolbar({ onSendMessage }: ToolbarProps) {
-  const chatMode = useAtomValue(chatModeAtom);
   const skills = useAtomValue(skillsAtom);
   const promptTemplates = useAtomValue(promptTemplatesAtom);
-  const customInstructions = useAtomValue(customInstructionsAtom);
-  const setCustomInstructions = useSetAtom(customInstructionsAtom);
-  const activeSoulId = useAtomValue(activeSoulIdAtom);
 
   const [toolDropdownOpen, setToolDropdownOpen] = useState(false);
-  const [showEditor, setShowEditor] = useState(false);
 
   const toolRef = useRef<HTMLDivElement>(null);
 
@@ -92,10 +86,6 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     }
   }
 
-  function handleCustomInstructionsChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
-    setCustomInstructions(e.target.value);
-  }
-
   // Group skills and prompts by category
   const skillsByCategory = groupByCategory(skills);
   const promptsByCategory = groupByCategory(promptTemplates);
@@ -148,37 +138,6 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                 ))}
               </div>
             )}
-          </div>
-        )}
-
-        {/* Custom Instructions chip or editor */}
-        {customInstructions && !showEditor && (
-          <div className="custom-instructions-chip" onClick={() => setShowEditor(true)}>
-            <EditIcon size={12} />
-            <span className="custom-instructions-chip-label">{customInstructions}</span>
-            <span className="custom-instructions-chip-remove" onClick={(e) => { e.stopPropagation(); setCustomInstructions(''); }}>
-              <CloseIcon size={10} />
-            </span>
-          </div>
-        )}
-        {showEditor && (
-          <div className="custom-instructions-editor">
-            <textarea
-              className="custom-instructions-input"
-              placeholder={getString('chat-custom-instructions-placeholder')}
-              rows={3}
-              value={customInstructions}
-              onChange={handleCustomInstructionsChange}
-              autoFocus
-              onBlur={() => { if (!customInstructions) setShowEditor(false); }}
-            />
-          </div>
-        )}
-
-        {/* Add custom instructions button (when no instructions set) */}
-        {!customInstructions && !showEditor && (
-          <div className="toolbar-icon-btn" onClick={() => setShowEditor(true)} title={getString('chat-prompt-toggle')}>
-            <EditIcon size={14} />
           </div>
         )}
       </div>
