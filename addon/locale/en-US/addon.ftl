@@ -750,6 +750,12 @@ approval-card-block = Block
 approval-card-allow-once = Allow Once
 approval-card-allow-session = Allow for Session
 
+# Continuation Card
+continuation-card-title = Task Still Running
+continuation-card-desc = { $iterations } iterations completed. Continue?
+continuation-card-continue = Continue
+continuation-card-stop = Stop & Summarize
+
 # Setup Wizard
 setup-wizard-header = Welcome to Leadero
 setup-wizard-desc = To get started, configure an AI provider and API key.
@@ -1119,6 +1125,8 @@ slash-help = Help
 slash-help-desc = Show available commands
 slash-clear = Clear
 slash-clear-desc = Clear conversation
+slash-undo = Undo
+slash-undo-desc = Undo the last write operation
 slash-new-thread = New Thread
 slash-new-thread-desc = Start a new session
 slash-export = Export

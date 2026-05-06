@@ -64,6 +64,7 @@ function getCommands(): SlashMenuItem[] {
     // ── Commands ──
     { label: getString('slash-help'), description: getString('slash-help-desc'), prompt: '/help', icon: '❓', group: getString('slash-group-commands') },
     { label: getString('slash-clear'), description: getString('slash-clear-desc'), prompt: '/clear', icon: '🧹', group: getString('slash-group-commands') },
+    { label: getString('slash-undo'), description: getString('slash-undo-desc'), prompt: '/undo', icon: '↩️', group: getString('slash-group-commands') },
     { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), prompt: '/new', icon: '➕', group: getString('slash-group-commands') },
     { label: getString('slash-export'), description: getString('slash-export-desc'), prompt: '/export', icon: '📤', group: getString('slash-group-commands') },
   ];

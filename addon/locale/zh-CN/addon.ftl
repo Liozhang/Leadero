@@ -738,6 +738,12 @@ approval-card-block = 阻止
 approval-card-allow-once = 允许一次
 approval-card-allow-session = 本次会话允许
 
+# Continuation Card
+continuation-card-title = 任务仍在进行中
+continuation-card-desc = 已执行 { $iterations } 轮，是否继续？
+continuation-card-continue = 继续执行
+continuation-card-stop = 停止并总结
+
 # Setup Wizard
 setup-wizard-header = 欢迎使用 Leadero
 setup-wizard-desc = 开始使用前，请配置 AI 提供商和 API 密钥。
@@ -1107,6 +1113,8 @@ slash-help = 帮助
 slash-help-desc = 显示可用命令
 slash-clear = 清空
 slash-clear-desc = 清空对话
+slash-undo = 撤销
+slash-undo-desc = 撤销上一次写入操作
 slash-new-thread = 新会话
 slash-new-thread-desc = 开始新会话
 slash-export = 导出

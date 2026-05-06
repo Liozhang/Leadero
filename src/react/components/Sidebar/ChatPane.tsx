@@ -247,6 +247,9 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
         case '/export':
           sendToBackend('exportChat', { sessionId: activeSession, format: 'markdown' });
           return;
+        case '/undo':
+          sendToBackend('executeUndo', { sessionId: activeSession });
+          return;
         case '/research': {
           const question = trimmed.replace(/^\/research\s*/, '').trim();
           if (question) {
