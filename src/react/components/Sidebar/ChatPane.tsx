@@ -20,7 +20,6 @@ import {
   messagesAtom,
   activeSessionIdAtom,
   activeSoulIdAtom,
-  activeSessionIdAtom,
   isExecutingAtom,
   inputTextAtom,
   progressStepsAtom,
