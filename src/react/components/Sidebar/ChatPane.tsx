@@ -254,7 +254,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
           const question = trimmed.replace(/^\/research\s*/, '').trim();
           if (question) {
             getStore().set(researchStateAtom, { phase: 'executing', question });
-            sendToBackend('researchStart', { config: { question } });
+            sendToBackend('researchStart', { config: { question }, sessionId: activeSession });
           } else {
             showPausedResearch();
           }
@@ -310,6 +310,8 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       setActiveSession(id);
       setMessages([]);
       setSessions([session, ...sessions]);
+      // Sync bridge sessionId so progress events route correctly
+      sendToBackend('loadSession', { sessionId: id });
     } catch (e) { setErrorMessage(getString('chat-error-create-session') + ': ' + (e as Error).message); }
   }
 
@@ -340,7 +342,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   }
 
   function handleRegenerateMessage(messageId: string) {
-    sendToBackend('regenerateMessage', { messageId });
+    sendToBackend('regenerateMessage', { messageId, sessionId: activeSession });
   }
 
   async function handleSaveAsNote(messageId: string) {
@@ -560,7 +562,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       {researchState?.phase === 'paused' && pausedSessions.length > 0 && (
         <ResearchResumeCard
           sessions={pausedSessions}
-          onResume={(sid) => sendToBackend('resumeResearch', { sessionId: sid })}
+          onResume={(sid) => sendToBackend('resumeResearch', { sessionId: sid, chatSessionId: activeSession })}
           onDiscard={(sid) => {
             sendToBackend('deleteSession', { sessionId: sid });
             setPausedSessions((prev) => prev.filter((s) => s.sessionId !== sid));
