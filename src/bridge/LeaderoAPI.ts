@@ -66,6 +66,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await chatHistoryStore.initialize();
         return chatHistoryStore.searchMessagesAdvanced({ query, sessionId });
       },
+      findLatestSessionByItemId: async (itemId: number, soulId?: string) => {
+        await chatHistoryStore.initialize();
+        return chatHistoryStore.findLatestSessionByItemId(itemId, soulId);
+      },
     },
     agent: {
       execute: async (input: any) => {

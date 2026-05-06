@@ -18,7 +18,7 @@ import {
   sidebarChatSessionIdAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
-import { readerPendingActionAtom, sidebarLocationAtom } from '../../atoms/reader';
+import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
 import { getStore } from '../../store';
 import { getString } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
@@ -279,6 +279,35 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
     getStore().set(sidebarLocationAtom, location);
   }, [location]);
 
+  // Track current PDF item ID when in reader mode
+  useEffect(() => {
+    if (location !== 'reader') return;
+    const store = getStore();
+
+    function detectReaderItem() {
+      try {
+        const readers = (window as any).Zotero?.Reader?._readers;
+        if (readers) {
+          const tabID = (window as any).Zotero_Tabs?.selectedID;
+          if (tabID && readers.has(tabID)) {
+            const reader = readers.get(tabID);
+            const itemId = reader?.itemID;
+            if (itemId) {
+              store.set(readerItemAtom, itemId);
+              return;
+            }
+          }
+        }
+      } catch {}
+      store.set(readerItemAtom, null);
+    }
+
+    detectReaderItem();
+    // Poll on tab changes (Zotero doesn't fire a reliable public event)
+    const interval = setInterval(detectReaderItem, 2000);
+    return () => clearInterval(interval);
+  }, [location]);
+
   // Listen for reader action events (only in reader sidebar)
   useEffect(() => {
     if (location !== 'reader') return;
@@ -286,6 +315,9 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (!detail) return;
+
+      const store = getStore();
+      const itemId = detail.itemId || store.get(readerItemAtom);
 
       // Create a new session for this action
       const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -298,9 +330,9 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
         updatedAt: now,
         messageCount: 0,
         pinned: false,
+        context: itemId ? { itemId } : undefined,
       };
 
-      const store = getStore();
       // Prepend session to list
       const current = store.get(sessionsAtom);
       store.set(sessionsAtom, [session, ...current]);
@@ -311,7 +343,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
       store.set(readerPendingActionAtom, {
         action: detail.action,
         text: detail.text,
-        itemId: detail.itemId,
+        itemId,
       });
       // Sync bridge sessionId so progress events route correctly
       sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });

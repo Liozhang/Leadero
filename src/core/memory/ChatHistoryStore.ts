@@ -104,6 +104,27 @@ class ChatHistoryStore {
 
   // ==================== Session Operations ====================
 
+  /**
+   * Find the most recent session associated with a specific PDF item.
+   * Context is stored as JSON; uses LIKE for SQLite compatibility.
+   */
+  async findLatestSessionByItemId(itemId: number, soulId?: string): Promise<ChatSession | null> {
+    const likePattern = `%"itemId":${itemId}%`;
+    let sql = `SELECT * FROM leadero_chat_sessions
+      WHERE context LIKE ?`;
+    const params: any[] = [likePattern];
+
+    if (soulId) {
+      sql += ` AND soul_id = ?`;
+      params.push(soulId);
+    }
+    sql += ` ORDER BY updated_at DESC LIMIT 1`;
+
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatSessionRow[];
+    if (!rows || rows.length === 0) return null;
+    return this.rowToSession(rows[0]);
+  }
+
   async createSession(
     soulId: string,
     title?: string,

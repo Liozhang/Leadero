@@ -9,9 +9,11 @@ import { getString } from '../../utils/locale';
 
 export interface AgentStatusBarProps {
   errorMessage?: string;
+  /** Compact mode: hide model name, tokens, cost. Used in sidebar. */
+  compact?: boolean;
 }
 
-export function AgentStatusBar({ errorMessage }: AgentStatusBarProps) {
+export function AgentStatusBar({ errorMessage, compact = false }: AgentStatusBarProps) {
   const state = useAtomValue(executionStateAtom);
   const statusInfo = useAtomValue(statusBarAtom);
   const toolBadges = useAtomValue(toolProgressAtom);
@@ -38,9 +40,9 @@ export function AgentStatusBar({ errorMessage }: AgentStatusBarProps) {
 
   // Only render when there's meaningful status to show
   const hasContent = stateText
-    || statusInfo.modelName
-    || statusInfo.totalTokens > 0
-    || statusInfo.costStr
+    || (compact ? false : statusInfo.modelName)
+    || (compact ? false : statusInfo.totalTokens > 0)
+    || (compact ? false : statusInfo.costStr)
     || badgeEntries.length > 0;
   if (!hasContent) return null;
 
@@ -62,13 +64,15 @@ export function AgentStatusBar({ errorMessage }: AgentStatusBarProps) {
         {overflowCount > 0 && (
           <span className="tool-badge tool-overflow">+{overflowCount}</span>
         )}
-        <span className="status-meta">
-          {statusInfo.modelName && <span className="status-model">{statusInfo.modelName}</span>}
-          {statusInfo.totalTokens > 0 && (
-            <span className="status-tokens">{getString('status-tokens', { count: statusInfo.totalTokens })}</span>
-          )}
-          {statusInfo.costStr && <span className="status-cost">{statusInfo.costStr}</span>}
-        </span>
+        {!compact && (
+          <span className="status-meta">
+            {statusInfo.modelName && <span className="status-model">{statusInfo.modelName}</span>}
+            {statusInfo.totalTokens > 0 && (
+              <span className="status-tokens">{getString('status-tokens', { count: statusInfo.totalTokens })}</span>
+            )}
+            {statusInfo.costStr && <span className="status-cost">{statusInfo.costStr}</span>}
+          </span>
+        )}
       </div>
     </div>
   );

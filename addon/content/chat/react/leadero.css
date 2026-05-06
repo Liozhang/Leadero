@@ -106,6 +106,7 @@
 
 /* Sizing */
 .leadero-root .h-full, .leadero-root.h-full { height: 100%; }
+.leadero-root .w-full, .leadero-root.w-full { width: 100%; }
 .leadero-root .min-w-0, .leadero-root.min-w-0 { min-width: 0; }
 .leadero-root .min-h-0, .leadero-root.min-h-0 { min-height: 0; }
 

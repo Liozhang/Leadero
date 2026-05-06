@@ -22,6 +22,7 @@ export interface LeaderoAPI {
     clearSessionMessages(sessionId: string): Promise<void>;
     updateMessage(id: string, newContent: string): Promise<ChatMessage | null>;
     searchMessages(sessionId: string, query: string): Promise<ChatMessage[]>;
+    findLatestSessionByItemId(itemId: number, soulId?: string): Promise<ChatSession | null>;
   };
   agent: {
     execute(input: any): Promise<AgentOutput>;

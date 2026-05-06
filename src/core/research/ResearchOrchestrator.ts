@@ -379,7 +379,7 @@ class ResearchOrchestrator {
       currentPhaseIndex,
       currentSubIndex,
       evidenceEntries: evidenceStore.getEntries(),
-      allActions,
+      allActions: allActions.length > 200 ? allActions.slice(-200) : allActions,
       learnings,
     };
   }
@@ -446,10 +446,14 @@ class ResearchOrchestrator {
         // Accumulate actions for report building
         if (tools.length > 0) {
           for (const tool of tools) {
+            const rawResult = tool.result;
+            const truncatedResult = typeof rawResult === 'string' && rawResult.length > 2000
+              ? rawResult.slice(0, 2000) + '...[truncated]'
+              : rawResult;
             allActions.push({
               toolName: tool.name,
               arguments: typeof tool.arguments === 'string' ? tool.arguments : JSON.stringify(tool.arguments),
-              result: tool.result,
+              result: truncatedResult,
               success: tool.success,
             } as AgentAction);
           }
@@ -458,6 +462,8 @@ class ResearchOrchestrator {
         // Extract learnings from search results for cross-dimension feedback
         if (tools.length > 0) {
           learnings.push(...this.extractLearningsFromTools(tools, dimensionIndex));
+          // Bound learnings to prevent unbounded memory growth
+          if (learnings.length > 100) learnings.splice(0, learnings.length - 100);
         }
 
         // Discover metadata relations when new articles are imported
@@ -592,7 +598,7 @@ class ResearchOrchestrator {
     if (phase2Summaries.length > 0) {
       parts.push('\n## Deep Dive Summaries (Phase 2)');
       // Dynamic budget: allocate evenly across dimensions
-      const budget = Math.min(3000, Math.floor(18000 / phase2Summaries.length));
+      const budget = Math.max(2000, Math.min(3000, Math.floor(18000 / phase2Summaries.length)));
       for (let i = 0; i < phase2Summaries.length; i++) {
         parts.push(`\n### Dimension ${i + 1}\n${this.smartTruncate(phase2Summaries[i], budget)}`);
       }
@@ -612,6 +618,7 @@ class ResearchOrchestrator {
     prevDraftSummary: string,
     phase2Summaries?: string[],
     dimensions?: string[],
+    evidenceManifest?: string,
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
@@ -629,14 +636,19 @@ class ResearchOrchestrator {
     }
 
     if (prevDraftSummary) {
-      // Include last paragraph of previous draft for transition
+      // Include last 2 paragraphs of previous draft for smooth transition
       const prevParagraphs = prevDraftSummary.split('\n\n').filter(Boolean);
-      const lastParagraph = prevParagraphs.length > 0
-        ? prevParagraphs[prevParagraphs.length - 1].slice(0, 500)
-        : '';
-      if (lastParagraph) {
-        parts.push(`\n## Previous Section Ending (for smooth transition)\n${lastParagraph}`);
+      const tailParagraphs = prevParagraphs.length > 1
+        ? prevParagraphs.slice(-2).join('\n\n')
+        : prevParagraphs[0] || '';
+      if (tailParagraphs) {
+        parts.push(`\n## Previous Section Ending (for smooth transition)\n${this.smartTruncate(tailParagraphs, 1500)}`);
       }
+    }
+
+    // Inject evidence manifest so the writer knows what evidence is available
+    if (evidenceManifest) {
+      parts.push(`\n## Available Evidence Notes (use get-notes to read full content)\n${evidenceManifest}`);
     }
 
     parts.push(
@@ -647,34 +659,25 @@ class ResearchOrchestrator {
   }
 
   /**
-   * R5: Build review message with section draft summaries injected directly,
-   * so Phase 5 AI can review without spending all iterations on get-notes calls.
+   * R5: Build review message with section draft noteIds for get-notes access,
+   * plus evidence manifest for source material cross-referencing.
    */
   private buildReviewMessage(
     config: ResearchConfig,
     outline: string,
     sectionDraftNoteIds: number[],
     sectionDrafts?: string[],
+    evidenceManifest?: string,
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
       `\n## Outline\n${this.smartTruncate(outline, 3000)}`,
     ];
 
-    // R5: Inject section draft summaries directly (500 chars each)
-    if (sectionDrafts && sectionDrafts.length > 0) {
-      parts.push('\n## Section Drafts');
-      for (let i = 0; i < sectionDrafts.length; i++) {
-        if (sectionDrafts[i]) {
-          parts.push(`\n### Section ${i + 1}\n${this.smartTruncate(sectionDrafts[i], 500)}`);
-        }
-      }
-    }
-
-    // Provide noteIds for deep review
+    // Provide noteIds for deep review via get-notes
     const validNoteIds = sectionDraftNoteIds.filter(id => id > 0);
     if (validNoteIds.length > 0) {
-      parts.push('\n## Full Draft Notes (for deep review)');
+      parts.push('\n## Section Drafts (read full content using get-notes)');
       for (let i = 0; i < sectionDraftNoteIds.length; i++) {
         if (sectionDraftNoteIds[i] > 0) {
           parts.push(`- Section ${i + 1}: noteId ${sectionDraftNoteIds[i]}`);
@@ -682,10 +685,15 @@ class ResearchOrchestrator {
       }
     }
 
+    // Inject evidence manifest for source material cross-referencing
+    if (evidenceManifest) {
+      parts.push(`\n## Available Evidence Notes (use get-notes to read full content)\n${evidenceManifest}`);
+    }
+
     parts.push(
-      '\n\nReview all sections above for consistency, fix transitions, verify citations, ' +
-      'and produce the complete final report. ' +
-      'Use get-notes on specific noteIds if you need to see full section content.',
+      '\n\nRead full section drafts using get-notes on the noteIds above. ' +
+      'Review for global consistency, transition quality, citation accuracy, and duplicate content. ' +
+      'Produce the complete final report.',
     );
     return parts.join('\n');
   }
@@ -816,8 +824,8 @@ class ResearchOrchestrator {
       }
     } catch { /* not JSON */ }
 
-    // Last fallback: single dimension from first 2000 chars
-    return [content.slice(0, 2000)];
+    // No structured dimensions found — return empty to skip Phase 2
+    return [];
   }
 
   /**
@@ -1300,7 +1308,7 @@ class ResearchOrchestrator {
             fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
             userMessage: this.buildSectionWritingMessage(
               config, activeSections[s], outline, prevDraft,
-              phase2Summaries, dimensions,
+              phase2Summaries, dimensions, evidenceStore.getManifestSummary(),
             ),
             disableForceSynthesis: true,
           },
@@ -1329,7 +1337,7 @@ class ResearchOrchestrator {
         {
           systemPromptKey: 'research-review',
           fallbackPrompt: FALLBACK_REVIEW_PROMPT,
-          userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts),
+          userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts, evidenceStore.getManifestSummary()),
           disableForceSynthesis: false,
         },
         collectionId,

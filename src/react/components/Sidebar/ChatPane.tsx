@@ -14,7 +14,7 @@
  *   └── AgentStatusBar (optional footer)
  */
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   messagesAtom,
@@ -54,7 +54,7 @@ import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 
 import { getString } from '../../utils/locale';
-import { readerPendingActionAtom } from '../../atoms/reader';
+import { readerPendingActionAtom, readerItemAtom } from '../../atoms/reader';
 import type { SendOptions } from '../../../types/chat';
 
 export interface ChatPaneProps {
@@ -100,6 +100,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
   const [showSearch, setShowSearch] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [pausedSessions, setPausedSessions] = useState<any[]>([]);
+  const pendingActionRef = useRef(false);
 
   const setSearchResults = useSetAtom(searchResultsAtom);
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
@@ -117,6 +118,37 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     resetMessageUIState();
   }, [activeSession, resetMessageUIState]);
 
+  // Reader mode: auto-navigate to the PDF's most recent session
+  useEffect(() => {
+    if (location !== 'reader') return;
+    if (pendingActionRef.current) return; // pending action will create its own session
+
+    const readerItemId = getStore().get(readerItemAtom);
+    if (!readerItemId) return; // no PDF detected yet
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const api = (window as any).leaderoAPI;
+        if (!api?.chat?.findLatestSessionByItemId) return;
+
+        const session = await api.chat.findLatestSessionByItemId(readerItemId);
+        if (cancelled || !session) return;
+
+        // Don't navigate if we're already on this session
+        if (session.id === activeSession) return;
+
+        // Load the session
+        const store = getStore();
+        store.set(activeSessionIdAtom, session.id);
+        store.set(sidebarChatSessionIdAtom, session.id);
+        sendToBackend('loadSession', { sessionId: session.id, soulId: session.soulId || 'default' });
+      } catch {}
+    })();
+
+    return () => { cancelled = true; };
+  }, [location, activeSession]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Handle pending reader action (auto-send when ChatPane mounts with reader context)
   useEffect(() => {
     if (location !== 'reader') return;
@@ -124,6 +156,8 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     const store = getStore();
     const pendingAction = store.get(readerPendingActionAtom);
     if (!pendingAction) return;
+
+    pendingActionRef.current = true; // Block auto-navigation
 
     // Build prompt based on action type
     const prompts: Record<string, string> = {
@@ -335,6 +369,9 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
 
   async function handleNewSession() {
     try {
+      const store = getStore();
+      const readerItemId = location === 'reader' ? store.get(readerItemAtom) : undefined;
+
       // Create session in memory only — persisted to DB on first message
       const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
       const now = Date.now();
@@ -346,10 +383,12 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
         updatedAt: now,
         messageCount: 0,
         pinned: false,
+        context: readerItemId ? { itemId: readerItemId } : undefined,
       };
       setActiveSession(id);
       setMessages([]);
       setSessions([session, ...sessions]);
+      store.set(sidebarChatSessionIdAtom, id);
       // Sync bridge sessionId so progress events route correctly
       sendToBackend('loadSession', { sessionId: id });
     } catch (e) { setErrorMessage(getString('chat-error-create-session') + ': ' + (e as Error).message); }
@@ -509,7 +548,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
   }, [souls]);
 
   return (
-    <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" {...(isWindow ? { 'data-window': '' } : {})}>
+    <div className="leadero-chat-root bg-sidepane h-full w-full min-w-0 display-flex flex-col" {...(isWindow ? { 'data-window': '' } : {})}>
       {/* Header */}
       <Header
         onClose={!isWindow && onClose ? handleClose : undefined}
@@ -538,6 +577,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
             onSendMessage={handleSend}
             onCancel={handleCancel}
             onAttachItems={handleAttachItems}
+            location={location}
           />
         ) : (
           <>
@@ -619,7 +659,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
       )}
 
       {/* Status bar */}
-      <AgentStatusBar errorMessage={errorMessage} />
+      <AgentStatusBar errorMessage={errorMessage} compact={location === 'reader'} />
     </div>
   );
 }

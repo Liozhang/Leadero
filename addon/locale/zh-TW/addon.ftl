@@ -981,6 +981,17 @@ slash-notes-desc = 為選中的論文做閱讀筆記
 slash-explain-desc = 解釋這篇論文的關鍵概念
 action-improve-note-prompt = 改進並擴展這條筆記
 
+# Reader Sidebar Quick Actions
+action-summarize-pdf = 總結 PDF
+action-take-notes-pdf = 閱讀筆記
+action-explain-pdf = 解釋 PDF
+action-key-arguments = 核心論點
+slash-summarize-pdf-desc = 總結這篇 PDF 文件
+slash-notes-pdf-desc = 為這篇 PDF 做結構化閱讀筆記
+slash-explain-pdf-desc = 解釋這篇 PDF 的關鍵概念
+slash-key-arguments-desc = 提取並分析這篇 PDF 的核心論點
+homepage-tagline-reader = 與這篇 PDF 對話
+
 # Semantic Search Panel
 semantic-tab-search = 語義搜尋
 semantic-tab-similar = 尋找相似

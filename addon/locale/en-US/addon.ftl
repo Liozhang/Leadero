@@ -1017,6 +1017,17 @@ slash-notes-desc = Take reading notes for the selected paper
 slash-explain-desc = Explain the key concepts in this paper
 action-improve-note-prompt = Improve and expand this note
 
+# Reader Sidebar Quick Actions
+action-summarize-pdf = Summarize PDF
+action-take-notes-pdf = Reading Notes
+action-explain-pdf = Explain PDF
+action-key-arguments = Key Arguments
+slash-summarize-pdf-desc = Summarize this PDF document
+slash-notes-pdf-desc = Take structured reading notes for this PDF
+slash-explain-pdf-desc = Explain the key concepts in this PDF
+slash-key-arguments-desc = Extract and analyze the key arguments of this PDF
+homepage-tagline-reader = Chat with this PDF
+
 # Semantic Search Panel
 semantic-tab-search = Semantic Search
 semantic-tab-similar = Find Similar

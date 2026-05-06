@@ -1223,15 +1223,9 @@ export class ChatWindowBridge {
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
     api.research.cancel();
-    // Notify frontend about paused state with sessionId for resume
-    if (this.activeResearchSessionId) {
-      this.notify('progress',{
-        type: 'research_paused',
-        sessionId: this.sessionId,
-        info: { sessionId: this.activeResearchSessionId },
-      });
-      this.activeResearchSessionId = null;
-    }
+    // research_paused is emitted by the orchestrator's catch block (cancelled error),
+    // so we don't send it here to avoid duplicates.
+    this.activeResearchSessionId = null;
   };
 
   /** Echo research actions (edit/answer/skip) back to React for state management */
