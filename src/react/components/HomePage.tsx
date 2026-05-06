@@ -15,6 +15,7 @@ import type { SendOptions } from '../../types/chat';
 interface HomePageProps {
   onSendMessage: (content: string, options?: SendOptions) => void;
   onCancel?: () => void;
+  onAttachItems?: () => void;
 }
 
 interface ActionCard {
@@ -45,6 +46,7 @@ const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string
 const HomePage: React.FC<HomePageProps> = ({
   onSendMessage,
   onCancel,
+  onAttachItems,
 }) => {
   function handleActionClick(prompt: string) {
     onSendMessage(prompt);
@@ -92,6 +94,7 @@ const HomePage: React.FC<HomePageProps> = ({
         <ChatInput
           onSend={onSendMessage}
           onCancel={onCancel}
+          onAttachItems={onAttachItems}
         />
       </div>
     </div>

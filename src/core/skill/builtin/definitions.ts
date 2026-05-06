@@ -20,6 +20,7 @@ import memoryDefs from "./definitions/memory";
 import tasksDefs from "./definitions/tasks";
 import feedsDefs from "./definitions/feeds";
 import skillsDefs from "./definitions/skills";
+import chatHistoryDefs from "./definitions/chat-history";
 
 export const builtinToolDefinitions: SkillConfig[] = [
   ...searchDefs,
@@ -37,4 +38,5 @@ export const builtinToolDefinitions: SkillConfig[] = [
   ...tasksDefs,
   ...feedsDefs,
   ...skillsDefs,
+  ...chatHistoryDefs,
 ];
