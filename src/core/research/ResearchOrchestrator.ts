@@ -171,7 +171,7 @@ class ResearchOrchestrator {
           systemPromptKey: 'research-exploration',
           fallbackPrompt: FALLBACK_EXPLORATION_PROMPT,
           userMessage: this.buildExplorationMessage(config),
-          maxIterations: 20,
+
           disableForceSynthesis: false,
         },
       );
@@ -402,7 +402,6 @@ class ResearchOrchestrator {
       systemPromptKey: string;
       fallbackPrompt: string;
       userMessage: string;
-      maxIterations: number;
       disableForceSynthesis: boolean;
     },
   ): Promise<{ content: string; truncated: boolean }> {
@@ -422,7 +421,6 @@ class ResearchOrchestrator {
       soulId: `research-${this.activeSessionId}`,
       customInstructions: systemPrompt,
       disableForceSynthesis: phaseConfig.disableForceSynthesis,
-      maxIterations: phaseConfig.maxIterations,
       idleTimeoutMs: 10 * 60 * 1000, // 10 minutes for research phases
       // Research mode is autonomous — auto-approve all write operations
       onToolApproval: async () => "allow_session" as const,
@@ -1225,7 +1223,6 @@ class ResearchOrchestrator {
             systemPromptKey: 'research-deep-dive',
             fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
             userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length, learnings),
-            maxIterations: 15,
             disableForceSynthesis: true,
           },
         );
@@ -1252,7 +1249,6 @@ class ResearchOrchestrator {
           systemPromptKey: 'research-outline',
           fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
           userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
-          maxIterations: 5,
           disableForceSynthesis: false,
         },
       );
@@ -1290,7 +1286,6 @@ class ResearchOrchestrator {
               config, activeSections[s], outline, prevDraft,
               phase2Summaries, dimensions,
             ),
-            maxIterations: 8,
             disableForceSynthesis: true,
           },
         );
@@ -1318,7 +1313,6 @@ class ResearchOrchestrator {
           systemPromptKey: 'research-review',
           fallbackPrompt: FALLBACK_REVIEW_PROMPT,
           userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts),
-          maxIterations: 5,
           disableForceSynthesis: false,
         },
       );
