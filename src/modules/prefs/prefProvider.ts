@@ -380,7 +380,7 @@ export function renderFeatureAssignment(doc: Document) {
         const item = createXUL(doc, "menuitem");
         const provider = ConfigManager.getProvider(model.providerId);
         item.setAttribute("label", `${provider?.name || model.providerId}/${model.modelId}`);
-        item.setAttribute("value", model.id);
+        item.setAttribute("value", model.modelId);
         popup.appendChild(item);
       }
     }

@@ -77,6 +77,18 @@ class ConfigManagerClass {
     if (oldSynthesize && !getPrefDynamic("ai.selection.metadata")) {
       setPrefDynamic("ai.selection.metadata", oldSynthesize);
     }
+
+    // Migrate internal model IDs (model_*) to provider modelIds.
+    // XUL prefs page used model.id as value; React UI uses model.modelId.
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding"];
+    for (const feature of features) {
+      const current = String(getPrefDynamic(`ai.selection.${feature}`) || "");
+      if (!current.startsWith("model_")) continue;
+      const match = this.models.find(m => m.id === current);
+      if (match && match.modelId !== current) {
+        setPrefDynamic(`ai.selection.${feature}`, match.modelId);
+      }
+    }
   }
 
   /** Load provider/model data from prefs. Called once on first access. */
@@ -170,7 +182,8 @@ class ConfigManagerClass {
     // Cascade: remove all models belonging to this provider
     const modelIdsToRemove = this.models
       .filter(m => m.providerId === providerId)
-      .map(m => m.id);
+      .map(m => [m.id, m.modelId] as const)
+      .flat();
     this.models = this.models.filter(m => m.providerId !== providerId);
     this.providers = this.providers.filter(p => p.id !== providerId);
 
@@ -179,7 +192,7 @@ class ConfigManagerClass {
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (modelIdsToRemove.includes(currentModelId)) {
-        const fallback = this.models.length > 0 ? this.models[0].id : "";
+        const fallback = this.models.length > 0 ? this.models[0].modelId : "";
         setPrefDynamic(`ai.selection.${feature}`, fallback);
       }
     }
@@ -236,14 +249,15 @@ class ConfigManagerClass {
 
   removeModel(modelId: string): void {
     this.ensurePrefsLoaded();
+    const removed = this.models.find(m => m.id === modelId);
     this.models = this.models.filter(m => m.id !== modelId);
 
-    // Reset feature assignments that reference this model
+    // Reset feature assignments that reference this model (check both id and modelId)
     const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
-      if (currentModelId === modelId) {
-        const fallback = this.models.length > 0 ? this.models[0].id : "";
+      if (removed && (currentModelId === removed.id || currentModelId === removed.modelId)) {
+        const fallback = this.models.length > 0 ? this.models[0].modelId : "";
         setPrefDynamic(`ai.selection.${feature}`, fallback);
       }
     }
