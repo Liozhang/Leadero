@@ -8,18 +8,18 @@ import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CloseIcon } from '../../utils/icons';
 import { getString } from '../../utils/locale';
 import { AITab } from './AITab';
-import { SoulTab } from './SoulTab';
+import { AgentTab } from './AgentTab';
 import { ChatTab } from './ChatTab';
 
 export interface SettingsPanelProps {
   onClose: () => void;
 }
 
-type SettingsTab = 'ai' | 'soul' | 'chat' | 'about';
+type SettingsTab = 'ai' | 'agents' | 'chat' | 'about';
 
 const TABS: { key: SettingsTab; labelKey: string }[] = [
   { key: 'ai', labelKey: 'settings-tab-ai' },
-  { key: 'soul', labelKey: 'settings-tab-soul' },
+  { key: 'agents', labelKey: 'settings-tab-agents' },
   { key: 'chat', labelKey: 'settings-tab-chat' },
   { key: 'about', labelKey: 'settings-tab-about' },
 ];
@@ -30,7 +30,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
   function renderTab() {
     switch (activeTab) {
       case 'ai': return <AITab />;
-      case 'soul': return <SoulTab />;
+      case 'agents': return <AgentTab />;
       case 'chat': return <ChatTab />;
       case 'about': return <AboutTab />;
     }

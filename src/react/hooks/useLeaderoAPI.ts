@@ -46,6 +46,9 @@ function createIframeAPI(): LeaderoAPI {
     agent: {
       execute: () => Promise.reject(new Error('agent.execute not available in iframe')),
       cancelStream: () => { getBridge()?.notify('cancelExecution'); },
+      listAgents: () => request('agent.listAgents'),
+      updateAgent: (id: string, patch: any) => request('agent.updateAgent', { id, patch }),
+      listBindings: () => request('agent.listBindings'),
     } as any,
     research: {
       start: () => Promise.reject(new Error('Use sendToBackend for research')),

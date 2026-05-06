@@ -846,7 +846,7 @@ header-agent-mode = 智慧體模式
 header-chat-mode = 聊天模式
 
 # Sidebar
-sidebar-soul-label = 靈魂：
+sidebar-soul-label = 智慧體：
 sidebar-export-chat = 匯出聊天
 sidebar-import-history = 匯入歷史
 
@@ -854,6 +854,7 @@ sidebar-import-history = 匯入歷史
 settings-title = 設定
 settings-tab-ai = AI
 settings-tab-soul = 靈魂
+settings-tab-agents = 智慧體
 settings-tab-chat = 聊天
 settings-tab-about = 關於
 settings-version = 版本
@@ -876,6 +877,26 @@ settings-select-soul = 選擇靈魂
 settings-soul-details = 靈魂詳情
 settings-soul-personality = 個性
 settings-soul-values = 價值觀
+settings-no-agents = 暫無智慧體
+settings-agents-title = 智慧體管理
+settings-agents-desc = 根據使用場景自動切換不同能力的 AI 助手
+settings-agents-details = 智慧體詳情
+settings-agents-default = (預設)
+settings-agents-set-default = 設為預設
+settings-agents-tools = 工具
+settings-agents-routes = 路由規則
+settings-agents-soul = 靈魂
+settings-agents-style = 對話風格
+settings-agents-no-style = 無可用風格配置
+settings-agents-route-reader = 在 PDF 閱讀器中開啟時自動啟用
+settings-agents-route-collection = 在文獻集合視圖中啟用
+settings-agents-route-chat = 在聊天面板中啟用
+settings-agents-route-library = 在文獻庫視圖中啟用
+settings-agents-route-command = 命令模式下啟用
+settings-agents-route-channel = 透過 {channel} 通道觸發
+settings-agents-route-command-keyword = 輸入 {keyword} 命令時觸發
+sidebar-agent-label = 智慧體：
+settings-loading = 載入中...
 settings-soul-constraints = 約束
 
 # Action Suggestions

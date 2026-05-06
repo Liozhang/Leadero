@@ -6,6 +6,22 @@ import { atom } from 'jotai';
 import type { ChatSession, SessionGroupBy } from '../../types/chat';
 import type { SoulConfig } from '../../types/soul';
 
+export interface AgentInfo {
+  id: string;
+  name: string;
+  description?: string;
+  soulId: string;
+  default?: boolean;
+  skills?: string[];
+}
+
+export interface BindingInfo {
+  id: string;
+  agentId: string;
+  comment?: string;
+  match: Record<string, string>;
+}
+
 /** All sessions for sidebar display */
 export const sessionsAtom = atom<ChatSession[]>([]);
 
@@ -49,5 +65,8 @@ export const promptTemplatesAtom = atom<PromptTemplate[]>([]);
 /** Settings panel visibility */
 export const settingsVisibleAtom = atom<boolean>(false);
 
-/** Per-session custom instructions */
-export const customInstructionsAtom = atom<string>('');
+/** Agent configurations list (loaded on demand) */
+export const agentsAtom = atom<AgentInfo[]>([]);
+
+/** Route bindings list */
+export const bindingsAtom = atom<BindingInfo[]>([]);

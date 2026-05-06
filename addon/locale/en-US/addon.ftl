@@ -882,7 +882,7 @@ header-agent-mode = Agent Mode
 header-chat-mode = Chat Mode
 
 # Sidebar
-sidebar-soul-label = Soul:
+sidebar-soul-label = Agent:
 sidebar-export-chat = Export chat
 sidebar-import-history = Import history
 
@@ -890,6 +890,7 @@ sidebar-import-history = Import history
 settings-title = Settings
 settings-tab-ai = AI
 settings-tab-soul = Soul
+settings-tab-agents = Agents
 settings-tab-chat = Chat
 settings-tab-about = About
 settings-version = Version
@@ -912,6 +913,26 @@ settings-select-soul = Select Soul
 settings-soul-details = Soul Details
 settings-soul-personality = Personality
 settings-soul-values = Values
+settings-no-agents = No agents available
+settings-agents-title = Agent Management
+settings-agents-desc = Automatically switch between AI assistants with different capabilities based on usage context
+settings-agents-details = Agent Details
+settings-agents-default = (Default)
+settings-agents-set-default = Set as Default
+settings-agents-tools = Tools
+settings-agents-routes = Route Rules
+settings-agents-soul = Soul
+settings-agents-style = Conversation Style
+settings-agents-no-style = No style configuration available
+settings-agents-route-reader = Auto-activated when opening a PDF reader
+settings-agents-route-collection = Activated in collection view
+settings-agents-route-chat = Activated in chat panel
+settings-agents-route-library = Activated in library view
+settings-agents-route-command = Activated in command mode
+settings-agents-route-channel = Triggered via {channel} channel
+settings-agents-route-command-keyword = Triggered by /{keyword} command
+sidebar-agent-label = Agent:
+settings-loading = Loading...
 settings-soul-constraints = Constraints
 
 # Action Suggestions
