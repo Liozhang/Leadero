@@ -9,7 +9,7 @@ import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAto
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
-import { SendIcon, StopIcon, PaperclipIcon } from '../../utils/icons';
+import { SendIcon, StopIcon, PaperclipIcon, UndoIcon } from '../../utils/icons';
 import { AttachmentPreview } from './AttachmentPreview';
 import { ActionSuggestions } from './ActionSuggestions';
 import { DragDropOverlay } from './DragDropOverlay';
@@ -340,7 +340,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
               tabIndex={0}
               title="Undo"
             >
-              ↩️
+              <UndoIcon size={16} />
             </div>
           )}
           {onAttachItems && (
