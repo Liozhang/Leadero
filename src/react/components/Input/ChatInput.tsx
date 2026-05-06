@@ -186,6 +186,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
 
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
+      textareaRef.current.focus();
     }
   }
 
