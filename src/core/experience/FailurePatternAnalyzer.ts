@@ -93,7 +93,7 @@ class FailurePatternAnalyzer {
         frequency: group.count,
         sampleInputs: group.sampleInputs,
         conditions: Object.keys(conditions).length > 0 ? conditions : undefined,
-        suggestedFix: this.suggestFix(group.errorType, Array.from(group.toolIds)),
+        suggestedFix: undefined,
         lastObserved: group.lastObserved,
       });
     }
@@ -120,32 +120,10 @@ class FailurePatternAnalyzer {
     const topPatterns = patterns.slice(0, 5);
     const lines = topPatterns.map((p) => {
       const tools = p.toolIds.join(", ");
-      const fix = p.suggestedFix ? ` → ${p.suggestedFix}` : "";
-      return `- **${p.errorType}** on ${tools} (${p.frequency}x)${fix}`;
+      return `- **${p.errorType}** on ${tools} (${p.frequency}x)`;
     });
 
     return `## Known Failure Patterns\n${lines.join("\n")}\n\nWhen using these tools, consider the patterns above.`;
-  }
-
-  // ── Heuristic fix suggestions ────────────────────────
-
-  private suggestFix(errorType: ErrorType, toolIds: string[]): string | undefined {
-    switch (errorType) {
-      case "empty_result":
-        return "Try broader search terms or verify the item/library exists before calling";
-      case "validation":
-        return "Check parameter types and required fields before calling";
-      case "timeout":
-        return "Consider reducing result size or splitting into smaller requests";
-      case "rate_limit":
-        return "Space out calls or reduce concurrency";
-      case "auth_error":
-        return "Check API key / provider configuration";
-      case "api_error":
-        return "Fall back to alternative provider or retry with backoff";
-      default:
-        return undefined;
-    }
   }
 }
 
