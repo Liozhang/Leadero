@@ -5,28 +5,14 @@
  * reference and manipulates its DOM directly (same pattern as ChatWindow).
  */
 
-import { DIMENSION_LABELS } from "../../core/memory/ProfileBuilder";
+import { DIMENSION_LABELS } from "../../types/memory";
+import type { DimensionData, UserModelResult } from "../../types/memory";
 import { getString } from "../../utils/locale";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const RADAR_CX = 150;
 const RADAR_CY = 150;
 const RADAR_MAX_R = 110;
-
-interface DimensionData {
-  score: number;
-  summary: string;
-  observations: string[];
-}
-
-interface UserModelData {
-  dimensions: Record<string, DimensionData>;
-  facts: Array<{ key: string; value: string }>;
-  overall_summary: string;
-  extractedAt: number;
-  sessionCount: number;
-  chunkCount: number;
-}
 
 export class ProfileWindow {
   private win: Window;
@@ -50,8 +36,8 @@ export class ProfileWindow {
 
   private async loadAndRender(container: HTMLElement): Promise<void> {
     try {
-      const { loadCachedModel } = await import("../../core/memory/ProfileBuilder") as any;
-      const model = await loadCachedModel();
+      const ProfileManager = (await import("../../core/memory/ProfileManager")).default;
+      const model = await ProfileManager.getModel();
 
       if (model) {
         this.renderModel(container, model);
@@ -65,7 +51,7 @@ export class ProfileWindow {
 
   // ─── Render full model ──────────────────────────────────────
 
-  private renderModel(container: HTMLElement, model: UserModelData): void {
+  private renderModel(container: HTMLElement, model: UserModelResult): void {
     const doc = this.win.document;
     const root = doc.createElement("div");
     root.className = "profile-root";
@@ -289,8 +275,8 @@ export class ProfileWindow {
     root.appendChild(progress);
 
     try {
-      const { buildFromAllSessions } = await import("../../core/memory/ProfileBuilder") as any;
-      const result = await buildFromAllSessions();
+      const ProfileManager = (await import("../../core/memory/ProfileManager")).default;
+      const result = await ProfileManager.buildFromAllSessions();
 
       // Remove progress, render result
       const prog = doc.getElementById("profile-progress");

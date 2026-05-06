@@ -10,9 +10,9 @@ const definitions: SkillConfig[] = [
           {
             name: "dimension",
             type: "string",
-            description: "One of: research_context, cognitive_profile, psychological_traits, behavioral_patterns, workflow_preferences",
+            description: "One of: research_depth, domain_breadth, methodology, tool_proficiency, query_precision, exploration_tendency, reading_depth, output_quality",
             required: true,
-            enum: ["research_context", "cognitive_profile", "psychological_traits", "behavioral_patterns", "workflow_preferences"],
+            enum: ["research_depth", "domain_breadth", "methodology", "tool_proficiency", "query_precision", "exploration_tendency", "reading_depth", "output_quality"],
           },
           {
             name: "observation",
@@ -109,7 +109,7 @@ const definitions: SkillConfig[] = [
             type: "string",
             description: "Only search within a specific profile dimension",
             required: false,
-            enum: ["research_context", "cognitive_profile", "psychological_traits", "behavioral_patterns", "workflow_preferences"],
+            enum: ["research_depth", "domain_breadth", "methodology", "tool_proficiency", "query_precision", "exploration_tendency", "reading_depth", "output_quality"],
           },
         ],
         handler: "searchUserMemory",

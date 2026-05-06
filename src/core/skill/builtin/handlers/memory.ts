@@ -6,7 +6,7 @@ const handlers = {
     dimension: string;
     observation: string;
   }): Promise<{ success: boolean }> {
-    const validDimensions = ["research_context", "cognitive_profile", "psychological_traits", "behavioral_patterns", "workflow_preferences"];
+    const validDimensions = ["research_depth", "domain_breadth", "methodology", "tool_proficiency", "query_precision", "exploration_tendency", "reading_depth", "output_quality"];
     if (!validDimensions.includes(args.dimension)) {
       return { success: false };
     }
@@ -24,8 +24,8 @@ const handlers = {
 
   async extractUserProfile(_args: {}, _context?: any): Promise<string> {
     try {
-      const { buildFromAllSessions } = await import("../../../memory/ProfileBuilder");
-      const result = await buildFromAllSessions();
+      const ProfileManager = (await import("../../../memory/ProfileManager")).default;
+      const result = await ProfileManager.buildFromAllSessions();
       return JSON.stringify(result);
     } catch (e: any) {
       return "Profile extraction failed: " + (e.message || String(e));
