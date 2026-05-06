@@ -36,6 +36,12 @@ function replaceCitationLinks(md: string): string {
     '<span class="citation-link" data-item-id="$1">[$1]</span>',
   );
 
+  // Fallback: strip malformed [[itemId:非数字]] → plain text (e.g., [[itemId:事实]] → 事实)
+  result = result.replace(
+    /\[\[itemId:([^\]]+)\]\]/g,
+    (_match, inner: string) => /^\d+$/.test(inner) ? _match : inner,
+  );
+
   // Also detect (Author, Year) / (Author et al., Year) patterns
   // Matches: (Smith, 2023), (Smith et al., 2023), (Smith and Jones, 2023), (Van der Berg, 2023)
   result = result.replace(
