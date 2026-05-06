@@ -5,7 +5,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { isExecutingAtom, activeSessionIdAtom, inputTextAtom } from '../../atoms/chat';
+import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom } from '../../atoms/chat';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
@@ -15,7 +15,7 @@ import { ActionSuggestions } from './ActionSuggestions';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
 import { useSlashMenu } from '../../hooks/useSlashMenu';
-import { runningInIframe } from '../../utils/bridge';
+import { runningInIframe, sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { SendOptions } from '../../../types/chat';
@@ -39,6 +39,28 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
   const isExecuting = useAtomValue(isExecutingAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
   const slashMenu = useSlashMenu(textareaRef);
+  const setZoteroSelection = useSetAtom(zoteroSelectionAtom);
+
+  // Auto-sync: merge Zotero selection changes into zoteroItems (dedup by id)
+  const zoteroSelection = useAtomValue(zoteroSelectionAtom);
+  useEffect(() => {
+    if (zoteroSelection.length === 0) return;
+    setZoteroItems((prev) => {
+      const existingIds = new Set(prev.map((i) => i.id));
+      const newItems = zoteroSelection
+        .filter((s) => !existingIds.has(s.id))
+        .map((s) => ({
+          id: s.id,
+          title: s.title,
+          creators: '',
+          year: '',
+          itemType: s.itemType,
+        }));
+      return newItems.length > 0 ? [...prev, ...newItems] : prev;
+    });
+    // Clear the atom so the same selection doesn't re-trigger
+    setZoteroSelection([]);
+  }, [zoteroSelection, setZoteroSelection]);
 
   // Drag-drop handling
   const handleDropImages = useCallback((newImages: File[]) => {
@@ -158,6 +180,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
     setText('');
     setImages([]);
     setZoteroItems([]);
+    setZoteroSelection([]);
     setFiles([]);
     resetIndex();
 
@@ -309,6 +332,17 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
         />
         {/* Floating buttons inside input */}
         <div className="chat-input-float">
+          {!isExecuting && (
+            <div
+              className="attachment-btn"
+              onClick={() => sendToBackend('executeUndo', { sessionId })}
+              role="button"
+              tabIndex={0}
+              title="Undo"
+            >
+              ↩️
+            </div>
+          )}
           {onAttachItems && (
             <div
               className="attachment-btn"
