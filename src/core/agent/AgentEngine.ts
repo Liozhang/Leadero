@@ -87,8 +87,12 @@ class AgentEngine {
     let releaseLock!: () => void;
     this.executionLock = new Promise<void>(resolve => { releaseLock = resolve; });
 
-    // Preserve any externally-set cancel state (e.g. cancelStream() called between phases)
-    const wasAborted = this.cancelToken?.aborted ?? false;
+    // Only preserve cancel state if explicitly requested (e.g. research orchestrator
+    // cancelling between phases). A fresh execute() call from the user should never
+    // inherit a stale abort from a previous cancelled execution — that causes the
+    // new execution to immediately exit with empty content.
+    const preserveCancel = (input as any).preserveCancel === true;
+    const wasAborted = preserveCancel && this.cancelToken?.aborted ? true : false;
     this.cancelToken = { aborted: wasAborted };
     this.currentApprovalUICallback = input.onToolApproval;
     this.currentContinuationCallback = input.onContinuation;
@@ -160,6 +164,10 @@ class AgentEngine {
       this.cancelExecution = null;
       this.currentApprovalUICallback = undefined;
       this.currentContinuationCallback = undefined;
+      // Always reset status to idle — if executeInternal throws after setting
+      // "executing", the status would otherwise remain stuck, breaking the
+      // 3s safety net in handleCancelExecution and session switching.
+      this.updateState({ status: "idle" });
       releaseLock();
       this.executionLock = null;
     }
