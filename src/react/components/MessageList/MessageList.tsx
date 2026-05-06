@@ -11,6 +11,7 @@ import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/ch
 import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE } from '../../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
+import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { LiveProgress } from '../Agent/LiveProgress';
 import { ResearchProgressView } from '../Agent/ResearchProgressView';
 import { ApprovalCard } from '../Cards/ApprovalCard';
@@ -70,7 +71,7 @@ export function MessageList({
             if (!run.userMessage && run.assistantMessages.length > 0) {
               return (
                 <div key={run.id} className="leadero-system-message">
-                  {run.assistantMessages[0].content}
+                  <MarkdownRenderer content={run.assistantMessages[0].content} />
                 </div>
               );
             }
@@ -78,7 +79,7 @@ export function MessageList({
             if (run.userMessage && (run.userMessage.role === 'system' || run.userMessage.role === 'error')) {
               return (
                 <div key={run.id} className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}`}>
-                  {run.userMessage.content}
+                  <MarkdownRenderer content={run.userMessage.content} />
                 </div>
               );
             }

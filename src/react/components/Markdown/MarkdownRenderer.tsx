@@ -31,6 +31,12 @@ function preprocessCitations(md: string): string {
     '<span class="citation-link" data-item-id="$1">[$1]</span>',
   );
 
+  // Fallback: strip malformed [[itemId:非数字]] → plain text
+  result = result.replace(
+    /\[\[itemId:([^\]]+)\]\]/g,
+    (_match, inner: string) => /^\d+$/.test(inner) ? _match : inner,
+  );
+
   result = result.replace(
     /\(([A-Z][a-z]+(?:\s+[a-z]+)*(?:\s+(?:et\s+al\.|and\s+[A-Z][a-z]+(?:\s+[a-z]+)*))?)\s*,\s*(\d{4})\)/g,
     (_match, author: string, year: string) => {
