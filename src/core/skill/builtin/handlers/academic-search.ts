@@ -39,6 +39,9 @@ const handlers = {
 
     const response = await Zotero.HTTP.request("GET", url, {
       headers,
+      timeout: 30000,
+      // Disable Zotero's built-in 5xx retry (up to 1 hour) — agent loop handles retries
+      errorDelayMax: 0,
     } as any);
 
     if (response.status >= 400) {
@@ -101,6 +104,8 @@ const handlers = {
         "X-Leadero-Version": "0.1.0",
         "X-Addon-ID": "leadero@leadero.dev",
       },
+      timeout: 30000,
+      errorDelayMax: 0,
     } as any);
 
     if (response.status >= 400) {
@@ -175,6 +180,8 @@ const handlers = {
               "X-Leadero-Version": "0.1.0",
               "X-Addon-ID": "leadero@leadero.dev",
             },
+            timeout: 15000,
+            errorDelayMax: 0,
           } as any);
           const cxData = JSON.parse(cxResp.responseText);
           const cxItems = cxData.message?.items || [];
@@ -271,6 +278,7 @@ const handlers = {
           "X-Addon-ID": "leadero@leadero.dev",
         },
         timeout: 30000,
+        errorDelayMax: 0,
       } as any);
 
       if (response.status >= 400) {
@@ -340,6 +348,7 @@ const handlers = {
         },
         responseType: "text",
         timeout: 30000,
+        errorDelayMax: 0,
       } as any);
 
       if (response.status >= 400) {
@@ -404,6 +413,7 @@ const handlers = {
           "X-Addon-ID": "leadero@leadero.dev",
         },
         timeout: 30000,
+        errorDelayMax: 0,
       } as any);
 
       if (response.status >= 400) {
@@ -474,6 +484,7 @@ const handlers = {
         const response = await Zotero.HTTP.request("GET", url, {
           headers,
           timeout: 30000,
+          errorDelayMax: 0,
         } as any);
 
         if (response.status === 401 || response.status === 403) {
@@ -546,6 +557,7 @@ const handlers = {
           "X-Addon-ID": "leadero@leadero.dev",
         },
         timeout: 30000,
+        errorDelayMax: 0,
       } as any);
 
       if (response.status >= 400) {
@@ -619,6 +631,7 @@ const handlers = {
         },
         body: dsl,
         timeout: 30000,
+        errorDelayMax: 0,
       } as any);
 
       if (resp.status >= 400) {
@@ -666,6 +679,7 @@ const handlers = {
           "X-Addon-ID": "leadero@leadero.dev",
         },
         timeout: 15000,
+        errorDelayMax: 0,
       } as any);
 
       if (searchResp.status >= 400) {
@@ -714,6 +728,7 @@ const handlers = {
             "X-Addon-ID": "leadero@leadero.dev",
           },
           timeout: 15000,
+          errorDelayMax: 0,
         } as any);
 
         if (fetchResp.status < 400) {
