@@ -62,6 +62,7 @@ class AgentEngine {
   private cancelExecution: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
   private currentApprovalUICallback?: AgentInput["onToolApproval"];
+  private currentContinuationCallback?: AgentInput["onContinuation"];
   private retryCount = 0;
   private emergencyCompactCount = 0;
 
@@ -90,6 +91,7 @@ class AgentEngine {
     const wasAborted = this.cancelToken?.aborted ?? false;
     this.cancelToken = { aborted: wasAborted };
     this.currentApprovalUICallback = input.onToolApproval;
+    this.currentContinuationCallback = input.onContinuation;
     this.retryCount = 0;
     this.emergencyCompactCount = 0;
 
@@ -157,6 +159,7 @@ class AgentEngine {
       if (idleTimer) clearTimeout(idleTimer);
       this.cancelExecution = null;
       this.currentApprovalUICallback = undefined;
+      this.currentContinuationCallback = undefined;
       releaseLock();
       this.executionLock = null;
     }
@@ -270,9 +273,8 @@ class AgentEngine {
     });
 
     // Both chat and agent mode use the same multi-step tool loop.
-    // Both modes use the same iteration limit — controls how many AI round-trips
-    // (including tool call → result → next AI call) within a single user request
-    const maxIterations = input.maxIterations ?? (getPref("ai.maxIterations") || 100);
+    // Runs until AI naturally finishes, user cancels, idle timeout, or hard limit.
+    const hardLimit = 500;
 
     const actions: AgentAction[] = [];
     const thinkingSteps: string[] = [];
@@ -294,11 +296,19 @@ class AgentEngine {
     const compactedNotified = new Set<string>();
 
     try {
-    let callsAvailable = maxIterations;
-    while (callsAvailable > 0) {
-      callsAvailable--;
-      const currentIteration = maxIterations - callsAvailable;
+    let currentIteration = 0;
+    while (true) {
       if (this.cancelToken?.aborted) break;
+      if (currentIteration >= hardLimit) {
+        // Ask user whether to continue — fall through if no callback or user stops
+        if (this.currentContinuationCallback) {
+          const shouldContinue = await this.currentContinuationCallback(currentIteration);
+          if (!shouldContinue || this.cancelToken?.aborted) break;
+        } else {
+          break;
+        }
+      }
+      currentIteration++;
       this.updateState({ currentIteration });
 
       // Notify frontend: AI is thinking (before provider.execute call)
@@ -343,7 +353,6 @@ class AgentEngine {
             };
           }
 
-          callsAvailable++; // refund this iteration
           const waitMs = this.getRetryDelay(e, this.retryCount);
           this.updateState({
             status: "error",
@@ -369,7 +378,6 @@ class AgentEngine {
             const compacted = await this.emergencyCompact(messages, input.message);
             if (compacted) {
               messages = compacted;
-              callsAvailable++; // refund this iteration
               continue;
             }
           }
@@ -491,21 +499,19 @@ class AgentEngine {
         }
 
         // Progressive context compaction — truncate old tool results (all modes)
-        if (callsAvailable > 1) {
-          contextCompactor.compact(messages, {
-            iteration: currentIteration,
-            onCompact: (truncatedCount, savedChars) => {
-              const key = `${truncatedCount}-${savedChars}`;
-              if (!compactedNotified.has(key)) {
-                compactedNotified.add(key);
-                input.onIteration?.(currentIteration, {
-                  status: "executing",
-                  compaction: { truncatedCount, savedChars },
-                });
-              }
-            },
-          });
-        }
+        contextCompactor.compact(messages, {
+          iteration: currentIteration,
+          onCompact: (truncatedCount, savedChars) => {
+            const key = `${truncatedCount}-${savedChars}`;
+            if (!compactedNotified.has(key)) {
+              compactedNotified.add(key);
+              input.onIteration?.(currentIteration, {
+                status: "executing",
+                compaction: { truncatedCount, savedChars },
+              });
+            }
+          },
+        });
 
         onProgress?.();
 
@@ -527,7 +533,7 @@ class AgentEngine {
           const contextLimit = provider.getContextWindow?.() ?? (getPref("ai.model.maxContext") as number) ?? 128000;
 
           // Compress at 85% context limit (auto-trigger) or when manually requested
-          const shouldCompress = (estimatedTokens >= contextLimit * 0.85 && callsAvailable > 1)
+          const shouldCompress = estimatedTokens >= contextLimit * 0.85
             || input.forceCompress;
           if (shouldCompress) {
             const KEEP_RECENT_ROUNDS = 5;
@@ -650,13 +656,13 @@ class AgentEngine {
 
     this.updateState({ status: "idle" });
 
-    // Distinguish between cancelled and max iterations reached
+    // Distinguish between cancelled and absolute max iterations reached
     if (this.cancelToken?.aborted) {
       return {
         content: "",
         actions,
         thinkingSteps,
-        iterations: maxIterations,
+        iterations: currentIteration,
         soulId,
         modelId,
         cancelled: true,
@@ -664,52 +670,22 @@ class AgentEngine {
       };
     }
 
-    // Max iterations reached — force synthesis (same strategy as 95% token budget)
-    try {
-      messages.push({
-        role: "user" as const,
-        content: "You have reached the maximum number of iterations. " +
-          "Stop making tool calls and provide your final comprehensive answer " +
-          "based on all the information you have gathered. Do not call any more tools.",
-      });
-
-      const finalResponse = await RequestQueue.enqueue(() =>
-        provider.execute({
-          messages,
-          tools: undefined, // no tools — force synthesis
-          temperature: getPref("ai.temperature"),
-          onStream: input.onStream,
-        }),
-      );
-      const finalContent = finalResponse.content || "";
-      this.updateState({ status: "idle" });
-
-      return {
-        content: finalContent,
-        actions,
-        thinkingSteps,
-        iterations: maxIterations,
-        soulId,
-        modelId,
-        needsMore: true,
-        usage: totalUsage,
-      };
-    } catch {
-      // Force synthesis failed — fall back to raw last message
-      const lastContent = messages[messages.length - 1]?.content || "";
-      return {
-        content:
-          lastContent +
-          "\n\n" + getString("agent-max-iterations-reached"),
-        actions,
-        thinkingSteps,
-        iterations: maxIterations,
-        soulId,
-        modelId,
-        needsMore: true,
-        usage: totalUsage,
-      };
-    }
+    // Absolute hard limit reached — return with last content
+    const lastContent = thinkingSteps.length > 0
+      ? thinkingSteps[thinkingSteps.length - 1]
+      : "";
+    return {
+      content: lastContent
+        ? `${lastContent}\n\n${getString("agent-max-iterations-reached")}`
+        : getString("agent-max-iterations-reached"),
+      actions,
+      thinkingSteps,
+      iterations: currentIteration,
+      soulId,
+      modelId,
+      needsMore: true,
+      usage: totalUsage,
+    };
     } finally {
       agentSessionManager.setCurrentLeaderId(null);
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
@@ -985,6 +961,8 @@ class AgentEngine {
 
   /**
    * Splits toolCalls into batches of `concurrency` size, runs each batch in parallel.
+   * Write tools requiring approval are approved sequentially within a batch
+   * to avoid approval card race conditions.
    */
   private async runToolCallsConcurrently(
     toolCalls: Array<{ id: string; name: string; arguments: string }>,
@@ -997,36 +975,34 @@ class AgentEngine {
       if (this.cancelToken?.aborted) break;
 
       const batch = toolCalls.slice(i, i + concurrency);
+
+      // Pre-approve write tools sequentially (avoids approval card being overwritten)
+      const approvedIds = new Set<string>();
+      for (const tc of batch) {
+        if (this.cancelToken?.aborted) break;
+        if (
+          SkillManager.isWriteSkill(tc.name) &&
+          !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
+        ) {
+          const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments, this.currentApprovalUICallback);
+          if (!approved) {
+            this.cancelToken = { aborted: true };
+            break;
+          }
+        }
+        approvedIds.add(tc.id);
+      }
+
       const batchResults = await Promise.all(
         batch.map(async (tc) => {
-          // Pre-approval gate for write operations
-          if (
-            SkillManager.isWriteSkill(tc.name) &&
-            !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
-          ) {
-            // Check if already aborted by a previous rejection in this batch
-            if (this.cancelToken?.aborted) {
-              return {
-                id: tc.id,
-                name: tc.name,
-                arguments: {},
-                result: "Cancelled: previous operation was blocked by user",
-                success: false,
-              };
-            }
-
-            const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments, this.currentApprovalUICallback);
-            if (!approved) {
-              // Abort remaining operations in this batch
-              this.cancelToken = { aborted: true };
-              return {
-                id: tc.id,
-                name: tc.name,
-                arguments: {},
-                result: `Blocked by user: ${tc.name} operation was denied`,
-                success: false,
-              };
-            }
+          if (this.cancelToken?.aborted && !approvedIds.has(tc.id)) {
+            return {
+              id: tc.id,
+              name: tc.name,
+              arguments: {},
+              result: "Cancelled: previous operation was blocked by user",
+              success: false,
+            };
           }
 
           const progressId = progressTracker.start({

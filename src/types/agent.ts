@@ -18,8 +18,6 @@ export interface AgentInput {
     sessionId?: string;
     selectedItems?: number[];
   };
-  /** Override default maxIterations for this execution */
-  maxIterations?: number;
   /** Override default idle timeout (ms). Research mode uses 600000 (10 min). */
   idleTimeoutMs?: number;
   /** Research mode: disable force synthesis at 95% context, let AI decide when to stop */
@@ -30,6 +28,8 @@ export interface AgentInput {
   forceCompress?: boolean;
   /** Optional callback for in-chat tool approval UI (replaces native dialog) */
   onToolApproval?: (skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">;
+  /** Optional callback for iteration limit continuation prompt. Returns true to continue. */
+  onContinuation?: (iterations: number) => Promise<boolean>;
   /** Callback invoked for each streaming token (content_delta, thinking_delta) */
   onStream?: (event: {
     type: 'content_delta' | 'thinking_delta';

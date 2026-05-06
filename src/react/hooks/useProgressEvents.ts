@@ -11,8 +11,10 @@ import {
   messagesAtom,
   isExecutingAtom,
   progressStepsAtom,
+  zoteroSelectionAtom,
+  addToastAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, toolProgressAtom } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom } from '../atoms/agent';
 import type { ToolBadge } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { sessionsAtom } from '../atoms/sidebar';
@@ -106,7 +108,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(progressStepsAtom, []);
         store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
-        // Clear research state & progress on execution_end (final cleanup).
+        store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         // execution_end fires after every agent step, so only clear when
         // research was actually in 'executing' phase (not during mid-step ends).
         const endResearch = store.get(researchStateAtom);
@@ -126,6 +129,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(progressStepsAtom, []);
         store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
+        store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         // For research mode: preserve progress, transition to paused for resume
         const errorResearch = store.get(researchStateAtom);
         if (errorResearch?.phase === 'executing') {
@@ -164,6 +169,21 @@ export function useProgressEvents(sessionId: string) {
         if (currentExecState === 'approving') {
           store.set(executionStateAtom, 'thinking');
         }
+        break;
+
+      case 'continuation_request': {
+        const { continuationId, iterations } = detail;
+        store.set(continuationStateAtom, {
+          ...DEFAULT_CONTINUATION_STATE,
+          active: true,
+          iterations: iterations || 0,
+          continuationId: continuationId || '',
+        });
+        break;
+      }
+
+      case 'continuation_resolved':
+        store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         break;
 
       case 'research_progress': {
@@ -239,6 +259,34 @@ export function useProgressEvents(sessionId: string) {
       case 'cancel_review':
         store.set(reviewCardStateAtom, null);
         break;
+
+      case 'zotero_selection_changed': {
+        const selectionItems = info?.items;
+        if (Array.isArray(selectionItems) && selectionItems.length > 0) {
+          store.set(zoteroSelectionAtom, (prev) => {
+            const existingIds = new Set(prev.map((i: any) => i.id));
+            const newItems = selectionItems.filter((i: any) => !existingIds.has(i.id));
+            return newItems.length > 0 ? [...prev, ...newItems] : prev;
+          });
+        }
+        break;
+      }
+
+      case 'undo_success': {
+        store.set(addToastAtom, { message: info?.description || '撤销成功', severity: 'success' });
+        reloadMessages(store, sessionId);
+        break;
+      }
+
+      case 'undo_failed': {
+        store.set(addToastAtom, { message: info?.message || '撤销失败', severity: 'error' });
+        break;
+      }
+
+      case 'undo_empty': {
+        store.set(addToastAtom, { message: '没有可撤销的操作', severity: 'info' });
+        break;
+      }
 
       case 'session_title_updated': {
         const updatedSid = detail?.sessionId;

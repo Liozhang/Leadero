@@ -48,6 +48,28 @@ export const setApprovalStateAtom = atom(
   },
 );
 
+/** Continuation card state (iteration limit reached) */
+export interface ContinuationState {
+  active: boolean;
+  iterations: number;
+  resolver: ((shouldContinue: boolean) => void) | null;
+  continuationId: string;
+}
+export const continuationStateAtom = atom<ContinuationState>({
+  active: false,
+  iterations: 0,
+  resolver: null,
+  continuationId: '',
+});
+
+/** Default continuation state — used to reset after user decision */
+export const DEFAULT_CONTINUATION_STATE: ContinuationState = {
+  active: false,
+  iterations: 0,
+  resolver: null,
+  continuationId: '',
+};
+
 /** Literature search review card state */
 export interface ArticleResult {
   title?: string;

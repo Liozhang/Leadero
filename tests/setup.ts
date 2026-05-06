@@ -18,7 +18,6 @@ const prefStore: Record<string, any> = {
   "extensions.zotero.leadero.ai.local.model": "llama3",
   "extensions.zotero.leadero.ai.temperature": 0.7,
   "extensions.zotero.leadero.ai.maxTokens": 4096,
-  "extensions.zotero.leadero.ai.maxIterations": 10,
   "extensions.zotero.leadero.soul.active": "default",
   "extensions.zotero.leadero.channel.chat.enabled": true,
   "extensions.zotero.leadero.channel.telegram.enabled": false,
