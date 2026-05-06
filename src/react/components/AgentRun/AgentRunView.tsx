@@ -300,6 +300,7 @@ interface TimelineEntry {
   arguments?: any;
   result?: any;
   success?: boolean;
+  _preState?: any;
 }
 
 interface TimelineViewProps {
@@ -397,7 +398,7 @@ function InlineToolCall({ entry, toolKey }: InlineToolCallProps) {
           <ArgumentDisplay args={args} />
           {entry.result !== undefined && (
             <div className="inline-tool-call-result">
-              <ResultDisplay toolName={entry.name || ''} result={entry.result} />
+              <ResultDisplay toolName={entry.name || ''} result={entry.result} args={args} preState={entry._preState} />
             </div>
           )}
         </div>

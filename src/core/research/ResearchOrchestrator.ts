@@ -58,6 +58,7 @@ import type {
   LearningsEntry,
 } from './types';
 import type { AgentAction } from '../../types/agent';
+import { noteMarkdownToHtml } from '../../utils/markdown';
 
 /** Max dimensions for deep dive (Phase 2) */
 const MAX_DIMENSIONS = 10;
@@ -1171,7 +1172,7 @@ class ResearchOrchestrator {
     const timestamp = new Date().toISOString().slice(0, 19).replace("T", " ");
     const html = `<h1>[研究报告] ${escapeHtml(question.slice(0, 60))}</h1>` +
       `<p><b>生成时间:</b> ${timestamp}</p><hr/>` +
-      `<div>${escapeHtml(content).replace(/\n/g, "<br/>")}</div>`;
+      noteMarkdownToHtml(content);
     try {
       const note = new Zotero.Item("note");
       note.setNote(html);
@@ -1424,7 +1425,7 @@ class ResearchOrchestrator {
         );
         // Use index assignment to avoid duplicate accumulation on resume
         sectionDrafts[s] = draftResult.content;
-        const noteId = await evidenceStore.archiveSectionDraft(s, activeSections[s].title, draftResult.content);
+        const noteId = await evidenceStore.archiveSectionDraft(s, activeSections[s].title, draftResult.content, noteMarkdownToHtml(draftResult.content));
         sectionDraftNoteIds[s] = noteId ?? 0;
         if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, learnings, queueId, onProgress);
         await this.savePhaseState(sessionId, this.buildPhaseState(

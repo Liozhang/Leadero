@@ -59,7 +59,7 @@ export const ToolCallItem: React.FC<ToolCallItemProps> = ({ toolCall }) => {
           <ArgumentDisplay args={args} />
           {toolCall.result !== undefined && (
             <div className="tool-call-result">
-              <ResultDisplay toolName={toolCall.name} result={toolCall.result} />
+              <ResultDisplay toolName={toolCall.name} result={toolCall.result} args={args} />
             </div>
           )}
         </div>

@@ -828,6 +828,7 @@ export class ChatWindowBridge {
           arguments: a.arguments,
           result: a.result,
           success: a.success,
+          _preState: a._preState,
         });
       }
     }

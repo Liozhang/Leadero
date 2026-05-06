@@ -16,7 +16,7 @@ import AgentEngine from '../core/agent/AgentEngine';
 import ResearchOrchestrator from '../core/research/ResearchOrchestrator';
 import { MathRenderer } from '../core/utils/MathRenderer';
 import { DiagramRenderer } from '../core/utils/DiagramRenderer';
-import { markdownToHtml } from '../utils/markdown';
+import { markdownToHtml, noteMarkdownToHtml } from '../utils/markdown';
 import type { LeaderoAPI } from './types';
 import type { FluentMessageId } from '../../typings/i10n';
 import { getString } from '../utils/locale';
@@ -278,7 +278,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       saveNote: async (content: string, parentId?: number) => {
         const note = new (Zotero as any).Item('note');
-        note.setNote(content);
+        note.setNote(noteMarkdownToHtml(content));
         if (parentId) {
           note.parentID = parentId;
         }

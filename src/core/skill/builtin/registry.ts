@@ -531,7 +531,9 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return states;
         }
         case "update-note":
-        case "append-to-note": {
+        case "append-to-note":
+        case "replace-in-note":
+        case "insert-at-heading": {
           const note = await Zotero.Items.getAsync(args.noteId);
           return note ? note.getNote() : null;
         }
@@ -545,6 +547,30 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             }
           }
           return collections;
+        }
+        case "update-annotation": {
+          const ann = await Zotero.Items.getAsync(args.annotationId);
+          if (!ann) return null;
+          return {
+            color: ann.annotationColor,
+            comment: ann.annotationComment,
+            text: ann.annotationText,
+          };
+        }
+        case "delete-annotation": {
+          const ids: number[] = args.annotationIds || [];
+          const states: Array<{ id: number; parentID: number; data: any }> = [];
+          for (const annId of ids) {
+            const ann = await Zotero.Items.getAsync(annId);
+            if (ann && ann.isAnnotation()) {
+              states.push({
+                id: ann.id,
+                parentID: ann.parentID as number,
+                data: (Zotero as any).Annotations ? await (Zotero as any).Annotations.toJSON(ann) : null,
+              });
+            }
+          }
+          return states;
         }
         default:
           return null;
@@ -603,10 +629,15 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             },
           };
         }
-        case "append-to-note": {
+        case "append-to-note":
+        case "replace-in-note":
+        case "insert-at-heading": {
           const originalContent: string = preState || "";
+          const label = toolName === "replace-in-note" ? "Replace in note" :
+                        toolName === "insert-at-heading" ? "Insert at heading" :
+                        "Append to note";
           return {
-            description: "Append to note",
+            description: label,
             revert: async () => {
               const n = await Zotero.Items.getAsync(args.noteId);
               if (n) { n.setNote(originalContent); await n.saveTx(); }
@@ -716,6 +747,48 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             revert: async () => {
               const note = await Zotero.Items.getAsync(noteId);
               if (note) { note.deleted = true; await note.saveTx(); }
+            },
+          };
+        }
+        case "create-annotation": {
+          const createdAnnId: number = result?.itemId;
+          if (!createdAnnId) return null;
+          return {
+            description: `Create annotation on attachment ${args.attachmentId}`,
+            revert: async () => {
+              const ann = await Zotero.Items.getAsync(createdAnnId);
+              if (ann) await ann.eraseTx();
+            },
+          };
+        }
+        case "update-annotation": {
+          const preAnn: { color?: string; comment?: string; text?: string } | null = preState;
+          if (!preAnn) return null;
+          return {
+            description: `Update annotation ${args.annotationId}`,
+            revert: async () => {
+              const ann = await Zotero.Items.getAsync(args.annotationId);
+              if (!ann) return;
+              if (preAnn.color !== undefined) ann.annotationColor = preAnn.color;
+              if (preAnn.comment !== undefined) ann.annotationComment = preAnn.comment;
+              if (preAnn.text !== undefined) ann.annotationText = preAnn.text;
+              await ann.saveTx();
+            },
+          };
+        }
+        case "delete-annotation": {
+          const deletedAnns: Array<{ id: number; parentID: number; data: any }> = preState || [];
+          return {
+            description: `Delete ${deletedAnns.length} annotation(s)`,
+            revert: async () => {
+              for (const state of deletedAnns) {
+                try {
+                  const att = await Zotero.Items.getAsync(state.parentID);
+                  if (att && state.data && (Zotero as any).Annotations?.saveFromJSON) {
+                    await (Zotero as any).Annotations.saveFromJSON(att, state.data);
+                  }
+                } catch { /* best-effort restore */ }
+              }
             },
           };
         }

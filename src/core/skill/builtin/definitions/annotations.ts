@@ -91,6 +91,127 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "create-annotation",
+        name: "Create Annotation",
+        description:
+          "Create a new PDF annotation (highlight, note, underline, or text) on an attachment. Requires the PDF attachment ID (not the parent item ID — use get-item to find attachment IDs). The rects parameter uses PDF standard coordinates: origin at bottom-left, each rect is [x1, y1, x2, y2]. For example, a highlight on the top-left of a letter-size page might be [[0, 700, 600, 715]]. The pageLabel is auto-generated from pageIndex (pageIndex 0 = page 1).",
+        category: "write",
+        parameters: [
+          {
+            name: "attachmentId",
+            type: "number",
+            description: "PDF attachment item ID (use get-item to find attachment IDs under a parent item)",
+            required: true,
+          },
+          {
+            name: "type",
+            type: "string",
+            description: "Annotation type",
+            required: true,
+            enum: ["highlight", "note", "underline", "text"],
+          },
+          {
+            name: "pageIndex",
+            type: "number",
+            description: "0-based page index (page 1 = index 0)",
+            required: true,
+          },
+          {
+            name: "rects",
+            type: "array",
+            description: "Rectangle array [[x1,y1,x2,y2], ...] in PDF standard coordinates (origin at bottom-left corner)",
+            items: { type: "array" },
+            required: true,
+          },
+          {
+            name: "text",
+            type: "string",
+            description: "Selected text being annotated (for highlight/underline types)",
+            required: false,
+          },
+          {
+            name: "comment",
+            type: "string",
+            description: "Comment text for the annotation",
+            required: false,
+          },
+          {
+            name: "color",
+            type: "string",
+            description: 'Annotation color hex code (default: "#ffd400" yellow)',
+            required: false,
+          },
+          {
+            name: "tags",
+            type: "array",
+            description: "Tags to attach to the annotation",
+            items: { type: "string" },
+            required: false,
+          },
+        ],
+        handler: "createAnnotation",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "update-annotation",
+        name: "Update Annotation",
+        description:
+          "Update an existing annotation's color, comment, or text. Only provided fields are modified; omitted fields remain unchanged. Use get-annotations first to find the annotation ID and review current values. The text field is only meaningful for highlight and underline annotations.",
+        category: "write",
+        parameters: [
+          {
+            name: "annotationId",
+            type: "number",
+            description: "Annotation item ID to update",
+            required: true,
+          },
+          {
+            name: "color",
+            type: "string",
+            description: 'New color hex code (e.g. "#ff6666" red, "#5fb236" green, "#2ea8e5" blue)',
+            required: false,
+          },
+          {
+            name: "comment",
+            type: "string",
+            description: "New comment text",
+            required: false,
+          },
+          {
+            name: "text",
+            type: "string",
+            description: "New annotation text (only for highlight/underline types)",
+            required: false,
+          },
+        ],
+        handler: "updateAnnotation",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "delete-annotation",
+        name: "Delete Annotation",
+        description:
+          "Permanently delete one or more PDF annotations by their annotation item IDs. This cannot be undone. IMPORTANT: You MUST confirm with the user before deleting. Use get-annotations first to find the correct annotation IDs.",
+        category: "write",
+        parameters: [
+          {
+            name: "annotationIds",
+            type: "array",
+            description: "Annotation item IDs to delete (supports batch)",
+            items: { type: "number" },
+            required: true,
+          },
+        ],
+        handler: "deleteAnnotation",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

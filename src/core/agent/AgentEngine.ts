@@ -495,6 +495,7 @@ class AgentEngine {
             result: r.result,
             success: r.success,
             iteration: currentIteration,
+            _preState: r._preState,
           });
 
           // Add tool result to conversation
@@ -947,9 +948,9 @@ class AgentEngine {
   private async runToolCallsConcurrently(
     toolCalls: Array<{ id: string; name: string; arguments: string }>,
     concurrency: number,
-    execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string }>,
-  ): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean }>> {
-    const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean }> = [];
+    execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any }>,
+  ): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }>> {
+    const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }> = [];
 
     for (let i = 0; i < toolCalls.length; i += concurrency) {
       if (this.cancelToken?.aborted) break;
@@ -1011,6 +1012,7 @@ class AgentEngine {
                 tc.name,
               ),
               success: result.success,
+              _preState: result._preState,
             };
           } catch (e: any) {
             progressTracker.fail(progressId, String(e));

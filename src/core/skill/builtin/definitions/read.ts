@@ -197,6 +197,37 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "get-note-sections",
+        name: "Get Note Sections",
+        description:
+          "Extract the heading-based section structure of a note. Returns each section's title, heading level, HTML content, and character count. Optionally filter by heading title (fuzzy match) or heading level. Use this to understand note structure before using insert-at-heading or replace-in-note.",
+        category: "read",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to analyze",
+            required: true,
+          },
+          {
+            name: "sectionTitle",
+            type: "string",
+            description: "Filter by heading title (fuzzy match, case-insensitive)",
+            required: false,
+          },
+          {
+            name: "headingLevel",
+            type: "number",
+            description: "Filter by heading level: 1 (h1), 2 (h2), or 3 (h3)",
+            required: false,
+          },
+        ],
+        handler: "getNoteSections",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

@@ -133,6 +133,7 @@ export class EvidenceStore {
     sectionIndex: number,
     title: string,
     content: string,
+    contentHtml?: string,
   ): Promise<number | null> {
     const dedupKey = `draft:${sectionIndex}`;
     if (this.archived.has(dedupKey)) return null;
@@ -142,6 +143,8 @@ export class EvidenceStore {
       `research-${this.sessionId}`,
       "section-draft",
       content,
+      false,
+      contentHtml,
     );
 
     const entry: EvidenceEntry = {
@@ -291,7 +294,7 @@ export class EvidenceStore {
    * Build evidence note HTML.
    * If isHtmlFragment is true, content is already HTML (for academic search).
    */
-  private buildNoteHtml(title: string, source: string, type: string, content: string, isHtmlFragment = false): string {
+  private buildNoteHtml(title: string, source: string, type: string, content: string, isHtmlFragment = false, contentHtml?: string): string {
     const timestamp = new Date().toISOString().slice(0, 19).replace("T", " ");
     const escapedTitle = escapeHtml(title);
     const escapedSource = escapeHtml(source);
@@ -300,7 +303,7 @@ export class EvidenceStore {
     const header = `<h1>[研究证据] ${escapedTitle}</h1>` +
       `<p><b>来源:</b> ${escapedSource} | <b>类型:</b> ${escapedType} | <b>归档:</b> ${timestamp}</p><hr/>`;
 
-    const body = isHtmlFragment ? content : `<div>${escapeHtml(content).replace(/\n/g, "<br/>")}</div>`;
+    const body = contentHtml ?? (isHtmlFragment ? content : `<div>${escapeHtml(content).replace(/\n/g, "<br/>")}</div>`);
     return header + body;
   }
 
