@@ -106,6 +106,16 @@ chat-compact-too-short = Conversation is too short, no compression needed.
 chat-compact-summary-label = [Conversation Summary]
 chat-compact-done = Compressed { $count } messages into 1 summary.
 chat-compact-failed = Compression failed: { $error }
+chat-compact-auto = Context compression runs automatically during long conversations. No manual action needed.
+context-report-title = Context Report
+context-model = Model
+context-window = Context Window
+context-composition = Composition
+context-estimated = estimated
+context-usage = Usage
+context-actual-input = Actual input tokens
+context-actual-output = Actual output tokens
+context-remaining = Remaining
 
 # Chat Window - Toolbar & Status
 chat-mode-chat = Normal Chat

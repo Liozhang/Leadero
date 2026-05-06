@@ -13,6 +13,10 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import chatHistoryStore from '../../core/memory/ChatHistoryStore';
 import AgentEngine from '../../core/agent/AgentEngine';
+import contextBuilder from '../../core/agent/ContextBuilder';
+import tokenBudgetEstimator from '../../core/agent/TokenBudgetEstimator';
+import costTracker from '../../core/ai/CostTracker';
+import AIProviderRegistry from '../../core/ai/AIProviderRegistry';
 import undoStore from '../../core/agent/UndoStore';
 import PermissionManager from '../../core/security/PermissionManager';
 import { setPrefDynamic } from '../../utils/prefs';
@@ -355,6 +359,13 @@ export class ChatWindowBridge {
         case 'cost.estimateCost':
           result = api.cost.estimateCost(payload?.sessionId);
           break;
+        // context.*
+        case 'context.getInfo': {
+          const sid = payload?.sessionId || this.sessionId;
+          const { buildContextInfo } = await import('../../core/agent/contextInfo');
+          result = await buildContextInfo(sid, this.soulId);
+          break;
+        }
         // locale.*
         case 'locale.getString':
           result = api.locale.getString(payload?.key, payload?.args);
@@ -414,7 +425,10 @@ export class ChatWindowBridge {
             'chat-msg-role-user', 'chat-msg-role-assistant', 'chat-msg-role-system',
             // === Chat System Messages ===
             'chat-agent-max-iterations',
-            'chat-compact-starting', 'chat-compact-done', 'chat-compact-failed',
+            'chat-compact-starting', 'chat-compact-done', 'chat-compact-failed', 'chat-compact-auto',
+            'context-report-title', 'context-model', 'context-window', 'context-composition',
+            'context-estimated', 'context-usage', 'context-actual-input', 'context-actual-output',
+            'context-remaining', 'context-error',
             // === Chat Sidebar ===
             'chat-sidebar-new-session', 'chat-sidebar-search-placeholder',
             'chat-sidebar-group-date', 'chat-sidebar-group-soul', 'chat-sidebar-group-all',

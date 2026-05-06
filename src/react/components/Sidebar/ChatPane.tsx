@@ -325,6 +325,12 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
         case '/undo':
           sendToBackend('executeUndo', { sessionId: activeSession });
           return;
+        case '/compact':
+          handleSystemMessage(getString('chat-compact-auto'));
+          return;
+        case '/context':
+          handleContextInfo();
+          return;
         case '/research': {
           const question = trimmed.replace(/^\/research\s*/, '').trim();
           if (question) {
@@ -357,6 +363,39 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     api.chat.addMessage(activeSession, activeSoul, 'system', content).then((msg) => {
       setMessages((prev) => [...prev, msg]);
     });
+  }
+
+  async function handleContextInfo() {
+    try {
+      const info = await (api as any).context.getInfo(activeSession);
+      if (!info) return;
+      const pct = info.usagePercent;
+      const bar = pct > 80 ? '🔴' : pct > 50 ? '🟡' : '🟢';
+      const lines = [
+        `**${getString('context-report-title')}**`,
+        `**${getString('context-model')}**: ${info.model || '?'}`,
+        `**${getString('context-window')}**: ${formatNumber(info.contextWindow)}`,
+        ``,
+        `**${getString('context-composition')}** (${getString('context-estimated')}):`,
+        ...info.sections.map((s: any) =>
+          `  - ${s.label}: ~${formatNumber(s.tokens)} tok (${formatNumber(s.chars)} chars)`
+        ),
+        ``,
+        `${bar} **${getString('context-usage')}**: ${pct}%`,
+        `  - ${getString('context-actual-input')}: ${formatNumber(info.actualInputTokens)}`,
+        `  - ${getString('context-actual-output')}: ${formatNumber(info.actualOutputTokens)}`,
+        `  - ${getString('context-remaining')}: ~${formatNumber(info.remaining)}`,
+      ];
+      handleSystemMessage(lines.join('\n'));
+    } catch {
+      handleSystemMessage(getString('context-error'));
+    }
+  }
+
+  function formatNumber(n: number): string {
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return String(n);
   }
 
   async function handleClearMessages() {

@@ -112,6 +112,29 @@ export function useAutoScroll(
     }
   }, [isExecuting]);
 
+  // ResizeObserver: follow content growth during execution.
+  // The dependency-based effect only fires when messages.length changes,
+  // but during streaming/LiveProgress growth, messages.length stays the same.
+  // This observer catches content-height changes and scrolls to bottom
+  // when the user hasn't scrolled away.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new ResizeObserver(() => {
+      if (!isExecuting || userScrolledRef.current) return;
+      const prevHeight = prevScrollHeightRef.current;
+      if (prevHeight > 0 && el.scrollHeight <= prevHeight) return;
+      el.scrollTop = el.scrollHeight;
+      requestAnimationFrame(() => {
+        prevScrollHeightRef.current = el.scrollHeight;
+      });
+    });
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isExecuting]);
+
   // Auto-scroll when dependency changes
   useEffect(() => {
     const effectiveMode = scrollMode;

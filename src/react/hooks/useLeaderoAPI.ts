@@ -114,6 +114,9 @@ function createIframeAPI(): LeaderoAPI {
       getTotal: (sessionId: string) => request('cost.getTotal', { sessionId }),
       estimateCost: (sessionId: string) => request('cost.estimateCost', { sessionId }),
     } as any,
+    context: {
+      getInfo: (sessionId: string) => request('context.getInfo', { sessionId }),
+    } as any,
     locale: {
       getString: (key: string, args?: Record<string, unknown>) => request('locale.getString', { key, args }),
       formatRelativeTime: (ts: number) => request('locale.formatRelativeTime', { ts }),
