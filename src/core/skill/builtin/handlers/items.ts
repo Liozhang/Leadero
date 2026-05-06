@@ -2,6 +2,7 @@
 
 import pdfFinder from "../../../metadata/PDFFinder";
 import modelRouter from "../../../ai/ModelRouter";
+import { getPdfFullText } from "../../../pdf/PdfTextProvider";
 
 const handlers = {
 
@@ -218,69 +219,60 @@ const handlers = {
     }
 
     try {
-      const fullPath = att.getFilePath();
-      if (!fullPath) {
-        return { error: "Cannot determine file path" };
+      const maxPages = args.maxPages || 20;
+      const result = await getPdfFullText(att.id, maxPages);
+
+      if (!result || !result.text) {
+        return { error: "Full-text content not available. Try re-indexing the PDF." };
       }
 
-      const sql =
-        "SELECT content FROM fulltextItems WHERE itemID = ? AND synced = 1";
-      const rows = (await Zotero.DB.queryAsync(sql, [att.id])) as Array<{
-        content: string;
-      }>;
+      const rawText = result.text;
 
-      if (rows && rows.length > 0 && rows[0].content) {
-        const maxPages = args.maxPages || 20;
-        const rawText = rows[0].content.slice(0, maxPages * 5000);
-
-        if (rawText.length <= 3000) {
-          return {
-            text: `Source: ${sourceId}\n\n${rawText}`,
-            source: "fulltext-cache",
-            totalChars: rawText.length,
-          };
-        }
-
-        const provider = modelRouter.resolve("extract.pdf-evidence");
-        if (provider) {
-          try {
-            const { z } = await import("zod");
-            const result = await provider.generateObject(
-              {
-                messages: [{
-                  role: "user" as const,
-                  content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${rawText.slice(0, 25000)}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
-                }],
-              },
-              z.object({
-                evidence: z.string().describe("Key evidence extracted from the document"),
-                summary: z.string().describe("Concise summary of the document's relevant content"),
-              }),
-            );
-
-            return {
-              text: `Source: ${sourceId}\n\nEvidence in document:\n${result.object.evidence}\n\nSummary:\n${result.object.summary}`,
-              source: "extracted",
-              totalChars: rawText.length,
-            };
-          } catch {
-            const truncated = rawText.slice(0, Math.floor(rawText.length * 0.7));
-            return {
-              text: `Source: ${sourceId}\n\n${truncated.slice(0, 8000)}`,
-              source: "truncated",
-              totalChars: rawText.length,
-            };
-          }
-        }
-
+      if (rawText.length <= 3000) {
         return {
-          text: `Source: ${sourceId}\n\n${rawText.slice(0, 8000)}`,
-          source: "fulltext-cache",
+          text: `Source: ${sourceId}\n\n${rawText}`,
+          source: result.source,
           totalChars: rawText.length,
         };
       }
 
-      return { error: "Full-text content not available. Try re-indexing the PDF." };
+      const provider = modelRouter.resolve("extract.pdf-evidence");
+      if (provider) {
+        try {
+          const { z } = await import("zod");
+          const extracted = await provider.generateObject(
+            {
+              messages: [{
+                role: "user" as const,
+                content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${rawText.slice(0, 25000)}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
+              }],
+            },
+            z.object({
+              evidence: z.string().describe("Key evidence extracted from the document"),
+              summary: z.string().describe("Concise summary of the document's relevant content"),
+            }),
+          );
+
+          return {
+            text: `Source: ${sourceId}\n\nEvidence in document:\n${extracted.object.evidence}\n\nSummary:\n${extracted.object.summary}`,
+            source: "extracted",
+            totalChars: rawText.length,
+          };
+        } catch {
+          const truncated = rawText.slice(0, Math.floor(rawText.length * 0.7));
+          return {
+            text: `Source: ${sourceId}\n\n${truncated.slice(0, 8000)}`,
+            source: "truncated",
+            totalChars: rawText.length,
+          };
+        }
+      }
+
+      return {
+        text: `Source: ${sourceId}\n\n${rawText.slice(0, 8000)}`,
+        source: result.source,
+        totalChars: rawText.length,
+      };
     } catch (e: any) {
       return { error: `Failed to extract text: ${e.message}` };
     }

@@ -155,23 +155,18 @@ class ContextBudgetManager {
       const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(itemId));
       if (mineruMd) return mineruMd;
 
-      // Fallback to Zotero fulltext
+      // Fallback to PdfTextProvider (PDFWorker → attachmentText → SQL)
+      const { getPdfFullText, getFirstPdfAttachment } = await import("../pdf/PdfTextProvider");
       const item = await Zotero.Items.getAsync(itemId);
       if (!item) return null;
 
-      const attIDs: number[] = item.getAttachments?.() || [];
-      for (const attID of attIDs) {
-        const att = Zotero.Items.get(attID);
-        if (!att || !att.isPDFAttachment()) continue;
+      const attID = getFirstPdfAttachment(itemId);
+      if (!attID) return null;
 
-        const Fulltext = (Zotero as any).Fulltext;
-        if (!Fulltext) continue;
-
-        const text = await Fulltext.getFullText(attID);
-        if (text && text.length > 100) return text;
-      }
+      const result = await getPdfFullText(attID);
+      if (result && result.text && result.text.length > 100) return result.text;
     } catch {
-      // Fulltext API may fail
+      // Extraction may fail
     }
 
     return null;
