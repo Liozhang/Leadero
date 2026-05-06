@@ -1,0 +1,25 @@
+/**
+ * Reader-specific atoms for sidebar chat in Zotero PDF reader context.
+ *
+ * These atoms coordinate the flow:
+ *   ReaderIntegration → window event → Sidebar.tsx → ChatPane.tsx
+ *
+ * NOTE: Since Jotai store is a global singleton shared across all mounts,
+ * reader action handlers MUST gate on location === 'reader' to prevent
+ * library sidebar from processing reader events.
+ */
+
+import { atom } from 'jotai';
+
+/** Action dispatched from PDF reader context menu (explain, summarize, ask) */
+export interface ReaderAction {
+  action: 'explain' | 'summarize' | 'ask';
+  text: string;
+  itemId?: number;
+}
+
+/** Pending reader action awaiting processing by ChatPane */
+export const readerPendingActionAtom = atom<ReaderAction | null>(null);
+
+/** Current sidebar context location */
+export const sidebarLocationAtom = atom<'library' | 'reader'>('library');

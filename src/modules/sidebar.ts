@@ -9,6 +9,7 @@
  */
 
 import { buildLeaderoAPI } from '../bridge/LeaderoAPI';
+import { createSidebarBridge } from '../bridge/SidebarBridge';
 import chatWindowManager from '../ui/chat/ChatWindowManager';
 
 // Library sidebar (item pane)
@@ -38,6 +39,11 @@ type SidebarLocation = 'library' | 'reader';
 export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
   const doc = win.document;
   const elements: Array<HTMLElement | { remove: () => void }> = [];
+
+  // Create SidebarBridge once per window (shared by library + reader sidebars)
+  if (!(win as any).__bridgeTransport) {
+    createSidebarBridge(win);
+  }
 
   // --- Library sidebar in #zotero-item-pane ---
   const itemPane = doc.getElementById('zotero-item-pane');
@@ -91,6 +97,17 @@ export function toggleSidebar(win: Window, location: SidebarLocation = 'library'
   }
 
   locState.isVisible = !wasVisible;
+}
+
+/**
+ * Ensure sidebar is visible for a specific location.
+ * Unlike toggleSidebar(), this is idempotent — no-op if already visible.
+ */
+export function ensureSidebarVisible(win: Window, location: SidebarLocation): void {
+  const state = sidebarState.get(win);
+  if (!state) return;
+  if (state[location].isVisible) return;
+  toggleSidebar(win, location);
 }
 
 /**

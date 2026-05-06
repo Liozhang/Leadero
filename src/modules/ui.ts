@@ -1,5 +1,6 @@
 import { getLocaleID, getString } from "../utils/locale";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
+import { ensureSidebarVisible } from "./sidebar";
 import { setHtmlContent } from "./_dom";
 
 export { registerItemPaneSection } from "./itemPaneSection";
@@ -91,14 +92,21 @@ export async function registerReaderItemPaneSection() {
               const sel = reader._iframeWindow.getSelection();
               const text = sel?.toString()?.trim();
               if (!text) return;
-              chatWindowManager.openChat({
-                context: { itemId, selectedText: text },
-              });
+              ensureSidebarVisible(win, 'reader');
+              win.dispatchEvent(new win.CustomEvent('leadero:readerAction', {
+                detail: { action: 'ask', text, itemId },
+              }));
             } catch {
               // Reader access may fail
             }
           } else if (action === "ask-about-paper") {
-            chatWindowManager.openChat({ context: { itemId } });
+            try {
+              const win = Zotero.getMainWindow();
+              ensureSidebarVisible(win, 'reader');
+              win.dispatchEvent(new win.CustomEvent('leadero:readerAction', {
+                detail: { action: 'ask', text: '', itemId },
+              }));
+            } catch {}
           }
         });
       }

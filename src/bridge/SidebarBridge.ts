@@ -1,0 +1,567 @@
+/**
+ * SidebarBridge — Lightweight bridge for sidebar React ↔ backend communication.
+ *
+ * Unlike ChatWindowBridge (which supports iframe + XUL window with full lifecycle
+ * management), SidebarBridge is a simple factory that:
+ * 1. Creates a BridgeTransport on the given window
+ * 2. Registers action handlers (sendMessage, loadSession, cancelExecution, etc.)
+ * 3. Sets window.__bridgeTransport so React's sendToBackend() works
+ *
+ * The bridge is created once per Zotero main window and shared between
+ * library and reader sidebar mounts.
+ *
+ * NOTE: Sidebar state (sessionId, soulId) is managed entirely by React atoms.
+ * The bridge handlers read sessionId from payload, not from internal state.
+ */
+
+import { BridgeTransport } from './BridgeTransport';
+import chatHistoryStore from '../core/memory/ChatHistoryStore';
+import AgentEngine from '../core/agent/AgentEngine';
+import undoStore from '../core/agent/UndoStore';
+import PermissionManager from '../core/security/PermissionManager';
+import type { ChatMessage } from '../types/chat';
+
+export function createSidebarBridge(win: Window): BridgeTransport {
+  const transport = new BridgeTransport(win);
+
+  // Expose for React's getBridge() in utils/bridge.ts
+  (win as any).__bridgeTransport = transport;
+
+  // --- Mutable state (shared across handlers within this bridge) ---
+  let sessionId = '';
+  let soulId = '';
+  let sessionPersisted = false;
+  const pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
+  const pendingContinuations = new Map<string, { resolve: (shouldContinue: boolean) => void }>();
+  let activeResearchSessionId: string | null = null;
+
+  /** Notify React via progress/stream channel */
+  function notify(channel: 'progress' | 'stream', event: any): void {
+    transport.notify(channel, event);
+  }
+
+  /** Get the LeaderoAPI from the window */
+  function getApi(): any {
+    return (win as any).leaderoAPI;
+  }
+
+  /** Ensure session exists in DB before writing messages */
+  async function ensureSessionPersisted(): Promise<void> {
+    if (sessionPersisted) return;
+    const api = getApi();
+    if (!api) return;
+    await api.chat.createSession(soulId, undefined, sessionId);
+    sessionPersisted = true;
+  }
+
+  /** Build interleaved timeline from actions and thinking steps */
+  function buildTimeline(actions: any[], thinkingSteps: string[]): any[] {
+    const timeline: any[] = [];
+    const actionsByIter = new Map<number, any[]>();
+    for (const a of actions) {
+      const iter = a.iteration ?? 1;
+      if (!actionsByIter.has(iter)) actionsByIter.set(iter, []);
+      actionsByIter.get(iter)!.push(a);
+    }
+    const sortedIters = [...actionsByIter.keys()].sort((a, b) => a - b);
+    for (let i = 0; i < sortedIters.length; i++) {
+      if (i < thinkingSteps.length) {
+        timeline.push({ type: 'thinking', content: thinkingSteps[i] });
+      }
+      for (const a of actionsByIter.get(sortedIters[i])!) {
+        timeline.push({
+          type: 'tool', id: a.toolCallId, name: a.toolName,
+          arguments: a.arguments, result: a.result, success: a.success,
+        });
+      }
+    }
+    for (let i = sortedIters.length; i < thinkingSteps.length; i++) {
+      timeline.push({ type: 'thinking', content: thinkingSteps[i] });
+    }
+    return timeline;
+  }
+
+  /** Execute agent and handle progress/stream/approval */
+  async function executeAgent(
+    sid: string,
+    message: string,
+    history: { role: string; content: string }[],
+    mode: string,
+  ): Promise<any> {
+    const api = getApi();
+    if (!api) return null;
+
+    return api.agent.execute({
+      message,
+      soulId,
+      mode: mode || 'agent',
+      conversationHistory: history,
+      customInstructions: '',
+      context: { sessionId: sid },
+      onToolApproval: async (toolId: string, argsSummary: string) => {
+        return requestApproval(toolId, argsSummary, sid);
+      },
+      onContinuation: async (iterations: number) => {
+        return requestContinuation(iterations, sid);
+      },
+      onIteration: (iteration: number, info: any) => {
+        notify('progress', { type: 'iteration', sessionId: sid, iteration, info });
+      },
+      onStream: (event: any) => {
+        notify('stream', event);
+      },
+    });
+  }
+
+  function requestApproval(toolId: string, argsSummary: string, sid: string): Promise<string> {
+    const approvalId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    return new Promise<string>((resolve) => {
+      pendingApprovals.set(approvalId, { resolve });
+      notify('progress', { type: 'approval_request', sessionId: sid, approvalId, skillId: toolId, argsSummary });
+    });
+  }
+
+  function requestContinuation(iterations: number, sid: string): Promise<boolean> {
+    const continuationId = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    return new Promise<boolean>((resolve) => {
+      pendingContinuations.set(continuationId, { resolve });
+      notify('progress', { type: 'continuation_request', sessionId: sid, continuationId, iterations });
+    });
+  }
+
+  async function addSystemMessage(content: string): Promise<void> {
+    const api = getApi();
+    if (!api) return;
+    await ensureSessionPersisted();
+    await api.chat.addMessage(sessionId, soulId, 'system', content);
+    notify('progress', { type: 'user_message_added', sessionId });
+  }
+
+  // ==================== Action Handlers ====================
+
+  transport.on('sendMessage', async (payload: any) => {
+    const { content, sessionId: sid, attachments, options, mode } = payload;
+    const api = getApi();
+    if (!api) return;
+
+    const activeSid = sid || sessionId;
+    try {
+      // Sync session if React switched
+      if (activeSid !== sessionId) {
+        sessionId = activeSid;
+        const session = await api.session.getSession(activeSid).catch((): null => null);
+        sessionPersisted = !!session;
+        PermissionManager.clearSessionCache();
+      }
+
+      await ensureSessionPersisted();
+
+      // Save user message
+      await api.chat.addMessage(activeSid, soulId, 'user', content, {
+        attachments: attachments?.length ? attachments : undefined,
+      });
+      notify('progress', { type: 'user_message_added', sessionId: activeSid });
+      notify('progress', { type: 'execution_start', sessionId: activeSid });
+
+      // Load history and execute
+      const history: ChatMessage[] = await api.chat.getMessages(activeSid);
+      const result = await executeAgent(
+        activeSid, content,
+        history
+          .filter((m: ChatMessage) => m.role === 'user' || m.role === 'assistant')
+          .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
+        mode || 'agent',
+      );
+
+      // Save assistant message
+      if (result?.content) {
+        const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
+        await api.chat.addMessage(activeSid, soulId, 'assistant', result.content, {
+          model: result.modelId || undefined,
+          tokens: result.usage ? {
+            prompt: result.usage.promptTokens,
+            completion: result.usage.completionTokens,
+            total: result.usage.totalTokens,
+          } : undefined,
+          timeline,
+        });
+      }
+
+      // Auto-generate session title
+      chatHistoryStore.generateSessionTitle(activeSid).then((title) => {
+        if (title) {
+          notify('progress', { type: 'session_title_updated', sessionId: activeSid, title });
+        }
+      });
+
+      notify('progress', { type: 'execution_end', sessionId: activeSid });
+    } catch (err: any) {
+      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+        notify('progress', { type: 'execution_end', sessionId: activeSid });
+        return;
+      }
+      await api.chat.addMessage(activeSid, soulId, 'error', `Error: ${err.message}`);
+      notify('progress', { type: 'error', sessionId: activeSid, error: err.message });
+    }
+  });
+
+  transport.on('loadSession', async (payload: any) => {
+    const { sessionId: sid, soulId: newSoulId } = payload;
+    if (sid) {
+      sessionId = sid;
+      sessionPersisted = true;
+      PermissionManager.clearSessionCache();
+      notify('progress', { type: 'session_changed', sessionId: sid });
+    }
+    if (newSoulId) {
+      soulId = newSoulId;
+    }
+  });
+
+  transport.on('cancelExecution', () => {
+    AgentEngine.cancelStream();
+    for (const [, { resolve }] of pendingApprovals) resolve('block');
+    pendingApprovals.clear();
+    for (const [, { resolve }] of pendingContinuations) resolve(false);
+    pendingContinuations.clear();
+    notify('progress', { type: 'approval_resolved', sessionId });
+    notify('progress', { type: 'continuation_resolved', sessionId });
+
+    // Safety net: force-reset UI if execution doesn't end naturally
+    setTimeout(() => {
+      const state = AgentEngine.getState();
+      if (state.status !== 'idle') {
+        if (activeResearchSessionId) {
+          const rsid = activeResearchSessionId;
+          activeResearchSessionId = null;
+          notify('progress', { type: 'research_paused', sessionId, info: { sessionId: rsid } });
+        } else {
+          notify('progress', { type: 'execution_end', sessionId });
+        }
+      }
+    }, 3000);
+  });
+
+  transport.on('approval', async (payload: any) => {
+    const { approvalId, decision } = payload;
+    const pending = pendingApprovals.get(approvalId);
+    if (pending) {
+      pendingApprovals.delete(approvalId);
+      pending.resolve(decision || 'allow_once');
+    }
+    notify('progress', { type: 'approval_resolved', sessionId });
+  });
+
+  transport.on('continuation', async (payload: any) => {
+    const { continuationId, shouldContinue } = payload;
+    const pending = pendingContinuations.get(continuationId);
+    if (pending) {
+      pendingContinuations.delete(continuationId);
+      pending.resolve(!!shouldContinue);
+    } else {
+      notify('progress', { type: 'continuation_resolved', sessionId });
+    }
+  });
+
+  transport.on('regenerateMessage', async (payload: any) => {
+    const { messageId, sessionId: sid } = payload;
+    const api = getApi();
+    if (!api) return;
+
+    if (sid && sid !== sessionId) {
+      sessionId = sid;
+      PermissionManager.clearSessionCache();
+    }
+
+    try {
+      const msgs = await api.chat.getMessages(sessionId);
+      const targetIdx = msgs.findIndex((m: any) => m.id === messageId);
+      if (targetIdx < 0) return;
+
+      let userContent = '';
+      for (let i = targetIdx - 1; i >= 0; i--) {
+        if (msgs[i].role === 'user') { userContent = msgs[i].content; break; }
+      }
+      if (!userContent) return;
+
+      notify('progress', { type: 'execution_start', sessionId });
+
+      const history = msgs
+        .slice(0, targetIdx)
+        .filter((m: any) => m.role === 'user' || m.role === 'assistant')
+        .map((m: any) => ({ role: m.role, content: m.content }));
+
+      const result = await executeAgent(sessionId, userContent, history, 'agent');
+
+      if (result?.content) {
+        const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
+        await api.chat.addMessage(sessionId, soulId, 'assistant', result.content, {
+          model: result.modelId || undefined,
+          tokens: result.usage ? {
+            prompt: result.usage.promptTokens,
+            completion: result.usage.completionTokens,
+            total: result.usage.totalTokens,
+          } : undefined,
+          timeline,
+        });
+      }
+
+      notify('progress', { type: 'execution_end', sessionId });
+    } catch (err: any) {
+      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+        notify('progress', { type: 'execution_end', sessionId });
+        return;
+      }
+      notify('progress', { type: 'error', sessionId, error: err.message });
+    }
+  });
+
+  transport.on('exportChat', async (payload: any) => {
+    const { sessionId: sid } = payload;
+    const api = getApi();
+    if (!api) return;
+
+    try {
+      const activeSid = sid || sessionId;
+      const msgs: ChatMessage[] = await api.chat.getMessages(activeSid);
+      const md = msgs.map((m: ChatMessage) => `[${m.role}] ${m.content}`).join('\n\n');
+      try {
+        (Zotero as any).Utilities?.copyToClipboard?.(md);
+      } catch {}
+      await addSystemMessage('Chat exported to clipboard');
+    } catch (err: any) {
+      notify('progress', { type: 'error', sessionId, info: { message: `Export failed: ${err.message}` } });
+    }
+  });
+
+  transport.on('editMessage', async (payload: any) => {
+    const { messageId, newContent } = payload;
+    const api = getApi();
+    if (!api) return;
+
+    try {
+      await api.chat.updateMessage(messageId, newContent);
+      notify('progress', { type: 'messages_updated', sessionId });
+    } catch (err: any) {
+      notify('progress', { type: 'error', sessionId, info: { message: `Edit failed: ${err.message}` } });
+    }
+  });
+
+  transport.on('switchSoul', async (payload: any) => {
+    const { soulId: newSoulId } = payload;
+    soulId = newSoulId;
+    const SoulManager = (await import('../core/soul/SoulManager')).default;
+    await SoulManager.initialize();
+    SoulManager.switchSoul(newSoulId);
+  });
+
+  transport.on('attachItems', () => {
+    try {
+      const items = (Zotero as any).getSelectedItems();
+      if (items.length > 0) {
+        const itemData = items.map((item: any) => ({
+          id: item.id,
+          title: item.getDisplayTitle(),
+          itemType: item.itemType,
+        }));
+        win.dispatchEvent(new (win as any).CustomEvent('leadero:itemsAttached', {
+          detail: { items: itemData },
+        }));
+      }
+    } catch {}
+  });
+
+  transport.on('saveAsNote', async (payload: any) => {
+    const { messageId } = payload;
+    const api = getApi();
+    if (!api) return;
+
+    try {
+      const msgs = await api.chat.getMessages(sessionId);
+      const msg = msgs.find((m: any) => m.id === messageId);
+      if (!msg || msg.role !== 'assistant') return;
+      await api.zotero.saveNote(msg.content);
+      await addSystemMessage('Saved as Zotero note');
+    } catch (err: any) {
+      notify('progress', { type: 'error', sessionId, info: { message: `Save as note failed: ${err.message}` } });
+    }
+  });
+
+  transport.on('researchStart', async (payload: any) => {
+    const { config, sessionId: sid } = payload;
+    const api = getApi();
+    if (!api) return;
+
+    if (sid && sid !== sessionId) sessionId = sid;
+
+    try {
+      notify('progress', { type: 'execution_start', sessionId });
+
+      const result = await api.research.start(config, (event: any) => {
+        if (event?.sessionId && !activeResearchSessionId) {
+          activeResearchSessionId = event.sessionId;
+        }
+        notify('progress', { type: 'research_progress', sessionId, info: event });
+      });
+
+      if (result?.sessionId && !activeResearchSessionId) {
+        activeResearchSessionId = result.sessionId;
+      }
+
+      if (result?.paused) {
+        const rsid = result.sessionId;
+        activeResearchSessionId = null;
+        notify('progress', { type: 'research_paused', sessionId, info: { sessionId: rsid } });
+        return;
+      }
+
+      if (result?.report?.fullContent) {
+        const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+        await api.chat.addMessage(sessionId, soulId, 'assistant', summary);
+      }
+
+      activeResearchSessionId = null;
+      notify('progress', { type: 'execution_end', sessionId });
+    } catch (err: any) {
+      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+        if (activeResearchSessionId) {
+          const rsid = activeResearchSessionId;
+          activeResearchSessionId = null;
+          notify('progress', { type: 'research_paused', sessionId, info: { sessionId: rsid } });
+        } else {
+          activeResearchSessionId = null;
+          notify('progress', { type: 'execution_end', sessionId });
+        }
+        return;
+      }
+      if (activeResearchSessionId) {
+        notify('progress', { type: 'research_paused', sessionId, info: { sessionId: activeResearchSessionId } });
+      } else {
+        notify('progress', { type: 'error', sessionId, error: err.message });
+      }
+      activeResearchSessionId = null;
+    }
+  });
+
+  transport.on('researchCancel', () => {
+    const api = getApi();
+    if (!api) return;
+    api.research.cancel();
+    if (activeResearchSessionId) {
+      notify('progress', { type: 'research_paused', sessionId, info: { sessionId: activeResearchSessionId } });
+      activeResearchSessionId = null;
+    }
+  });
+
+  transport.on('research', (payload: any) => {
+    notify('progress', { type: 'research_action', sessionId, info: payload });
+  });
+
+  transport.on('importArticles', async (payload: any) => {
+    const { articles } = payload;
+    if (!Array.isArray(articles) || articles.length === 0) return;
+
+    try {
+      let imported = 0;
+      for (const article of articles) {
+        try {
+          const item = new (Zotero as any).Item('journalArticle');
+          if (article.title) item.setField('title', article.title);
+          if (article.authors) {
+            const creators = article.authors.split(/[,;]/).map((name: string) => {
+              const parts = name.trim().split(/\s+/);
+              const lastName = parts.pop() || name.trim();
+              const firstName = parts.join(' ');
+              return { firstName, lastName, creatorTypeID: (Zotero as any).CreatorTypes.getID('author') };
+            });
+            item.setCreators(creators);
+          }
+          if (article.year) item.setField('date', article.year);
+          if (article.doi) item.setField('DOI', article.doi);
+          if (article.abstract) item.setField('abstractNote', article.abstract);
+          if (article.url) item.setField('url', article.url);
+          await item.saveTx();
+          imported++;
+        } catch {}
+      }
+      if (imported > 0) await addSystemMessage(`Imported ${imported} article(s) to Zotero.`);
+    } catch (err: any) {
+      notify('progress', { type: 'error', sessionId, error: `Import failed: ${err.message}` });
+    }
+  });
+
+  transport.on('cancelReview', () => {
+    notify('progress', { type: 'cancel_review', sessionId });
+  });
+
+  transport.on('resumeResearch', async (payload: any) => {
+    const { sessionId: researchSessionId, chatSessionId } = payload;
+    const api = getApi();
+    if (!api) return;
+
+    if (chatSessionId && chatSessionId !== sessionId) sessionId = chatSessionId;
+
+    try {
+      notify('progress', { type: 'execution_start', sessionId });
+      activeResearchSessionId = researchSessionId;
+
+      const result = await api.research.resume(researchSessionId, (event: any) => {
+        notify('progress', { type: 'research_progress', sessionId, info: event });
+      });
+
+      if (result?.report?.fullContent) {
+        const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+        await api.chat.addMessage(sessionId, soulId, 'assistant', summary);
+      }
+
+      activeResearchSessionId = null;
+      notify('progress', { type: 'execution_end', sessionId });
+    } catch (err: any) {
+      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+        activeResearchSessionId = null;
+        notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
+        return;
+      }
+      notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
+      activeResearchSessionId = null;
+    }
+  });
+
+  transport.on('deleteResearchSession', async (payload: any) => {
+    const { sessionId } = payload;
+    const api = getApi();
+    if (!api?.research?.deleteSession) return;
+    await api.research.deleteSession(sessionId);
+  });
+
+  transport.on('executeUndo', async (payload: any) => {
+    const { sessionId: sid } = payload || {};
+    if (sid && sid !== sessionId) sessionId = sid;
+    const entry = undoStore.pop(sessionId);
+    if (!entry) {
+      notify('progress', { type: 'undo_empty', sessionId });
+      return;
+    }
+    try {
+      await entry.undoAction();
+      await addSystemMessage(`${entry.description} — 已撤销`);
+      notify('progress', { type: 'undo_success', sessionId, info: { description: entry.description } });
+    } catch (err: any) {
+      notify('progress', { type: 'undo_failed', sessionId, info: { message: err.message || 'Unknown error' } });
+    }
+  });
+
+  transport.on('deleteSession', async (payload: any) => {
+    const api = getApi();
+    if (!api) return;
+    await api.chat.deleteSession(payload?.sessionId);
+  });
+
+  transport.on('updateTitle', async (payload: any) => {
+    const api = getApi();
+    if (!api) return;
+    await api.chat.updateSessionTitle(payload?.sessionId, payload?.title);
+  });
+
+  return transport;
+}

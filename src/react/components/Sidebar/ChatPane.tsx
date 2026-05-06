@@ -54,17 +54,20 @@ import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 
 import { getString } from '../../utils/locale';
+import { readerPendingActionAtom } from '../../atoms/reader';
 import type { SendOptions } from '../../../types/chat';
 
 export interface ChatPaneProps {
   sessionId: string;
   soulId: string;
   isWindow?: boolean;
+  /** Sidebar location context (library or reader) */
+  location?: 'library' | 'reader';
   /** Callback when user clicks back/close button. If not provided, button is hidden in sidebar mode. */
   onClose?: () => void;
 }
 
-export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatPaneProps) {
+export function ChatPane({ sessionId, soulId, isWindow = false, location, onClose }: ChatPaneProps) {
   const api = useLeaderoAPI();
   const { copy } = useClipboard();
 
@@ -113,6 +116,39 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   useEffect(() => {
     resetMessageUIState();
   }, [activeSession, resetMessageUIState]);
+
+  // Handle pending reader action (auto-send when ChatPane mounts with reader context)
+  useEffect(() => {
+    if (location !== 'reader') return;
+
+    const store = getStore();
+    const pendingAction = store.get(readerPendingActionAtom);
+    if (!pendingAction) return;
+
+    // Build prompt based on action type
+    const prompts: Record<string, string> = {
+      explain: getString('action-explain-selection') || 'Explain the following text:',
+      summarize: getString('action-summarize') || 'Summarize the following text:',
+      ask: '', // Ask uses the text directly as the question
+    };
+    const prefix = prompts[pendingAction.action] || '';
+    const content = prefix ? `${prefix}\n\n${pendingAction.text}` : pendingAction.text;
+
+    // Build attachments if itemId is present
+    const attachments = pendingAction.itemId
+      ? [{ type: 'zotero-item' as const, content: String(pendingAction.itemId) }]
+      : undefined;
+
+    // Clear pending action first to prevent re-processing
+    store.set(readerPendingActionAtom, null);
+
+    // Send after a short delay to ensure messages are loaded
+    const timer = setTimeout(() => {
+      handleSend(content, { attachments });
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [location]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load messages when active session changes
   useEffect(() => {
@@ -528,6 +564,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
                 onSend={handleSend}
                 onCancel={handleCancel}
                 onAttachItems={handleAttachItems}
+                location={location}
               />
             </div>
           </>
@@ -571,7 +608,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
           sessions={pausedSessions}
           onResume={(sid) => sendToBackend('resumeResearch', { sessionId: sid, chatSessionId: activeSession })}
           onDiscard={(sid) => {
-            sendToBackend('deleteSession', { sessionId: sid });
+            sendToBackend('deleteResearchSession', { sessionId: sid });
             setPausedSessions((prev) => prev.filter((s) => s.sessionId !== sid));
           }}
           onNewResearch={() => {

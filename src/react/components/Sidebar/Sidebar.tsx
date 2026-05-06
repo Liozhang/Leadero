@@ -7,7 +7,7 @@
  * - isWindow: Full chat UI in standalone window
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   sessionsAtom,
@@ -18,6 +18,8 @@ import {
   sidebarChatSessionIdAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
+import { readerPendingActionAtom, sidebarLocationAtom } from '../../atoms/reader';
+import { getStore } from '../../store';
 import { getString } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
 import { sendToBackend } from '../../utils/bridge';
@@ -51,6 +53,11 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
 
   const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string }>>(new Map());
+  const soulMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of souls) map.set(s.id, s.name);
+    return map;
+  }, [souls]);
   const [soulDropdownOpen, setSoulDropdownOpen] = useState(false);
   const [jumpValue, setJumpValue] = useState('');
   const jumpInputRef = useRef<HTMLInputElement>(null);
@@ -263,7 +270,56 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
 export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps) {
   const sidebarChatSessionId = useAtomValue(sidebarChatSessionIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
+  const setActiveSession = useSetAtom(activeSessionIdAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
+  const setSessions = useSetAtom(sessionsAtom);
+
+  // Set sidebar location atom on mount
+  useEffect(() => {
+    getStore().set(sidebarLocationAtom, location);
+  }, [location]);
+
+  // Listen for reader action events (only in reader sidebar)
+  useEffect(() => {
+    if (location !== 'reader') return;
+
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+
+      // Create a new session for this action
+      const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const now = Date.now();
+      const session = {
+        id,
+        soulId: activeSoulId || 'default',
+        title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 0,
+        pinned: false,
+      };
+
+      const store = getStore();
+      // Prepend session to list
+      const current = store.get(sessionsAtom);
+      store.set(sessionsAtom, [session, ...current]);
+      // Set active session → triggers ChatPane mount
+      store.set(activeSessionIdAtom, id);
+      store.set(sidebarChatSessionIdAtom, id);
+      // Store pending action for ChatPane to process
+      store.set(readerPendingActionAtom, {
+        action: detail.action,
+        text: detail.text,
+        itemId: detail.itemId,
+      });
+      // Sync bridge sessionId so progress events route correctly
+      sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
+    };
+
+    window.addEventListener('leadero:readerAction', handler);
+    return () => window.removeEventListener('leadero:readerAction', handler);
+  }, [location, activeSoulId, setSessions]);
 
   function handleBackToList() {
     setSidebarChatSession(null);
@@ -278,6 +334,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
           sessionId={sidebarChatSessionId}
           soulId={activeSoulId}
           onClose={handleBackToList}
+          location={location}
         />
       ) : (
         <SessionPane location={location} />
