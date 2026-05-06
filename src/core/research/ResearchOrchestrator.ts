@@ -406,6 +406,7 @@ class ResearchOrchestrator {
       disableForceSynthesis: boolean;
     },
     researchCollectionId?: number,
+    readNoteIds?: Set<number>,
   ): Promise<{ content: string; truncated: boolean }> {
     // Build system prompt: template or fallback, with evidence manifest appended
     const template = promptTemplateManager.getTemplate(phaseConfig.systemPromptKey);
@@ -441,6 +442,20 @@ class ResearchOrchestrator {
             iteration,
           );
           evidenceStore.archiveIfNeeded(tool.name, tool.arguments, tool.result, tool.success);
+
+          // P1: Track noteIds read by get-notes tool for citation verification
+          if (tool.name === 'get-notes' && tool.success && readNoteIds) {
+            try {
+              const parsed = JSON.parse(tool.result);
+              if (Array.isArray(parsed)) {
+                for (const note of parsed) {
+                  if (note.id && typeof note.id === 'number') {
+                    readNoteIds.add(note.id);
+                  }
+                }
+              }
+            } catch { /* skip malformed result */ }
+          }
         }
 
         // Accumulate actions for report building
@@ -619,6 +634,7 @@ class ResearchOrchestrator {
     phase2Summaries?: string[],
     dimensions?: string[],
     evidenceManifest?: string,
+    validNoteIds?: number[],
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
@@ -651,6 +667,15 @@ class ResearchOrchestrator {
       parts.push(`\n## Available Evidence Notes (use get-notes to read full content)\n${evidenceManifest}`);
     }
 
+    // P0: Closed Citation Universe — inject allowed noteId list
+    if (validNoteIds && validNoteIds.length > 0) {
+      parts.push(
+        `\n## Allowed Citation IDs\n` +
+        `Only these noteIds may be cited: ${validNoteIds.join(', ')}\n` +
+        `Citing any other noteId will be flagged as invalid.`,
+      );
+    }
+
     parts.push(
       '\n\nWrite this section based on the outline and evidence. ' +
       'Use get-notes to read specific evidence when needed.',
@@ -668,6 +693,7 @@ class ResearchOrchestrator {
     sectionDraftNoteIds: number[],
     sectionDrafts?: string[],
     evidenceManifest?: string,
+    validNoteIds?: number[],
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
@@ -675,8 +701,8 @@ class ResearchOrchestrator {
     ];
 
     // Provide noteIds for deep review via get-notes
-    const validNoteIds = sectionDraftNoteIds.filter(id => id > 0);
-    if (validNoteIds.length > 0) {
+    const draftNoteIds = sectionDraftNoteIds.filter(id => id > 0);
+    if (draftNoteIds.length > 0) {
       parts.push('\n## Section Drafts (read full content using get-notes)');
       for (let i = 0; i < sectionDraftNoteIds.length; i++) {
         if (sectionDraftNoteIds[i] > 0) {
@@ -690,12 +716,43 @@ class ResearchOrchestrator {
       parts.push(`\n## Available Evidence Notes (use get-notes to read full content)\n${evidenceManifest}`);
     }
 
+    // P0: Closed Citation Universe — inject allowed noteId list
+    if (validNoteIds && validNoteIds.length > 0) {
+      parts.push(
+        `\n## Allowed Citation IDs\n` +
+        `Only these noteIds may be cited: ${validNoteIds.join(', ')}\n` +
+        `Citing any other noteId will be flagged as invalid.`,
+      );
+    }
+
     parts.push(
       '\n\nRead full section drafts using get-notes on the noteIds above. ' +
       'Review for global consistency, transition quality, citation accuracy, and duplicate content. ' +
       'Produce the complete final report.',
     );
     return parts.join('\n');
+  }
+
+  /**
+   * R10 helper: Compute Jaccard word-overlap similarity between two texts.
+   * Tokenizes by splitting on non-alphanumeric, lowercasing, filtering short words.
+   */
+  private jaccardSimilarity(textA: string, textB: string): number {
+    const tokenize = (text: string): Set<string> => {
+      const words = text.toLowerCase().split(/[^a-zA-Z0-9\u4e00-\u9fff]+/)
+        .filter(w => w.length >= 2);
+      return new Set(words);
+    };
+    const setA = tokenize(textA);
+    const setB = tokenize(textB);
+    if (setA.size === 0 && setB.size === 0) return 1;
+    if (setA.size === 0 || setB.size === 0) return 0;
+    let intersection = 0;
+    for (const word of setA) {
+      if (setB.has(word)) intersection++;
+    }
+    const union = setA.size + setB.size - intersection;
+    return union > 0 ? intersection / union : 0;
   }
 
   /**
@@ -926,6 +983,7 @@ class ResearchOrchestrator {
     actions: AgentAction[],
     evidenceStore: EvidenceStore,
     sectionDrafts: string[] = [],
+    readNoteIds: Set<number> = new Set(),
   ): ResearchReport {
     const entries = evidenceStore.getEntries();
     const bibliography: BibliographyEntry[] = [];
@@ -967,6 +1025,53 @@ class ResearchOrchestrator {
           `[[${citedNoteId}]]`,
           `[引用校验失败: noteId ${citedNoteId} 不存在于证据库]`,
         );
+      }
+    }
+
+    // P1: Unread citation check — flag citations where the agent didn't read the source
+    if (readNoteIds.size > 0) {
+      const unreadPattern = /\[\[(\d+)\]\]/g;
+      let unreadMatch;
+      while ((unreadMatch = unreadPattern.exec(checkedContent)) !== null) {
+        const citedNoteId = parseInt(unreadMatch[1], 10);
+        if (validNoteIds.has(citedNoteId) && !readNoteIds.has(citedNoteId)) {
+          checkedContent = checkedContent.replace(
+            `[[${citedNoteId}]]`,
+            `[[${citedNoteId}]] [引用未经验证: noteId ${citedNoteId} 未在写作时读取]`,
+          );
+        }
+      }
+    }
+
+    // R10: Claim-source similarity check — flag low-overlap citations
+    const SIMILARITY_THRESHOLD = 0.1;
+    const noteIdToExcerpt = new Map<number, string>();
+    for (const e of entries) {
+      if (e.noteId > 0 && e.excerpt) {
+        noteIdToExcerpt.set(e.noteId, e.excerpt);
+      }
+    }
+    if (noteIdToExcerpt.size > 0) {
+      const r10Pattern = /\[\[(\d+)\]\]/g;
+      let r10Match;
+      while ((r10Match = r10Pattern.exec(checkedContent)) !== null) {
+        const citedNoteId = parseInt(r10Match[1], 10);
+        const excerpt = noteIdToExcerpt.get(citedNoteId);
+        if (!excerpt) continue; // already flagged by R9 or not in evidence store
+
+        // Extract ~100 chars of surrounding text around the citation (the "claim")
+        const matchStart = r10Match.index;
+        const contextStart = Math.max(0, matchStart - 50);
+        const contextEnd = Math.min(checkedContent.length, matchStart + r10Match[0].length + 50);
+        const claimText = checkedContent.slice(contextStart, contextEnd);
+
+        const similarity = this.jaccardSimilarity(claimText, excerpt);
+        if (similarity < SIMILARITY_THRESHOLD) {
+          checkedContent = checkedContent.replace(
+            `[[${citedNoteId}]]`,
+            `[[${citedNoteId}]] [相似度低，请核实引用准确性]`,
+          );
+        }
       }
     }
 
@@ -1284,6 +1389,7 @@ class ResearchOrchestrator {
 
     // --- Phase 4: Section Writing ---
     const activeSections = sections.length > 0 ? sections : (outline ? this.parseSections(outline) : []);
+    const allReadNoteIds = new Set<number>(); // P1: accumulated read noteIds across Phase 4+5
     if (startPhase < 4 && activeSections.length > 0) {
       onProgress?.({
         stage: 'researching', type: 'phase',
@@ -1308,11 +1414,13 @@ class ResearchOrchestrator {
             fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
             userMessage: this.buildSectionWritingMessage(
               config, activeSections[s], outline, prevDraft,
-              phase2Summaries, dimensions, evidenceStore.getManifestSummary(),
+              phase2Summaries, dimensions, evidenceStore.getManifestSummary(300),
+              evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0),
             ),
             disableForceSynthesis: true,
           },
           collectionId,
+          allReadNoteIds, // P1: track which notes the writer reads
         );
         // Use index assignment to avoid duplicate accumulation on resume
         sectionDrafts[s] = draftResult.content;
@@ -1337,16 +1445,18 @@ class ResearchOrchestrator {
         {
           systemPromptKey: 'research-review',
           fallbackPrompt: FALLBACK_REVIEW_PROMPT,
-          userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts, evidenceStore.getManifestSummary()),
+          userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts, evidenceStore.getManifestSummary(),
+            evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0)),
           disableForceSynthesis: false,
         },
         collectionId,
+        allReadNoteIds, // P1: track which notes the reviewer reads
       );
       const finalContent = reviewResult.content;
 
       const allContent = this.collectResearchContent(config.question, allActions);
       await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
-      const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts);
+      const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts, allReadNoteIds);
 
       await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
       completeQueue(queueId, '研究完成');

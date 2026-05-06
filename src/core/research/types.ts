@@ -119,7 +119,7 @@ export interface EvidenceEntry {
   title: string;
   /** Section index (1-based), only for section-draft entries */
   index?: number;
-  /** Brief excerpt of content (first 100 chars), for manifest display */
+  /** Brief excerpt of content (first 300 chars), for manifest display and citation verification */
   excerpt?: string;
   /** Auto-assigned evidence confidence based on source quality */
   confidence?: EvidenceConfidence;
