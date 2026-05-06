@@ -32,6 +32,9 @@ export class ChatWindowBridge {
   private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
   private pendingContinuations = new Map<string, { resolve: (shouldContinue: boolean) => void }>();
   private activeResearchSessionId: string | null = null;
+  /** Throttle state for high-frequency progress events (iteration, research_progress) */
+  private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingProgressEvent: any = null;
   /** Whether the session has been persisted to DB. */
   private sessionPersisted = false;
   /** Context to pass when session is lazily created in DB. */
@@ -149,6 +152,12 @@ export class ChatWindowBridge {
   }
 
   destroy(): void {
+    if (this.progressThrottleTimer) {
+      clearTimeout(this.progressThrottleTimer);
+      this.progressThrottleTimer = null;
+    }
+    this.pendingProgressEvent = null;
+
     if (this.win) {
       delete (this.win as any).leaderoAPI;
       delete (this.win as any).__bridgeTransport;
@@ -657,6 +666,30 @@ export class ChatWindowBridge {
 
   /** Send a structured notification via BridgeTransport + iframe postMessage */
   private notify(channel: 'progress' | 'stream', event: any): void {
+    // High-frequency progress events (iteration, research_progress) are throttled
+    // to prevent iframe OOM from excessive postMessage + React re-renders.
+    // State-transition events (execution_start/end, error, approval, etc.)
+    // are sent immediately to keep UI state consistent.
+    const isThrottleable = channel === 'progress'
+      && (event.type === 'iteration' || event.type === 'research_progress');
+
+    if (isThrottleable) {
+      this.pendingProgressEvent = event;
+      if (!this.progressThrottleTimer) {
+        this.progressThrottleTimer = setTimeout(() => {
+          this.progressThrottleTimer = null;
+          const ev = this.pendingProgressEvent;
+          this.pendingProgressEvent = null;
+          if (ev) this.sendNotification(channel, ev);
+        }, 200);
+      }
+      return;
+    }
+
+    this.sendNotification(channel, event);
+  }
+
+  private sendNotification(channel: 'progress' | 'stream', event: any): void {
     // Use transport for sidebar / legacy React subscribers
     this.transport?.notify(channel, event);
     // Forward to iframe via postMessage

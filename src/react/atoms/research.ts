@@ -22,8 +22,6 @@ export interface ResearchProgressSummary {
   phaseEvents: Array<{ phase: ResearchPhaseInfo; detail: string }>;
   /** Latest detail text from non-phase events */
   latestDetail: string;
-  /** Latest graph event (keywordGraph / flowGraph) */
-  latestGraph: ResearchProgressEvent | null;
   /** Stage from last event: 'researching' | 'done' | 'error' */
   stage: string;
   /** Dimension titles from Phase 1 (available after Phase 1 completes) */
@@ -40,11 +38,7 @@ export const researchProgressAtom = atom<ResearchProgressSummary>({
   version: 0,
   phaseEvents: [],
   latestDetail: '',
-  latestGraph: null,
   stage: '',
   dimensions: [],
   sections: [],
 });
-
-/** Version counter to discard stale mermaid renders */
-export const graphRenderVersionAtom = atom<number>(0);
