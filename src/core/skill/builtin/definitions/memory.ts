@@ -78,7 +78,7 @@ const definitions: SkillConfig[] = [
       {
         id: "get-user-memory",
         name: "Get User Memory",
-        description: "Retrieve all stored facts and profile observations. Use at conversation start or when you need context about the user. Returns everything including rules and session summaries. For targeted lookups, use search-user-memory instead to reduce noise and improve relevance.",
+        description: "Retrieve all stored facts and profile observations. Call ONLY when the user's message specifically requires knowing their background, preferences, or past interactions (e.g., asking about their profile, requesting personalized recommendations, continuing a previous task). Do NOT call for simple greetings, casual conversation, or when the user's intent can be addressed without personal context. For targeted lookups, use search-user-memory instead to reduce noise and improve relevance.",
         category: "memory",
         parameters: [],
         handler: "getUserMemory",
@@ -174,7 +174,7 @@ const definitions: SkillConfig[] = [
       {
         id: "get-recent-summaries",
         name: "Get Recent Session Summaries",
-        description: "Get past session summaries for context continuity. Use at the start of a new session to restore context. Returns the most recent sessions first. Complements get-user-memory which provides persistent facts — summaries capture ephemeral discussion topics and decisions.",
+        description: "Get past session summaries for context continuity. Call ONLY when the user references past conversations, asks to continue previous work, or explicitly requests session history. Recent summaries are already included in your context automatically — this tool is for retrieving older sessions beyond that scope. Returns the most recent sessions first.",
         category: "memory",
         parameters: [
           {
