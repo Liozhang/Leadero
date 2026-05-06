@@ -13,6 +13,7 @@ import {
   progressStepsAtom,
   zoteroSelectionAtom,
   addToastAtom,
+  activeSessionIdAtom,
 } from '../atoms/chat';
 import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom } from '../atoms/agent';
 import type { ToolBadge } from '../atoms/agent';
@@ -335,6 +336,7 @@ async function reloadMessages(
       if (!api?.chat?.getMessages) return;
       msgs = await api.chat.getMessages(sessionId);
     }
+    if (store.get(activeSessionIdAtom) !== sessionId) return;
     store.set(messagesAtom, msgs);
   } catch (err: any) {
     // Surface reload errors via toast so they're visible

@@ -41,7 +41,7 @@ const handlers = {
   },
 
   async getCollections(args: { includeItemCount?: boolean }): Promise<any> {
-    const sql = "SELECT collectionID FROM collections";
+    const sql = "SELECT collectionID FROM collections WHERE deleted = 0";
     const rows = (await Zotero.DB.queryAsync(sql)) as Array<{ collectionID: number }>;
 
     const result = [];
