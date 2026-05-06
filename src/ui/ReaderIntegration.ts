@@ -5,6 +5,7 @@
  */
 
 import chatWindowManager from "./chat/ChatWindowManager";
+import { ensureSidebarVisible } from "../modules/sidebar";
 import ProgressTracker from "../core/progress/ProgressTracker";
 import { getPref, getPrefDynamic } from "../utils/prefs";
 import ConfigManager from "../utils/config/ConfigManager";
@@ -184,19 +185,11 @@ class ReaderIntegrationManager {
   }
 
   private async askAboutText(text: string, itemID: number): Promise<void> {
-
-    chatWindowManager.openChat({
-      context: { itemId: itemID, selectedText: text },
-      initialPrompt: `I have a question about this text from a paper: "${text.substring(0, 200)}${text.length > 200 ? "..." : ""}"`,
-    });
+    this.routeToReaderSidebar('ask', text, itemID);
   }
 
   private async explainText(text: string, itemID: number): Promise<void> {
-
-    chatWindowManager.openChat({
-      context: { itemId: itemID, selectedText: text },
-      initialPrompt: `Please explain this text in the context of this paper: "${text}"`,
-    });
+    this.routeToReaderSidebar('explain', text, itemID);
   }
 
   /**
@@ -263,47 +256,50 @@ class ReaderIntegrationManager {
   }
 
   private async summarizeText(text: string, itemID: number): Promise<void> {
-
-    chatWindowManager.openChat({
-      context: { itemId: itemID, selectedText: text },
-      initialPrompt: `Summarize this text concisely: "${text}"`,
-    });
+    this.routeToReaderSidebar('summarize', text, itemID);
   }
 
   private async explainAnnotation(annotation: any): Promise<void> {
-
     const text = annotation.text || annotation.comment || "";
     if (!text) return;
-
-    const itemId = annotation.parentItemID;
-    chatWindowManager.openChat({
-      context: itemId ? { itemId, selectedText: text } : undefined,
-      initialPrompt: `Explain this annotation: "${text}"`,
-    });
+    this.routeToReaderSidebar('explain', text, annotation.parentItemID);
   }
 
   private async summarizeAnnotation(annotation: any): Promise<void> {
-
     const text = annotation.text || annotation.comment || "";
     if (!text) return;
-
-    const itemId = annotation.parentItemID;
-    chatWindowManager.openChat({
-      context: itemId ? { itemId, selectedText: text } : undefined,
-      initialPrompt: `Summarize this annotation: "${text}"`,
-    });
+    this.routeToReaderSidebar('summarize', text, annotation.parentItemID);
   }
 
   private async findRelatedForAnnotation(annotation: any): Promise<void> {
-
     const text = annotation.text || "";
     if (!text) return;
+    this.routeToReaderSidebar('ask', text, annotation.parentItemID);
+  }
 
-    const itemId = annotation.parentItemID;
-    chatWindowManager.openChat({
-      context: itemId ? { itemId } : undefined,
-      initialPrompt: `Find related papers for this annotation text: "${text.substring(0, 100)}..."`,
-    });
+  /**
+   * Route a reader action to the sidebar chat instead of opening a standalone window.
+   * 1. Ensure reader sidebar is visible
+   * 2. Dispatch leadero:readerAction event → Sidebar.tsx listener creates session
+   */
+  private routeToReaderSidebar(action: 'explain' | 'summarize' | 'ask', text: string, itemId?: number): void {
+    try {
+      const win = (Zotero as any).getMainWin?.() || Zotero.getMainWindow();
+      ensureSidebarVisible(win, 'reader');
+      win.dispatchEvent(new win.CustomEvent('leadero:readerAction', {
+        detail: { action, text, itemId },
+      }));
+    } catch {
+      // Fallback to standalone chat window if sidebar routing fails
+      chatWindowManager.openChat({
+        context: itemId ? { itemId, selectedText: text } : undefined,
+        initialPrompt: action === 'explain'
+          ? `Please explain this text in the context of this paper: "${text}"`
+          : action === 'summarize'
+            ? `Summarize this text concisely: "${text}"`
+            : `I have a question about this text from a paper: "${text.substring(0, 200)}${text.length > 200 ? "..." : ""}"`,
+      });
+    }
   }
 
   addListener(eventType: ReaderEventType, callback: Function): void {

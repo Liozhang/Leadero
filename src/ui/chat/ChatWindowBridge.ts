@@ -196,6 +196,7 @@ export class ChatWindowBridge {
     importArticles: (p) => this.handleImportArticles(p),
     cancelReview: (_p) => this.handleCancelReview(),
     resumeResearch: (p) => this.handleResumeResearch(p),
+    deleteResearchSession: (p) => this.handleDeleteResearchSession(p),
     executeUndo: (p) => this.handleExecuteUndo(p),
   };
 
@@ -379,7 +380,7 @@ export class ChatWindowBridge {
           // Return all locale strings used in React UI
           const localeKeys = [
             // === Chat Input ===
-            'chat-input-placeholder', 'chat-input-attach-file',
+            'chat-input-placeholder', 'chat-input-placeholder-reader', 'chat-input-attach-file',
             'chat-input-attach-zotero-item', 'chat-input-clear', 'chat-input-send',
             'chat-input-send-pdf-page', 'chat-input-pdf-screenshot',
             'chat-pdf-page-no-content', 'chat-pdf-page-no-reader', 'chat-pdf-screenshot-failed',
@@ -1316,6 +1317,13 @@ export class ChatWindowBridge {
       });
       this.activeResearchSessionId = null;
     }
+  };
+
+  private handleDeleteResearchSession = async (payload: any): Promise<void> => {
+    const { sessionId } = payload;
+    const api = (this.win as any).leaderoAPI;
+    if (!api?.research?.deleteSession) return;
+    await api.research.deleteSession(sessionId);
   };
 
   /** Execute the most recent undo entry for the current session */

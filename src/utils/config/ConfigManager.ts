@@ -288,7 +288,7 @@ class ConfigManagerClass {
   /** Get full config for a model (model + provider) */
   getModelFullConfig(modelId: string): { model: ModelConfig; provider: ProviderConfig } | null {
     this.ensurePrefsLoaded();
-    const model = this.models.find(m => m.id === modelId);
+    const model = this.models.find(m => m.id === modelId || m.modelId === modelId);
     if (!model) return null;
 
     const provider = this.providers.find(p => p.id === model.providerId);

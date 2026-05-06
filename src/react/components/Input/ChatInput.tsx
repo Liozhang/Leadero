@@ -24,11 +24,13 @@ export interface ChatInputProps {
   onSend: (content: string, options?: SendOptions) => void;
   onCancel: () => void;
   onAttachItems?: () => void;
+  /** Sidebar location context */
+  location?: 'library' | 'reader';
 }
 
 const MAX_IMAGES = 4;
 
-export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
+export function ChatInput({ onSend, onCancel, onAttachItems, location }: ChatInputProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [zoteroItems, setZoteroItems] = useState<ZoteroItemAttachment[]>([]);
@@ -302,7 +304,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
         <textarea
           ref={textareaRef}
           className="chat-input"
-          placeholder={isExecuting ? getString('toolbar-agent-running') : getString('chat-input-placeholder')}
+          placeholder={isExecuting ? getString('toolbar-agent-running') : (location === 'reader' ? getString('chat-input-placeholder-reader') : getString('chat-input-placeholder'))}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -320,11 +322,13 @@ export function ChatInput({ onSend, onCancel, onAttachItems }: ChatInputProps) {
           query={slashMenu.query}
           onSelect={(prompt) => {
             slashMenu.handleDismiss();
-            if (prompt.startsWith('/')) {
-              // Slash commands are sent directly without setting text back
+            if (prompt.startsWith('/') && !prompt.endsWith(' ')) {
+              // Self-contained slash commands (e.g. /help, /clear) — send immediately
               onSend(prompt);
               setText('');
             } else {
+              // Incomplete slash commands needing input (e.g. /research <topic>)
+              // or regular prompts — insert into textarea for user to complete
               setText(prompt);
               textareaRef.current?.focus();
             }
