@@ -7,6 +7,7 @@
 import { getString } from "../utils/locale";
 
 import { getItemAIData } from "./itemTree";
+import { ensureSidebarVisible } from "./sidebar";
 import { setHtmlContent } from "./_dom";
 
 export function registerContextPane(): void {
@@ -66,6 +67,27 @@ export function registerContextPane(): void {
       },
       onRender: async ({ body, item }: any) => {
         renderRelatedItems(body, item);
+      },
+    });
+
+    // Register AI Chat section — opens the React sidebar chat
+    ContextPane.registerSection({
+      paneID: "leadero-chat",
+      pluginID: addon.data.config.addonID,
+      header: {
+        label: getString("context-pane-chat-label"),
+        icon: "chrome://zotero/skin/16/universal/chat.svg",
+      },
+      sidenav: {
+        tooltip: getString("context-pane-chat-tooltip"),
+        icon: "chrome://zotero/skin/20/universal/chat.svg",
+      },
+      onItemChange: ({ setEnabled }: any) => {
+        setEnabled(true);
+        return true;
+      },
+      onRender: async ({ body, item }: any) => {
+        renderChatEntry(body, item);
       },
     });
 
@@ -230,6 +252,32 @@ function escapeHtml(text: string): string {
   const div = (globalThis as any).document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
+}
+
+function renderChatEntry(body: HTMLElement, item: Zotero.Item): void {
+  setHtmlContent(body, `
+    <div class="leadero-context-pane">
+      <div class="leadero-chat-entry">
+        <div class="leadero-placeholder">
+          <div class="leadero-placeholder-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          </div>
+          <p class="leadero-placeholder-text">${getString("context-pane-chat-text")}</p>
+        </div>
+        <div class="leadero-chat-open-btn" data-action="open-chat">${getString("context-pane-chat-open")}</div>
+      </div>
+    </div>
+  `);
+
+  const openBtn = body.querySelector(".leadero-chat-open-btn");
+  if (openBtn) {
+    openBtn.addEventListener("click", () => {
+      try {
+        const win = Zotero.getMainWindow();
+        ensureSidebarVisible(win, 'reader');
+      } catch {}
+    });
+  }
 }
 
 export function updateContextPane(itemID: number): void {
