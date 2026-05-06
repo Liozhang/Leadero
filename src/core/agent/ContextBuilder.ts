@@ -1,6 +1,5 @@
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
-import ProfileManager from "../memory/ProfileManager";
 import skillManager from "../skill/SkillManager";
 import { SkillManager } from "../skill/SkillManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
@@ -71,7 +70,6 @@ class ContextBuilder {
   private async buildPromptBlocks(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
-    const profileSummary = await ProfileManager.buildProfileSummary();
     const recentSessions = await memoryPrefetcher.buildRecentSessionsBlock();
     const skillSummary = this.buildSkillSummary(mode || "chat");
     const skillContext = skillManager.toSkillContext();
@@ -89,7 +87,6 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
       `## Memory Tools\n${MEMORY_TOOLS_REMINDER}`,
       citationFormat,
       rulesContext,
-      profileSummary,
       recentSessions,
       await this.buildExperienceBlocks(),
     ].filter(Boolean);
