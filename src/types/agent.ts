@@ -92,6 +92,8 @@ export interface AgentAction {
   success: boolean;
   /** Iteration number when this action was executed */
   iteration?: number;
+  /** Pre-execution state for diff display (metadata channel, not sent to AI) */
+  _preState?: any;
 }
 
 export interface AgentState {

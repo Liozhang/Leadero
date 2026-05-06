@@ -11,11 +11,27 @@ import { PdfExcerptDisplay } from './PdfExcerptDisplay';
 import { KeyValueTable } from './KeyValueTable';
 import { TextPreview } from './TextPreview';
 import { ImageResultDisplay } from './ImageResultDisplay';
+import { DiffDisplay } from './DiffDisplay';
 
 interface ResultDisplayProps {
   toolName: string;
   result: any;
+  /** Parsed tool arguments (for diff display) */
+  args?: Record<string, any>;
+  /** Pre-execution state for diff display */
+  preState?: any;
 }
+
+/** Tool names that should use DiffDisplay for result rendering */
+const DIFF_TOOLS = new Set([
+  'replace-in-note',
+  'update-note',
+  'append-to-note',
+  'insert-at-heading',
+  'create-annotation',
+  'update-annotation',
+  'delete-annotation',
+]);
 
 /** Attempt to parse a JSON string result into an object.
  *  AgentEngine JSON.stringify()'s object results for AI context,
@@ -31,13 +47,25 @@ function tryParseResult(result: any): any {
   }
 }
 
-export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result }) => {
+export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result, args, preState }) => {
   if (result === undefined || result === null) return null;
 
   // Parse stringified JSON so downstream renderers receive structured data
   result = tryParseResult(result);
 
   const name = toolName.toLowerCase();
+
+  // Diff tools — specialized before/after display
+  if (DIFF_TOOLS.has(toolName)) {
+    return (
+      <DiffDisplay
+        toolName={toolName}
+        args={args || {}}
+        result={typeof result === 'object' && !Array.isArray(result) ? result : {}}
+        preState={preState}
+      />
+    );
+  }
 
   // SVG content from any tool result
   if (typeof result === 'string' && result.trim().startsWith('<svg')) {
@@ -60,7 +88,7 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result }
     }
   }
 
-  // Note tools
+  // Note tools (create-note, etc.)
   if (/note/.test(name) && /create|update|append|write/.test(name)) {
     return <NotePreview result={result} />;
   }

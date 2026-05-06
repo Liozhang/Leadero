@@ -563,7 +563,12 @@ export class SkillManager {
           }
 
           const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);
-          const executionResult: SkillExecutionResult = { success: true, data: result };
+          const executionResult: SkillExecutionResult = {
+            success: true,
+            data: result,
+            // Attach preState for diff display (consumed by AgentEngine, not sent to AI)
+            _preState: isWrite && preState ? this.sanitizePreState(toolName, preState) : undefined,
+          };
 
           // Record undo entry for successful write operations
           if (isWrite && sessionId && (executeSkill as any).captureUndo) {
@@ -707,6 +712,27 @@ export class SkillManager {
     if (msg.includes("api") || msg.includes("network") || msg.includes("fetch") || msg.includes("request failed")) return "api_error";
 
     return "unknown";
+  }
+
+  /**
+   * Sanitize preState for diff display — truncate large content
+   * (full note HTML) to keep timeline metadata compact.
+   */
+  private sanitizePreState(toolName: string, preState: any): any {
+    if (preState === null || preState === undefined) return preState;
+
+    // Note content: truncate to 500 chars for diff display
+    if (typeof preState === 'string') {
+      return preState.length > 500 ? preState.slice(0, 500) + '...' : preState;
+    }
+
+    // Annotation preState objects — keep as-is (small)
+    if (typeof preState === 'object' && !Array.isArray(preState)) {
+      return preState;
+    }
+
+    // Arrays (tags, collections, etc.) — keep as-is
+    return preState;
   }
 
   /**

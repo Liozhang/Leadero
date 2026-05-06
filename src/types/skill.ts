@@ -74,6 +74,8 @@ export interface SkillExecutionResult {
   success: boolean;
   data: any;
   error?: string;
+  /** Pre-execution state snapshot for diff display (not sent to AI context) */
+  _preState?: any;
 }
 
 // ── Skill-layer types (multi-step LLM workflows) ──

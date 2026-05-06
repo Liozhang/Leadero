@@ -343,6 +343,89 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "replace-in-note",
+        name: "Replace in Note",
+        description:
+          "Find and replace text inside an existing note using DOM-level manipulation. Safely handles HTML entities and text spanning multiple elements. Use this for precise edits without rewriting the entire note. For appending content, use append-to-note instead.",
+        category: "write",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to edit",
+            required: true,
+          },
+          {
+            name: "search",
+            type: "string",
+            description: "Plain text to search for in the note",
+            required: true,
+          },
+          {
+            name: "replace",
+            type: "string",
+            description: "Replacement text",
+            required: true,
+          },
+          {
+            name: "replaceFormat",
+            type: "string",
+            description: 'Format of the replace text: "text" (auto HTML entity escaping, default) or "html" (insert as-is)',
+            required: false,
+            enum: ["text", "html"],
+          },
+          {
+            name: "occurrence",
+            type: "string",
+            description: 'Replace "first" occurrence only (default) or "all" occurrences',
+            required: false,
+            enum: ["first", "all"],
+          },
+        ],
+        handler: "replaceInNote",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "insert-at-heading",
+        name: "Insert at Heading",
+        description:
+          "Insert content relative to a heading (h1/h2/h3) in a note. Supports inserting after the heading, before the heading, or replacing the entire section under the heading. Use get-note-sections first to discover the heading structure of a note.",
+        category: "write",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to edit",
+            required: true,
+          },
+          {
+            name: "afterHeading",
+            type: "string",
+            description: "Target heading text (fuzzy match, case-insensitive)",
+            required: true,
+          },
+          {
+            name: "content",
+            type: "string",
+            description: "HTML content to insert",
+            required: true,
+          },
+          {
+            name: "position",
+            type: "string",
+            description: 'Where to insert: "after" (default), "before", or "replace-section" (delete section content under the heading, then insert)',
+            required: false,
+            enum: ["after", "before", "replace-section"],
+          },
+        ],
+        handler: "insertAtHeading",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
