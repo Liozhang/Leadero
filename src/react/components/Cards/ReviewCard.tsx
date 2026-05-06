@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import type { ArticleResult } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
+import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
 
 export interface ReviewCardProps {
   articles: ArticleResult[];
@@ -114,6 +115,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
           tabIndex={0}
           onClick={handleImport}
         >
+          <ImportIcon size={14} />
           {importing ? importProgress : getString('review-card-import')}
         </div>
         <div
@@ -122,6 +124,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
           tabIndex={0}
           onClick={handleSaveAsNote}
         >
+          <NoteIcon size={14} />
           {getString('review-card-save-note')}
         </div>
         <div
@@ -132,6 +135,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
             onCancel();
           }}
         >
+          <CloseIcon size={14} />
           {getString('review-card-cancel')}
         </div>
       </div>

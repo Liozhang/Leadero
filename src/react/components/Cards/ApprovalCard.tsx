@@ -7,6 +7,7 @@
 import React, { useEffect } from 'react';
 import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
+import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
 
 export interface ApprovalCardProps {
   skillId: string;
@@ -24,10 +25,10 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
     return () => clearTimeout(timeout);
   }, [onDecision]);
 
-  const buttons: Array<{ label: string; value: ApprovalDecision; cls: string }> = [
-    { label: getString('approval-card-block'), value: 'block', cls: 'approval-btn-block' },
-    { label: getString('approval-card-allow-once'), value: 'allow_once', cls: 'approval-btn-once' },
-    { label: getString('approval-card-allow-session'), value: 'allow_session', cls: 'approval-btn-session' },
+  const buttons: Array<{ label: string; value: ApprovalDecision; cls: string; icon: React.ReactNode }> = [
+    { label: getString('approval-card-block'), value: 'block', cls: 'approval-btn-block', icon: <ShieldIcon size={14} /> },
+    { label: getString('approval-card-allow-once'), value: 'allow_once', cls: 'approval-btn-once', icon: <CheckCircleIcon size={14} /> },
+    { label: getString('approval-card-allow-session'), value: 'allow_session', cls: 'approval-btn-session', icon: <ShieldCheckIcon size={14} /> },
   ];
 
   return (
@@ -46,6 +47,7 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
               if (e.key === 'Enter') onDecision(btn.value);
             }}
           >
+            {btn.icon}
             {btn.label}
           </div>
         ))}

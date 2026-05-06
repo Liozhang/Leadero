@@ -71,6 +71,25 @@ export const BookIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M4 19
 export const TagIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></Svg>;
 export const CircleDollarIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><path d="M12 6v12"/><path d="M8 12h8"/></Svg>;
 
+// --- New icons for button consistency ---
+
+export const UndoIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></Svg>;
+export const ShieldIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></Svg>;
+export const ShieldCheckIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></Svg>;
+export const CheckCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></Svg>;
+export const ImportIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></Svg>;
+export const FileDownIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></Svg>;
+export const FlaskIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M9 3h6"/><path d="M10 9V3h4v6l5 8.5a2 2 0 0 1-1.7 3H6.7a2 2 0 0 1-1.7-3Z"/></Svg>;
+export const MicroscopeIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></Svg>;
+export const GlobeIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></Svg>;
+export const NewspaperIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></Svg>;
+export const RssIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></Svg>;
+export const SparklesIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></Svg>;
+export const FileUpIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></Svg>;
+export const BroomIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="m18 7 4 2-4 2"/><path d="m18 13 4-2-4-2"/><path d="m3 7 4 2-4 2"/><path d="m3 13 4-2-4-2"/><path d="M7 5v14"/><path d="M3 9a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2Z"/><path d="M3 15a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2Z"/></Svg>;
+export const PlayCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></Svg>;
+export const TrashCanIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></Svg>;
+
 // --- Icon name → component registry ---
 
 const iconRegistry: Record<string, React.FC<SvgProps>> = {
@@ -115,6 +134,22 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   book: BookIconSvg,
   tag: TagIconSvg,
   circleDollar: CircleDollarIconSvg,
+  undo: UndoIconSvg,
+  shield: ShieldIconSvg,
+  shieldCheck: ShieldCheckIconSvg,
+  checkCircle: CheckCircleIconSvg,
+  import: ImportIconSvg,
+  fileDown: FileDownIconSvg,
+  flask: FlaskIconSvg,
+  microscope: MicroscopeIconSvg,
+  globe: GlobeIconSvg,
+  newspaper: NewspaperIconSvg,
+  rss: RssIconSvg,
+  sparkles: SparklesIconSvg,
+  fileUp: FileUpIconSvg,
+  broom: BroomIconSvg,
+  playCircle: PlayCircleIconSvg,
+  trashCan: TrashCanIconSvg,
 };
 
 // --- Public API (backward-compatible with existing consumers) ---
@@ -180,3 +215,19 @@ export function BookIcon(p: ConvenienceProps) { return <Icon name="book" {...p} 
 export function TagIcon(p: ConvenienceProps) { return <Icon name="tag" {...p} />; }
 export function SpeedIcon(p: ConvenienceProps) { return <Icon name="bolt" {...p} />; }
 export function CircleDollarIcon(p: ConvenienceProps) { return <Icon name="circleDollar" {...p} />; }
+export function UndoIcon(p: ConvenienceProps) { return <Icon name="undo" {...p} />; }
+export function ShieldIcon(p: ConvenienceProps) { return <Icon name="shield" {...p} />; }
+export function ShieldCheckIcon(p: ConvenienceProps) { return <Icon name="shieldCheck" {...p} />; }
+export function CheckCircleIcon(p: ConvenienceProps) { return <Icon name="checkCircle" {...p} />; }
+export function ImportIcon(p: ConvenienceProps) { return <Icon name="import" {...p} />; }
+export function FileDownIcon(p: ConvenienceProps) { return <Icon name="fileDown" {...p} />; }
+export function FlaskIcon(p: ConvenienceProps) { return <Icon name="flask" {...p} />; }
+export function MicroscopeIcon(p: ConvenienceProps) { return <Icon name="microscope" {...p} />; }
+export function GlobeIcon(p: ConvenienceProps) { return <Icon name="globe" {...p} />; }
+export function NewspaperIcon(p: ConvenienceProps) { return <Icon name="newspaper" {...p} />; }
+export function RssIcon(p: ConvenienceProps) { return <Icon name="rss" {...p} />; }
+export function SparklesIcon(p: ConvenienceProps) { return <Icon name="sparkles" {...p} />; }
+export function FileUpIcon(p: ConvenienceProps) { return <Icon name="fileUp" {...p} />; }
+export function BroomIcon(p: ConvenienceProps) { return <Icon name="broom" {...p} />; }
+export function PlayCircleIcon(p: ConvenienceProps) { return <Icon name="playCircle" {...p} />; }
+export function TrashCanIcon(p: ConvenienceProps) { return <Icon name="trashCan" {...p} />; }

@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { getString } from '../../utils/locale';
+import { Icon } from '../../utils/icons';
 
 interface SlashMenuItem {
   label: string;
@@ -28,45 +29,45 @@ interface SlashMenuProps {
 function getCommands(): SlashMenuItem[] {
   return [
     // ── Actions ──
-    { label: getString('slash-summarize'), description: getString('slash-summarize-desc'), prompt: 'Summarize the selected items', icon: '📋', group: getString('slash-group-actions') },
-    { label: getString('slash-notes'), description: getString('slash-notes-desc'), prompt: 'Take reading notes for the selected paper', icon: '📝', group: getString('slash-group-actions') },
-    { label: getString('slash-explain'), description: getString('slash-explain-desc'), prompt: 'Explain the key concepts in this paper', icon: '💡', group: getString('slash-group-actions') },
-    { label: getString('slash-translate'), description: getString('slash-translate-desc'), prompt: 'Translate the following text: ', icon: '🌐', group: getString('slash-group-actions') },
-    { label: getString('slash-cite'), description: getString('slash-cite-desc'), prompt: 'Generate citations for the selected items', icon: '📖', group: getString('slash-group-actions') },
-    { label: getString('slash-compare'), description: getString('slash-compare-desc'), prompt: 'Compare the selected papers', icon: '⚖️', group: getString('slash-group-actions') },
-    { label: getString('slash-outline'), description: getString('slash-outline-desc'), prompt: 'Create an outline for a literature review on ', icon: '📑', group: getString('slash-group-actions') },
+    { label: getString('slash-summarize'), description: getString('slash-summarize-desc'), prompt: 'Summarize the selected items', icon: 'fileText', group: getString('slash-group-actions') },
+    { label: getString('slash-notes'), description: getString('slash-notes-desc'), prompt: 'Take reading notes for the selected paper', icon: 'note', group: getString('slash-group-actions') },
+    { label: getString('slash-explain'), description: getString('slash-explain-desc'), prompt: 'Explain the key concepts in this paper', icon: 'bolt', group: getString('slash-group-actions') },
+    { label: getString('slash-translate'), description: getString('slash-translate-desc'), prompt: 'Translate the following text: ', icon: 'globe', group: getString('slash-group-actions') },
+    { label: getString('slash-cite'), description: getString('slash-cite-desc'), prompt: 'Generate citations for the selected items', icon: 'book', group: getString('slash-group-actions') },
+    { label: getString('slash-compare'), description: getString('slash-compare-desc'), prompt: 'Compare the selected papers', icon: 'code', group: getString('slash-group-actions') },
+    { label: getString('slash-outline'), description: getString('slash-outline-desc'), prompt: 'Create an outline for a literature review on ', icon: 'quote', group: getString('slash-group-actions') },
     // ── Analysis ──
-    { label: getString('slash-qa'), description: getString('slash-qa-desc'), prompt: 'I have a question about the selected paper: ', icon: '❓', group: getString('slash-group-analysis') },
-    { label: getString('slash-score'), description: getString('slash-score-desc'), prompt: 'Score the selected paper on quality, impact, and novelty', icon: '📊', group: getString('slash-group-analysis') },
-    { label: getString('slash-trends'), description: getString('slash-trends-desc'), prompt: 'Analyze research trends in my library', icon: '📈', group: getString('slash-group-analysis') },
-    { label: getString('slash-graph'), description: getString('slash-graph-desc'), prompt: 'Build a relationship graph for the selected items', icon: '🔗', group: getString('slash-group-analysis') },
-    { label: getString('slash-review'), description: getString('slash-review-desc'), prompt: 'Draft a literature review for the selected collection', icon: '📄', group: getString('slash-group-analysis') },
-    { label: getString('slash-gaps'), description: getString('slash-gaps-desc'), prompt: 'Find research gaps in the selected collection', icon: '🎯', group: getString('slash-group-analysis') },
+    { label: getString('slash-qa'), description: getString('slash-qa-desc'), prompt: 'I have a question about the selected paper: ', icon: 'alertCircle', group: getString('slash-group-analysis') },
+    { label: getString('slash-score'), description: getString('slash-score-desc'), prompt: 'Score the selected paper on quality, impact, and novelty', icon: 'brain', group: getString('slash-group-analysis') },
+    { label: getString('slash-trends'), description: getString('slash-trends-desc'), prompt: 'Analyze research trends in my library', icon: 'search', group: getString('slash-group-analysis') },
+    { label: getString('slash-graph'), description: getString('slash-graph-desc'), prompt: 'Build a relationship graph for the selected items', icon: 'tag', group: getString('slash-group-analysis') },
+    { label: getString('slash-review'), description: getString('slash-review-desc'), prompt: 'Draft a literature review for the selected collection', icon: 'fileText', group: getString('slash-group-analysis') },
+    { label: getString('slash-gaps'), description: getString('slash-gaps-desc'), prompt: 'Find research gaps in the selected collection', icon: 'sparkles', group: getString('slash-group-analysis') },
     // ── Search & Import ──
-    { label: getString('slash-search'), description: getString('slash-search-desc'), prompt: 'Search my library for: ', icon: '🔍', group: getString('slash-group-search') },
-    { label: getString('slash-find'), description: getString('slash-find-desc'), prompt: 'Search academic literature for: ', icon: '🎓', group: getString('slash-group-search') },
-    { label: getString('slash-import'), description: getString('slash-import-desc'), prompt: 'Import article: ', icon: '📥', group: getString('slash-group-search') },
-    { label: getString('slash-find-pdf'), description: getString('slash-find-pdf-desc'), prompt: 'Find and attach PDFs for the selected items', icon: '📄', group: getString('slash-group-search') },
+    { label: getString('slash-search'), description: getString('slash-search-desc'), prompt: 'Search my library for: ', icon: 'search', group: getString('slash-group-search') },
+    { label: getString('slash-find'), description: getString('slash-find-desc'), prompt: 'Search academic literature for: ', icon: 'microscope', group: getString('slash-group-search') },
+    { label: getString('slash-import'), description: getString('slash-import-desc'), prompt: 'Import article: ', icon: 'import', group: getString('slash-group-search') },
+    { label: getString('slash-find-pdf'), description: getString('slash-find-pdf-desc'), prompt: 'Find and attach PDFs for the selected items', icon: 'fileDown', group: getString('slash-group-search') },
     // ── Export ──
-    { label: getString('slash-bibtex'), description: getString('slash-bibtex-desc'), prompt: 'Export BibTeX for the selected items', icon: '🗃️', group: getString('slash-group-export') },
-    { label: getString('slash-bibliography'), description: getString('slash-bibliography-desc'), prompt: 'Generate a bibliography for the selected items', icon: '📚', group: getString('slash-group-export') },
-    { label: getString('slash-citation'), description: getString('slash-citation-desc'), prompt: 'Generate citations for the selected items', icon: '📝', group: getString('slash-group-export') },
-    { label: getString('slash-docx'), description: getString('slash-docx-desc'), prompt: 'Export the selected note as DOCX', icon: '📄', group: getString('slash-group-export') },
+    { label: getString('slash-bibtex'), description: getString('slash-bibtex-desc'), prompt: 'Export BibTeX for the selected items', icon: 'fileUp', group: getString('slash-group-export') },
+    { label: getString('slash-bibliography'), description: getString('slash-bibliography-desc'), prompt: 'Generate a bibliography for the selected items', icon: 'book', group: getString('slash-group-export') },
+    { label: getString('slash-citation'), description: getString('slash-citation-desc'), prompt: 'Generate citations for the selected items', icon: 'note', group: getString('slash-group-export') },
+    { label: getString('slash-docx'), description: getString('slash-docx-desc'), prompt: 'Export the selected note as DOCX', icon: 'fileText', group: getString('slash-group-export') },
     // ── Management ──
-    { label: getString('slash-tags'), description: getString('slash-tags-desc'), prompt: 'Suggest tags for the selected items', icon: '🏷️', group: getString('slash-group-management') },
-    { label: getString('slash-tasks'), description: getString('slash-tasks-desc'), prompt: 'Show my task list', icon: '✅', group: getString('slash-group-management') },
-    { label: getString('slash-note'), description: getString('slash-note-desc'), prompt: 'Create a note from template for the selected item', icon: '📝', group: getString('slash-group-management') },
-    { label: getString('slash-memory'), description: getString('slash-memory-desc'), prompt: 'Show me what you remember about me and my research', icon: '🧠', group: getString('slash-group-management') },
-    { label: getString('slash-feeds'), description: getString('slash-feeds-desc'), prompt: 'Show my RSS feed subscriptions and recent items', icon: '📡', group: getString('slash-group-management') },
-    { label: getString('slash-rules'), description: getString('slash-rules-desc'), prompt: 'Show my current AI rules and preferences', icon: '⚙️', group: getString('slash-group-management') },
+    { label: getString('slash-tags'), description: getString('slash-tags-desc'), prompt: 'Suggest tags for the selected items', icon: 'tag', group: getString('slash-group-management') },
+    { label: getString('slash-tasks'), description: getString('slash-tasks-desc'), prompt: 'Show my task list', icon: 'checkCircle', group: getString('slash-group-management') },
+    { label: getString('slash-note'), description: getString('slash-note-desc'), prompt: 'Create a note from template for the selected item', icon: 'note', group: getString('slash-group-management') },
+    { label: getString('slash-memory'), description: getString('slash-memory-desc'), prompt: 'Show me what you remember about me and my research', icon: 'brain', group: getString('slash-group-management') },
+    { label: getString('slash-feeds'), description: getString('slash-feeds-desc'), prompt: 'Show my RSS feed subscriptions and recent items', icon: 'rss', group: getString('slash-group-management') },
+    { label: getString('slash-rules'), description: getString('slash-rules-desc'), prompt: 'Show my current AI rules and preferences', icon: 'settings', group: getString('slash-group-management') },
     // ── Research ──
-    { label: getString('slash-research'), description: getString('slash-research-desc'), prompt: '/research ', icon: '🔬', group: getString('slash-group-research') },
+    { label: getString('slash-research'), description: getString('slash-research-desc'), prompt: '/research ', icon: 'flask', group: getString('slash-group-research') },
     // ── Commands ──
-    { label: getString('slash-help'), description: getString('slash-help-desc'), prompt: '/help', icon: '❓', group: getString('slash-group-commands') },
-    { label: getString('slash-clear'), description: getString('slash-clear-desc'), prompt: '/clear', icon: '🧹', group: getString('slash-group-commands') },
-    { label: getString('slash-undo'), description: getString('slash-undo-desc'), prompt: '/undo', icon: '↩️', group: getString('slash-group-commands') },
-    { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), prompt: '/new', icon: '➕', group: getString('slash-group-commands') },
-    { label: getString('slash-export'), description: getString('slash-export-desc'), prompt: '/export', icon: '📤', group: getString('slash-group-commands') },
+    { label: getString('slash-help'), description: getString('slash-help-desc'), prompt: '/help', icon: 'alertCircle', group: getString('slash-group-commands') },
+    { label: getString('slash-clear'), description: getString('slash-clear-desc'), prompt: '/clear', icon: 'broom', group: getString('slash-group-commands') },
+    { label: getString('slash-undo'), description: getString('slash-undo-desc'), prompt: '/undo', icon: 'undo', group: getString('slash-group-commands') },
+    { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), prompt: '/new', icon: 'plus', group: getString('slash-group-commands') },
+    { label: getString('slash-export'), description: getString('slash-export-desc'), prompt: '/export', icon: 'fileUp', group: getString('slash-group-commands') },
   ];
 }
 
@@ -169,7 +170,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
                 onClick={() => onSelect(cmd.prompt)}
                 onMouseEnter={() => setFocusedIndex(flatIndex)}
               >
-                <span className="slash-menu-item-icon">{cmd.icon}</span>
+                <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={14} /></span>
                 <span className="slash-menu-item-label">{cmd.label}</span>
                 {cmd.description && (
                   <span className="slash-menu-item-desc">{cmd.description}</span>

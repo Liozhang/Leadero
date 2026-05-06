@@ -5,6 +5,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import { formatRelativeTime } from '../../utils/locale';
+import { PlayCircleIcon, TrashIcon, PlusIcon } from '../../utils/icons';
 
 export interface PausedSession {
   sessionId: string;
@@ -40,12 +41,14 @@ export function ResearchResumeCard({
                 className="research-btn research-btn-start"
                 onClick={() => onResume(s.sessionId)}
               >
+                <PlayCircleIcon size={14} />
                 {getString('research-resume')}
               </button>
               <button
                 className="research-btn research-btn-cancel"
                 onClick={() => onDiscard(s.sessionId)}
               >
+                <TrashIcon size={14} />
                 {getString('research-discard')}
               </button>
             </div>
@@ -54,6 +57,7 @@ export function ResearchResumeCard({
       </div>
       <div className="research-card-actions">
         <button className="research-btn research-btn-start" onClick={onNewResearch}>
+          <PlusIcon size={14} />
           {getString('research-start-new')}
         </button>
       </div>
