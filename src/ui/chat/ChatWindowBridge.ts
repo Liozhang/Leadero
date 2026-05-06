@@ -398,7 +398,7 @@ export class ChatWindowBridge {
             'chat-custom-instructions-placeholder', 'chat-prompt-toggle',
             'chat-attach-item', 'chat-loading', 'chat-session-title-prefix',
             'chat-thinking-label', 'chat-msg-role-error', 'chat-status-generating',
-            'chat-status-ready', 'chat-status-thinking', 'chat-status-approving', 'chat-status-error',
+            'chat-status-ready', 'chat-status-thinking', 'chat-status-executing', 'chat-status-approving', 'chat-status-error',
             'chat-quote-block', 'chat-tool-calls-label', 'chat-tool-calls-summary',
             'chat-tool-args', 'chat-tool-result',
             'chat-font-decrease', 'chat-font-increase',
@@ -666,12 +666,13 @@ export class ChatWindowBridge {
 
   /** Send a structured notification via BridgeTransport + iframe postMessage */
   private notify(channel: 'progress' | 'stream', event: any): void {
-    // High-frequency progress events (iteration, research_progress) are throttled
-    // to prevent iframe OOM from excessive postMessage + React re-renders.
+    // High-frequency research_progress events are throttled to prevent iframe
+    // OOM from excessive postMessage + React re-renders.
+    // Iteration events are sent immediately for real-time tool progress.
     // State-transition events (execution_start/end, error, approval, etc.)
     // are sent immediately to keep UI state consistent.
     const isThrottleable = channel === 'progress'
-      && (event.type === 'iteration' || event.type === 'research_progress');
+      && event.type === 'research_progress';
 
     if (isThrottleable) {
       this.pendingProgressEvent = event;

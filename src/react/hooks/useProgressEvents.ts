@@ -51,14 +51,24 @@ export function useProgressEvents(sessionId: string) {
         break;
 
       case 'iteration': {
-        const steps: ProgressStep[] = [];
+        // Set execution state based on iteration info status
+        if (info?.status === 'executing') {
+          store.set(executionStateAtom, 'executing');
+        } else if (info?.status === 'thinking') {
+          store.set(executionStateAtom, 'thinking');
+        } else if (info?.status === 'responding') {
+          store.set(executionStateAtom, 'thinking');
+        }
+
+        // Build steps for this iteration event
+        const newSteps: ProgressStep[] = [];
         const toolBadges = new Map<string, ToolBadge>();
         if (info.thinking) {
-          steps.push({ type: 'thinking', content: info.thinking });
+          newSteps.push({ type: 'thinking', content: info.thinking });
         }
         if (info.tools && Array.isArray(info.tools)) {
           for (const tool of info.tools) {
-            steps.push({
+            newSteps.push({
               type: 'tool',
               content: tool.name || 'tool',
               name: tool.name,
@@ -96,9 +106,44 @@ export function useProgressEvents(sessionId: string) {
           }
         }
         if (info.compaction) {
-          steps.push({ type: 'system', content: info.compaction });
+          newSteps.push({ type: 'system', content: info.compaction });
         }
-        store.set(progressStepsAtom, steps);
+
+        // Accumulate steps across iterations:
+        // - 'thinking' status starts a new iteration block → append to existing
+        // - 'executing' status updates the current iteration block → replace from last thinking step
+        // - 'responding' status is the final step → no steps to add
+        store.set(progressStepsAtom, (prev: ProgressStep[]) => {
+          if (info?.status === 'thinking') {
+            // New iteration: append the thinking step
+            const updated = [...prev, ...newSteps];
+            // Cap at 20 entries to prevent unbounded growth
+            return updated.length > 20 ? updated.slice(-20) : updated;
+          }
+
+          if (info?.status === 'executing') {
+            // Update current iteration: find where the last thinking step started
+            // and replace from there with the latest snapshot
+            let replaceIdx = prev.length;
+            for (let i = prev.length - 1; i >= 0; i--) {
+              if (prev[i].type === 'thinking') {
+                replaceIdx = i;
+                break;
+              }
+            }
+            // If no thinking step found (shouldn't happen), just append
+            if (replaceIdx === prev.length) {
+              const updated = [...prev, ...newSteps];
+              return updated.length > 20 ? updated.slice(-20) : updated;
+            }
+            const updated = [...prev.slice(0, replaceIdx), ...newSteps];
+            return updated.length > 20 ? updated.slice(-20) : updated;
+          }
+
+          // For 'responding' or other statuses, don't add steps
+          return prev;
+        });
+
         store.set(toolProgressAtom, toolBadges);
         break;
       }
@@ -165,10 +210,10 @@ export function useProgressEvents(sessionId: string) {
 
       case 'approval_resolved':
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
-        // Restore thinking state after approval (execution is still ongoing)
+        // Restore executing state after approval (tools are still running)
         const currentExecState = store.get(executionStateAtom);
         if (currentExecState === 'approving') {
-          store.set(executionStateAtom, 'thinking');
+          store.set(executionStateAtom, 'executing');
         }
         break;
 
