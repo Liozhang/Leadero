@@ -687,39 +687,9 @@ export class SkillManager {
         errorType: result.success ? undefined : errorType,
         resultSize,
       });
-
-      // Trigger quick heuristic reflection on failure (fire-and-forget)
-      if (!result.success && errorType) {
-        this.triggerFailureReflection(toolName, errorType, result.error, sessionId);
-      }
     } catch {
       // Experience recording must never propagate to the caller
     }
-  }
-
-  /**
-   * Quick heuristic reflection on tool failure — fire-and-forget.
-   */
-  private triggerFailureReflection(
-    toolName: string,
-    errorType: ErrorType,
-    errorDetail: string | undefined,
-    sessionId: string | undefined,
-  ): void {
-    if (!sessionId) return;
-    (async () => {
-      try {
-        const { default: reflectionEngine } = await import("../experience/ReflectionEngine");
-        await reflectionEngine.evaluateToolFailure({
-          toolId: toolName,
-          errorType,
-          errorDetail,
-          sessionId,
-        });
-      } catch {
-        // Reflection is best-effort
-      }
-    })();
   }
 
   /**

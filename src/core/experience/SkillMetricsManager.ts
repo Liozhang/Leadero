@@ -36,7 +36,6 @@ class SkillMetricsManager {
     errorType?: ErrorType;
     tokensUsed?: number;
     resultSize?: number;
-    contextKey?: string;
   }): Promise<void> {
     if (!this.initialized) await this.initialize();
 
@@ -56,16 +55,13 @@ class SkillMetricsManager {
         const errorPatterns = params.errorType
           ? JSON.stringify([{ errorType: params.errorType, count: 1 }])
           : "[]";
-        const contextProfile = params.contextKey
-          ? JSON.stringify({ [params.contextKey]: { calls: 1, successRate: params.success ? 1 : 0 } })
-          : "{}";
 
         await Zotero.DB.queryAsync(
           `INSERT INTO skill_metrics
             (tool_id, total_calls, success_count, fail_count, avg_duration_ms,
              avg_result_size, total_tokens, last_called_at, last_error_at,
-             dominant_error, error_patterns, context_profile, updated_at)
-           VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             dominant_error, error_patterns, updated_at)
+           VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             params.toolId,
             params.success ? 1 : 0,
@@ -77,7 +73,6 @@ class SkillMetricsManager {
             params.success ? null : now,
             params.errorType ?? null,
             errorPatterns,
-            contextProfile,
             now,
           ],
         );
@@ -96,11 +91,6 @@ class SkillMetricsManager {
           existing.errorPatterns,
           params.errorType,
         );
-        const contextProfile = this.updateContextProfile(
-          existing.contextProfile,
-          params.contextKey,
-          params.success,
-        );
         const dominantError = this.findDominantError(errorPatterns);
 
         await Zotero.DB.queryAsync(
@@ -108,7 +98,7 @@ class SkillMetricsManager {
             total_calls = ?, success_count = ?, fail_count = ?,
             avg_duration_ms = ?, avg_result_size = ?, total_tokens = total_tokens + ?,
             last_called_at = ?, last_error_at = ?,
-            dominant_error = ?, error_patterns = ?, context_profile = ?,
+            dominant_error = ?, error_patterns = ?,
             updated_at = ?
            WHERE tool_id = ?`,
           [
@@ -119,7 +109,6 @@ class SkillMetricsManager {
             params.success ? (existing.lastErrorAt ?? null) : now,
             dominantError ?? null,
             JSON.stringify(errorPatterns),
-            JSON.stringify(contextProfile),
             now,
             params.toolId,
           ],
@@ -251,24 +240,6 @@ class SkillMetricsManager {
     return patterns;
   }
 
-  private updateContextProfile(
-    existing: Record<string, { calls: number; successRate: number }> = {},
-    contextKey?: string,
-    success?: boolean,
-  ): Record<string, { calls: number; successRate: number }> {
-    if (!contextKey) return existing;
-
-    const profile = { ...existing };
-    const entry = profile[contextKey] || { calls: 0, successRate: 0 };
-    const newCalls = entry.calls + 1;
-    const newSuccesses = (entry.successRate * entry.calls) + (success ? 1 : 0);
-    profile[contextKey] = {
-      calls: newCalls,
-      successRate: newCalls > 0 ? Math.round((newSuccesses / newCalls) * 100) / 100 : 0,
-    };
-    return profile;
-  }
-
   private findDominantError(
     patterns: Array<{ errorType: string; count: number }>,
   ): string | undefined {
@@ -279,9 +250,6 @@ class SkillMetricsManager {
   private rowToMetric(row: any): SkillMetric {
     let errorPatterns: Array<{ errorType: string; count: number }> = [];
     try { errorPatterns = JSON.parse(row.error_patterns || "[]"); } catch { /* ignore */ }
-
-    let contextProfile: Record<string, { calls: number; successRate: number }> = {};
-    try { contextProfile = JSON.parse(row.context_profile || "{}"); } catch { /* ignore */ }
 
     return {
       toolId: row.tool_id,
@@ -295,7 +263,6 @@ class SkillMetricsManager {
       lastErrorAt: row.last_error_at ?? null,
       dominantError: row.dominant_error ?? null,
       errorPatterns,
-      contextProfile,
       updatedAt: row.updated_at,
     };
   }

@@ -168,41 +168,6 @@ Respond in JSON:
     });
   }
 
-  /**
-   * Build an experience insights block for system prompt injection.
-   * Injects recent reflection insights to help the AI learn from past sessions.
-   */
-  async buildInsightsBlock(sessionId?: string): Promise<string> {
-    if (!sessionId) return "";
-
-    try {
-      const rows = (await Zotero.DB.queryAsync(
-        `SELECT * FROM reflections WHERE session_id != ? AND trigger_type = 'session_end'
-         ORDER BY created_at DESC LIMIT 3`,
-        [sessionId],
-      )) as Array<any>;
-
-      if (!rows || rows.length === 0) return "";
-
-      const improvements = new Set<string>();
-      for (const r of rows) {
-        try {
-          const parsed = JSON.parse(r.improvements || "[]");
-          for (const imp of parsed) {
-            if (improvements.size < 5) improvements.add(imp as string);
-          }
-        } catch { /* ignore */ }
-      }
-
-      if (improvements.size === 0) return "";
-
-      const lines = [...improvements].map((i) => `- ${i}`);
-      return `## Recent Improvement Suggestions\n${lines.join("\n")}\n\nConsider these when approaching similar tasks.`;
-    } catch {
-      return "";
-    }
-  }
-
   // ── Private helpers ──────────────────────────────────
 
   /**
