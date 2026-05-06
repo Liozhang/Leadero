@@ -20,18 +20,19 @@ import {
   messagesAtom,
   activeSessionIdAtom,
   activeSoulIdAtom,
+  activeSessionIdAtom,
   isExecutingAtom,
   inputTextAtom,
   progressStepsAtom,
 } from '../../atoms/chat';
 import { chatModeAtom, executionStateAtom, statusBarAtom } from '../../atoms/agent';
-import { customInstructionsAtom } from '../../atoms/sidebar';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import {
   sessionsAtom,
   sidebarVisibleAtom,
   soulsAtom,
+  agentsAtom,
 } from '../../atoms/sidebar';
 import { resetMessageUIStateAtom } from '../../atoms/messageUIState';
 import { useProgressEvents } from '../../hooks/useProgressEvents';
@@ -81,7 +82,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
   const sessions = useAtomValue(sessionsAtom);
   const researchState = useAtomValue(researchStateAtom);
   const souls = useAtomValue(soulsAtom);
-  const customInstructions = useAtomValue(customInstructionsAtom);
 
   // Write atoms
   const setMessages = useSetAtom(messagesAtom);
@@ -142,12 +142,16 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     load();
   }, [api, setSessions]);
 
-  // Load souls
+  // Load souls and agents
   useEffect(() => {
     async function load() {
       try {
-        const list = await api.soul.list();
-        getStore().set(soulsAtom, list);
+        const [soulList, agentList] = await Promise.all([
+          api.soul.list(),
+          api.agent.listAgents(),
+        ]);
+        getStore().set(soulsAtom, soulList);
+        getStore().set(agentsAtom, agentList);
       } catch {}
     }
     load();
@@ -271,7 +275,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
       attachments: options?.attachments,
       options,
       mode: chatMode,
-      customInstructions: customInstructions || undefined,
     });
   }
 
@@ -379,7 +382,9 @@ export function ChatPane({ sessionId, soulId, isWindow = false, onClose }: ChatP
     sendToBackend('loadSession', { sessionId: id });
     try {
       const msgs = await api.chat.getMessages(id);
-      setMessages(msgs);
+      if (getStore().get(activeSessionIdAtom) === id) {
+        setMessages(msgs);
+      }
     } catch {}
   }
 

@@ -26,6 +26,9 @@ export interface LeaderoAPI {
   agent: {
     execute(input: any): Promise<AgentOutput>;
     cancelStream(): void;
+    listAgents(): Promise<Array<{ id: string; name: string; description?: string; soulId: string; default?: boolean; skills?: string[] }>>;
+    updateAgent(id: string, patch: { default?: boolean }): Promise<boolean>;
+    listBindings(): Promise<Array<{ id: string; agentId: string; comment?: string; match: Record<string, string> }>>;
   };
   research: {
     start(config: ResearchConfig, onProgress?: (event: ResearchProgressEvent) => void): Promise<ResearchResult>;

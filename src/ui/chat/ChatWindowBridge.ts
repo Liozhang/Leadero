@@ -280,6 +280,16 @@ export class ChatWindowBridge {
         case 'soul.switchSoul':
           result = api.soul.switchSoul(payload?.id);
           break;
+        // agent.*
+        case 'agent.listAgents':
+          result = await api.agent.listAgents();
+          break;
+        case 'agent.updateAgent':
+          result = await api.agent.updateAgent(payload?.id, payload?.patch);
+          break;
+        case 'agent.listBindings':
+          result = await api.agent.listBindings();
+          break;
         // session.*
         case 'session.getSession':
           result = await api.session.getSession(payload?.id);
@@ -888,10 +898,11 @@ export class ChatWindowBridge {
     if (pending) {
       this.pendingApprovals.delete(approvalId);
       pending.resolve(decision || 'allow_once');
-    } else {
-      // Stale or unknown approval — notify frontend to clear the card
-      this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
     }
+    // Always notify frontend to reset executionState from 'approving' back to 'thinking'.
+    // The ApprovalCard component hides its own UI via setApprovalState, but
+    // executionStateAtom is only reset by the approval_resolved event handler.
+    this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
   };
 
   /** Request continuation prompt from user when iteration limit reached */

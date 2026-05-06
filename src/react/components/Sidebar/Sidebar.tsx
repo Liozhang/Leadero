@@ -14,8 +14,8 @@ import {
   groupByAtom,
   sidebarFilterAtom,
   soulsAtom,
+  agentsAtom,
   sidebarChatSessionIdAtom,
-  customInstructionsAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 import { getString } from '../../utils/locale';
@@ -41,6 +41,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
   const filterQuery = useAtomValue(sidebarFilterAtom);
   const activeSessionId = useAtomValue(activeSessionIdAtom);
   const souls = useAtomValue(soulsAtom);
+  const agents = useAtomValue(agentsAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const setSessions = useSetAtom(sessionsAtom);
   const setFilter = useSetAtom(sidebarFilterAtom);
@@ -49,7 +50,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
   const setActiveSoulId = useSetAtom(activeSoulIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
 
-  const [soulMap, setSoulMap] = useState<Map<string, string>>(new Map());
+  const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string }>>(new Map());
   const [soulDropdownOpen, setSoulDropdownOpen] = useState(false);
   const [jumpValue, setJumpValue] = useState('');
   const jumpInputRef = useRef<HTMLInputElement>(null);
@@ -68,12 +69,12 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
     load();
   }, [setSessions]);
 
-  // Build soul name map
+  // Build agent name map (soulId -> agent name for display)
   useEffect(() => {
-    const map = new Map<string, string>();
-    for (const s of souls) map.set(s.id, s.name);
-    setSoulMap(map);
-  }, [souls]);
+    const map = new Map<string, { name: string; soulId: string }>();
+    for (const a of agents) map.set(a.soulId, { name: a.name, soulId: a.soulId });
+    setAgentMap(map);
+  }, [agents]);
 
   function handleSelectSession(id: string) {
     setActiveSessionId(id);
@@ -148,7 +149,7 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
     sendToBackend('attachItems');
   }
 
-  function handleSoulSelect(soulId: string) {
+  function handleAgentSelect(soulId: string) {
     setActiveSoulId(soulId);
     setSoulDropdownOpen(false);
     sendToBackend('switchSoul', { soulId });
@@ -164,7 +165,8 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
     setJumpValue('');
   }
 
-  const activeSoulName = soulMap.get(activeSoulId) || activeSoulId || getString('settings-default');
+  const activeAgentInfo = agentMap.get(activeSoulId);
+  const activeSoulName = activeAgentInfo?.name || activeSoulId || getString('settings-default');
 
   return (
     <div className="sidebar-container">
@@ -176,28 +178,28 @@ function SessionPane({ location }: { location: 'library' | 'reader' }) {
         </button>
       </div>
 
-      {/* Soul Selector */}
-      {souls.length > 0 && (
+      {/* Agent Selector */}
+      {agents.length > 0 && (
         <div className="sidebar-soul-selector">
           <div
             className="soul-select-trigger"
             onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
           >
-            <span className="soul-select-label">{getString('sidebar-soul-label')}</span>
+            <span className="soul-select-label">{getString('sidebar-agent-label')}</span>
             <span className="soul-select-value">{activeSoulName}</span>
             <ChevronDownIcon size={12} className={`soul-select-arrow ${soulDropdownOpen ? 'open' : ''}`} />
           </div>
           {soulDropdownOpen && (
             <div className="soul-select-dropdown">
-              {souls.map((soul) => (
+              {agents.map((agent) => (
                 <div
-                  key={soul.id}
-                  className={`soul-select-option ${soul.id === activeSoulId ? 'selected' : ''}`}
-                  onClick={() => handleSoulSelect(soul.id)}
+                  key={agent.id}
+                  className={`soul-select-option ${agent.soulId === activeSoulId ? 'selected' : ''}`}
+                  onClick={() => handleAgentSelect(agent.soulId)}
                 >
-                  <span className="soul-option-name">{soul.name}</span>
-                  {soul.description && (
-                    <span className="soul-option-desc">{soul.description}</span>
+                  <span className="soul-option-name">{agent.name}</span>
+                  {agent.description && (
+                    <span className="soul-option-desc">{agent.description}</span>
                   )}
                 </div>
               ))}

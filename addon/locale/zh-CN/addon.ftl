@@ -870,7 +870,7 @@ header-agent-mode = 智能体模式
 header-chat-mode = 聊天模式
 
 # Sidebar
-sidebar-soul-label = 灵魂：
+sidebar-soul-label = 智能体：
 sidebar-export-chat = 导出聊天
 sidebar-import-history = 导入历史
 
@@ -878,6 +878,7 @@ sidebar-import-history = 导入历史
 settings-title = 设置
 settings-tab-ai = AI
 settings-tab-soul = 灵魂
+settings-tab-agents = 智能体
 settings-tab-chat = 聊天
 settings-tab-about = 关于
 settings-version = 版本
@@ -901,6 +902,26 @@ settings-soul-details = 灵魂详情
 settings-soul-personality = 个性
 settings-soul-values = 价值观
 settings-soul-constraints = 约束
+settings-no-agents = 暂无智能体
+settings-agents-title = 智能体管理
+settings-agents-desc = 根据使用场景自动切换不同能力的 AI 助手
+settings-agents-details = 智能体详情
+settings-agents-default = (默认)
+settings-agents-set-default = 设为默认
+settings-agents-tools = 工具
+settings-agents-routes = 路由规则
+settings-agents-soul = 灵魂
+settings-agents-style = 对话风格
+settings-agents-no-style = 无可用风格配置
+settings-agents-route-reader = 在 PDF 阅读器中打开时自动激活
+settings-agents-route-collection = 在文献集合视图中时激活
+settings-agents-route-chat = 在聊天面板中时激活
+settings-agents-route-library = 在文献库视图中时激活
+settings-agents-route-command = 命令模式下激活
+settings-agents-route-channel = 通过 {channel} 通道触发
+settings-agents-route-command-keyword = 输入 {keyword} 命令时触发
+sidebar-agent-label = 智能体：
+settings-loading = 加载中...
 
 # Action Suggestions
 action-summarize = 摘要
