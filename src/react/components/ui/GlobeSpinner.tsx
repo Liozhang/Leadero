@@ -120,8 +120,8 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
       if (el) el.setAttribute('d', d);
       const lel = lonPathRef.current;
       if (lel) lel.setAttribute('d', lon);
-      rotRef.current += 0.3;
-      if (rotRef.current > 360) rotRef.current -= 360;
+      rotRef.current -= 0.3;
+      if (rotRef.current < 0) rotRef.current += 360;
       frameRef.current = requestAnimationFrame(draw);
     }
 
