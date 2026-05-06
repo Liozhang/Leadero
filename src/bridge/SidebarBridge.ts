@@ -87,9 +87,13 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     message: string,
     history: { role: string; content: string }[],
     mode: string,
+    sessionContext?: any,
   ): Promise<any> {
     const api = getApi();
     if (!api) return null;
+
+    const agentContext: any = { sessionId: sid };
+    if (sessionContext?.itemId) agentContext.itemId = sessionContext.itemId;
 
     return api.agent.execute({
       message,
@@ -97,7 +101,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
       mode: mode || 'agent',
       conversationHistory: history,
       customInstructions: '',
-      context: { sessionId: sid },
+      context: agentContext,
       onToolApproval: async (toolId: string, argsSummary: string) => {
         return requestApproval(toolId, argsSummary, sid);
       },
@@ -165,12 +169,23 @@ export function createSidebarBridge(win: Window): BridgeTransport {
 
       // Load history and execute
       const history: ChatMessage[] = await api.chat.getMessages(activeSid);
+
+      // Read session context to extract itemId for auto-injection
+      let sessionContext: any = undefined;
+      try {
+        const session = await api.session.getSession(activeSid);
+        if (session?.context) sessionContext = session.context;
+      } catch {
+        // Session may not exist yet
+      }
+
       const result = await executeAgent(
         activeSid, content,
         history
           .filter((m: ChatMessage) => m.role === 'user' || m.role === 'assistant')
           .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
         mode || 'agent',
+        sessionContext,
       );
 
       // Save assistant message

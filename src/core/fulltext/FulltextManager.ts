@@ -316,13 +316,20 @@ class FulltextManager {
         return [];
       }
 
-      const content = await Fulltext.getItemContent(attachmentID);
-      if (!content) {
+      const { getPdfFullText } = await import("../pdf/PdfTextProvider");
+      const result = await getPdfFullText(attachmentID);
+      if (!result || !result.text) {
         return [];
       }
 
+      const content = result.text;
+
       // Get page metadata if available
-      const pages = await Fulltext.getItemPages(attachmentID);
+      const Fulltext = (Zotero as any).Fulltext;
+      let pages: any;
+      try {
+        pages = Fulltext?.getPages ? await Fulltext.getPages(attachmentID) : null;
+      } catch { /* getPages may fail */ }
       const results: PDFSearchResult[] = [];
 
       if (pages && pages.length > 0) {
@@ -374,7 +381,8 @@ class FulltextManager {
 
       for (const note of notes) {
         const noteID = note.id;
-        const content = await Fulltext.getItemContent(noteID);
+        const noteItem = Zotero.Items.get(noteID);
+        const content = noteItem?.getNote?.() || "";
 
         if (content && content.toLowerCase().includes(queryLower)) {
           // Extract excerpt around the match
@@ -439,8 +447,8 @@ class FulltextManager {
     }
 
     try {
-      return Fulltext.getItemContent(itemID) !== null;
-    } catch (e) {
+      return Fulltext.isFullyIndexed?.(itemID) ?? false;
+    } catch {
       return false;
     }
   }

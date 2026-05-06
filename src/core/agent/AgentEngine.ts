@@ -250,6 +250,30 @@ class AgentEngine {
       const contextParts: string[] = [];
       if (input.context.itemId) {
         contextParts.push(`Current item ID: ${input.context.itemId}`);
+
+        // Auto-inject paper metadata when itemId is present (e.g. Reader Copilot)
+        try {
+          const item = await Zotero.Items.getAsync(input.context.itemId);
+          if (item) {
+            const title = item.getField("title");
+            const abstract = item.getField("abstractNote");
+            const creator = item.getField("firstCreator");
+            if (title) contextParts.push(`Paper: ${title}`);
+            if (creator) contextParts.push(`Author: ${creator}`);
+            if (abstract) contextParts.push(`Abstract: ${abstract.slice(0, 500)}`);
+          }
+        } catch { /* item lookup may fail */ }
+
+        // Auto-inject current page text if PDF reader is active
+        try {
+          const { getCurrentPageText } = await import("../pdf/PageExtractor");
+          const pageCtx = await getCurrentPageText();
+          if (pageCtx && pageCtx.itemId === input.context.itemId) {
+            contextParts.push(
+              `Current page (${pageCtx.pageNumber}): ${pageCtx.text}`,
+            );
+          }
+        } catch { /* page extraction may fail */ }
       }
       if (input.context.selectedText) {
         contextParts.push(
