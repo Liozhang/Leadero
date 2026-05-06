@@ -18,7 +18,6 @@ interface PrefSetting {
 const PREFS: PrefSetting[] = [
   { key: 'chat.streaming', labelKey: 'settings-chat-streaming', type: 'toggle', default: true },
   { key: 'ai.temperature', labelKey: 'settings-chat-temperature', type: 'number', default: 0.7, min: 0, max: 2 },
-  { key: 'ai.maxIterations', labelKey: 'settings-chat-max-iterations', type: 'number', default: 10, min: 1, max: 50 },
 ];
 
 export function ChatTab() {

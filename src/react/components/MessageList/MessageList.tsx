@@ -8,12 +8,13 @@
 import React, { useMemo } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/chat';
-import { approvalStateAtom, setApprovalStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../../atoms/agent';
+import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE } from '../../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
 import { LiveProgress } from '../Agent/LiveProgress';
 import { ResearchProgressView } from '../Agent/ResearchProgressView';
 import { ApprovalCard } from '../Cards/ApprovalCard';
+import { ContinuationCard } from '../Cards/ContinuationCard';
 import { ReviewCard } from '../Cards/ReviewCard';
 import { sendToBackend } from '../../utils/bridge';
 import { ScrollToBottomButton } from './ScrollToBottomButton';
@@ -38,6 +39,7 @@ export function MessageList({
   const isExecuting = useAtomValue(isExecutingAtom);
   const progressSteps = useAtomValue(progressStepsAtom);
   const approvalState = useAtomValue(approvalStateAtom);
+  const continuationState = useAtomValue(continuationStateAtom);
   const setApprovalState = useSetAtom(setApprovalStateAtom);
   const reviewCard = useAtomValue(reviewCardStateAtom);
   const researchState = useAtomValue(researchStateAtom);
@@ -121,6 +123,19 @@ export function MessageList({
               decision,
             });
             setApprovalState(DEFAULT_APPROVAL_STATE);
+          }}
+        />
+      )}
+
+      {/* Continuation card */}
+      {continuationState.active && (
+        <ContinuationCard
+          iterations={continuationState.iterations}
+          onDecision={(shouldContinue: boolean) => {
+            sendToBackend('continuation', {
+              continuationId: continuationState.continuationId,
+              shouldContinue,
+            });
           }}
         />
       )}

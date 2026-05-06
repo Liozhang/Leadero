@@ -13,6 +13,7 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import chatHistoryStore from '../../core/memory/ChatHistoryStore';
 import AgentEngine from '../../core/agent/AgentEngine';
+import undoStore from '../../core/agent/UndoStore';
 import { setPrefDynamic } from '../../utils/prefs';
 import type { ChatMessage } from '../../types/chat';
 import { MathRenderer } from '../../core/utils/MathRenderer';
@@ -28,6 +29,7 @@ export class ChatWindowBridge {
   private destroyCallbacks: Array<() => void> = [];
   private transport: BridgeTransport | null = null;
   private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
+  private pendingContinuations = new Map<string, { resolve: (shouldContinue: boolean) => void }>();
   private activeResearchSessionId: string | null = null;
   /** Whether the session has been persisted to DB. */
   private sessionPersisted = false;
@@ -62,6 +64,9 @@ export class ChatWindowBridge {
 
     // Initialize renderers for React's useRenderers hook (legacy mode)
     await this.initRenderers(win);
+
+    // Monitor Zotero item selection changes — push to React via progress channel
+    this.startSelectionMonitor();
   }
 
   /** Set iframe window reference (called after iframe loads) */
@@ -107,6 +112,41 @@ export class ChatWindowBridge {
     }
   }
 
+  /**
+   * Monitor Zotero item selection changes and push selected items to React
+   * via the progress notification channel. This enables automatic attachment
+   * of Zotero items to the chat input without manual drag-drop or button click.
+   */
+  private startSelectionMonitor(): void {
+    try {
+      const zp = (Zotero as any).getActiveZoteroPane?.();
+      if (!zp?.itemsView) return;
+      const itemsView = zp.itemsView;
+
+      const onSelect = () => {
+        try {
+          const selected = (Zotero as any).getSelectedItems();
+          if (!selected?.length) return;
+          const items = selected.map((item: any) => ({
+            id: item.id,
+            title: item.getDisplayTitle(),
+            itemType: item.itemType,
+          }));
+          this.notify('progress', {
+            type: 'zotero_selection_changed',
+            sessionId: this.sessionId,
+            items,
+          });
+        } catch {}
+      };
+
+      itemsView.onSelect.addListener(onSelect);
+      this.destroyCallbacks.push(() => {
+        try { itemsView.onSelect.removeListener(onSelect); } catch {}
+      });
+    } catch {}
+  }
+
   destroy(): void {
     if (this.win) {
       delete (this.win as any).leaderoAPI;
@@ -118,6 +158,11 @@ export class ChatWindowBridge {
       resolve('block');
     }
     this.pendingApprovals.clear();
+    // Resolve any pending continuations with false
+    for (const [, { resolve }] of this.pendingContinuations) {
+      resolve(false);
+    }
+    this.pendingContinuations.clear();
 
     this.transport?.destroy();
     this.transport = null;
@@ -138,6 +183,7 @@ export class ChatWindowBridge {
     updateTitle: (p) => this.handleUpdateTitle(p),
     cancelExecution: (_p) => this.handleCancelExecution(),
     approval: (p) => this.handleApproval(p),
+    continuation: (p) => this.handleContinuation(p),
     exportChat: (p) => this.handleExportChat(p),
     editMessage: (p) => this.handleEditMessage(p),
     regenerateMessage: (p) => this.handleRegenerateMessage(p),
@@ -149,6 +195,7 @@ export class ChatWindowBridge {
     importArticles: (p) => this.handleImportArticles(p),
     cancelReview: (_p) => this.handleCancelReview(),
     resumeResearch: (p) => this.handleResumeResearch(p),
+    executeUndo: (p) => this.handleExecuteUndo(p),
   };
 
   /** Register all request handlers on the transport */
@@ -438,6 +485,8 @@ export class ChatWindowBridge {
             'drop-files', 'drop-item-count',
             // === Approval Card ===
             'approval-card-block', 'approval-card-allow-once', 'approval-card-allow-session',
+            // === Continuation Card ===
+            'continuation-card-title', 'continuation-card-desc', 'continuation-card-continue', 'continuation-card-stop',
             // === Review Card ===
             'review-card-title', 'review-card-select-all', 'review-card-deselect-all',
             'review-card-import', 'review-card-save-note', 'review-card-cancel',
@@ -651,6 +700,9 @@ export class ChatWindowBridge {
         onToolApproval: async (toolId: string, argsSummary: string) => {
           return this.requestApproval(toolId, argsSummary, sid);
         },
+        onContinuation: async (iterations: number) => {
+          return this.requestContinuation(iterations, sid);
+        },
         onIteration: (iteration: number, info: any) => {
           this.notify('progress',{
             type: 'iteration',
@@ -662,7 +714,7 @@ export class ChatWindowBridge {
         onStream: (event: any) => {
           this.notify('stream',event);
         },
-        maxIterations: 20,
+
       });
 
       // Build timeline metadata from actions + thinking steps
@@ -780,8 +832,14 @@ export class ChatWindowBridge {
       resolve('block');
     }
     this.pendingApprovals.clear();
-    // Immediately notify frontend to hide approval card
+    // Resolve pending continuations so the agent doesn't stay blocked
+    for (const [, { resolve }] of this.pendingContinuations) {
+      resolve(false);
+    }
+    this.pendingContinuations.clear();
+    // Immediately notify frontend to hide approval/continuation cards
     this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
+    this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
     // Safety net: if execution doesn't end naturally within 3s, force-reset UI.
     // This handles cases where provider.abort() doesn't work or tool execution
     // ignores the cancel token.
@@ -819,6 +877,36 @@ export class ChatWindowBridge {
     if (pending) {
       this.pendingApprovals.delete(approvalId);
       pending.resolve(decision || 'allow_once');
+    } else {
+      // Stale or unknown approval — notify frontend to clear the card
+      this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
+    }
+  };
+
+  /** Request continuation prompt from user when iteration limit reached */
+  private requestContinuation(iterations: number, sid: string): Promise<boolean> {
+    const continuationId = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    return new Promise<boolean>((resolve) => {
+      this.pendingContinuations.set(continuationId, { resolve });
+
+      this.notify('progress', {
+        type: 'continuation_request',
+        sessionId: sid,
+        continuationId,
+        iterations,
+      });
+    });
+  }
+
+  private handleContinuation = async (payload: any): Promise<void> => {
+    const { continuationId, shouldContinue } = payload;
+    const pending = this.pendingContinuations.get(continuationId);
+    if (pending) {
+      this.pendingContinuations.delete(continuationId);
+      pending.resolve(!!shouldContinue);
+    } else {
+      this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
     }
   };
 
@@ -901,13 +989,16 @@ export class ChatWindowBridge {
         onToolApproval: async (toolId: string, argsSummary: string) => {
           return this.requestApproval(toolId, argsSummary, this.sessionId);
         },
+        onContinuation: async (iterations: number) => {
+          return this.requestContinuation(iterations, this.sessionId);
+        },
         onIteration: (iteration: number, info: any) => {
           this.notify('progress',{ type: 'iteration', sessionId: this.sessionId, iteration, info });
         },
         onStream: (event: any) => {
           this.notify('stream',event);
         },
-        maxIterations: 20,
+
       });
 
       const timeline = this.buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
@@ -1180,6 +1271,30 @@ export class ChatWindowBridge {
         info: { sessionId: researchSessionId },
       });
       this.activeResearchSessionId = null;
+    }
+  };
+
+  /** Execute the most recent undo entry for the current session */
+  private handleExecuteUndo = async (_payload: any): Promise<void> => {
+    const entry = undoStore.pop(this.sessionId);
+    if (!entry) {
+      this.notify('progress', { type: 'undo_empty', sessionId: this.sessionId });
+      return;
+    }
+    try {
+      await entry.undoAction();
+      this.addSystemMessage(`${entry.description} — 已撤销`);
+      this.notify('progress', {
+        type: 'undo_success',
+        sessionId: this.sessionId,
+        info: { description: entry.description },
+      });
+    } catch (err: any) {
+      this.notify('progress', {
+        type: 'undo_failed',
+        sessionId: this.sessionId,
+        info: { message: err.message || 'Unknown error' },
+      });
     }
   };
 }
