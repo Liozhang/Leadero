@@ -3,6 +3,7 @@
  *
  * Consumes researchProgressAtom events to render:
  * - 5-phase progress bar (exploration → deep-dive → outline → writing → review)
+ * - Dimension/section subtask lists (Phase 2 / Phase 4)
  * - Current phase detail text
  * - Collapsible mermaid graph (keyword network / flow)
  * - Cancel button
@@ -58,6 +59,10 @@ export function ResearchProgressView() {
 
   const detailText = buildDetailText(phaseState.latestPhase, latestDetail);
 
+  // Subtask state for dimension/section lists
+  const subIndex = phaseState.latestPhase?.subIndex;
+  const activePhaseName = phaseState.latestPhase?.name;
+
   return (
     <div className="research-progress">
       <div className="research-progress-header">
@@ -96,6 +101,24 @@ export function ResearchProgressView() {
         </div>
       )}
 
+      {/* Dimension progress list (Phase 2) */}
+      {activePhaseName === 'deep-dive' && summary.dimensions.length > 0 && (
+        <SubtaskList
+          title={getString('research-dimensions-title')}
+          items={summary.dimensions}
+          subIndex={subIndex}
+        />
+      )}
+
+      {/* Section progress list (Phase 4) */}
+      {activePhaseName === 'writing' && summary.sections.length > 0 && (
+        <SubtaskList
+          title={getString('research-sections-title')}
+          items={summary.sections}
+          subIndex={subIndex}
+        />
+      )}
+
       {/* Collapsible graph */}
       {hasGraph && (
         <div className="research-graph-section">
@@ -120,6 +143,34 @@ export function ResearchProgressView() {
           {getString('research-cancel')}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Render a list of subtasks with completed/active/pending states */
+function SubtaskList({ title, items, subIndex }: {
+  title: string;
+  items: string[];
+  subIndex?: number;
+}) {
+  return (
+    <div className="research-subtask-list">
+      <div className="research-subtask-header">{title}</div>
+      {items.map((item, i) => {
+        const isCompleted = subIndex !== undefined && subIndex > i + 1;
+        const isActive = subIndex === i + 1;
+        return (
+          <div
+            key={i}
+            className={`research-subtask-item${isCompleted ? ' completed' : ''}${isActive ? ' active' : ''}`}
+          >
+            <span className="research-subtask-icon">
+              {isCompleted ? '\u2713' : isActive ? <span className="research-phase-spinner" /> : '\u25CB'}
+            </span>
+            <span className="research-subtask-label">{item}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -26,6 +26,10 @@ export interface ResearchProgressSummary {
   latestGraph: ResearchProgressEvent | null;
   /** Stage from last event: 'researching' | 'done' | 'error' */
   stage: string;
+  /** Dimension titles from Phase 1 (available after Phase 1 completes) */
+  dimensions: string[];
+  /** Section titles from Phase 3 outline (available after Phase 3 completes) */
+  sections: string[];
 }
 
 /** Current research workflow state */
@@ -38,6 +42,8 @@ export const researchProgressAtom = atom<ResearchProgressSummary>({
   latestDetail: '',
   latestGraph: null,
   stage: '',
+  dimensions: [],
+  sections: [],
 });
 
 /** Version counter to discard stale mermaid renders */

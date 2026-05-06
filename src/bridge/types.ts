@@ -35,6 +35,7 @@ export interface LeaderoAPI {
     cancel(): void;
     resume(sessionId: string, onProgress?: (event: ResearchProgressEvent) => void): Promise<ResearchResult>;
     listPausedSessions(): Promise<any[]>;
+    deleteSession(sessionId: string): Promise<void>;
   };
   soul: {
     list(): Promise<SoulConfig[]>;

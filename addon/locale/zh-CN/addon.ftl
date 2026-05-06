@@ -131,6 +131,7 @@ chat-tool-result = 结果
 
 # Chat Input
 chat-input-placeholder = 输入消息... (Enter 发送, Shift+Enter 换行)
+chat-input-placeholder-reader = 对此 PDF 提问... (Enter 发送, Shift+Enter 换行)
 chat-input-attach-file = 附加文件
 chat-input-attach-zotero-item = 附加 Zotero 条目
 chat-input-clear = 清空
@@ -196,6 +197,10 @@ context-pane-analysis-label = AI 分析
 context-pane-analysis-tooltip = 显示 AI 分析
 context-pane-related-label = AI 推荐
 context-pane-related-tooltip = 显示 AI 推荐的相关条目
+context-pane-chat-label = AI 对话
+context-pane-chat-tooltip = 打开 AI 对话侧边栏
+context-pane-chat-text = 与 AI 对话讨论此论文。可以提问、解释文本或获取摘要。
+context-pane-chat-open = 打开对话
 context-pane-no-summary = 暂无摘要
 context-pane-summary-heading = AI 摘要
 context-pane-keywords-heading = 关键词
@@ -963,6 +968,8 @@ research-flow-graph = 搜索流程图
 research-cancel = 取消研究
 research-phase-label = 阶段 { $index }/{ $total }: { $name }
 research-dimension-label = — 维度 { $index }/{ $total }
+research-dimensions-title = 研究维度
+research-sections-title = 报告章节
 
 # Home
 homepage-tagline = 知识无界，科研自由

@@ -138,6 +138,7 @@ chat-tool-result = Result
 
 # Chat Input
 chat-input-placeholder = Type a message... (Enter to send, Shift+Enter for new line)
+chat-input-placeholder-reader = Ask about this PDF... (Enter to send, Shift+Enter for new line)
 chat-input-attach-file = Attach file
 chat-input-attach-zotero-item = Attach Zotero item
 chat-input-clear = Clear
@@ -201,6 +202,10 @@ context-pane-analysis-label = AI Analysis
 context-pane-analysis-tooltip = Show AI analysis
 context-pane-related-label = AI Related
 context-pane-related-tooltip = Show AI-suggested related items
+context-pane-chat-label = AI Chat
+context-pane-chat-tooltip = Open AI chat sidebar
+context-pane-chat-text = Chat with AI about this paper. Ask questions, explain text, or get summaries.
+context-pane-chat-open = Open Chat
 context-pane-no-summary = No summary available
 context-pane-summary-heading = AI Summary
 context-pane-keywords-heading = Keywords
@@ -975,6 +980,8 @@ research-flow-graph = Search Flow
 research-cancel = Cancel Research
 research-phase-label = Phase { $index }/{ $total }: { $name }
 research-dimension-label = — Dimension { $index }/{ $total }
+research-dimensions-title = Dimensions
+research-sections-title = Sections
 
 # Home
 homepage-tagline = Boundless Knowledge, Free Research

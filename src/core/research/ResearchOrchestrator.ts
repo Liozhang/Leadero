@@ -60,7 +60,7 @@ import type {
 import type { AgentAction } from '../../types/agent';
 
 /** Max dimensions for deep dive (Phase 2) */
-const MAX_DIMENSIONS = 6;
+const MAX_DIMENSIONS = 10;
 /** Max sections for writing (Phase 4) */
 const MAX_SECTIONS = 10;
 
@@ -1210,7 +1210,12 @@ class ResearchOrchestrator {
 
     // --- Phase 2: Deep Dives ---
     if (startPhase < 2 && dimensions.length > 0) {
-      this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length });
+      onProgress?.({
+        stage: 'researching', type: 'phase',
+        detail: `阶段 2/5: 深度调研 (${dimensions.length} 个维度)`,
+        phase: { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length },
+        dimensions,
+      });
       report(`阶段 2/5: 深度调研 (${dimensions.length} 个维度)`);
       const startD = startPhase === 2 ? startSub : 0;
 
@@ -1272,7 +1277,12 @@ class ResearchOrchestrator {
     // --- Phase 4: Section Writing ---
     const activeSections = sections.length > 0 ? sections : (outline ? this.parseSections(outline) : []);
     if (startPhase < 4 && activeSections.length > 0) {
-      this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subTotal: activeSections.length });
+      onProgress?.({
+        stage: 'researching', type: 'phase',
+        detail: `阶段 4/5: 分节撰写 (${activeSections.length} 个章节)`,
+        phase: { name: 'writing', index: 4, total: 5, subTotal: activeSections.length },
+        sections: activeSections.map(s => s.title),
+      });
       report(`阶段 4/5: 分节撰写 (${activeSections.length} 个章节)`);
       const startS = startPhase === 4 ? startSub : 0;
 
