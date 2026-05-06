@@ -114,8 +114,7 @@ export function useAutoScroll(
 
   // Auto-scroll when dependency changes
   useEffect(() => {
-    const justFinishedExecuting = prevIsExecutingRef.current && !isExecuting;
-    const effectiveMode = justFinishedExecuting ? 'response' : scrollMode;
+    const effectiveMode = scrollMode;
 
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -150,30 +149,37 @@ export function useAutoScroll(
           if (prevHeight > 0 && el.scrollHeight < prevHeight) {
             // Content shrunk — maintain position
           } else {
-            // Find the first unread agent-run (the one after the snapshot)
-            const snapshot = lastVisibleRunRef.current;
-            const runs = el.querySelectorAll('.leadero-agent-run');
-            let target: HTMLElement | undefined;
-            if (snapshot) {
-              // Find the next run after the snapshot
-              let found = false;
-              for (let i = 0; i < runs.length; i++) {
-                if (found) {
-                  target = runs[i] as HTMLElement;
-                  break;
-                }
-                if (runs[i] === snapshot) found = true;
-              }
-            }
-            // Fallback: last run (snapshot may be stale or null)
-            if (!target && runs.length > 0) {
-              target = runs[runs.length - 1] as HTMLElement;
-            }
-            if (target) {
-              // Position the top of the first unread run at viewport top
-              el.scrollTop = target.offsetTop;
-            } else {
+            // If already near bottom, scroll to bottom instead of positioning
+            // to avoid pulling the viewport away from the latest content.
+            const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+            if (distanceFromBottom <= el.clientHeight * BOTTOM_ZONE_RATIO) {
               el.scrollTop = el.scrollHeight;
+            } else {
+              // Find the first unread agent-run (the one after the snapshot)
+              const snapshot = lastVisibleRunRef.current;
+              const runs = el.querySelectorAll('.leadero-agent-run');
+              let target: HTMLElement | undefined;
+              if (snapshot) {
+                // Find the next run after the snapshot
+                let found = false;
+                for (let i = 0; i < runs.length; i++) {
+                  if (found) {
+                    target = runs[i] as HTMLElement;
+                    break;
+                  }
+                  if (runs[i] === snapshot) found = true;
+                }
+              }
+              // Fallback: last run (snapshot may be stale or null)
+              if (!target && runs.length > 0) {
+                target = runs[runs.length - 1] as HTMLElement;
+              }
+              if (target) {
+                // Position the top of the first unread run at viewport top
+                el.scrollTop = target.offsetTop;
+              } else {
+                el.scrollTop = el.scrollHeight;
+              }
             }
           }
         }
