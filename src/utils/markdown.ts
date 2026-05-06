@@ -187,9 +187,8 @@ function renderErrorCard(data: CardData): string {
  * this produces standard HTML suitable for Zotero's note editor:
  *   <strong>, <em>, <h1>-<h6>, etc.
  *
- * NOTE: GFM tables are preserved as raw markdown inside <pre> blocks
- * because Zotero 7 (CKEditor 5) strips <table> tags. Plugins like
- * Better Notes can render the markdown table syntax directly.
+ * NOTE: Zotero 7 uses ProseMirror (not CKEditor 5) and fully supports
+ * <table> via prosemirror-tables. GFM tables are converted normally.
  *
  * Raw HTML in the source is escaped (safe but not rendered),
  * since AI-generated HTML could contain malicious content.
@@ -255,52 +254,15 @@ function preprocessNoteCitations(md: string): string {
 }
 
 /**
- * Pre-process GFM tables: extract them before marked.parse() so they survive
- * Zotero 7's CKEditor 5 which strips <table> tags.
- *
- * Tables are replaced with placeholders, then restored as <pre>-wrapped
- * raw markdown after parsing. Better Notes and similar plugins can
- * recognize and render the markdown table syntax.
- */
-function preprocessTables(md: string): { text: string; tables: Map<string, string> } {
-  const tables = new Map<string, string>();
-  let counter = 0;
-
-  // Match GFM table blocks: separator row (| --- | --- |) with optional header/body rows
-  // Captures: [header row]\n[separator row]\n[body rows...]
-  const tableBlockRegex = /((?:^\|.+\|[ \t]*$\n?)(?:^\|[\s:|-]+\|[ \t]*$\n?)(?:^\|.+\|[ \t]*$\n?)*)/gm;
-
-  const result = md.replace(tableBlockRegex, (match) => {
-    const placeholder = `__TABLE_PLACEHOLDER_${counter}__`;
-    tables.set(placeholder, match.trimEnd());
-    counter++;
-    return placeholder;
-  });
-
-  return { text: result, tables };
-}
-
-/**
  * Convert markdown to HTML suitable for Zotero notes.
  *
  * Produces standard HTML (no XUL workarounds) with:
- *   - GFM support (strikethrough, task lists)
- *   - Standard <strong>, <em>, <h1>-<h6> tags
- *   - GFM tables preserved as raw markdown in <pre> blocks (Zotero 7 strips <table>)
+ *   - Full GFM support (tables, strikethrough, task lists)
+ *   - Standard <strong>, <em>, <h1>-<h6>, <table> tags
  *   - [[noteId]] / [[itemId:N]] converted to zotero:// links
  *   - Raw HTML escaped for safety
  */
 export function noteMarkdownToHtml(md: string): string {
-  const { text: withoutTables, tables } = preprocessTables(md);
-  const preprocessed = preprocessNoteCitations(withoutTables);
-  let html = noteMarked.parse(preprocessed, { async: false }) as string;
-
-  // Restore table placeholders as <pre>-wrapped raw markdown
-  for (const [placeholder, tableMd] of tables) {
-    const escaped = escapeHtml(tableMd);
-    const pre = `<pre>${escaped.replace(/\n/g, '<br/>')}</pre>`;
-    html = html.replace(placeholder, pre);
-  }
-
-  return html;
+  const preprocessed = preprocessNoteCitations(md);
+  return noteMarked.parse(preprocessed, { async: false }) as string;
 }
