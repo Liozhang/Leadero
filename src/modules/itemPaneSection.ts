@@ -146,6 +146,6 @@ async function handleAction(action: string, item: Zotero.Item, body: HTMLElement
 function refreshItemPane(): void {
   const ItemPaneManager = (Zotero as any).ItemPaneManager;
   if (ItemPaneManager && ItemPaneManager.refresh) {
-    ItemPaneManager.refresh();
+    ItemPaneManager.refresh("leadero-ai-pane");
   }
 }
