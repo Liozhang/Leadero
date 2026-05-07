@@ -113,7 +113,7 @@ export const executeSkill = {
   },
 
   async rssDiscoverFromUrl(args: { url: string }): Promise<any> {
-    return feedSkills["rss-discover-from-url"](args, null);
+    return feedSkills["discover-rss-feeds"](args, null);
   },
 
   async rssScoreRelevance(args: {
@@ -125,7 +125,7 @@ export const executeSkill = {
   },
 
   async duplicatesFind(args: { libraryID?: number; limit?: number }): Promise<any> {
-    return duplicateSkills["duplicates-find"](args, null);
+    return duplicateSkills["find-duplicates"](args, null);
   },
 
   async duplicatesMerge(args: {
@@ -133,7 +133,7 @@ export const executeSkill = {
     secondaryItemIDs: number[];
     mode?: "merge" | "replace";
   }): Promise<any> {
-    return (duplicateSkills as any)["duplicates-merge"](args, null);
+    return (duplicateSkills as any)["merge-duplicates"](args, null);
   },
 
   async duplicatesGetForItem(args: { itemID: number }): Promise<any> {
@@ -143,18 +143,18 @@ export const executeSkill = {
   async duplicatesMergeSet(args: {
     sets: Array<{ primary: number; duplicates: number[] }>;
   }): Promise<any> {
-    return (duplicateSkills as any)["duplicates-merge-set"](args, null);
+    return (duplicateSkills as any)["merge-duplicate-sets"](args, null);
   },
 
   async retractionsCheck(args: { itemId: number }): Promise<any> {
-    return (retractionSkills as any)["retractions-check"](args, null);
+    return (retractionSkills as any)["check-retraction"](args, null);
   },
 
   async retractionsScanLibrary(args: {
     maxItems?: number;
     maxPages?: number;
   }): Promise<any> {
-    return (retractionSkills as any)["retractions-scan-library"](args, null);
+    return (retractionSkills as any)["scan-retractions"](args, null);
   },
 
   async retractionsLookup(args: { identifier: string }): Promise<any> {
@@ -507,7 +507,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
   async capturePreState(toolName: string, args: any): Promise<any> {
     try {
       switch (toolName) {
-        case "update-tags": {
+        case "modify-tags": {
           const itemIds: number[] = args.itemIds || [];
           const states: Array<{ id: number; tags: string[] }> = [];
           for (const id of itemIds) {
@@ -583,7 +583,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
   async captureUndo(toolName: string, args: any, result: any, preState: any): Promise<{ description: string; revert: () => Promise<void> } | null> {
     try {
       switch (toolName) {
-        case "update-tags": {
+        case "modify-tags": {
           const states: Array<{ id: number; tags: string[] }> = preState || [];
           return {
             description: `Update tags on ${(args.itemIds || []).length} item(s)`,

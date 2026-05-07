@@ -201,7 +201,7 @@ export const feedSkills = {
   },
 
   /**
-   * rss-discover-from-url
+   * discover-rss-feeds
    *
    * Discover RSS/Atom feed links from a webpage.
    * Parses HTML to find <link rel="alternate" type="application/rss+xml">
@@ -210,7 +210,7 @@ export const feedSkills = {
    * @param args: { url: string } - Webpage URL to scan for feeds
    * @returns SkillResult with array of discovered feeds
    */
-  async "rss-discover-from-url"(
+  async "discover-rss-feeds"(
     args: { url: string },
     _context: SkillContext
   ): Promise<SkillResult> {
