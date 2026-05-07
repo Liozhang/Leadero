@@ -54,13 +54,13 @@ describe("AgentRouter Route Resolution", () => {
         id: "synthesis-agent",
         name: "Cross-Paper Analyst",
         soulId: "synthesis-agent",
-        skills: ["cross-paper-qa", "compare-papers", "search-library", "get-annotations", "get-notes", "get-item"],
+        skills: ["qa-cross-papers", "compare-papers", "search-library", "get-annotations", "list-item-notes", "get-item"],
       },
       {
         id: "digest-agent",
         name: "Annotation Synthesizer",
         soulId: "digest-agent",
-        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "get-notes", "create-note"],
+        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note"],
       },
     ];
     for (const agent of agentsData) {
@@ -185,7 +185,7 @@ describe("AgentRouter Route Resolution", () => {
     expect(copilot.skills).to.include("summarize-section");
     expect(copilot.skills).to.include("get-pdf-text");
 
-    expect(synthesis.skills).to.include("cross-paper-qa");
+    expect(synthesis.skills).to.include("qa-cross-papers");
     expect(synthesis.skills).to.include("compare-papers");
 
     expect(digest.skills).to.include("cluster-annotations");
@@ -214,7 +214,7 @@ describe("SkillManager Team Skill Configs", () => {
     const expectedIds = [
       "explain-text",
       "summarize-section",
-      "cross-paper-qa",
+      "qa-cross-papers",
       "compare-papers",
       "cluster-annotations",
       "synthesize-notes",
@@ -234,7 +234,7 @@ describe("SkillManager Team Skill Configs", () => {
     const mapping: Record<string, string> = {
       "explain-text": "explainText",
       "summarize-section": "summarizeSection",
-      "cross-paper-qa": "crossPaperQA",
+      "qa-cross-papers": "crossPaperQA",
       "compare-papers": "comparePapers",
       "cluster-annotations": "clusterAnnotations",
       "synthesize-notes": "synthesizeNotes",
@@ -310,7 +310,7 @@ describe("Skill Markdown Files", () => {
   const teamSkills = [
     "explain-text",
     "summarize-section",
-    "cross-paper-qa",
+    "qa-cross-papers",
     "compare-papers",
     "cluster-annotations",
     "synthesize-notes",

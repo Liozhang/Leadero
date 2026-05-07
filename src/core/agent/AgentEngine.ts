@@ -287,7 +287,7 @@ class AgentEngine {
       }
       if (input.context.researchCollectionId) {
         contextParts.push(
-          `Research collection ID: ${input.context.researchCollectionId} (IMPORTANT: all import-article, find-and-attach-pdf, and attach-web-snapshot calls MUST include collectionId: ${input.context.researchCollectionId})`,
+          `Research collection ID: ${input.context.researchCollectionId} (IMPORTANT: all import-article, download-and-attach-pdf, and attach-web-snapshot calls MUST include collectionId: ${input.context.researchCollectionId})`,
         );
       }
       if (input.context.selectedItems?.length) {

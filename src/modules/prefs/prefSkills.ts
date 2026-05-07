@@ -30,8 +30,8 @@ export function updateSkillsList(doc: Document) {
       "search-items": "search-library",
       "smart-summary": "summarize-paper",
       "smart-recommend": "recommend-papers",
-      "list-items-without-pdf": "list-missing-pdfs",
-      "sort-by-relevance": "sort-items-by-relevance",
+      "list-items-without-pdf": "check-missing-pdfs",
+      "sort-by-relevance": "rank-items-by-relevance",
     };
     const migrated = disabledSkills.map((id: string) => skillIdMapping[id] || id);
     if (migrated.some((id, i) => id !== disabledSkills[i])) {

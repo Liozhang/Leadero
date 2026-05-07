@@ -227,14 +227,14 @@ class AgentRouter {
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
         soulId: "synthesis-agent",
-        skills: ["cross-paper-qa", "compare-papers", "search-library", "get-annotations", "get-notes", "get-item"],
+        skills: ["qa-cross-papers", "compare-papers", "search-library", "get-annotations", "list-item-notes", "get-item"],
       },
       {
         id: "digest-agent",
         name: "Annotation Synthesizer",
         description: "Cluster annotations by topic and generate structured synthesis notes",
         soulId: "digest-agent",
-        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "get-notes", "create-note"],
+        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note"],
       },
     ];
     for (const agent of teamAgents) {

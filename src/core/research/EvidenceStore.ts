@@ -66,7 +66,7 @@ export class EvidenceStore {
       case "visit-webpage":
         this.archiveWebpage(args, parsed);
         break;
-      case "search-academic-literature":
+      case "search-online-papers":
         this.archiveAcademicSearch(args, parsed);
         break;
     }
@@ -110,13 +110,13 @@ export class EvidenceStore {
         + (excerpt ? `\n   摘要: ${excerpt}` : '');
 
       if (totalLen + line.length + 1 > MAX_MANIFEST_LENGTH) {
-        lines.push(`\n... 还有 ${this.entries.length - i} 条未显示，使用 get-notes 读取`);
+        lines.push(`\n... 还有 ${this.entries.length - i} 条未显示，使用 list-item-notes 读取`);
         break;
       }
       lines.push(line);
       totalLen += line.length + 1;
     }
-    lines.push("综合报告时，请使用 get-notes 工具按笔记ID读取证据内容。");
+    lines.push("综合报告时，请使用 list-item-notes 工具按笔记ID读取证据内容。");
     return lines.join("\n");
   }
 

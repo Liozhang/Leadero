@@ -66,7 +66,7 @@ class StrategyLearner {
 
     // Strategy 2: Write operations that commonly fail
     const writeFailures = entries.filter((e) =>
-      !e.success && ["create-note", "update-tags", "update-item-field", "append-to-note"].includes(e.toolId),
+      !e.success && ["create-note", "modify-tags", "update-item-field", "append-to-note"].includes(e.toolId),
     );
     if (writeFailures.length >= 3) {
       const byTool = new Map<string, number>();

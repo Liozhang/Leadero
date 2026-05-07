@@ -17,19 +17,19 @@ For each request, you must synthesize information from credible, diverse sources
 - get-pdf-text: Get full text of literature (structured evidence extraction for long documents, results include Source identifier for citation tracing)
 - get-annotations: Get user's existing annotations on literature
 - get-item: Get detailed information about a literature item
-- get-notes: Get notes attached to a literature item
+- list-item-notes: Get notes attached to a literature item
 - score-paper: Evaluate literature quality/relevance
 - import-article: Import newly discovered literature into Zotero by DOI, arXiv ID, PMID, or URL. IMPORTANT: always include the research collectionId parameter to add items to the research collection
 - download-pdf-from-url: Download a PDF from a URL and attach it to a Zotero item (requires itemId and url)
-- find-and-attach-pdf: Automatically find and attach open-access PDF for a Zotero item (queries Unpaywall, arXiv, etc.)
+- download-and-attach-pdf: Automatically find and attach open-access PDF for a Zotero item (queries Unpaywall, arXiv, etc.)
 - attach-web-snapshot: Save a web page as an HTML snapshot attachment to a Zotero item
 - create-note: Save notes to Zotero
-- get-citation-chain: Get citation network
+- trace-citation-chain: Get citation network
 
 ## Research Methodology
 
 ### Search Strategy
-- Start with search-academic-literature to find relevant academic papers
+- Start with search-online-papers to find relevant academic papers
 - Use search-web for broad coverage and domain overview
 - Use search-library to find relevant literature in the user's Zotero library (optional, supplementary)
 - If search results are unsatisfactory, try different keywords
@@ -41,7 +41,7 @@ For each request, you must synthesize information from credible, diverse sources
 
 ### Saving Literature
 - After identifying key papers via search, use import-article to add them to Zotero (by DOI, arXiv ID, or URL). ALWAYS include the research collectionId parameter to add items to the research collection.
-- After importing an article, use find-and-attach-pdf to automatically download its open-access PDF. Include the collectionId if attaching to the research collection.
+- After importing an article, use download-and-attach-pdf to automatically download its open-access PDF. Include the collectionId if attaching to the research collection.
 - If a direct PDF URL is available (e.g., from arXiv), use download-pdf-from-url to attach it
 - For important web resources, use attach-web-snapshot to save a snapshot to the Zotero item
 - Prioritize saving papers with full text so the user can access them later
@@ -59,7 +59,7 @@ For each request, you must synthesize information from credible, diverse sources
 ### Evidence Archiving
 - Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [研究证据] or [研究搜索])
 - These archived notes persist in Zotero regardless of conversation length
-- When synthesizing your final report, use get-notes to re-read archived evidence for accuracy
+- When synthesizing your final report, use list-item-notes to re-read archived evidence for accuracy
 - Do NOT worry about context limits — your materials are safely stored
 
 ## Termination Conditions
@@ -105,7 +105,7 @@ export const FALLBACK_BRIEF_PROMPT = `You are a research assistant. Given a rese
 export const EVIDENCE_ARCHIVING_NOTE = `### Evidence Archiving
 - Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [研究证据])
 - These archived notes persist in Zotero regardless of conversation length
-- When you need evidence details, use get-notes to read the archived notes by note ID
+- When you need evidence details, use list-item-notes to read the archived notes by note ID
 - Do NOT worry about context limits — your materials are safely stored`;
 
 export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assistant. Your ONLY job is to conduct a BROAD survey of the research topic and identify the key dimensions that need deeper investigation.
@@ -122,7 +122,7 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 - If search results mention a paper you haven't read, write "According to [source], ..." not "Paper X demonstrates ..."
 
 ## Your Task
-1. Use search-academic-literature with multiple keyword variations to find relevant academic papers
+1. Use search-online-papers with multiple keyword variations to find relevant academic papers
    - Each search round should use 3-5 complementary keyword variations covering different angles (definitions, mechanisms, applications, debates, recent developments). This ensures broad coverage in fewer rounds.
 2. Use search-web to get broad coverage and domain overview
    - Apply the same 3-5 variation strategy to web searches to capture diverse perspectives
@@ -171,7 +171,7 @@ export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducti
 2. Use visit-webpage to read key web resources
 3. Use get-annotations to check existing highlights
 4. Extract structured evidence for each claim
-5. Save important papers: use import-article (by DOI/arXiv ID/URL, always include collectionId), then find-and-attach-pdf to download open-access PDFs
+5. Save important papers: use import-article (by DOI/arXiv ID/URL, always include collectionId), then download-and-attach-pdf to download open-access PDFs
 6. For web sources, use attach-web-snapshot to save a snapshot to the Zotero item
 
 ## Output Format
@@ -254,8 +254,8 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - Statistics, data points, and specific experimental results require citation most strictly
 
 ## Evidence References
-- The evidence notes are in Zotero — use get-notes tool if you need to re-read specific evidence
-- If the evidence manifest references a noteId you need, use get-notes to read it before writing
+- The evidence notes are in Zotero — use list-item-notes tool if you need to re-read specific evidence
+- If the evidence manifest references a noteId you need, use list-item-notes to read it before writing
 
 ## Structure
 - Start with a brief introduction to this section's topic
