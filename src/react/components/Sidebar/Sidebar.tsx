@@ -287,16 +287,14 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
 
     function detectReaderItem() {
       try {
-        const readers = (window as any).Zotero?.Reader?._readers;
-        if (readers) {
-          const tabID = (window as any).Zotero_Tabs?.selectedID;
-          if (tabID && readers.has(tabID)) {
-            const reader = readers.get(tabID);
-            const itemId = reader?.itemID;
-            if (itemId) {
-              store.set(readerItemAtom, itemId);
-              return;
-            }
+        const Reader = (window as any).Zotero?.Reader;
+        const tabID = (window as any).Zotero_Tabs?.selectedID;
+        if (Reader && tabID && Reader.getByTabID) {
+          const reader = Reader.getByTabID(tabID);
+          const itemId = reader?.itemID;
+          if (itemId) {
+            store.set(readerItemAtom, itemId);
+            return;
           }
         }
       } catch {}
