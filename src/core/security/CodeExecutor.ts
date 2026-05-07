@@ -45,6 +45,7 @@ const LANGUAGE_CONFIG: Record<string, LanguageConfig> = {
   node: { command: "node", args: [], ext: "js" },
   powershell: { command: "powershell.exe", args: ["-NoProfile", "-NonInteractive", "-File"], ext: "ps1" },
   bash: { command: "bash", args: [], ext: "sh" },
+  rscript: { command: "Rscript", args: [], ext: "R" },
 };
 
 // ── CodeExecutor ─────────────────────────────────────────
@@ -163,6 +164,55 @@ export class CodeExecutor {
 
   // ── External process via nsIProcess ───────────────────
 
+  /**
+   * Resolve a command name (e.g. "python") to an nsIFile by searching PATH.
+   * Returns null if the executable cannot be found.
+   */
+  private resolveExecutable(command: string): any {
+    const Cc = (Components.classes as any);
+    const Ci = (Components.interfaces as any);
+
+    const createFile = (path: string) => {
+      try {
+        const file = Cc["@mozilla.org/file/local;1"]
+          .createInstance(Ci.nsIFile);
+        file.initWithPath(path);
+        return file;
+      } catch {
+        return null;
+      }
+    };
+
+    // If command is already an absolute path, use it directly
+    if (command.includes("/") || command.includes("\\")) {
+      const file = createFile(command);
+      if (file && file.exists()) return file;
+      return null;
+    }
+
+    // Search system PATH
+    const env = Cc["@mozilla.org/process/environment;1"]
+      .getService(Ci.nsIEnvironment);
+    const pathStr = env.get("PATH") || "";
+
+    const extensions = (navigator.platform || "").startsWith("Win")
+      ? [".exe", ".cmd", ".bat", ""] : [""];
+
+    // Split by both ; and : to handle any platform
+    for (const dir of pathStr.split(/[;:]/)) {
+      const dirTrimmed = dir.trim();
+      if (!dirTrimmed) continue;
+
+      for (const ext of extensions) {
+        const candidate = dirTrimmed + "/" + command + ext;
+        const file = createFile(candidate);
+        if (file && file.exists() && file.isExecutable()) return file;
+      }
+    }
+
+    return null;
+  }
+
   private runProcess(
     command: string,
     args: string[],
@@ -174,10 +224,23 @@ export class CodeExecutor {
         const Cc = (Components.classes as any);
         const Ci = (Components.interfaces as any);
 
+        const executable = this.resolveExecutable(command);
+        if (!executable) {
+          resolve({
+            success: false,
+            stdout: "",
+            stderr: `Executable not found: ${command}. Make sure it is installed and on your PATH.`,
+            exitCode: -1,
+            timedOut: false,
+            language: "",
+          });
+          return;
+        }
+
         const proc = Cc["@mozilla.org/process/util;1"]
           .createInstance(Ci.nsIProcess);
 
-        proc.init(command);
+        proc.init(executable);
 
         const stdoutBuf: string[] = [];
         const stderrBuf: string[] = [];

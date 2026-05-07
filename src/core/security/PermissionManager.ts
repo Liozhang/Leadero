@@ -26,14 +26,14 @@ export class PermissionManager {
   /** Read-only tool patterns that are safe to auto-approve. */
   private static readonly AUTO_APPROVE_PATTERNS: RegExp[] = [
     /^get-(item|collection|tag|annotation|all-tags|item-count|user-memory|recent-summaries|pdf-text)$/,
-    /^search-(papers|academic-literature|user-memory)$/,
+    /^search-(papers|online-papers|user-memory)$/,
     /^list-(collections|items|sessions)$/,
     /^extract-(user-profile)$/,
-    /^cross-paper-qa$/,
+    /^qa-cross-papers$/,
     /^compare-papers$/,
     /^cluster-annotations$/,
-    /^remember-(user-fact)$/,
-    /^update-(user-profile)$/,
+    /^remember-fact$/,
+    /^record-profile-dimension$/,
     /^get-recent-summaries$/,
     /^get-user-memory$/,
     /^search-user-memory$/,
@@ -44,6 +44,8 @@ export class PermissionManager {
     /^delete-(item|collection|annotation|note|message)$/,
     /^move-(item|collection)$/,
     /^remove-(user-fact|user-rule)$/,
+    /^forget-fact$/,
+    /^delete-rule$/,
     /^clear-(session|all|soul)$/,
   ];
 
@@ -114,7 +116,7 @@ export class PermissionManager {
   // ── Tool-call approval ──────────────────────────────
 
   /** Skills that have their own permission flow and should not trigger tool approval */
-  static readonly TOOL_APPROVAL_EXCLUDED = new Set(["execute-code"]);
+  static readonly TOOL_APPROVAL_EXCLUDED = new Set<string>();
 
   /**
    * Check whether an agent tool-call (write operation) is approved by the user.
@@ -140,6 +142,22 @@ export class PermissionManager {
       return true;
     }
 
+    // 1b. Code execution whitelist check (persistent rules from preferences)
+    if (skillId === "execute-code") {
+      try {
+        const args = JSON.parse(argsJson);
+        if (this.isWhitelisted(args.language || "", args.code || "")) {
+          return true;
+        }
+        // Also check session cache with language pattern
+        if (this.isSessionAllowed(args.language || "", args.code || "")) {
+          return true;
+        }
+      } catch {
+        // args parse failed, proceed to UI confirmation
+      }
+    }
+
     // 2. Rule-based auto-approve for read operations
     const autoApprove = getPref("security.autoApproveReadOps" as any) !== false;
     if (autoApprove !== false) {
@@ -161,6 +179,13 @@ export class PermissionManager {
 
     if (decision === "allow_session") {
       this.sessionAllowCache.add(cacheKey);
+      // For execute-code, also cache by language pattern so all code of that language is allowed
+      if (skillId === "execute-code") {
+        try {
+          const args = JSON.parse(argsJson);
+          this.sessionAllowCache.add(`${args.language}:*`);
+        } catch { /* ignore */ }
+      }
     }
 
     return decision !== "block";
@@ -179,7 +204,7 @@ export class PermissionManager {
     "delete-note": "Delete a note",
     "delete-item": "Delete a Zotero item",
     "append-to-note": "Append content to a note",
-    "update-tags": "Modify item tags",
+    "modify-tags": "Modify item tags",
     "create-collection": "Create a new collection",
     "delete-collection": "Delete a collection",
     "add-to-collection": "Add items to a collection",
@@ -189,7 +214,7 @@ export class PermissionManager {
     "export-notes": "Export notes",
     "export-docx": "Export to Word document",
     "import-article": "Import an article",
-    "find-and-attach-pdf": "Find and attach a PDF",
+    "download-and-attach-pdf": "Find and attach a PDF",
     "download-pdf-from-url": "Download PDF from URL",
     "attach-web-snapshot": "Attach a web snapshot",
     "synthesize-notes": "Synthesize multiple notes",
@@ -197,6 +222,7 @@ export class PermissionManager {
     "task-update": "Update a task",
     "task-delete": "Delete a task",
     "create-skill": "Create a custom skill",
+    "execute-code": "Execute code",
   };
 
   /**
@@ -222,6 +248,14 @@ export class PermissionManager {
       if (args.field) parts.push(`Field: ${args.field}`);
       if (args.url) parts.push(`URL: ${args.url}`);
       if (args.query) parts.push(`Query: "${String(args.query).slice(0, 80)}"`);
+      if (skillId === "execute-code") {
+        if (args.language) parts.push(`Language: ${args.language}`);
+        if (args.code) {
+          const firstLine = String(args.code).split("\n")[0].trim();
+          const truncated = firstLine.length > 100 ? firstLine.substring(0, 100) + "..." : firstLine;
+          parts.push(`Code: ${truncated}`);
+        }
+      }
 
       return parts.length > 0 ? parts.join("\n") : argsJson.slice(0, 200);
     } catch {
