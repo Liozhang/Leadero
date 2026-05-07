@@ -135,6 +135,11 @@ pref("mcp.client.servers", "");
 pref("mcp.client.relayUrl", "");
 pref("mcp.client.relayToken", "");
 
+// MCP Server settings
+pref("mcp.enabled", false);
+pref("mcp.port", 45823);
+pref("mcp.installer.autoUpdate", false);
+
 // Auto-analysis settings
 pref("autoAnalyze.new", false);
 pref("autoAnalyze.tagChange", false);
@@ -312,6 +317,7 @@ pref("chat.fontScale", 100);
 
 // ==================== Search Query Rewrite ====================
 pref("search.queryRewrite", true);
+pref("search.web.defaultProvider", "duckduckgo");
 
 // ==================== Context Budget ====================
 pref("context.budget.maxItems", 5);

@@ -109,6 +109,9 @@ declare namespace _ZoteroTypes {
       "mcp.client.servers": string;
       "mcp.client.relayUrl": string;
       "mcp.client.relayToken": string;
+      "mcp.enabled": boolean;
+      "mcp.port": number;
+      "mcp.installer.autoUpdate": boolean;
       "autoAnalyze.new": boolean;
       "autoAnalyze.tagChange": boolean;
       "autoAnalyze.annotation": boolean;
@@ -216,6 +219,7 @@ declare namespace _ZoteroTypes {
       "pdfParser.mineru.autoWatch": boolean;
       "chat.fontScale": number;
       "search.queryRewrite": boolean;
+      "search.web.defaultProvider": string;
       "context.budget.maxItems": number;
       "context.budget.abstractTokens": number;
       "context.budget.fulltextTokens": number;
