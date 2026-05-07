@@ -748,9 +748,61 @@ export class ChatWindowBridge {
       // Load conversation history for context
       const history: ChatMessage[] = await api.chat.getMessages(sid);
 
+      // --- Attachment parsing ---
+      let enrichedContent = content;
+      const agentImages: Array<{ type: 'image_url'; dataUrl: string }> = [];
+
+      if (attachments?.length) {
+        // 1. Images → AgentInput.images
+        const imageAtts = attachments.filter((a: any) => a.type === 'image');
+        if (imageAtts.length > 0) {
+          agentImages.push(...imageAtts.map((a: any) => ({ type: 'image_url' as const, dataUrl: a.content })));
+        }
+
+        // 2. Zotero items → extract metadata and append to content
+        const itemAtts = attachments.filter((a: any) => a.type === 'zotero-item');
+        if (itemAtts.length > 0) {
+          const itemParts: string[] = [];
+          for (const att of itemAtts) {
+            try {
+              const item = await Zotero.Items.getAsync(parseInt(att.content));
+              if (item) {
+                const title = item.getField('title') || '';
+                const authors = item.getField('firstCreator') || '';
+                const year = item.getField('year') || item.getField('date') || '';
+                const abstractNote = item.getField('abstractNote') || '';
+                const doi = item.getField('DOI') || '';
+                const itemType = item.itemType || '';
+                const abstract = abstractNote.length > 800 ? abstractNote.slice(0, 800) + '...' : abstractNote;
+                itemParts.push(
+                  `---\nAttached Item: ${title}\n` +
+                  `Type: ${itemType}\n` +
+                  `Authors: ${authors}\n` +
+                  `Year: ${year}\n` +
+                  `DOI: ${doi || 'N/A'}\n` +
+                  `Abstract: ${abstract || 'N/A'}\n---`
+                );
+              }
+            } catch { /* item not found */ }
+          }
+          if (itemParts.length > 0) {
+            enrichedContent += '\n\n' + itemParts.join('\n\n');
+          }
+        }
+
+        // 3. PDF/files → hint text
+        const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item');
+        if (fileAtts.length > 0) {
+          const fileNames = fileAtts.map((a: any) => a.name || a.content).filter(Boolean);
+          if (fileNames.length > 0) {
+            enrichedContent += '\n\n[Attached files: ' + fileNames.join(', ') + ']';
+          }
+        }
+      }
+
       // Execute agent with iteration + stream callbacks
       const result = await api.agent.execute({
-        message: content,
+        message: enrichedContent,
         soulId: this.soulId,
         mode: mode || 'agent',
         conversationHistory: history
@@ -758,6 +810,7 @@ export class ChatWindowBridge {
           .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
         customInstructions: customInstructions || '',
         context: { sessionId: sid },
+        ...(agentImages.length > 0 ? { images: agentImages } : {}),
         onToolApproval: async (toolId: string, argsSummary: string) => {
           return this.requestApproval(toolId, argsSummary, sid);
         },
