@@ -34,6 +34,7 @@ class SyncMonitor {
   private handlers: Map<string, SyncEventHandler> = new Map();
   private pendingChanges: SyncChangeEvent[] = [];
   private batchTimer: number | null = null;
+  private notifierID: string | null = null;
   private isSyncing = false;
   private config: SyncMonitorConfig = {
     enabled: true,
@@ -96,7 +97,7 @@ class SyncMonitor {
   private registerNotifierObserver(): void {
     try {
       // Register for various Zotero events that indicate sync activity
-      const notifierID = Zotero.Notifier.registerObserver(
+      this.notifierID = Zotero.Notifier.registerObserver(
         {
           notify: async (
             event: string,
@@ -133,6 +134,7 @@ class SyncMonitor {
 
       this.observerRegistered = true;
     } catch (e) {
+      Zotero.debug("[Leadero] SyncMonitor notifier registration failed: " + e);
     }
   }
 
@@ -190,6 +192,7 @@ class SyncMonitor {
       try {
         await handler(changes);
       } catch (e) {
+        Zotero.debug("[Leadero] SyncMonitor handler notification error: " + e);
       }
     }
   }
@@ -216,10 +219,12 @@ class SyncMonitor {
           // Use onItemAdded as a fallback for analysis
           await AutoAnalyzer.onItemAdded([itemID]);
         } catch (e) {
+          Zotero.debug("[Leadero] SyncMonitor post-sync analysis item error: " + e);
         }
       }
 
     } catch (e) {
+      Zotero.debug("[Leadero] SyncMonitor post-sync analysis error: " + e);
     }
   }
 
@@ -262,6 +267,11 @@ class SyncMonitor {
   }
 
   async shutdown(): Promise<void> {
+    if (this.notifierID) {
+      try { Zotero.Notifier.unregisterObserver(this.notifierID); } catch (e) { Zotero.debug("[Leadero] SyncMonitor shutdown error: " + e); }
+      this.notifierID = null;
+    }
+
     if (this.batchTimer !== null) {
       (globalThis as any).clearTimeout(this.batchTimer);
       this.batchTimer = null;

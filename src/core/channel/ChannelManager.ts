@@ -55,6 +55,7 @@ class ChannelManager {
       await channel.initialize();
       channel.onMessage(async (msg) => this.handleIncomingMessage(type, msg));
     } catch (e) {
+      Zotero.debug("[Leadero] Channel start error: " + e);
     }
   }
 
@@ -70,6 +71,7 @@ class ChannelManager {
         this.pollingTimers.delete(type);
       }
     } catch (e) {
+      Zotero.debug("[Leadero] Channel stop error: " + e);
     }
   }
 

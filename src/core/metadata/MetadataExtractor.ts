@@ -203,6 +203,7 @@ class MetadataExtractor {
         }
       }
     } catch (e) {
+      Zotero.debug("[Leadero] ISBN lookup error: " + e);
     }
 
     // Fallback to Zotero translators

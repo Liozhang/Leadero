@@ -59,6 +59,7 @@ export function bindPrefEvents() {
         Services.prompt.alert(null, "Leadero", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
+      Zotero.debug("[Leadero] Soul import file error: " + e);
     }
   });
 }

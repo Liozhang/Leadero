@@ -51,70 +51,53 @@ class FileManager {
   // ========================================
 
   async getContentsAsync(filePath: string): Promise<string> {
-    try {
-      const File = (Zotero as any).File;
+    const File = (Zotero as any).File;
 
-      if (File && File.getContentsAsync) {
-        return await File.getContentsAsync(filePath);
-      }
-
-      const IOUtils = (globalThis as any).IOUtils;
-      if (IOUtils && IOUtils.readUTF8File) {
-        return await IOUtils.readUTF8File(filePath);
-      }
-
-      // Fallback to traditional method
-      return await this.readContentsLegacy(filePath);
-    } catch (e) {
-      throw e;
+    if (File && File.getContentsAsync) {
+      return await File.getContentsAsync(filePath);
     }
+
+    const IOUtils = (globalThis as any).IOUtils;
+    if (IOUtils && IOUtils.readUTF8File) {
+      return await IOUtils.readUTF8File(filePath);
+    }
+
+    // Fallback to traditional method
+    return await this.readContentsLegacy(filePath);
   }
 
   async getBinaryContentsAsync(filePath: string): Promise<ArrayBuffer> {
-    try {
-      const File = (Zotero as any).File;
+    const File = (Zotero as any).File;
 
-      if (File && File.getBinaryContentsAsync) {
-        return await File.getBinaryContentsAsync(filePath);
-      }
-
-      return await this.readBinaryContentsLegacy(filePath);
-    } catch (e) {
-      throw e;
+    if (File && File.getBinaryContentsAsync) {
+      return await File.getBinaryContentsAsync(filePath);
     }
+
+    return await this.readBinaryContentsLegacy(filePath);
   }
 
   pathToFile(path: string): nsIFile {
-    try {
-      const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
-        .createInstance((globalThis as any).Ci.nsIFile);
-      file.initWithPath(path);
-      return file;
-    } catch (e) {
-      throw e;
-    }
+    const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
+      .createInstance((globalThis as any).Ci.nsIFile);
+    file.initWithPath(path);
+    return file;
   }
 
   // ========================================
   // ========================================
 
   async putContentsAsync(filePath: string, content: string): Promise<void> {
-    try {
-      const File = (Zotero as any).File;
+    const File = (Zotero as any).File;
 
-      if (File && File.putContentsAsync) {
-        await File.putContentsAsync(filePath, content);
+    if (File && File.putContentsAsync) {
+      await File.putContentsAsync(filePath, content);
+    } else {
+      const IOUtils = (globalThis as any).IOUtils;
+      if (IOUtils && IOUtils.writeUTF8File) {
+        await IOUtils.writeUTF8File(filePath, content);
       } else {
-        const IOUtils = (globalThis as any).IOUtils;
-        if (IOUtils && IOUtils.writeUTF8File) {
-          await IOUtils.writeUTF8File(filePath, content);
-        } else {
-          throw new Error("No file writing method available");
-        }
+        throw new Error("No file writing method available");
       }
-
-    } catch (e) {
-      throw e;
     }
   }
 
@@ -123,16 +106,16 @@ class FileManager {
     fileName: string,
     content: string
   ): Promise<number> {
+    const item = Zotero.Items.get(itemID);
+    if (!item) {
+      throw new Error(`Item ${itemID} not found`);
+    }
+
+    const tmpDir = (Zotero as any).getTempDirectory();
+    const tmpFile = tmpDir.clone();
+    tmpFile.append(fileName);
+
     try {
-      const item = Zotero.Items.get(itemID);
-      if (!item) {
-        throw new Error(`Item ${itemID} not found`);
-      }
-
-      const tmpDir = (Zotero as any).getTempDirectory();
-      const tmpFile = tmpDir.clone();
-      tmpFile.append(fileName);
-
       await this.putContentsAsync(tmpFile.path, content);
 
       const attachment = await Zotero.Attachments.importFromFile({
@@ -140,17 +123,16 @@ class FileManager {
         parentItemID: itemID,
       });
 
+      const attachmentID = attachment.id;
+      return attachmentID;
+    } finally {
       try {
         if (tmpFile.exists()) {
           tmpFile.remove(false);
         }
       } catch (e) {
+        Zotero.debug("[Leadero] FileManager temp file cleanup error: " + e);
       }
-
-      const attachmentID = attachment.id;
-      return attachmentID;
-    } catch (e) {
-      throw e;
     }
   }
 
@@ -407,14 +389,17 @@ class FileManager {
 
     BinaryInputStream.setInputStream(FileInputStream);
 
-    const bytes = BinaryInputStream.readBytes(BinaryInputStream.available());
-    BinaryInputStream.close();
-    FileInputStream.close();
+    try {
+      const bytes = BinaryInputStream.readBytes(BinaryInputStream.available());
 
-    const decoder = new TextDecoder();
-    return decoder.decode(
-      new Uint8Array(Array.from(bytes, (byte: string) => byte.charCodeAt(0)))
-    );
+      const decoder = new TextDecoder();
+      return decoder.decode(
+        new Uint8Array(Array.from(bytes, (byte: string) => byte.charCodeAt(0)))
+      );
+    } finally {
+      BinaryInputStream.close();
+      FileInputStream.close();
+    }
   }
 
   private async readBinaryContentsLegacy(filePath: string): Promise<ArrayBuffer> {
@@ -432,12 +417,15 @@ class FileManager {
 
     BinaryInputStream.setInputStream(FileInputStream);
 
-    const bytes = BinaryInputStream.readBytes(BinaryInputStream.available());
-    BinaryInputStream.close();
-    FileInputStream.close();
+    try {
+      const bytes = BinaryInputStream.readBytes(BinaryInputStream.available());
 
-    const array = new Uint8Array(Array.from(bytes, (byte: string) => byte.charCodeAt(0)));
-    return array.buffer;
+      const array = new Uint8Array(Array.from(bytes, (byte: string) => byte.charCodeAt(0)));
+      return array.buffer;
+    } finally {
+      BinaryInputStream.close();
+      FileInputStream.close();
+    }
   }
 
   getFileExtension(filePath: string): string {
@@ -493,21 +481,23 @@ class FileManager {
 
     BinaryInputStream.setInputStream(FileInputStream);
 
-    let offset = 0;
-    while (offset < totalSize) {
-      const bytesToRead = Math.min(chunkSize, totalSize - offset);
-      const bytes = BinaryInputStream.readBytes(bytesToRead);
+    try {
+      let offset = 0;
+      while (offset < totalSize) {
+        const bytesToRead = Math.min(chunkSize, totalSize - offset);
+        const bytes = BinaryInputStream.readBytes(bytesToRead);
 
-      const chunk = new TextDecoder().decode(
-        new Uint8Array(Array.from(bytes, (byte: string) => byte.charCodeAt(0)))
-      );
+        const chunk = new TextDecoder().decode(
+          new Uint8Array(Array.from(bytes, (byte: string) => byte.charCodeAt(0)))
+        );
 
-      onChunk(chunk, offset);
-      offset += bytesToRead;
+        onChunk(chunk, offset);
+        offset += bytesToRead;
+      }
+    } finally {
+      BinaryInputStream.close();
+      FileInputStream.close();
     }
-
-    BinaryInputStream.close();
-    FileInputStream.close();
   }
 
   async watchFile(
@@ -553,6 +543,7 @@ class FileManager {
           const content = await this.getContentsAsync(path);
           results.set(path, content);
         } catch (e) {
+          Zotero.debug("[Leadero] FileManager batchRead file error: " + e);
         }
       })
     );
@@ -568,6 +559,7 @@ class FileManager {
         await this.putContentsAsync(path, content);
         written++;
       } catch (e) {
+        Zotero.debug("[Leadero] FileManager batchWrite file error: " + e);
       }
     }
 
@@ -608,6 +600,7 @@ class FileManager {
         }
       }
     } catch (e) {
+      Zotero.debug("[Leadero] FileManager findFiles error: " + e);
     }
 
     return results;

@@ -55,6 +55,8 @@ enum ConnectionState {
  * Manages WebSocket lifecycle with auto-reconnect, heartbeat, and message queue
  */
 export class WebSocketManager {
+  private static readonly MAX_QUEUE_SIZE = 100;
+
   // ========== Private State ==========
   private ws: WebSocket | null = null;
   private config: WebSocketConfig;
@@ -147,10 +149,16 @@ export class WebSocketManager {
       try {
         this.ws.send(payload);
       } catch (e) {
+        if (this.messageQueue.length >= WebSocketManager.MAX_QUEUE_SIZE) {
+          this.messageQueue.shift();
+        }
         this.messageQueue.push(data);
       }
     } else {
       // Queue for when connection is established
+      if (this.messageQueue.length >= WebSocketManager.MAX_QUEUE_SIZE) {
+        this.messageQueue.shift();
+      }
       this.messageQueue.push(data);
     }
   }

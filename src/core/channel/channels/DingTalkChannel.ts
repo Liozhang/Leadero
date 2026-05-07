@@ -105,19 +105,14 @@ export class DingTalkChannel extends HTTPPollingChannel {
       return;
     }
 
-    try {
-      // Only start polling if relay URL is configured
-      if (this.relayUrl) {
-        await this.pollOnce();
-        this.startPolling();
-      } else {
-      }
-
-      this.setInitialized(true);
-
-    } catch (e) {
-      throw e;
+    // Only start polling if relay URL is configured
+    if (this.relayUrl) {
+      await this.pollOnce();
+      this.startPolling();
+    } else {
     }
+
+    this.setInitialized(true);
   }
 
   async sendMessage(message: string, chatId: string): Promise<void> {
@@ -125,35 +120,30 @@ export class DingTalkChannel extends HTTPPollingChannel {
       return;
     }
 
-    try {
-      const timestamp = Date.now();
-      const sign = this.generateSignature(timestamp);
+    const timestamp = Date.now();
+    const sign = this.generateSignature(timestamp);
 
-      const body: DingTalkMessage = {
-        text: message,
-      };
+    const body: DingTalkMessage = {
+      text: message,
+    };
 
-      const payload = {
-        msgtype: "text",
-        text: body,
-      };
+    const payload = {
+      msgtype: "text",
+      text: body,
+    };
 
-      // Add signature if secret is configured
-      let url = this.webhookUrl;
-      if (sign) {
-        url += `&timestamp=${timestamp}&sign=${encodeURIComponent(sign)}`;
-      }
-
-      await this.httpClient.post<DingTalkWebhookResponse>(url, payload, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        timeout: 10000,
-      });
-
-    } catch (e) {
-      throw e;
+    // Add signature if secret is configured
+    let url = this.webhookUrl;
+    if (sign) {
+      url += `&timestamp=${timestamp}&sign=${encodeURIComponent(sign)}`;
     }
+
+    await this.httpClient.post<DingTalkWebhookResponse>(url, payload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      timeout: 10000,
+    });
   }
 
   async destroy(): Promise<void> {
@@ -198,25 +188,20 @@ export class DingTalkChannel extends HTTPPollingChannel {
       return;
     }
 
-    try {
-      const payload = {
-        msgtype: "markdown",
-        markdown: {
-          title,
-          text: markdown,
-        },
-      };
+    const payload = {
+      msgtype: "markdown",
+      markdown: {
+        title,
+        text: markdown,
+      },
+    };
 
-      await this.httpClient.post<DingTalkWebhookResponse>(this.webhookUrl, payload, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        timeout: 10000,
-      });
-
-    } catch (e) {
-      throw e;
-    }
+    await this.httpClient.post<DingTalkWebhookResponse>(this.webhookUrl, payload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      timeout: 10000,
+    });
   }
 
   async sendLink(
@@ -230,27 +215,22 @@ export class DingTalkChannel extends HTTPPollingChannel {
       return;
     }
 
-    try {
-      const payload = {
-        msgtype: "link",
-        link: {
-          title,
-          text,
-          messageUrl,
-          picUrl,
-        },
-      };
+    const payload = {
+      msgtype: "link",
+      link: {
+        title,
+        text,
+        messageUrl,
+        picUrl,
+      },
+    };
 
-      await this.httpClient.post<DingTalkWebhookResponse>(this.webhookUrl, payload, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        timeout: 10000,
-      });
-
-    } catch (e) {
-      throw e;
-    }
+    await this.httpClient.post<DingTalkWebhookResponse>(this.webhookUrl, payload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      timeout: 10000,
+    });
   }
 
   async sendActionCard(
@@ -264,27 +244,22 @@ export class DingTalkChannel extends HTTPPollingChannel {
       return;
     }
 
-    try {
-      const payload = {
-        msgtype: "actionCard",
-        actionCard: {
-          title,
-          text,
-          btnOrientation,
-          btns,
-        },
-      };
+    const payload = {
+      msgtype: "actionCard",
+      actionCard: {
+        title,
+        text,
+        btnOrientation,
+        btns,
+      },
+    };
 
-      await this.httpClient.post<DingTalkWebhookResponse>(this.webhookUrl, payload, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        timeout: 10000,
-      });
-
-    } catch (e) {
-      throw e;
-    }
+    await this.httpClient.post<DingTalkWebhookResponse>(this.webhookUrl, payload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      timeout: 10000,
+    });
   }
 }
 

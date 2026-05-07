@@ -129,63 +129,58 @@ class AttachmentConverter {
     Attachments: any,
     options: ConversionOptions
   ): Promise<ConversionResult> {
-    try {
+    const attachment = Zotero.Items.get(attachmentID);
+    if (!attachment) {
+      throw new Error("Attachment not found");
+    }
 
-      const attachment = Zotero.Items.get(attachmentID);
-      if (!attachment) {
-        throw new Error("Attachment not found");
-      }
+    // Get the original file path before conversion
+    const oldPath = await attachment.getFilePathAsync() || undefined;
 
-      // Get the original file path before conversion
-      const oldPath = await attachment.getFilePathAsync() || undefined;
+    if (options.createBackup && oldPath) {
+      await this.createBackup(oldPath);
+    }
 
-      if (options.createBackup && oldPath) {
-        await this.createBackup(oldPath);
-      }
+    const result = await Attachments.convertToLinked(attachmentID);
 
-      const result = await Attachments.convertToLinked(attachmentID);
+    if (!result) {
+      return {
+        attachmentID,
+        success: false,
+        wasConverted: false,
+        error: "Conversion returned no result",
+      };
+    }
 
-      if (!result) {
+    const newPath = await attachment.getFilePathAsync() || undefined;
+
+    let savedSpace = 0;
+    if (oldPath && newPath) {
+      const oldSize = await this.getFileSize(oldPath);
+      // Linked files don't take space in Zotero storage
+      savedSpace = oldSize;
+    }
+
+    if (options.verifyAfterConversion && newPath) {
+      const exists = await this.fileExists(newPath);
+      if (!exists) {
         return {
           attachmentID,
           success: false,
-          wasConverted: false,
-          error: "Conversion returned no result",
+          wasConverted: true,
+          error: "Converted file not accessible",
         };
       }
-
-      const newPath = await attachment.getFilePathAsync() || undefined;
-
-      let savedSpace = 0;
-      if (oldPath && newPath) {
-        const oldSize = await this.getFileSize(oldPath);
-        // Linked files don't take space in Zotero storage
-        savedSpace = oldSize;
-      }
-
-      if (options.verifyAfterConversion && newPath) {
-        const exists = await this.fileExists(newPath);
-        if (!exists) {
-          return {
-            attachmentID,
-            success: false,
-            wasConverted: true,
-            error: "Converted file not accessible",
-          };
-        }
-      }
-
-      return {
-        attachmentID,
-        success: true,
-        wasConverted: true,
-        oldPath,
-        newPath,
-        savedSpace,
-      };
-    } catch (e) {
-      throw e;
     }
+
+    return {
+      attachmentID,
+      success: true,
+      wasConverted: true,
+      oldPath,
+      newPath,
+      savedSpace,
+    };
   }
 
   private async convertManually(
@@ -320,6 +315,7 @@ class AttachmentConverter {
         await IOUtils.copy(filePath, backupPath, false);
       }
     } catch (e) {
+      Zotero.debug("[Leadero] Backup creation error: " + e);
     }
   }
 

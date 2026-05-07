@@ -6,6 +6,7 @@
  */
 
 import { getLocaleID, getString } from "../utils/locale";
+import { escapeHtml } from "../utils/escapeHtml";
 
 import { getItemAIData } from "./itemTree";
 import { ensureSidebarVisible } from "./sidebar";
@@ -88,6 +89,7 @@ export function registerContextPane(): void {
       },
     });
   } catch (e) {
+    Zotero.debug("[Leadero] Context pane registration error: " + e);
   }
 }
 
@@ -241,13 +243,8 @@ async function startAnalysis(item: Zotero.Item): Promise<void> {
       updateContextPane(item.id);
     }
   } catch (e) {
+    Zotero.debug("[Leadero] Start analysis error: " + e);
   }
-}
-
-function escapeHtml(text: string): string {
-  const div = (globalThis as any).document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 function renderChatEntry(body: HTMLElement, item: Zotero.Item): void {

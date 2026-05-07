@@ -56,6 +56,7 @@ class ManagedChatWindow {
       try {
         this.nativeWindow.close();
       } catch (e) {
+        Zotero.debug("[Leadero] Window close error: " + e);
       }
       this.nativeWindow = null;
     }
@@ -170,6 +171,7 @@ class ChatWindowManager {
       try {
         (managedWindow.nativeWindow as any).focus();
       } catch (e) {
+        Zotero.debug("[Leadero] Window focus error: " + e);
       }
     }
   }
@@ -208,6 +210,7 @@ class ChatWindowManager {
       this.activeWindowId = activeWindowId || null;
 
     } catch (e) {
+      Zotero.debug("[Leadero] Window state restore error: " + e);
     }
   }
 

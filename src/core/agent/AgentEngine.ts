@@ -731,7 +731,8 @@ class AgentEngine {
 
                 // Persist summary to session for context restoration on next load
                 if (input.context?.sessionId) {
-                  chatHistoryStore.updateSessionSummary(input.context.sessionId, summary).catch(() => {});
+                  await chatHistoryStore.updateSessionSummary(input.context.sessionId, summary);
+                  this.compactionPersistedSummary.add(input.context.sessionId);
                 }
                 input.onIteration?.(currentIteration, {
                   status: "executing",
@@ -863,6 +864,7 @@ class AgentEngine {
     } finally {
       agentSessionManager.setCurrentLeaderId(null);
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
+      this.compactionPersistedSummary.clear();
 
       // Trigger post-session reflection (fire-and-forget)
       if (input.context?.sessionId && messages.length > 2) {
@@ -876,6 +878,8 @@ class AgentEngine {
   }
 
   private pendingSessionReflection = false;
+  /** Tracks session IDs whose summary was persisted by compaction this execution. */
+  private compactionPersistedSummary = new Set<string>();
 
   /**
    * Trigger post-session cleanup — fire-and-forget, must not block the response.
@@ -898,8 +902,9 @@ class AgentEngine {
         }
 
         // Generate session summary for long sessions (>6 user/assistant messages)
+        // Skip if compaction already persisted a summary this execution
         const dialogMsgs = messages.filter(m => m.role === "user" || m.role === "assistant");
-        if (dialogMsgs.length > 6) {
+        if (dialogMsgs.length > 6 && !this.compactionPersistedSummary.has(sessionId)) {
           try {
             const session = await chatHistoryStore.getSession(sessionId);
             // Only generate if no summary exists yet

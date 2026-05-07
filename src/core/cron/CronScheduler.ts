@@ -131,6 +131,7 @@ class CronScheduler {
           try {
             await this.executeJob(job);
           } catch (e) {
+            Zotero.debug("[Leadero] Cron job execution error: " + e);
           }
         }
       }

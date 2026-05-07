@@ -1,13 +1,6 @@
 /**
  * HTML escaping utility for React components.
- * Re-exports from legacy utils with regex fallback (no DOM context needed).
+ * Re-exports from shared utils.
  */
 
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
+export { escapeHtml } from "../../utils/escapeHtml";

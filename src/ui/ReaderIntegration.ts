@@ -56,6 +56,7 @@ class ReaderIntegrationManager {
       );
 
     } catch (e) {
+      Zotero.debug("[Leadero] Reader event registration error: " + e);
     }
   }
 
@@ -64,6 +65,13 @@ class ReaderIntegrationManager {
 
     if (!selectedText || selectedText.trim().length < 3) return;
 
+    // Immediately push selected text to sidebar chat input as a quote
+    try {
+      const win = (Zotero as any).getMainWin?.() || Zotero.getMainWindow();
+      win.dispatchEvent(new win.CustomEvent('leadero:textSelected', {
+        detail: { text: selectedText.trim(), itemId: event.itemID },
+      }));
+    } catch {}
 
     let popup = doc.querySelector("#selection-popup") as HTMLElement;
     if (!popup) return;
@@ -323,6 +331,7 @@ class ReaderIntegrationManager {
         try {
           callback(data);
         } catch (e) {
+          Zotero.debug("[Leadero] Reader notify listener error: " + e);
         }
       }
     }

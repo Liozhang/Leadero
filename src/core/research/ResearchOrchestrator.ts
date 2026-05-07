@@ -59,15 +59,113 @@ import type {
 } from './types';
 import type { AgentAction } from '../../types/agent';
 import { noteMarkdownToHtml } from '../../utils/markdown';
+import { escapeHtml } from '../../utils/escapeHtml';
 
 /** Max dimensions for deep dive (Phase 2) */
 const MAX_DIMENSIONS = 10;
 /** Max sections for writing (Phase 4) */
 const MAX_SECTIONS = 10;
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
+// ── Per-phase allowed tools ─────────────────────────────────────────
+// Restricts which builtin tools each research phase can call.
+// MCP tools are always included regardless of this filter.
+const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
+  // Phase 1: Broad survey — search, read, import, create notes for evidence
+  exploration: [
+    // Search
+    "search-library", "search-online-papers", "search-web", "visit-webpage",
+    "trace-citation-chain", "rank-items-by-relevance", "search-annotations",
+    // Read
+    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
+    "get-note-sections",
+    // Import / download
+    "import-article", "download-and-attach-pdf", "attach-web-snapshot",
+    // Notes
+    "create-note", "append-to-note",
+    // Collections (read-only)
+    "list-collections",
+    // Analysis (lightweight)
+    "suggest-tags", "extract-paper-images",
+  ],
+
+  // Phase 2: Deep investigation — exploration + deep analysis tools
+  "deep-dive": [
+    // Search
+    "search-library", "search-online-papers", "search-web", "visit-webpage",
+    "trace-citation-chain", "rank-items-by-relevance", "search-annotations",
+    // Read
+    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
+    "get-note-sections",
+    // Import / download
+    "import-article", "download-and-attach-pdf", "attach-web-snapshot",
+    // Notes
+    "create-note", "append-to-note",
+    // Collections (read-only)
+    "list-collections",
+    // Analysis (deep)
+    "qa-paper-fulltext", "summarize-paper", "summarize-section",
+    "recommend-papers", "list-citing-papers", "score-paper",
+    "suggest-tags", "extract-paper-images", "analyze-paper-figures",
+    "check-retraction",
+  ],
+
+  // Phase 3: Outline — minimal tools, primarily reading and searching
+  outline: [
+    // Search (limited)
+    "search-library", "search-online-papers",
+    // Read
+    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "parse-pdf-to-markdown", "extract-paper-keywords", "get-note-sections",
+    // Notes (for outline drafting)
+    "create-note",
+    // Collections (read-only)
+    "list-collections",
+    // Analysis (lightweight)
+    "suggest-tags",
+  ],
+
+  // Phase 4: Section writing — read + note tools + citation tools
+  writing: [
+    // Search (limited)
+    "search-library", "search-web", "visit-webpage",
+    // Read
+    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
+    "get-note-sections",
+    // Notes (heavy writing)
+    "create-note", "update-note", "append-to-note", "replace-in-note",
+    "insert-at-heading",
+    // Import / download
+    "import-article", "download-and-attach-pdf",
+    // Collections (read-only)
+    "list-collections",
+    // Analysis
+    "qa-paper-fulltext", "summarize-paper", "summarize-section",
+    "format-citation", "generate-bibliography", "suggest-citations",
+    "check-citations", "recommend-papers",
+    "suggest-tags", "extract-paper-images",
+  ],
+
+  // Phase 5: Review — read-only + citation + export, NO search
+  review: [
+    // Read
+    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "parse-pdf-to-markdown", "get-note-sections",
+    // Notes (for corrections)
+    "create-note", "update-note", "append-to-note", "replace-in-note",
+    "insert-at-heading",
+    // Collections (read-only)
+    "list-collections",
+    // Analysis
+    "qa-paper-fulltext", "summarize-paper", "summarize-section",
+    "format-citation", "generate-bibliography", "suggest-citations",
+    "check-citations", "recommend-papers",
+    // Export
+    "export-notes", "export-docx", "export-bibtex",
+  ],
+};
 
 // --- Orchestrator ---
 
@@ -174,6 +272,7 @@ class ResearchOrchestrator {
           userMessage: this.buildExplorationMessage(config),
 
           disableForceSynthesis: false,
+          phaseName: 'exploration',
         },
         researchCollectionId,
       );
@@ -405,6 +504,7 @@ class ResearchOrchestrator {
       fallbackPrompt: string;
       userMessage: string;
       disableForceSynthesis: boolean;
+      phaseName: string;
     },
     researchCollectionId?: number,
     readNoteIds?: Set<number>,
@@ -427,8 +527,12 @@ class ResearchOrchestrator {
       disableForceSynthesis: phaseConfig.disableForceSynthesis,
       idleTimeoutMs: 10 * 60 * 1000, // 10 minutes for research phases
       preserveCancel: true, // Keep abort state across research phases
-      // Research mode is autonomous — auto-approve all write operations
-      onToolApproval: async () => "allow_session" as const,
+      allowedTools: PHASE_ALLOWED_TOOLS[phaseConfig.phaseName],
+      // Research mode is autonomous — auto-approve all write operations.
+      // The callback receives approvalId from AgentEngine and immediately resolves it.
+      onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
+        AgentEngine.resolveApproval(approvalId, 'allow_session');
+      },
       onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
         report(`iter-${iteration}-${info.status}`, iteration);
 
@@ -1347,6 +1451,7 @@ class ResearchOrchestrator {
             fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
             userMessage: this.buildDeepDiveMessage(config, dimensions[d], d, dimensions.length, learnings),
             disableForceSynthesis: true,
+            phaseName: 'deep-dive',
           },
           collectionId,
         );
@@ -1374,6 +1479,7 @@ class ResearchOrchestrator {
           fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
           userMessage: this.buildOutlineMessage(config, phase1Content, phase2Summaries),
           disableForceSynthesis: false,
+          phaseName: 'outline',
         },
         collectionId,
       );
@@ -1419,6 +1525,7 @@ class ResearchOrchestrator {
               evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0),
             ),
             disableForceSynthesis: true,
+            phaseName: 'writing',
           },
           collectionId,
           allReadNoteIds, // P1: track which notes the writer reads
@@ -1449,6 +1556,7 @@ class ResearchOrchestrator {
           userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts, evidenceStore.getManifestSummary(),
             evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0)),
           disableForceSynthesis: false,
+          phaseName: 'review',
         },
         collectionId,
         allReadNoteIds, // P1: track which notes the reviewer reads

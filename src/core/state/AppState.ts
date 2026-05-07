@@ -167,6 +167,7 @@ export function createStore<T extends Record<string, any>>(
         state = { ...initialState, ...saved };
       }
     } catch (e) {
+      Zotero.debug("[Leadero] State persistence load error: " + e);
     }
   }
 
@@ -197,6 +198,7 @@ export function createStore<T extends Record<string, any>>(
         try {
           saveState(persistKey, state);
         } catch (e) {
+          Zotero.debug("[Leadero] State persistence save error: " + e);
         }
       }
 
@@ -204,6 +206,7 @@ export function createStore<T extends Record<string, any>>(
         try {
           onChange({ newState: next, oldState: prev });
         } catch (e) {
+          Zotero.debug("[Leadero] State onChange error: " + e);
         }
       }
 
@@ -211,6 +214,7 @@ export function createStore<T extends Record<string, any>>(
         try {
           listener(next);
         } catch (e) {
+          Zotero.debug("[Leadero] State listener error: " + e);
         }
       }
 
@@ -225,6 +229,7 @@ export function createStore<T extends Record<string, any>>(
             try {
               listener(nextValue);
             } catch (e) {
+              Zotero.debug("[Leadero] State selector listener error: " + e);
             }
           }
         }
@@ -274,6 +279,7 @@ function loadState<T>(key: string): T | null {
 
     return null;
   } catch (e) {
+    Zotero.debug("[Leadero] State persistence load error: " + e);
     return null;
   }
 }
@@ -283,6 +289,7 @@ function saveState<T>(key: string, value: T): void {
     const prefKey = PREF_PREFIX + key;
     Zotero.Prefs.set(prefKey, JSON.stringify(value), true);
   } catch (e) {
+    Zotero.debug("[Leadero] State persistence save error: " + e);
   }
 }
 
@@ -291,6 +298,7 @@ export function clearState(key: string): void {
     const prefKey = PREF_PREFIX + key;
     Zotero.Prefs.clear(prefKey, true);
   } catch (e) {
+    Zotero.debug("[Leadero] State persistence clear error: " + e);
   }
 }
 
@@ -303,6 +311,7 @@ export function clearAllState(): void {
       clearState(key);
     }
   } catch (e) {
+    Zotero.debug("[Leadero] State persistence clearAll error: " + e);
   }
 }
 

@@ -209,6 +209,7 @@ class FulltextManager {
 
       await Fulltext.indexWords(itemID, content);
     } catch (e) {
+      Zotero.debug("[Leadero] Fulltext indexWords error: " + e);
     }
   }
 
@@ -228,6 +229,7 @@ class FulltextManager {
       const text = this.htmlToText(html);
       await this.indexWords(itemID, text);
     } catch (e) {
+      Zotero.debug("[Leadero] Fulltext indexHTML error: " + e);
     }
   }
 
@@ -250,6 +252,7 @@ class FulltextManager {
       const noteContent = note.getNote();
       await this.indexHTML(noteContent, noteID);
     } catch (e) {
+      Zotero.debug("[Leadero] Fulltext indexNote error: " + e);
     }
   }
 
@@ -269,6 +272,7 @@ class FulltextManager {
     try {
       await Fulltext.clearItemWords(itemID);
     } catch (e) {
+      Zotero.debug("[Leadero] Fulltext clearItemIndex error: " + e);
     }
   }
 
@@ -281,6 +285,7 @@ class FulltextManager {
     try {
       await Fulltext.clearAllWords();
     } catch (e) {
+      Zotero.debug("[Leadero] Fulltext clearAllIndexes error: " + e);
     }
   }
 

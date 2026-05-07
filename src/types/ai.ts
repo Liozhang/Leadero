@@ -1,5 +1,6 @@
 
 import { ZodType } from 'zod';
+import type { CompactBoundary } from './compact';
 
 export interface AIRequest {
   messages: AIMessage[];
@@ -31,6 +32,8 @@ export interface AIMessage {
   name?: string;
   /** Images for multimodal/vision requests (only supported by vision-capable providers) */
   images?: Array<{ type: "image_url"; dataUrl: string }>;
+  /** Metadata about context compaction boundary (F2: Compact Boundary Markers) */
+  _compactBoundary?: CompactBoundary;
 }
 
 export interface AITool {

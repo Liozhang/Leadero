@@ -11,6 +11,7 @@ import type {
   ExportFormat,
   SessionSearchResult,
 } from "../../types/chat";
+import undoStore from "../agent/UndoStore";
 
 interface ChatSessionRow {
   id: string;
@@ -21,6 +22,7 @@ interface ChatSessionRow {
   message_count: number;
   pinned: number;
   context: string | null;
+  summary: string | null;
 }
 
 interface ChatMessageRow {
@@ -36,70 +38,82 @@ interface ChatMessageRow {
 
 class ChatHistoryStore {
   private initialized = false;
-  private static readonly SCHEMA_VERSION = 1;
+  private static readonly SCHEMA_VERSION = 2;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
     const currentVersion = Zotero.Prefs.get("extensions.zotero.leadero.chatSchemaVersion", true) as number || 0;
     if (currentVersion < ChatHistoryStore.SCHEMA_VERSION) {
-      // Run migrations if needed in the future
+      // Migration: v1 → v2 — add summary column
+      if (currentVersion < 2) {
+        try {
+          const columns = (await Zotero.DB.queryAsync(
+            "PRAGMA table_info(leadero_chat_sessions)"
+          )) as Array<{ name: string }>;
+          const hasSummary = columns.some(c => c.name === "summary");
+          if (!hasSummary) {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_chat_sessions ADD COLUMN summary TEXT"
+            );
+          }
+        } catch {
+          // Column may already exist from a prior partial migration
+        }
+      }
     }
 
-    try {
-      await Zotero.DB.executeTransaction(async () => {
-        await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS leadero_chat_sessions (
-            id TEXT PRIMARY KEY,
-            soul_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            created_at INTEGER NOT NULL,
-            updated_at INTEGER NOT NULL,
-            message_count INTEGER DEFAULT 0,
-            pinned INTEGER DEFAULT 0,
-            context TEXT
-          )
-        `);
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS leadero_chat_sessions (
+          id TEXT PRIMARY KEY,
+          soul_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          message_count INTEGER DEFAULT 0,
+          pinned INTEGER DEFAULT 0,
+          context TEXT,
+          summary TEXT
+        )
+      `);
 
-        await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS leadero_chat_messages (
-            id TEXT PRIMARY KEY,
-            session_id TEXT NOT NULL REFERENCES leadero_chat_sessions(id) ON DELETE CASCADE,
-            soul_id TEXT NOT NULL,
-            role TEXT NOT NULL,
-            content TEXT NOT NULL,
-            metadata TEXT,
-            timestamp INTEGER NOT NULL,
-            created_at INTEGER NOT NULL
-          )
-        `);
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS leadero_chat_messages (
+          id TEXT PRIMARY KEY,
+          session_id TEXT NOT NULL REFERENCES leadero_chat_sessions(id) ON DELETE CASCADE,
+          soul_id TEXT NOT NULL,
+          role TEXT NOT NULL,
+          content TEXT NOT NULL,
+          metadata TEXT,
+          timestamp INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      `);
 
-        await Zotero.DB.queryAsync(`
-          CREATE INDEX IF NOT EXISTS idx_chat_messages_session
-          ON leadero_chat_messages (session_id, timestamp)
-        `);
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_chat_messages_session
+        ON leadero_chat_messages (session_id, timestamp)
+      `);
 
-        await Zotero.DB.queryAsync(`
-          CREATE INDEX IF NOT EXISTS idx_chat_sessions_soul
-          ON leadero_chat_sessions (soul_id, updated_at DESC)
-        `);
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_chat_sessions_soul
+        ON leadero_chat_sessions (soul_id, updated_at DESC)
+      `);
 
-        await Zotero.DB.queryAsync(`
-          CREATE INDEX IF NOT EXISTS idx_chat_messages_soul
-          ON leadero_chat_messages (soul_id, timestamp)
-        `);
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_chat_messages_soul
+        ON leadero_chat_messages (soul_id, timestamp)
+      `);
 
-        await Zotero.DB.queryAsync(`
-          CREATE INDEX IF NOT EXISTS idx_chat_sessions_pinned
-          ON leadero_chat_sessions (pinned DESC, updated_at DESC)
-        `);
-      });
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_chat_sessions_pinned
+        ON leadero_chat_sessions (pinned DESC, updated_at DESC)
+      `);
+    });
 
-      this.initialized = true;
-      Zotero.Prefs.set("extensions.zotero.leadero.chatSchemaVersion", ChatHistoryStore.SCHEMA_VERSION, true);
-    } catch (e) {
-      throw e;
-    }
+    this.initialized = true;
+    Zotero.Prefs.set("extensions.zotero.leadero.chatSchemaVersion", ChatHistoryStore.SCHEMA_VERSION, true);
   }
 
   // ==================== Session Operations ====================
@@ -177,7 +191,7 @@ class ChatHistoryStore {
 
   async listSessions(soulId?: string): Promise<ChatSession[]> {
     let sql = `SELECT s.*,
-      (SELECT m.content FROM leadero_chat_messages m
+      (SELECT SUBSTR(m.content, 1, 80) FROM leadero_chat_messages m
        WHERE m.session_id = s.id
        ORDER BY m.timestamp DESC LIMIT 1) as last_message_content
       FROM leadero_chat_sessions s`;
@@ -188,7 +202,7 @@ class ChatHistoryStore {
       params.push(soulId);
     }
 
-    sql += " ORDER BY s.pinned DESC, s.updated_at DESC";
+    sql += " ORDER BY s.pinned DESC, s.updated_at DESC LIMIT 200";
 
     const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
     return (rows || []).map((r) => this.rowToSession(r));
@@ -199,6 +213,13 @@ class ChatHistoryStore {
     await Zotero.DB.queryAsync(
       "UPDATE leadero_chat_sessions SET title = ?, updated_at = ? WHERE id = ?",
       [title, now, id]
+    );
+  }
+
+  async updateSessionSummary(id: string, summary: string): Promise<void> {
+    await Zotero.DB.queryAsync(
+      "UPDATE leadero_chat_sessions SET summary = ? WHERE id = ?",
+      [summary, id]
     );
   }
 
@@ -323,6 +344,9 @@ class ChatHistoryStore {
   }
 
   async deleteSession(id: string): Promise<void> {
+    // Clear undo stack for this session to prevent memory leak
+    undoStore.clear(id);
+
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_chat_messages WHERE session_id = ?",
@@ -542,8 +566,12 @@ class ChatHistoryStore {
       .replace(/%/g, "\\%")
       .replace(/_/g, "\\_");
 
+    // Use GROUP BY to get one match per session, fetching only 200 chars for snippet extraction
     let sql = `
-      SELECT s.*, m.content AS match_content, m.role AS match_role, m.timestamp AS match_timestamp
+      SELECT s.*,
+        SUBSTR(m.content, 1, 200) AS match_content,
+        m.role AS match_role,
+        m.timestamp AS match_timestamp
       FROM leadero_chat_sessions s
       INNER JOIN leadero_chat_messages m ON s.id = m.session_id
       WHERE (s.title LIKE ? ESCAPE '\\' OR m.content LIKE ? ESCAPE '\\')
@@ -555,28 +583,17 @@ class ChatHistoryStore {
       params.push(soulId);
     }
 
-    sql += " ORDER BY s.updated_at DESC";
+    sql += " GROUP BY s.id ORDER BY s.updated_at DESC LIMIT 100";
 
     const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
     if (!rows || rows.length === 0) return [];
 
-    // Deduplicate: keep first hit per session (already ordered by updated_at DESC)
-    const seen = new Set<string>();
-    const results: SessionSearchResult[] = [];
-
-    for (const row of rows) {
-      if (seen.has(row.id)) continue;
-      seen.add(row.id);
-
-      results.push({
-        session: this.rowToSession(row),
-        matchSnippet: this.extractSnippet(row.match_content, query),
-        matchRole: row.match_role || "user",
-        matchTimestamp: row.match_timestamp || row.updated_at,
-      });
-    }
-
-    return results;
+    return rows.map((row: any) => ({
+      session: this.rowToSession(row),
+      matchSnippet: this.extractSnippet(row.match_content, query),
+      matchRole: row.match_role || "user",
+      matchTimestamp: row.match_timestamp || row.updated_at,
+    }));
   }
 
   /** Extract a short snippet around the first occurrence of query in text. */
@@ -958,9 +975,8 @@ class ChatHistoryStore {
       messageCount: row.message_count,
       pinned: row.pinned === 1,
       context: this.safeJsonParse(row.context, undefined),
-      lastMessageSnippet: row.last_message_content
-        ? row.last_message_content.substring(0, 80)
-        : undefined,
+      lastMessageSnippet: row.last_message_content || undefined,
+      summary: row.summary || undefined,
     };
   }
 

@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { escapeHtml } from '../../../utils/escapeHtml';
 
 interface DiffDisplayProps {
   toolName: string;
@@ -19,15 +20,6 @@ function truncate(text: string, maxLen: number): string {
   // Strip HTML tags for display
   const stripped = text.replace(/<[^>]+>/g, '').trim();
   return stripped.length > maxLen ? stripped.slice(0, maxLen) + '...' : stripped;
-}
-
-/** Escape HTML entities for safe rendering */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 /* ==================== replace-in-note ==================== */

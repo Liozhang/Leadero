@@ -49,7 +49,6 @@ export function ThreadListView({
   const [searchQuery, setSearchQuery] = useState('');
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
@@ -154,11 +153,10 @@ export function ThreadListView({
     }
   }, [renameId]);
 
-  // Build className with hovered state
+  // Build className (hover handled by CSS :hover)
   function getItemClasses(session: typeof sessions[0]): string {
     const base = 'thread-list-item';
     if (session.id === activeSessionId) return `${base} thread-list-item-active`;
-    if (hoveredId === session.id) return `${base} thread-list-item-hovered`;
     return base;
   }
 
@@ -213,8 +211,6 @@ export function ThreadListView({
                   key={session.id}
                   className={getItemClasses(session)}
                   onClick={() => session.id !== activeSessionId && handleSelect(session.id)}
-                  onMouseEnter={() => setHoveredId(session.id)}
-                  onMouseLeave={() => setHoveredId(null)}
                 >
                   {renameId === session.id ? (
                     <div className="thread-rename" onClick={(e) => e.stopPropagation()}>

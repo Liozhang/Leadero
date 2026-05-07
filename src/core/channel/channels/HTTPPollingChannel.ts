@@ -44,16 +44,11 @@ export abstract class HTTPPollingChannel extends BaseChannel {
       return;
     }
 
-    try {
-      await this.pollOnce();
+    await this.pollOnce();
 
-      this.startPolling();
+    this.startPolling();
 
-      this.setInitialized(true);
-
-    } catch (e) {
-      throw e;
-    }
+    this.setInitialized(true);
   }
 
   /**

@@ -368,6 +368,7 @@ class TranslateManager {
       }
 
     } catch (error) {
+      Zotero.debug("[Leadero] Translation queue error: " + error);
     } finally {
       this.processingQueue = false;
     }

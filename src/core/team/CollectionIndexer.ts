@@ -220,6 +220,7 @@ class CollectionIndexer {
           }
         }
       } catch (e) {
+        Zotero.debug("[Leadero] Collection retrieve error: " + e);
       }
     }
 

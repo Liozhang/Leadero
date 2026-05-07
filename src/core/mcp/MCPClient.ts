@@ -8,6 +8,7 @@
  */
 
 import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 interface MCPClientConfig {
   id: string;
@@ -71,6 +72,7 @@ class MCPClient {
         try {
           await this.connectToServer(server);
         } catch (e) {
+          Zotero.debug("[Leadero] MCP server connection error: " + e);
         }
       }
     }
@@ -96,6 +98,7 @@ class MCPClient {
         try {
           servers.push(JSON.parse(config));
         } catch (e) {
+          Zotero.debug("[Leadero] MCP config parse error: " + e);
         }
       }
     }
@@ -198,26 +201,19 @@ class MCPClient {
       throw new Error(`SSE transport requires URL for ${config.name}`);
     }
 
-    try {
-      const response = await Zotero.HTTP.request("GET", config.url, {
-        responseType: "text",
-        headers: {
-          Accept: "text/event-stream",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
-        },
-      });
+    const response = await Zotero.HTTP.request("GET", config.url, {
+      responseType: "text",
+      headers: {
+        Accept: "text/event-stream",
+        ...LEADERO_HTTP_HEADERS,
+      },
+    });
 
-      this.connections.set(config.id, {
-        type: "sse",
-        url: config.url,
-        config,
-      });
-
-    } catch (e) {
-      throw e;
-    }
+    this.connections.set(config.id, {
+      type: "sse",
+      url: config.url,
+      config,
+    });
   }
 
   private async connectHTTP(config: MCPClientConfig): Promise<void> {
@@ -252,9 +248,7 @@ class MCPClient {
       }),
       headers: {
         "Content-Type": "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
     });
 
@@ -436,9 +430,7 @@ class MCPClient {
         body,
         headers: {
           "Content-Type": "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
       });
 
@@ -451,9 +443,7 @@ class MCPClient {
         body,
         headers: {
           "Content-Type": "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
       });
 
@@ -485,6 +475,7 @@ class MCPClient {
         method: "shutdown",
       });
     } catch (e) {
+      Zotero.debug("[Leadero] MCP shutdown error: " + e);
     }
 
     this.connections.delete(serverId);

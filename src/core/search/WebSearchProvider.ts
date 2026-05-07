@@ -8,6 +8,7 @@
 
 import { getPrefDynamic } from "../../utils/prefs";
 import providerHealthChecker from "./ProviderHealthChecker";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 export interface WebSearchResult {
   title: string;
@@ -85,9 +86,7 @@ class WebSearchProvider {
     const resp = await Zotero.HTTP.request("GET", url, {
       headers: {
         Accept: "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       timeout: 15000,
     } as any);
@@ -125,9 +124,7 @@ class WebSearchProvider {
       headers: {
         Accept: "application/json",
         "X-Subscription-Token": apiKey,
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       timeout: 15000,
     } as any);
@@ -165,9 +162,7 @@ class WebSearchProvider {
     const resp = await Zotero.HTTP.request("POST", url, {
       headers: {
         "Content-Type": "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       body,
       timeout: 15000,
@@ -206,9 +201,7 @@ class WebSearchProvider {
     const resp = await Zotero.HTTP.request("GET", url, {
       headers: {
         Accept: "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       timeout: 15000,
     } as any);
@@ -247,9 +240,7 @@ class WebSearchProvider {
       headers: {
         "Content-Type": "application/json",
         "X-API-KEY": apiKey,
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       body,
       timeout: 15000,
@@ -296,9 +287,7 @@ class WebSearchProvider {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       body,
       timeout: 30000,
@@ -354,9 +343,7 @@ class WebSearchProvider {
       headers: {
         "Content-Type": "application/json",
         "x-api-key": apiKey,
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       body,
       timeout: 15000,
@@ -395,9 +382,7 @@ class WebSearchProvider {
       headers: {
         Accept: "application/json",
         "Ocp-Apim-Subscription-Key": apiKey,
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       timeout: 15000,
     } as any);
@@ -438,11 +423,7 @@ class WebSearchProvider {
     const url = `${instanceUrl}?q=${encodeURIComponent(query)}&format=json&categories=general&s=max_results`;
 
     const resp = await Zotero.HTTP.request("GET", url, {
-      headers: {
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
-      },
+      headers: { ...LEADERO_HTTP_HEADERS },
       timeout: 15000,
     } as any);
 
@@ -478,11 +459,7 @@ class WebSearchProvider {
     const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=${maxResults}&format=json`;
 
     const resp = await Zotero.HTTP.request("GET", url, {
-      headers: {
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
-      },
+      headers: { ...LEADERO_HTTP_HEADERS },
       timeout: 15000,
     } as any);
 
@@ -514,11 +491,7 @@ class WebSearchProvider {
     const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(safeQuery)}&fl=${fields}&output=json&rows=${maxResults}`;
 
     const resp = await Zotero.HTTP.request("GET", url, {
-      headers: {
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
-      },
+      headers: { ...LEADERO_HTTP_HEADERS },
       timeout: 15000,
     } as any);
 
@@ -547,11 +520,7 @@ class WebSearchProvider {
     const url = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`;
 
     const resp = await Zotero.HTTP.request("GET", url, {
-      headers: {
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
-      },
+      headers: { ...LEADERO_HTTP_HEADERS },
       timeout: 15000,
     } as any);
 

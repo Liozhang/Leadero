@@ -185,6 +185,7 @@ Respond in JSON format:
         };
       }
     } catch (e) {
+      Zotero.debug("[Leadero] Analysis result parse error: " + e);
     }
 
     // Fallback: extract summary from text

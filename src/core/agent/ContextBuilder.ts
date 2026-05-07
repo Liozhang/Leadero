@@ -123,7 +123,7 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
   async buildMessages(
     soulId?: string,
     conversationHistory?: AIMessage[],
-    options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string },
+    options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string; sessionSummary?: string },
   ): Promise<{ messages: AIMessage[]; systemBlocks?: Array<{ text: string; cache_control?: { type: string } }> }> {
     const mode = options?.mode || "chat";
     const systemStructured = await this.buildSystemPromptStructured(soulId, mode, options?.customInstructions);
@@ -152,6 +152,16 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
         (m) => m.role === "user" || m.role === "assistant",
       );
       const trimmed = dialogMessages.slice(-(options.maxRounds * 2));
+
+      // When history is truncated and a session summary is available, inject it
+      // as context before the trimmed history so the AI retains session continuity.
+      if (trimmed.length < dialogMessages.length && options.sessionSummary) {
+        messages.push({
+          role: "user",
+          content: `[Session Summary — earlier conversation was truncated]\n${options.sessionSummary}`,
+        });
+      }
+
       messages.push(...trimmed);
     } else {
       messages.push(...history);
