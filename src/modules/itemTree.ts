@@ -143,6 +143,7 @@ export function registerItemTreeColumns(): void {
     });
 
   } catch (e) {
+    Zotero.debug("[Leadero] Item tree column registration error: " + e);
   }
 }
 
@@ -172,9 +173,13 @@ export function getItemAIData(itemID: number): typeof itemAIData extends Map<num
 function triggerTreeRefresh(): void {
   const win = Zotero.getMainWindow();
   if (win && win.ZoteroPane) {
-    const itemTree = win.ZoteroPane.getItemTree();
-    if (itemTree && itemTree.refresh) {
-      itemTree.refresh();
+    const itemsView = win.ZoteroPane.itemsView;
+    if (itemsView) {
+      try {
+        itemsView.refresh();
+      } catch {
+        // itemsView may not have refresh in all contexts
+      }
     }
   }
 }

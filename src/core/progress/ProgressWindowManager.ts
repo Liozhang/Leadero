@@ -73,8 +73,8 @@ class ProgressWindowManager {
       });
     }
 
-    // Use addLines with string array
-    (win as any).addLines(linesArray);
+    // Zotero 9 ProgressWindow.addLines(labels, icons) expects two array arguments
+    (win as any).addLines(linesArray, linesArray.map((): undefined => undefined));
   }
 
   setProgress(windowID: number, percent: number): void {
