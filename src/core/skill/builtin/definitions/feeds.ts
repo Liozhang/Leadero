@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "rss-subscribe",
         name: "Subscribe to RSS Feed",
         description:
-          "Subscribe to a new RSS/Atom feed. New articles are automatically fetched and added to your Zotero library at the configured refresh interval. Use this to stay current with journals, preprint servers, or news sources. Provide a valid feed URL starting with http:// or https://. Optionally set a custom display name and refresh interval (1-168 hours, default 24). If you only know the website URL but not the feed URL, use rss-discover-from-url first to find available feeds.",
+          "Subscribe to a new RSS/Atom feed. New articles are automatically fetched and added to your Zotero library at the configured refresh interval. Use this to stay current with journals, preprint servers, or news sources. Provide a valid feed URL starting with http:// or https://. Optionally set a custom display name and refresh interval (1-168 hours, default 24). If you only know the website URL but not the feed URL, use discover-rss-feeds first to find available feeds.",
         category: "feeds",
         parameters: [
           {
@@ -67,7 +67,7 @@ const definitions: SkillConfig[] = [
         id: "rss-list-items",
         name: "List RSS Feed Items",
         description:
-          "List articles from RSS feeds. Filter by unread status to find new items you have not yet reviewed. Use this to browse incoming literature from your subscriptions. Omit feedKey to list articles from all feeds, or specify a single feed to narrow results. Set unreadOnly=true to see only new articles. The limit parameter caps the response size (default 50). For discovering new feeds to subscribe to, use rss-discover-from-url.",
+          "List articles from RSS feeds. Filter by unread status to find new items you have not yet reviewed. Use this to browse incoming literature from your subscriptions. Omit feedKey to list articles from all feeds, or specify a single feed to narrow results. Set unreadOnly=true to see only new articles. The limit parameter caps the response size (default 50). For discovering new feeds to subscribe to, use discover-rss-feeds.",
         category: "feeds",
         parameters: [
           {
@@ -97,7 +97,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "rss-discover-from-url",
+        id: "discover-rss-feeds",
         name: "Discover RSS Feed from URL",
         description:
           "Discover RSS/Atom feed links from a webpage URL by parsing <link rel='alternate'> tags. Use this when you know the website URL (e.g., a journal homepage) but not the exact feed URL. Returns all discovered feed URLs with their titles and types, so you can pick the right one to pass to rss-subscribe. Some websites may block automated fetching or use JavaScript-rendered feeds that this tool cannot detect.",

@@ -29,7 +29,7 @@ const definitions: SkillConfig[] = [
       {
         id: "update-note",
         name: "Update Note",
-        description: "Replace the entire content of an existing note. Use append-to-note to add content without replacing. Use get-notes first to retrieve the current content if you only need partial changes.",
+        description: "Replace the entire content of an existing note. Use append-to-note to add content without replacing. Use list-item-notes first to retrieve the current content if you only need partial changes.",
         category: "write",
         parameters: [
           {
@@ -53,7 +53,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-note",
         name: "Delete Note",
-        description: "Permanently delete a note. This cannot be undone. IMPORTANT: Always confirm with the user before deleting. Use get-notes first if you need to verify the note content or find the correct note ID.",
+        description: "Permanently delete a note. This cannot be undone. IMPORTANT: Always confirm with the user before deleting. Use list-item-notes first if you need to verify the note content or find the correct note ID.",
         category: "write",
         parameters: [
           {
@@ -145,7 +145,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "find-and-attach-pdf",
+        id: "download-and-attach-pdf",
         name: "Find and Attach PDF",
         description:
           "Automatically find and download an open-access PDF for library item(s). Queries Unpaywall, OpenAlex, Crossref, Semantic Scholar, arXiv, bioRxiv, PubMed Central, and Sci-Hub. Supports batch mode for collections. At least one of itemId, collectionId, or itemIds must be provided.",
@@ -204,7 +204,7 @@ const definitions: SkillConfig[] = [
         id: "download-pdf-from-url",
         name: "Download PDF from URL",
         description:
-          "Download a PDF from a direct URL and attach it to a Zotero item. Use when you have the exact PDF URL. For finding open-access PDFs automatically, use find-and-attach-pdf. The URL must point directly to a PDF file, not a landing page.",
+          "Download a PDF from a direct URL and attach it to a Zotero item. Use when you have the exact PDF URL. For finding open-access PDFs automatically, use download-and-attach-pdf. The URL must point directly to a PDF file, not a landing page.",
         category: "write",
         parameters: [
           {
@@ -315,7 +315,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "edit-skill",
+        id: "update-skill",
         name: "Edit Skill",
         description:
           "Update an existing custom skill by providing the complete new markdown content. Builtin skills cannot be edited.",

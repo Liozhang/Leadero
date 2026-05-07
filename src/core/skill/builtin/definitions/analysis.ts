@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
       {
         id: "suggest-tags",
         name: "Suggest Tags",
-        description: "Suggest relevant tags for an item based on keyword extraction and similar items' existing tags. Zero-cost, no AI required. Use before update-tags to preview tag candidates. Prefers suggest-tags over AI-generated tags when speed or cost matters. Requires the item to have a title or abstract for keyword mode; fulltext mode requires an indexed PDF.",
+        description: "Suggest relevant tags for an item based on keyword extraction and similar items' existing tags. Zero-cost, no AI required. Use before modify-tags to preview tag candidates. Prefers suggest-tags over AI-generated tags when speed or cost matters. Requires the item to have a title or abstract for keyword mode; fulltext mode requires an indexed PDF.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to suggest tags for", required: true },
@@ -18,7 +18,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "find-backlinks",
+        id: "list-citing-papers",
         name: "Find Backlinks",
         description: "Find items that reference the given item via Zotero's relations. Set includeTransitive=true for indirect references. Use this instead of recommend-papers when you need citation provenance rather than similarity. Only works for items that have been explicitly linked via Zotero relations; it does not scan full-text for mentions.",
         category: "analysis",
@@ -32,7 +32,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "research-trends",
+        id: "analyze-domain-trends",
         name: "Research Trends Analysis",
         description: "Analyze publication patterns in a collection or library. Pure SQL aggregation, no AI needed. Returns year distribution, top authors, venues, and tags. Use this for bibliometric overviews or to understand a collection's composition. Not a substitute for find-research-gaps which identifies conceptual gaps via AI analysis.",
         category: "analysis",
@@ -48,7 +48,7 @@ const definitions: SkillConfig[] = [
       {
         id: "recommend-papers",
         name: "Recommend Papers",
-        description: "Find similar papers based on a SINGLE source item. Strategies: keyword (fast, free), fulltext (needs indexed PDFs), citation (needs Semantic Scholar), hybrid (combines all). No AI required. Use recommend-papers for discovering related work; use find-backlinks for known citation links. Each call requires exactly one itemId as the seed.",
+        description: "Find similar papers based on a SINGLE source item. Strategies: keyword (fast, free), fulltext (needs indexed PDFs), citation (needs Semantic Scholar), hybrid (combines all). No AI required. Use recommend-papers for discovering related work; use list-citing-papers for known citation links. Each call requires exactly one itemId as the seed.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Source item ID", required: true },
@@ -63,7 +63,7 @@ const definitions: SkillConfig[] = [
       {
         id: "summarize-paper",
         name: "Summarize Paper",
-        description: "Generate a summary for an entire paper. Extractive mode (free) selects key sentences via TF-IDF. Abstractive mode (AI) generates a new summary. For section-level, use summarize-section. Use fulltext-qa when you need to answer specific questions about a paper rather than getting a general summary.",
+        description: "Generate a summary for an entire paper. Extractive mode (free) selects key sentences via TF-IDF. Abstractive mode (AI) generates a new summary. For section-level, use summarize-section. Use qa-paper-fulltext when you need to answer specific questions about a paper rather than getting a general summary.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to summarize", required: true },
@@ -78,7 +78,7 @@ const definitions: SkillConfig[] = [
       {
         id: "build-relationship-graph",
         name: "Build Relationship Graph",
-        description: "Build a knowledge graph from seed items showing co-authorship, shared tags, venues, and relations. No AI required. Provide seedItemIds to populate the graph. Use this for visualizing research networks; not a replacement for find-backlinks which traces directed citation links. Without seedItemIds the graph is empty.",
+        description: "Build a knowledge graph from seed items showing co-authorship, shared tags, venues, and relations. No AI required. Provide seedItemIds to populate the graph. Use this for visualizing research networks; not a replacement for list-citing-papers which traces directed citation links. Without seedItemIds the graph is empty.",
         category: "analysis",
         parameters: [
           { name: "seedItemIds", type: "array", description: "Seed item IDs to start graph from", items: { type: "number" }, required: false },
@@ -92,9 +92,9 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "fulltext-qa",
+        id: "qa-paper-fulltext",
         name: "Full-text Q&A",
-        description: "Search within PDF full-text to find passages relevant to a question, then use AI to generate an answer. Retrieval is local (no AI), answer generation uses AI. Use fulltext-qa for targeted questions about paper content; use summarize-paper for a general overview. Requires indexed PDFs — items without full-text index will return no results.",
+        description: "Search within PDF full-text to find passages relevant to a question, then use AI to generate an answer. Retrieval is local (no AI), answer generation uses AI. Use qa-paper-fulltext for targeted questions about paper content; use summarize-paper for a general overview. Requires indexed PDFs — items without full-text index will return no results.",
         category: "analysis",
         parameters: [
           { name: "question", type: "string", description: "Question to answer", required: true },
@@ -237,7 +237,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "suggest-readings",
+        id: "recommend-reading-list",
         name: "Suggest Reading Order",
         description: "AI-powered reading recommendations based on research topics, current reading progress, and relevance analysis. Ranks unread and in-progress papers by priority. Can generate a weekly reading plan. Requires AI for optimal ranking; falls back to recency-based ordering.",
         category: "analysis",

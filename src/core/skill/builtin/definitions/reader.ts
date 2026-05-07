@@ -34,7 +34,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "clipboard-read",
+        id: "read-clipboard",
         name: "Read Clipboard",
         description: "Read text from the system clipboard. Use this when a user says 'paste this' or references content they have copied. Supports plain text and HTML formats — HTML preserves basic formatting like bold and lists. Returns the clipboard content as a string. On some platforms, clipboard access may require a focused window. For translating clipboard content, pair with translate-text rather than reading and pasting separately.",
         category: "utility",
@@ -92,7 +92,7 @@ const definitions: SkillConfig[] = [
         id: "execute-code",
         name: "Execute Code",
         description:
-          "Execute code in JavaScript, Python, Node.js, PowerShell, or Bash. User confirmation is required unless the command is whitelisted in preferences. Use for calculations, data processing, file operations, or any task requiring code execution.",
+          "Execute code in JavaScript, Python, Node.js, Rscript, PowerShell, or Bash. User confirmation is required unless the command is whitelisted in preferences. Use for calculations, data processing, file operations, or any task requiring code execution.",
         category: "utility",
         parameters: [
           {
@@ -100,7 +100,7 @@ const definitions: SkillConfig[] = [
             type: "string",
             description: "Programming language to execute",
             required: true,
-            enum: ["javascript", "python", "node", "powershell", "bash"],
+            enum: ["javascript", "python", "node", "rscript", "powershell", "bash"],
           },
           {
             name: "code",

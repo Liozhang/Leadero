@@ -2,7 +2,7 @@ import type { SkillConfig } from "../../../../types/skill";
 
 const definitions: SkillConfig[] = [
       {
-        id: "sync-annotation-tags-to-parent",
+        id: "sync-annotation-tags",
         name: "Sync Annotation Tags to Parent",
         description: "Sync annotation tags to their parent item. Add mode: add new tags from annotations without removing existing ones. Sync mode: add new tags and remove orphaned tags that no longer exist on any annotation. Remove mode: strip all annotation-originated tags from the parent. Use this to keep parent item tags in sync with your PDF highlights and comments. No AI required — operates on tag data only. The sync mode is the most thorough but will remove tags you manually added to the parent if they are not present on any annotation.",
         category: "annotation",
@@ -65,7 +65,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "export-image-annotations",
+        id: "export-annotated-images",
         name: "Export Image Annotations to Notes",
         description: "Export image annotations as child notes with embedded images. Each image annotation becomes a child note of the parent item with the page info and comment. Use this to preserve figures, diagrams, and screenshots from PDFs as standalone Zotero notes. The embedded images are stored as base64 data URIs inside the note HTML. A custom noteTitle can be provided; otherwise each note is auto-titled with the page number and annotation type. Only processes image-type annotations — text highlights and notes are unaffected.",
         category: "annotation",

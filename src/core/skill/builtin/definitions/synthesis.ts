@@ -47,7 +47,7 @@ const definitions: SkillConfig[] = [
         id: "find-research-gaps",
         name: "Find Research Gaps",
         description:
-          "Identify under-explored areas, methodological gaps, and new research opportunities from papers in a collection. Requires AI and works best with a focused collection of 5-20 papers on a coherent topic. Complements research-trends which shows publication patterns; this tool goes deeper into conceptual gaps.",
+          "Identify under-explored areas, methodological gaps, and new research opportunities from papers in a collection. Requires AI and works best with a focused collection of 5-20 papers on a coherent topic. Complements analyze-domain-trends which shows publication patterns; this tool goes deeper into conceptual gaps.",
         category: "synthesis",
         parameters: [
           {
@@ -112,10 +112,10 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "cross-paper-qa",
+        id: "qa-cross-papers",
         name: "Cross-Paper Q&A",
         description:
-          "Answer a question by semantically searching across multiple papers in a collection. Returns relevant passages and a synthesized answer. Use cross-paper-qa when a question spans multiple papers; use fulltext-qa for a single paper. Requires indexed full-text for best results.",
+          "Answer a question by semantically searching across multiple papers in a collection. Returns relevant passages and a synthesized answer. Use qa-cross-papers when a question spans multiple papers; use qa-paper-fulltext for a single paper. Requires indexed full-text for best results.",
         category: "synthesis",
         parameters: [
           { name: "question", type: "string", description: "The question to answer", required: true },
