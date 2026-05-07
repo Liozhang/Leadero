@@ -610,7 +610,7 @@ async function onShortcuts(type: string) {
           `Set ${s.setID}: ${s.items.map((i: any) => `[${i.id}] ${i.title} (${i.year || "N/A"})`).join(" / ")}`
         ).join("\n");
         await cw2.addSystemMessage(
-          `**Duplicate Detection** (dry-run)\n\nFound ${result.total} duplicate sets:\n\n${list}\n\nTo merge, use: merge-all-duplicates with dryRun=false`
+          `**Duplicate Detection** (dry-run)\n\nFound ${result.total} duplicate sets:\n\n${list}\n\nTo merge, use: batch-merge-duplicates with dryRun=false`
         );
       } else {
         await cw2.addSystemMessage("**Duplicate Detection**: No duplicates found.");

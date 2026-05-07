@@ -87,7 +87,7 @@ export function useProgressEvents(sessionId: string) {
               : '';
             toolBadges.set(toolName, { status: badgeStatus, detail: badgeDetail });
             // Populate ReviewCard when literature search returns articles
-            if (tool.name === 'search-academic-literature' && tool.success && tool.result?.articles) {
+            if (tool.name === 'search-online-papers' && tool.success && tool.result?.articles) {
               store.set(reviewCardStateAtom, {
                 visible: true,
                 articles: tool.result.articles.map((a: any) => ({

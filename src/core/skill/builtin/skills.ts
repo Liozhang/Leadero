@@ -38,7 +38,7 @@ export const deepLiteratureReview = `---
 id: deep-literature-review
 name: Deep Literature Review
 description: Conduct a comprehensive literature review on a topic by searching, reading, and synthesizing multiple papers.
-allowed-tools: [search-library, search-academic-literature, get-item, get-pdf-text, extract-paper-keywords, summarize-paper, create-note]
+allowed-tools: [search-library, search-online-papers, get-item, get-pdf-text, extract-paper-keywords, summarize-paper, create-note]
 when_to_use: When the user asks for a literature review, survey, or comprehensive analysis of research on a topic
 arguments:
   - name: topic
@@ -53,7 +53,7 @@ context: inline
 ## Steps
 
 1. Use \`search-library\` to find relevant papers in the user's Zotero library related to the topic.
-2. Use \`search-academic-literature\` to find additional papers from academic databases if the library results are insufficient.
+2. Use \`search-online-papers\` to find additional papers from academic databases if the library results are insufficient.
 3. For each relevant paper:
    a. Use \`get-item\` to retrieve metadata.
    b. Use \`summarize-paper\` to generate a concise summary.
@@ -69,7 +69,7 @@ export const citationChainAnalysis = `---
 id: citation-chain-analysis
 name: Citation Chain Analysis
 description: Analyze the citation chain of a paper to understand its research context, influence, and connections.
-allowed-tools: [get-citation-chain, get-item, get-pdf-text, search-annotations, create-note]
+allowed-tools: [trace-citation-chain, get-item, get-pdf-text, search-annotations, create-note]
 when_to_use: When the user wants to understand the citation context of a paper, trace its intellectual lineage, or find connected research
 arguments:
   - name: itemKey
@@ -80,7 +80,7 @@ context: inline
 
 ## Steps
 
-1. Use \`get-citation-chain\` with the itemKey to retrieve:
+1. Use \`trace-citation-chain\` with the itemKey to retrieve:
    - Papers cited by this work (references)
    - Papers that cite this work (citations)
 2. Use \`get-item\` to retrieve metadata for the focal paper.
@@ -125,7 +125,7 @@ context: inline
       - Use \`update-item-field\` to store the score
    c. If "tag" is in actions:
       - Use \`suggest-tags\` to get tag suggestions
-      - Use \`update-tags\` to apply the suggested tags
+      - Use \`modify-tags\` to apply the suggested tags
 3. Report the results: how many papers were processed, any errors encountered.`;
 
 export const paperGapAnalysis = `---
@@ -162,7 +162,7 @@ export const autoTagging = `---
 id: auto-tagging
 name: Auto-Tagging
 description: Automatically generate and apply relevant tags to papers based on their content.
-allowed-tools: [search-library, get-item, suggest-tags, update-tags, batch-update-item-fields]
+allowed-tools: [search-library, get-item, suggest-tags, modify-tags, batch-update-item-fields]
 when_to_use: When the user wants to automatically tag papers, clean up tags, or apply consistent tagging to a set of items
 arguments:
   - name: query
@@ -177,7 +177,7 @@ context: inline
 2. For each paper (up to 20 at a time to avoid overwhelming):
    a. Use \`get-item\` to retrieve the paper's metadata and current tags.
    b. Use \`suggest-tags\` to get tag suggestions based on the paper's content.
-   c. Use \`update-tags\` to apply the suggested tags, merging with existing tags.
+   c. Use \`modify-tags\` to apply the suggested tags, merging with existing tags.
 3. After processing all papers, report:
    - Number of papers tagged
    - Most common new tags applied

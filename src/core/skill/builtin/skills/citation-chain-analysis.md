@@ -2,7 +2,7 @@
 id: citation-chain-analysis
 name: Citation Chain Analysis
 description: Analyze the citation chain of a paper to understand its research context, influence, and connections.
-allowed-tools: [get-citation-chain, get-item, get-pdf-text, search-annotations, create-note]
+allowed-tools: [trace-citation-chain, get-item, get-pdf-text, search-annotations, create-note]
 when_to_use: When the user wants to understand the citation context of a paper, trace its intellectual lineage, or find connected research
 arguments:
   - name: itemKey
@@ -13,7 +13,7 @@ context: inline
 
 ## Steps
 
-1. Use `get-citation-chain` with the itemKey to retrieve:
+1. Use `trace-citation-chain` with the itemKey to retrieve:
    - Papers cited by this work (references)
    - Papers that cite this work (citations)
 2. Use `get-item` to retrieve metadata for the focal paper.

@@ -326,8 +326,8 @@ skill-search-library-desc = 搜索 Zotero 库中匹配查询的条目，返回�
 skill-get-item-name = 获取条目详情
 skill-get-item-desc = 通过 ID 获取特定 Zotero 条目的详细信息。
 
-skill-get-notes-name = 获取笔记
-skill-get-notes-desc = 获取特定条目或整个库的所有笔记。
+skill-list-item-notes-name = 获取笔记
+skill-list-item-notes-desc = 获取特定条目或整个库的所有笔记。
 
 skill-get-annotations-name = 获取批注
 skill-get-annotations-desc = 从特定条目的 PDF 附件中获取所有批注（高亮、笔记）。
@@ -350,8 +350,8 @@ skill-delete-item-desc = 从 Zotero 库中永久删除一个或多个条目。�
 skill-append-to-note-name = 追加到笔记
 skill-append-to-note-desc = 向现有笔记追加内容。
 
-skill-update-tags-name = 更新标签
-skill-update-tags-desc = 对一个或多个条目进行标签的添加、删除或替换。支持批量操作。
+skill-modify-tags-name = 更新标签
+skill-modify-tags-desc = 对一个或多个条目进行标签的添加、删除或替换。支持批量操作。
 
 skill-create-collection-name = 创建收藏夹
 skill-create-collection-desc = 在库中创建新收藏夹。
@@ -359,8 +359,8 @@ skill-create-collection-desc = 在库中创建新收藏夹。
 skill-add-to-collection-name = 添加到收藏夹
 skill-add-to-collection-desc = 将一个或多个条目添加到收藏夹。支持批量操作以避免多次调用。
 
-skill-get-collections-name = 获取收藏夹列表
-skill-get-collections-desc = 列出库中的所有收藏夹。
+skill-list-collections-name = 获取收藏夹列表
+skill-list-collections-desc = 列出库中的所有收藏夹。
 
 skill-remove-from-collection-name = 从收藏夹移除
 skill-remove-from-collection-desc = 从一个收藏夹中移除一个或多个条目。条目本身不会从库中删除。支持批量操作。重要：执行前必须与用户确认。
@@ -371,8 +371,8 @@ skill-move-to-collection-desc = 将条目移动到目标收藏夹。可选择从
 skill-delete-collection-name = 删除收藏夹
 skill-delete-collection-desc = 从库中删除收藏夹。收藏夹内的条目会被保留——仅删除容器。重要：删除前必须告知用户收藏夹名称及其包含的条目数量，并询问"确定吗？"
 
-skill-search-academic-literature-name = 搜索学术文献
-skill-search-academic-literature-desc = 同时搜索所有学术数据库（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。结果按 DOI 去重。返回最全面的论文集，尽可能提供 PDF/开放获取链接。用于广泛的文献发现。
+skill-search-online-papers-name = 搜索学术文献
+skill-search-online-papers-desc = 同时搜索所有学术数据库（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。结果按 DOI 去重。返回最全面的论文集，尽可能提供 PDF/开放获取链接。用于广泛的文献发现。
 
 skill-search-web-name = 搜索网页
 skill-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAPI/Google、Google Custom Search）搜索网页。返回标题、URL 和摘要。用于一般网页搜索、查找非学术资源或获取最新信息。
@@ -395,11 +395,11 @@ skill-rss-update-feed-desc = 手动更新特定 RSS 源以立即获取新文章�
 skill-rss-list-items-name = 列出 RSS 源条目
 skill-rss-list-items-desc = 列出 RSS 源的文章。可按未读状态过滤并限制结果数量。
 
-skill-rss-discover-from-url-name = 从 URL 发现 RSS 源
-skill-rss-discover-from-url-desc = 通过解析网页的 <link rel='alternate'> 标签从网页发现 RSS/Atom 源链接。当你知道网站 URL 但不知道确切 feed URL 时使用此功能。
+skill-discover-rss-feeds-name = 从 URL 发现 RSS 源
+skill-discover-rss-feeds-desc = 通过解析网页的 <link rel='alternate'> 标签从网页发现 RSS/Atom 源链接。当你知道网站 URL 但不知道确切 feed URL 时使用此功能。
 
-skill-find-and-attach-pdf-name = 查找并附加 PDF
-skill-find-and-attach-pdf-desc = 自动查找并下载库条目的开放获取 PDF。查询 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果条目已有 PDF 则跳过（除非 force=true）。
+skill-download-and-attach-pdf-name = 查找并附加 PDF
+skill-download-and-attach-pdf-desc = 自动查找并下载库条目的开放获取 PDF。查询 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果条目已有 PDF 则跳过（除非 force=true）。
 
 skill-download-pdf-from-url-name = 从 URL 下载 PDF
 skill-download-pdf-from-url-desc = 从已知 URL 下载 PDF 文件并将其附加到 Zotero 条目。
@@ -407,11 +407,11 @@ skill-download-pdf-from-url-desc = 从已知 URL 下载 PDF 文件并将其附�
 skill-attach-web-snapshot-name = 附加网页快照
 skill-attach-web-snapshot-desc = 将网页快照（HTML）作为附件保存到 Zotero 条目。
 
-skill-get-citation-chain-name = 获取引用链
-skill-get-citation-chain-desc = 追踪论文的引用链：查找它引用了哪些论文以及哪些论文引用了它。使用 Semantic Scholar API。同时检查被引用/相关论文是否已存在于 Zotero 库中。
+skill-trace-citation-chain-name = 获取引用链
+skill-trace-citation-chain-desc = 追踪论文的引用链：查找它引用了哪些论文以及哪些论文引用了它。使用 Semantic Scholar API。同时检查被引用/相关论文是否已存在于 Zotero 库中。
 
-skill-sort-items-by-relevance-name = 按相关性排序
-skill-sort-items-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
+skill-rank-items-by-relevance-name = 按相关性排序
+skill-rank-items-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
 
 skill-search-annotations-name = 跨论文搜索批注
 skill-search-annotations-desc = 使用语义相似性跨论文搜索批注/高亮。即使在不同论文中也能找到相关段落。
@@ -425,20 +425,20 @@ skill-find-research-gaps-desc = 分析收藏夹中的论文以识别探索不足
 skill-generate-hypotheses-name = 生成研究假设
 skill-generate-hypotheses-desc = 基于收藏夹中现有文献生成可测试的研究假设。识别空白并提出实验建议。
 
-skill-duplicates-find-name = 查找重复条目
-skill-duplicates-find-desc = 基于 DOI、ISBN、标题相似度和作者匹配查找库中可能重复的条目。返回待审查的重复候选组。
+skill-find-duplicates-name = 查找重复条目
+skill-find-duplicates-desc = 基于 DOI、ISBN、标题相似度和作者匹配查找库中可能重复的条目。返回待审查的重复候选组。
 
-skill-duplicates-merge-name = 合并重复条目
-skill-duplicates-merge-desc = 将两个重复条目合并为一个。保留主条目；将次条目的附件、笔记、标签和收藏夹迁移到主条目。次条目被永久删除。
+skill-merge-duplicates-name = 合并重复条目
+skill-merge-duplicates-desc = 将两个重复条目合并为一个。保留主条目；将次条目的附件、笔记、标签和收藏夹迁移到主条目。次条目被永久删除。
 
-skill-duplicates-merge-set-name = 合并重复组
-skill-duplicates-merge-set-desc = 将整个重复组合并为一个条目。保留 primaryItemID，将该组中其他条目的所有附件/笔记/标签/收藏夹迁移到主条目，然后删除它们。使用此功能替代多次调用 duplicates-merge——一次调用处理整个组。
+skill-merge-duplicate-sets-name = 合并重复组
+skill-merge-duplicate-sets-desc = 将整个重复组合并为一个条目。保留 primaryItemID，将该组中其他条目的所有附件/笔记/标签/收藏夹迁移到主条目，然后删除它们。使用此功能替代多次调用 duplicates-merge——一次调用处理整个组。
 
-skill-retractions-check-name = 检查条目是否被撤回
-skill-retractions-check-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
+skill-check-retraction-name = 检查条目是否被撤回
+skill-check-retraction-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
 
-skill-retractions-scan-library-name = 扫描库中的撤回论文
-skill-retractions-scan-library-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
+skill-scan-retractions-name = 扫描库中的撤回论文
+skill-scan-retractions-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
 
 skill-update-item-field-name = 更新条目字段
 skill-update-item-field-desc = 更新条目的特定字段。
@@ -473,8 +473,8 @@ skill-extract-paper-references-desc = 从论文的参考文献部分提取参考
 skill-score-paper-name = 论文质量评分
 skill-score-paper-desc = 使用启发式指标（引用次数、时效性、期刊）或 AI 评估来评估论文的质量、影响力和相关性。
 
-skill-cross-paper-qa-name = 跨论文问答
-skill-cross-paper-qa-desc = 通过语义搜索使用多篇论文回答特定问题。
+skill-qa-cross-papers-name = 跨论文问答
+skill-qa-cross-papers-desc = 通过语义搜索使用多篇论文回答特定问题。
 
 skill-compare-papers-name = 比较论文
 skill-compare-papers-desc = 在特定方面（方法、结论、发现、总体）比较两篇论文。
@@ -506,8 +506,8 @@ skill-task-stats-desc = 获取任务统计信息，包括按状态、优先级�
 skill-task-search-name = 搜索任务
 skill-task-search-desc = 按标题和描述搜索任务。
 
-skill-clipboard-read-name = 读取剪贴板
-skill-clipboard-read-desc = 从系统剪贴板读取文本。
+skill-read-clipboard-name = 读取剪贴板
+skill-read-clipboard-desc = 从系统剪贴板读取文本。
 
 skill-translate-text-name = 翻译文本
 skill-translate-text-desc = 使用 AI 将文本翻译为目标语言。支持独立模型配置。
@@ -1104,8 +1104,8 @@ skill-generate-bibliography-name = 生成參考文獻列表
 skill-generate-bibliography-desc = 為多個文獻條目生成格式化的參考文獻列表
 skill-generate-image-name = 生成圖片
 skill-generate-image-desc = 使用文生圖模型根據文字提示生成圖片
-skill-update-user-profile-name = 更新用戶畫像
-skill-update-user-profile-desc = 記錄關於用戶偏好、研究興趣、情緒狀態等的觀察。
+skill-record-profile-dimension-name = 更新用戶畫像
+skill-record-profile-dimension-desc = 記錄關於用戶偏好、研究興趣、情緒狀態等的觀察。
 
 # Slash Menu Commands
 slash-summarize = 總結

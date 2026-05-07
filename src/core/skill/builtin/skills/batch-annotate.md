@@ -26,5 +26,5 @@ context: inline
       - Use `update-item-field` to store the score
    c. If "tag" is in actions:
       - Use `suggest-tags` to get tag suggestions
-      - Use `update-tags` to apply the suggested tags
+      - Use `modify-tags` to apply the suggested tags
 3. Report the results: how many papers were processed, any errors encountered.
