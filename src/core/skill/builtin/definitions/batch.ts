@@ -76,7 +76,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "batch-check-attachments",
+        id: "batch-validate-attachments",
         name: "Batch Check Attachment Integrity",
         description: "Scan items for attachment issues: missing files, empty content types, invalid paths. Read-only diagnostic, does not modify any data. Use this before library migrations or after syncing across devices to identify broken attachment links. Scope to a collection with collectionId or scan the entire library (capped at maxResults). Returns a structured list of issues with severity levels. Does not auto-fix — use batch-move-attachments with relink mode to repair broken paths afterward.",
         category: "batch",
@@ -119,9 +119,9 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "merge-all-duplicates",
+        id: "batch-merge-duplicates",
         name: "Merge All Duplicate Items",
-        description: "Automatically detect and merge ALL duplicate items in the library. Uses Zotero's duplicate detection algorithm. Defaults to dry-run mode (preview only). Set dryRun=false to actually merge. Use this for a one-time library cleanup when many duplicates are suspected. Always run with dryRun=true first to review what will be merged. For fine-grained control over which item to keep in each pair, use duplicates-find followed by duplicates-merge or duplicates-merge-set instead. The merge is irreversible — secondary items are permanently deleted after their data is migrated.",
+        description: "Automatically detect and merge ALL duplicate items in the library. Uses Zotero's duplicate detection algorithm. Defaults to dry-run mode (preview only). Set dryRun=false to actually merge. Use this for a one-time library cleanup when many duplicates are suspected. Always run with dryRun=true first to review what will be merged. For fine-grained control over which item to keep in each pair, use find-duplicates followed by merge-duplicates or merge-duplicate-sets instead. The merge is irreversible — secondary items are permanently deleted after their data is migrated.",
         category: "batch",
         parameters: [
           { name: "libraryID", type: "number", description: "Library ID (default: 0 for local)", required: false },

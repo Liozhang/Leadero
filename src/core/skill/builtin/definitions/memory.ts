@@ -2,7 +2,7 @@ import type { SkillConfig } from "../../../../types/skill";
 
 const definitions: SkillConfig[] = [
       {
-        id: "update-user-profile",
+        id: "record-profile-dimension",
         name: "Update User Profile",
         description: "Record an observation about the user's research habits or preferences. Only record positive or neutral observations. Each call records one observation into one dimension. Use extract-user-profile for a comprehensive 8-dimension analysis; use this for incremental updates. Observations accumulate over time to build the user model.",
         category: "memory",
@@ -38,7 +38,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "remember-user-fact",
+        id: "remember-fact",
         name: "Remember User Fact",
         description: "Save a fact about the user to long-term memory. ONLY remember STABLE, DURABLE facts that won't change soon: research field, institution, degree/role, preferred language, citation style, tool preferences, workflow habits, long-term project goals. DO NOT record ephemeral or quantitative snapshots that change frequently: library/paper/collection counts, current number of annotations, recent activities, temporary states, or anything prefaced with 'currently'/'now'/'recently'. These should be looked up live via tools, not memorized. If the same key already exists with different content, a new key with a suffix will be created automatically.",
         category: "memory",
@@ -118,9 +118,9 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "forget-user-fact",
+        id: "forget-fact",
         name: "Forget User Fact",
-        description: "Remove a stored fact by its ID. Use when a fact becomes outdated or incorrect. The factId must come from a prior get-user-memory or search-user-memory result. This action is irreversible — if unsure, use remember-user-fact to save the corrected version before removing the old one.",
+        description: "Remove a stored fact by its ID. Use when a fact becomes outdated or incorrect. The factId must come from a prior get-user-memory or search-user-memory result. This action is irreversible — if unsure, use remember-fact to save the corrected version before removing the old one.",
         category: "memory",
         parameters: [
           {
@@ -136,7 +136,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "set-user-rule",
+        id: "save-rule",
         name: "Set User Rule",
         description: "Set a behavioral rule the AI should always follow. Examples: 'Always respond in Chinese', 'Use APA format'. Max 200 rules. Only set rules for preferences the user has expressed clearly and repeatedly — not for one-time requests. Rules persist across sessions. Use get-user-memory to review existing rules before adding duplicates.",
         category: "memory",
@@ -154,7 +154,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "remove-user-rule",
+        id: "delete-rule",
         name: "Remove User Rule",
         description: "Remove a previously set behavioral rule. The ruleId must come from a prior get-user-memory result. Use when a preference has changed or the rule is no longer relevant. This is irreversible — if the user wants to replace a rule, set the new one before removing the old one.",
         category: "memory",
@@ -212,7 +212,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "diagnose-tool",
+        id: "diagnose-tool-health",
         name: "Diagnose Tool Health",
         description: "Deep-dive diagnostic for a specific tool. Returns success rate, average duration, dominant error type, recent failure details, and identified failure patterns. Use when investigating why a specific tool keeps failing.",
         category: "memory",
@@ -220,7 +220,7 @@ const definitions: SkillConfig[] = [
           {
             name: "toolId",
             type: "string",
-            description: "The tool ID to diagnose (e.g., 'search-academic-literature', 'create-note')",
+            description: "The tool ID to diagnose (e.g., 'search-online-papers', 'create-note')",
             required: true,
           },
         ],

@@ -2,7 +2,7 @@ import type { SkillConfig } from "../../../../types/skill";
 
 const definitions: SkillConfig[] = [
       {
-        id: "update-tags",
+        id: "modify-tags",
         name: "Update Tags",
         description:
           "Modify tags on items. Three modes: 'add' appends, 'remove' deletes specified tags, 'set' replaces ALL tags. Use 'set' with caution as it removes existing tags. Prefer 'add' or 'remove' for incremental changes. Supports batch mode — pass multiple itemIds. Use suggest-tags first to preview candidates before committing changes.",
@@ -39,7 +39,7 @@ const definitions: SkillConfig[] = [
       {
         id: "create-collection",
         name: "Create Collection",
-        description: "Create a new collection folder. Optionally nest under a parent collection. Use get-collections first to check if a collection with the same name already exists. Collection names are case-sensitive and must be unique among siblings.",
+        description: "Create a new collection folder. Optionally nest under a parent collection. Use list-collections first to check if a collection with the same name already exists. Collection names are case-sensitive and must be unique among siblings.",
         category: "collections",
         parameters: [
           {
@@ -86,7 +86,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "get-collections",
+        id: "list-collections",
         name: "Get Collections",
         description: "List all collections with optional item counts. Use to discover available collections before operations like add-to-collection or delete-collection. Enable includeItemCount when you need to assess collection size before destructive actions.",
         category: "collections",
@@ -163,7 +163,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-collection",
         name: "Delete Collection",
-        description: "Delete a collection container. Items inside are preserved. IMPORTANT: Confirm with user — tell them the collection name and item count. This action cannot be undone; nested subcollections are also deleted. Use get-collections with includeItemCount=true to gather information before confirming.",
+        description: "Delete a collection container. Items inside are preserved. IMPORTANT: Confirm with user — tell them the collection name and item count. This action cannot be undone; nested subcollections are also deleted. Use list-collections with includeItemCount=true to gather information before confirming.",
         category: "collections",
         parameters: [
           {

@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "search-library",
         name: "Search Library",
         description:
-          "Search the LOCAL Zotero library for items matching a query. Returns item titles, authors, and IDs. Use for finding items already in your Zotero library. Do NOT use for discovering new papers online — use search-academic-literature for that. For web search, use search-web instead.",
+          "Search the LOCAL Zotero library for items matching a query. Returns item titles, authors, and IDs. Use for finding items already in your Zotero library. Do NOT use for discovering new papers online — use search-online-papers for that. For web search, use search-web instead.",
         category: "search",
         parameters: [
           {
@@ -30,10 +30,10 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "list-missing-pdfs",
+        id: "check-missing-pdfs",
         name: "List Missing PDFs",
         description:
-          "List library items that do not have a PDF attachment. Supports filtering by collection, year range, and item type. Use as a diagnostic step before find-and-attach-pdf to identify papers needing PDF downloads. No PDFs are downloaded by this tool.",
+          "List library items that do not have a PDF attachment. Supports filtering by collection, year range, and item type. Use as a diagnostic step before download-and-attach-pdf to identify papers needing PDF downloads. No PDFs are downloaded by this tool.",
         category: "search",
         parameters: [
           {
@@ -75,7 +75,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "search-academic-literature",
+        id: "search-online-papers",
         name: "Search Academic Literature",
         description:
           "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC, Dimensions, PubMed) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Best for discovering NEW papers not yet in your library. For items already imported, use search-library.",
@@ -139,7 +139,7 @@ const definitions: SkillConfig[] = [
         id: "search-web",
         name: "Search Web",
         description:
-          "Search the web using a search engine. Providers: DuckDuckGo (free, no key), Serper.dev (Google results), SerpAPI (Google), Brave, Tavily, Google CSE, Perplexity (AI-powered search with synthesized answer), Exa.ai (semantic search), Bing, SearXNG (self-hosted), Wikipedia (encyclopedia, free), archive.org (web archive, free). Best for non-academic web content. For scholarly articles, prefer search-academic-literature.",
+          "Search the web using a search engine. Providers: DuckDuckGo (free, no key), Serper.dev (Google results), SerpAPI (Google), Brave, Tavily, Google CSE, Perplexity (AI-powered search with synthesized answer), Exa.ai (semantic search), Bing, SearXNG (self-hosted), Wikipedia (encyclopedia, free), archive.org (web archive, free). Best for non-academic web content. For scholarly articles, prefer search-online-papers.",
         category: "search",
         parameters: [
           {
@@ -203,7 +203,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "get-citation-chain",
+        id: "trace-citation-chain",
         name: "Get Citation Chain",
         description:
           "Trace the citation chain of a paper (both forward and backward): find which papers it references and which papers cite it. Uses Semantic Scholar API. Also checks which cited/related papers already exist in the Zotero library. Requires either a DOI or paper title. The paper itself should ideally already be in your library.",
@@ -245,7 +245,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "sort-items-by-relevance",
+        id: "rank-items-by-relevance",
         name: "Sort Items by Relevance",
         description:
           "Sort LOCAL library items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores. Requires embeddings to be indexed (runs automatically). Use when you need to rank papers by relevance to a specific question.",

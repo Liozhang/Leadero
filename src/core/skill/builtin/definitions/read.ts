@@ -21,7 +21,7 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "get-notes",
+        id: "list-item-notes",
         name: "Get Notes",
         description:
           "Get all notes linked to an item, or list all library notes if no itemId. Returns note IDs, content, and parent item info. Use this to review existing notes or find note IDs for updates. For creating new notes, see write tools.",
