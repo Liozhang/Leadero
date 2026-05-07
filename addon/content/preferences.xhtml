@@ -1062,6 +1062,33 @@
 
       <separator class="thin" />
 
+      <html:div class="pref-subsection">
+        <label><html:h3 class="subsection-title" data-l10n-id="pref-code-exec-title">代码执行</html:h3></label>
+        <description class="pref-description" data-l10n-id="pref-code-exec-desc">
+          允许 AI 在对话中执行 JavaScript、Python、R、Node.js、Bash 等代码。需要在 Preferences → security.codeExec.whitelist 中配置白名单或每次手动确认。
+        </description>
+        <checkbox id="zotero-prefpane-__addonRef__-code-exec-enabled"
+          preference="security.codeExec.enabled" native="true"
+          data-l10n-id="pref-code-exec-enabled"
+          label="启用代码执行" style="margin: 6px 0;" />
+
+        <html:div class="form-grid">
+          <label data-l10n-id="pref-code-exec-timeout">执行超时（毫秒）</label>
+          <html:input type="number"
+            id="zotero-prefpane-__addonRef__-code-exec-timeout"
+            preference="security.codeExec.timeout" min="10000" max="3600000" step="10000" value="300000"
+            style="width: 100px;" />
+
+          <label data-l10n-id="pref-code-exec-max-output">最大输出长度</label>
+          <html:input type="number"
+            id="zotero-prefpane-__addonRef__-code-exec-max-output"
+            preference="security.codeExec.maxOutputLength" min="1000" max="1000000" step="1000" value="100000"
+            style="width: 120px;" />
+        </html:div>
+      </html:div>
+
+      <separator class="thin" />
+
       <html:div class="form-grid">
         <label data-l10n-id="pref-timeout-label">请求超时（毫秒）</label>
         <html:input type="number"

@@ -1,12 +1,13 @@
 /**
  * execute-code skill handler.
  *
- * Orchestrates: PermissionManager check → CodeExecutor execution.
+ * Orchestrates: CodeExecutor execution.
+ * Permission is handled by AgentEngine via PermissionManager.checkToolApproval()
+ * before this handler is called (inline approval card in chat).
  * Used by both the execute-code builtin skill and code-based custom skills.
  */
 
 import CodeExecutor, { type ExecutionResult } from "../../../security/CodeExecutor";
-import PermissionManager from "../../../security/PermissionManager";
 import { getPref } from "../../../../utils/prefs";
 
 export interface ExecuteCodeArgs {
@@ -39,26 +40,7 @@ export async function executeCodeSkill(
   // 2. Build display command (first line, truncated)
   const displayCommand = buildDisplayCommand(language, code);
 
-  // 3. Permission check
-  const { allowed, decision } = await PermissionManager.checkPermission(
-    language,
-    code,
-    displayCommand,
-  );
-
-  if (!allowed) {
-    return {
-      success: false,
-      stdout: "",
-      stderr: "Execution blocked by user.",
-      exitCode: -1,
-      timedOut: false,
-      language,
-      displayCommand,
-    };
-  }
-
-  // 4. Execute
+  // 3. Execute (permission already checked by AgentEngine via inline approval card)
   const timeout =
     args.timeout ||
     (getPref("security.codeExec.timeout") as number) ||
