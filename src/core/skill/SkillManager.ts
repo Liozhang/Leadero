@@ -258,25 +258,6 @@ export class SkillManager {
   }
 
   async reload(): Promise<void> {
-    // One-time migration: rename old skill IDs in skills.disabled preference
-    try {
-      const raw = (getPref("skills.disabled") as string) || "[]";
-      const old: string[] = JSON.parse(raw);
-      const mapping: Record<string, string> = {
-        "search-items": "search-library",
-        "smart-summary": "summarize-paper",
-        "smart-recommend": "recommend-papers",
-        "list-items-without-pdf": "list-missing-pdfs",
-        "sort-by-relevance": "sort-items-by-relevance",
-      };
-      const migrated = old.map((id) => mapping[id] || id);
-      if (migrated.some((id, i) => id !== old[i])) {
-        setPref("skills.disabled", JSON.stringify(migrated));
-      }
-    } catch {
-      // Ignore parse errors — the preference will be reset on next write
-    }
-
     this.skills.clear();
     this.skills_docs.clear();
     this.initialized = false;
@@ -330,15 +311,15 @@ export class SkillManager {
   private static readonly WRITE_SKILL_IDS = new Set([
     "create-note",
     "update-note", "delete-note", "delete-item", "append-to-note",
-    "update-tags",
+    "modify-tags",
     "create-collection", "delete-collection", "add-to-collection",
     "remove-from-collection", "move-to-collection",
     "update-item-field", "export-notes", "export-docx", "import-article",
-    "find-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
+    "download-and-attach-pdf", "attach-web-snapshot",
     "generate-image",
     "synthesize-notes", "task-create", "task-update", "task-delete",
     "execute-code", "create-skill",
-    "edit-skill", "delete-skill",
+    "update-skill", "delete-skill",
   ]);
 
   /** Categories excluded from chat (read-only) mode to reduce tool definition overhead. */
@@ -459,7 +440,7 @@ export class SkillManager {
         }
         if (hint) tool.function.description += hint;
       }
-      if (tool.function.name === "search-academic-literature" && typeof tool.function.parameters === "object") {
+      if (tool.function.name === "search-online-papers" && typeof tool.function.parameters === "object") {
         const sourcesParam = (tool.function.parameters as any).properties?.sources;
         if (sourcesParam?.enum && providerHealthChecker.getStatus("dimensions") === "unreachable") {
           sourcesParam.enum = sourcesParam.enum.filter((s: string) => s !== "dimensions");

@@ -1,42 +1,80 @@
 /** Automated tool diagnostic handlers. */
 
-// Tools to skip (write operations, network downloads, user interaction, requires real item ID)
+// Tools to skip — categorized by reason.
+// Only tools that can produce a meaningful result with safe/default args are tested.
 const SKIP_TOOLS = new Set([
-  // Write / destructive operations
-  "import-article", "delete-item", "delete-note", "find-and-attach-pdf",
-  "generate-image", "rss-subscribe", "rss-discover-from-url",
+  // ── Write / destructive operations ──────────────────────────────
+  "import-article", "delete-item", "delete-note", "download-and-attach-pdf",
+  "generate-image", "rss-subscribe", "discover-rss-feeds",
   "create-note", "update-note", "download-pdf-from-url",
   "attach-web-snapshot", "create-collection", "delete-collection",
   "add-to-collection", "remove-from-collection", "move-to-collection",
-  "update-tags", "execute-code", "duplicates-merge", "duplicates-merge-set",
+  "modify-tags", "execute-code", "merge-duplicates", "merge-duplicate-sets",
   "export-docx", "append-to-note", "update-item-field",
   "task-create", "task-update", "task-delete",
-  // Require real item IDs — cannot meaningfully test with itemId=0
-  "find-backlinks", "recommend-papers", "score-paper",
+  // Memory writes
+  "record-profile-dimension", "remember-fact", "forget-fact",
+  "save-rule", "delete-rule",
+  // Skill writes
+  "create-skill", "update-skill", "delete-skill",
+  // Note writes (need real noteId)
+  "replace-in-note", "insert-at-heading",
+  // Annotation writes (need real annotationId/attachmentId)
+  "create-annotation", "update-annotation", "delete-annotation",
+  // Batch writes (need real itemIds, some rename/move files on disk)
+  "batch-update-item-fields", "batch-replace-field", "batch-format-creators",
+  "batch-normalize-metadata", "batch-rename-attachments", "batch-move-attachments",
+  "batch-merge-duplicates",
+
+  // ── Require real item IDs ───────────────────────────────────────
+  "list-citing-papers", "recommend-papers", "score-paper",
   "suggest-tags", "summarize-paper", "extract-figures",
-  "get-citation-chain", "parse-pdf-to-markdown",
-  "get-notes", "get-item-details",
+  "trace-citation-chain", "parse-pdf-to-markdown",
+  "list-item-notes", "get-item-details",
   "extract-images", "extract-key-terms", "extract-references",
   "explain-text", "summarize-section", "format-citation",
-  "retractions-check",
-  // Require real arguments (no safe default exists)
+  "check-retraction",
   "get-item", "get-annotations", "get-pdf-text",
   "extract-paper-images", "extract-paper-keywords", "extract-paper-references",
   "analyze-paper-figures", "draft-review", "find-research-gaps",
-  "generate-hypotheses", "cross-paper-qa", "compare-papers",
+  "generate-hypotheses", "qa-cross-papers", "compare-papers",
   "synthesize-notes",
-  // Long-running / network intensive
-  "retractions-scan-library", "visit-webpage",
-  // Require real identifier or external service
-  "retractions-lookup", "sort-items-by-relevance",
-  // Broken `this` binding — calls this.getAnnotations() but `this` is executeSkill
+  // Annotation operations (need real item IDs)
+  "sync-annotation-tags",
+  "export-annotations-plain", "export-annotations-grouped",
+  "export-annotations-structured", "export-annotated-images",
+  // Export (need real itemIds)
+  "generate-bibliography", "export-bibtex",
+  // Read ops needing real IDs
+  "get-note-sections",
+  // Analysis needing paper context
+  "build-relationship-graph", "qa-paper-fulltext",
+  "recommend-journals", "analyze-journal-fit",
+  "suggest-citations", "check-citations",
+  "cluster-annotations",
+  // Chat history needing sessionId
+  "chat-get-session", "chat-get-messages",
+
+  // ── Long-running / network intensive ────────────────────────────
+  "scan-retractions", "visit-webpage",
+  "search-online-papers", "search-web",
+
+  // ── Require real identifier or external service ──────────────────
+  "retractions-lookup", "rank-items-by-relevance",
+  // Broken `this` binding
   "search-annotations",
-  // Zotero runtime edge cases (getAll on large lib, annotation iteration)
-  "research-trends", "detect-external-annotations",
+  // Zotero runtime edge cases
+  "analyze-domain-trends", "detect-external-annotations",
   // Task DB not initialized in diagnostic context
   "task-stats", "task-list", "task-get", "task-search",
+  // Feeds needing real feedKey
+  "rss-update-feed", "rss-list-items", "rss-score-relevance",
+  // Clipboard / AI provider dependent
+  "read-clipboard", "translate-text",
   // Self-referential
   "diagnose-tools",
+  // Legacy experience/memory diagnostics (need session context)
+  "diagnose-tool-health",
 ]);
 
 function buildSafeArgs(params: Array<{ name: string; type: string; required?: boolean; default?: any }>): Record<string, any> {

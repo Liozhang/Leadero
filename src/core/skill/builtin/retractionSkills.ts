@@ -15,7 +15,7 @@ type SkillResult = { success: boolean; data?: any; error?: string };
 
 export const retractionSkills = {
   /**
-   * retractions-check
+   * check-retraction
    *
    * Check a single item for retraction status.
    *
@@ -28,7 +28,7 @@ export const retractionSkills = {
    * @param args: { itemId: number }
    * @returns SkillResult with retraction status
    */
-  async "retractions-check"(
+  async "check-retraction"(
     args: { itemId: number },
     _context: SkillContext
   ): Promise<SkillResult> {
@@ -72,7 +72,7 @@ export const retractionSkills = {
   },
 
   /**
-   * retractions-scan-library
+   * scan-retractions
    *
    * Scan an entire library (or collection) for retracted items.
    *
@@ -83,7 +83,7 @@ export const retractionSkills = {
    * @param args: { libraryID?: number, collectionId?: number }
    * @returns SkillResult with scan results
    */
-  async "retractions-scan-library"(
+  async "scan-retractions"(
     args: { libraryID?: number; collectionId?: number },
     _context: SkillContext
   ): Promise<SkillResult> {

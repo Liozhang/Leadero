@@ -16,7 +16,7 @@ type SkillResult = { success: boolean; data?: any; error?: string };
 
 export const duplicateSkills = {
   /**
-   * duplicates-find
+   * find-duplicates
    *
    * Find potential duplicate items in the library.
    *
@@ -28,7 +28,7 @@ export const duplicateSkills = {
    * @param args: { libraryID?: number, limit?: number }
    * @returns SkillResult with array of duplicate sets
    */
-  async "duplicates-find"(
+  async "find-duplicates"(
     args: { libraryID?: number; limit?: number },
     _context: SkillContext
   ): Promise<SkillResult> {
@@ -67,7 +67,7 @@ export const duplicateSkills = {
   },
 
   /**
-   * duplicates-merge
+   * merge-duplicates
    *
    * Merge two items, keeping the primary and migrating data from secondary.
    *
@@ -90,7 +90,7 @@ export const duplicateSkills = {
    * }
    * @returns SkillResult with merged item ID
    */
-  async "duplicates-merge"(
+  async "merge-duplicates"(
     args: {
       primaryItemID: number;
       secondaryItemID: number;
