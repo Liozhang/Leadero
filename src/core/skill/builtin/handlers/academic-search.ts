@@ -3,6 +3,11 @@
 import { getPrefDynamic } from "../../../../utils/prefs";
 import MetadataExtractor from "../../../metadata/MetadataExtractor";
 
+/** Strip JATS XML tags from CrossRef abstracts */
+function stripJatsXml(text: string): string {
+  return text.replace(/<jats:[^>]+>/g, "").replace(/<\/jats:[^>]+>/g, "").replace(/<[^>]+>/g, "").trim();
+}
+
 /** Auto-detect identifier type from string pattern */
 function detectIdentifierType(id: string): "doi" | "arxiv" | "pmid" | "isbn" | "url" | "title" {
   if (/^10\.\d{4,}\/.+/.test(id)) return "doi";
@@ -43,6 +48,10 @@ const handlers = {
       // Disable Zotero's built-in 5xx retry (up to 1 hour) — agent loop handles retries
       errorDelayMax: 0,
     } as any);
+
+    if (response.status === 429) {
+      return { error: "Semantic Scholar rate limit reached. Add an API key in preferences for higher limits.", total: 0, articles: [] };
+    }
 
     if (response.status >= 400) {
       return { error: `Semantic Scholar API error: ${response.status}`, total: 0, articles: [] };
@@ -121,7 +130,7 @@ const handlers = {
         `${a.given || ""} ${a.family || ""}`.trim()
       ).join(", "),
       year: item.published?.["date-parts"]?.[0]?.[0] || "",
-      abstract: item.abstract || "",
+      abstract: stripJatsXml(item.abstract || ""),
       doi: item.DOI || "",
       containerTitle: (item["container-title"] || [""])[0] || "",
       citationCount: item["is-referenced-by-count"] || 0,
@@ -403,7 +412,13 @@ const handlers = {
   async searchBiorxiv(args: { query: string; maxResults?: number }): Promise<any> {
     const maxResults = Math.min(args.maxResults || 10, 25);
     try {
-      const url = `https://api.biorxiv.org/details/biorxiv/${encodeURIComponent(args.query)}/0/${maxResults}`;
+      // bioRxiv has no public search API. Use OpenAlex filtered by bioRxiv source (S4306402567).
+      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&filter=primary_location.source.id:https://openalex.org/S4306402567&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access&sort=relevance_score:desc`;
+
+      const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
+      if (openalexKey) {
+        url += `&mailto=${encodeURIComponent(openalexKey)}`;
+      }
 
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
@@ -417,39 +432,48 @@ const handlers = {
       } as any);
 
       if (response.status >= 400) {
-        return { error: `bioRxiv API error: ${response.status}`, total: 0, articles: [], source: "biorxiv" };
+        return { error: `bioRxiv search error: ${response.status}`, total: 0, articles: [], source: "biorxiv" };
       }
 
       const data = JSON.parse(response.responseText);
-      const messages = data.messages || [];
-      const total = data.total || 0;
-      const papers = data.collection || [];
+      const results = data.results || [];
 
-      if (messages.length > 0 && messages[0].status === "error") {
-        return { error: messages[0].content || "bioRxiv search error", total: 0, articles: [], source: "biorxiv" };
-      }
+      const articles = results.map((work: any) => {
+        const authors = (work.authorships || [])
+          .map((a: any) => a.author?.display_name || "")
+          .filter(Boolean)
+          .join(", ");
 
-      const articles = papers.map((paper: any) => {
-        const doi = paper.doi || "";
-        const version = paper.version || "1";
-        const pdfUrl = doi
-          ? `https://www.biorxiv.org/content/${doi}v${version}.full.pdf`
-          : "";
+        let abstract = "";
+        if (work.abstract_inverted_index) {
+          const words: { word: string; pos: number }[] = [];
+          for (const [word, positions] of Object.entries(work.abstract_inverted_index) as [string, number[]][]) {
+            for (const pos of positions) words.push({ word, pos });
+          }
+          words.sort((a, b) => a.pos - b.pos);
+          abstract = words.map(w => w.word).join(" ");
+        }
 
+        const doi = work.doi ? work.doi.replace("https://doi.org/", "") : "";
         return {
-          title: paper.title || "",
-          authors: paper.authors || "",
-          year: paper.date ? new Date(paper.date).getFullYear() : "",
-          abstract: paper.abstract || "",
+          title: work.title || "",
+          authors,
+          year: work.publication_year || "",
+          abstract,
           doi,
           url: doi ? `https://doi.org/${doi}` : "",
-          pdfUrl,
-          citationCount: 0,
+          pdfUrl: work.open_access?.oa_url || (doi ? `https://www.biorxiv.org/content/${doi}full.pdf` : ""),
+          citationCount: work.cited_by_count || 0,
           source: "biorxiv" as const,
         };
       });
 
-      return { total, returned: articles.length, source: "biorxiv", articles };
+      return {
+        total: data.meta?.count || articles.length,
+        returned: articles.length,
+        source: "biorxiv",
+        articles,
+      };
     } catch (e: any) {
       return { error: `bioRxiv search failed: ${e.message}`, total: 0, articles: [], source: "biorxiv" };
     }
