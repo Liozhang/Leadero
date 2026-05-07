@@ -33,8 +33,7 @@ export class ChatWindowBridge {
   private soulId: string;
   private destroyCallbacks: Array<() => void> = [];
   private transport: BridgeTransport | null = null;
-  private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
-  private pendingContinuations = new Map<string, { resolve: (shouldContinue: boolean) => void }>();
+  private steeringQueue: string[] = [];
   private activeResearchSessionId: string | null = null;
   /** Throttle state for high-frequency progress events (iteration, research_progress) */
   private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -167,16 +166,9 @@ export class ChatWindowBridge {
       delete (this.win as any).__bridgeTransport;
     }
 
-    // Resolve any pending approvals with 'block' to unblock agent
-    for (const [, { resolve }] of this.pendingApprovals) {
-      resolve('block');
-    }
-    this.pendingApprovals.clear();
-    // Resolve any pending continuations with false
-    for (const [, { resolve }] of this.pendingContinuations) {
-      resolve(false);
-    }
-    this.pendingContinuations.clear();
+    // Clear centralized pending approvals/continuations via AgentEngine
+    AgentEngine.clearAllPending();
+    this.steeringQueue = [];
 
     this.transport?.destroy();
     this.transport = null;
@@ -211,6 +203,7 @@ export class ChatWindowBridge {
     resumeResearch: (p) => this.handleResumeResearch(p),
     deleteResearchSession: (p) => this.handleDeleteResearchSession(p),
     executeUndo: (p) => this.handleExecuteUndo(p),
+    steeringMessage: (p) => this.handleSteeringMessage(p),
   };
 
   /** Register all request handlers on the transport */
@@ -811,12 +804,13 @@ export class ChatWindowBridge {
         customInstructions: customInstructions || '',
         context: { sessionId: sid },
         ...(agentImages.length > 0 ? { images: agentImages } : {}),
-        onToolApproval: async (toolId: string, argsSummary: string) => {
-          return this.requestApproval(toolId, argsSummary, sid);
+        onToolApproval: (toolId: string, argsSummary: string, approvalId: string) => {
+          this.requestApproval(toolId, argsSummary, approvalId, sid);
         },
-        onContinuation: async (iterations: number) => {
-          return this.requestContinuation(iterations, sid);
+        onContinuation: (iterations: number, continuationId: string) => {
+          this.requestContinuation(iterations, continuationId, sid);
         },
+        onSteering: () => this.requestSteering(),
         onIteration: (iteration: number, info: any) => {
           this.notify('progress',{
             type: 'iteration',
@@ -942,16 +936,9 @@ export class ChatWindowBridge {
 
   private handleCancelExecution = (): void => {
     AgentEngine.cancelStream();
-    // Resolve pending approvals so the agent doesn't stay blocked waiting
-    for (const [, { resolve }] of this.pendingApprovals) {
-      resolve('block');
-    }
-    this.pendingApprovals.clear();
-    // Resolve pending continuations so the agent doesn't stay blocked
-    for (const [, { resolve }] of this.pendingContinuations) {
-      resolve(false);
-    }
-    this.pendingContinuations.clear();
+    // Centralized clear: resolves all pending approvals/continuations in AgentEngine
+    AgentEngine.clearAllPending();
+    this.steeringQueue = [];
     // Immediately notify frontend to hide approval/continuation cards
     this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
     this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
@@ -980,61 +967,63 @@ export class ChatWindowBridge {
     }, 3000);
   };
 
-  /** Request tool approval from the user via frontend UI */
-  private requestApproval(toolId: string, argsSummary: string, sid: string): Promise<string> {
-    const approvalId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-
-    return new Promise<string>((resolve) => {
-      this.pendingApprovals.set(approvalId, { resolve });
-
-      this.notify('progress',{
-        type: 'approval_request',
-        sessionId: sid,
-        approvalId,
-        skillId: toolId,
-        argsSummary,
-      });
+  /** Request tool approval from the user via frontend UI.
+   *  No longer creates a Promise — just notifies UI. The Promise is managed
+   *  centrally by AgentEngine and resolved by any bridge via resolveApproval(). */
+  private requestApproval(toolId: string, argsSummary: string, approvalId: string, sid: string): void {
+    this.notify('progress',{
+      type: 'approval_request',
+      sessionId: sid,
+      approvalId,
+      skillId: toolId,
+      argsSummary,
     });
   }
 
   private handleApproval = async (payload: any): Promise<void> => {
     const { approvalId, decision } = payload;
-    const pending = this.pendingApprovals.get(approvalId);
-    if (pending) {
-      this.pendingApprovals.delete(approvalId);
-      pending.resolve(decision || 'allow_once');
-    }
+    // Delegate to centralized AgentEngine state
+    AgentEngine.resolveApproval(approvalId, decision || 'allow_once');
     // Always notify frontend to reset executionState from 'approving' back to 'thinking'.
     // The ApprovalCard component hides its own UI via setApprovalState, but
     // executionStateAtom is only reset by the approval_resolved event handler.
     this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
   };
 
-  /** Request continuation prompt from user when iteration limit reached */
-  private requestContinuation(iterations: number, sid: string): Promise<boolean> {
-    const continuationId = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-
-    return new Promise<boolean>((resolve) => {
-      this.pendingContinuations.set(continuationId, { resolve });
-
-      this.notify('progress', {
-        type: 'continuation_request',
-        sessionId: sid,
-        continuationId,
-        iterations,
-      });
+  /** Request continuation prompt from user when iteration limit reached.
+   *  No longer creates a Promise — just notifies UI. */
+  private requestContinuation(iterations: number, continuationId: string, sid: string): void {
+    this.notify('progress', {
+      type: 'continuation_request',
+      sessionId: sid,
+      continuationId,
+      iterations,
     });
   }
 
   private handleContinuation = async (payload: any): Promise<void> => {
     const { continuationId, shouldContinue } = payload;
-    const pending = this.pendingContinuations.get(continuationId);
-    if (pending) {
-      this.pendingContinuations.delete(continuationId);
-      pending.resolve(!!shouldContinue);
-    } else {
-      this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
-    }
+    // Delegate to centralized AgentEngine state
+    AgentEngine.resolveContinuation(continuationId, !!shouldContinue);
+    this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
+  };
+
+  /** Non-blocking: returns queued steering text or null. Never blocks. */
+  private requestSteering(): string | null {
+    return this.steeringQueue.length > 0 ? this.steeringQueue.shift()! : null;
+  }
+
+  private handleSteeringMessage = async (payload: any): Promise<void> => {
+    const { content } = payload;
+    if (!content?.trim()) return;
+    const text = content.trim();
+    const api = (this.win as any).leaderoAPI;
+    if (!api) return;
+    try {
+      await api.chat.addMessage(this.sessionId, this.soulId, 'user', text);
+      this.notify('progress', { type: 'user_message_added', sessionId: this.sessionId });
+    } catch { /* DB write failure is non-critical */ }
+    this.steeringQueue.push(text);
   };
 
   private handleExportChat = async (payload: any): Promise<void> => {
@@ -1118,12 +1107,13 @@ export class ChatWindowBridge {
         conversationHistory: history,
         customInstructions: '',
         context: { sessionId: this.sessionId },
-        onToolApproval: async (toolId: string, argsSummary: string) => {
-          return this.requestApproval(toolId, argsSummary, this.sessionId);
+        onToolApproval: (toolId: string, argsSummary: string, approvalId: string) => {
+          this.requestApproval(toolId, argsSummary, approvalId, this.sessionId);
         },
-        onContinuation: async (iterations: number) => {
-          return this.requestContinuation(iterations, this.sessionId);
+        onContinuation: (iterations: number, continuationId: string) => {
+          this.requestContinuation(iterations, continuationId, this.sessionId);
         },
+        onSteering: () => this.requestSteering(),
         onIteration: (iteration: number, info: any) => {
           this.notify('progress',{ type: 'iteration', sessionId: this.sessionId, iteration, info });
         },
@@ -1182,19 +1172,16 @@ export class ChatWindowBridge {
   };
 
   private handleAttachItems = (_payload: any): void => {
-    // Trigger Zotero item selection — React will listen for leadero:itemsAttached
     try {
       const items = (Zotero as any).getSelectedItems();
-      if (this.win && items.length > 0) {
+      if (items.length > 0) {
         const itemData = items.map((item: any) => ({
           id: item.id,
           title: item.getDisplayTitle(),
           itemType: item.itemType,
         }));
-        const evt = new (this.win as any).CustomEvent('leadero:itemsAttached', {
-          detail: { items: itemData },
-        });
-        this.win.dispatchEvent(evt);
+        // Notify React via bridge progress channel
+        this.notify('progress', { type: 'zotero_selection_changed', info: { items: itemData } });
       }
     } catch {}
   };

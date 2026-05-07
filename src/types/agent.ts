@@ -20,6 +20,8 @@ export interface AgentInput {
     sessionId?: string;
     selectedItems?: number[];
   };
+  /** Restrict available tools to this allowlist. undefined = all tools based on mode. MCP tools always included. */
+  allowedTools?: string[];
   /** Override default idle timeout (ms). Research mode uses 600000 (10 min). */
   idleTimeoutMs?: number;
   /** Research mode: disable force synthesis at 95% context, let AI decide when to stop */
@@ -28,10 +30,16 @@ export interface AgentInput {
   images?: Array<{ type: "image_url"; dataUrl: string }>;
   /** Manually trigger context compression regardless of threshold */
   forceCompress?: boolean;
-  /** Optional callback for in-chat tool approval UI (replaces native dialog) */
-  onToolApproval?: (skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">;
-  /** Optional callback for iteration limit continuation prompt. Returns true to continue. */
-  onContinuation?: (iterations: number) => Promise<boolean>;
+  /** Optional callback for in-chat tool approval UI (replaces native dialog).
+   *  Called with approvalId — the caller creates a Promise internally and resolves
+   *  it via AgentEngine.resolveApproval(). This allows multi-window resolution. */
+  onToolApproval?: (skillId: string, argsSummary: string, approvalId: string) => void;
+  /** Optional callback for iteration limit continuation prompt.
+   *  Called with continuationId — resolved via AgentEngine.resolveContinuation(). */
+  onContinuation?: (iterations: number, continuationId: string) => void;
+  /** Optional callback to poll for steering messages during execution.
+   *  Returns the steering text, or null if none pending. Must be non-blocking. */
+  onSteering?: () => string | null;
   /** Callback invoked for each streaming token (content_delta, thinking_delta) */
   onStream?: (event: {
     type: 'content_delta' | 'thinking_delta';

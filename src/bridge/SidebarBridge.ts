@@ -31,8 +31,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
   let sessionId = '';
   let soulId = '';
   let sessionPersisted = false;
-  const pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
-  const pendingContinuations = new Map<string, { resolve: (shouldContinue: boolean) => void }>();
+  let steeringQueue: string[] = [];
   let activeResearchSessionId: string | null = null;
 
   /** Notify React via progress/stream channel */
@@ -104,12 +103,13 @@ export function createSidebarBridge(win: Window): BridgeTransport {
       customInstructions: '',
       context: agentContext,
       ...(images?.length ? { images } : {}),
-      onToolApproval: async (toolId: string, argsSummary: string) => {
-        return requestApproval(toolId, argsSummary, sid);
+      onToolApproval: (toolId: string, argsSummary: string, approvalId: string) => {
+        requestApproval(toolId, argsSummary, approvalId, sid);
       },
-      onContinuation: async (iterations: number) => {
-        return requestContinuation(iterations, sid);
+      onContinuation: (iterations: number, continuationId: string) => {
+        requestContinuation(iterations, continuationId, sid);
       },
+      onSteering: () => requestSteering(),
       onIteration: (iteration: number, info: any) => {
         notify('progress', { type: 'iteration', sessionId: sid, iteration, info });
       },
@@ -119,20 +119,17 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     });
   }
 
-  function requestApproval(toolId: string, argsSummary: string, sid: string): Promise<string> {
-    const approvalId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    return new Promise<string>((resolve) => {
-      pendingApprovals.set(approvalId, { resolve });
-      notify('progress', { type: 'approval_request', sessionId: sid, approvalId, skillId: toolId, argsSummary });
-    });
+  function requestApproval(toolId: string, argsSummary: string, approvalId: string, sid: string): void {
+    notify('progress', { type: 'approval_request', sessionId: sid, approvalId, skillId: toolId, argsSummary });
   }
 
-  function requestContinuation(iterations: number, sid: string): Promise<boolean> {
-    const continuationId = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    return new Promise<boolean>((resolve) => {
-      pendingContinuations.set(continuationId, { resolve });
-      notify('progress', { type: 'continuation_request', sessionId: sid, continuationId, iterations });
-    });
+  function requestContinuation(iterations: number, continuationId: string, sid: string): void {
+    notify('progress', { type: 'continuation_request', sessionId: sid, continuationId, iterations });
+  }
+
+  /** Non-blocking: returns queued steering text or null. Never blocks. */
+  function requestSteering(): string | null {
+    return steeringQueue.length > 0 ? steeringQueue.shift()! : null;
   }
 
   async function addSystemMessage(content: string): Promise<void> {
@@ -290,10 +287,9 @@ export function createSidebarBridge(win: Window): BridgeTransport {
 
   transport.on('cancelExecution', () => {
     AgentEngine.cancelStream();
-    for (const [, { resolve }] of pendingApprovals) resolve('block');
-    pendingApprovals.clear();
-    for (const [, { resolve }] of pendingContinuations) resolve(false);
-    pendingContinuations.clear();
+    // Centralized clear: resolves all pending approvals/continuations in AgentEngine
+    AgentEngine.clearAllPending();
+    steeringQueue = [];
     notify('progress', { type: 'approval_resolved', sessionId });
     notify('progress', { type: 'continuation_resolved', sessionId });
 
@@ -314,23 +310,34 @@ export function createSidebarBridge(win: Window): BridgeTransport {
 
   transport.on('approval', async (payload: any) => {
     const { approvalId, decision } = payload;
-    const pending = pendingApprovals.get(approvalId);
-    if (pending) {
-      pendingApprovals.delete(approvalId);
-      pending.resolve(decision || 'allow_once');
-    }
+    // Delegate to centralized AgentEngine state
+    AgentEngine.resolveApproval(approvalId, decision || 'allow_once');
     notify('progress', { type: 'approval_resolved', sessionId });
   });
 
   transport.on('continuation', async (payload: any) => {
     const { continuationId, shouldContinue } = payload;
-    const pending = pendingContinuations.get(continuationId);
-    if (pending) {
-      pendingContinuations.delete(continuationId);
-      pending.resolve(!!shouldContinue);
-    } else {
-      notify('progress', { type: 'continuation_resolved', sessionId });
+    // Delegate to centralized AgentEngine state
+    AgentEngine.resolveContinuation(continuationId, !!shouldContinue);
+    notify('progress', { type: 'continuation_resolved', sessionId });
+  });
+
+  transport.on('steeringMessage', async (payload: any) => {
+    const { content, sessionId: sid } = payload;
+    if (!content?.trim()) return;
+    // Sync sessionId from payload (same pattern as sendMessage)
+    if (sid && sid !== sessionId) {
+      sessionId = sid;
+      const session = await getApi()?.session.getSession(sid).catch((): null => null);
+      if (session) sessionPersisted = true;
     }
+    await ensureSessionPersisted();
+    const text = content.trim();
+    try {
+      await getApi()?.chat.addMessage(sessionId, soulId, 'user', text);
+      notify('progress', { type: 'user_message_added', sessionId });
+    } catch { /* DB write failure is non-critical */ }
+    steeringQueue.push(text);
   });
 
   transport.on('regenerateMessage', async (payload: any) => {
@@ -434,9 +441,8 @@ export function createSidebarBridge(win: Window): BridgeTransport {
           title: item.getDisplayTitle(),
           itemType: item.itemType,
         }));
-        win.dispatchEvent(new (win as any).CustomEvent('leadero:itemsAttached', {
-          detail: { items: itemData },
-        }));
+        // Notify React via bridge progress channel (works in iframe mode)
+        notify('progress', { type: 'zotero_selection_changed', info: { items: itemData } });
       }
     } catch {}
   });
