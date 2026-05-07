@@ -377,15 +377,17 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           )}
           {isExecuting ? (
             <>
-              <div
-                className={`send-btn steer${text.trim() ? ' ready' : ' disabled'}`}
-                onClick={handleSend}
-                role="button"
-                tabIndex={text.trim() ? 0 : -1}
-                title="Send steering"
-              >
-                <SendIcon size={16} />
-              </div>
+              {onSteer && text.trim() && (
+                <div
+                  className="send-btn steer ready"
+                  onClick={handleSend}
+                  role="button"
+                  tabIndex={0}
+                  title="Send steering"
+                >
+                  <SendIcon size={16} />
+                </div>
+              )}
               <div
                 className="send-btn stop"
                 onClick={onCancel}

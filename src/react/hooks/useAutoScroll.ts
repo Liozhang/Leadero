@@ -112,27 +112,26 @@ export function useAutoScroll(
     }
   }, [isExecuting]);
 
-  // ResizeObserver: follow content growth during execution.
-  // The dependency-based effect only fires when messages.length changes,
-  // but during streaming/LiveProgress growth, messages.length stays the same.
-  // This observer catches content-height changes and scrolls to bottom
-  // when the user hasn't scrolled away.
+  // rAF-based scroll tracking during execution.
+  // ResizeObserver on the scroll container doesn't fire when content grows
+  // (container size is fixed by flex layout, only scrollHeight changes).
+  // Instead, poll scrollHeight every animation frame during execution.
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    if (!isExecuting) return;
 
-    const observer = new ResizeObserver(() => {
-      if (!isExecuting || userScrolledRef.current) return;
-      const prevHeight = prevScrollHeightRef.current;
-      if (prevHeight > 0 && el.scrollHeight <= prevHeight) return;
-      el.scrollTop = el.scrollHeight;
-      requestAnimationFrame(() => {
+    let rafId: number;
+    const track = () => {
+      const el = containerRef.current;
+      if (el && !userScrolledRef.current) {
+        if (el.scrollHeight > prevScrollHeightRef.current) {
+          el.scrollTop = el.scrollHeight;
+        }
         prevScrollHeightRef.current = el.scrollHeight;
-      });
-    });
-
-    observer.observe(el);
-    return () => observer.disconnect();
+      }
+      rafId = requestAnimationFrame(track);
+    };
+    rafId = requestAnimationFrame(track);
+    return () => cancelAnimationFrame(rafId);
   }, [isExecuting]);
 
   // Auto-scroll when dependency changes
@@ -226,7 +225,7 @@ export function useAutoScroll(
     userScrolledRef.current = false;
     cumulativeUpRef.current = 0;
     setUserScrolledUp(false);
-    el.scrollTop = el.scrollHeight;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, []);
 
   return [containerRef, scrollToBottom, userScrolledUp];
