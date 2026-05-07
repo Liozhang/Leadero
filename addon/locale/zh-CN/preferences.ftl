@@ -352,3 +352,45 @@ pref-codex-starting = 正在请求设备码...
 pref-codex-device-code = 授权页面已在浏览器中打开。请输入代码：{ $code } — 授权完成后点击确定。
 pref-codex-polling = 等待授权中...
 pref-codex-logout-confirm = 断开 Codex (ChatGPT) 连接？
+
+# ========== 模型列表列 ==========
+prefs-column-temp = 温度
+prefs-column-context = 上下文
+
+# ========== MinerU PDF 解析 ==========
+prefs-mineru-title = MinerU PDF 解析
+prefs-mineru-desc = 使用 MinerU 解析 PDF，获得更好的文本提取、公式识别和表格解析效果。需要 MinerU 服务端。
+prefs-mineru-enable = 启用 MinerU
+prefs-mineru-server = 服务地址
+prefs-mineru-api-key = API 密钥
+prefs-mineru-engine = 解析引擎
+prefs-mineru-engine-auto = 自动 (hybrid-auto-engine)
+prefs-mineru-engine-pipeline = Pipeline (多语言)
+prefs-mineru-engine-vlm = VLM 本地 (高精度)
+prefs-mineru-parse-mode = 解析方式
+prefs-mineru-parse-auto = 自动
+prefs-mineru-parse-text = 文本提取
+prefs-mineru-parse-ocr = OCR
+prefs-mineru-language = 文档语言
+prefs-mineru-lang-zh = 中文
+prefs-mineru-lang-en = 英文
+prefs-mineru-lang-ko = 韩文
+prefs-mineru-lang-ja = 日文
+prefs-mineru-formula = 公式识别
+prefs-mineru-table = 表格识别
+prefs-mineru-images = 提取图片
+prefs-mineru-timeout = 超时（秒）
+prefs-mineru-test = 测试连接
+
+# ========== 自定义 PDF 源 ==========
+prefs-custom-pdf-title = 自定义 PDF 源
+prefs-custom-pdf-desc = 通过 JSON 配置添加自定义 PDF 解析源。
+prefs-custom-pdf-json-label = 自定义源 (JSON)
+
+# ========== 代码执行 ==========
+pref-code-exec-title = 代码执行
+pref-code-exec-desc = 允许 AI 在对话中执行 JavaScript、Python、R、Node.js、Bash 等代码。需要在 security.codeExec.whitelist 中配置白名单或每次手动确认。
+pref-code-exec-enabled =
+  .label = 启用代码执行
+pref-code-exec-timeout = 执行超时（毫秒）
+pref-code-exec-max-output = 最大输出长度

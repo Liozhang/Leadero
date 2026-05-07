@@ -353,3 +353,45 @@ pref-codex-starting = Requesting device code...
 pref-codex-device-code = Authorization page opened in browser. Enter code: { $code } — click OK when done.
 pref-codex-polling = Waiting for authorization...
 pref-codex-logout-confirm = Disconnect Codex (ChatGPT)?
+
+# ========== Model List Columns ==========
+prefs-column-temp = Temp
+prefs-column-context = Context
+
+# ========== MinerU PDF Parser ==========
+prefs-mineru-title = MinerU PDF Parser
+prefs-mineru-desc = Parse PDFs using MinerU for better text extraction, formula recognition, and table parsing. Requires a MinerU server.
+prefs-mineru-enable = Enable MinerU
+prefs-mineru-server = Server URL
+prefs-mineru-api-key = API Key
+prefs-mineru-engine = Engine
+prefs-mineru-engine-auto = Auto (hybrid-auto-engine)
+prefs-mineru-engine-pipeline = Pipeline (multilingual)
+prefs-mineru-engine-vlm = VLM Local (high accuracy)
+prefs-mineru-parse-mode = Parse Mode
+prefs-mineru-parse-auto = Auto
+prefs-mineru-parse-text = Text Extraction
+prefs-mineru-parse-ocr = OCR
+prefs-mineru-language = Document Language
+prefs-mineru-lang-zh = Chinese
+prefs-mineru-lang-en = English
+prefs-mineru-lang-ko = Korean
+prefs-mineru-lang-ja = Japanese
+prefs-mineru-formula = Formula Recognition
+prefs-mineru-table = Table Recognition
+prefs-mineru-images = Extract Images
+prefs-mineru-timeout = Timeout (seconds)
+prefs-mineru-test = Test Connection
+
+# ========== Custom PDF Sources ==========
+prefs-custom-pdf-title = Custom PDF Sources
+prefs-custom-pdf-desc = Add custom PDF parsing sources via JSON configuration.
+prefs-custom-pdf-json-label = Custom Source (JSON)
+
+# ========== Code Execution ==========
+pref-code-exec-title = Code Execution
+pref-code-exec-desc = Allow the AI to execute JavaScript, Python, R, Node.js, Bash, and other code during conversations. Configure whitelists in security.codeExec.whitelist or confirm each execution manually.
+pref-code-exec-enabled =
+  .label = Enable code execution
+pref-code-exec-timeout = Execution Timeout (ms)
+pref-code-exec-max-output = Max Output Length
