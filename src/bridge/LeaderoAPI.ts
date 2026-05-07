@@ -266,7 +266,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
     zotero: {
       getSelectedItems: () => {
         try {
-          const items = (Zotero as any).getSelectedItems();
+          const items = Zotero.getActiveZoteroPane()?.getSelectedItems() || [];
           return items.map((item: any) => ({
             id: item.id,
             title: item.getDisplayTitle(),
