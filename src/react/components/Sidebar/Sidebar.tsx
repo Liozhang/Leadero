@@ -17,7 +17,7 @@ import {
   agentsAtom,
   sidebarChatSessionIdAtom,
 } from '../../atoms/sidebar';
-import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
+import { activeSessionIdAtom, activeSoulIdAtom, inputTextAtom } from '../../atoms/chat';
 import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
 import { getStore } from '../../store';
 import { getString } from '../../utils/locale';
@@ -273,6 +273,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
   const setActiveSession = useSetAtom(activeSessionIdAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const setSessions = useSetAtom(sessionsAtom);
+  const readerAutoInitDone = useRef(false);
 
   // Set sidebar location atom on mount
   useEffect(() => {
@@ -307,6 +308,56 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
     const interval = setInterval(detectReaderItem, 2000);
     return () => clearInterval(interval);
   }, [location]);
+
+  // Reader mode: auto-create a session and open chat view directly
+  useEffect(() => {
+    if (location !== 'reader') return;
+    if (sidebarChatSessionId) return; // already in chat view
+    if (readerAutoInitDone.current) return;
+    readerAutoInitDone.current = true;
+
+    const store = getStore();
+
+    async function initReaderSession() {
+      try {
+        const api = (window as any).leaderoAPI;
+        const readerItemId = store.get(readerItemAtom);
+
+        // Try to find an existing session for this PDF
+        if (api?.chat?.findLatestSessionByItemId && readerItemId) {
+          const session = await api.chat.findLatestSessionByItemId(readerItemId);
+          if (session) {
+            store.set(activeSessionIdAtom, session.id);
+            store.set(sidebarChatSessionIdAtom, session.id);
+            sendToBackend('loadSession', { sessionId: session.id, soulId: session.soulId || 'default' });
+            return;
+          }
+        }
+
+        // No existing session — create a new one with PDF context
+        const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        const now = Date.now();
+        const session = {
+          id,
+          soulId: activeSoulId || 'default',
+          title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+          createdAt: now,
+          updatedAt: now,
+          messageCount: 0,
+          pinned: false,
+          context: readerItemId ? { itemId: readerItemId } : undefined,
+        };
+        store.set(sessionsAtom, [session, ...(store.get(sessionsAtom) || [])]);
+        store.set(activeSessionIdAtom, id);
+        store.set(sidebarChatSessionIdAtom, id);
+        sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
+      } catch {}
+    }
+
+    // Small delay to let readerItemAtom be populated by detectReaderItem
+    const timer = setTimeout(initReaderSession, 300);
+    return () => clearTimeout(timer);
+  }, [location, sidebarChatSessionId, activeSoulId]);
 
   // Listen for reader action events (only in reader sidebar)
   useEffect(() => {
@@ -352,6 +403,38 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
     window.addEventListener('leadero:readerAction', handler);
     return () => window.removeEventListener('leadero:readerAction', handler);
   }, [location, activeSoulId, setSessions]);
+
+  // Reader mode: push selected text into chat input immediately as a quote
+  useEffect(() => {
+    if (location !== 'reader') return;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail?.text) return;
+      // Debounce rapid selection changes
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        const store = getStore();
+        const current = store.get(inputTextAtom) || '';
+        const quote = `> ${detail.text}\n\n`;
+        // If input already starts with this exact quote, don't duplicate
+        if (current.startsWith(quote)) return;
+        // If user has existing content, prepend the quote; otherwise replace
+        if (current.trim()) {
+          store.set(inputTextAtom, quote + current);
+        } else {
+          store.set(inputTextAtom, quote);
+        }
+      }, 150);
+    };
+
+    window.addEventListener('leadero:textSelected', handler);
+    return () => {
+      window.removeEventListener('leadero:textSelected', handler);
+      if (timer) clearTimeout(timer);
+    };
+  }, [location]);
 
   function handleBackToList() {
     setSidebarChatSession(null);

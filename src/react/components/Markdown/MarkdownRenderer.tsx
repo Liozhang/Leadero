@@ -21,6 +21,7 @@ import rehypeRaw from 'rehype-raw';
 import { CodeBlock } from './CodeBlock';
 import { ChevronDownIcon } from '../../utils/icons';
 import { runningInIframe } from '../../utils/bridge';
+import { escapeHtml } from '../../utils/escapeHtml';
 
 /* ==================== Citation Preprocessing ==================== */
 
@@ -54,14 +55,6 @@ function preprocessCitations(md: string): string {
 interface CardData {
   type: string;
   [key: string]: any;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function renderCardInline(data: CardData): React.ReactNode {

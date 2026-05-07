@@ -59,7 +59,7 @@ class EmbeddingStore {
 
       this.initialized = true;
     } catch (e) {
-      throw e;
+      Zotero.debug("[Leadero] EmbeddingStore initialize error: " + e);
     }
   }
 
@@ -275,6 +275,7 @@ class EmbeddingStore {
       }
 
     } catch (e) {
+      Zotero.debug("[Leadero] EmbeddingStore rebuildIndex error: " + e);
     }
 
     return { processed, errors };

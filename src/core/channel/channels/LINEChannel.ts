@@ -121,6 +121,7 @@ export class LINEChannel extends BaseChannel {
       });
 
     } catch (e) {
+      Zotero.debug("[Leadero] LINE sendMessage error: " + e);
     }
   }
 
@@ -184,7 +185,7 @@ export class LINEChannel extends BaseChannel {
         }
       }
     } catch (e) {
-      // Silently ignore polling errors (relay server might be down)
+      Zotero.debug("[Leadero] LINE pollRelay error: " + e);
     }
   }
 
@@ -219,6 +220,7 @@ export class LINEChannel extends BaseChannel {
         timeout: 10000,
       });
     } catch (e) {
+      Zotero.debug("[Leadero] LINE replyToEvent error: " + e);
     }
   }
 
@@ -256,6 +258,7 @@ export class LINEChannel extends BaseChannel {
       });
 
     } catch (e) {
+      Zotero.debug("[Leadero] LINE multicast error: " + e);
     }
   }
 
@@ -287,6 +290,7 @@ export class LINEChannel extends BaseChannel {
       });
 
     } catch (e) {
+      Zotero.debug("[Leadero] LINE broadcast error: " + e);
     }
   }
 
@@ -333,6 +337,7 @@ export class LINEChannel extends BaseChannel {
       });
 
     } catch (e) {
+      Zotero.debug("[Leadero] LINE sendMessageWithQuickReplies error: " + e);
     }
   }
 }

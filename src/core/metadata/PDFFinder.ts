@@ -10,6 +10,7 @@ import pdfCache from "./PDFCache";
 import { queryPubMedCentral } from "./PubMedCentralClient";
 import { queryCrossref } from "./CrossrefClient";
 import type { CustomPDFSource } from "../../types/pdf";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 export interface PDFFinderResult {
   url: string;
@@ -33,9 +34,7 @@ export async function verifyPdfUrl(url: string): Promise<boolean> {
   const headers: Record<string, string> = {
     "User-Agent": "Mozilla/5.0 (compatible; Zotero/7)",
     Range: "bytes=0-0",
-    "X-Plugin-Name": "leadero",
-    "X-Leadero-Version": "0.1.0",
-    "X-Addon-ID": "leadero@leadero.dev",
+    ...LEADERO_HTTP_HEADERS,
   };
 
   try {
@@ -91,9 +90,7 @@ class PDFFinder {
         {
           headers: {
             Accept: "application/json",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
           timeout: 15000,
         } as any,
@@ -121,9 +118,7 @@ class PDFFinder {
         {
           headers: {
             Accept: "application/json",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
           timeout: 15000,
         } as any,
@@ -153,9 +148,7 @@ class PDFFinder {
           {
             headers: {
               Accept: "application/json",
-              "X-Plugin-Name": "leadero",
-              "X-Leadero-Version": "0.1.0",
-              "X-Addon-ID": "leadero@leadero.dev",
+              ...LEADERO_HTTP_HEADERS,
             },
             timeout: 15000,
           } as any,
@@ -216,9 +209,7 @@ class PDFFinder {
         {
           headers: {
             Accept: "application/json",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
           timeout: 10000,
         } as any,
@@ -270,11 +261,7 @@ class PDFFinder {
       try {
         const baseUrl = `https://${mirror}/${doi}`;
         const resp = await Zotero.HTTP.request("GET", baseUrl, {
-          headers: {
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
-          },
+          headers: { ...LEADERO_HTTP_HEADERS },
           timeout: 10000,
         } as any);
 

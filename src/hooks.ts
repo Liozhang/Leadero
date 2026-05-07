@@ -103,7 +103,7 @@ async function onStartup() {
         if (result.markedStale > 0) {
           Zotero.debug(`[Leadero] DriftDetector: ${result.markedStale} facts marked stale`);
         }
-      } catch (e) {}
+      } catch (e) { Zotero.debug("[Leadero] DriftDetector startup failed: " + e); }
     })();
 
     // 1.1 Chat History Store (creates chat-specific DB tables)
@@ -117,7 +117,7 @@ async function onStartup() {
         if (count > 0) {
           Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);
         }
-      } catch (e) {}
+      } catch (e) { Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e); }
     })();
 
     // 2. AI Providers are now dynamically managed via ConfigManager
@@ -147,7 +147,7 @@ async function onStartup() {
     await SkillManager.initialize();
 
     // 4.0.1 Run provider health checks so API-based search tools become visible
-    try { providerHealthChecker.runAllTests(); } catch (e) {}
+    try { providerHealthChecker.runAllTests(); } catch (e) { Zotero.debug("[Leadero] Provider health check failed: " + e); }
 
     // 4.1 MCP Client — connect to external MCP servers (optional)
     let mcpManager: MCPManager | null = null;
@@ -156,6 +156,7 @@ async function onStartup() {
         await mcpClient.initialize();
         mcpManager = new MCPManager(mcpClient);
       } catch (e) {
+        Zotero.debug("[Leadero] MCP client init failed: " + e);
       }
     }
 
@@ -171,7 +172,7 @@ async function onStartup() {
       const DictionaryManagerModule = await import("./core/research/DictionaryManager");
       await DictionaryManagerModule.default.initialize();
     } catch (e) {
-      // Research system optional - continue if fails
+      Zotero.debug("[Leadero] Research system init failed: " + e);
     }
 
     // 5. Channels
@@ -233,6 +234,7 @@ async function onStartup() {
       }
 
     } catch (e) {
+      Zotero.debug("[Leadero] Zotero 8 API managers init failed: " + e);
     }
 
     // 6.9 Initialize P0 utilities (Clipboard + MathRenderer + DiagramRenderer)
@@ -244,7 +246,7 @@ async function onStartup() {
       const renderer = MathRenderer.getInstance();
       await renderer.initialize();
     } catch (e) {
-      // MathRenderer will lazy-load on first use if needed
+      Zotero.debug("[Leadero] MathRenderer init failed: " + e);
     }
 
     // DiagramRenderer: loaded on demand in ChatWindow (needs iframe HTML document)
@@ -253,6 +255,7 @@ async function onStartup() {
     try {
       await agentRouter.initialize();
     } catch (e) {
+      Zotero.debug("[Leadero] Agent Router init failed: " + e);
     }
 
     // 6.11 Initialize Cron Scheduler (after Agent Router)
@@ -261,6 +264,7 @@ async function onStartup() {
         await cronScheduler.initialize();
         cronScheduler.start();
       } catch (e) {
+        Zotero.debug("[Leadero] Cron Scheduler init failed: " + e);
       }
     }
 
@@ -268,6 +272,7 @@ async function onStartup() {
     try {
       await skillHub.initialize();
     } catch (e) {
+      Zotero.debug("[Leadero] SkillHub init failed: " + e);
     }
 
     // 6.13 Initialize Claude Code integration (if enabled)
@@ -296,6 +301,7 @@ async function onStartup() {
         } else {
         }
       } catch (e) {
+        Zotero.debug("[Leadero] Claude Code integration init failed: " + e);
       }
     }
 
@@ -374,7 +380,7 @@ async function onShutdown(): Promise<void> {
   shortcutManager.destroy();
 
   // Disconnect MCP servers
-  try { await mcpClient.disconnectAll(); } catch (e) {}
+  try { await mcpClient.disconnectAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   // Destroy P0 utility singletons (if initialized)
   try {
@@ -384,7 +390,7 @@ async function onShutdown(): Promise<void> {
       cm.destroy();
     }
   } catch (e) {
-    // Ignore if not loaded
+    Zotero.debug("[Leadero] Shutdown cleanup error: " + e);
   }
 
   try {
@@ -394,42 +400,42 @@ async function onShutdown(): Promise<void> {
       mr.destroy();
     }
   } catch (e) {
-    // Ignore if not loaded
+    Zotero.debug("[Leadero] Shutdown cleanup error: " + e);
   }
 
-  try { cronScheduler.destroy(); } catch (e) {}
+  try { cronScheduler.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
-  try { AgentSessionManager.destroy(); } catch (e) {}
+  try { AgentSessionManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
-  try { skillHub.destroy(); } catch (e) {}
+  try { skillHub.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
-  try { await ChannelManager.stopAll(); } catch (e) {}
+  try { await ChannelManager.stopAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
-  try { await syncMonitor.shutdown(); } catch (e) {}
-  try { await syncManager.shutdown?.(); } catch (e) {}
+  try { await syncMonitor.shutdown(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+  try { await syncManager.shutdown?.(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
   readerStateManager.cleanup();
   progressWindowManager.closeAll();
 
-  try { AICache.stopPeriodicSave?.(); } catch (e) {}
+  try { AICache.stopPeriodicSave?.(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   // Cancel pending auto-analyses
-  try { AutoAnalyzer.cancelAll(); } catch (e) {}
-  try { AutoActions.cancelAll(); } catch (e) {}
+  try { AutoAnalyzer.cancelAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+  try { AutoActions.cancelAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try {
     for (const win of Zotero.getMainWindows()) {
       unregisterMenus(win);
     }
-  } catch (e) {}
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
-  try { ReaderIntegration.unregisterAll(); } catch (e) {}
+  try { ReaderIntegration.unregisterAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   // Remove stylesheets from all windows
   try {
     for (const win of Zotero.getMainWindows()) {
       unregisterStyleSheet(win);
     }
-  } catch (e) {}
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   _globalThis.addon.data.dialog?.window?.close();
   _globalThis.addon.data.alive = false;
@@ -1306,7 +1312,7 @@ function loadGlobalStylesheet(): void {
       sss.unregisterSheet(cssURI, sss.AUTHOR_SHEET);
     }
     sss.loadAndRegisterSheet(cssURI, sss.AUTHOR_SHEET);
-  } catch {}
+  } catch (e) { Zotero.debug("[Leadero] Global stylesheet registration failed: " + e); }
 }
 
 /** Pre-load React bundle in the main window (shared by all chat windows, like beaver) */

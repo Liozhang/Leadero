@@ -35,7 +35,9 @@ export function registerCollectionMenu(win: Window): void {
             try {
               const { default: CollectionIndexer } = await import("../core/team/CollectionIndexer");
               await CollectionIndexer.buildIndex(collection.id, () => {});
-            } catch (e) {}
+            } catch (e) {
+              Zotero.debug("[Leadero] Collection build index error: " + e);
+            }
           }
         },
       },
@@ -126,7 +128,9 @@ export function registerCollectionMenu(win: Window): void {
       menuitem.addEventListener("command", () => item.action().catch(() => {}));
       collectionPopup.appendChild(menuitem);
     }
-  } catch (e) {}
+  } catch (e) {
+    Zotero.debug("[Leadero] Collection menu registration error: " + e);
+  }
 }
 
 export function unregisterCollectionMenu(win: Window): void {

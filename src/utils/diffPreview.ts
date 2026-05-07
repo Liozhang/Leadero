@@ -5,6 +5,8 @@
  * Pure TypeScript, no external dependencies.
  */
 
+import { escapeHtml } from "./escapeHtml";
+
 export interface DiffLine {
   type: "add" | "remove" | "unchanged";
   content: string;
@@ -40,13 +42,6 @@ export function diffToHtml(diff: DiffLine[]): string {
 
 function normalizeLines(text: string): string[] {
   return text.replace(/\r\n/g, "\n").split("\n");
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
 }
 
 /**

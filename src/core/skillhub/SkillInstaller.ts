@@ -86,6 +86,7 @@ export async function install(entry: SkillRegistryEntry): Promise<SkillInstallRe
     try {
       await SkillManager.reload();
     } catch (e) {
+      Zotero.debug("[Leadero] Skill install reload error: " + e);
     }
 
     return {
@@ -122,6 +123,7 @@ export async function uninstall(skillKey: string): Promise<boolean> {
     try {
       await SkillManager.reload();
     } catch (e) {
+      Zotero.debug("[Leadero] Skill uninstall reload error: " + e);
     }
 
     return true;

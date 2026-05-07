@@ -232,6 +232,7 @@ class ReaderStateManager {
         }
       }
     } catch (e) {
+      Zotero.debug("[Leadero] getCurrentReaderID error: " + e);
     }
     return null;
   }

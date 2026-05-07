@@ -89,22 +89,18 @@ class SyncManager {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    try {
-      await syncMonitor.initialize();
+    await syncMonitor.initialize();
 
-      // Register sync monitor handler for tracking changes
-      syncMonitor.on("sync-manager", this.handleSyncChanges.bind(this));
+    // Register sync monitor handler for tracking changes
+    syncMonitor.on("sync-manager", this.handleSyncChanges.bind(this));
 
-      // Load last sync times from preferences
-      this.loadLastSyncTimes();
+    // Load last sync times from preferences
+    this.loadLastSyncTimes();
 
-      // Setup auto-sync if enabled
-      await this.setupAutoSync();
+    // Setup auto-sync if enabled
+    await this.setupAutoSync();
 
-      this.initialized = true;
-    } catch (e) {
-      throw e;
-    }
+    this.initialized = true;
   }
 
   private async handleSyncChanges(changes: SyncChangeEvent[]): Promise<void> {

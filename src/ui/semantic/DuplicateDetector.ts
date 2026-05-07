@@ -83,6 +83,7 @@ export class DuplicateDetector {
         await dupItem.eraseTx();
 
       } catch (e) {
+        Zotero.debug("[Leadero] Duplicate merge error: " + e);
       }
     }
   }

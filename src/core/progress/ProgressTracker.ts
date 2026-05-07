@@ -263,6 +263,7 @@ class ProgressTracker {
       try {
         listener(event);
       } catch (e) {
+        Zotero.debug("[Leadero] Progress listener error: " + e);
       }
     }
   }

@@ -166,6 +166,7 @@ export class ImageAnalyzer {
                 analysis,
               });
             } catch (e) {
+              Zotero.debug("[Leadero] Image annotation analysis error: " + e);
             }
           }
         }
@@ -207,6 +208,7 @@ export class ImageAnalyzer {
           return JSON.parse(jsonMatch[0]);
         }
       } catch (e) {
+        Zotero.debug("[Leadero] Chart JSON parse error: " + e);
       }
 
       return {
@@ -273,6 +275,7 @@ export class ImageAnalyzer {
           return JSON.parse(jsonMatch[0]);
         }
       } catch (e) {
+        Zotero.debug("[Leadero] Image compare JSON parse error: " + e);
       }
 
       return {
@@ -358,6 +361,7 @@ export class ImageAnalyzer {
         };
       }
     } catch (e) {
+      Zotero.debug("[Leadero] Image analysis response parse error: " + e);
     }
 
     // Fallback: use raw content as description

@@ -639,5 +639,10 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     await api.chat.updateSessionTitle(payload?.sessionId, payload?.title);
   });
 
+  // Clean up pending approvals when the window closes
+  win.addEventListener('unload', () => {
+    AgentEngine.clearAllPending();
+  });
+
   return transport;
 }

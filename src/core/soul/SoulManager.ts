@@ -78,6 +78,7 @@ class SoulManager {
         const soul = soulFromParsed(parsed, true);
         this.souls.set(soul.id, soul);
       } catch (e) {
+        Zotero.debug("[Leadero] Soul file load error: " + e);
       }
     }
   }
@@ -94,7 +95,8 @@ class SoulManager {
         try {
           const soul = JSON.parse(row.data) as SoulConfig;
           this.souls.set(soul.id, soul);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] Soul JSON parse error: " + e);
         }
       }
     } catch (e) {
@@ -178,7 +180,8 @@ class SoulManager {
         "UPDATE leadero_souls SET deleted = 1 WHERE soul_id = ?",
         [id],
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] Soul delete error: " + e);
     }
 
     if (this.activeSoulId === id) {
@@ -202,6 +205,7 @@ class SoulManager {
         [soul.id, JSON.stringify(soul), Date.now()],
       );
     } catch (e) {
+      Zotero.debug("[Leadero] Soul save error: " + e);
     }
   }
 

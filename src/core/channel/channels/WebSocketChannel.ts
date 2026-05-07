@@ -46,29 +46,24 @@ export abstract class WebSocketChannel extends BaseChannel {
       return;
     }
 
-    try {
-      const config = await this.getWebSocketConfig();
-      const callbacks: WebSocketCallbacks = {
-        onMessage: (data) => this.handleWebSocketMessage(data),
-        onConnect: () => {
-          this.onWebSocketConnect?.();
-        },
-        onError: (e) => {
-          this.onWebSocketError?.(e);
-        },
-        onDisconnect: () => {
-          this.onWebSocketDisconnect?.();
-        },
-      };
+    const config = await this.getWebSocketConfig();
+    const callbacks: WebSocketCallbacks = {
+      onMessage: (data) => this.handleWebSocketMessage(data),
+      onConnect: () => {
+        this.onWebSocketConnect?.();
+      },
+      onError: (e) => {
+        this.onWebSocketError?.(e);
+      },
+      onDisconnect: () => {
+        this.onWebSocketDisconnect?.();
+      },
+    };
 
-      this.wsManager = new WebSocketManager(config, callbacks);
-      await this.wsManager.connect();
+    this.wsManager = new WebSocketManager(config, callbacks);
+    await this.wsManager.connect();
 
-      this.setInitialized(true);
-
-    } catch (e) {
-      throw e;
-    }
+    this.setInitialized(true);
   }
 
   /**

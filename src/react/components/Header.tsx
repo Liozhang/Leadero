@@ -8,8 +8,7 @@
  */
 
 import React, { useEffect } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { sidebarVisibleAtom } from '../atoms/sidebar';
+import { useAtomValue } from 'jotai';
 import { chatModeAtom } from '../atoms/agent';
 import { CloseIcon, ClockIcon, PlusIcon, BotIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
 import { getString } from '../utils/locale';
@@ -20,12 +19,12 @@ interface HeaderProps {
   onNewSession?: () => void;
   onToggleMode?: () => void;
   onToggleSearch?: () => void;
+  onToggleHistory?: () => void;
   /** Show back arrow instead of close X (for sidebar inline chat) */
   backButton?: boolean;
 }
 
-const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, onToggleSearch, backButton }) => {
-  const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
+const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, onToggleSearch, onToggleHistory, backButton }) => {
   const chatMode = useAtomValue(chatModeAtom);
 
   // Cmd/Ctrl+N: new session
@@ -57,7 +56,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
         )}
         <div
           className="leadero-header-btn"
-          onClick={() => setSidebarVisible(true)}
+          onClick={onToggleHistory}
           role="button"
           tabIndex={0}
           title={getString('header-chat-history')}

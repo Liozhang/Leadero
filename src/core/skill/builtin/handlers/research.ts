@@ -4,6 +4,8 @@ import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../../search/EmbeddingStore";
 import academicSearchHandlers from "./academic-search";
 import itemsHandlers from "./items";
+import { cosineSimilarity } from "../../../../utils/cosineSimilarity";
+import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
 
 const handlers = {
   async searchAcademicLiterature(args: {
@@ -70,9 +72,7 @@ const handlers = {
         const resp = await Zotero.HTTP.request("GET", searchUrl, {
           headers: {
             Accept: "application/json",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
         } as any);
         if (resp.status >= 400) {
@@ -98,9 +98,7 @@ const handlers = {
         const refResp = await Zotero.HTTP.request("GET", refUrl, {
           headers: {
             Accept: "application/json",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
         } as any);
         if (refResp.status < 400) {
@@ -121,9 +119,7 @@ const handlers = {
         const citeResp = await Zotero.HTTP.request("GET", citeUrl, {
           headers: {
             Accept: "application/json",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
         } as any);
         if (citeResp.status < 400) {
@@ -193,17 +189,9 @@ const handlers = {
     const stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
 
     if (stored.length > 0) {
-      const cosineSim = (a: number[], b: number[]): number => {
-        let dot = 0, normA = 0, normB = 0;
-        for (let i = 0; i < a.length; i++) {
-          dot += a[i] * b[i]; normA += a[i] * a[i]; normB += b[i] * b[i];
-        }
-        return dot / (Math.sqrt(normA) * Math.sqrt(normB) + 1e-8);
-      };
-
       const scored = stored.map((entry) => ({
         itemId: entry.itemId,
-        similarity: cosineSim(queryEmbedding, entry.embedding),
+        similarity: cosineSimilarity(queryEmbedding, entry.embedding),
       }));
       scored.sort((a, b) => b.similarity - a.similarity);
 
@@ -306,13 +294,7 @@ const handlers = {
     for (const ann of allAnnotations) {
       try {
         const emb = await EmbeddingsManager.embedText(ann.text.slice(0, 500));
-        let dot = 0, normA = 0, normB = 0;
-        for (let i = 0; i < emb.length; i++) {
-          dot += emb[i] * queryEmbedding[i];
-          normA += emb[i] * emb[i];
-          normB += queryEmbedding[i] * queryEmbedding[i];
-        }
-        const similarity = dot / (Math.sqrt(normA) * Math.sqrt(normB) + 1e-8);
+        const similarity = cosineSimilarity(emb, queryEmbedding);
         results.push({ ann, similarity });
       } catch { /* skip */ }
     }

@@ -131,6 +131,9 @@ export interface ChatSession {
 
   /** Last message content snippet (for session list display) */
   lastMessageSnippet?: string;
+
+  /** Session summary (generated from conversation compaction) */
+  summary?: string;
 }
 
 export interface ChatWindowState {

@@ -6,6 +6,7 @@
  */
 
 import { marked, Marked } from "marked";
+import { escapeHtml } from "./escapeHtml";
 
 // Custom renderer: replace tags stripped by XUL sanitizer + escape raw HTML
 const renderer = {
@@ -66,14 +67,6 @@ export function markdownToHtml(md: string): string {
 interface CardData {
   type: string;
   [key: string]: any;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 /**

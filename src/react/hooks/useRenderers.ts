@@ -34,10 +34,10 @@ export function useRenderers() {
   useEffect(() => {
     if (runningInIframe()) {
       // Iframe mode: initialize renderers locally
-      initLocalRenderers(renderersRef, setReady);
+      return initLocalRenderers(renderersRef, setReady);
     } else {
       // Legacy mode: proxy to backend via window.leaderoAPI.render
-      initBackendRenderers(renderersRef, setReady);
+      return initBackendRenderers(renderersRef, setReady);
     }
   }, []);
 

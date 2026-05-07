@@ -49,6 +49,7 @@ async function updatePrefsUI() {
   try {
     await SoulManager.initialize();
   } catch (e) {
+    Zotero.debug("[Leadero] SoulManager init error: " + e);
   }
 
   initProviderModelUI(doc);

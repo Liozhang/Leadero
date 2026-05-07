@@ -126,6 +126,7 @@ class ShortcutManager {
     try {
       await shortcut.action();
     } catch (e) {
+      Zotero.debug("[Leadero] Shortcut trigger error: " + e);
     }
   }
 

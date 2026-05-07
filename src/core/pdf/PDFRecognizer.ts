@@ -111,50 +111,45 @@ class PDFRecognizer {
     RecognizePDF: any,
     options: RecognitionOptions
   ): Promise<RecognitionResult> {
-    try {
+    const recognized = await RecognizePDF.recognize(itemID);
 
-      const recognized = await RecognizePDF.recognize(itemID);
-
-      if (!recognized) {
-        return {
-          success: true,
-          itemID,
-          recognized: false,
-          error: "No metadata found",
-        };
-      }
-
-      const item = Zotero.Items.get(itemID);
-      if (!item) {
-        return {
-          success: false,
-          itemID,
-          recognized: false,
-          error: "Item not found after recognition",
-        };
-      }
-
-      const creators = item.getCreators?.() || [];
-      const result: RecognitionResult = {
+    if (!recognized) {
+      return {
         success: true,
         itemID,
-        recognized: true,
-        title: item.getField("title") || undefined,
-        creators: creators.map((c: any) => ({
-          firstName: c.firstName || "",
-          lastName: c.lastName || "",
-          creatorType: c.creatorType || "author",
-        })),
-        abstract: item.getField("abstractNote") || undefined,
-        year: this.extractYear(item.getField("date") || ""),
-        doi: item.getField("DOI") || undefined,
-        isbn: item.getField("ISBN") || undefined,
+        recognized: false,
+        error: "No metadata found",
       };
-
-      return result;
-    } catch (e) {
-      throw e;
     }
+
+    const item = Zotero.Items.get(itemID);
+    if (!item) {
+      return {
+        success: false,
+        itemID,
+        recognized: false,
+        error: "Item not found after recognition",
+      };
+    }
+
+    const creators = item.getCreators?.() || [];
+    const result: RecognitionResult = {
+      success: true,
+      itemID,
+      recognized: true,
+      title: item.getField("title") || undefined,
+      creators: creators.map((c: any) => ({
+        firstName: c.firstName || "",
+        lastName: c.lastName || "",
+        creatorType: c.creatorType || "author",
+      })),
+      abstract: item.getField("abstractNote") || undefined,
+      year: this.extractYear(item.getField("date") || ""),
+      doi: item.getField("DOI") || undefined,
+      isbn: item.getField("ISBN") || undefined,
+    };
+
+    return result;
   }
 
   private async recognizeWithFallback(itemID: number): Promise<RecognitionResult> {

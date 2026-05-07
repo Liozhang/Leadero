@@ -10,6 +10,8 @@
  * These functions protect that metadata container during manipulation.
  */
 
+import { escapeHtml } from "../../../../utils/escapeHtml";
+
 /** Parsed note structure: the document, the content root, and schema version. */
 export interface ParsedNote {
   doc: Document;
@@ -128,7 +130,7 @@ export function replaceInTextNodes(
 ): void {
   if (textNodes.length === 0) return;
 
-  const escapedText = format === "text" ? escapeHtmlEntities(newText) : newText;
+  const escapedText = format === "text" ? escapeHtml(newText) : newText;
 
   let charOffset = 0;
   let foundStart = false;
@@ -331,12 +333,3 @@ export function sanitizeNoteHtml(html: string): string {
   return raw.replace(/^<body[^>]*>/, "").replace(/<\/body>$/, "");
 }
 
-// ── Internal Helpers ──────────────────────────────────────────────
-
-function escapeHtmlEntities(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}

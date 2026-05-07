@@ -4,6 +4,8 @@
  * Performance optimization through intelligent caching of AI analysis results
  */
 
+import { cosineSimilarity } from "../../utils/cosineSimilarity";
+
 interface CacheEntry<T = any> {
   key: string;
   value: T;
@@ -89,6 +91,7 @@ class AICacheManager {
 
       this.initialized = true;
     } catch (e) {
+      Zotero.debug("[Leadero] AICache init error: " + e);
     }
   }
 
@@ -169,6 +172,7 @@ class AICacheManager {
       try {
         this.persistentCache.delete("leadero-ai-cache", key);
       } catch (e) {
+        Zotero.debug("[Leadero] AICache persistent delete error: " + e);
       }
     }
 
@@ -185,6 +189,7 @@ class AICacheManager {
       try {
         this.persistentCache.clear("leadero-ai-cache");
       } catch (e) {
+        Zotero.debug("[Leadero] AICache persistent clear error: " + e);
       }
     }
 
@@ -281,6 +286,7 @@ class AICacheManager {
         this.stats.count = this.cache.size;
       }
     } catch (e) {
+      Zotero.debug("[Leadero] AICache load error: " + e);
     }
   }
 
@@ -290,6 +296,7 @@ class AICacheManager {
       const cacheJSON = JSON.stringify(cacheObj);
       Zotero.Prefs.set("extensions.zotero.leadero.aiCache", cacheJSON);
     } catch (e) {
+      Zotero.debug("[Leadero] AICache save error: " + e);
     }
   }
 
@@ -453,30 +460,7 @@ export async function findNearby(
     .slice(0, limit);
 }
 
-export function cosineSimilarity(a: number[], b: number[]): number {
-  if (a.length !== b.length) {
-    return 0;
-  }
-
-  let dotProduct = 0;
-  let magnitudeA = 0;
-  let magnitudeB = 0;
-
-  for (let i = 0; i < a.length; i++) {
-    dotProduct += a[i] * b[i];
-    magnitudeA += a[i] * a[i];
-    magnitudeB += b[i] * b[i];
-  }
-
-  magnitudeA = Math.sqrt(magnitudeA);
-  magnitudeB = Math.sqrt(magnitudeB);
-
-  if (magnitudeA === 0 || magnitudeB === 0) {
-    return 0;
-  }
-
-  return dotProduct / (magnitudeA * magnitudeB);
-}
+export { cosineSimilarity } from "../../utils/cosineSimilarity";
 
 export async function cacheSearchResults(
   query: string,

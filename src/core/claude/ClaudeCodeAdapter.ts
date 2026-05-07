@@ -134,6 +134,7 @@ ${soulData.systemPrompt}
           imported++;
 
         } catch (e) {
+          Zotero.debug("[Leadero] Claude Code skill import error: " + e);
         }
       }
 

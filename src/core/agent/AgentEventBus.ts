@@ -18,7 +18,13 @@ class AgentEventBus {
   }
 
   off(event: string, handler: EventHandler): void {
-    this.handlers.get(event)?.delete(handler);
+    const handlers = this.handlers.get(event);
+    if (handlers) {
+      handlers.delete(handler);
+      if (handlers.size === 0) {
+        this.handlers.delete(event);
+      }
+    }
   }
 
   emit(event: string, data?: any): void {

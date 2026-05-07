@@ -204,10 +204,12 @@ export class SkillManager {
               count++;
             }
           } catch (e) {
+            Zotero.debug("[Leadero] Skill file parse error: " + e);
           }
         }
       }
     } catch (e) {
+      Zotero.debug("[Leadero] Custom skills dir read error: " + e);
     }
   }
 
@@ -311,6 +313,7 @@ export class SkillManager {
   private static readonly WRITE_SKILL_IDS = new Set([
     "create-note",
     "update-note", "delete-note", "delete-item", "append-to-note",
+    "replace-in-note", "insert-at-heading",
     "modify-tags",
     "create-collection", "delete-collection", "add-to-collection",
     "remove-from-collection", "move-to-collection",
