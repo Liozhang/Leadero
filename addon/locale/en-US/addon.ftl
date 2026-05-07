@@ -337,8 +337,8 @@ skill-search-library-desc = Search the Zotero library for items matching a query
 skill-get-item-name = Get Item Details
 skill-get-item-desc = Get detailed information about a specific Zotero item by its ID.
 
-skill-get-notes-name = Get Notes
-skill-get-notes-desc = Get all notes associated with a specific item or the entire library.
+skill-list-item-notes-name = Get Notes
+skill-list-item-notes-desc = Get all notes associated with a specific item or the entire library.
 
 skill-get-annotations-name = Get Annotations
 skill-get-annotations-desc = Get all annotations (highlights, notes) from a specific item's PDF.
@@ -361,8 +361,8 @@ skill-delete-item-desc = Permanently delete one or more items from the Zotero li
 skill-append-to-note-name = Append to Note
 skill-append-to-note-desc = Append content to an existing note.
 
-skill-update-tags-name = Update Tags
-skill-update-tags-desc = Add, remove, or replace tags on one or more items. Supports batch operations.
+skill-modify-tags-name = Update Tags
+skill-modify-tags-desc = Add, remove, or replace tags on one or more items. Supports batch operations.
 
 skill-create-collection-name = Create Collection
 skill-create-collection-desc = Create a new collection in the library.
@@ -370,8 +370,8 @@ skill-create-collection-desc = Create a new collection in the library.
 skill-add-to-collection-name = Add to Collection
 skill-add-to-collection-desc = Add one or more items to a collection. Supports batch operations.
 
-skill-get-collections-name = Get Collections
-skill-get-collections-desc = List all collections in the library.
+skill-list-collections-name = Get Collections
+skill-list-collections-desc = List all collections in the library.
 
 skill-remove-from-collection-name = Remove from Collection
 skill-remove-from-collection-desc = Remove one or more items from a collection. The items themselves are not deleted.
@@ -382,8 +382,8 @@ skill-move-to-collection-desc = Move items to a target collection. Optionally re
 skill-delete-collection-name = Delete Collection
 skill-delete-collection-desc = Delete a collection from the library. Items inside the collection remain in the library.
 
-skill-search-academic-literature-name = Search Academic Literature
-skill-search-academic-literature-desc = Search across ALL academic databases (OpenAlex, Semantic Scholar, arXiv, PubMed) for research papers.
+skill-search-online-papers-name = Search Academic Literature
+skill-search-online-papers-desc = Search across ALL academic databases (OpenAlex, Semantic Scholar, arXiv, PubMed) for research papers.
 
 skill-search-web-name = Search Web
 skill-search-web-desc = Search the web using a web search engine (DuckDuckGo, Brave, or Google via SerpAPI).
@@ -406,11 +406,11 @@ skill-rss-update-feed-desc = Manually update a specific RSS feed to fetch new ar
 skill-rss-list-items-name = List RSS Feed Items
 skill-rss-list-items-desc = List articles from RSS feeds. Can filter by unread status and limit results.
 
-skill-rss-discover-from-url-name = Discover RSS Feed from URL
-skill-rss-discover-from-url-desc = Discover RSS/Atom feed links from a webpage by parsing <link> tags.
+skill-discover-rss-feeds-name = Discover RSS Feed from URL
+skill-discover-rss-feeds-desc = Discover RSS/Atom feed links from a webpage by parsing <link> tags.
 
-skill-find-and-attach-pdf-name = Find and Attach PDF
-skill-find-and-attach-pdf-desc = Automatically find and download an open-access PDF for a library item from various sources.
+skill-download-and-attach-pdf-name = Find and Attach PDF
+skill-download-and-attach-pdf-desc = Automatically find and download an open-access PDF for a library item from various sources.
 
 skill-download-pdf-from-url-name = Download PDF from URL
 skill-download-pdf-from-url-desc = Download a PDF file from a known URL and attach it to a Zotero item.
@@ -418,11 +418,11 @@ skill-download-pdf-from-url-desc = Download a PDF file from a known URL and atta
 skill-attach-web-snapshot-name = Attach Web Snapshot
 skill-attach-web-snapshot-desc = Save a web page snapshot (HTML) as an attachment to a Zotero item.
 
-skill-get-citation-chain-name = Get Citation Chain
-skill-get-citation-chain-desc = Trace the citation chain of a paper: find which papers it cites and which papers cite it.
+skill-trace-citation-chain-name = Get Citation Chain
+skill-trace-citation-chain-desc = Trace the citation chain of a paper: find which papers it cites and which papers cite it.
 
-skill-sort-items-by-relevance-name = Sort Items by Relevance
-skill-sort-items-by-relevance-desc = Sort items in a collection (or given list) by relevance to a query using embeddings.
+skill-rank-items-by-relevance-name = Sort Items by Relevance
+skill-rank-items-by-relevance-desc = Sort items in a collection (or given list) by relevance to a query using embeddings.
 
 skill-search-annotations-name = Search Annotations
 skill-search-annotations-desc = Search through annotations/highlights across papers using semantic or keyword search.
@@ -436,20 +436,20 @@ skill-find-research-gaps-desc = Analyze papers in a collection to identify under
 skill-generate-hypotheses-name = Generate Research Hypotheses
 skill-generate-hypotheses-desc = Generate testable research hypotheses based on existing literature and identified gaps.
 
-skill-duplicates-find-name = Find Duplicate Items
-skill-duplicates-find-desc = Find potential duplicate items in the library based on DOI, title, or similarity.
+skill-find-duplicates-name = Find Duplicate Items
+skill-find-duplicates-desc = Find potential duplicate items in the library based on DOI, title, or similarity.
 
-skill-duplicates-merge-name = Merge Duplicate Items
-skill-duplicates-merge-desc = Merge two duplicate items into one. The primary item is kept; attachments and notes are preserved.
+skill-merge-duplicates-name = Merge Duplicate Items
+skill-merge-duplicates-desc = Merge two duplicate items into one. The primary item is kept; attachments and notes are preserved.
 
-skill-duplicates-merge-set-name = Merge Duplicate Set
-skill-duplicates-merge-set-desc = Merge an entire duplicate set into a single item. Keeps the best version of each field.
+skill-merge-duplicate-sets-name = Merge Duplicate Set
+skill-merge-duplicate-sets-desc = Merge an entire duplicate set into a single item. Keeps the best version of each field.
 
-skill-retractions-check-name = Check Item for Retraction
-skill-retractions-check-desc = Check if a specific item has been retracted by querying the Retraction Watch Database.
+skill-check-retraction-name = Check Item for Retraction
+skill-check-retraction-desc = Check if a specific item has been retracted by querying the Retraction Watch Database.
 
-skill-retractions-scan-library-name = Scan Library for Retracted Items
-skill-retractions-scan-library-desc = Scan the entire library (or a specific collection) for retracted papers.
+skill-scan-retractions-name = Scan Library for Retracted Items
+skill-scan-retractions-desc = Scan the entire library (or a specific collection) for retracted papers.
 
 skill-update-item-field-name = Update Item Field
 skill-update-item-field-desc = Update a specific field on an item (title, abstract, date, etc.).
@@ -484,8 +484,8 @@ skill-extract-paper-references-desc = Extract bibliography/references from a pap
 skill-score-paper-name = Score Paper Quality
 skill-score-paper-desc = Evaluate a paper's quality, impact, and relevance using heuristics and AI assessment.
 
-skill-cross-paper-qa-name = Cross-Paper Q&A
-skill-cross-paper-qa-desc = Answer a question using multiple papers from a collection via RAG over all their content.
+skill-qa-cross-papers-name = Cross-Paper Q&A
+skill-qa-cross-papers-desc = Answer a question using multiple papers from a collection via RAG over all their content.
 
 skill-compare-papers-name = Compare Papers
 skill-compare-papers-desc = Compare two papers on a specific aspect (methods, conclusions, contributions) with structured output.
@@ -517,8 +517,8 @@ skill-task-stats-desc = Get statistics about tasks including counts by status, p
 skill-task-search-name = Search Tasks
 skill-task-search-desc = Search tasks by title and description.
 
-skill-clipboard-read-name = Read Clipboard
-skill-clipboard-read-desc = Read text from the system clipboard for processing.
+skill-read-clipboard-name = Read Clipboard
+skill-read-clipboard-desc = Read text from the system clipboard for processing.
 
 skill-translate-text-name = Translate Text
 skill-translate-text-desc = Translate text to a target language using AI. Supports independent model configuration.
@@ -705,8 +705,8 @@ claudecode-skills-available = { $count } skills available from Claude Code
 line-auto-reply = Received your message: "{ $message }"
 
 # Profile Memory System
-skill-update-user-profile-name = Update User Profile
-skill-update-user-profile-desc = Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.
+skill-record-profile-dimension-name = Update User Profile
+skill-record-profile-dimension-desc = Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.
 skill-format-citation-name = Format Citation
 skill-format-citation-desc = Format a citation for an item in a specific citation style
 skill-generate-bibliography-name = Generate Bibliography
