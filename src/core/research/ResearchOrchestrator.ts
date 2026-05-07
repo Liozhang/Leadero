@@ -444,8 +444,8 @@ class ResearchOrchestrator {
           );
           evidenceStore.archiveIfNeeded(tool.name, tool.arguments, tool.result, tool.success);
 
-          // P1: Track noteIds read by get-notes tool for citation verification
-          if (tool.name === 'get-notes' && tool.success && readNoteIds) {
+          // P1: Track noteIds read by list-item-notes tool for citation verification
+          if (tool.name === 'list-item-notes' && tool.success && readNoteIds) {
             try {
               const parsed = JSON.parse(tool.result);
               if (Array.isArray(parsed)) {
@@ -665,7 +665,7 @@ class ResearchOrchestrator {
 
     // Inject evidence manifest so the writer knows what evidence is available
     if (evidenceManifest) {
-      parts.push(`\n## Available Evidence Notes (use get-notes to read full content)\n${evidenceManifest}`);
+      parts.push(`\n## Available Evidence Notes (use list-item-notes to read full content)\n${evidenceManifest}`);
     }
 
     // P0: Closed Citation Universe — inject allowed noteId list
@@ -679,13 +679,13 @@ class ResearchOrchestrator {
 
     parts.push(
       '\n\nWrite this section based on the outline and evidence. ' +
-      'Use get-notes to read specific evidence when needed.',
+      'Use list-item-notes to read specific evidence when needed.',
     );
     return parts.join('\n');
   }
 
   /**
-   * R5: Build review message with section draft noteIds for get-notes access,
+   * R5: Build review message with section draft noteIds for list-item-notes access,
    * plus evidence manifest for source material cross-referencing.
    */
   private buildReviewMessage(
@@ -701,10 +701,10 @@ class ResearchOrchestrator {
       `\n## Outline\n${this.smartTruncate(outline, 3000)}`,
     ];
 
-    // Provide noteIds for deep review via get-notes
+    // Provide noteIds for deep review via list-item-notes
     const draftNoteIds = sectionDraftNoteIds.filter(id => id > 0);
     if (draftNoteIds.length > 0) {
-      parts.push('\n## Section Drafts (read full content using get-notes)');
+      parts.push('\n## Section Drafts (read full content using list-item-notes)');
       for (let i = 0; i < sectionDraftNoteIds.length; i++) {
         if (sectionDraftNoteIds[i] > 0) {
           parts.push(`- Section ${i + 1}: noteId ${sectionDraftNoteIds[i]}`);
@@ -714,7 +714,7 @@ class ResearchOrchestrator {
 
     // Inject evidence manifest for source material cross-referencing
     if (evidenceManifest) {
-      parts.push(`\n## Available Evidence Notes (use get-notes to read full content)\n${evidenceManifest}`);
+      parts.push(`\n## Available Evidence Notes (use list-item-notes to read full content)\n${evidenceManifest}`);
     }
 
     // P0: Closed Citation Universe — inject allowed noteId list
@@ -727,7 +727,7 @@ class ResearchOrchestrator {
     }
 
     parts.push(
-      '\n\nRead full section drafts using get-notes on the noteIds above. ' +
+      '\n\nRead full section drafts using list-item-notes on the noteIds above. ' +
       'Review for global consistency, transition quality, citation accuracy, and duplicate content. ' +
       'Produce the complete final report.',
     );
@@ -769,7 +769,7 @@ class ResearchOrchestrator {
       result.push(p);
       total += p.length + 2;
     }
-    result.push('\n[内容因长度限制截断，完整证据已归档到 Zotero 笔记，可用 get-notes 读取]');
+    result.push('\n[内容因长度限制截断，完整证据已归档到 Zotero 笔记，可用 list-item-notes 读取]');
     return result.join('\n\n');
   }
 
@@ -782,7 +782,7 @@ class ResearchOrchestrator {
     dimensionIndex: number,
   ): LearningsEntry[] {
     const newLearnings: LearningsEntry[] = [];
-    const searchTools = new Set(["search-web", "search-academic-literature", "search-library"]);
+    const searchTools = new Set(["search-web", "search-online-papers", "search-library"]);
 
     for (const tool of tools) {
       if (!searchTools.has(tool.name) || !tool.success) continue;
@@ -949,7 +949,7 @@ class ResearchOrchestrator {
     const parts: string[] = [question];
 
     for (const action of actions) {
-      if (action.toolName === "search-web" || action.toolName === "search-library" || action.toolName === "search-academic-literature") {
+      if (action.toolName === "search-web" || action.toolName === "search-library" || action.toolName === "search-online-papers") {
         try {
           const args = typeof action.arguments === "string" ? JSON.parse(action.arguments) : action.arguments;
           if (args?.query) parts.push(args.query);
@@ -1121,7 +1121,7 @@ class ResearchOrchestrator {
         }
       }
 
-      const searchTools = ["search-web", "search-library", "search-academic-literature"];
+      const searchTools = ["search-web", "search-library", "search-online-papers"];
       const searchQueries = actions
         .filter(a => searchTools.includes(a.toolName) && a.success)
         .map(a => {
@@ -1224,7 +1224,7 @@ class ResearchOrchestrator {
     let learnings: LearningsEntry[] = [...(phaseState.learnings || [])];
 
     // Rebuild graph tracker state from persisted allActions
-    const searchTools = new Set(["search-web", "search-library", "search-academic-literature"]);
+    const searchTools = new Set(["search-web", "search-library", "search-online-papers"]);
     const readingTools = new Set(["visit-webpage", "get-pdf-text"]);
     for (const action of allActions) {
       if ((searchTools.has(action.toolName) || readingTools.has(action.toolName)) && action.success) {

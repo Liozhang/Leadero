@@ -455,7 +455,7 @@ export class ResearchGraphTracker {
     await ensureSegmentationLoaded();
     const parsed = success ? this.safeParseResult(result) : null;
 
-    const isSearchTool = toolName === "search-web" || toolName === "search-library" || toolName === "search-academic-literature";
+    const isSearchTool = toolName === "search-web" || toolName === "search-library" || toolName === "search-online-papers";
 
     if (isSearchTool && parsed) {
       const query = args.query || "";
