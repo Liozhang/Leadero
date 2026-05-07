@@ -5,7 +5,8 @@ import type {
   AgentState,
   AgentMode,
 } from "../../types/agent";
-import type { AIMessage, AIResponse } from "../../types/ai";
+import type { AIMessage, AIResponse, AITool } from "../../types/ai";
+import type { CompactBoundary } from "../../types/compact";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { AIFeature } from "../../types/config";
@@ -35,6 +36,7 @@ import { agentEvents } from "./AgentEventBus";
 
 const TOOL_RESULT_LIMIT = 8000;
 const HIGH_VALUE_TOOL_LIMIT = 12000;
+const ROUND_TOOL_BUDGET = 30000;
 
 function truncateToolResult(result: string, toolName: string): string {
   const limit = HIGH_VALUE_TOOLS.has(toolName) ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
@@ -62,11 +64,56 @@ class AgentEngine {
   private cancelToken: { aborted: boolean } | null = null;
   private cancelExecution: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
-  private currentApprovalUICallback?: AgentInput["onToolApproval"];
-  private currentContinuationCallback?: AgentInput["onContinuation"];
+  private currentApprovalUICallback?: (skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">;
+  private currentContinuationCallback?: (iterations: number) => Promise<boolean>;
+  private currentSteeringCallback?: AgentInput["onSteering"];
   private retryCount = 0;
   private emergencyCompactCount = 0;
   private summarizeFailCount = 0;
+
+  // ── Centralized approval/continuation state (F5) ──────────────────
+  // These Maps are the single source of truth for pending Promise resolvers.
+  // Bridges no longer store their own Maps — they call resolveApproval /
+  // resolveContinuation on the AgentEngine singleton, so approval can be
+  // resolved from any window (sidebar or chat window).
+  private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
+  private pendingContinuations = new Map<string, { resolve: (shouldContinue: boolean) => void }>();
+
+  /** Store a pending approval resolver. Called by the wrapped callback inside execute(). */
+  requestApproval(id: string, resolve: (decision: string) => void): void {
+    this.pendingApprovals.set(id, { resolve });
+  }
+
+  /** Resolve a pending approval by ID. Called by any bridge's handleApproval handler. */
+  resolveApproval(id: string, decision: string): void {
+    const pending = this.pendingApprovals.get(id);
+    if (pending) {
+      this.pendingApprovals.delete(id);
+      pending.resolve(decision);
+    }
+  }
+
+  /** Store a pending continuation resolver. */
+  requestContinuation(id: string, resolve: (shouldContinue: boolean) => void): void {
+    this.pendingContinuations.set(id, { resolve });
+  }
+
+  /** Resolve a pending continuation by ID. */
+  resolveContinuation(id: string, shouldContinue: boolean): void {
+    const pending = this.pendingContinuations.get(id);
+    if (pending) {
+      this.pendingContinuations.delete(id);
+      pending.resolve(shouldContinue);
+    }
+  }
+
+  /** Block all pending approvals and reject all continuations. Called on cancel/destroy. */
+  clearAllPending(): void {
+    for (const [, { resolve }] of this.pendingApprovals) resolve('block');
+    this.pendingApprovals.clear();
+    for (const [, { resolve }] of this.pendingContinuations) resolve(false);
+    this.pendingContinuations.clear();
+  }
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
     this.onStateChange = callback;
@@ -96,8 +143,28 @@ class AgentEngine {
     const preserveCancel = (input as any).preserveCancel === true;
     const wasAborted = preserveCancel && this.cancelToken?.aborted ? true : false;
     this.cancelToken = { aborted: wasAborted };
-    this.currentApprovalUICallback = input.onToolApproval;
-    this.currentContinuationCallback = input.onContinuation;
+    // Wrap incoming callbacks to create Promises stored in centralized Maps.
+    // This allows any bridge (sidebar or chat window) to resolve the pending
+    // approval/continuation via AgentEngine.resolveApproval / resolveContinuation.
+    this.currentApprovalUICallback = input.onToolApproval
+      ? (skillId: string, argsSummary: string) => {
+          const approvalId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          return new Promise<"block" | "allow_once" | "allow_session">((resolve) => {
+            this.pendingApprovals.set(approvalId, { resolve: resolve as (d: string) => void });
+            input.onToolApproval!(skillId, argsSummary, approvalId);
+          });
+        }
+      : undefined;
+    this.currentContinuationCallback = input.onContinuation
+      ? (iterations: number) => {
+          const continuationId = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          return new Promise<boolean>((resolve) => {
+            this.pendingContinuations.set(continuationId, { resolve });
+            input.onContinuation!(iterations, continuationId);
+          });
+        }
+      : undefined;
+    this.currentSteeringCallback = input.onSteering;
     this.retryCount = 0;
     this.emergencyCompactCount = 0;
     this.summarizeFailCount = 0;
@@ -159,6 +226,9 @@ class AgentEngine {
       this.cancelExecution = null;
       this.currentApprovalUICallback = undefined;
       this.currentContinuationCallback = undefined;
+      this.currentSteeringCallback = undefined;
+      // Clear any unresolved approvals/continuations so Promises don't hang.
+      this.clearAllPending();
       // Always reset status to idle — if executeInternal throws after setting
       // "executing", the status would otherwise remain stuck, breaking the
       // 3s safety net in handleCancelExecution and session switching.
@@ -210,17 +280,37 @@ class AgentEngine {
       ? skillManager.toAITools()
       : skillManager.toReadOnlyTools();
     const mcpTools = MCPManager.instance?.toAITools() || [];
-    const tools = [...baseTools, ...mcpTools];
+
+    // Apply allowedTools filter: restrict base tools but always include MCP tools
+    let tools: AITool[];
+    if (input.allowedTools && input.allowedTools.length > 0) {
+      const allowed = new Set(input.allowedTools);
+      const filtered = baseTools.filter(t => allowed.has(t.function.name));
+      tools = [...filtered, ...mcpTools];
+    } else {
+      tools = [...baseTools, ...mcpTools];
+    }
 
     // Build messages with mode-specific context
     const chatRounds = mode === "chat"
       ? ((getPrefDynamic("ai.chat.contextRounds") as number) || 5)
       : undefined;
 
+    // Load session summary for context restoration (if session exists)
+    let sessionSummary: string | undefined;
+    if (input.context?.sessionId) {
+      try {
+        const session = await chatHistoryStore.getSession(input.context.sessionId);
+        if (session?.summary) sessionSummary = session.summary;
+      } catch {
+        // Best-effort: failure shouldn't block execution
+      }
+    }
+
     const built = await ContextBuilder.buildMessages(
       soulId,
       input.conversationHistory,
-      { maxRounds: chatRounds, mode, customInstructions: input.customInstructions },
+      { maxRounds: chatRounds, mode, customInstructions: input.customInstructions, sessionSummary },
     );
     let messages = built.messages;
     const systemBlocks = built.systemBlocks;
@@ -331,6 +421,15 @@ class AgentEngine {
     let currentIteration = 0;
     while (true) {
       if (this.cancelToken?.aborted) break;
+
+      // Check for pending steering messages (non-blocking poll)
+      if (this.currentSteeringCallback) {
+        const steeringMsg = this.currentSteeringCallback();
+        if (steeringMsg) {
+          messages.push({ role: "user" as const, content: steeringMsg });
+        }
+      }
+
       if (currentIteration >= hardLimit) {
         // Ask user whether to continue — fall through if no callback or user stops
         if (this.currentContinuationCallback) {
@@ -534,6 +633,12 @@ class AgentEngine {
           },
         );
 
+        // F3: Apply per-round tool result budget if total exceeds threshold
+        const roundChars = toolResults.reduce((s, r) => s + r.result.length, 0);
+        if (roundChars > ROUND_TOOL_BUDGET) {
+          this.applyRoundBudget(toolResults, ROUND_TOOL_BUDGET);
+        }
+
         for (const r of toolResults) {
           actions.push({
             toolCallId: r.id,
@@ -602,6 +707,10 @@ class AgentEngine {
               const summary = await this.summarizeConversation(input.message, oldMessages);
               if (summary) {
                 this.summarizeFailCount = 0;
+
+                // F2: Build compact boundary before discarding old messages
+                const boundaryMeta = this.buildCompactBoundary(oldMessages, "auto_compress", currentIteration);
+
                 messages = [
                   messages[0], // keep system prompt
                   {
@@ -610,13 +719,20 @@ class AgentEngine {
                       `Question: ${input.message}`,
                       "Below is a summary of the earlier conversation. Consider it carefully alongside the recent messages that follow.",
                       `Earlier Summary: ${summary}`,
+                      boundaryMeta.boundaryText,
                     ].join("\n"),
+                    _compactBoundary: boundaryMeta.metadata,
                   },
                   ...recentMessages,
                 ];
 
                 // Post-compact: recover paper references that were in truncated messages
                 await this.recoverPaperReferences(messages, summary);
+
+                // Persist summary to session for context restoration on next load
+                if (input.context?.sessionId) {
+                  chatHistoryStore.updateSessionSummary(input.context.sessionId, summary).catch(() => {});
+                }
                 input.onIteration?.(currentIteration, {
                   status: "executing",
                   compaction: { truncatedCount: oldMessages.length, savedChars: totalChars - summary.length },
@@ -780,6 +896,26 @@ class AgentEngine {
           const { default: experienceStore } = await import("../experience/ExperienceStore");
           await experienceStore.cleanupOlderThan(90);
         }
+
+        // Generate session summary for long sessions (>6 user/assistant messages)
+        const dialogMsgs = messages.filter(m => m.role === "user" || m.role === "assistant");
+        if (dialogMsgs.length > 6) {
+          try {
+            const session = await chatHistoryStore.getSession(sessionId);
+            // Only generate if no summary exists yet
+            if (session && !session.summary) {
+              const summary = await this.summarizeConversation(
+                dialogMsgs[0]?.content || "",
+                dialogMsgs,
+              );
+              if (summary) {
+                await chatHistoryStore.updateSessionSummary(sessionId, summary);
+              }
+            }
+          } catch {
+            // Summary generation must not throw to the caller
+          }
+        }
       } catch {
         // Cleanup must never throw to the caller
       } finally {
@@ -849,6 +985,9 @@ class AgentEngine {
     // Try AI summarization first
     const summary = await this.summarizeConversation(question, oldMessages);
     if (summary) {
+      // F2: Build compact boundary for emergency compress
+      const boundaryMeta = this.buildCompactBoundary(oldMessages, "emergency_compress", this.state.currentIteration);
+
       const compacted = [
         systemMsg,
         {
@@ -857,7 +996,9 @@ class AgentEngine {
             `Question: ${question}`,
             "[Earlier conversation was compressed due to context limit]",
             `Compressed Summary: ${summary}`,
+            boundaryMeta.boundaryText,
           ].join("\n"),
+          _compactBoundary: boundaryMeta.metadata,
         },
         ...recentMessages,
       ];
@@ -866,12 +1007,16 @@ class AgentEngine {
       return compacted;
     }
 
+    // F2: Build compact boundary for hard truncation fallback
+    const fallbackBoundary = this.buildCompactBoundary(oldMessages, "emergency_compress", this.state.currentIteration);
+
     // Fallback: hard truncation — keep only recent messages (better than failing)
     const fallback = [
       systemMsg,
       {
         role: "user" as const,
-        content: `[Context overflow — earlier conversation was discarded. Only the most recent messages are preserved.]\nQuestion: ${question}`,
+        content: `[Context overflow — earlier conversation was discarded. Only the most recent messages are preserved.]\n${fallbackBoundary.boundaryText}\nQuestion: ${question}`,
+        _compactBoundary: fallbackBoundary.metadata,
       },
       ...recentMessages,
     ];
@@ -885,13 +1030,30 @@ class AgentEngine {
    * and injecting lightweight metadata references.
    */
   private async recoverPaperReferences(messages: AIMessage[], summary: string): Promise<void> {
-    // Extract item IDs from summary text
-    const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
     const ids: number[] = [];
+    const idSet = new Set<number>();
+
+    // F2: First check _compactBoundary.keyItems (reliable, structured metadata)
+    for (const m of messages) {
+      if (m._compactBoundary?.keyItems) {
+        for (const id of m._compactBoundary.keyItems) {
+          if (!idSet.has(id)) {
+            idSet.add(id);
+            ids.push(id);
+          }
+        }
+      }
+    }
+
+    // Then fall back to scanning summary text for [[itemId:N]] patterns
+    const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
     let match: RegExpExecArray | null;
     while ((match = itemIdPattern.exec(summary)) !== null) {
       const id = parseInt(match[1], 10);
-      if (!isNaN(id)) ids.push(id);
+      if (!isNaN(id) && !idSet.has(id)) {
+        idSet.add(id);
+        ids.push(id);
+      }
     }
 
     if (ids.length === 0) return;
@@ -901,7 +1063,10 @@ class AgentEngine {
     if (zoteroLineMatch) {
       for (const part of zoteroLineMatch[1].split(",")) {
         const id = parseInt(part.trim(), 10);
-        if (!isNaN(id) && !ids.includes(id)) ids.push(id);
+        if (!isNaN(id) && !idSet.has(id)) {
+          idSet.add(id);
+          ids.push(id);
+        }
       }
     }
 
@@ -1108,6 +1273,91 @@ class AgentEngine {
     }
 
     return results;
+  }
+
+  // ── F2: Compact Boundary Markers ──────────────────────
+
+  /**
+   * Build a compact boundary marker from the messages about to be truncated.
+   * Scans for [[itemId:N]] references so they survive compaction.
+   */
+  private buildCompactBoundary(
+    truncatedMessages: AIMessage[],
+    reason: CompactBoundary["reason"],
+    iteration: number,
+  ): { boundaryText: string; metadata: CompactBoundary } {
+    const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
+    const keyItems: number[] = [];
+    const itemIdSet = new Set<number>();
+
+    let totalChars = 0;
+    for (const m of truncatedMessages) {
+      totalChars += (m.content || "").length;
+      let match: RegExpExecArray | null;
+      const text = m.content || "";
+      itemIdPattern.lastIndex = 0;
+      while ((match = itemIdPattern.exec(text)) !== null) {
+        const id = parseInt(match[1], 10);
+        if (!isNaN(id) && !itemIdSet.has(id)) {
+          itemIdSet.add(id);
+          keyItems.push(id);
+        }
+      }
+    }
+
+    const estimatedTokensSaved = Math.floor(totalChars / 3.5);
+    const timestamp = Date.now();
+
+    const metadata: CompactBoundary = {
+      type: "compact_boundary",
+      reason,
+      truncatedMessageCount: truncatedMessages.length,
+      estimatedTokensSaved,
+      keyItems,
+      timestamp,
+    };
+
+    const parts: string[] = [
+      "--- COMPACT BOUNDARY ---",
+      `[Context compressed at iteration ${iteration}. ${truncatedMessages.length} messages summarized.]`,
+    ];
+    if (keyItems.length > 0) {
+      parts.push(`Key Items: ${keyItems.map(id => `[[itemId:${id}]]`).join(", ")}`);
+    }
+    parts.push("--- END BOUNDARY ---");
+
+    return { boundaryText: parts.join("\n"), metadata };
+  }
+
+  // ── F3: Per-Message Tool Result Budget ────────────────
+
+  /**
+   * Apply a round-level budget across all tool results from one iteration.
+   * Proportionally truncates results that exceed the budget using 70/30 head-tail split.
+   */
+  private applyRoundBudget(
+    toolResults: Array<{ result: string }>,
+    budget: number,
+  ): void {
+    let totalChars = 0;
+    for (const r of toolResults) {
+      totalChars += r.result.length;
+    }
+    if (totalChars <= budget) return;
+
+    const ratio = budget / totalChars;
+    for (const r of toolResults) {
+      if (r.result.length <= 500) continue;
+
+      const newLen = Math.floor(r.result.length * ratio);
+      const head = Math.floor(newLen * 0.7);
+      const tail = newLen - head;
+      const originalLen = r.result.length;
+      r.result =
+        r.result.slice(0, head) +
+        `\n\n... [round budget: truncated ${originalLen} -> ${newLen} chars] ...\n\n` +
+        r.result.slice(-tail);
+    }
   }
 
   /**

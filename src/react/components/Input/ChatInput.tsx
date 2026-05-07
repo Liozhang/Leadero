@@ -23,6 +23,8 @@ import type { SendOptions } from '../../../types/chat';
 export interface ChatInputProps {
   onSend: (content: string, options?: SendOptions) => void;
   onCancel: () => void;
+  /** Called when user sends a steering message during agent execution */
+  onSteer?: (content: string) => void;
   onAttachItems?: () => void;
   /** Sidebar location context */
   location?: 'library' | 'reader';
@@ -30,7 +32,7 @@ export interface ChatInputProps {
 
 const MAX_IMAGES = 4;
 
-export function ChatInput({ onSend, onCancel, onAttachItems, location }: ChatInputProps) {
+export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }: ChatInputProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [zoteroItems, setZoteroItems] = useState<ZoteroItemAttachment[]>([]);
@@ -153,7 +155,13 @@ export function ChatInput({ onSend, onCancel, onAttachItems, location }: ChatInp
 
   function handleSend() {
     const trimmed = text.trim();
-    if (!trimmed || isExecuting) return;
+    if (!trimmed) return;
+    if (isExecuting && onSteer) {
+      onSteer(trimmed);
+      setText('');
+      if (textareaRef.current) textareaRef.current.style.height = 'auto';
+      return;
+    }
 
     if (slashMenu.isOpen) slashMenu.handleDismiss();
 
@@ -193,7 +201,13 @@ export function ChatInput({ onSend, onCancel, onAttachItems, location }: ChatInp
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (isExecuting) return;
+    if (isExecuting) {
+      if (e.key === 'Enter' && !e.shiftKey && onSteer && text.trim()) {
+        e.preventDefault();
+        handleSend();
+      }
+      return;
+    }
 
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -304,7 +318,9 @@ export function ChatInput({ onSend, onCancel, onAttachItems, location }: ChatInp
         <textarea
           ref={textareaRef}
           className="chat-input"
-          placeholder={isExecuting ? getString('toolbar-agent-running') : (location === 'reader' ? getString('chat-input-placeholder-reader') : getString('chat-input-placeholder'))}
+          placeholder={isExecuting
+            ? 'Type to steer the agent...'
+            : (location === 'reader' ? getString('chat-input-placeholder-reader') : getString('chat-input-placeholder'))}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -312,7 +328,7 @@ export function ChatInput({ onSend, onCancel, onAttachItems, location }: ChatInp
           }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          disabled={isExecuting}
+          disabled={false}
           rows={2}
         />
         {/* Slash Menu */}
@@ -359,15 +375,38 @@ export function ChatInput({ onSend, onCancel, onAttachItems, location }: ChatInp
               <FileUpIcon size={16} />
             </div>
           )}
-          <div
-            className={`send-btn${isExecuting ? ' stop' : ''}${!isExecuting && !text.trim() ? ' disabled' : ''}${!isExecuting && text.trim() ? ' ready' : ''}`}
-            onClick={isExecuting ? onCancel : handleSend}
-            role="button"
-            tabIndex={text.trim() ? 0 : -1}
-            title={isExecuting ? 'Stop' : getString('chat-input-send')}
-          >
-            {isExecuting ? <StopIcon size={16} /> : <SendIcon size={16} />}
-          </div>
+          {isExecuting ? (
+            <>
+              <div
+                className={`send-btn steer${text.trim() ? ' ready' : ' disabled'}`}
+                onClick={handleSend}
+                role="button"
+                tabIndex={text.trim() ? 0 : -1}
+                title="Send steering"
+              >
+                <SendIcon size={16} />
+              </div>
+              <div
+                className="send-btn stop"
+                onClick={onCancel}
+                role="button"
+                tabIndex={0}
+                title="Stop"
+              >
+                <StopIcon size={16} />
+              </div>
+            </>
+          ) : (
+            <div
+              className={`send-btn${!text.trim() ? ' disabled' : ''}${text.trim() ? ' ready' : ''}`}
+              onClick={handleSend}
+              role="button"
+              tabIndex={text.trim() ? 0 : -1}
+              title={getString('chat-input-send')}
+            >
+              <SendIcon size={16} />
+            </div>
+          )}
         </div>
       </div>
     </div>

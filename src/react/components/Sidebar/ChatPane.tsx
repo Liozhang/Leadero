@@ -200,7 +200,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     return () => { cancelled = true; };
   }, [activeSession, api, setMessages]);
 
-  // Load sessions for sidebar/ThreadListView
+  // Load sessions for sidebar/ThreadListView (initial mount)
   useEffect(() => {
     async function load() {
       try {
@@ -210,6 +210,19 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     }
     load();
   }, [api, setSessions]);
+
+  // Refresh sessions when sidebar opens to avoid stale data
+  useEffect(() => {
+    if (!sidebarVisible) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await api.chat.listSessions();
+        if (!cancelled) setSessions(list);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, [sidebarVisible, api, setSessions]);
 
   // Load souls and agents
   useEffect(() => {
@@ -291,9 +304,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     }
   }, [researchState?.phase, api]);
 
-  // Close search when sidebar opens (Header opens sidebar directly via atom)
-  useEffect(() => { if (sidebarVisible) setShowSearch(false); }, [sidebarVisible]);
-
   // ==================== Handlers ====================
 
   function closeSearch() {
@@ -357,6 +367,10 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
 
   function handleCancel() {
     sendToBackend('cancelExecution');
+  }
+
+  function handleSteer(content: string) {
+    sendToBackend('steeringMessage', { content, sessionId: activeSession });
   }
 
   function handleSystemMessage(content: string) {
@@ -595,6 +609,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
         onNewSession={handleNewSession}
         onToggleMode={handleModeToggle}
         onToggleSearch={() => { setSidebarVisible(false); setShowSearch((v) => !v); }}
+        onToggleHistory={() => { setShowSearch(false); setSidebarVisible(true); }}
       />
 
       {/* Content area */}
@@ -642,6 +657,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
               <ChatInput
                 onSend={handleSend}
                 onCancel={handleCancel}
+                onSteer={handleSteer}
                 onAttachItems={handleAttachItems}
                 location={location}
               />

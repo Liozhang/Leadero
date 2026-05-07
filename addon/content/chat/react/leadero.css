@@ -1006,7 +1006,7 @@
   border-bottom: 1px solid var(--fill-quinary, #e8e8e8);
 }
 
-.leadero-root .thread-list-item-hovered {
+.leadero-root .thread-list-item:hover:not(.thread-list-item-active) {
   background: var(--fill-senary, #f5f5f5);
 }
 
@@ -1060,7 +1060,7 @@
   pointer-events: none;
 }
 
-.leadero-root .thread-list-item-hovered .thread-list-item-actions,
+.leadero-root .thread-list-item:hover .thread-list-item-actions,
 .leadero-root .thread-list-item-editing .thread-list-item-actions {
   opacity: 1;
   pointer-events: auto;
@@ -2855,6 +2855,15 @@
 .leadero-root .send-btn.stop { background-color: var(--accent-red, #e5534b); }
 .leadero-root .send-btn.stop:hover { filter: brightness(1.1); }
 .leadero-root .send-btn.stop:active { filter: brightness(0.9); }
+
+/* Steering send button — uses accent color to distinguish from normal send */
+.leadero-root .send-btn.steer { background-color: var(--accent-orange, #d29922); opacity: 0.5; }
+.leadero-root .send-btn.steer.ready { opacity: 1; animation: leadero-send-glow-steer 2s ease-in-out infinite; }
+.leadero-root .send-btn.steer.disabled { opacity: 0.2; pointer-events: none; }
+@keyframes leadero-send-glow-steer {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(210, 153, 34, 0.3); }
+  50% { box-shadow: 0 0 0 4px rgba(210, 153, 34, 0); }
+}
 
 /* Send button ready glow pulse */
 @keyframes leadero-send-glow {
