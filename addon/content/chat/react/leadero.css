@@ -1152,7 +1152,9 @@
   overflow-x: hidden;
   margin: 6px 8px;
   padding: 0.75rem 0.75rem 1rem;
-  scroll-behavior: smooth;
+  /* scroll-behavior: smooth removed — interferes with programmatic auto-scroll.
+     Smooth scrolling is applied explicitly via scrollTo({ behavior: 'smooth' })
+     in useAutoScroll.ts for user-initiated actions only. */
   scrollbar-width: thin;
   scrollbar-color: var(--fill-quinary, #e0e0e0) transparent;
 }
