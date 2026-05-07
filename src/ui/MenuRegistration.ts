@@ -30,7 +30,7 @@ export function registerCollectionMenu(win: Window): void {
         id: COLLECTION_MENU_IDS[0],
         label: getString("menu-build-qa-index") || "Build Q&A Index",
         action: async () => {
-          const collection = Zotero.getSelectedCollection?.();
+          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
           if (collection) {
             try {
               const { default: CollectionIndexer } = await import("../core/team/CollectionIndexer");
@@ -45,7 +45,7 @@ export function registerCollectionMenu(win: Window): void {
         id: COLLECTION_MENU_IDS[1],
         label: getString("menu-ask-collection") || "Ask About Collection",
         action: async () => {
-          const collection = Zotero.getSelectedCollection?.();
+          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
           if (collection) {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },
@@ -58,7 +58,7 @@ export function registerCollectionMenu(win: Window): void {
         id: COLLECTION_MENU_IDS[2],
         label: getString("menu-synthesize") || "Synthesize Annotations",
         action: async () => {
-          const collection = Zotero.getSelectedCollection?.();
+          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
           if (collection) {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },
@@ -71,7 +71,7 @@ export function registerCollectionMenu(win: Window): void {
         id: COLLECTION_MENU_IDS[3],
         label: getString("menu-compare-papers") || "Compare Papers",
         action: async () => {
-          const collection = Zotero.getSelectedCollection?.();
+          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
           if (collection) {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },
@@ -84,7 +84,7 @@ export function registerCollectionMenu(win: Window): void {
         id: COLLECTION_MENU_IDS[4],
         label: getString("menu-draft-review") || "Draft Literature Review",
         action: async () => {
-          const collection = Zotero.getSelectedCollection?.();
+          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
           if (collection) {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },
@@ -97,7 +97,7 @@ export function registerCollectionMenu(win: Window): void {
         id: COLLECTION_MENU_IDS[5],
         label: getString("menu-find-gaps") || "Find Research Gaps",
         action: async () => {
-          const collection = Zotero.getSelectedCollection?.();
+          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
           if (collection) {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },
@@ -110,7 +110,7 @@ export function registerCollectionMenu(win: Window): void {
         id: COLLECTION_MENU_IDS[6],
         label: getString("menu-generate-hypotheses") || "Generate Hypotheses",
         action: async () => {
-          const collection = Zotero.getSelectedCollection?.();
+          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
           if (collection) {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },

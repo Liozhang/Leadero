@@ -338,7 +338,7 @@ class ShortcutManager {
         );
 
       case "reader":
-        return (Zotero as any).Reader?.getTab?.()?.selected === true;
+        return (Zotero as any).Zotero_Tabs?.selectedType === "reader";
 
       case "library":
         // Check if library view is active

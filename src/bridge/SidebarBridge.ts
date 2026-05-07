@@ -434,7 +434,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
 
   transport.on('attachItems', () => {
     try {
-      const items = (Zotero as any).getSelectedItems();
+      const items = Zotero.getActiveZoteroPane()?.getSelectedItems() || [];
       if (items.length > 0) {
         const itemData = items.map((item: any) => ({
           id: item.id,

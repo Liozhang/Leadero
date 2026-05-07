@@ -1,7 +1,9 @@
 /**
- * Zotero 8 Reader TabInfo Integration
+ * Zotero Reader TabInfo Integration
  *
- * Save and restore reading state using Reader TabInfo API
+ * Save and restore reading state.
+ * Note: Zotero 9 does not expose Reader.getTabInfo/setTabInfo as public API.
+ * This module uses an in-memory cache as the primary storage mechanism.
  */
 
 export interface AIReadingState {
@@ -28,23 +30,7 @@ class ReaderStateManager {
   private stateCache: Map<string, ExtendedTabInfo> = new Map();
 
   async getReadingState(readerInstanceID: string): Promise<ExtendedTabInfo | null> {
-    try {
-      const Reader = (Zotero as any).Reader;
-
-      // Check if getTabInfo is available (Zotero 8+)
-      if (Reader && Reader.getTabInfo) {
-        const tabInfo = await Reader.getTabInfo(readerInstanceID);
-        if (tabInfo) {
-          this.stateCache.set(readerInstanceID, tabInfo);
-          return tabInfo as ExtendedTabInfo;
-        }
-      }
-
-      // Fallback: return cached state or null
-      return this.stateCache.get(readerInstanceID) || null;
-    } catch (e) {
-      return this.stateCache.get(readerInstanceID) || null;
-    }
+    return this.stateCache.get(readerInstanceID) || null;
   }
 
   async saveReadingState(
@@ -52,8 +38,6 @@ class ReaderStateManager {
     updates: Partial<ExtendedTabInfo>
   ): Promise<boolean> {
     try {
-      const Reader = (Zotero as any).Reader;
-
       let currentState = await this.getReadingState(readerInstanceID) || {};
 
       const newState: ExtendedTabInfo = {
@@ -61,16 +45,9 @@ class ReaderStateManager {
         ...updates,
       };
 
-      // Check if setTabInfo is available (Zotero 8+)
-      if (Reader && Reader.setTabInfo) {
-        await Reader.setTabInfo(readerInstanceID, newState);
-      }
-
       this.stateCache.set(readerInstanceID, newState);
-
       return true;
     } catch (e) {
-
       this.stateCache.set(readerInstanceID, updates as ExtendedTabInfo);
       return false;
     }
@@ -225,10 +202,12 @@ class ReaderStateManager {
   getCurrentReaderID(): string | null {
     try {
       const Reader = (Zotero as any).Reader;
-      if (Reader && Reader._getSelectedReader) {
-        const reader = Reader._getSelectedReader();
-        if (reader && reader.tab && reader.tab.dataset) {
-          return reader.tab.dataset.key || null;
+      const tabID = (Zotero as any).Zotero_Tabs?.selectedID;
+      if (Reader && tabID && Reader.getByTabID) {
+        const reader = Reader.getByTabID(tabID);
+        if (reader) {
+          // Use tabID as the reader instance identifier
+          return String(tabID);
         }
       }
     } catch (e) {

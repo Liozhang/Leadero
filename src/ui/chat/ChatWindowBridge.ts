@@ -132,7 +132,7 @@ export class ChatWindowBridge {
 
       const onSelect = () => {
         try {
-          const selected = (Zotero as any).getSelectedItems();
+          const selected = zp.getSelectedItems();
           if (!selected?.length) return;
           const items = selected.map((item: any) => ({
             id: item.id,
@@ -1173,7 +1173,7 @@ export class ChatWindowBridge {
 
   private handleAttachItems = (_payload: any): void => {
     try {
-      const items = (Zotero as any).getSelectedItems();
+      const items = Zotero.getActiveZoteroPane()?.getSelectedItems() || [];
       if (items.length > 0) {
         const itemData = items.map((item: any) => ({
           id: item.id,
