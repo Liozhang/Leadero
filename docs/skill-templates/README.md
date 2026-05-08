@@ -43,7 +43,7 @@ category: search              # 分类
 
 ```bash
 # 1. 复制模板
-cp docs/skill-templates/explain-text.md ~/.claw/skills/my-explain-text.md
+cp docs/skill-templates/explain-text.md ~/.leadero/skills/my-explain-text.md
 
 # 2. 修改 frontmatter（必须更改 ID 以避免冲突！）
 #    将 id 改为 "my-explain-text" 或其他唯一标识符
@@ -55,7 +55,7 @@ cp docs/skill-templates/explain-text.md ~/.claw/skills/my-explain-text.md
 
 1. **创建 markdown 文件**（可基于模板修改）
 2. **必须更改 `id` 字段**：不能与任何内置技能 ID 相同
-3. **配置自定义目录**：Preferences → Claw → Skills → Custom Directory
+3. **配置自定义目录**：Preferences → Leadero → Skills → Custom Directory
 4. **重启插件**：自定义技能将在下次启动时加载
 
 ## 与内置技能的关系

@@ -13,5 +13,5 @@ constraints: Always attribute annotations to their source. Group by topic/theme,
 - Include comparison tables when synthesizing annotations from 2-3 papers.
 - Preserve important original quotes as blockquotes.
 - Add a summary section at the top highlighting key themes found.
-- Tag generated notes with "claw-synthesis" for easy identification.
+- Tag generated notes with "leadero-synthesis" for easy identification.
 - Use the cluster-annotations tool to discover topic groups before writing.

@@ -2,7 +2,7 @@
 -- 创建子代理会话表和权限表
 
 -- agent_sessions 表：存储子代理会话状态
-CREATE TABLE IF NOT EXISTS zotero_claw_agent_sessions (
+CREATE TABLE IF NOT EXISTS leadero_agent_sessions (
   id TEXT PRIMARY KEY,
   leader_session_id TEXT NOT NULL,
   soul_id TEXT NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS zotero_claw_agent_sessions (
 );
 
 -- agent_permissions 表：存储工具权限审批记录
-CREATE TABLE IF NOT EXISTS zotero_claw_agent_permissions (
+CREATE TABLE IF NOT EXISTS leadero_agent_permissions (
   id TEXT PRIMARY KEY,
   session_id TEXT NOT NULL,
   leader_session_id TEXT NOT NULL,
@@ -49,22 +49,22 @@ CREATE TABLE IF NOT EXISTS zotero_claw_agent_permissions (
 );
 
 -- 索引
-CREATE INDEX IF NOT EXISTS idx_agent_sessions_leader ON zotero_claw_agent_sessions(leader_session_id);
-CREATE INDEX IF NOT EXISTS idx_agent_sessions_status ON zotero_claw_agent_sessions(status);
-CREATE INDEX IF NOT EXISTS idx_agent_sessions_created ON zotero_claw_agent_sessions(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_agent_sessions_soul ON zotero_claw_agent_sessions(soul_id);
+CREATE INDEX IF NOT EXISTS idx_agent_sessions_leader ON leadero_agent_sessions(leader_session_id);
+CREATE INDEX IF NOT EXISTS idx_agent_sessions_status ON leadero_agent_sessions(status);
+CREATE INDEX IF NOT EXISTS idx_agent_sessions_created ON leadero_agent_sessions(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_agent_sessions_soul ON leadero_agent_sessions(soul_id);
 
-CREATE INDEX IF NOT EXISTS idx_agent_permissions_session ON zotero_claw_agent_permissions(session_id);
-CREATE INDEX IF NOT EXISTS idx_agent_permissions_status ON zotero_claw_agent_permissions(status);
-CREATE INDEX IF NOT EXISTS idx_agent_permissions_timeout ON zotero_claw_agent_permissions(timeout_at);
+CREATE INDEX IF NOT EXISTS idx_agent_permissions_session ON leadero_agent_permissions(session_id);
+CREATE INDEX IF NOT EXISTS idx_agent_permissions_status ON leadero_agent_permissions(status);
+CREATE INDEX IF NOT EXISTS idx_agent_permissions_timeout ON leadero_agent_permissions(timeout_at);
 
 -- 视图：活跃的子代理会话
 CREATE VIEW IF NOT EXISTS v_active_follower_sessions AS
 SELECT
   s.*,
   l.name as leader_name
-FROM zotero_claw_agent_sessions s
-JOIN zotero_claw_agent_sessions l ON s.leader_session_id = l.id
+FROM leadero_agent_sessions s
+JOIN leadero_agent_sessions l ON s.leader_session_id = l.id
 WHERE s.status IN ('queued', 'waiting', 'running');
 
 -- 视图：已完成的子代理统计
@@ -78,6 +78,6 @@ SELECT
   SUM(CASE WHEN status = 'timeout' THEN 1 ELSE 0 END) as timeout_count,
   AVG(CASE WHEN result_iterations IS NOT NULL THEN result_iterations END) as avg_iterations,
   SUM(CASE WHEN result_usage IS NOT NULL THEN json_extract(result_usage, '$.totalTokens') ELSE 0 END) as total_tokens
-FROM zotero_claw_agent_sessions
+FROM leadero_agent_sessions
 WHERE status IN ('completed', 'failed', 'timeout')
 GROUP BY leader_session_id, name;

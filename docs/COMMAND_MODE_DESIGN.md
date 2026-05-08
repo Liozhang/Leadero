@@ -1,4 +1,4 @@
-# Zotero-Claw 命令模式详细设计
+# Leadero 命令模式详细设计
 
 ## 1. 架构设计
 
@@ -1486,7 +1486,7 @@ export class CommandPlanView {
 
   render(): void {
     this.container.innerHTML = `
-      <div class="claw-command-plan">
+      <div class="leadero-command-plan">
         <div class="plan-header">
           <h3>📋 执行计划</h3>
           <span class="plan-meta">
@@ -1617,7 +1617,7 @@ export class ProgressBar {
     const elapsed = this.formatTime(progress.elapsed);
 
     this.container.innerHTML = `
-      <div class="claw-progress-bar">
+      <div class="leadero-progress-bar">
         <div class="progress-header">
           <span>执行中... ${progress.currentStep}/${progress.totalSteps}</span>
           <span>${elapsed}</span>
@@ -1706,7 +1706,7 @@ export class ExecutionResult {
     const hasErrors = progress.errors.length > 0;
 
     this.container.innerHTML = `
-      <div class="claw-execution-result ${isSuccess ? "success" : "failed"}">
+      <div class="leadero-execution-result ${isSuccess ? "success" : "failed"}">
         <div class="result-header">
           <span class="result-icon">${isSuccess ? "✅" : "❌"}</span>
           <h3>${isSuccess ? "执行完成！" : "执行失败"}</h3>
@@ -1820,7 +1820,7 @@ export class ExecutionResult {
 ```css
 /* addon/content/css/command-mode.css */
 
-.claw-command-plan {
+.leadero-command-plan {
   background: var(--background-color-box);
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -1961,7 +1961,7 @@ export class ExecutionResult {
 }
 
 /* Progress Bar */
-.claw-progress-bar {
+.leadero-progress-bar {
   background: var(--background-color-box);
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -2011,7 +2011,7 @@ export class ExecutionResult {
 }
 
 /* Execution Result */
-.claw-execution-result {
+.leadero-execution-result {
   background: var(--background-color-box);
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -2019,11 +2019,11 @@ export class ExecutionResult {
   margin: 8px 0;
 }
 
-.claw-execution-result.success {
+.leadero-execution-result.success {
   border-left: 4px solid var(--color-success);
 }
 
-.claw-execution-result.failed {
+.leadero-execution-result.failed {
   border-left: 4px solid var(--color-error);
 }
 
@@ -2240,7 +2240,7 @@ export class ChatPanel {
     const container = this.bodyElement.querySelector(".chat-messages") as HTMLElement;
 
     // 移除旧的进度条
-    const oldProgress = container.querySelector(".claw-progress-bar");
+    const oldProgress = container.querySelector(".leadero-progress-bar");
     if (oldProgress) oldProgress.remove();
 
     const progressBar = new ProgressBar(
@@ -2254,7 +2254,7 @@ export class ChatPanel {
     const container = this.bodyElement.querySelector(".chat-messages") as HTMLElement;
 
     // 移除进度条
-    const oldProgress = container.querySelector(".claw-progress-bar");
+    const oldProgress = container.querySelector(".leadero-progress-bar");
     if (oldProgress) oldProgress.remove();
 
     const resultView = new ExecutionResult(
@@ -2584,11 +2584,11 @@ parameters:
 
 ```typescript
 // addon/prefs.js
-pref("extensions.zoteroclaw.command.enabled", true);
-pref("extensions.zoteroclaw.command.autoConfirm", false);
-pref("extensions.zoteroclaw.command.showThinking", true);
-pref("extensions.zoteroclaw.command.maxConcurrentSteps", 3);
-pref("extensions.zoteroclaw.command.timeout", 30000);
+pref("extensions.zotero.leadero.command.enabled", true);
+pref("extensions.zotero.leadero.command.autoConfirm", false);
+pref("extensions.zotero.leadero.command.showThinking", true);
+pref("extensions.zotero.leadero.command.maxConcurrentSteps", 3);
+pref("extensions.zotero.leadero.command.timeout", 30000);
 ```
 
 ## 10. 测试计划
