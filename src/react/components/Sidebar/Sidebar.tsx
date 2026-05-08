@@ -22,7 +22,7 @@ import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '..
 import { getStore } from '../../store';
 import { getString } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
-import { sendToBackend } from '../../utils/bridge';
+import { sendToBackend, onBackendEvent } from '../../utils/bridge';
 import { SessionList } from './SessionList';
 import { SessionSearch } from './SessionSearch';
 import { ChatPane } from './ChatPane';
@@ -409,18 +409,15 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
     if (location !== 'reader') return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      if (!detail?.text) return;
-      // Debounce rapid selection changes
+
+    const injectQuote = (text: string) => {
+      if (!text) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         const store = getStore();
         const current = store.get(inputTextAtom) || '';
-        const quote = `> ${detail.text}\n\n`;
-        // If input already starts with this exact quote, don't duplicate
+        const quote = `> ${text}\n\n`;
         if (current.startsWith(quote)) return;
-        // If user has existing content, prepend the quote; otherwise replace
         if (current.trim()) {
           store.set(inputTextAtom, quote + current);
         } else {
@@ -429,8 +426,20 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
       }, 150);
     };
 
+    // Primary: listen via BridgeTransport (same channel as other sidebar comms)
+    const unsubBridge = onBackendEvent('textSelected', (payload: any) => {
+      injectQuote(payload?.text);
+    });
+
+    // Fallback: listen via direct CustomEvent
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      injectQuote(detail?.text);
+    };
     window.addEventListener('leadero:textSelected', handler);
+
     return () => {
+      unsubBridge();
       window.removeEventListener('leadero:textSelected', handler);
       if (timer) clearTimeout(timer);
     };
