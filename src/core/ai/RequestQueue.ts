@@ -15,7 +15,6 @@ class RequestQueue {
   private activeCount = 0;
   private maxConcurrent = 3;
   private maxRetries = 3;
-  private processing = false;
 
   constructor() {
     this.maxConcurrent = 3;
@@ -37,9 +36,6 @@ class RequestQueue {
   }
 
   private async process() {
-    if (this.processing) return;
-    this.processing = true;
-
     while (this.queue.length > 0 && this.activeCount < this.maxConcurrent) {
       const item = this.queue.shift();
       if (!item) break;
@@ -55,8 +51,6 @@ class RequestQueue {
           this.process(); // Continue processing
         });
     }
-
-    this.processing = false;
   }
 
   private async executeWithRetry(item: QueueItem): Promise<any> {
