@@ -1,0 +1,69 @@
+/**
+ * Shared bridge handler registration.
+ *
+ * Provides a single `registerHandlers()` function that installs all
+ * action handlers onto a BridgeTransport instance using a BridgeContext
+ * for state access and notification.
+ *
+ * Both SidebarBridge and ChatWindowBridge construct their own BridgeContext
+ * (adapting their closure/class state to the interface) and call this
+ * function to register the shared handler logic.
+ */
+
+import type { BridgeTransport } from '../BridgeTransport';
+import type { BridgeContext } from './BridgeContext';
+
+import { handleSendMessage, handleRegenerateMessage, handleSteeringMessage } from './sendMessage';
+import { handleResearchStart, handleResearchCancel, handleResearchAction, handleResumeResearch, handleDeleteResearchSession } from './research';
+import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
+import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage } from './session';
+import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo } from './misc';
+
+/** Handler map type matching the ChatWindowBridge actionHandlers pattern */
+export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
+
+/**
+ * Build the standard handler map from a BridgeContext.
+ * This can be used by ChatWindowBridge to populate its actionHandlers
+ * (which also serve iframe postMessage routing).
+ */
+export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
+  return {
+    sendMessage: (p) => handleSendMessage(ctx, p),
+    loadSession: (p) => handleLoadSession(ctx, p),
+    deleteSession: (p) => handleDeleteSession(ctx, p),
+    switchSoul: (p) => handleSwitchSoul(ctx, p),
+    updateTitle: (p) => handleUpdateTitle(ctx, p),
+    cancelExecution: () => handleCancelExecution(ctx),
+    approval: (p) => handleApproval(ctx, p),
+    continuation: (p) => handleContinuation(ctx, p),
+    exportChat: (p) => handleExportChat(ctx, p),
+    editMessage: (p) => handleEditMessage(ctx, p),
+    regenerateMessage: (p) => handleRegenerateMessage(ctx, p),
+    saveAsNote: (p) => handleSaveAsNote(ctx, p),
+    attachItems: () => handleAttachItems(ctx),
+    researchStart: (p) => handleResearchStart(ctx, p),
+    researchCancel: () => handleResearchCancel(ctx),
+    research: (p) => handleResearchAction(ctx, p),
+    importArticles: (p) => handleImportArticles(ctx, p),
+    cancelReview: () => handleCancelReview(ctx),
+    resumeResearch: (p) => handleResumeResearch(ctx, p),
+    deleteResearchSession: (p) => handleDeleteResearchSession(ctx, p),
+    executeUndo: (p) => handleExecuteUndo(ctx, p),
+    steeringMessage: (p) => handleSteeringMessage(ctx, p),
+  };
+}
+
+/**
+ * Register all shared action handlers on a BridgeTransport instance.
+ * Used by SidebarBridge for direct transport registration.
+ */
+export function registerHandlers(transport: BridgeTransport, ctx: BridgeContext): void {
+  const handlers = buildHandlerMap(ctx);
+  for (const [method, handler] of Object.entries(handlers)) {
+    transport.on(method, handler);
+  }
+}
+
+// Re-export buildTimeline for direct use if needed
+export { buildTimeline } from './sendMessage';

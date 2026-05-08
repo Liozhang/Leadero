@@ -8,23 +8,21 @@
  * When iframeWindow is provided, progress/stream events are forwarded
  * to the iframe via postMessage, and iframe requests are routed to
  * the registered handlers.
+ *
+ * Action handlers are delegated to the shared handler layer via BridgeContext.
+ * This class retains iframe routing, API query dispatching, throttling,
+ * and other ChatWindow-specific infrastructure.
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
-import chatHistoryStore from '../../core/memory/ChatHistoryStore';
 import AgentEngine from '../../core/agent/AgentEngine';
-import contextBuilder from '../../core/agent/ContextBuilder';
-import tokenBudgetEstimator from '../../core/agent/TokenBudgetEstimator';
-import costTracker from '../../core/ai/CostTracker';
-import AIProviderRegistry from '../../core/ai/AIProviderRegistry';
-import undoStore from '../../core/agent/UndoStore';
 import PermissionManager from '../../core/security/PermissionManager';
-import { setPrefDynamic } from '../../utils/prefs';
-import type { ChatMessage } from '../../types/chat';
 import { MathRenderer } from '../../core/utils/MathRenderer';
 import { DiagramRenderer } from '../../core/utils/DiagramRenderer';
 import { BridgeTransport } from '../../bridge/BridgeTransport';
 import { restoreUndefined } from '../../bridge/PostMessageBridge';
+import { buildHandlerMap } from '../../bridge/handlers/index';
+import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
 
 export class ChatWindowBridge {
   private win: Window | null = null;
@@ -42,6 +40,39 @@ export class ChatWindowBridge {
   private sessionPersisted = false;
   /** Context to pass when session is lazily created in DB. */
   private pendingContext?: Record<string, any>;
+
+  /** BridgeContext for shared handlers */
+  private ctx: BridgeContext;
+
+  /** Single source of truth for action handler routing */
+  private readonly actionHandlers: Record<string, (p: any) => Promise<void> | void>;
+
+  constructor() {
+    // Build the BridgeContext that adapts class state to the shared handler interface
+    this.ctx = {
+      getApi: () => (this.win as any).leaderoAPI,
+      notify: (channel, event) => this.notify(channel, event),
+      getState: () => ({
+        sessionId: this.sessionId,
+        soulId: this.soulId,
+        sessionPersisted: this.sessionPersisted,
+        steeringQueue: this.steeringQueue,
+        activeResearchSessionId: this.activeResearchSessionId,
+      }),
+      setState: (patch) => {
+        if (patch.sessionId !== undefined) this.sessionId = patch.sessionId;
+        if (patch.soulId !== undefined) this.soulId = patch.soulId;
+        if (patch.sessionPersisted !== undefined) this.sessionPersisted = patch.sessionPersisted;
+        if (patch.steeringQueue !== undefined) this.steeringQueue = patch.steeringQueue;
+        if (patch.activeResearchSessionId !== undefined) this.activeResearchSessionId = patch.activeResearchSessionId;
+      },
+      ensureSessionPersisted: () => this.ensureSessionPersisted(),
+      addSystemMessage: (content) => this.addSystemMessage(content),
+    };
+
+    // Build shared handler map from context
+    this.actionHandlers = buildHandlerMap(this.ctx);
+  }
 
   async initialize(win: Window, sessionId: string, soulId: string, iframeWindow?: Window, context?: Record<string, any>, sessionExists?: boolean): Promise<void> {
     this.win = win;
@@ -144,14 +175,14 @@ export class ChatWindowBridge {
             sessionId: this.sessionId,
             items,
           });
-        } catch {}
+        } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge selection error: " + e); }
       };
 
       itemsView.onSelect.addListener(onSelect);
       this.destroyCallbacks.push(() => {
-        try { itemsView.onSelect.removeListener(onSelect); } catch {}
+        try { itemsView.onSelect.removeListener(onSelect); } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge removeListener error: " + e); }
       });
-    } catch {}
+    } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge itemsView setup error: " + e); }
   }
 
   destroy(): void {
@@ -179,32 +210,6 @@ export class ChatWindowBridge {
     this.destroyCallbacks = [];
     this.win = null;
   }
-
-  /** Single source of truth for action handler routing */
-  private readonly actionHandlers: Record<string, (p: any) => Promise<void> | void> = {
-    sendMessage: (p) => this.handleSendMessage(p),
-    loadSession: (p) => this.handleLoadSession(p),
-    deleteSession: (p) => this.handleDeleteSession(p),
-    switchSoul: (p) => this.handleSwitchSoul(p),
-    updateTitle: (p) => this.handleUpdateTitle(p),
-    cancelExecution: (_p) => this.handleCancelExecution(),
-    approval: (p) => this.handleApproval(p),
-    continuation: (p) => this.handleContinuation(p),
-    exportChat: (p) => this.handleExportChat(p),
-    editMessage: (p) => this.handleEditMessage(p),
-    regenerateMessage: (p) => this.handleRegenerateMessage(p),
-    saveAsNote: (p) => this.handleSaveAsNote(p),
-    attachItems: (p) => this.handleAttachItems(p),
-    researchStart: (p) => this.handleResearchStart(p),
-    researchCancel: (_p) => this.handleResearchCancel(),
-    research: (p) => this.handleResearchAction(p),
-    importArticles: (p) => this.handleImportArticles(p),
-    cancelReview: (_p) => this.handleCancelReview(),
-    resumeResearch: (p) => this.handleResumeResearch(p),
-    deleteResearchSession: (p) => this.handleDeleteResearchSession(p),
-    executeUndo: (p) => this.handleExecuteUndo(p),
-    steeringMessage: (p) => this.handleSteeringMessage(p),
-  };
 
   /** Register all request handlers on the transport */
   private registerHandlers(): void {
@@ -621,7 +626,7 @@ export class ChatWindowBridge {
       // Must be awaited — React may call renderDiagram() before init completes.
       await DiagramRenderer.getInstance().initialize(win.document);
       MathRenderer.getInstance().initialize();
-    } catch {}
+    } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge renderer init failed: " + e); }
   }
 
   updateSession(sessionId: string): void {
@@ -707,734 +712,4 @@ export class ChatWindowBridge {
       } catch { /* iframe may be destroyed */ }
     }
   }
-
-  // --- Event Handlers -- delegate to backend modules ---
-
-  private handleSendMessage = async (payload: any): Promise<void> => {
-    const { content, sessionId, attachments, options, mode, customInstructions } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    const sid = sessionId || this.sessionId;
-
-    try {
-      // If React switched to a different session, sync bridge state
-      if (sid !== this.sessionId) {
-        this.sessionId = sid;
-        // Check if this session already exists in DB
-        const session = await api.session.getSession(sid).catch((): null => null);
-        this.sessionPersisted = !!session;
-      }
-
-      // Persist session to DB on first message
-      await this.ensureSessionPersisted();
-
-      // Save user message with attachment metadata
-      await api.chat.addMessage(sid, this.soulId, 'user', content, {
-        attachments: attachments?.length ? attachments : undefined,
-      });
-      this.notify('progress',{ type: 'user_message_added', sessionId: sid });
-
-      // Signal execution start
-      this.notify('progress',{ type: 'execution_start', sessionId: sid });
-
-      // Load conversation history for context
-      const history: ChatMessage[] = await api.chat.getMessages(sid);
-
-      // --- Attachment parsing ---
-      let enrichedContent = content;
-      const agentImages: Array<{ type: 'image_url'; dataUrl: string }> = [];
-
-      if (attachments?.length) {
-        // 1. Images → AgentInput.images
-        const imageAtts = attachments.filter((a: any) => a.type === 'image');
-        if (imageAtts.length > 0) {
-          agentImages.push(...imageAtts.map((a: any) => ({ type: 'image_url' as const, dataUrl: a.content })));
-        }
-
-        // 2. Zotero items → extract metadata and append to content
-        const itemAtts = attachments.filter((a: any) => a.type === 'zotero-item');
-        if (itemAtts.length > 0) {
-          const itemParts: string[] = [];
-          for (const att of itemAtts) {
-            try {
-              const item = await Zotero.Items.getAsync(parseInt(att.content));
-              if (item) {
-                const title = item.getField('title') || '';
-                const authors = item.getField('firstCreator') || '';
-                const year = item.getField('year') || item.getField('date') || '';
-                const abstractNote = item.getField('abstractNote') || '';
-                const doi = item.getField('DOI') || '';
-                const itemType = item.itemType || '';
-                const abstract = abstractNote.length > 800 ? abstractNote.slice(0, 800) + '...' : abstractNote;
-                itemParts.push(
-                  `---\nAttached Item: ${title}\n` +
-                  `Type: ${itemType}\n` +
-                  `Authors: ${authors}\n` +
-                  `Year: ${year}\n` +
-                  `DOI: ${doi || 'N/A'}\n` +
-                  `Abstract: ${abstract || 'N/A'}\n---`
-                );
-              }
-            } catch { /* item not found */ }
-          }
-          if (itemParts.length > 0) {
-            enrichedContent += '\n\n' + itemParts.join('\n\n');
-          }
-        }
-
-        // 3. PDF/files → hint text
-        const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item');
-        if (fileAtts.length > 0) {
-          const fileNames = fileAtts.map((a: any) => a.name || a.content).filter(Boolean);
-          if (fileNames.length > 0) {
-            enrichedContent += '\n\n[Attached files: ' + fileNames.join(', ') + ']';
-          }
-        }
-      }
-
-      // Execute agent with iteration + stream callbacks
-      const result = await api.agent.execute({
-        message: enrichedContent,
-        soulId: this.soulId,
-        mode: mode || 'agent',
-        conversationHistory: history
-          .filter((m: ChatMessage) => m.role === 'user' || m.role === 'assistant')
-          .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
-        customInstructions: customInstructions || '',
-        context: { sessionId: sid },
-        ...(agentImages.length > 0 ? { images: agentImages } : {}),
-        onToolApproval: (toolId: string, argsSummary: string, approvalId: string) => {
-          this.requestApproval(toolId, argsSummary, approvalId, sid);
-        },
-        onContinuation: (iterations: number, continuationId: string) => {
-          this.requestContinuation(iterations, continuationId, sid);
-        },
-        onSteering: () => this.requestSteering(),
-        onIteration: (iteration: number, info: any) => {
-          this.notify('progress',{
-            type: 'iteration',
-            sessionId: sid,
-            iteration,
-            info,
-          });
-        },
-        onStream: (event: any) => {
-          this.notify('stream',event);
-        },
-
-      });
-
-      // Build timeline metadata from actions + thinking steps
-      const timeline = this.buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
-
-      // Save assistant message with timeline
-      if (result.content) {
-        await api.chat.addMessage(sid, this.soulId, 'assistant', result.content, {
-          model: result.modelId || undefined,
-          tokens: result.usage ? {
-            prompt: result.usage.promptTokens,
-            completion: result.usage.completionTokens,
-            total: result.usage.totalTokens,
-          } : undefined,
-          timeline,
-        });
-      }
-
-      // Auto-generate session title (fire-and-forget)
-      chatHistoryStore.generateSessionTitle(sid).then((title) => {
-        if (title) {
-          this.notify('progress', {
-            type: 'session_title_updated',
-            sessionId: sid,
-            title,
-          });
-        }
-      });
-
-      // Signal execution end
-      this.notify('progress',{ type: 'execution_end', sessionId: sid });
-
-    } catch (err: any) {
-      // Don't show error for user cancellation
-      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-        this.notify('progress',{ type: 'execution_end', sessionId: sid });
-        return;
-      }
-      await api.chat.addMessage(sid, this.soulId, 'error', `Error: ${err.message}`);
-      this.notify('progress',{ type: 'error', sessionId: sid, error: err.message });
-    }
-  };
-
-  /** Build interleaved timeline from actions and thinking steps */
-  private buildTimeline(actions: any[], thinkingSteps: string[]): any[] {
-    const timeline: any[] = [];
-
-    const actionsByIter = new Map<number, any[]>();
-    for (const a of actions) {
-      const iter = a.iteration ?? 1;
-      if (!actionsByIter.has(iter)) actionsByIter.set(iter, []);
-      actionsByIter.get(iter)!.push(a);
-    }
-
-    const sortedIters = [...actionsByIter.keys()].sort((a, b) => a - b);
-    for (let i = 0; i < sortedIters.length; i++) {
-      if (i < thinkingSteps.length) {
-        timeline.push({ type: 'thinking', content: thinkingSteps[i] });
-      }
-      for (const a of actionsByIter.get(sortedIters[i])!) {
-        timeline.push({
-          type: 'tool',
-          id: a.toolCallId,
-          name: a.toolName,
-          arguments: a.arguments,
-          result: a.result,
-          success: a.success,
-          _preState: a._preState,
-        });
-      }
-    }
-    for (let i = sortedIters.length; i < thinkingSteps.length; i++) {
-      timeline.push({ type: 'thinking', content: thinkingSteps[i] });
-    }
-
-    return timeline;
-  }
-
-  private handleLoadSession = async (payload: any): Promise<void> => {
-    const { sessionId } = payload;
-    // Cancel any in-flight execution before switching session
-    const state = AgentEngine.getState();
-    if (state.status !== 'idle') {
-      AgentEngine.cancelStream();
-    }
-    this.updateSession(sessionId);
-  };
-
-  private handleDeleteSession = async (payload: any): Promise<void> => {
-    const { sessionId } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    await api.chat.deleteSession(sessionId);
-  };
-
-  private handleSwitchSoul = async (payload: any): Promise<void> => {
-    const { soulId } = payload;
-    const SoulManager = (await import('../../core/soul/SoulManager')).default;
-    await SoulManager.initialize();
-    SoulManager.switchSoul(soulId);
-  };
-
-  private handleUpdateTitle = async (payload: any): Promise<void> => {
-    const { sessionId, title } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    await api.chat.updateSessionTitle(sessionId, title);
-  };
-
-  private handleCancelExecution = (): void => {
-    AgentEngine.cancelStream();
-    // Centralized clear: resolves all pending approvals/continuations in AgentEngine
-    AgentEngine.clearAllPending();
-    this.steeringQueue = [];
-    // Immediately notify frontend to hide approval/continuation cards
-    this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
-    this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
-    // Safety net: if execution doesn't end naturally within 3s, force-reset UI.
-    // This handles cases where provider.abort() doesn't work or tool execution
-    // ignores the cancel token. Use research_paused during active research so
-    // the user can resume later.
-    setTimeout(() => {
-      const state = AgentEngine.getState();
-      if (state.status !== 'idle') {
-        if (this.activeResearchSessionId) {
-          const rsid = this.activeResearchSessionId;
-          this.activeResearchSessionId = null;
-          this.notify('progress', {
-            type: 'research_paused',
-            sessionId: this.sessionId,
-            info: { sessionId: rsid },
-          });
-        } else {
-          this.notify('progress', {
-            type: 'execution_end',
-            sessionId: this.sessionId,
-          });
-        }
-      }
-    }, 3000);
-  };
-
-  /** Request tool approval from the user via frontend UI.
-   *  No longer creates a Promise — just notifies UI. The Promise is managed
-   *  centrally by AgentEngine and resolved by any bridge via resolveApproval(). */
-  private requestApproval(toolId: string, argsSummary: string, approvalId: string, sid: string): void {
-    this.notify('progress',{
-      type: 'approval_request',
-      sessionId: sid,
-      approvalId,
-      skillId: toolId,
-      argsSummary,
-    });
-  }
-
-  private handleApproval = async (payload: any): Promise<void> => {
-    const { approvalId, decision } = payload;
-    // Delegate to centralized AgentEngine state
-    AgentEngine.resolveApproval(approvalId, decision || 'allow_once');
-    // Always notify frontend to reset executionState from 'approving' back to 'thinking'.
-    // The ApprovalCard component hides its own UI via setApprovalState, but
-    // executionStateAtom is only reset by the approval_resolved event handler.
-    this.notify('progress', { type: 'approval_resolved', sessionId: this.sessionId });
-  };
-
-  /** Request continuation prompt from user when iteration limit reached.
-   *  No longer creates a Promise — just notifies UI. */
-  private requestContinuation(iterations: number, continuationId: string, sid: string): void {
-    this.notify('progress', {
-      type: 'continuation_request',
-      sessionId: sid,
-      continuationId,
-      iterations,
-    });
-  }
-
-  private handleContinuation = async (payload: any): Promise<void> => {
-    const { continuationId, shouldContinue } = payload;
-    // Delegate to centralized AgentEngine state
-    AgentEngine.resolveContinuation(continuationId, !!shouldContinue);
-    this.notify('progress', { type: 'continuation_resolved', sessionId: this.sessionId });
-  };
-
-  /** Non-blocking: returns queued steering text or null. Never blocks. */
-  private requestSteering(): string | null {
-    return this.steeringQueue.length > 0 ? this.steeringQueue.shift()! : null;
-  }
-
-  private handleSteeringMessage = async (payload: any): Promise<void> => {
-    const { content } = payload;
-    if (!content?.trim()) return;
-    const text = content.trim();
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-    try {
-      await api.chat.addMessage(this.sessionId, this.soulId, 'user', text);
-      this.notify('progress', { type: 'user_message_added', sessionId: this.sessionId });
-    } catch { /* DB write failure is non-critical */ }
-    this.steeringQueue.push(text);
-  };
-
-  private handleExportChat = async (payload: any): Promise<void> => {
-    const { sessionId, format } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    try {
-      const sid = sessionId || this.sessionId;
-      const msgs: ChatMessage[] = await api.chat.getMessages(sid);
-      const md = msgs.map((m: ChatMessage) => `[${m.role}] ${m.content}`).join('\n\n');
-
-      // Copy to clipboard via Zotero
-      try {
-        (Zotero as any).Utilities?.copyToClipboard?.(md);
-      } catch {}
-      this.addSystemMessage('Chat exported to clipboard');
-    } catch (err: any) {
-      this.notify('progress',{
-        type: 'error',
-        sessionId: this.sessionId,
-        info: { message: `Export failed: ${err.message}` },
-      });
-    }
-  };
-
-  private handleEditMessage = async (payload: any): Promise<void> => {
-    const { messageId, newContent } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    try {
-      await api.chat.updateMessage(messageId, newContent);
-      this.notify('progress',{ type: 'messages_updated', sessionId: this.sessionId });
-    } catch (err: any) {
-      this.notify('progress',{
-        type: 'error',
-        sessionId: this.sessionId,
-        info: { message: `Edit failed: ${err.message}` },
-      });
-    }
-  };
-
-  private handleRegenerateMessage = async (payload: any): Promise<void> => {
-    const { messageId, sessionId: sid } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    // Sync sessionId if React switched sessions
-    if (sid && sid !== this.sessionId) {
-      this.sessionId = sid;
-    }
-
-    try {
-      const msgs = await api.chat.getMessages(this.sessionId);
-      const targetIdx = msgs.findIndex((m: any) => m.id === messageId);
-      if (targetIdx < 0) return;
-
-      // Find the preceding user message
-      let userContent = '';
-      for (let i = targetIdx - 1; i >= 0; i--) {
-        if (msgs[i].role === 'user') {
-          userContent = msgs[i].content;
-          break;
-        }
-      }
-      if (!userContent) return;
-
-      // Re-send the user message to trigger regeneration
-      this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
-
-      const history = msgs
-        .slice(0, targetIdx)
-        .filter((m: any) => m.role === 'user' || m.role === 'assistant')
-        .map((m: any) => ({ role: m.role, content: m.content }));
-
-      const result = await api.agent.execute({
-        message: userContent,
-        soulId: this.soulId,
-        mode: 'agent',
-        conversationHistory: history,
-        customInstructions: '',
-        context: { sessionId: this.sessionId },
-        onToolApproval: (toolId: string, argsSummary: string, approvalId: string) => {
-          this.requestApproval(toolId, argsSummary, approvalId, this.sessionId);
-        },
-        onContinuation: (iterations: number, continuationId: string) => {
-          this.requestContinuation(iterations, continuationId, this.sessionId);
-        },
-        onSteering: () => this.requestSteering(),
-        onIteration: (iteration: number, info: any) => {
-          this.notify('progress',{ type: 'iteration', sessionId: this.sessionId, iteration, info });
-        },
-        onStream: (event: any) => {
-          this.notify('stream',event);
-        },
-
-      });
-
-      const timeline = this.buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
-      if (result.content) {
-        await api.chat.addMessage(this.sessionId, this.soulId, 'assistant', result.content, {
-          model: result.modelId || undefined,
-          tokens: result.usage ? {
-            prompt: result.usage.promptTokens,
-            completion: result.usage.completionTokens,
-            total: result.usage.totalTokens,
-          } : undefined,
-          timeline,
-        });
-      }
-
-      this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
-    } catch (err: any) {
-      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-        this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
-        return;
-      }
-      this.notify('progress',{
-        type: 'error',
-        sessionId: this.sessionId,
-        error: err.message,
-      });
-    }
-  };
-
-  private handleSaveAsNote = async (payload: any): Promise<void> => {
-    const { messageId } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    try {
-      const msgs = await api.chat.getMessages(this.sessionId);
-      const msg = msgs.find((m: any) => m.id === messageId);
-      if (!msg || msg.role !== 'assistant') return;
-
-      await api.zotero.saveNote(msg.content);
-      await this.addSystemMessage(`Saved as Zotero note`);
-    } catch (err: any) {
-      this.notify('progress',{
-        type: 'error',
-        sessionId: this.sessionId,
-        info: { message: `Save as note failed: ${err.message}` },
-      });
-    }
-  };
-
-  private handleAttachItems = (_payload: any): void => {
-    try {
-      const items = Zotero.getActiveZoteroPane()?.getSelectedItems() || [];
-      if (items.length > 0) {
-        const itemData = items.map((item: any) => ({
-          id: item.id,
-          title: item.getDisplayTitle(),
-          itemType: item.itemType,
-        }));
-        // Notify React via bridge progress channel
-        this.notify('progress', { type: 'zotero_selection_changed', info: { items: itemData } });
-      }
-    } catch {}
-  };
-
-  private handleResearchStart = async (payload: any): Promise<void> => {
-    const { config, sessionId: sid } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    // Sync sessionId if React switched to a different session (same pattern as handleSendMessage)
-    if (sid && sid !== this.sessionId) {
-      this.sessionId = sid;
-    }
-
-    try {
-      this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
-
-      const result = await api.research.start(config, (event: any) => {
-        // Capture sessionId from orchestrator's first progress event
-        // so handleResearchCancel can emit research_paused correctly
-        if (event?.sessionId && !this.activeResearchSessionId) {
-          this.activeResearchSessionId = event.sessionId;
-        }
-        this.notify('progress',{
-          type: 'research_progress',
-          sessionId: this.sessionId,
-          info: event,
-        });
-      });
-
-      // Ensure sessionId is captured even if no progress event contained it
-      if (result?.sessionId && !this.activeResearchSessionId) {
-        this.activeResearchSessionId = result.sessionId;
-      }
-
-      // Paused due to iteration limit (truncated) — emit research_paused, not execution_end
-      if (result?.paused) {
-        const rsid = result.sessionId;
-        this.activeResearchSessionId = null;
-        this.notify('progress',{
-          type: 'research_paused',
-          sessionId: this.sessionId,
-          info: { sessionId: rsid },
-        });
-        return;
-      }
-
-      // Save research report as assistant chat message
-      if (result?.report?.fullContent) {
-        const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
-        await api.chat.addMessage(this.sessionId, this.soulId, 'assistant', summary);
-      }
-      if (result?.phaseStateLost) {
-        await this.addSystemMessage('研究状态丢失，请重新开始。');
-      }
-
-      this.activeResearchSessionId = null;
-      this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
-    } catch (err: any) {
-      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-        // Cancelled — send research_paused if we have a sessionId, otherwise execution_end
-        if (this.activeResearchSessionId) {
-          const rsid = this.activeResearchSessionId;
-          this.activeResearchSessionId = null;
-          this.notify('progress',{
-            type: 'research_paused',
-            sessionId: this.sessionId,
-            info: { sessionId: rsid },
-          });
-        } else {
-          this.activeResearchSessionId = null;
-          this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
-        }
-        return;
-      }
-      // Non-cancel error: emit research_paused so UI shows ResumeCard
-      if (this.activeResearchSessionId) {
-        this.notify('progress',{
-          type: 'research_paused',
-          sessionId: this.sessionId,
-          info: { sessionId: this.activeResearchSessionId },
-        });
-      } else {
-        this.notify('progress',{
-          type: 'error',
-          sessionId: this.sessionId,
-          error: err.message,
-        });
-      }
-      this.activeResearchSessionId = null;
-    }
-  };
-
-  private handleResearchCancel = (): void => {
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-    api.research.cancel();
-    // research_paused is emitted by the orchestrator's catch block (cancelled error),
-    // so we don't send it here to avoid duplicates.
-    this.activeResearchSessionId = null;
-  };
-
-  /** Echo research actions (edit/answer/skip) back to React for state management */
-  private handleResearchAction = (payload: any): void => {
-    this.notify('progress',{
-      type: 'research_action',
-      sessionId: this.sessionId,
-      info: payload,
-    });
-  };
-
-  /** Import selected articles into Zotero as journalArticle items */
-  private handleImportArticles = async (payload: any): Promise<void> => {
-    const { articles } = payload;
-    if (!Array.isArray(articles) || articles.length === 0) return;
-
-    try {
-      let imported = 0;
-      for (const article of articles) {
-        try {
-          const item = new (Zotero as any).Item('journalArticle');
-          if (article.title) item.setField('title', article.title);
-          if (article.authors) {
-            const creators = article.authors.split(/[,;]/).map((name: string) => {
-              const parts = name.trim().split(/\s+/);
-              const lastName = parts.pop() || name.trim();
-              const firstName = parts.join(' ');
-              return {
-                firstName,
-                lastName,
-                creatorTypeID: (Zotero as any).CreatorTypes.getID('author'),
-              };
-            });
-            item.setCreators(creators);
-          }
-          if (article.year) item.setField('date', article.year);
-          if (article.doi) item.setField('DOI', article.doi);
-          if (article.abstract) item.setField('abstractNote', article.abstract);
-          if (article.url) item.setField('url', article.url);
-          await item.saveTx();
-          imported++;
-        } catch {
-          // Skip individual failures, continue with next
-        }
-      }
-      if (imported > 0) {
-        await this.addSystemMessage(`Imported ${imported} article(s) to Zotero.`);
-      }
-    } catch (err: any) {
-      this.notify('progress',{
-        type: 'error',
-        sessionId: this.sessionId,
-        error: `Import failed: ${err.message}`,
-      });
-    }
-  };
-
-  /** Echo cancel review action back to React to hide ReviewCard */
-  private handleCancelReview = (): void => {
-    this.notify('progress',{
-      type: 'cancel_review',
-      sessionId: this.sessionId,
-    });
-  };
-
-  /** Resume a paused research session */
-  private handleResumeResearch = async (payload: any): Promise<void> => {
-    const { sessionId: researchSessionId, chatSessionId } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api) return;
-
-    // Sync chat sessionId if React switched sessions
-    if (chatSessionId && chatSessionId !== this.sessionId) {
-      this.sessionId = chatSessionId;
-    }
-
-    try {
-      this.notify('progress',{ type: 'execution_start', sessionId: this.sessionId });
-      this.activeResearchSessionId = researchSessionId;
-
-      const result = await api.research.resume(researchSessionId, (event: any) => {
-        this.notify('progress',{
-          type: 'research_progress',
-          sessionId: this.sessionId,
-          info: event,
-        });
-      });
-
-      // Save research report as assistant chat message
-      if (result?.report?.fullContent) {
-        const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
-        await api.chat.addMessage(this.sessionId, this.soulId, 'assistant', summary);
-      }
-      if (result?.phaseStateLost) {
-        await this.addSystemMessage('研究状态丢失，请重新开始。');
-      }
-
-      this.activeResearchSessionId = null;
-      this.notify('progress',{ type: 'execution_end', sessionId: this.sessionId });
-    } catch (err: any) {
-      if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-        this.activeResearchSessionId = null;
-        // Preserve research state for resume — use research_paused, not execution_end
-        this.notify('progress',{
-          type: 'research_paused',
-          sessionId: this.sessionId,
-          info: { sessionId: researchSessionId },
-        });
-        return;
-      }
-      // Resume error: emit research_paused so UI shows ResumeCard
-      this.notify('progress',{
-        type: 'research_paused',
-        sessionId: this.sessionId,
-        info: { sessionId: researchSessionId },
-      });
-      this.activeResearchSessionId = null;
-    }
-  };
-
-  private handleDeleteResearchSession = async (payload: any): Promise<void> => {
-    const { sessionId } = payload;
-    const api = (this.win as any).leaderoAPI;
-    if (!api?.research?.deleteSession) return;
-    await api.research.deleteSession(sessionId);
-  };
-
-  /** Execute the most recent undo entry for the current session */
-  private handleExecuteUndo = async (payload: any): Promise<void> => {
-    const { sessionId: sid } = payload || {};
-    // Sync sessionId if React switched sessions
-    if (sid && sid !== this.sessionId) {
-      this.sessionId = sid;
-    }
-    const entry = undoStore.pop(this.sessionId);
-    if (!entry) {
-      this.notify('progress', { type: 'undo_empty', sessionId: this.sessionId });
-      return;
-    }
-    try {
-      await entry.undoAction();
-      this.addSystemMessage(`${entry.description} — 已撤销`);
-      this.notify('progress', {
-        type: 'undo_success',
-        sessionId: this.sessionId,
-        info: { description: entry.description },
-      });
-    } catch (err: any) {
-      this.notify('progress', {
-        type: 'undo_failed',
-        sessionId: this.sessionId,
-        info: { message: err.message || 'Unknown error' },
-      });
-    }
-  };
 }
