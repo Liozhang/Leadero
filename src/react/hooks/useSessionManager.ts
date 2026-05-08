@@ -96,8 +96,8 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const api = useLeaderoAPI();
   const { copy } = useClipboard();
 
-  // Don't run until API is ready
-  if (!api) return null;
+  // All hooks must be called unconditionally (React hooks rules).
+  // When api is null, effects that use api will no-op via their try-catch.
 
   // Read atoms
   const messages = useAtomValue(messagesAtom);
@@ -518,6 +518,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     for (const s of souls) map.set(s.id, s.name);
     return map;
   }, [souls]);
+
+  // Don't render until API is ready — all hooks have been called above
+  if (!api) return null;
 
   return {
     // Read state

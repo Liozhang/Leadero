@@ -25,10 +25,13 @@ export function sanitizeSvgHtml(html: string): string {
 }
 
 function removeUnsafe(root: Element): void {
-  // Remove <script> elements
-  const scripts = root.getElementsByTagName("script");
-  for (let i = scripts.length - 1; i >= 0; i--) {
-    scripts[i].remove();
+  // Remove dangerous elements
+  const dangerousTags = ["script", "foreignObject", "animate", "set"];
+  for (const tag of dangerousTags) {
+    const elements = root.getElementsByTagName(tag);
+    for (let i = elements.length - 1; i >= 0; i--) {
+      elements[i].remove();
+    }
   }
 
   // Remove on* event attributes from all elements

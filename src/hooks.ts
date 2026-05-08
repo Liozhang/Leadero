@@ -195,13 +195,7 @@ async function onStartup() {
       retractionTagName: getPref("autoActions.retractionTagName") as string || "retracted",
     });
 
-    // 6.6 Initialize new Zotero 8 API integrations
-    await noteTemplate.initialize(); // Note template system
-    // registerContextPane() — disabled: redundant with toolbar button + sidebar
-    await AICache.initialize(); // AI caching system
-    await EmbeddingStore.initialize(); // Embedding storage
-
-    // 6.7 Initialize additional Zotero 8 APIs
+    // 6.6 Initialize additional Zotero 8 APIs
     await syncMonitor.initialize(); // Sync data monitor
     pdfRecognizer; // Initialize PDF recognizer
     readerStateManager; // Initialize reader state manager

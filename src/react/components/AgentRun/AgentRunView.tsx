@@ -115,6 +115,11 @@ function UserRequestView({ message }: { message: ChatMessage }) {
 
 /* ==================== UserRequestActions (below bubble) ==================== */
 
+interface UserRequestViewProps {
+  message: ChatMessage;
+  onAction: (messageId: string, action: string) => void;
+}
+
 function UserRequestActions({ message, onAction }: UserRequestViewProps) {
   return (
     <div className="leadero-user-request-actions">
