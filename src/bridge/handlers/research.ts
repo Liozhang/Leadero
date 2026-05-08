@@ -1,0 +1,143 @@
+/**
+ * research handlers — start/cancel/resume/delete research sessions.
+ *
+ * Shared between SidebarBridge and ChatWindowBridge.
+ */
+
+import type { BridgeContext } from './BridgeContext';
+
+/** Handle researchStart action */
+export async function handleResearchStart(ctx: BridgeContext, payload: any): Promise<void> {
+  const { config, sessionId: sid } = payload;
+  const api = ctx.getApi();
+  if (!api) return;
+
+  if (sid && sid !== ctx.getState().sessionId) {
+    ctx.setState({ sessionId: sid });
+  }
+
+  const sessionId = ctx.getState().sessionId;
+
+  try {
+    ctx.notify('progress', { type: 'execution_start', sessionId });
+
+    const result = await api.research.start(config, (event: any) => {
+      if (event?.sessionId && !ctx.getState().activeResearchSessionId) {
+        ctx.setState({ activeResearchSessionId: event.sessionId });
+      }
+      ctx.notify('progress', { type: 'research_progress', sessionId, info: event });
+    });
+
+    if (result?.sessionId && !ctx.getState().activeResearchSessionId) {
+      ctx.setState({ activeResearchSessionId: result.sessionId });
+    }
+
+    if (result?.paused) {
+      const rsid = result.sessionId;
+      ctx.setState({ activeResearchSessionId: null });
+      ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: rsid } });
+      return;
+    }
+
+    if (result?.report?.fullContent) {
+      const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+      await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', summary);
+    }
+    if (result?.phaseStateLost) {
+      await ctx.addSystemMessage('研究状态丢失，请重新开始。');
+    }
+
+    ctx.setState({ activeResearchSessionId: null });
+    ctx.notify('progress', { type: 'execution_end', sessionId });
+  } catch (err: any) {
+    if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+      const activeRsid = ctx.getState().activeResearchSessionId;
+      if (activeRsid) {
+        ctx.setState({ activeResearchSessionId: null });
+        ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: activeRsid } });
+      } else {
+        ctx.setState({ activeResearchSessionId: null });
+        ctx.notify('progress', { type: 'execution_end', sessionId });
+      }
+      return;
+    }
+    if (ctx.getState().activeResearchSessionId) {
+      ctx.notify('progress', {
+        type: 'research_paused',
+        sessionId,
+        info: { sessionId: ctx.getState().activeResearchSessionId },
+      });
+    } else {
+      ctx.notify('progress', { type: 'error', sessionId, error: err.message });
+    }
+    ctx.setState({ activeResearchSessionId: null });
+  }
+}
+
+/** Handle researchCancel action */
+export function handleResearchCancel(ctx: BridgeContext): void {
+  const api = ctx.getApi();
+  if (!api) return;
+  api.research.cancel();
+  // research_paused is emitted by the orchestrator's catch block (cancelled error),
+  // so we don't send it here to avoid duplicates.
+  ctx.setState({ activeResearchSessionId: null });
+}
+
+/** Handle research action echo (edit/answer/skip) */
+export function handleResearchAction(ctx: BridgeContext, payload: any): void {
+  ctx.notify('progress', {
+    type: 'research_action',
+    sessionId: ctx.getState().sessionId,
+    info: payload,
+  });
+}
+
+/** Handle resumeResearch action */
+export async function handleResumeResearch(ctx: BridgeContext, payload: any): Promise<void> {
+  const { sessionId: researchSessionId, chatSessionId } = payload;
+  const api = ctx.getApi();
+  if (!api) return;
+
+  if (chatSessionId && chatSessionId !== ctx.getState().sessionId) {
+    ctx.setState({ sessionId: chatSessionId });
+  }
+
+  const sessionId = ctx.getState().sessionId;
+
+  try {
+    ctx.notify('progress', { type: 'execution_start', sessionId });
+    ctx.setState({ activeResearchSessionId: researchSessionId });
+
+    const result = await api.research.resume(researchSessionId, (event: any) => {
+      ctx.notify('progress', { type: 'research_progress', sessionId, info: event });
+    });
+
+    if (result?.report?.fullContent) {
+      const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+      await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', summary);
+    }
+    if (result?.phaseStateLost) {
+      await ctx.addSystemMessage('研究状态丢失，请重新开始。');
+    }
+
+    ctx.setState({ activeResearchSessionId: null });
+    ctx.notify('progress', { type: 'execution_end', sessionId });
+  } catch (err: any) {
+    if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+      ctx.setState({ activeResearchSessionId: null });
+      ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
+      return;
+    }
+    ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
+    ctx.setState({ activeResearchSessionId: null });
+  }
+}
+
+/** Handle deleteResearchSession action */
+export async function handleDeleteResearchSession(ctx: BridgeContext, payload: any): Promise<void> {
+  const { sessionId } = payload;
+  const api = ctx.getApi();
+  if (!api?.research?.deleteSession) return;
+  await api.research.deleteSession(sessionId);
+}

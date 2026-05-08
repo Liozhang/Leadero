@@ -1,0 +1,340 @@
+/**
+ * sendMessage handler — attachment parsing, agent execution, buildTimeline.
+ *
+ * Shared between SidebarBridge and ChatWindowBridge.
+ */
+
+import chatHistoryStore from '../../core/memory/ChatHistoryStore';
+import PermissionManager from '../../core/security/PermissionManager';
+import type { ChatMessage } from '../../types/chat';
+import type { BridgeContext } from './BridgeContext';
+
+/** Build interleaved timeline from actions and thinking steps */
+export function buildTimeline(actions: any[], thinkingSteps: string[]): any[] {
+  const timeline: any[] = [];
+  const actionsByIter = new Map<number, any[]>();
+  for (const a of actions) {
+    const iter = a.iteration ?? 1;
+    if (!actionsByIter.has(iter)) actionsByIter.set(iter, []);
+    actionsByIter.get(iter)!.push(a);
+  }
+  const sortedIters = [...actionsByIter.keys()].sort((a, b) => a - b);
+  for (let i = 0; i < sortedIters.length; i++) {
+    if (i < thinkingSteps.length) {
+      timeline.push({ type: 'thinking', content: thinkingSteps[i] });
+    }
+    for (const a of actionsByIter.get(sortedIters[i])!) {
+      timeline.push({
+        type: 'tool',
+        id: a.toolCallId,
+        name: a.toolName,
+        arguments: a.arguments,
+        result: a.result,
+        success: a.success,
+        _preState: a._preState,
+      });
+    }
+  }
+  for (let i = sortedIters.length; i < thinkingSteps.length; i++) {
+    timeline.push({ type: 'thinking', content: thinkingSteps[i] });
+  }
+  return timeline;
+}
+
+/** Request tool approval from the user via frontend UI */
+export function requestApproval(
+  ctx: BridgeContext,
+  toolId: string,
+  argsSummary: string,
+  approvalId: string,
+  sid: string,
+): void {
+  ctx.notify('progress', {
+    type: 'approval_request',
+    sessionId: sid,
+    approvalId,
+    skillId: toolId,
+    argsSummary,
+  });
+}
+
+/** Request continuation prompt from user when iteration limit reached */
+export function requestContinuation(
+  ctx: BridgeContext,
+  iterations: number,
+  continuationId: string,
+  sid: string,
+): void {
+  ctx.notify('progress', {
+    type: 'continuation_request',
+    sessionId: sid,
+    continuationId,
+    iterations,
+  });
+}
+
+/** Non-blocking: returns queued steering text or null. Never blocks. */
+export function requestSteering(ctx: BridgeContext): string | null {
+  const state = ctx.getState();
+  if (state.steeringQueue.length > 0) {
+    const text = state.steeringQueue[0];
+    ctx.setState({ steeringQueue: state.steeringQueue.slice(1) });
+    return text;
+  }
+  return null;
+}
+
+/** Execute agent and wire up progress/stream/approval callbacks */
+export async function executeAgent(
+  ctx: BridgeContext,
+  sid: string,
+  message: string,
+  history: { role: string; content: string }[],
+  mode: string,
+  sessionContext?: any,
+  images?: Array<{ type: 'image_url'; dataUrl: string }>,
+  customInstructions?: string,
+): Promise<any> {
+  const api = ctx.getApi();
+  if (!api) return null;
+
+  const agentContext: any = { sessionId: sid };
+  if (sessionContext?.itemId) agentContext.itemId = sessionContext.itemId;
+
+  return api.agent.execute({
+    message,
+    soulId: ctx.getState().soulId,
+    mode: mode || 'agent',
+    conversationHistory: history,
+    customInstructions: customInstructions || '',
+    context: agentContext,
+    ...(images?.length ? { images } : {}),
+    onToolApproval: (toolId: string, argsSummary: string, approvalId: string) => {
+      requestApproval(ctx, toolId, argsSummary, approvalId, sid);
+    },
+    onContinuation: (iterations: number, continuationId: string) => {
+      requestContinuation(ctx, iterations, continuationId, sid);
+    },
+    onSteering: () => requestSteering(ctx),
+    onIteration: (iteration: number, info: any) => {
+      ctx.notify('progress', { type: 'iteration', sessionId: sid, iteration, info });
+    },
+    onStream: (event: any) => {
+      ctx.notify('stream', event);
+    },
+  });
+}
+
+/** Handle sendMessage action */
+export async function handleSendMessage(ctx: BridgeContext, payload: any): Promise<void> {
+  const { content, sessionId: sid, attachments, options, mode, customInstructions } = payload;
+  const api = ctx.getApi();
+  if (!api) return;
+
+  const state = ctx.getState();
+  const activeSid = sid || state.sessionId;
+
+  try {
+    // Sync session if React switched
+    if (activeSid !== state.sessionId) {
+      ctx.setState({ sessionId: activeSid });
+      const session = await api.session.getSession(activeSid).catch((): null => null);
+      ctx.setState({ sessionPersisted: !!session });
+      PermissionManager.clearSessionCache();
+    }
+
+    await ctx.ensureSessionPersisted();
+
+    // Save user message
+    await api.chat.addMessage(activeSid, ctx.getState().soulId, 'user', content, {
+      attachments: attachments?.length ? attachments : undefined,
+    });
+    ctx.notify('progress', { type: 'user_message_added', sessionId: activeSid });
+    ctx.notify('progress', { type: 'execution_start', sessionId: activeSid });
+
+    // Load history
+    const history: ChatMessage[] = await api.chat.getMessages(activeSid);
+
+    // Read session context to extract itemId for auto-injection
+    let sessionContext: any = undefined;
+    try {
+      const session = await api.session.getSession(activeSid);
+      if (session?.context) sessionContext = session.context;
+    } catch {
+      // Session may not exist yet
+    }
+
+    // --- Attachment parsing ---
+    let enrichedContent = content;
+    const agentImages: Array<{ type: 'image_url'; dataUrl: string }> = [];
+
+    if (attachments?.length) {
+      // 1. Images → AgentInput.images
+      const imageAtts = attachments.filter((a: any) => a.type === 'image');
+      if (imageAtts.length > 0) {
+        agentImages.push(...imageAtts.map((a: any) => ({ type: 'image_url' as const, dataUrl: a.content })));
+      }
+
+      // 2. Zotero items → extract metadata and append to content
+      const itemAtts = attachments.filter((a: any) => a.type === 'zotero-item');
+      if (itemAtts.length > 0) {
+        const itemParts: string[] = [];
+        for (const att of itemAtts) {
+          try {
+            const item = await Zotero.Items.getAsync(parseInt(att.content));
+            if (item) {
+              const title = item.getField('title') || '';
+              const authors = item.getField('firstCreator') || '';
+              const year = item.getField('year') || item.getField('date') || '';
+              const abstractNote = item.getField('abstractNote') || '';
+              const doi = item.getField('DOI') || '';
+              const itemType = item.itemType || '';
+              const abstract = abstractNote.length > 800 ? abstractNote.slice(0, 800) + '...' : abstractNote;
+              itemParts.push(
+                `---\nAttached Item: ${title}\n` +
+                `Type: ${itemType}\n` +
+                `Authors: ${authors}\n` +
+                `Year: ${year}\n` +
+                `DOI: ${doi || 'N/A'}\n` +
+                `Abstract: ${abstract || 'N/A'}\n---`
+              );
+            }
+          } catch { /* item not found */ }
+        }
+        if (itemParts.length > 0) {
+          enrichedContent += '\n\n' + itemParts.join('\n\n');
+        }
+      }
+
+      // 3. PDF/files → hint text
+      const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item');
+      if (fileAtts.length > 0) {
+        const fileNames = fileAtts.map((a: any) => a.name || a.content).filter(Boolean);
+        if (fileNames.length > 0) {
+          enrichedContent += '\n\n[Attached files: ' + fileNames.join(', ') + ']';
+        }
+      }
+    }
+
+    const result = await executeAgent(
+      ctx, activeSid, enrichedContent,
+      history
+        .filter((m: ChatMessage) => m.role === 'user' || m.role === 'assistant')
+        .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
+      mode || 'agent',
+      sessionContext,
+      agentImages.length > 0 ? agentImages : undefined,
+      customInstructions,
+    );
+
+    // Save assistant message
+    if (result?.content) {
+      const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
+      await api.chat.addMessage(activeSid, ctx.getState().soulId, 'assistant', result.content, {
+        model: result.modelId || undefined,
+        tokens: result.usage ? {
+          prompt: result.usage.promptTokens,
+          completion: result.usage.completionTokens,
+          total: result.usage.totalTokens,
+        } : undefined,
+        timeline,
+      });
+    }
+
+    // Auto-generate session title
+    chatHistoryStore.generateSessionTitle(activeSid).then((title: any) => {
+      if (title) {
+        ctx.notify('progress', { type: 'session_title_updated', sessionId: activeSid, title });
+      }
+    });
+
+    ctx.notify('progress', { type: 'execution_end', sessionId: activeSid });
+  } catch (err: any) {
+    if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+      ctx.notify('progress', { type: 'execution_end', sessionId: activeSid });
+      return;
+    }
+    await api.chat.addMessage(activeSid, ctx.getState().soulId, 'error', `Error: ${err.message}`);
+    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: err.message });
+  }
+}
+
+/** Handle regenerateMessage action */
+export async function handleRegenerateMessage(ctx: BridgeContext, payload: any): Promise<void> {
+  const { messageId, sessionId: sid } = payload;
+  const api = ctx.getApi();
+  if (!api) return;
+
+  if (sid && sid !== ctx.getState().sessionId) {
+    ctx.setState({ sessionId: sid });
+    PermissionManager.clearSessionCache();
+  }
+
+  const sessionId = ctx.getState().sessionId;
+
+  try {
+    const msgs = await api.chat.getMessages(sessionId);
+    const targetIdx = msgs.findIndex((m: any) => m.id === messageId);
+    if (targetIdx < 0) return;
+
+    let userContent = '';
+    for (let i = targetIdx - 1; i >= 0; i--) {
+      if (msgs[i].role === 'user') { userContent = msgs[i].content; break; }
+    }
+    if (!userContent) return;
+
+    ctx.notify('progress', { type: 'execution_start', sessionId });
+
+    const history = msgs
+      .slice(0, targetIdx)
+      .filter((m: any) => m.role === 'user' || m.role === 'assistant')
+      .map((m: any) => ({ role: m.role, content: m.content }));
+
+    const result = await executeAgent(ctx, sessionId, userContent, history, 'agent');
+
+    if (result?.content) {
+      const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
+      await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', result.content, {
+        model: result.modelId || undefined,
+        tokens: result.usage ? {
+          prompt: result.usage.promptTokens,
+          completion: result.usage.completionTokens,
+          total: result.usage.totalTokens,
+        } : undefined,
+        timeline,
+      });
+    }
+
+    ctx.notify('progress', { type: 'execution_end', sessionId });
+  } catch (err: any) {
+    if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
+      ctx.notify('progress', { type: 'execution_end', sessionId });
+      return;
+    }
+    ctx.notify('progress', { type: 'error', sessionId, error: err.message });
+  }
+}
+
+/** Handle steeringMessage action */
+export async function handleSteeringMessage(ctx: BridgeContext, payload: any): Promise<void> {
+  const { content, sessionId: sid } = payload;
+  if (!content?.trim()) return;
+
+  // Sync sessionId from payload (same pattern as sendMessage)
+  if (sid && sid !== ctx.getState().sessionId) {
+    ctx.setState({ sessionId: sid });
+    const session = await ctx.getApi()?.session.getSession(sid).catch((): null => null);
+    if (session) ctx.setState({ sessionPersisted: true });
+  }
+
+  await ctx.ensureSessionPersisted();
+  const text = content.trim();
+  const state = ctx.getState();
+
+  try {
+    await ctx.getApi()?.chat.addMessage(state.sessionId, state.soulId, 'user', text);
+    ctx.notify('progress', { type: 'user_message_added', sessionId: state.sessionId });
+  } catch { /* DB write failure is non-critical */ }
+
+  ctx.setState({ steeringQueue: [...state.steeringQueue, text] });
+}
