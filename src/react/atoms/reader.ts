@@ -10,6 +10,7 @@
  */
 
 import { atom } from 'jotai';
+import type { QuoteData } from '../hooks/useReaderTextSelection';
 
 /** Action dispatched from PDF reader context menu (explain, summarize, ask) */
 export interface ReaderAction {
@@ -26,3 +27,9 @@ export const sidebarLocationAtom = atom<'library' | 'reader'>('library');
 
 /** The Zotero item ID of the PDF currently open in the reader tab */
 export const readerItemAtom = atom<number | null>(null);
+
+/**
+ * Buffer for quote data when ChatInput is not yet mounted.
+ * useReaderTextSelection writes here; ChatInput reads + clears on mount.
+ */
+export const pendingQuotesAtom = atom<QuoteData[]>([]);

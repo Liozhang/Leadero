@@ -20,6 +20,12 @@ export const activeSoulIdAtom = atom<string>('default');
 /** Input box text */
 export const inputTextAtom = atom<string>('');
 
+// Expose on window for cross-bundle access (native ReaderIntegration → Jotai).
+// The atom reference is a stable JS object; store.set(atom, value) works across bundles.
+if (typeof window !== 'undefined') {
+  (window as any).__leaderoInputTextAtom = inputTextAtom;
+}
+
 /** Whether agent is currently executing */
 export const isExecutingAtom = atom<boolean>(false);
 

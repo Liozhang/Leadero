@@ -70,37 +70,21 @@ class ReaderIntegrationManager {
 
   /**
    * Zotero 9 event: { reader, doc, params, append }
-   * params.text contains the selected text (primary for pure text selection)
-   * params.annotation.text may also contain text (when selection becomes annotation)
+   * The selected text is at params.annotation.text (params.text does NOT exist).
    * reader.itemID returns the Zotero item ID
    */
   private handleTextSelection(event: any): void {
     const { reader, params } = event;
 
-    const selectedText = params?.text || params?.annotation?.text || "";
+    const selectedText = params?.annotation?.text || "";
     if (!selectedText || selectedText.trim().length < 3) return;
 
     const itemID = reader?.itemID;
+    const text = selectedText.trim();
 
-    // Immediately push selected text to sidebar chat input as a quote
-    try {
-      const win = Zotero.getMainWindow();
-      if (!win) {
-        Zotero.debug("[Leadero] ReaderIntegration: getMainWindow() returned null");
-        return;
-      }
-      const payload = { text: selectedText.trim(), itemId: itemID };
-
-      // Primary: use BridgeTransport (same channel as other sidebar communications)
-      const bridge = (win as any).__bridgeTransport;
-      if (bridge && typeof bridge.notify === 'function') {
-        bridge.notify('textSelected', payload);
-      }
-      // Fallback: direct CustomEvent
-      win.dispatchEvent(new win.CustomEvent('leadero:textSelected', {
-        detail: payload,
-      }));
-    } catch (e) { Zotero.debug("[Leadero] ReaderIntegration textSelected event failed: " + e); }
+    // Note: quote badge pipeline is handled by useReaderTextSelection hook (React-side).
+    // This handler is intentionally a no-op for text selection popup.
+    // It exists only to satisfy registerEventListener registration.
   }
 
   /**
