@@ -6,8 +6,8 @@
 
 import { getItemAIData } from "./itemTree";
 import { getString } from "../utils/locale";
-
-type AIStatus = "pending" | "analyzing" | "analyzed" | "error";
+import { escapeHtml } from "../utils/escapeHtml";
+import { AIStatus } from "../types/ai";
 
 export function registerCustomRow(): void {
   const ItemTreeManager = (Zotero as any).ItemTreeManager;
@@ -127,8 +127,8 @@ export function registerCustomRow(): void {
         const dataA = getItemAIData(itemA.id);
         const dataB = getItemAIData(itemB.id);
 
-        // Prioritize: analyzed > analyzing > pending > error
-        const statusOrder = { analyzed: 0, analyzing: 1, pending: 2, error: 3 };
+        // Prioritize: analyzed > analyzing > pending/none > error
+        const statusOrder: Record<AIStatus, number> = { analyzed: 0, analyzing: 1, pending: 2, none: 2, error: 3 };
         const statusA = statusOrder[dataA?.status as keyof typeof statusOrder] ?? 2;
         const statusB = statusOrder[dataB?.status as keyof typeof statusOrder] ?? 2;
 
@@ -268,6 +268,7 @@ export function registerCustomRow(): void {
     });
 
   } catch (e) {
+    Zotero.debug("[Leadero] Custom row registration error: " + e);
   }
 }
 
@@ -328,6 +329,7 @@ async function triggerAnalysis(itemID: number): Promise<void> {
       context: { itemId: itemID } as any
     });
   } catch (e) {
+    Zotero.debug("[Leadero] Trigger analysis error: " + e);
   }
 }
 
@@ -343,6 +345,7 @@ async function copySummary(itemID: number): Promise<void> {
       await clipboard.writeText(text);
     }
   } catch (e) {
+    Zotero.debug("[Leadero] Copy summary error: " + e);
   }
 }
 
@@ -388,6 +391,7 @@ async function findRelatedItems(itemID: number): Promise<void> {
       related.map(r => ({ relatedItemID: r.itemID, confidence: r.similarity }))
     );
   } catch (e) {
+    Zotero.debug("[Leadero] Find related items error: " + e);
   }
 }
 
@@ -431,6 +435,7 @@ function getReadingProgress(itemID: number): {
 
 function getStatusText(status: AIStatus): string {
   const statusTexts: Record<AIStatus, string> = {
+    none: getString("itemtree-status-pending"),
     pending: getString("itemtree-status-pending"),
     analyzing: getString("itemtree-analyzing"),
     analyzed: getString("itemtree-status-analyzed"),
@@ -455,12 +460,6 @@ function getIcon(name: string): string {
   };
 
   return icons[name] || "";
-}
-
-function escapeHtml(text: string): string {
-  const div = (globalThis as any).document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 export default { registerCustomRow } as const;
