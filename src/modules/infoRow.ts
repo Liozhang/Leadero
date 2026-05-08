@@ -44,6 +44,7 @@ export function registerAIInfoRows(): void {
     });
 
   } catch (e) {
+    Zotero.debug("[Leadero] AI info row registration error: " + e);
   }
 }
 

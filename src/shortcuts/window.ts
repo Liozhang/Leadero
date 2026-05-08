@@ -1,0 +1,36 @@
+import { ShortcutContext, ShortcutHandler } from "./types";
+
+export const windowShortcuts: Record<string, ShortcutHandler> = {
+  openChat: async (_ctx: ShortcutContext) => {
+    await _ctx.chatWindowManager.openChat();
+  },
+
+  semanticSearch: async (ctx: ShortcutContext) => {
+    await ctx.chatWindowManager.openChat();
+    const chat = ctx.chatWindowManager.getActiveChat();
+    if (chat) {
+      const input = (chat as any).inputElement as HTMLTextAreaElement | null;
+      if (input) input.focus();
+    }
+  },
+
+  openProfile: async (_ctx: ShortcutContext) => {
+    const wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+      .getService(Components.interfaces.nsIWindowMediator);
+    const mainWindow = wm.getMostRecentWindow("navigator:browser");
+    if (mainWindow) {
+      const profileWin = mainWindow.open(
+        "chrome://leadero/content/profile/profileWindow.html",
+        "leadero-profile-window",
+        "chrome=yes,centerscreen,resizable,width=900,height=600",
+      );
+      if (profileWin) {
+        profileWin.addEventListener("load", async () => {
+          const { ProfileWindow } = await import("../ui/profile/ProfileWindow");
+          const pw = new ProfileWindow(profileWin);
+          await pw.initialize();
+        }, { once: true });
+      }
+    }
+  },
+};
