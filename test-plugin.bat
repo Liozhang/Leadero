@@ -2,18 +2,18 @@
 setlocal enabledelayedexpansion
 
 REM ============================================================
-REM Zotero Claw 完整自动化测试脚本
+REM Leadero 完整自动化测试脚本
 REM 流程: 清理缓存 → 构建 → 加载 → 重启 → 测试
 REM ============================================================
 
 echo.
 echo ============================================================
-echo       Zotero Claw 自动化测试 v1.0
+echo       Leadero 自动化测试 v1.0
 echo ============================================================
 echo.
 
 REM 配置
-set "ADDON_ID=zoteroclaw@claw.dev"
+set "ADDON_ID=leadero@leadero.dev"
 set "ZOTERO_EXE=D:\zotero8\zotero.exe"
 set "PROFILE_DIR=%APPDATA%\Zotero\Zotero\Profiles\lel4974k.default"
 set "EXT_DIR=%PROFILE_DIR%\extensions\%ADDON_ID%"
@@ -107,15 +107,15 @@ if not exist "%EXT_DIR%\manifest.json" (
     exit /b 1
 )
 
-if not exist "%EXT_DIR%\content\scripts\zoteroclaw.js" (
-    echo     × zoteroclaw.js 不存在！
+if not exist "%EXT_DIR%\content\scripts\leadero.js" (
+    echo     × leadero.js 不存在！
     pause
     exit /b 1
 )
 
 echo     √ bootstrap.js 存在
 echo     √ manifest.json 存在
-echo     √ zoteroclaw.js 存在 (1.3MB)
+echo     √ leadero.js 存在 (1.3MB)
 echo.
 
 REM ============================================================
@@ -144,7 +144,7 @@ echo.
 echo 在已打开的浏览器控制台中运行以下代码:
 echo.
 echo ┌────────────────────────────────────────────────────────────┐
-echo │  typeof Zotero.ZoteroClaw !== 'undefined'                  │
+echo │  typeof Zotero.Leadero !== 'undefined'                        │
 echo └────────────────────────────────────────────────────────────┘
 echo.
 echo 预期结果:
@@ -154,9 +154,9 @@ echo.
 echo 如果成功，继续运行:
 echo.
 echo ┌────────────────────────────────────────────────────────────┐
-echo │  Zotero.ZoteroClaw.data?.config?.addonID                  │
-echo │  Zotero.ZoteroClaw.data?.version                          │
-echo │  Zotero.ZoteroClaw.data?.initialized                      │
+echo │  Zotero.Leadero.data?.config?.addonID                     │
+echo │  Zotero.Leadero.data?.version                             │
+echo │  Zotero.Leadero.data?.initialized                         │
 echo └────────────────────────────────────────────────────────────┘
 echo.
 echo ============================================================

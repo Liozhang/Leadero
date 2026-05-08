@@ -1,5 +1,5 @@
 # ============================================================
-# Zotero Claw 完整自动化测试脚本 (PowerShell)
+# Leadero 完整自动化测试脚本 (PowerShell)
 # 流程: 清理缓存 → 构建 → 加载 → 重启 → 测试
 # ============================================================
 
@@ -34,17 +34,17 @@ function Write-Info {
 # 配置
 # ============================================================
 $Config = @{
-    AddonID = "zoteroclaw@claw.dev"
+    AddonID = "leadero@leadero.dev"
     ZoteroExe = "D:\zotero8\zotero.exe"
     ProfileDir = "$env:APPDATA\Zotero\Zotero\Profiles\lel4974k.default"
     ProjectDir = $PSScriptRoot
     BuildDir = "$PSScriptRoot\.scaffold\build\addon"
-    ExtDir = "$env:APPDATA\Zotero\Zotero\Profiles\lel4974k.default\extensions\zoteroclaw@claw.dev"
+    ExtDir = "$env:APPDATA\Zotero\Zotero\Profiles\lel4974k.default\extensions\leadero@leadero.dev"
 }
 
 Write-Host "`n" -NoNewline
 Write-Host ("=" * 70) -ForegroundColor DarkCyan
-Write-Host "       Zotero Claw 自动化测试 v2.0" -ForegroundColor Cyan
+Write-Host "       Leadero 自动化测试 v2.0" -ForegroundColor Cyan
 Write-Host ("=" * 70) -ForegroundColor DarkCyan
 Write-Host ""
 
@@ -156,14 +156,14 @@ Write-Step "验证关键文件" $CurrentStep $TotalSteps
 $filesToCheck = @{
     "bootstrap.js" = "$($Config.ExtDir)\bootstrap.js"
     "manifest.json" = "$($Config.ExtDir)\manifest.json"
-    "zoteroclaw.js" = "$($Config.ExtDir)\content\scripts\zoteroclaw.js"
+    "leadero.js" = "$($Config.ExtDir)\content\scripts\leadero.js"
 }
 
 $allValid = $true
 foreach ($entry in $filesToCheck.GetEnumerator()) {
     if (Test-Path $entry.Value) {
         $size = (Get-Item $entry.Value).Length
-        if ($entry.Key -eq "zoteroclaw.js") {
+        if ($entry.Key -eq "leadero.js") {
             Write-Success "$($entry.Key) 存在 ($([math]::Round($size/1MB, 2)) MB)"
         } else {
             Write-Success "$($entry.Key) 存在 ($size bytes)"
@@ -200,20 +200,20 @@ Write-Step "准备测试" $CurrentStep $TotalSteps
 # 复制测试代码到剪贴板
 $testCode = @'
 // 快速测试
-typeof Zotero.ZoteroClaw !== 'undefined'
+typeof Zotero.Leadero !== 'undefined'
 '@
 
 $fullTestCode = @'
 // 完整测试
-const loaded = typeof Zotero.ZoteroClaw !== 'undefined';
+const loaded = typeof Zotero.Leadero !== 'undefined';
 console.log('插件:', loaded ? '✓ 成功' : '✗ 失败');
 if (loaded) {
-  console.log('ID:', Zotero.ZoteroClaw.data?.config?.addonID);
-  console.log('版本:', Zotero.ZoteroClaw.data?.version);
-  console.log('初始化:', Zotero.ZoteroClaw.data?.initialized);
+  console.log('ID:', Zotero.Leadero.data?.config?.addonID);
+  console.log('版本:', Zotero.Leadero.data?.version);
+  console.log('初始化:', Zotero.Leadero.data?.initialized);
 } else {
-  console.log('错误: Zotero.ZoteroClaw 未定义');
-  console.log('请检查控制台是否有 [ZoteroClaw] 开头的日志');
+  console.log('错误: Zotero.Leadero 未定义');
+  console.log('请检查控制台是否有 [Leadero] 开头的日志');
 }
 '@
 
@@ -228,14 +228,14 @@ Write-Host "快速测试代码已复制到剪贴板！" -ForegroundColor Green
 Write-Host ""
 Write-Host "在已打开的浏览器控制台中按 Ctrl+V 粘贴并运行:" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "`n  typeof Zotero.ZoteroClaw !== 'undefined'`n" -ForegroundColor White
+Write-Host "`n  typeof Zotero.Leadero !== 'undefined'`n" -ForegroundColor White
 Write-Host ""
 Write-Host "预期结果:" -ForegroundColor Cyan
 Write-Host "  true  = 插件加载成功 " -NoNewline; Write-Host "√" -ForegroundColor Green
 Write-Host "  false = 插件加载失败 " -NoNewline; Write-Host "×" -ForegroundColor Red
 Write-Host ""
 Write-Host "如果成功，完整测试代码:" -ForegroundColor Cyan
-Write-Host "`n  const loaded = typeof Zotero.ZoteroClaw !== 'undefined';`n  console.log('插件:', loaded ? '✓' : '✗');`n  // ...`n" -ForegroundColor Gray
+Write-Host "`n  const loaded = typeof Zotero.Leadero !== 'undefined';`n  console.log('插件:', loaded ? '✓' : '✗');`n  // ...`n" -ForegroundColor Gray
 Write-Host ""
 Write-Host ("=" * 70) -ForegroundColor DarkCyan
 Write-Host ""
