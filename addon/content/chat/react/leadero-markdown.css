@@ -24,7 +24,7 @@
 .leadero-root .leadero-tool-call-part-content {
   transition: max-height 0.2s ease;
   overflow: hidden;
-  padding: 4px 10px 8px;
+  padding: var(--space-1) var(--space-3) var(--space-2);
 }
 
 .leadero-root .leadero-thinking-part-item {
@@ -38,7 +38,7 @@
 
 /* Tool call items */
 .leadero-root .leadero-tool-call-item {
-  padding: 6px 0;
+  padding: var(--space-1-5) 0;
   border-bottom: 1px solid var(--fill-senary, #f5f5f5);
 }
 
@@ -54,7 +54,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .leadero-root .leadero-tool-call-item-name {
@@ -79,9 +79,9 @@
   line-height: 1.4;
   color: var(--fill-secondary, #666666);
   background-color: var(--fill-senary, #f5f5f5);
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  margin-top: 4px;
+  margin-top: var(--space-1);
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-all;
@@ -90,7 +90,7 @@
 
 /* ==================== ToolCallDisplay (rich) ==================== */
 .leadero-root .tool-call-display {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -98,8 +98,8 @@
 .leadero-root .tool-call-display-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
   background: var(--fill-senary, #f5f5f5);
   cursor: pointer;
   user-select: none;
@@ -126,8 +126,8 @@
 .leadero-root .tool-call-item-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
   cursor: pointer;
   user-select: none;
 }
@@ -167,7 +167,7 @@
   color: var(--accent-red, #e5534b);
 }
 .leadero-root .tool-call-item-body {
-  padding: 2px 10px 6px 28px;
+  padding: var(--space-0-5) var(--space-3) var(--space-1-5) 28px;
 }
 
 /* ArgumentDisplay */
@@ -177,7 +177,7 @@
 }
 .leadero-root .tool-call-arg-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 1px 0;
   align-items: baseline;
 }
@@ -200,8 +200,8 @@
 }
 .leadero-root .tool-call-arg-badge {
   display: inline-block;
-  padding: 0 5px;
-  border-radius: 3px;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-sm);
   background: var(--fill-quinary, #e0e0e0);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary, #999999);
@@ -221,7 +221,7 @@
 }
 .leadero-root .tool-call-arg-list {
   margin-top: 2px;
-  padding-left: 4px;
+  padding-left: var(--space-1);
   border-left: 1px solid var(--fill-quinary, #e0e0e0);
 }
 .leadero-root .tool-call-arg-list-item {
@@ -238,8 +238,8 @@
 
 /* Tool result container */
 .leadero-root .tool-call-result {
-  margin-top: 4px;
-  padding: 4px 8px;
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   background: var(--fill-senary, #f5f5f5);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
@@ -255,10 +255,10 @@
 .leadero-root .tool-result-search {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 .leadero-root .tool-result-search-item {
-  padding: 6px 8px;
+  padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-sm);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   background: var(--fill-quinary, #e0e0e0);
@@ -280,7 +280,7 @@
 .leadero-root .tool-result-search-abstract {
   font-size: var(--text-2xs);
   color: var(--fill-secondary, #666666);
-  margin-top: 3px;
+  margin-top: var(--space-1);
   line-height: 1.4;
 }
 .leadero-root .tool-result-search-doi {
@@ -292,8 +292,8 @@
 .leadero-root .tool-result-search-more {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1-5);
   border: none;
   background: none;
   color: var(--accent-blue, #2ea8e5);
@@ -309,7 +309,7 @@
 .leadero-root .tool-result-kv {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 12px;
+  gap: var(--space-0-5) var(--space-3);
   font-size: var(--text-2xs);
 }
 .leadero-root .tool-result-kv-key {
@@ -324,7 +324,7 @@
 
 /* NotePreview */
 .leadero-root .tool-result-note {
-  padding: 6px 8px;
+  padding: var(--space-1-5) var(--space-2);
   border-left: 2px solid var(--tag-blue-secondary, rgba(33, 150, 243, 0.4));
   background: var(--fill-senary, #f5f5f5);
   border-radius: 0 4px 4px 0;
@@ -337,13 +337,13 @@
 .leadero-root .tool-result-note-id {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary, #999999);
-  margin-left: 6px;
+  margin-left: var(--space-1-5);
   font-weight: 400;
 }
 .leadero-root .tool-result-note-body {
   font-size: var(--text-2xs);
   color: var(--fill-secondary, #666666);
-  margin-top: 3px;
+  margin-top: var(--space-1);
   line-height: 1.4;
   white-space: pre-wrap;
 }
@@ -353,14 +353,14 @@
 .leadero-root .diff-display {
   font-size: var(--text-2xs);
   line-height: 1.4;
-  padding: 6px 8px;
+  padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-sm, 4px);
   background: var(--fill-senary, #f5f5f5);
 }
 
 /* Inline deleted (old text) */
 .leadero-root .diff-deleted {
-  background: rgba(229, 83, 75, 0.1);
+  background: var(--accent-red-bg);
   color: var(--accent-red, #e5534b);
   padding: 1px 3px;
   border-radius: 2px;
@@ -387,7 +387,7 @@
   font-weight: 600;
   color: var(--fill-secondary, #666666);
   font-size: var(--text-2xs);
-  margin-right: 6px;
+  margin-right: var(--space-1-5);
 }
 
 /* Char count badge */
@@ -402,18 +402,18 @@
 .leadero-root .diff-insert-header {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   margin-bottom: 2px;
 }
 .leadero-root .diff-update-header + .diff-update-header {
-  margin-top: 6px;
+  margin-top: var(--space-1-5);
 }
 
 /* Block-level before/after content */
 .leadero-root .diff-deleted-block {
   background: rgba(229, 83, 75, 0.06);
   border-left: 2px solid rgba(229, 83, 75, 0.3);
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-1-5);
   border-radius: 0 3px 3px 0;
   color: var(--fill-secondary, #666666);
   font-size: var(--text-2xs);
@@ -426,7 +426,7 @@
 .leadero-root .diff-added-block {
   background: rgba(34, 197, 94, 0.06);
   border-left: 2px solid rgba(34, 197, 94, 0.3);
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-1-5);
   border-radius: 0 3px 3px 0;
   color: var(--fill-secondary, #666666);
   font-size: var(--text-2xs);
@@ -452,7 +452,7 @@
 .leadero-root .diff-insert-meta {
   color: var(--fill-tertiary, #999999);
   font-size: var(--text-2xs, 10px);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 /* Created card (green border) */
@@ -464,7 +464,7 @@
   font-weight: 600;
   color: var(--accent-green, #22c55e);
   font-size: var(--text-2xs);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 /* Deleted card (red border) */
@@ -476,12 +476,12 @@
   font-weight: 600;
   color: var(--accent-red, #e5534b);
   font-size: var(--text-2xs);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 /* Deleted item in delete card */
 .leadero-root .diff-deleted-item {
-  padding: 3px 0;
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--fill-quaternary, rgba(0,0,0,0.05));
 }
 .leadero-root .diff-deleted-item:last-child {
@@ -491,9 +491,9 @@
 /* Annotation metadata */
 .leadero-root .diff-annotation-meta {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 .leadero-root .diff-annotation-type {
   text-transform: capitalize;
@@ -520,7 +520,7 @@
 .leadero-root .diff-field-change {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   padding: 2px 0;
   flex-wrap: wrap;
 }
@@ -535,14 +535,14 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--fill-quaternary, rgba(0,0,0,0.1));
   vertical-align: middle;
 }
 
 /* CodeResultDisplay */
 .leadero-root .tool-result-code-output {
-  padding: 6px 8px;
+  padding: var(--space-1-5) var(--space-2);
   background: var(--fill-senary, #f5f5f5);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
@@ -566,7 +566,7 @@
 .leadero-root .tool-result-image {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .leadero-root .tool-result-image-img {
   max-width: 100%;
@@ -585,11 +585,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .leadero-root .tool-result-image-actions {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 .leadero-root .tool-result-image-btn {
@@ -607,8 +607,8 @@
 .leadero-root .tool-result-image-card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-sm);
   background: var(--fill-quinary, #e0e0e0);
@@ -620,8 +620,8 @@
 }
 .leadero-root .tool-result-image-card-badge {
   display: inline-block;
-  padding: 0 5px;
-  border-radius: 3px;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-sm);
   background: var(--fill-quinary, #e0e0e0);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary, #999999);
@@ -653,7 +653,7 @@
 .leadero-root .tool-result-image-loading {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary, #999999);
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 /* PdfExcerptDisplay */
