@@ -1,0 +1,940 @@
+/*
+ * leadero-utilities.css
+ * Animations, search overlay, dark mode, panel slides, focus visible, markdown rendering, code blocks, empty state, dialogs, menus, model selection, drag/drop, file chips, action suggestions.
+ */
+
+/* ==================== MessageItem ==================== */
+.leadero-root .message-edit-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.leadero-root .message-edit-btn { padding: 3px 10px; border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; border: 1px solid var(--fill-quarternary, #cccccc); background: transparent; color: var(--fill-secondary, #666666); }
+.leadero-root .message-edit-btn:hover { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .message-edit-btn.save { background-color: var(--accent-blue, #2ea8e5); color: #fff; border-color: var(--accent-blue, #2ea8e5); }
+.leadero-root .message-edit-btn.cancel { color: var(--fill-tertiary, #999999); }
+
+/* ==================== Search Overlay ==================== */
+.leadero-root .leadero-search-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--material-sidepane, #ffffff);
+}
+
+.leadero-root .leadero-search-overlay .search-results {
+  border-top: 1px solid var(--fill-quarternary, #cccccc);
+}
+
+.leadero-root .search-history-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  margin-top: 2px;
+  background: var(--material-sidepane, #ffffff);
+  border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.leadero-root .search-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999999);
+  border-bottom: 1px solid var(--fill-senary, #f5f5f5);
+}
+
+.leadero-root .search-history-clear { cursor: pointer; color: var(--fill-tertiary, #999999); font-size: var(--text-xs); }
+.leadero-root .search-history-clear:hover { color: var(--accent-blue, #2ea8e5); }
+
+.leadero-root .search-history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: var(--text-sm);
+  color: var(--fill-primary, #1a1a1a);
+  cursor: pointer;
+}
+
+.leadero-root .search-history-item:hover { background-color: var(--fill-quinary, #e0e0e0); }
+
+.leadero-root .search-history-remove {
+  margin-left: auto;
+  color: var(--fill-tertiary, #999999);
+  cursor: pointer;
+  display: flex;
+  padding: 2px;
+  border-radius: 50%;
+}
+
+.leadero-root .search-history-remove:hover { background-color: var(--fill-quinary, #e0e0e0); }
+
+/* Search highlight animation */
+.leadero-root .search-highlight {
+  animation: leadero-search-highlight 2s ease;
+}
+
+@keyframes leadero-search-highlight {
+  0% { background-color: rgba(46, 168, 229, 0.3); }
+  100% { background-color: transparent; }
+}
+
+/* ==================== RunStatusIndicator (beaver pattern) ==================== */
+.leadero-root .run-status-indicator {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  padding: 2px 0;
+}
+
+.leadero-root .run-status-indicator button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999999);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: default;
+}
+
+.leadero-root .run-status-indicator.has-tool-call {
+  margin-top: -4px;
+}
+
+/* ==================== RunErrorDisplay (beaver pattern) ==================== */
+.leadero-root .run-error-display {
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 0, 0, 0.15);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.leadero-root .run-error-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .run-error-header:hover {
+  background-color: var(--fill-senary, #f5f5f5);
+}
+
+.leadero-root .run-error-icon {
+  display: flex;
+  align-items: center;
+  color: var(--accent-red, #e5534b);
+  flex-shrink: 0;
+}
+
+.leadero-root .run-error-chevron {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  color: var(--fill-tertiary, #999999);
+}
+
+.leadero-root .run-error-content {
+  padding: 8px 10px;
+  border-top: 1px solid var(--fill-senary, #f5f5f5);
+  animation: leadero-fade-in 0.15s ease-out;
+}
+
+.leadero-root .run-error-message {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--fill-secondary, #666666);
+  word-break: break-word;
+}
+
+.leadero-root .run-error-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ==================== TokenUsageDisplay (inline) ==================== */
+.leadero-root .token-usage-inline {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary, #999999);
+}
+
+.leadero-root .token-usage-cost {
+  color: var(--fill-tertiary, #999999);
+}
+
+/* ==================== ReviewCard (literature search results) ==================== */
+.leadero-root .review-card {
+  margin: 8px 12px; padding: 12px 14px;
+  border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-lg);
+  background-color: var(--material-sidepane, #ffffff); box-shadow: var(--shadow-sm);
+  animation: leadero-fade-in 0.2s ease-out;
+}
+.leadero-root .review-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px; font-size: var(--text-sm); font-weight: 600; color: var(--fill-primary, #1a1a1a);
+}
+.leadero-root .review-card-select-all {
+  font-size: var(--text-xs); font-weight: 400; color: var(--accent-blue, #2ea8e5); cursor: pointer;
+}
+.leadero-root .review-card-select-all:hover { text-decoration: underline; }
+.leadero-root .review-card-list {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 300px; overflow-y: auto;
+}
+.leadero-root .review-card-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+.leadero-root .review-card-row:hover { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .review-card-row:active { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .review-checkbox {
+  flex-shrink: 0; width: 16px; height: 16px; border-radius: 3px;
+  border: 1.5px solid var(--fill-quarternary, #cccccc); background: transparent;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.leadero-root .review-checkbox[aria-checked="true"] {
+  background-color: var(--accent-blue, #2ea8e5); border-color: var(--accent-blue, #2ea8e5);
+}
+.leadero-root .review-title {
+  font-size: var(--text-sm); color: var(--fill-primary, #1a1a1a); line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.leadero-root .review-meta {
+  font-size: var(--text-xs); color: var(--fill-tertiary, #999999); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.leadero-root .review-card-actions {
+  display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px;
+}
+.leadero-root .review-btn {
+  padding: 5px 14px; border-radius: var(--radius-md);
+  font-size: var(--text-sm); cursor: pointer; border: none;
+  transition: all 0.15s ease;
+}
+.leadero-root .review-btn-import {
+  background-color: var(--accent-blue, #2ea8e5); color: #fff;
+}
+.leadero-root .review-btn-import:hover { filter: brightness(1.15); }
+.leadero-root .review-btn-import:active { filter: brightness(0.9); }
+.leadero-root .review-btn-import.importing {
+  opacity: 0.7; pointer-events: none;
+}
+.leadero-root .review-btn-note {
+  background: transparent; border: 1px solid var(--fill-quarternary, #cccccc); color: var(--fill-secondary, #666666);
+}
+.leadero-root .review-btn-note:hover { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .review-btn-note:active { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .review-btn-cancel {
+  background: transparent; color: var(--fill-tertiary, #999999);
+}
+.leadero-root .review-btn-cancel:hover { color: var(--fill-secondary, #666666); }
+
+/* ==================== ActionSuggestions ==================== */
+/* Shown below unified input area for quick actions */
+.leadero-root .action-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.leadero-root .action-suggestion-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary, #666666);
+  background-color: var(--material-sidepane, #ffffff);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+.leadero-root .action-suggestion-btn:hover {
+  background-color: var(--fill-senary, #f5f5f5);
+  color: var(--fill-primary, #1a1a1a);
+  border-color: var(--fill-quarternary, #cccccc);
+  box-shadow: var(--shadow-md);
+}
+.leadero-root .action-suggestion-btn:active {
+  background-color: var(--fill-quinary, #e0e0e0);
+  transform: scale(0.97);
+}
+
+/* ==================== Dialog System (beaver pattern) ==================== */
+.leadero-root .dialog-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.leadero-root .dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--fill-quarternary, #cccccc);
+  opacity: 0.8;
+}
+
+.leadero-root .dialog-content {
+  position: relative;
+  z-index: 1;
+  max-width: 420px;
+  width: 90%;
+  border-radius: 8px;
+  background-color: var(--material-sidepane, #ffffff);
+  box-shadow: var(--shadow-lg);
+  animation: leadero-fade-in 0.15s ease-out;
+}
+
+/* ==================== ModelSelectionButton ==================== */
+.leadero-root .model-selection {
+  position: relative;
+}
+
+.leadero-root .model-selection.compact {
+  margin: 0 -4px;
+}
+
+.leadero-root .model-selection-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary, #666666);
+  max-width: 120px;
+}
+
+.leadero-root .model-selection-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadero-root .model-selection-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 180px;
+  max-height: 240px;
+  overflow-y: auto;
+  background-color: var(--material-sidepane, #ffffff);
+  border: 1px solid var(--fill-senary, #f5f5f5);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+  animation: leadero-fade-in 0.1s ease-out;
+  padding: 4px;
+}
+
+.leadero-root .model-selection-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary, #666666);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: transparent;
+  text-align: left;
+}
+
+.leadero-root .model-selection-item:hover { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .model-selection-item:active { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .model-selection-item.selected { color: var(--accent-blue, #2ea8e5); font-weight: 500; }
+
+.leadero-root .model-selection-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadero-root .model-selection-item-provider {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary, #999999);
+  flex-shrink: 0;
+}
+
+/* ==================== SlashMenu ==================== */
+.leadero-root .slash-menu {
+  position: absolute;
+  min-width: 220px;
+  max-height: 260px;
+  overflow-y: auto;
+  background-color: var(--material-sidepane, #ffffff);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+  padding: 4px;
+  animation: leadero-menu-in 0.12s ease-out;
+}
+@keyframes leadero-menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.leadero-root .slash-menu-group-label {
+  padding: 6px 10px 2px; font-size: var(--text-2xs); font-weight: 600;
+  color: var(--fill-tertiary, #999999); text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+.leadero-root .slash-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary, #666666);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.05s;
+  border-left: 2px solid transparent;
+}
+.leadero-root .slash-menu-item:hover,
+.leadero-root .slash-menu-item.focused {
+  background-color: var(--fill-senary, #f5f5f5);
+  color: var(--fill-primary, #1a1a1a);
+  border-left-color: var(--accent-blue, #2ea8e5);
+}
+.leadero-root .slash-menu-item:active {
+  background-color: var(--fill-quinary, #e0e0e0);
+}
+
+.leadero-root .slash-menu-item-icon {
+  width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 13px;
+}
+.leadero-root .slash-menu-item-label {
+  font-weight: 500; flex: 1;
+}
+.leadero-root .slash-menu-item-desc {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary, #999999);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== DragDropOverlay ==================== */
+.leadero-root .drag-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(46, 168, 229, 0.04);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 2px dashed var(--accent-blue, #2ea8e5);
+  border-radius: var(--radius-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.leadero-root .drag-drop-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.leadero-root .drag-drop-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: leadero-drag-pulse 1.5s ease-in-out infinite;
+}
+
+.leadero-root .drag-drop-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--accent-blue, #2ea8e5);
+  opacity: 0.8;
+}
+
+.leadero-root .drag-drop-text {
+  font-size: var(--text-xs);
+  color: var(--accent-blue, #2ea8e5);
+  font-weight: 500;
+}
+
+@keyframes leadero-drag-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
+/* ==================== File Chip (AttachmentPreview) ==================== */
+.leadero-root .file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  max-width: 180px;
+}
+
+.leadero-root .file-chip-icon {
+  color: var(--fill-tertiary, #999999);
+  flex-shrink: 0;
+}
+
+.leadero-root .file-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fill-secondary, #666666);
+}
+
+.leadero-root .file-chip-size {
+  color: var(--fill-tertiary, #999999);
+  flex-shrink: 0;
+  font-size: var(--text-2xs);
+}
+
+/* ================================================================
+   MARKDOWN RENDERING — GitHub-style typography
+   Container class: .leadero-markdown (used by AgentRunView)
+
+   Based on github-markdown-css proportions, adapted for 15px base.
+   ================================================================ */
+
+/* ── Base ── */
+.leadero-root .leadero-markdown {
+  word-wrap: break-word;
+  line-height: 1.5;
+}
+.leadero-root .leadero-markdown > *:first-child {
+  margin-top: 0 !important;
+}
+.leadero-root .leadero-markdown > *:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* ── Paragraphs ── */
+.leadero-root .leadero-markdown p {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+/* ── Headings (GitHub proportions) ── */
+.leadero-root .leadero-markdown h1,
+.leadero-root .leadero-markdown h2,
+.leadero-root .leadero-markdown h3,
+.leadero-root .leadero-markdown h4,
+.leadero-root .leadero-markdown h5,
+.leadero-root .leadero-markdown h6 {
+  margin-top: 24px;
+  margin-bottom: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.leadero-root .leadero-markdown h1 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--fill-quinary, #e0e0e0); }
+.leadero-root .leadero-markdown h2 { font-size: 1.25em; padding-bottom: 0.3em; border-bottom: 1px solid var(--fill-quinary, #e0e0e0); }
+.leadero-root .leadero-markdown h3 { font-size: 1em; }
+.leadero-root .leadero-markdown h4 { font-size: 0.875em; }
+.leadero-root .leadero-markdown h5 { font-size: 0.85em; }
+.leadero-root .leadero-markdown h6 { font-size: 0.8em; color: var(--fill-tertiary, #999999); }
+
+/* ── Code blocks (fixed size, independent of parent inheritance) ── */
+.leadero-root .leadero-markdown pre {
+  margin-top: 0;
+  margin-bottom: 16px;
+  padding: 16px;
+  overflow: auto;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  border-radius: var(--radius-md);
+}
+.leadero-root .leadero-markdown pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 100%;
+  border-radius: 0;
+}
+
+/* ── Inline code (GitHub: 85%, 6px radius, neutral-muted bg) ── */
+.leadero-root .leadero-markdown :not(pre) > code {
+  padding: 0.2em 0.4em;
+  margin: 0;
+  font-size: 85%;
+  background-color: var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+}
+
+/* ── Bold/Italic/Strike — XUL-safe replacements ── */
+.leadero-root .leadero-markdown .md-bold { font-weight: 600; }
+.leadero-root .leadero-markdown .md-italic { font-style: italic; }
+.leadero-root .leadero-markdown .md-strike { text-decoration: line-through; }
+
+/* ── Links (GitHub: underline on hover) ── */
+.leadero-root .leadero-markdown a {
+  color: var(--accent-blue, #2ea8e5);
+  text-decoration: none;
+}
+.leadero-root .leadero-markdown a:hover {
+  text-decoration: underline;
+}
+
+/* ── Citations ── */
+.leadero-root .leadero-markdown .citation-link {
+  font-size: 0.8em;
+  margin-left: 0.15em;
+  background: var(--fill-senary, #f5f5f5);
+  padding: 0.05em 0.4em;
+  border-radius: var(--radius-md);
+  border: none;
+  color: var(--accent-blue, #2ea8e5);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.leadero-root .leadero-markdown .citation-link:hover {
+  background-color: var(--fill-quinary, #e0e0e0);
+}
+
+/* ── Lists (GitHub: 2em padding, no extra margin) ── */
+.leadero-root .leadero-markdown ul,
+.leadero-root .leadero-markdown ol {
+  margin-top: 0;
+  margin-bottom: 16px;
+  padding-left: 2em;
+}
+.leadero-root .leadero-markdown ul { list-style-type: disc; }
+.leadero-root .leadero-markdown ol { list-style-type: decimal; }
+.leadero-root .leadero-markdown li { margin-bottom: 0.25em; }
+.leadero-root .leadero-markdown li > p { margin-top: 16px; }
+.leadero-root .leadero-markdown li + li { margin-top: 0.25em; }
+
+/* ── Blockquote (GitHub: 0.25em left border, muted color) ── */
+.leadero-root .leadero-markdown blockquote {
+  margin: 0;
+  padding: 0 1em;
+  color: var(--fill-tertiary, #999999);
+  border-left: 0.25em solid var(--fill-quinary, #e0e0e0);
+}
+.leadero-root .leadero-markdown blockquote > :first-child { margin-top: 0; }
+.leadero-root .leadero-markdown blockquote > :last-child { margin-bottom: 0; }
+
+/* ── Images ── */
+.leadero-root .leadero-markdown img {
+  max-width: 100%;
+  box-sizing: content-box;
+  background-color: transparent;
+}
+
+/* ── Horizontal rule (GitHub: border-default) ── */
+.leadero-root .leadero-markdown hr {
+  height: 0.25em;
+  margin: 24px 0;
+  padding: 0;
+  background-color: var(--fill-quinary, #e0e0e0);
+  border: 0;
+}
+
+/* ── Tables (GitHub: 1px cell borders, alternating rows) ── */
+.leadero-root .leadero-markdown table {
+  display: block;
+  width: 100%;
+  overflow: auto;
+  border-spacing: 0;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+.leadero-root .leadero-markdown table th {
+  font-weight: 600;
+  padding: 6px 13px;
+  border: 1px solid var(--fill-quinary, #e0e0e0) !important;
+}
+.leadero-root .leadero-markdown table td {
+  padding: 6px 13px;
+  border: 1px solid var(--fill-quinary, #e0e0e0) !important;
+}
+.leadero-root .leadero-markdown table tr { border-top: 1px solid var(--fill-quinary, #e0e0e0) !important; }
+.leadero-root .leadero-markdown table tr:nth-child(2n) { background-color: var(--fill-senary, #f5f5f5); }
+
+/* ── KaTeX math ── */
+.leadero-root .leadero-markdown .katex {
+  display: inline-block;
+  margin: 0 0.1em;
+  font-size: 1.05em !important;
+}
+.leadero-root .leadero-markdown .katex-display {
+  padding: 0.75em 0;
+  overflow: auto;
+}
+.leadero-root .leadero-markdown .katex-display > .katex {
+  display: block;
+  margin: 0;
+  max-width: none;
+  overflow: visible;
+}
+
+/* ── Structured card blocks (```card) ── */
+.leadero-root .leadero-markdown .paper-card,
+.leadero-root .leadero-markdown .progress-card,
+.leadero-root .leadero-markdown .code-card,
+.leadero-root .leadero-markdown .error-card {
+  margin: 10px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md);
+  background-color: var(--fill-senary, #f5f5f5);
+}
+
+/* ==================== Code Block (react-markdown) ==================== */
+.leadero-root .md-code-block {
+  position: relative;
+  margin: 16px 0;
+}
+.leadero-root .md-code-block-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 12px;
+  background: var(--fill-quinary, #e0e0e0);
+  border: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.leadero-root .md-code-block-lang {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary, #999999);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.leadero-root .md-code-block-actions {
+  display: flex;
+  gap: 4px;
+}
+.leadero-root .md-code-block-btn {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-tertiary, #999999);
+  font-size: var(--text-2xs);
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.4;
+  transition: color 0.15s ease;
+}
+.leadero-root .md-code-block-btn:hover {
+  color: var(--fill-primary, #1a1a1a);
+}
+.leadero-root .md-code-block-pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  font-family: var(--font-mono);
+  background-color: var(--fill-senary, #f5f5f5) !important;
+  border: none !important;
+  border-radius: 0 0 6px 6px;
+  position: relative;
+}
+.leadero-root .md-code-block-pre code {
+  background: none !important;
+  border: none !important;
+  padding: 0;
+  font-size: inherit;
+}
+.leadero-root .md-code-block-fade {
+  display: block;
+  height: 2em;
+  margin-top: -2em;
+  position: relative;
+  background: linear-gradient(transparent, var(--fill-senary, #f5f5f5));
+  pointer-events: none;
+}
+
+/* ── GFM table enhancements ── */
+.leadero-root .leadero-markdown table tr:nth-child(even) {
+  background-color: rgba(0, 0, 0, 0.015);
+}
+.leadero-root .leadero-markdown table tr:hover {
+  background-color: var(--fill-senary, #f5f5f5);
+}
+
+/* ── GFM task list ── */
+.leadero-root .leadero-markdown .task-list-item {
+  list-style: none;
+  margin-left: -1.5em;
+}
+.leadero-root .leadero-markdown .task-list-item input[type="checkbox"] {
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
+
+/* ==================== EmptyState ==================== */
+.leadero-root .chat-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 16px;
+  gap: 12px;
+}
+.leadero-root .empty-state-icon {
+  color: var(--fill-tertiary, #999999);
+  margin-bottom: 4px;
+}
+.leadero-root .empty-state-title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--fill-primary, #1a1a1a);
+  text-align: center;
+}
+.leadero-root .empty-state-text {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary, #666666);
+  text-align: center;
+}
+.leadero-root .quick-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.leadero-root .quick-skill-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background-color: var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  color: var(--fill-secondary, #666666);
+  font-size: var(--text-sm);
+}
+.leadero-root .quick-skill-card:hover {
+  background-color: var(--fill-quarternary, #cccccc);
+  border-color: var(--fill-quarternary, #cccccc);
+  color: var(--fill-primary, #1a1a1a);
+}
+.leadero-root .quick-skill-card:active {
+  background-color: var(--fill-senary, #f5f5f5);
+}
+.leadero-root .quick-skill-label {
+  white-space: nowrap;
+}
+
+/* ==================== Dark Mode (standalone / non-Zotero contexts) ==================== */
+/* In Zotero 8, CSS variables auto-adapt via :root. This block handles
+ * standalone windows or when Zotero variables aren't injected. */
+@media (prefers-color-scheme: dark) {
+  .leadero-root {
+    --color-scrollbar: rgba(255, 255, 255, 0.3);
+    --color-scrollbar-background: transparent;
+    --leadero-window-bg: #1a1a2a;
+    --bubble-bg: #1e1d1a;
+    --bubble-border: #3a3630;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
+    --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Fallback when Zotero CSS variables are not available */
+  .leadero-root:not([style*="--fill-primary"]) {
+    --fill-primary: #e8e8e8;
+    --fill-secondary: #b0b0b0;
+    --fill-tertiary: #808080;
+    --fill-quarternary: #505050;
+    --fill-quinary: #383838;
+    --fill-senary: #2a2a2a;
+    --material-sidepane: #1e1e1e;
+    --material-mix-quarternary: rgba(255, 255, 255, 0.06);
+    --accent-blue: #4db8e8;
+    --accent-red: #e5534b;
+    --accent-green: #22c55e;
+    --accent-yellow: #f59e0b;
+  }
+
+  /* Fix hardcoded colors that don't auto-adapt */
+  .leadero-root .dialog-backdrop {
+    background-color: rgba(0, 0, 0, 0.6);
+  }
+  .leadero-root .attachment-remove {
+    background-color: rgba(255, 255, 255, 0.3);
+    color: var(--material-sidepane, #fff);
+  }
+}
+
+/* ==================== Panel Slide Animations ==================== */
+.leadero-root .settings-overlay-panel {
+  animation: leadero-slide-in-right 0.2s ease-out;
+}
+.leadero-root .thread-overlay-panel {
+  animation: leadero-slide-in-right 0.2s ease-out;
+}
+.leadero-root .leadero-search-overlay {
+  animation: leadero-fade-in 0.15s ease-out;
+}
+@keyframes leadero-slide-in-right {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ==================== Focus Visible ==================== */
+.leadero-root :focus-visible {
+  outline: 2px solid var(--accent-blue, #2ea8e5);
+  outline-offset: 2px;
+}
+.leadero-root .leadero-thread-view:focus-visible {
+  outline: none;
+}
+.leadero-root .chat-input:focus-visible {
+  outline: none;
+}
+.leadero-root textarea:focus-visible,
+.leadero-root input:focus-visible {
+  outline: none;
+}

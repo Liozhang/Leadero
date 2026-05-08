@@ -11,7 +11,19 @@ import { initLocaleCache } from './utils/locale';
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
    where <link rel="stylesheet"> fails to load. */
-import leaderoCss from '../../addon/content/chat/react/leadero.css';
+import leaderoTokensCss from '../../addon/content/chat/react/leadero-tokens.css';
+import leaderoLayoutCss from '../../addon/content/chat/react/leadero-layout.css';
+import leaderoHeaderCss from '../../addon/content/chat/react/leadero-header.css';
+import leaderoHomepageCss from '../../addon/content/chat/react/leadero-homepage.css';
+import leaderoSettingsCss from '../../addon/content/chat/react/leadero-settings.css';
+import leaderoThreadCss from '../../addon/content/chat/react/leadero-thread.css';
+import leaderoAgentCss from '../../addon/content/chat/react/leadero-agent.css';
+import leaderoTimelineCss from '../../addon/content/chat/react/leadero-timeline.css';
+import leaderoMarkdownCss from '../../addon/content/chat/react/leadero-markdown.css';
+import leaderoInputCss from '../../addon/content/chat/react/leadero-input.css';
+import leaderoSidebarCss from '../../addon/content/chat/react/leadero-sidebar.css';
+import leaderoCardsCss from '../../addon/content/chat/react/leadero-cards.css';
+import leaderoUtilitiesCss from '../../addon/content/chat/react/leadero-utilities.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 import katexBundledCss from '../../addon/content/css/katex-bundled.css';
@@ -25,7 +37,15 @@ function injectStyles(...sheets: string[]) {
     target.appendChild(el);
   }
 }
-try { injectStyles(leaderoCss, markdownCss, githubCss, katexBundledCss); } catch { /* non-critical */ }
+try {
+  injectStyles(
+    leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
+    leaderoSettingsCss, leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
+    leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
+    leaderoUtilitiesCss,
+    markdownCss, githubCss, katexBundledCss,
+  );
+} catch { /* non-critical */ }
 
 let roots = new Map<HTMLElement, Root>();
 

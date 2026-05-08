@@ -1,0 +1,160 @@
+/*
+ * leadero-layout.css
+ * Root layout, window sizing, XUL resets, utility classes, scroll buttons, shimmer text.
+ */
+
+
+/* ==================== Layout Utilities (beaver-compatible) ==================== */
+/* CRITICAL: Strip XUL's native styling from HTML form elements.
+ * Without this, XUL chrome overrides button/input/textarea appearance. */
+.leadero-root button,
+.leadero-root textarea,
+.leadero-root input {
+  all: revert;
+}
+
+/* Flexbox */
+.leadero-root, .leadero-root .display-flex, .leadero-root.display-flex { display: flex; }
+.leadero-root .flex-col, .leadero-root.flex-col { flex-direction: column; }
+.leadero-root .flex-1, .leadero-root.flex-1 { flex: 1; }
+
+/* Sizing */
+.leadero-root .h-full, .leadero-root.h-full { height: 100%; }
+.leadero-root .w-full, .leadero-root.w-full { width: 100%; }
+.leadero-root .min-w-0, .leadero-root.min-w-0 { min-width: 0; }
+.leadero-root .min-h-0, .leadero-root.min-h-0 { min-height: 0; }
+
+/* Position */
+.leadero-root .relative, .leadero-root.relative { position: relative; }
+
+/* Text */
+.leadero-root .truncate, .leadero-root.truncate { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+
+/* Padding (used) */
+.leadero-root .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+.leadero-root .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.leadero-root .pb-2 { padding-bottom: 0.5rem; }
+
+/* Overflow (used) */
+.leadero-root .overflow-y-auto, .leadero-root.overflow-y-auto { overflow-y: auto; }
+.leadero-root .overflow-hidden, .leadero-root.overflow-hidden { overflow: hidden; }
+
+/* Background (used) */
+.leadero-root .bg-sidepane { background-color: var(--leadero-window-bg, #e8e8e8); }
+
+/* Font color (used) */
+.leadero-root .font-color-primary { color: var(--fill-primary, #1a1a1a); }
+.leadero-root .font-color-secondary { color: var(--fill-secondary, #666666); }
+.leadero-root .font-color-tertiary { color: var(--fill-tertiary, #999999); }
+.leadero-root .font-color-red { color: var(--accent-red, #e5534b); }
+.leadero-root .font-color-green { color: var(--accent-green, #22c55e); }
+.leadero-root .font-color-orange { color: var(--accent-yellow, #f59e0b); }
+.leadero-root .line-through { text-decoration: line-through; }
+
+/* States (used) */
+.leadero-root .opacity-50 { opacity: 0.5; }
+.leadero-root .cursor-pointer { cursor: pointer; }
+.leadero-root .cursor-default { cursor: default; }
+.leadero-root .pointer-events-none { pointer-events: none; }
+
+/* Scaling (used) */
+.leadero-root .scale-11 { transform: scale(1.1); }
+.leadero-root .ease-in-out { transition-timing-function: ease-in-out; }
+.leadero-root .ease-out { transition-timing-function: ease-out; }
+
+/* Scrollbar */
+.leadero-root .scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar) var(--color-scrollbar-background);
+}
+
+/* ==================== XUL Reset ==================== */
+.leadero-root button,
+.leadero-root textarea,
+.leadero-root input,
+.leadero-root select,
+.leadero-root option {
+  all: revert;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--fill-primary, #1a1a1a);
+  box-sizing: border-box;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ==================== Root Layout ==================== */
+.leadero-root .leadero-chat-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background-color: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary, #1a1a1a);
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+}
+
+/* Standalone window: gray background for card-style layout */
+.leadero-root .leadero-chat-root[data-window] {
+  background-color: var(--leadero-window-bg, #e8e8e8);
+}
+
+.leadero-root .leadero-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Content transition between HomePage and Chat view */
+.leadero-root .leadero-content-transition {
+  animation: leadero-fade-in 0.15s ease;
+}
+
+/* Shimmer text (beaver pattern) */
+.leadero-root .shimmer-text {
+  background: linear-gradient(90deg,
+    var(--fill-tertiary, #999999) 30%,
+    var(--fill-primary, #1a1a1a) 50%,
+    var(--fill-tertiary, #999999) 70%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: leadero-shimmer 1.4s linear 3;
+  animation-fill-mode: forwards;
+}
+
+/* Scroll down button (beaver pattern) */
+.leadero-root .leadero-scroll-down {
+  position: absolute;
+  bottom: 0.75rem;
+  right: 1.25rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--material-mix-quarternary, rgba(0,0,0,0.06));
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  z-index: 20;
+  color: var(--fill-secondary, #666666);
+  transition: all 0.2s ease;
+}
+
+.leadero-root .leadero-scroll-down:hover {
+  background-color: var(--fill-quinary, #e0e0e0);
+  box-shadow: var(--shadow-md);
+}
+.leadero-root .leadero-scroll-down:active {
+  background-color: var(--fill-senary, #f5f5f5);
+}
+
