@@ -10,17 +10,17 @@
   text-align: center;
   font-size: var(--timestamp-font-size);
   color: var(--timestamp-color);
-  padding: 0.75rem 0 0.25rem;
+  padding: var(--space-3) 0 var(--space-1);
   user-select: none;
 }
 
 /* AgentRun card */
 .leadero-root .leadero-agent-run {
-  padding: 12px 0;
+  padding: var(--space-3) 0;
   animation: leadero-fade-in 0.2s ease-out;
 }
 .leadero-root .leadero-agent-run.compact {
-  padding-top: 4px;
+  padding-top: var(--space-1);
 }
 
 /* ==================== Conversational Layout (Phase 2) ==================== */
@@ -30,7 +30,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .leadero-root .leadero-user-row .leadero-user-request {
@@ -50,14 +50,14 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 .leadero-root .leadero-assistant-row .leadero-model-response {
   max-width: var(--bubble-max-width);
   border: 1px solid var(--bubble-border);
   border-radius: var(--radius-lg);
   background: var(--bubble-bg);
-  padding: 0.65rem 0.75rem;
+  padding: 10px var(--space-3);
 }
 .leadero-root .leadero-assistant-row.compact {
   margin-top: -2px;
@@ -68,16 +68,16 @@
 .leadero-root .leadero-timeline {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 4px 0 8px;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 var(--space-2);
 }
 
 /* Thinking chip — compact inline */
 .leadero-root .leadero-thinking-chip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   color: var(--fill-tertiary, #999999);
@@ -109,8 +109,8 @@
 .leadero-root .inline-tool-call-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
   cursor: pointer;
   user-select: none;
   transition: background-color var(--transition-fast);
@@ -139,10 +139,10 @@
   color: var(--accent-red, #e5534b);
 }
 .leadero-root .inline-tool-call-body {
-  padding: 4px 8px 6px 28px;
+  padding: var(--space-1) var(--space-2) var(--space-1-5) 28px;
 }
 .leadero-root .inline-tool-call-result {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   max-height: 250px;
   overflow-y: auto;
 }
@@ -150,8 +150,8 @@
 /* ==================== LiveProgress v2 (Phase 5) ==================== */
 
 .leadero-root .live-progress-v2 {
-  padding: 0.5rem 0;
-  margin: 0.25rem 0;
+  padding: var(--space-2) 0;
+  margin: var(--space-1) 0;
   animation: leadero-fade-in 0.2s ease-out;
 }
 
@@ -159,9 +159,9 @@
 .leadero-root .live-progress-v2-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  margin-bottom: 4px;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  margin-bottom: var(--space-1);
 }
 
 /* LiveProgress v2 — animated spinner */
@@ -191,14 +191,14 @@
 .leadero-root .live-progress-v2-steps {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 /* LiveProgress v2 — individual step */
 .leadero-root .live-progress-v2-step {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-1-5);
   padding: 2px 0;
   font-size: var(--text-xs);
 }
@@ -272,7 +272,7 @@
 
 /* LiveProgress v2 — inline spinner (next to pending items) */
 .leadero-root .lpv2-inline-spinner {
-  margin-left: 6px;
+  margin-left: var(--space-1-5);
   width: 10px;
   height: 10px;
   border-width: 1.5px;

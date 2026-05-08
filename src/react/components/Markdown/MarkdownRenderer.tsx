@@ -158,8 +158,8 @@ function InputHandler({ checked, disabled, type }: any): React.ReactElement {
 function MermaidErrorDisplay({ code, error }: { code: string; error: string }): React.ReactElement {
   return (
     <div className="mermaid-error">
-      <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: '12px' }}><code>{code}</code></pre>
-      <div style={{ fontSize: '11px', color: '#dc2626' }}>{getString('markdown-mermaid-error')} {error}</div>
+      <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: 'var(--text-xs)' }}><code>{code}</code></pre>
+      <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--accent-red, #e5534b)' }}>{getString('markdown-mermaid-error')} {error}</div>
     </div>
   );
 }

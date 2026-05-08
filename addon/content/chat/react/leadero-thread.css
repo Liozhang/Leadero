@@ -18,8 +18,8 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  margin: 6px 8px;
-  padding: 0.75rem 0.75rem 1rem;
+  margin: var(--space-1-5) var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-4);
   /* scroll-behavior: smooth removed — interferes with programmatic auto-scroll.
      Smooth scrolling is applied explicitly via scrollTo({ behavior: 'smooth' })
      in useAutoScroll.ts for user-initiated actions only. */

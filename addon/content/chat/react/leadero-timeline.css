@@ -49,7 +49,7 @@
 .leadero-root .leadero-collapsible-toggle {
   display: block;
   width: 100%;
-  padding: 6px;
+  padding: var(--space-1-5);
   text-align: center;
   font-size: var(--text-xs);
   color: var(--accent-blue, #2ea8e5);
@@ -79,7 +79,7 @@
 
 /* System message (standalone, no user prefix) */
 .leadero-root .leadero-system-message {
-  padding: 6px 16px;
+  padding: var(--space-1-5) var(--space-4);
   font-size: var(--text-xs);
   font-style: italic;
   color: var(--fill-tertiary, #999999);
@@ -95,10 +95,10 @@
 
 /* Shimmer placeholder for running agent */
 .leadero-root .leadero-agent-run-shimmer {
-  padding: 12px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .leadero-root .leadero-shimmer-line {
@@ -115,7 +115,7 @@
 
 /* UserRequestView — bubble with border */
 .leadero-root .leadero-user-request {
-  padding: 0.65rem;
+  padding: var(--space-3);
   border: 1px solid var(--bubble-border);
   border-radius: var(--radius-lg);
   background: var(--bubble-bg);
@@ -129,7 +129,7 @@
   position: absolute;
   bottom: 6px;
   right: 6px;
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: var(--radius-sm);
   color: var(--fill-secondary, #666666);
   display: flex;
@@ -157,7 +157,7 @@
   width: 100%;
   min-height: 60px;
   max-height: 200px;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   background: var(--material-sidepane, #ffffff);
   border: 2px solid var(--accent-blue, #2ea8e5);
   border-radius: var(--radius-md);
@@ -188,15 +188,15 @@
   white-space: pre-wrap;
   word-break: break-all;
   background-color: var(--fill-senary, #f5f5f5);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
 }
 
 .leadero-root .leadero-model-response-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-top: 4px;
+  gap: var(--space-0-5);
+  margin-top: var(--space-1);
   padding-left: 2px;
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -207,7 +207,7 @@
 }
 
 .leadero-root .leadero-action-btn {
-  padding: 6px 8px;
+  padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--fill-tertiary, #999999);
@@ -252,24 +252,24 @@
 .leadero-root .leadero-model-response-footer {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary, #999999);
-  margin-top: 4px;
+  margin-top: var(--space-1);
   padding: 2px 0;
 }
 
 /* UserRequestView — edit actions */
 .leadero-root .leadero-user-request-edit {
-  padding: 8px;
+  padding: var(--space-2);
 }
 
 .leadero-root .leadero-user-request-edit-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .leadero-root .leadero-user-request-edit-actions button {
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   cursor: pointer;
@@ -286,8 +286,8 @@
 .leadero-root .leadero-user-request-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-top: 4px;
+  gap: var(--space-0-5);
+  margin-top: var(--space-1);
   padding-right: 2px;
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -306,14 +306,14 @@
 
 /* ThinkingPartView */
 .leadero-root .leadero-thinking-part {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
 }
 
 .leadero-root .leadero-thinking-header {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   cursor: pointer;
   user-select: none;
   border-radius: var(--radius-sm);
@@ -340,7 +340,7 @@
 }
 
 .leadero-root .leadero-thinking-content {
-  padding: 4px 8px 8px;
+  padding: var(--space-1) var(--space-2) var(--space-2);
   font-size: var(--text-xs);
   font-style: italic;
   color: var(--fill-secondary, #666666);
@@ -358,7 +358,7 @@
   background-size: 200% 100%;
   animation: leadero-shimmer 1.5s ease-in-out 1;
   border-radius: var(--radius-sm);
-  padding: 8px;
+  padding: var(--space-2);
   font-size: var(--text-xs);
   color: var(--fill-tertiary, #999999);
 }
@@ -371,7 +371,7 @@
 
 /* ToolCallPartView */
 .leadero-root .leadero-tool-call-part {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -380,8 +380,8 @@
 .leadero-root .leadero-tool-call-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
   font-size: var(--text-xs);
   cursor: pointer;
   background-color: var(--fill-senary, #f5f5f5);
@@ -409,7 +409,7 @@
 .leadero-root .leadero-tool-call-status.failed { color: var(--accent-red, #e5534b); }
 
 .leadero-root .leadero-tool-call-content {
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-3);
   border-top: 1px solid var(--fill-quinary, #e0e0e0);
   max-height: 300px;
   overflow-y: auto;
@@ -429,7 +429,7 @@
   line-height: 1.4;
   color: var(--fill-secondary, #666666);
   background-color: var(--fill-senary, #f5f5f5);
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   margin-top: 2px;
   overflow-x: auto;
@@ -441,12 +441,12 @@
 /* ==================== Scroll Down Button ==================== */
 .leadero-root .leadero-scroll-down-badge {
   position: absolute;
-  top: -0.25rem;
-  right: -0.25rem;
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.25rem;
-  border-radius: 0.5rem;
+  top: -4px;
+  right: -4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-lg);
   background-color: var(--accent-blue, #2ea8e5);
   color: #fff;
   font-size: var(--text-2xs);
@@ -458,16 +458,16 @@
 
 /* ==================== Pending Actions Bar (beaver pattern) ==================== */
 .leadero-root .leadero-pending-actions-bar {
-  margin: -0.65rem -0.65rem 0.65rem -0.65rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 5px 5px 0 0;
+  margin: -10px -10px 10px -10px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background-color: var(--fill-senary, #f5f5f5);
   border: 1px solid var(--accent-blue, #2ea8e5);
   border-bottom: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
   font-size: var(--text-xs);
   animation: leadero-fade-in 0.2s ease-out;
 }
@@ -483,7 +483,7 @@
 
 .leadero-root .leadero-pending-actions-buttons {
   display: flex;
-  gap: 6px;
+  gap: var(--space-1-5);
   flex-shrink: 0;
 }
 
@@ -509,8 +509,8 @@
   user-select: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
   font-size: var(--text-xs);
   border-radius: var(--radius-sm);
   transition: background-color 0.1s;

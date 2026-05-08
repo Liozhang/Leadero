@@ -99,7 +99,7 @@ export function AgentTab() {
   return (
     <div className="settings-section">
       <div className="settings-section-title">{getString('settings-agents-title')}</div>
-      <div className="font-color-secondary" style={{ fontSize: 12, marginBottom: 12 }}>
+      <div className="font-color-secondary" style={{ fontSize: 'var(--text-xs)', marginBottom: 12 }}>
         {getString('settings-agents-desc')}
       </div>
 
@@ -113,7 +113,7 @@ export function AgentTab() {
           <div className="settings-soul-name">
             {agent.name}
             {agent.default && (
-              <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6 }}>
+              <span style={{ marginLeft: 6, fontSize: 'var(--text-xs)', opacity: 0.6 }}>
                 {getString('settings-agents-default')}
               </span>
             )}
@@ -136,7 +136,7 @@ export function AgentTab() {
             <div style={{ marginBottom: 8 }}>
               <button
                 className="settings-btn"
-                style={{ fontSize: 12, padding: '4px 12px' }}
+                style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}
                 onClick={() => handleSetDefault(selectedAgent.id)}
               >
                 {getString('settings-agents-set-default')}
@@ -148,7 +148,7 @@ export function AgentTab() {
           {agentBindings.length > 0 && (
             <div className="settings-detail">
               <div className="settings-detail-label">{getString('settings-agents-routes')}</div>
-              <div className="settings-detail-value" style={{ fontSize: 12 }}>
+              <div className="settings-detail-value" style={{ fontSize: 'var(--text-xs)' }}>
                 {agentBindings.map((b: BindingInfo) => (
                   <div key={b.id} style={{ marginBottom: 2 }}>
                     {b.comment || describeRoute(b.match)}
@@ -164,7 +164,7 @@ export function AgentTab() {
               <div className="settings-detail-label">
                 {getString('settings-agents-tools')} ({selectedAgent.skills.length})
               </div>
-              <div className="settings-detail-value" style={{ fontFamily: 'monospace', fontSize: 11 }}>
+              <div className="settings-detail-value" style={{ fontFamily: 'monospace', fontSize: 'var(--text-xs)' }}>
                 {selectedAgent.skills.join(', ')}
               </div>
             </div>
@@ -180,29 +180,29 @@ export function AgentTab() {
               {styleExpanded ? '\u25BC' : '\u25B6'} {getString('settings-agents-style')}
             </div>
             {styleExpanded && agentSoul && (
-              <div className="settings-detail-value" style={{ fontSize: 12 }}>
+              <div className="settings-detail-value" style={{ fontSize: 'var(--text-xs)' }}>
                 {agentSoul.personality && (
                   <div style={{ marginBottom: 6 }}>
-                    <div style={{ fontWeight: 500, marginBottom: 2, fontSize: 11 }}>{getString('settings-soul-personality')}</div>
+                    <div style={{ fontWeight: 500, marginBottom: 2, fontSize: 'var(--text-xs)' }}>{getString('settings-soul-personality')}</div>
                     <div style={{ opacity: 0.8 }}>{agentSoul.personality}</div>
                   </div>
                 )}
                 {agentSoul.values && (
                   <div style={{ marginBottom: 6 }}>
-                    <div style={{ fontWeight: 500, marginBottom: 2, fontSize: 11 }}>{getString('settings-soul-values')}</div>
+                    <div style={{ fontWeight: 500, marginBottom: 2, fontSize: 'var(--text-xs)' }}>{getString('settings-soul-values')}</div>
                     <div style={{ opacity: 0.8 }}>{agentSoul.values}</div>
                   </div>
                 )}
                 {agentSoul.constraints && (
                   <div>
-                    <div style={{ fontWeight: 500, marginBottom: 2, fontSize: 11 }}>{getString('settings-soul-constraints')}</div>
+                    <div style={{ fontWeight: 500, marginBottom: 2, fontSize: 'var(--text-xs)' }}>{getString('settings-soul-constraints')}</div>
                     <div style={{ opacity: 0.8 }}>{agentSoul.constraints}</div>
                   </div>
                 )}
               </div>
             )}
             {styleExpanded && !agentSoul && (
-              <div className="settings-detail-value font-color-secondary" style={{ fontSize: 12 }}>
+              <div className="settings-detail-value font-color-secondary" style={{ fontSize: 'var(--text-xs)' }}>
                 {getString('settings-agents-no-style')}
               </div>
             )}

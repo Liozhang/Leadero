@@ -329,8 +329,8 @@ groupbox + groupbox > label > html|h2 {
   text-align: center;
 }
 .connection-status.success { color: var(--color-accent); }
-.connection-status.error { color: var(--color-danger, #dc3545); }
-.connection-status.testing { color: var(--color-warning, #ffc107); }
+.connection-status.error { color: var(--color-danger, #e5534b); }
+.connection-status.testing { color: var(--color-warning, #d29922); }
 
 .connection-message {
   font-size: 12px;
@@ -338,7 +338,7 @@ groupbox + groupbox > label > html|h2 {
   margin-left: 5px;
 }
 .connection-message.success { color: var(--color-accent); }
-.connection-message.error { color: var(--color-danger, #dc3545); }
+.connection-message.error { color: var(--color-danger, #e5534b); }
 
 /* ========== Form Help ========== */
 .form-help {
