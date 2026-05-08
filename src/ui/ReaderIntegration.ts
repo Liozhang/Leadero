@@ -25,27 +25,44 @@ type ReaderEventType =
 
 class ReaderIntegrationManager {
   private listeners: Map<string, Set<Function>> = new Map();
+  private _registered = false;
 
   registerAll(): void {
     const Reader = (Zotero as any).Reader;
     if (!Reader) {
+      Zotero.debug("[Leadero] ReaderIntegration: Zotero.Reader not available, will retry");
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts++;
+        if ((Zotero as any).Reader) {
+          clearInterval(timer);
+          this._doRegister((Zotero as any).Reader);
+        } else if (attempts > 20) {
+          clearInterval(timer);
+          Zotero.debug("[Leadero] ReaderIntegration: Zotero.Reader still not available after 10s");
+        }
+      }, 500);
       return;
     }
+    this._doRegister(Reader);
+  }
 
+  private _doRegister(Reader: any): void {
+    if (this._registered) return;
     const pluginID = (globalThis as any).addon?.data?.config?.addonID;
-
     try {
       Reader.registerEventListener(
         "renderTextSelectionPopup",
         this.handleTextSelection.bind(this),
         pluginID
       );
-
       Reader.registerEventListener(
         "createAnnotationContextMenu",
         this.handleAnnotationContextMenu.bind(this),
         pluginID
       );
+      this._registered = true;
+      Zotero.debug("[Leadero] ReaderIntegration: registered successfully (pluginID=" + pluginID + ")");
     } catch (e) {
       Zotero.debug("[Leadero] Reader event registration error: " + e);
     }
@@ -58,7 +75,7 @@ class ReaderIntegrationManager {
    * reader.itemID returns the Zotero item ID
    */
   private handleTextSelection(event: any): void {
-    const { reader, doc, params, append } = event;
+    const { reader, params } = event;
     if (!params?.annotation) return;
 
     const selectedText = params.annotation.text || params.text || "";
@@ -69,50 +86,15 @@ class ReaderIntegrationManager {
     // Immediately push selected text to sidebar chat input as a quote
     try {
       const win = Zotero.getMainWindow();
+      if (!win) {
+        Zotero.debug("[Leadero] ReaderIntegration: getMainWindow() returned null");
+        return;
+      }
+      Zotero.debug("[Leadero] ReaderIntegration: dispatching textSelected, text=" + selectedText.substring(0, 50));
       win.dispatchEvent(new win.CustomEvent('leadero:textSelected', {
         detail: { text: selectedText.trim(), itemId: itemID },
       }));
     } catch (e) { Zotero.debug("[Leadero] ReaderIntegration textSelected event failed: " + e); }
-
-    // Inject custom buttons into the text selection popup via append()
-    try {
-      const container = doc.createElement("div");
-      container.className = "leadero-selection-actions";
-
-      const actions = [
-        { label: "Ask Leadero", key: "ask" },
-        { label: "Explain with AI", key: "explain" },
-        { label: "Translate", key: "translate" },
-        { label: "Summarize Selection", key: "summarize" },
-      ];
-
-      for (const { label, key } of actions) {
-        const btn = doc.createElement("button");
-        btn.textContent = label;
-        btn.className = "leadero-reader-action";
-        btn.addEventListener("click", () => {
-          switch (key) {
-            case "ask":
-              this.askAboutText(selectedText, itemID);
-              break;
-            case "explain":
-              this.explainText(selectedText, itemID);
-              break;
-            case "translate":
-              this.translateText(selectedText, itemID);
-              break;
-            case "summarize":
-              this.summarizeText(selectedText, itemID);
-              break;
-          }
-        });
-        container.appendChild(btn);
-      }
-
-      append(container);
-    } catch (e) {
-      Zotero.debug("[Leadero] Text selection popup injection error: " + e);
-    }
   }
 
   /**

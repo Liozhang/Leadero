@@ -349,7 +349,9 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
         store.set(activeSessionIdAtom, id);
         store.set(sidebarChatSessionIdAtom, id);
         sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
-      } catch {}
+      } catch (e) {
+        try { (window as any).Zotero?.debug("[Leadero] initReaderSession failed: " + e); } catch {}
+      }
     }
 
     // Small delay to let readerItemAtom be populated by detectReaderItem
@@ -432,7 +434,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
       window.removeEventListener('leadero:textSelected', handler);
       if (timer) clearTimeout(timer);
     };
-  }, [location]);
+  }, [location, sidebarChatSessionId]);
 
   function handleBackToList() {
     setSidebarChatSession(null);
