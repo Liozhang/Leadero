@@ -58,7 +58,7 @@ export function TimestampGap({ timestamp }: { timestamp: number }) {
 
 /* ==================== Main Component ==================== */
 
-export function AgentRunView({
+export const AgentRunView = React.memo(function AgentRunView({
   userMessage,
   assistantMessages,
   sessionId,
@@ -99,7 +99,7 @@ export function AgentRunView({
       )}
     </div>
   );
-}
+});
 
 /* ==================== UserRequestView ==================== */
 
@@ -118,7 +118,7 @@ function UserRequestView({ message }: { message: ChatMessage }) {
 function UserRequestActions({ message, onAction }: UserRequestViewProps) {
   return (
     <div className="leadero-user-request-actions">
-      <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} aria-label={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
         <CopyIcon size={12} />
       </div>
     </div>
@@ -232,20 +232,21 @@ function ModelResponseActions({ message, onAction }: ModelResponseActionsProps) 
 
   return (
     <div className="leadero-model-response-actions">
-      <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} aria-label={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
         <CopyIcon size={12} />
       </div>
       <div
         className={`leadero-action-btn${isSourceMode ? ' active' : ''}`}
         data-tooltip={getString('chat-action-view-source')}
+        aria-label={getString('chat-action-view-source')}
         onClick={() => setShowSourceId(isSourceMode ? null : message.id)}
       >
         <CodeIcon size={12} />
       </div>
-      <div className="leadero-action-btn" data-tooltip={getString('chat-action-regenerate')} onClick={() => onAction(message.id, 'regenerate')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-regenerate')} aria-label={getString('chat-action-regenerate')} onClick={() => onAction(message.id, 'regenerate')}>
         <RefreshIcon size={12} />
       </div>
-      <div className="leadero-action-btn" data-tooltip={getString('chat-action-save-as-note')} onClick={() => onAction(message.id, 'saveAsNote')}>
+      <div className="leadero-action-btn" data-tooltip={getString('chat-action-save-as-note')} aria-label={getString('chat-action-save-as-note')} onClick={() => onAction(message.id, 'saveAsNote')}>
         <NoteIcon size={12} />
       </div>
     </div>

@@ -150,14 +150,14 @@ export class PostMessageBridge {
       if (handlers) {
         const payload = restoreUndefined(data.payload);
         for (const handler of handlers) {
-          try { handler(payload); } catch { /* swallow */ }
+          try { handler(payload); } catch (e) { Zotero.debug("[Leadero] PostMessageBridge handler error: " + e); }
         }
       }
       // Wildcard
       const wildcard = this.handlers.get('*');
       if (wildcard) {
         for (const handler of wildcard) {
-          try { handler(data); } catch { /* swallow */ }
+          try { handler(data); } catch (e) { Zotero.debug("[Leadero] PostMessageBridge wildcard error: " + e); }
         }
       }
     }

@@ -149,8 +149,8 @@ export class BridgeTransport {
       for (const handler of handlers) {
         try {
           handler(message.payload);
-        } catch {
-          // Swallow handler errors to prevent breaking other handlers
+        } catch (e) {
+          Zotero.debug("[Leadero] BridgeTransport handler error: " + e);
         }
       }
     }
@@ -161,7 +161,9 @@ export class BridgeTransport {
       for (const handler of wildcardHandlers) {
         try {
           handler(message);
-        } catch {}
+        } catch (e) {
+          Zotero.debug("[Leadero] BridgeTransport wildcard error: " + e);
+        }
       }
     }
   }

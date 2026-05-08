@@ -72,7 +72,7 @@ class ReaderIntegrationManager {
       win.dispatchEvent(new win.CustomEvent('leadero:textSelected', {
         detail: { text: selectedText.trim(), itemId: itemID },
       }));
-    } catch {}
+    } catch (e) { Zotero.debug("[Leadero] ReaderIntegration textSelected event failed: " + e); }
 
     // Inject custom buttons into the text selection popup via append()
     try {

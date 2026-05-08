@@ -1,23 +1,100 @@
 /**
  * LiveProgress — Real-time agent progress display during execution.
- * Uses timeline-style rendering consistent with Phase 4 inline tool calls.
+ * Completed tool calls render as expandable InlineToolCall-style cards
+ * with ArgumentDisplay + ResultDisplay; pending tools show a spinner.
  */
 
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ProgressStep } from '../../atoms/chat';
 import { escapeHtml } from '../../utils/escapeHtml';
 import { getString } from '../../utils/locale';
 import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
-import { CheckIcon, CancelIcon } from '../../utils/icons';
+import { ArgumentDisplay } from '../AgentRun/ToolCallDisplay/ArgumentDisplay';
+import { ResultDisplay } from '../AgentRun/ToolCallDisplay/ResultDisplay';
+import { CheckIcon, CancelIcon, ChevronDownIcon } from '../../utils/icons';
 
 export interface LiveProgressProps {
   steps: ProgressStep[];
 }
 
+/** Parse JSON string args into an object; fall back gracefully. */
+function parseArgs(args: string | undefined): Record<string, any> {
+  if (!args) return {};
+  if (typeof args !== 'string') return args as any;
+  try { return JSON.parse(args); }
+  catch { return { input: args }; }
+}
+
+/**
+ * LiveToolCard — Expandable card for a completed tool step.
+ * Mirrors the InlineToolCall component from AgentRunView but uses
+ * local useState (no global atom) since these are ephemeral.
+ */
+const LiveToolCard = React.memo(function LiveToolCard({
+  step,
+  autoExpand,
+}: {
+  step: ProgressStep;
+  autoExpand: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  // Auto-expand when becoming the latest completed tool
+  useEffect(() => {
+    if (autoExpand) setExpanded(true);
+  }, [autoExpand]);
+
+  const { icon: ToolIcon, label } = getToolInfo(step.name || '');
+  const failed = step.success === false;
+  const args = useMemo(() => parseArgs(step.args), [step.args]);
+
+  return (
+    <div className={`inline-tool-call${failed ? ' failed' : ''}`}>
+      <div
+        className="inline-tool-call-header"
+        onClick={() => setExpanded((prev) => !prev)}
+      >
+        <ToolIcon size={12} />
+        <span className="inline-tool-call-name">{label}</span>
+        <span className="inline-tool-call-status">
+          {failed ? <CancelIcon size={10} /> : <CheckIcon size={10} />}
+        </span>
+        <ChevronDownIcon
+          size={10}
+          className={`chevron-toggle${expanded ? ' expanded' : ''}`}
+        />
+      </div>
+      {expanded && (
+        <div className="inline-tool-call-body">
+          <ArgumentDisplay args={args} />
+          {step.result !== undefined && (
+            <div className="inline-tool-call-result">
+              <ResultDisplay
+                toolName={step.name || ''}
+                result={step.result}
+                args={args}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
 export function LiveProgress({ steps }: LiveProgressProps) {
   if (steps.length === 0) return null;
 
-  // Determine the latest active step index (last non-completed step)
+  // Find the index of the most recently completed tool step
+  let latestCompletedToolIndex = -1;
+  for (let i = steps.length - 1; i >= 0; i--) {
+    if (steps[i].type === 'tool' && steps[i].success !== undefined) {
+      latestCompletedToolIndex = i;
+      break;
+    }
+  }
+
+  // Determine if the last step is fully done (execution finished)
   const lastStepIndex = steps.length - 1;
   const isLastStepDone = steps[lastStepIndex]?.type === 'tool'
     ? steps[lastStepIndex].success !== undefined
@@ -33,7 +110,7 @@ export function LiveProgress({ steps }: LiveProgressProps) {
           {isLastStepDone ? getString('live-progress-done') : getString('live-progress-running')}
         </span>
       </div>
-      <div className="live-progress-v2-steps">
+      <div className="live-progress-v2-steps" aria-live="polite" aria-label={getString('live-progress-running')}>
         {steps.map((step, i) => {
           if (step.type === 'thinking') {
             const isLast = i === lastStepIndex;
@@ -50,25 +127,29 @@ export function LiveProgress({ steps }: LiveProgressProps) {
           }
 
           if (step.type === 'tool') {
-            const { icon: ToolIcon, label } = getToolInfo(step.name || '');
-            const isSuccess = step.success !== false;
-            const isPending = step.success === undefined;
-            return (
-              <div key={i} className={`live-progress-v2-step tool${!isSuccess ? ' failed' : ''}`}>
-                {isPending ? (
+            // Pending (running) tool — minimal spinner rendering
+            if (step.success === undefined) {
+              const { icon: ToolIcon, label } = getToolInfo(step.name || '');
+              return (
+                <div key={i} className="live-progress-v2-step tool">
                   <span className="lpv2-icon">
                     <ToolIcon size={12} />
                   </span>
-                ) : isSuccess ? (
-                  <span className="lpv2-icon"><CheckIcon size={10} /></span>
-                ) : (
-                  <span className="lpv2-icon"><CancelIcon size={10} /></span>
-                )}
-                <span className="lpv2-text">
-                  <span className="lpv2-tool-name">{escapeHtml(label)}</span>
-                  {isPending && <span className="live-progress-v2-spinner lpv2-inline-spinner" />}
-                </span>
-              </div>
+                  <span className="lpv2-text">
+                    <span className="lpv2-tool-name">{escapeHtml(label)}</span>
+                    <span className="live-progress-v2-spinner lpv2-inline-spinner" />
+                  </span>
+                </div>
+              );
+            }
+
+            // Completed tool — expandable card
+            return (
+              <LiveToolCard
+                key={i}
+                step={step}
+                autoExpand={i === latestCompletedToolIndex}
+              />
             );
           }
 
