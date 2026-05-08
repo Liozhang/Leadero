@@ -6,11 +6,14 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom } from '../../atoms/chat';
+import { pendingQuotesAtom } from '../../atoms/reader';
+import { getStore } from '../../store';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
 import { AttachmentPreview } from './AttachmentPreview';
+import { QuoteBadges } from './QuoteBadges';
 import { ActionSuggestions } from './ActionSuggestions';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
@@ -19,6 +22,7 @@ import { runningInIframe, sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { SendOptions } from '../../../types/chat';
+import type { QuoteData } from '../../hooks/useReaderTextSelection';
 
 export interface ChatInputProps {
   onSend: (content: string, options?: SendOptions) => void;
@@ -37,6 +41,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [zoteroItems, setZoteroItems] = useState<ZoteroItemAttachment[]>([]);
   const [files, setFiles] = useState<FileAttachment[]>([]);
+  const [quotes, setQuotes] = useState<QuoteData[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { resize } = useAutoResize(120);
   const { navigate, add, setDraft, resetIndex } = useInputHistory();
@@ -155,7 +160,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
 
   function handleSend() {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed && quotes.length === 0) return;
     if (isExecuting && onSteer) {
       onSteer(trimmed);
       setText('');
@@ -184,14 +189,31 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         name: file.name,
       });
     }
+    for (const q of quotes) {
+      attachments.push({
+        type: 'quote' as const,
+        content: JSON.stringify(q),
+        name: q.title ? `${q.title} p.${q.page}` : `p.${q.page}`,
+      });
+    }
 
-    onSend(trimmed, attachments.length > 0 ? { attachments } : undefined);
+    // If no user text but has quotes, generate a default message
+    const finalContent = trimmed || quotes.map((q) => q.text).join('\n\n');
+      attachments.push({
+        type: 'quote' as const,
+        content: JSON.stringify(q),
+        name: q.title ? `${q.title} p.${q.page}` : `p.${q.page}`,
+      });
+    }
+
+    onSend(finalContent, attachments.length > 0 ? { attachments } : undefined);
     add(trimmed);
     setText('');
     setImages([]);
     setZoteroItems([]);
     setZoteroSelection([]);
     setFiles([]);
+    setQuotes([]);
     resetIndex();
 
     if (textareaRef.current) {
@@ -270,6 +292,47 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     setFiles((prev) => prev.filter((_, i) => i !== index));
   }
 
+  function handleRemoveQuote(id: string) {
+    setQuotes((prev) => prev.filter((q) => q.id !== id));
+  }
+
+  // On mount, drain any buffered quotes from Jotai atom (H2: handles unmounted ChatInput)
+  useEffect(() => {
+    const store = getStore();
+    if (!store) return;
+    try {
+      const pending = store.get(pendingQuotesAtom);
+      if (pending?.length) {
+        setQuotes((prev) => {
+          const merged = [...prev];
+          for (const q of pending) {
+            if (!merged.some((m) => m.text === q.text && q.page === q.page && q.itemId === q.itemId)) {
+              merged.push(q);
+            }
+          }
+          return merged;
+        });
+        store.set(pendingQuotesAtom, []);
+      }
+    } catch {}
+  }, []);
+
+  // Listen for PDF text selection quote badges
+  useEffect(() => {
+    function handleQuoteSelected(e: Event) {
+      const quote = (e as CustomEvent).detail as QuoteData;
+      if (!quote?.text) return;
+      setQuotes((prev) => {
+        // Dedup: skip if same text + page + itemId already exists (H3)
+        if (prev.some((q) => q.text === quote.text && q.page === quote.page && q.itemId === quote.itemId)) return prev;
+        return [...prev, quote];
+      });
+    }
+
+    window.addEventListener('leadero:quoteSelected', handleQuoteSelected);
+    return () => window.removeEventListener('leadero:quoteSelected', handleQuoteSelected);
+  }, []);
+
   // Listen for Zotero item drag events from the outer window (backward compat)
   useEffect(() => {
     function handleItemDrop(e: CustomEvent) {
@@ -285,7 +348,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     };
   }, [handleDropZoteroItems]);
 
-  const hasAttachments = images.length > 0 || zoteroItems.length > 0 || files.length > 0;
+  const hasAttachments = images.length > 0 || zoteroItems.length > 0 || files.length > 0 || quotes.length > 0;
 
   return (
     <div
@@ -298,6 +361,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         dragType={dragType}
         itemCount={dragItemCount}
       />
+      <QuoteBadges quotes={quotes} onRemove={handleRemoveQuote} />
       {hasAttachments && (
         <AttachmentPreview
           images={images}
@@ -308,7 +372,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           onRemoveFile={removeFile}
         />
       )}
-      {!isExecuting && text.length === 0 && zoteroItems.length === 0 && files.length === 0 && (
+      {!isExecuting && text.length === 0 && zoteroItems.length === 0 && files.length === 0 && quotes.length === 0 && (
         <ActionSuggestions
           selectedItemCount={zoteroItems.length}
           onAction={(prompt) => { setText(prompt); textareaRef.current?.focus(); }}

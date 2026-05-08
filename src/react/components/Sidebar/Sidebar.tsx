@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
+import { useReaderTextSelection } from '../../hooks/useReaderTextSelection';
 import {
   sessionsAtom,
   groupByAtom,
@@ -17,12 +18,12 @@ import {
   agentsAtom,
   sidebarChatSessionIdAtom,
 } from '../../atoms/sidebar';
-import { activeSessionIdAtom, activeSoulIdAtom, inputTextAtom } from '../../atoms/chat';
+import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
 import { getStore } from '../../store';
 import { getString } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
-import { sendToBackend, onBackendEvent } from '../../utils/bridge';
+import { sendToBackend } from '../../utils/bridge';
 import { SessionList } from './SessionList';
 import { SessionSearch } from './SessionSearch';
 import { ChatPane } from './ChatPane';
@@ -275,6 +276,9 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
   const setSessions = useSetAtom(sessionsAtom);
   const readerAutoInitDone = useRef(false);
 
+  // Listen for PDF text selections (reader mode only)
+  useReaderTextSelection(location === 'reader');
+
   // Set sidebar location atom on mount
   useEffect(() => {
     getStore().set(sidebarLocationAtom, location);
@@ -403,47 +407,6 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
     window.addEventListener('leadero:readerAction', handler);
     return () => window.removeEventListener('leadero:readerAction', handler);
   }, [location, activeSoulId, setSessions]);
-
-  // Reader mode: push selected text into chat input immediately as a quote
-  useEffect(() => {
-    if (location !== 'reader') return;
-
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    const injectQuote = (text: string) => {
-      if (!text) return;
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        const store = getStore();
-        const current = store.get(inputTextAtom) || '';
-        const quote = `> ${text}\n\n`;
-        if (current.startsWith(quote)) return;
-        if (current.trim()) {
-          store.set(inputTextAtom, quote + current);
-        } else {
-          store.set(inputTextAtom, quote);
-        }
-      }, 150);
-    };
-
-    // Primary: listen via BridgeTransport (same channel as other sidebar comms)
-    const unsubBridge = onBackendEvent('textSelected', (payload: any) => {
-      injectQuote(payload?.text);
-    });
-
-    // Fallback: listen via direct CustomEvent
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      injectQuote(detail?.text);
-    };
-    window.addEventListener('leadero:textSelected', handler);
-
-    return () => {
-      unsubBridge();
-      window.removeEventListener('leadero:textSelected', handler);
-      if (timer) clearTimeout(timer);
-    };
-  }, [location, sidebarChatSessionId]);
 
   function handleBackToList() {
     setSidebarChatSession(null);

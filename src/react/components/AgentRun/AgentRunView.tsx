@@ -23,7 +23,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import type { ChatMessage } from '../../../types/chat';
 import {
   CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
-  CheckIcon, CancelIcon,
+  CheckIcon, CancelIcon, QuoteIcon, FileTextIcon,
 } from '../../utils/icons';
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
 import { showSourceMessageIdAtom } from '../../atoms/chat';
@@ -36,6 +36,7 @@ import { TokenUsageDisplay } from './TokenUsageDisplay';
 import { getToolInfo, type ToolIconInfo } from './ToolCallDisplay/ToolIconMap';
 import { ArgumentDisplay } from './ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from './ToolCallDisplay/ResultDisplay';
+import type { QuoteData } from '../../hooks/useReaderTextSelection';
 
 export interface AgentRunViewProps {
   userMessage: ChatMessage;
@@ -104,11 +105,70 @@ export const AgentRunView = React.memo(function AgentRunView({
 /* ==================== UserRequestView ==================== */
 
 function UserRequestView({ message }: { message: ChatMessage }) {
+  const attachments = message.metadata?.attachments || [];
+
   return (
     <div className="leadero-user-request">
       <div className="leadero-user-request-content">
         <MarkdownRenderer content={message.content} />
       </div>
+      {attachments.length > 0 && (
+        <div className="leadero-user-request-attachments">
+          {attachments.map((att, i) => (
+            <MessageAttachmentChip key={i} attachment={att} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ==================== MessageAttachmentChip ==================== */
+
+function MessageAttachmentChip({ attachment }: { attachment: { type: string; content: string; name?: string } }) {
+  if (attachment.type === 'quote') {
+    let quote: QuoteData | null = null;
+    try { quote = JSON.parse(attachment.content); } catch {}
+
+    if (quote) {
+      return (
+        <div className="msg-att-chip quote-att-chip">
+          <span className="msg-att-chip-icon"><QuoteIcon size={11} /></span>
+          <span className="msg-att-chip-text">
+            {quote.text.length > 60 ? quote.text.slice(0, 60) + '…' : quote.text}
+          </span>
+          <span className="msg-att-chip-meta">
+            {quote.title && <span>{quote.title}</span>}
+            <span>{getString('quote-page-label', { page: quote.page })}</span>
+          </span>
+        </div>
+      );
+    }
+  }
+
+  if (attachment.type === 'image') {
+    return (
+      <div className="msg-att-chip image-att-chip">
+        <span className="msg-att-chip-icon"><FileTextIcon size={11} /></span>
+        <span className="msg-att-chip-text">{attachment.name || 'Image'}</span>
+      </div>
+    );
+  }
+
+  if (attachment.type === 'zotero-item') {
+    return (
+      <div className="msg-att-chip item-att-chip">
+        <span className="msg-att-chip-icon"><FileTextIcon size={11} /></span>
+        <span className="msg-att-chip-text">{attachment.name || 'Zotero Item'}</span>
+      </div>
+    );
+  }
+
+  // file, pdf, text-file
+  return (
+    <div className="msg-att-chip file-att-chip">
+      <span className="msg-att-chip-icon"><FileTextIcon size={11} /></span>
+      <span className="msg-att-chip-text">{attachment.name || attachment.type}</span>
     </div>
   );
 }

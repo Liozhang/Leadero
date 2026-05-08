@@ -206,8 +206,25 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
         }
       }
 
-      // 3. PDF/files → hint text
-      const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item');
+      // 3. Quotes → inject quoted text with metadata
+      const quoteAtts = attachments.filter((a: any) => a.type === 'quote');
+      if (quoteAtts.length > 0) {
+        for (const att of quoteAtts) {
+          try {
+            const q = JSON.parse(att.content);
+            if (q.text) {
+              const meta: string[] = [];
+              if (q.title) meta.push(q.title);
+              meta.push(`p.${q.page}`);
+              if (q.chapter) meta.push(q.chapter);
+              enrichedContent += `\n\n> ${q.text}\n> — ${meta.join(', ')}`;
+            }
+          } catch { /* malformed quote JSON */ }
+        }
+      }
+
+      // 4. PDF/files → hint text
+      const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item' && a.type !== 'quote');
       if (fileAtts.length > 0) {
         const fileNames = fileAtts.map((a: any) => a.name || a.content).filter(Boolean);
         if (fileNames.length > 0) {

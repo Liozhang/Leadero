@@ -148,6 +148,7 @@ chat-input-attach-file = 附加文件
 chat-input-attach-zotero-item = 附加 Zotero 条目
 chat-input-clear = 清空
 chat-input-send = 发送 (Enter)
+quote-page-label = 第 {$page} 页
 
 # Progress Bar
 progress-working = AI 正在工作...

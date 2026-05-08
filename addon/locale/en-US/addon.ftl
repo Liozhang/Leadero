@@ -154,6 +154,7 @@ chat-input-attach-file = Attach file
 chat-input-attach-zotero-item = Attach Zotero item
 chat-input-clear = Clear
 chat-input-send = Send (Enter)
+quote-page-label = p.{$page}
 
 # Progress Bar
 progress-working = AI is working...

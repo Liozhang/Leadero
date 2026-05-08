@@ -31,9 +31,9 @@ export interface ChatMessageMetadata {
     | { type: "tool"; id: string; name: string; arguments: any; result?: any; success?: boolean; _preState?: any }
   >;
 
-  /** File or Zotero item attachments */
+  /** File, Zotero item, or quote attachments */
   attachments?: Array<{
-    type: "file" | "image" | "zotero-item";
+    type: "file" | "image" | "zotero-item" | "pdf" | "text-file" | "quote";
     content: string;
     name?: string;
   }>;
@@ -186,7 +186,7 @@ export interface ChatHistoryStats {
 export interface SendOptions {
   /** Attachments to include */
   attachments?: Array<{
-    type: "file" | "image" | "zotero-item" | "pdf" | "text-file";
+    type: "file" | "image" | "zotero-item" | "pdf" | "text-file" | "quote";
     content: string;
     name?: string;
   }>;
