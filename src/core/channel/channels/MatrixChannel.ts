@@ -63,9 +63,10 @@ export class MatrixChannel extends HTTPPollingChannel {
   protected async pollOnce(): Promise<void> {
     const syncId = this.getSyncId();
     const sinceParam = syncId ? `&since=${syncId}` : "";
-    const url = `${this.baseUrl}/_matrix/client/r0/sync?access_token=${this.accessToken}${sinceParam}&timeout=30000`;
+    const url = `${this.baseUrl}/_matrix/client/r0/sync?${sinceParam ? sinceParam.slice(1) + '&' : ''}timeout=30000`;
 
     const data = await this.httpClient.get<MatrixSyncResponse>(url, {
+      headers: { Authorization: `Bearer ${this.accessToken}` },
       timeout: 35000,
     });
 
@@ -123,7 +124,7 @@ export class MatrixChannel extends HTTPPollingChannel {
   }
 
   protected async sendHTTPMessage(message: string, roomId: string): Promise<void> {
-    const url = `${this.baseUrl}/_matrix/client/r0/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${Date.now()}?access_token=${this.accessToken}`;
+    const url = `${this.baseUrl}/_matrix/client/r0/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${Date.now()}`;
 
     const content = {
       msgtype: "m.text",
@@ -133,6 +134,7 @@ export class MatrixChannel extends HTTPPollingChannel {
     await this.httpClient.put(url, content, {
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${this.accessToken}`,
       },
       timeout: 10000,
     });

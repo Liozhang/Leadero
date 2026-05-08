@@ -22,6 +22,7 @@ import { CodeBlock } from './CodeBlock';
 import { ChevronDownIcon } from '../../utils/icons';
 import { runningInIframe } from '../../utils/bridge';
 import { escapeHtml } from '../../utils/escapeHtml';
+import { sanitizeSvgHtml } from '../../../utils/sanitizeSvgHtml';
 
 /* ==================== Citation Preprocessing ==================== */
 
@@ -271,7 +272,7 @@ function MermaidBlockIframe({ code }: { code: string }) {
         svgRef.current = svg;
         setError(null);
         if (mermaidContainerRef.current) {
-          mermaidContainerRef.current.innerHTML = svg;
+          mermaidContainerRef.current.innerHTML = sanitizeSvgHtml(svg);
         }
       } catch (err: any) {
         if (!cancelled) setError(err.message || String(err));
@@ -591,7 +592,7 @@ function SvgBlockIframe({ code }: { code: string }) {
       return;
     }
     setError(null);
-    el.innerHTML = code;
+    el.innerHTML = sanitizeSvgHtml(code);
     return () => { if (el) el.innerHTML = ''; };
   }, [code]);
 

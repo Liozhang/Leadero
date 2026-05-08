@@ -117,7 +117,7 @@ function initLocalRenderers(
 const KATEX_BASE = {
   throwOnError: false,
   errorColor: '#cc0000',
-  trust: true,
+  trust: false,
   strict: false,
   output: 'html' as const,
 };
