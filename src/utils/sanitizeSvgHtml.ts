@@ -1,0 +1,47 @@
+/**
+ * Lightweight SVG/HTML sanitizer for innerHTML injection.
+ * Removes <script> elements and all on* event handler attributes
+ * to prevent XSS from AI-generated SVG/Mermaid output.
+ *
+ * Uses DOMParser — only available in browser/iframe contexts,
+ * not in Node.js workers.
+ */
+
+const ON_EVENT_RE = /^on/i;
+
+export function sanitizeSvgHtml(html: string): string {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "image/svg+xml");
+
+  // Fallback: if SVG parsing fails, try text/html
+  if (doc.querySelector("parsererror")) {
+    const htmlDoc = parser.parseFromString(html, "text/html");
+    removeUnsafe(htmlDoc.body);
+    return htmlDoc.body.innerHTML;
+  }
+
+  removeUnsafe(doc.documentElement);
+  return new XMLSerializer().serializeToString(doc);
+}
+
+function removeUnsafe(root: Element): void {
+  // Remove <script> elements
+  const scripts = root.getElementsByTagName("script");
+  for (let i = scripts.length - 1; i >= 0; i--) {
+    scripts[i].remove();
+  }
+
+  // Remove on* event attributes from all elements
+  const walk = (node: Element) => {
+    const attrs = Array.from(node.attributes);
+    for (const attr of attrs) {
+      if (ON_EVENT_RE.test(attr.name)) {
+        node.removeAttribute(attr.name);
+      }
+    }
+    for (const child of Array.from(node.children)) {
+      walk(child);
+    }
+  };
+  walk(root);
+}

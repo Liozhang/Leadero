@@ -102,7 +102,7 @@ export class MathRenderer {
         displayMode,
         throwOnError: false,  // 不抛异常，返回错误提示
         errorColor: "#cc0000",
-        trust: true,  // 允许 HTML 标签（谨慎使用）
+        trust: false,  // 禁止 \htmlId 等命令，防止 HTML 注入
         strict: false,  // 宽松模式
         output: "html",  // 避免 MathML mathvariant='bold' deprecation 警告
       });
