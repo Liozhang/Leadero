@@ -1,11 +1,11 @@
 /**
- * SkillHub - Skill marketplace compatible with OpenClaw ClawHub
+ * SkillHub - Skill marketplace compatible with OpenClaw SkillHub
  *
- * Fetches skill index from ClawHub (or compatible registry),
+ * Fetches skill index from SkillHub (or compatible registry),
  * supports search, install, uninstall, and update.
  */
 
-import type { SkillRegistryEntry, ClawHubIndex, SkillInstallResult } from "./types";
+import type { SkillRegistryEntry, LeaderoSkillIndex, SkillInstallResult } from "./types";
 import * as SkillInstaller from "./SkillInstaller";
 import { getPref } from "../../utils/prefs";
 
@@ -156,7 +156,7 @@ class SkillHub {
         return this.cachedRegistry || [];
       }
 
-      const index: ClawHubIndex = JSON.parse(response.responseText);
+      const index: LeaderoSkillIndex = JSON.parse(response.responseText);
 
       if (!index.version || !Array.isArray(index.skills)) {
         return this.cachedRegistry || [];
