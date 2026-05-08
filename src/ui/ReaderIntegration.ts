@@ -89,9 +89,16 @@ class ReaderIntegrationManager {
         Zotero.debug("[Leadero] ReaderIntegration: getMainWindow() returned null");
         return;
       }
-      Zotero.debug("[Leadero] ReaderIntegration: dispatching textSelected, text=" + selectedText.substring(0, 50));
+      const payload = { text: selectedText.trim(), itemId: itemID };
+
+      // Primary: use BridgeTransport (same channel as other sidebar communications)
+      const bridge = (win as any).__bridgeTransport;
+      if (bridge && typeof bridge.notify === 'function') {
+        bridge.notify('textSelected', payload);
+      }
+      // Fallback: direct CustomEvent
       win.dispatchEvent(new win.CustomEvent('leadero:textSelected', {
-        detail: { text: selectedText.trim(), itemId: itemID },
+        detail: payload,
       }));
     } catch (e) { Zotero.debug("[Leadero] ReaderIntegration textSelected event failed: " + e); }
   }
