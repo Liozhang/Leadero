@@ -114,7 +114,7 @@ const prefStore: Record<string, any> = {
         return {
           response: `---
 id: default
-name: Claw Assistant
+name: Leadero Assistant
 personality: Helpful, concise, and knowledgeable Zotero assistant
 values: Be accurate, provide useful references, respect the user's time
 constraints: Stay within the context of the user's Zotero library. Do not fabricate citations.
@@ -175,13 +175,13 @@ constraints: Maintain clarity even while being creative
     messages: new Map<string, any>(),
     memory: new Map<string, any>(),
     souls: new Map<string, any>(),
-    memoryEntries: new Map<string, any>(), // For zotero_claw_memory table
+    memoryEntries: new Map<string, any>(), // For leadero_memory table
   },
   DB: {
     query: (sql: string, params?: any[]): any[] => {
       const db = (Zotero as any)._dbStore;
       // Simple mock SQL parser for tests
-      if (sql.includes("INSERT INTO zotero_claw_chat_sessions")) {
+      if (sql.includes("INSERT INTO leadero_chat_sessions")) {
         const id = params?.[0];
         const contextData = params?.[7]; // context is at index 7 (already JSON string)
         db.sessions.set(id, {
@@ -196,7 +196,7 @@ constraints: Maintain clarity even while being creative
         });
         return [];
       }
-      if (sql.includes("INSERT INTO zotero_claw_chat_messages")) {
+      if (sql.includes("INSERT INTO leadero_chat_messages")) {
         const id = params?.[0];
         db.messages.set(id, {
           id,
@@ -212,7 +212,7 @@ constraints: Maintain clarity even while being creative
       }
       // MIN/MAX queries (check before generic SELECT)
       if (sql.includes("MIN") && sql.includes("MAX")) {
-        if (sql.includes("zotero_claw_chat_sessions")) {
+        if (sql.includes("leadero_chat_sessions")) {
           const sessions = Array.from(db.sessions.values());
           const timestamps = sessions.map((s: any) => s.created_at);
           return [{
@@ -225,7 +225,7 @@ constraints: Maintain clarity even while being creative
       // COUNT(*) queries (check before generic SELECT)
       if (sql.includes("COUNT(*)")) {
         // GROUP BY soul_id for sessions
-        if (sql.includes("zotero_claw_chat_sessions") && sql.includes("GROUP BY soul_id")) {
+        if (sql.includes("leadero_chat_sessions") && sql.includes("GROUP BY soul_id")) {
           const grouped: Record<string, number> = {};
           for (const s of db.sessions.values()) {
             const soulId = (s as any).soul_id;
@@ -234,7 +234,7 @@ constraints: Maintain clarity even while being creative
           return Object.entries(grouped).map(([soul_id, count]) => ({ soul_id, count }));
         }
         // GROUP BY soul_id for messages
-        if (sql.includes("zotero_claw_chat_messages") && sql.includes("GROUP BY soul_id")) {
+        if (sql.includes("leadero_chat_messages") && sql.includes("GROUP BY soul_id")) {
           const grouped: Record<string, number> = {};
           for (const m of db.messages.values()) {
             const soulId = (m as any).soul_id;
@@ -243,7 +243,7 @@ constraints: Maintain clarity even while being creative
           return Object.entries(grouped).map(([soul_id, count]) => ({ soul_id, count }));
         }
         // WHERE session_id = ? (message count for a session)
-        if (sql.includes("zotero_claw_chat_messages") && sql.includes("WHERE session_id = ?")) {
+        if (sql.includes("leadero_chat_messages") && sql.includes("WHERE session_id = ?")) {
           const sessionId = params?.[0];
           const count = Array.from(db.messages.values())
             .filter((m: any) => m.session_id === sessionId).length;
@@ -252,7 +252,7 @@ constraints: Maintain clarity even while being creative
         return [{ count: 0 }];
       }
       // Generic SELECT for sessions (must come after COUNT(*) and MIN/MAX)
-      if (sql.includes("SELECT") && sql.includes("zotero_claw_chat_sessions")) {
+      if (sql.includes("SELECT") && sql.includes("leadero_chat_sessions")) {
         let results = Array.from(db.sessions.values());
         // Handle WHERE soul_id = ?
         if (sql.includes("WHERE soul_id = ?") && params?.length > 0) {
@@ -271,7 +271,7 @@ constraints: Maintain clarity even while being creative
         }
         return results;
       }
-      if (sql.includes("SELECT") && sql.includes("zotero_claw_chat_messages")) {
+      if (sql.includes("SELECT") && sql.includes("leadero_chat_messages")) {
         let results = Array.from(db.messages.values());
         let paramIndex = 0;
 
@@ -322,8 +322,8 @@ constraints: Maintain clarity even while being creative
         }
         return results;
       }
-      if (sql.includes("UPDATE") && sql.includes("zotero_claw_chat_sessions")) {
-        // UPDATE zotero_claw_chat_sessions SET title = ?, updated_at = ? WHERE id = ?
+      if (sql.includes("UPDATE") && sql.includes("leadero_chat_sessions")) {
+        // UPDATE leadero_chat_sessions SET title = ?, updated_at = ? WHERE id = ?
         if (sql.includes("SET title = ?") && params?.length >= 3) {
           const id = params[2];
           const session = db.sessions.get(id);
@@ -352,7 +352,7 @@ constraints: Maintain clarity even while being creative
         }
         return [];
       }
-      if (sql.includes("DELETE") && sql.includes("zotero_claw_chat_sessions")) {
+      if (sql.includes("DELETE") && sql.includes("leadero_chat_sessions")) {
         // Handle DELETE WHERE id = ?
         if (sql.includes("WHERE id = ?") && params?.length > 0) {
           db.sessions.delete(params[0]);
@@ -363,7 +363,7 @@ constraints: Maintain clarity even while being creative
         }
         return [];
       }
-      if (sql.includes("DELETE") && sql.includes("zotero_claw_chat_messages")) {
+      if (sql.includes("DELETE") && sql.includes("leadero_chat_messages")) {
         // Handle DELETE WHERE id = ?
         if (sql.includes("WHERE id = ?") && params?.length > 0) {
           db.messages.delete(params[0]);
@@ -386,14 +386,14 @@ constraints: Maintain clarity even while being creative
         }
         return [];
       }
-      // Handle zotero_claw_memory table operations
-      if (sql.includes("CREATE TABLE IF NOT EXISTS zotero_claw_memory")) {
+      // Handle leadero_memory table operations
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_memory")) {
         return [];
       }
-      if (sql.includes("CREATE INDEX IF NOT EXISTS idx_claw_memory_soul_tier")) {
+      if (sql.includes("CREATE INDEX IF NOT EXISTS idx_leadero_memory_soul_tier")) {
         return [];
       }
-      if (sql.includes("INSERT OR REPLACE INTO zotero_claw_memory")) {
+      if (sql.includes("INSERT OR REPLACE INTO leadero_memory")) {
         const id = params?.[0];
         db.memoryEntries.set(id, {
           id: params?.[0],
@@ -406,7 +406,7 @@ constraints: Maintain clarity even while being creative
         });
         return [];
       }
-      if (sql.includes("SELECT * FROM zotero_claw_memory")) {
+      if (sql.includes("SELECT * FROM leadero_memory")) {
         let results = Array.from(db.memoryEntries.values());
         let paramIndex = 0;
 
@@ -460,7 +460,7 @@ constraints: Maintain clarity even while being creative
         }
         return results;
       }
-      if (sql.includes("UPDATE zotero_claw_memory SET")) {
+      if (sql.includes("UPDATE leadero_memory SET")) {
         if (sql.includes("WHERE id = ?")) {
           const id = params?.[3];
           const entry = db.memoryEntries.get(id);
@@ -472,11 +472,11 @@ constraints: Maintain clarity even while being creative
         }
         return [];
       }
-      if (sql.includes("DELETE FROM zotero_claw_memory WHERE id = ?")) {
+      if (sql.includes("DELETE FROM leadero_memory WHERE id = ?")) {
         db.memoryEntries.delete(params?.[0]);
         return [];
       }
-      if (sql.includes("DELETE FROM zotero_claw_memory WHERE soul_id = ?")) {
+      if (sql.includes("DELETE FROM leadero_memory WHERE soul_id = ?")) {
         const soulId = params?.[0];
         for (const [id, entry] of db.memoryEntries.entries()) {
           if ((entry as any).soul_id === soulId) {
@@ -485,7 +485,7 @@ constraints: Maintain clarity even while being creative
         }
         return [];
       }
-      if (sql.includes("SELECT soul_id, tier, COUNT(*) as count FROM zotero_claw_memory GROUP BY soul_id, tier")) {
+      if (sql.includes("SELECT soul_id, tier, COUNT(*) as count FROM leadero_memory GROUP BY soul_id, tier")) {
         const grouped: Record<string, Record<string, number>> = {};
         for (const entry of db.memoryEntries.values()) {
           const soulId = (entry as any).soul_id;
@@ -503,12 +503,12 @@ constraints: Maintain clarity even while being creative
         }
         return results;
       }
-      if (sql.includes("DELETE FROM zotero_claw_memory")) {
+      if (sql.includes("DELETE FROM leadero_memory")) {
         db.memoryEntries.clear();
         return [];
       }
-      // Handle zotero_claw_souls table operations
-      if (sql.includes("CREATE TABLE IF NOT EXISTS zotero_claw_souls")) {
+      // Handle leadero_souls table operations
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_souls")) {
         return [];
       }
       return [];
@@ -654,7 +654,7 @@ const mockWindowMediator = {
       };
 
       const createMockDocument = (iframe: any): any => ({
-        title: "Claw Chat",
+        title: "Leadero Chat",
         readyState: "complete",
         body: {
           innerHTML: "",
@@ -877,8 +877,8 @@ const mockInterfaces = {
   data: {
     alive: true,
     config: {
-      addonName: "Zotero Claw",
-      addonID: "leadero@claw.dev",
+      addonName: "Leadero",
+      addonID: "leadero@leadero.dev",
       addonRef: "leadero",
       addonInstance: "Leadero",
       prefsPrefix: "extensions.zotero.leadero",

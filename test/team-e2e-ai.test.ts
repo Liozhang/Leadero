@@ -279,7 +279,7 @@ describe("E2E AI: Provider Direct Call", function () {
   it("should return a non-empty text response", async function () {
     if (skipped) this.skip();
     const response = await provider.execute({
-      messages: [{ role: "user", content: "Say exactly: Hello from Zotero Claw E2E test." }],
+      messages: [{ role: "user", content: "Say exactly: Hello from Leadero E2E test." }],
       temperature: 0,
       maxTokens: 100,
     });

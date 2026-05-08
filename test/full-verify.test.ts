@@ -21,7 +21,7 @@ const { expect } = chai as any;
 // ============================================================
 describe("Full Verify: Plugin State", () => {
   it("plugin should be loaded, initialized, and alive", () => {
-    const plugin = (Zotero as any).ZoteroClaw;
+    const plugin = (Zotero as any).Leadero;
     expect(plugin).to.exist;
     expect(plugin.data).to.exist;
     expect(plugin.data.initialized).to.be.true;
@@ -29,13 +29,13 @@ describe("Full Verify: Plugin State", () => {
   });
 
   it("should have correct addon config", () => {
-    const plugin = (Zotero as any).ZoteroClaw;
-    expect(plugin.data.config.addonID).to.equal("zoteroclaw@claw.dev");
-    expect(plugin.data.config.addonInstance).to.equal("ZoteroClaw");
+    const plugin = (Zotero as any).Leadero;
+    expect(plugin.data.config.addonID).to.equal("leadero@leadero.dev");
+    expect(plugin.data.config.addonInstance).to.equal("Leadero");
   });
 
   it("should have hooks registered", () => {
-    const plugin = (Zotero as any).ZoteroClaw;
+    const plugin = (Zotero as any).Leadero;
     expect(plugin.hooks).to.exist;
     expect(typeof plugin.hooks.onStartup).to.equal("function");
     expect(typeof plugin.hooks.onShutdown).to.equal("function");
@@ -436,14 +436,14 @@ describe("Full Verify: UI Registration", () => {
     expect(win).to.exist;
   });
 
-  it("should have ZoteroClaw on Zotero global", () => {
-    expect((Zotero as any).ZoteroClaw).to.exist;
+  it("should have Leadero on Zotero global", () => {
+    expect((Zotero as any).Leadero).to.exist;
   });
 
   it("preferences should be accessible", () => {
-    const addonID = "zoteroclaw@claw.dev";
+    const addonID = "leadero@leadero.dev";
     // Check that prefs can be read
-    const provider = Zotero.Prefs.get("extensions.zotero.zoteroclaw.ai.provider", true);
+    const provider = Zotero.Prefs.get("extensions.zotero.leadero.ai.provider", true);
     expect(provider).to.exist;
   });
 });

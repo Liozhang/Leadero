@@ -40,7 +40,7 @@ describe("AgentRouter Route Resolution", () => {
     const agentsData = [
       {
         id: "default",
-        name: "Claw Assistant",
+        name: "Leadero Assistant",
         soulId: "default",
         default: true,
       },

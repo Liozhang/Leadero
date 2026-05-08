@@ -401,8 +401,8 @@ Body`;
       const finalPrompt = SoulManager.buildSystemPrompt('default');
 
       // Prompts should be consistent
-      expect(initialPrompt).to.include('Claw Assistant');
-      expect(finalPrompt).to.include('Claw Assistant');
+      expect(initialPrompt).to.include('Leadero Assistant');
+      expect(finalPrompt).to.include('Leadero Assistant');
 
       console.log('System prompt consistency maintained');
     });
