@@ -3,7 +3,7 @@
  *
  * Key insight: Test code is bundled separately from the plugin code.
  * Both run in the same Zotero process but have separate module scopes.
- * Access the initialized plugin via Zotero.ZoteroClaw.
+ * Access the initialized plugin via Zotero.Leadero.
  *
  * For modules like agentRouter/skillManager, we re-import them here.
  * Since they're singletons (export default new Xxx()), re-importing
@@ -17,16 +17,16 @@ const { expect } = chai as any;
 // ============================================================
 describe("Plugin Startup Integration", () => {
   it("plugin should be loaded and initialized", () => {
-    const plugin = (Zotero as any).ZoteroClaw;
+    const plugin = (Zotero as any).Leadero;
     expect(plugin).to.exist;
     expect(plugin.data).to.exist;
     expect(plugin.data.initialized).to.be.true;
   });
 
   it("addon should have correct config", () => {
-    const plugin = (Zotero as any).ZoteroClaw;
-    expect(plugin.data.config.addonID).to.equal("zoteroclaw@claw.dev");
-    expect(plugin.data.config.addonInstance).to.equal("ZoteroClaw");
+    const plugin = (Zotero as any).Leadero;
+    expect(plugin.data.config.addonID).to.equal("leadero@leadero.dev");
+    expect(plugin.data.config.addonInstance).to.equal("Leadero");
   });
 });
 

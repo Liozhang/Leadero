@@ -30,7 +30,7 @@ describe("Soul and Memory System Integration", () => {
       it("should have default soul as fallback", () => {
         const defaultSoul = SoulManager.getSoul('default');
         expect(defaultSoul).to.exist;
-        expect(defaultSoul?.name).to.equal('Claw Assistant');
+        expect(defaultSoul?.name).to.equal('Leadero Assistant');
         expect(defaultSoul?.personality).to.include('Helpful');
       });
 
@@ -156,7 +156,7 @@ Body`;
         const academicPrompt = SoulManager.buildSystemPrompt('academic');
         const creativePrompt = SoulManager.buildSystemPrompt('creative');
 
-        expect(defaultPrompt).to.include('Claw Assistant');
+        expect(defaultPrompt).to.include('Leadero Assistant');
         expect(academicPrompt).to.include('Academic Researcher');
         expect(creativePrompt).to.include('Creative Thinker');
 
@@ -327,7 +327,7 @@ Body`;
 
       const prompt = await ContextBuilder.buildSystemPrompt('default');
 
-      expect(prompt).to.include('Claw Assistant');
+      expect(prompt).to.include('Leadero Assistant');
       expect(prompt).to.include('Known Facts About the User');
       expect(prompt).to.include('user_preference');
       expect(prompt).to.include('Recent Conversation');
@@ -368,7 +368,7 @@ Body`;
 
       expect(defaultPrompt).to.include('casual');
       expect(academicPrompt).to.include('formal');
-      expect(defaultPrompt).to.include('Claw Assistant');
+      expect(defaultPrompt).to.include('Leadero Assistant');
       expect(academicPrompt).to.include('Academic Researcher');
     });
   });
@@ -396,7 +396,7 @@ Body`;
       expect(academicContext).to.not.include('casual');
 
       // Verify soul personalities
-      expect(defaultContext).to.include('Claw Assistant');
+      expect(defaultContext).to.include('Leadero Assistant');
       expect(academicContext).to.include('Academic Researcher');
     });
 
