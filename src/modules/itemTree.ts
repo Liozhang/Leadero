@@ -5,8 +5,9 @@
  */
 
 import { getString } from "../utils/locale";
+import { AIStatus } from "../types/ai";
 
-export type AIStatus = "none" | "analyzing" | "analyzed" | "error";
+export type { AIStatus };
 
 const itemAIData: Map<number, {
   status: AIStatus;

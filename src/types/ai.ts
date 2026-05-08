@@ -1,5 +1,6 @@
-
 import { ZodType } from 'zod';
+
+export type AIStatus = "none" | "pending" | "analyzing" | "analyzed" | "error";
 import type { CompactBoundary } from './compact';
 
 export interface AIRequest {
