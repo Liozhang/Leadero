@@ -1,0 +1,312 @@
+/*
+ * leadero-header.css
+ * Header bar, button variants (solid/surface/outline/ghost/subtle), icon buttons, tooltips.
+ */
+
+/* ==================== Button Variants (matching beaver) ==================== */
+/* All buttons share: border-radius: 0.25rem, transition: all 0.2s ease-in-out, font-size: var(--text-sm) */
+.leadero-root .variant-solid {
+  cursor: pointer;
+  border: 1px solid var(--accent-blue, #2ea8e5);
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: var(--accent-blue, #2ea8e5);
+  color: var(--material-sidepane, #ffffff);
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-solid:hover { filter: brightness(1.15); }
+.leadero-root .variant-solid:active { filter: brightness(0.95); }
+.leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: 0.5; filter: none; }
+
+.leadero-root .variant-surface {
+  cursor: pointer;
+  border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: var(--fill-quarternary, #cccccc);
+  color: var(--fill-secondary, #666666);
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-surface:hover { color: var(--fill-primary, #1a1a1a); background-color: var(--fill-tertiary, #999999); }
+.leadero-root .variant-surface:active { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .variant-surface:disabled { cursor: not-allowed; background-color: var(--fill-quinary, #e0e0e0); color: var(--fill-tertiary, #999999); border-color: var(--fill-quinary, #e0e0e0); }
+
+.leadero-root .variant-surface-light {
+  cursor: pointer;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: var(--fill-quinary, #e0e0e0);
+  color: var(--fill-secondary, #666666);
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-surface-light:hover { background-color: var(--fill-quarternary, #cccccc); }
+.leadero-root .variant-surface-light:active { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .variant-surface-light:disabled { cursor: not-allowed; background-color: var(--fill-senary, #f5f5f5); color: var(--fill-tertiary, #999999); border-color: var(--fill-senary, #f5f5f5); }
+
+.leadero-root .variant-outline {
+  cursor: pointer;
+  border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: transparent;
+  color: var(--fill-secondary, #666666);
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-outline:hover { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .variant-outline:active { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .variant-outline:disabled { cursor: not-allowed; color: var(--fill-tertiary, #999999); border-color: var(--fill-quarternary, #cccccc); }
+
+.leadero-root .variant-subtle {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: var(--fill-senary, #f5f5f5);
+  color: var(--fill-secondary, #666666);
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-subtle:hover { color: var(--fill-primary, #1a1a1a); background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .variant-subtle:active { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .variant-subtle:disabled { cursor: not-allowed; color: var(--fill-tertiary, #999999); }
+
+.leadero-root .variant-ghost {
+  cursor: pointer;
+  border: 0 solid transparent;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: transparent;
+  color: var(--fill-secondary, #666666);
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-ghost:hover { color: var(--fill-primary, #1a1a1a); background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .variant-ghost:active { background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .variant-ghost:disabled { cursor: not-allowed; color: var(--fill-tertiary, #999999); }
+.leadero-root .variant-ghost:disabled:hover { background-color: transparent; }
+
+.leadero-root .variant-ghost-secondary {
+  cursor: pointer;
+  border: 0 solid transparent;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: transparent;
+  color: var(--fill-secondary, #666666);
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-ghost-secondary:hover { color: var(--fill-primary, #1a1a1a); }
+.leadero-root .variant-ghost-secondary:disabled { cursor: not-allowed; color: var(--fill-tertiary, #999999); }
+
+.leadero-root .variant-ghost-tertiary {
+  cursor: pointer;
+  border: 0 solid transparent;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  background-color: transparent;
+  color: var(--fill-tertiary, #999999);
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leadero-root .variant-ghost-tertiary:hover { color: var(--fill-secondary, #666666); }
+
+/* Button: Thread menu (beaver) */
+.leadero-root .variant-thread-menu {
+  cursor: pointer;
+  border: 0 solid transparent;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease-in-out;
+  font-size: var(--text-sm);
+  padding: 2px 6px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+
+.leadero-root .variant-thread-menu:hover { color: var(--fill-primary, #1a1a1a); }
+
+/* Error variant button hover */
+.leadero-root .variant-error:hover { background-color: var(--tag-red-quarternary); }
+
+/* ==================== Button Sub-rules (beaver pattern) ==================== */
+/* Loading state */
+.leadero-root .variant-solid.loading,
+.leadero-root .variant-surface.loading,
+.leadero-root .variant-outline.loading,
+.leadero-root .variant-ghost.loading,
+.leadero-root .variant-ghost-secondary.loading,
+.leadero-root .variant-ghost-tertiary.loading,
+.leadero-root .variant-error.loading,
+.leadero-root .variant-subtle.loading { position: relative; }
+
+/* Spinner inside buttons */
+.leadero-root .variant-solid .spinner,
+.leadero-root .variant-surface .spinner,
+.leadero-root .variant-outline .spinner,
+.leadero-root .variant-ghost .spinner,
+.leadero-root .variant-ghost-secondary .spinner,
+.leadero-root .variant-ghost-tertiary .spinner,
+.leadero-root .variant-error .spinner,
+.leadero-root .variant-subtle .spinner { color: currentColor; }
+
+/* Loading text with spinner */
+.leadero-root .variant-solid.has-loading-text .spinner,
+.leadero-root .variant-surface.has-loading-text .spinner,
+.leadero-root .variant-outline.has-loading-text .spinner,
+.leadero-root .variant-ghost.has-loading-text .spinner,
+.leadero-root .variant-ghost-secondary.has-loading-text .spinner,
+.leadero-root .variant-ghost-tertiary.has-loading-text .spinner,
+.leadero-root .variant-error.has-loading-text .spinner,
+.leadero-root .variant-subtle.has-loading-text .spinner { margin-left: 0.5rem; }
+
+/* SVG inside buttons */
+.leadero-root .variant-solid svg,
+.leadero-root .variant-surface svg,
+.leadero-root .variant-outline svg,
+.leadero-root .variant-ghost svg,
+.leadero-root .variant-ghost-secondary svg,
+.leadero-root .variant-ghost-tertiary svg,
+.leadero-root .variant-error svg,
+.leadero-root .variant-subtle svg { width: 1em; height: 1em; flex-shrink: 0; }
+
+/* Disabled but styled */
+.leadero-root .disabled-but-styled { cursor: not-allowed; pointer-events: none; }
+.leadero-root .variant-outline.disabled-but-styled:hover { background-color: transparent; }
+
+/* Icon button (beaver pattern) */
+.leadero-root .icon-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.25rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.leadero-root .icon-button {
+  cursor: pointer;
+  border: 0 solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  transition: all 0.2s ease-in-out;
+  background-color: transparent;
+  color: var(--fill-secondary, #666666);
+  align-items: center;
+  padding: 2px 6px;
+  display: inline-flex;
+  justify-content: center;
+}
+.leadero-root .icon-button:hover { color: var(--fill-primary, #1a1a1a); background-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .icon-button:active { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .icon-button:disabled { color: var(--fill-tertiary, #999999); cursor: not-allowed; }
+.leadero-root .icon-button:disabled:hover { color: var(--fill-tertiary, #999999); background-color: transparent; }
+
+.leadero-root .has-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.75rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.leadero-root .loading { opacity: 0.6; pointer-events: none; }
+
+/* ==================== Tooltip (beaver pattern) ==================== */
+.leadero-root .leadero-tooltip-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.leadero-root .leadero-tooltip {
+  position: absolute;
+  z-index: 9999;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: var(--material-mix-quarternary, rgba(0,0,0,0.06));
+  color: var(--fill-secondary, #666666);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  max-width: 15.38rem;
+  word-wrap: break-word;
+  pointer-events: none;
+  border: 1px solid var(--fill-quarternary, #cccccc);
+  box-shadow: var(--shadow-md);
+  white-space: normal;
+  animation: leadero-tooltip-in 0.2s ease-in-out forwards;
+}
+
+.leadero-root .leadero-tooltip.leadero-tooltip-single-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  max-width: none;
+}
+
+.leadero-root .leadero-tooltip-secondary {
+  opacity: 0.6;
+  font-size: var(--text-2xs);
+}
+
+.leadero-root .leadero-tooltip-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.leadero-root .leadero-tooltip-arrow-top {
+  bottom: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid var(--fill-quarternary, #cccccc);
+}
+
+.leadero-root .leadero-tooltip-arrow-bottom {
+  top: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 6px solid var(--fill-quarternary, #cccccc);
+}
+
+@keyframes leadero-tooltip-in {
+  from { opacity: 0; transform: translateY(0.3125rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+

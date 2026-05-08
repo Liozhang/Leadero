@@ -1,0 +1,96 @@
+/*
+ * leadero-tokens.css
+ * Design tokens: CSS variables, typography scale, spacing, colors, shadows. Must be loaded first.
+ */
+
+/**
+ * Leadero React UI — Design System
+ *
+ * Uses Zotero native CSS variables for automatic theme adaptation.
+ * All selectors scoped under .leadero-root to prevent XUL conflicts.
+ */
+
+/* ==================== Window Sizing ==================== */
+/* GitHub-style base: 15px for sidebar readability while matching GitHub proportions. */
+#leadero-chat-window {
+  font-size: 15px !important;
+}
+
+/* ==================== Token Layer ==================== */
+/* Tag colors — only used variants (theme-independent) */
+:root {
+  --tag-blue-primary: #2ea8e5;
+  --tag-blue-secondary: #2ea8e58c;
+  --tag-red-primary: #ff6666e5;
+  --tag-red-quarternary: #ff66661f;
+  --tag-red-quinary: #ff66660f;
+  --tag-green-primary: #22c55ee5;
+}
+
+/* Leadero-specific design tokens (not provided by Zotero) */
+.leadero-root {
+  /* ── Spacing: 4px grid ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ── Typography: 7-level type scale (15px base) ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+  --text-2xs: 10px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+
+  /* ── Radius: unified scale ── */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-input: 16px;
+  --radius-xl: 20px;
+
+  /* ── Shadows: subtle ── */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.10);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+  --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.12);
+
+  /* ── Window background: Leadero identity ── */
+  --leadero-window-bg: #e8e8e8;
+
+  /* ── Message bubbles ── */
+  --bubble-bg: #faf8f5;
+  --bubble-border: #e8e2d9;
+
+  /* ── Transitions ── */
+  --transition-fast: 0.12s ease;
+  --transition-normal: 0.2s ease;
+
+  /* ── Scrollbar ── */
+  --color-scrollbar: rgba(0,0,0,0.2);
+  --color-scrollbar-background: transparent;
+
+  /* ==================== Chat UI Redesign Tokens ==================== */
+
+  /* Bubble / conversational layout */
+  --bubble-max-width: 85%;
+  --timestamp-color: var(--fill-tertiary, #999999);
+  --timestamp-font-size: var(--text-2xs);
+
+  /* Inline timeline / tool calls */
+  --timeline-tool-bg: var(--fill-senary, #f5f5f5);
+  --timeline-tool-border: var(--fill-quinary, #e0e0e0);
+
+  /* Document feel */
+  --doc-citation-border: var(--accent-blue, #2ea8e5);
+  --doc-citation-bg: rgba(46, 168, 229, 0.04);
+  --doc-table-header-bg: transparent;
+  --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
+}
