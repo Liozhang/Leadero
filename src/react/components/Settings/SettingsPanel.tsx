@@ -47,12 +47,28 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
         </div>
 
         {/* Tabs */}
-        <div className="settings-tabs">
+        <div className="settings-tabs" role="tablist">
           {TABS.map((tab) => (
             <div
               key={tab.key}
+              id={`settings-tab-${tab.key}`}
               className={`settings-tab${activeTab === tab.key ? ' active' : ''}`}
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              aria-controls={`settings-panel-${tab.key}`}
+              tabIndex={activeTab === tab.key ? 0 : -1}
               onClick={() => setActiveTab(tab.key)}
+              onKeyDown={(e) => {
+                const idx = TABS.findIndex((t) => t.key === tab.key);
+                let nextIdx: number | undefined;
+                if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TABS.length;
+                else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TABS.length) % TABS.length;
+                if (nextIdx !== undefined) {
+                  e.preventDefault();
+                  setActiveTab(TABS[nextIdx].key);
+                  document.getElementById(`settings-tab-${TABS[nextIdx].key}`)?.focus();
+                }
+              }}
             >
               {getString(tab.labelKey)}
             </div>
@@ -60,7 +76,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
         </div>
 
         {/* Content */}
-        <div className="settings-tab-content">
+        <div className="settings-tab-content" role="tabpanel" id={`settings-panel-${activeTab}`} aria-labelledby={`settings-tab-${activeTab}`}>
           {renderTab()}
         </div>
       </div>

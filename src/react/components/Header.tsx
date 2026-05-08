@@ -47,9 +47,11 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
           <div
             className="leadero-header-btn"
             onClick={onClose}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose(); } }}
             role="button"
             tabIndex={0}
             title={backButton ? getString('header-back') : getString('header-close')}
+            aria-label={backButton ? getString('header-back') : getString('header-close')}
           >
             {backButton ? <ArrowLeftIcon size={16} /> : <CloseIcon size={16} />}
           </div>
@@ -57,9 +59,11 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
         <div
           className="leadero-header-btn"
           onClick={onToggleHistory}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleHistory?.(); } }}
           role="button"
           tabIndex={0}
           title={getString('header-chat-history')}
+          aria-label={getString('header-chat-history')}
         >
           <ClockIcon size={16} />
           <span className="leadero-header-btn-label">{getString('header-history')}</span>
@@ -67,9 +71,11 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
         <div
           className="leadero-header-btn"
           onClick={onNewSession}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNewSession?.(); } }}
           role="button"
           tabIndex={0}
           title={getString('header-new-session')}
+          aria-label={getString('header-new-session')}
         >
           <PlusIcon size={16} />
           <span className="leadero-header-btn-label">{getString('header-new')}</span>
@@ -82,9 +88,11 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
           <div
             className="leadero-header-btn"
             onClick={onToggleSearch}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleSearch(); } }}
             role="button"
             tabIndex={0}
             title={getString('header-search')}
+            aria-label={getString('header-search')}
           >
             <SearchIcon size={16} />
           </div>
@@ -92,9 +100,11 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleMode, on
         <div
           className="leadero-header-btn"
           onClick={onToggleMode}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleMode?.(); } }}
           role="button"
           tabIndex={0}
           title={chatMode === 'agent' ? getString('header-agent-mode') : getString('header-chat-mode')}
+          aria-label={chatMode === 'agent' ? getString('header-agent-mode') : getString('header-chat-mode')}
         >
           <BotIcon size={16} />
           <span className="leadero-header-btn-label">{chatMode === 'agent' ? getString('header-agent-mode') : getString('header-chat-mode')}</span>
