@@ -70,15 +70,14 @@ class ReaderIntegrationManager {
 
   /**
    * Zotero 9 event: { reader, doc, params, append }
-   * params.annotation.text contains the selected text
-   * params.annotation.position contains the position
+   * params.text contains the selected text (primary for pure text selection)
+   * params.annotation.text may also contain text (when selection becomes annotation)
    * reader.itemID returns the Zotero item ID
    */
   private handleTextSelection(event: any): void {
     const { reader, params } = event;
-    if (!params?.annotation) return;
 
-    const selectedText = params.annotation.text || params.text || "";
+    const selectedText = params?.text || params?.annotation?.text || "";
     if (!selectedText || selectedText.trim().length < 3) return;
 
     const itemID = reader?.itemID;
