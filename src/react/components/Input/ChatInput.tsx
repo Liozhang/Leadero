@@ -329,7 +329,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           disabled={false}
-          rows={2}
+          rows={3}
         />
         {/* Slash Menu */}
         <SlashMenu
@@ -360,6 +360,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
               role="button"
               tabIndex={0}
               title="Undo"
+              aria-label="Undo"
             >
               <UndoIcon size={16} />
             </div>
@@ -371,6 +372,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
               role="button"
               tabIndex={0}
               title="Attach"
+              aria-label="Attach"
             >
               <FileUpIcon size={16} />
             </div>
@@ -384,6 +386,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
                   role="button"
                   tabIndex={0}
                   title="Send steering"
+                  aria-label="Send steering"
                 >
                   <SendIcon size={16} />
                 </div>
@@ -394,6 +397,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
                 role="button"
                 tabIndex={0}
                 title="Stop"
+                aria-label="Stop"
               >
                 <StopIcon size={16} />
               </div>
@@ -405,6 +409,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
               role="button"
               tabIndex={text.trim() ? 0 : -1}
               title={getString('chat-input-send')}
+              aria-label={getString('chat-input-send')}
             >
               <SendIcon size={16} />
             </div>
