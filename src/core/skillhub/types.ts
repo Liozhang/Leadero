@@ -53,7 +53,7 @@ export interface SkillScanResult {
   warnings: string[];
 }
 
-export interface ClawHubIndex {
+export interface LeaderoSkillIndex {
   version: string;  // Hub index version
   skills: SkillRegistryEntry[];  // List of available skills
   updatedAt: string;
