@@ -50,7 +50,7 @@ export function AttachmentPreview({
   if (images.length === 0 && zoteroItems.length === 0 && files.length === 0) return null;
 
   return (
-    <div className="attachment-preview-area">
+    <>
       {images.map((img, i) => (
         <div key={`img-${i}`} className="attachment-chip image-chip">
           <img src={img.dataUrl} alt={img.name} className="attachment-thumb" />
@@ -85,6 +85,6 @@ export function AttachmentPreview({
           )}
         </div>
       ))}
-    </div>
+    </>
   );
 }

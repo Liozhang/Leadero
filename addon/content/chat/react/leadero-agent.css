@@ -47,12 +47,15 @@
 
 /* ==================== User Request — Attachment Chips ==================== */
 
+.leadero-root .leadero-user-row > .leadero-user-request-attachments {
+  max-width: var(--bubble-max-width);
+  margin-bottom: var(--space-1);
+}
 .leadero-root .leadero-user-request-attachments {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  padding: var(--space-1-5) var(--space-3) var(--space-2);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  padding: var(--space-2) var(--space-3) var(--space-1-5);
 }
 
 .leadero-root .msg-att-chip {
@@ -79,39 +82,15 @@
   min-width: 0;
 }
 
-/* Quote chip — left blue border + tinted bg */
-.leadero-root .msg-att-chip.quote-att-chip {
-  background-color: rgba(46, 168, 229, 0.06);
-  border: 1px solid rgba(46, 168, 229, 0.15);
-  border-left: 2px solid var(--accent-blue, #2ea8e5);
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 260px;
+/* Quote chips reuse .attachment-chip.quote-chip from leadero-input.css */
+/* Narrower max-width inside message bubbles vs input area */
+.leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
+  max-width: 220px;
 }
-.leadero-root .msg-att-chip.quote-att-chip .msg-att-chip-icon {
-  color: var(--accent-blue, #2ea8e5);
+/* Read-only chips in messages should not show interactive hover cursor */
+.leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
+  cursor: default;
 }
-.leadero-root .msg-att-chip.quote-att-chip .msg-att-chip-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  white-space: normal;
-  line-height: 1.3;
-  color: var(--fill-primary, #1a1a1a);
-}
-.leadero-root .msg-att-chip.quote-att-chip .msg-att-chip-meta {
-  display: flex;
-  gap: var(--space-1);
-  color: var(--fill-tertiary, #999999);
-  font-size: var(--text-2xs);
-  overflow: hidden;
-}
-.leadero-root .msg-att-chip.quote-att-chip .msg-att-chip-meta span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Image / file / item chips — neutral style */
 .leadero-root .msg-att-chip.image-att-chip,
 .leadero-root .msg-att-chip.file-att-chip,
