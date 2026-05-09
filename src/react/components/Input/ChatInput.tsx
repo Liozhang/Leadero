@@ -13,7 +13,7 @@ import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
 import { AttachmentPreview } from './AttachmentPreview';
-import { QuoteBadges } from './QuoteBadges';
+import { QuoteChip } from './QuoteBadges';
 import { ActionSuggestions } from './ActionSuggestions';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
@@ -74,7 +74,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   // Drag-drop handling
   const handleDropImages = useCallback((newImages: File[]) => {
     const imageFiles = newImages.filter((f) => f.type.startsWith('image/'));
-    imageFiles.slice(0, MAX_IMAGES).forEach((file) => {
+    imageFiles.forEach((file) => {
       const reader = new FileReader();
       reader.onload = () => {
         setImages((prev) => {
@@ -93,8 +93,12 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     ]);
   }, []);
 
+  const MAX_TEXT_FILE_SIZE = 100_000; // 100KB limit for dropped text files
+
   const handleDropTextFiles = useCallback((textFiles: File[]) => {
     textFiles.forEach((file) => {
+      if (file.size > MAX_TEXT_FILE_SIZE) return;
+
       const reader = new FileReader();
       reader.onload = () => {
         const content = reader.result as string;
@@ -199,12 +203,6 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
 
     // If no user text but has quotes, generate a default message
     const finalContent = trimmed || quotes.map((q) => q.text).join('\n\n');
-      attachments.push({
-        type: 'quote' as const,
-        content: JSON.stringify(q),
-        name: q.title ? `${q.title} p.${q.page}` : `p.${q.page}`,
-      });
-    }
 
     onSend(finalContent, attachments.length > 0 ? { attachments } : undefined);
     add(trimmed);
@@ -256,6 +254,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     }
 
     if (e.key === 'ArrowUp' && textareaRef.current?.selectionStart === 0) {
+      e.preventDefault();
       setDraft(text);
       const entry = navigate('up');
       if (entry !== null) setText(entry);
@@ -266,18 +265,30 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     const items = e.clipboardData?.items;
     if (!items) return;
 
+    let hasImage = false;
     for (const item of items) {
-      if (item.type.startsWith('image/') && images.length < MAX_IMAGES) {
-        e.preventDefault();
-        const file = item.getAsFile();
-        if (!file) continue;
-        const reader = new FileReader();
-        reader.onload = () => {
-          setImages((prev) => [...prev, { dataUrl: reader.result as string, name: file.name }]);
-        };
-        reader.readAsDataURL(file);
+      if (item.type.startsWith('image/')) {
+        hasImage = true;
+        // Only prevent default if we actually added an image
+        setImages((prev) => {
+          if (prev.length >= MAX_IMAGES) return prev;
+          const file = item.getAsFile();
+          if (!file) return prev;
+          // Read async — will be appended via onload below
+          const reader = new FileReader();
+          reader.onload = () => {
+            setImages((p) => {
+              if (p.length >= MAX_IMAGES) return p;
+              return [...p, { dataUrl: reader.result as string, name: file.name }];
+            });
+          };
+          reader.readAsDataURL(file);
+          return prev; // return same ref — actual append happens in onload
+        });
       }
     }
+    // Only prevent default if clipboard contained images (to avoid duplicate text paste)
+    if (hasImage) e.preventDefault();
   }
 
   function removeImage(index: number) {
@@ -306,7 +317,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         setQuotes((prev) => {
           const merged = [...prev];
           for (const q of pending) {
-            if (!merged.some((m) => m.text === q.text && q.page === q.page && q.itemId === q.itemId)) {
+            if (!merged.some((m) => m.text === q.text && m.page === q.page && m.itemId === q.itemId)) {
               merged.push(q);
             }
           }
@@ -348,37 +359,47 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     };
   }, [handleDropZoteroItems]);
 
-  const hasAttachments = images.length > 0 || zoteroItems.length > 0 || files.length > 0 || quotes.length > 0;
+  const totalAttachments = quotes.length + images.length + zoteroItems.length + files.length;
+  const hasAttachments = totalAttachments > 0;
 
   return (
-    <div
-      className="chat-input-container"
-      {...dragHandlers}
-    >
-      {/* Drag overlay */}
-      <DragDropOverlay
-        visible={isDragging}
-        dragType={dragType}
-        itemCount={dragItemCount}
-      />
-      <QuoteBadges quotes={quotes} onRemove={handleRemoveQuote} />
+    <>
+      {/* Attachments — outside the input container */}
       {hasAttachments && (
-        <AttachmentPreview
-          images={images}
-          zoteroItems={zoteroItems}
-          files={files}
-          onRemoveImage={removeImage}
-          onRemoveItem={removeItem}
-          onRemoveFile={removeFile}
-        />
+        <div className="attachment-preview-area">
+          {quotes.map((q) => (
+            <QuoteChip key={q.id} quote={q} onRemove={handleRemoveQuote} />
+          ))}
+          <AttachmentPreview
+            images={images}
+            zoteroItems={zoteroItems}
+            files={files}
+            onRemoveImage={removeImage}
+            onRemoveItem={removeItem}
+            onRemoveFile={removeFile}
+          />
+          {totalAttachments > 5 && (
+            <div className="attachment-chip overflow-chip">+{totalAttachments - 5}</div>
+          )}
+        </div>
       )}
-      {!isExecuting && text.length === 0 && zoteroItems.length === 0 && files.length === 0 && quotes.length === 0 && (
-        <ActionSuggestions
-          selectedItemCount={zoteroItems.length}
-          onAction={(prompt) => { setText(prompt); textareaRef.current?.focus(); }}
+      <div
+        className="chat-input-container"
+        {...dragHandlers}
+      >
+        {/* Drag overlay */}
+        <DragDropOverlay
+          visible={isDragging}
+          dragType={dragType}
+          itemCount={dragItemCount}
         />
-      )}
-      <div className="chat-input-body">
+        {!isExecuting && text.length === 0 && zoteroItems.length === 0 && files.length === 0 && quotes.length === 0 && (
+          <ActionSuggestions
+            selectedItemCount={zoteroItems.length}
+            onAction={(prompt) => { setText(prompt); textareaRef.current?.focus(); }}
+          />
+        )}
+        <div className="chat-input-body">
         <textarea
           ref={textareaRef}
           className="chat-input"
@@ -421,6 +442,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
             <div
               className="attachment-btn"
               onClick={() => sendToBackend('executeUndo', { sessionId })}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sendToBackend('executeUndo', { sessionId }); } }}
               role="button"
               tabIndex={0}
               title="Undo"
@@ -433,6 +455,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
             <div
               className="attachment-btn"
               onClick={onAttachItems}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAttachItems(); } }}
               role="button"
               tabIndex={0}
               title="Attach"
@@ -447,6 +470,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
                 <div
                   className="send-btn steer ready"
                   onClick={handleSend}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSend(); } }}
                   role="button"
                   tabIndex={0}
                   title="Send steering"
@@ -458,6 +482,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
               <div
                 className="send-btn stop"
                 onClick={onCancel}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onCancel(); } }}
                 role="button"
                 tabIndex={0}
                 title="Stop"
@@ -468,10 +493,11 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
             </>
           ) : (
             <div
-              className={`send-btn${!text.trim() ? ' disabled' : ''}${text.trim() ? ' ready' : ''}`}
+              className={`send-btn${!text.trim() && quotes.length === 0 ? ' disabled' : ''}${text.trim() || quotes.length > 0 ? ' ready' : ''}`}
               onClick={handleSend}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSend(); } }}
               role="button"
-              tabIndex={text.trim() ? 0 : -1}
+              tabIndex={text.trim() || quotes.length > 0 ? 0 : -1}
               title={getString('chat-input-send')}
               aria-label={getString('chat-input-send')}
             >
@@ -479,7 +505,8 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
             </div>
           )}
         </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

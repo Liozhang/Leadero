@@ -1,7 +1,9 @@
 /**
- * QuoteBadges — Displays PDF text selection badges above the chat input.
- * Each badge shows text preview + metadata (page, item title).
- * Badges are visual-only; quote data is automatically attached when the user sends.
+ * QuoteChip — Compact single-line chip for a PDF text selection quote.
+ * Used in both the input area (with remove button) and sent message bubbles (read-only).
+ *
+ * Replaces the previous two-line QuoteBadges card with a compact horizontal chip
+ * that fits in the same attachment row as images, files, and Zotero items.
  */
 
 import React from 'react';
@@ -9,39 +11,29 @@ import { CloseIcon, QuoteIcon } from '../../utils/icons';
 import { getString } from '../../utils/locale';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
 
-export interface QuoteBadgesProps {
-  quotes: QuoteData[];
-  onRemove: (id: string) => void;
+export interface QuoteChipProps {
+  quote: QuoteData;
+  /** If provided, show a remove button (input area). If omitted, chip is read-only (sent message). */
+  onRemove?: (id: string) => void;
 }
 
-export function QuoteBadges({ quotes, onRemove }: QuoteBadgesProps) {
-  if (quotes.length === 0) return null;
+export function QuoteChip({ quote, onRemove }: QuoteChipProps) {
+  const pageLabel = getString('quote-page-label', { page: quote.page });
+  const titleSuffix = quote.title ? `\u2014 ${quote.title}, ${pageLabel}` : pageLabel;
 
   return (
-    <div className="quote-badges-area">
-      {quotes.map((q) => (
-        <div key={q.id} className="quote-badge">
-          <span className="quote-badge-icon">
-            <QuoteIcon size={12} />
-          </span>
-          <div className="quote-badge-content">
-            <span className="quote-badge-text">
-              {q.text.length > 80 ? q.text.slice(0, 80) + '…' : q.text}
-            </span>
-            <span className="quote-badge-meta">
-              {q.title && <span className="quote-badge-title">{q.title}</span>}
-              <span className="quote-badge-page">{getString('quote-page-label', { page: q.page })}</span>
-              {q.chapter && <span className="quote-badge-chapter">{q.chapter}</span>}
-            </span>
-          </div>
-          <span
-            className="quote-badge-remove"
-            onClick={() => onRemove(q.id)}
-          >
-            <CloseIcon size={10} />
-          </span>
-        </div>
-      ))}
+    <div
+      className="attachment-chip quote-chip"
+      title={`${quote.text}\n${titleSuffix}`}
+    >
+      <span className="quote-chip-icon"><QuoteIcon size={11} /></span>
+      <span className="quote-chip-text">{quote.text}</span>
+      <span className="quote-chip-meta">{pageLabel}</span>
+      {onRemove && (
+        <span className="attachment-remove" onClick={() => onRemove(quote.id)}>
+          <CloseIcon size={10} />
+        </span>
+      )}
     </div>
   );
 }

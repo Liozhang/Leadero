@@ -786,6 +786,7 @@ export type FluentMessageId =
   | 'prompt-tag-cleanup-name'
   | 'prompt-writing-assistant-desc'
   | 'prompt-writing-assistant-name'
+  | 'quote-page-label'
   | 'reader-action-add-to-notes'
   | 'reader-action-add-to-notes-tooltip'
   | 'reader-action-ask'

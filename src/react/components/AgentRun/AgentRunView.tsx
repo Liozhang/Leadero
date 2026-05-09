@@ -18,12 +18,12 @@
  *   └──────────────────────────────────────────────┘
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { ChatMessage } from '../../../types/chat';
 import {
   CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
-  CheckIcon, CancelIcon, QuoteIcon, FileTextIcon,
+  CheckIcon, CancelIcon, FileTextIcon,
 } from '../../utils/icons';
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
 import { showSourceMessageIdAtom } from '../../atoms/chat';
@@ -33,9 +33,10 @@ import { ToolCallDisplay } from './ToolCallDisplay/ToolCallDisplay';
 import { RunStatusIndicator } from './RunStatusIndicator';
 import { RunErrorDisplay } from './RunErrorDisplay';
 import { TokenUsageDisplay } from './TokenUsageDisplay';
-import { getToolInfo, type ToolIconInfo } from './ToolCallDisplay/ToolIconMap';
+import { getToolInfo } from './ToolCallDisplay/ToolIconMap';
 import { ArgumentDisplay } from './ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from './ToolCallDisplay/ResultDisplay';
+import { QuoteChip } from '../Input/QuoteBadges';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
 
 export interface AgentRunViewProps {
@@ -106,46 +107,52 @@ export const AgentRunView = React.memo(function AgentRunView({
 
 function UserRequestView({ message }: { message: ChatMessage }) {
   const attachments = message.metadata?.attachments || [];
+  const quoteAtts = attachments.filter((a) => a.type === 'quote');
+  const otherAtts = attachments.filter((a) => a.type !== 'quote');
 
   return (
-    <div className="leadero-user-request">
-      <div className="leadero-user-request-content">
-        <MarkdownRenderer content={message.content} />
-      </div>
-      {attachments.length > 0 && (
+    <>
+      {quoteAtts.length > 0 && (
         <div className="leadero-user-request-attachments">
-          {attachments.map((att, i) => (
-            <MessageAttachmentChip key={i} attachment={att} />
+          {quoteAtts.map((att, i) => (
+            <MessageQuoteChip key={i} attachment={att} />
           ))}
         </div>
       )}
-    </div>
+      <div className="leadero-user-request">
+        {otherAtts.length > 0 && (
+          <div className="leadero-user-request-attachments">
+            {otherAtts.map((att, i) => (
+              <MessageAttachmentChip key={i} attachment={att} />
+            ))}
+          </div>
+        )}
+        <div className="leadero-user-request-content">
+          <MarkdownRenderer content={message.content} />
+        </div>
+      </div>
+    </>
   );
 }
 
-/* ==================== MessageAttachmentChip ==================== */
+/* ==================== MessageQuoteChip (reuses QuoteChip, read-only) ==================== */
+
+function MessageQuoteChip({ attachment }: { attachment: { type: string; content: string; name?: string } }) {
+  let quote: QuoteData | null = null;
+  try { quote = JSON.parse(attachment.content); } catch { /* corrupted data — show fallback */ }
+  if (!quote?.text) {
+    return (
+      <div className="msg-att-chip quote-att-chip">
+        <span className="msg-att-chip-text">{attachment.name || 'Quote'}</span>
+      </div>
+    );
+  }
+  return <QuoteChip quote={quote} />;
+}
+
+/* ==================== MessageAttachmentChip (non-quote types) ==================== */
 
 function MessageAttachmentChip({ attachment }: { attachment: { type: string; content: string; name?: string } }) {
-  if (attachment.type === 'quote') {
-    let quote: QuoteData | null = null;
-    try { quote = JSON.parse(attachment.content); } catch {}
-
-    if (quote) {
-      return (
-        <div className="msg-att-chip quote-att-chip">
-          <span className="msg-att-chip-icon"><QuoteIcon size={11} /></span>
-          <span className="msg-att-chip-text">
-            {quote.text.length > 60 ? quote.text.slice(0, 60) + '…' : quote.text}
-          </span>
-          <span className="msg-att-chip-meta">
-            {quote.title && <span>{quote.title}</span>}
-            <span>{getString('quote-page-label', { page: quote.page })}</span>
-          </span>
-        </div>
-      );
-    }
-  }
-
   if (attachment.type === 'image') {
     return (
       <div className="msg-att-chip image-att-chip">
@@ -260,7 +267,7 @@ function renderContent(message: ChatMessage, showSource: boolean) {
   if (showSource) {
     return (
       <div className="leadero-model-response-content source-mode">
-        {message.content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+        {message.content}
       </div>
     );
   }
@@ -358,16 +365,9 @@ function ThinkingPartView({ messageId, thinkingSteps }: ThinkingPartViewProps) {
 
 /* ==================== TimelineView (Phase 4 — inline tool calls) ==================== */
 
-interface TimelineEntry {
-  type: 'thinking' | 'tool';
-  content?: string;
-  id?: string;
-  name?: string;
-  arguments?: any;
-  result?: any;
-  success?: boolean;
-  _preState?: any;
-}
+type TimelineEntry =
+  | { type: 'thinking'; content: string }
+  | { type: 'tool'; id?: string; name?: string; arguments?: any; result?: any; success?: boolean; _preState?: any };
 
 interface TimelineViewProps {
   timeline: TimelineEntry[];
@@ -380,7 +380,7 @@ function TimelineView({ timeline, messageId }: TimelineViewProps) {
       {timeline.map((entry, i) => {
         if (entry.type === 'thinking') {
           return (
-            <ThinkingChip key={i} content={entry.content || ''} />
+            <ThinkingChip key={`thinking-${i}`} content={entry.content || ''} index={i} />
           );
         }
         if (entry.type === 'tool') {
@@ -397,7 +397,7 @@ function TimelineView({ timeline, messageId }: TimelineViewProps) {
 
 /* ==================== ThinkingChip ==================== */
 
-function ThinkingChip({ content }: { content: string }) {
+function ThinkingChip({ content, index }: { content: string; index: number }) {
   const expandedMap = useAtomValue(thinkingExpandedAtom);
   const setThinkingExpanded = useSetAtom(thinkingExpandedAtom);
   const truncated = content.length > 80 ? content.slice(0, 80) + '...' : content;
@@ -407,7 +407,7 @@ function ThinkingChip({ content }: { content: string }) {
       className="leadero-thinking-chip"
       onClick={() => setThinkingExpanded((prev) => ({
         ...prev,
-        [content]: !(prev[content] ?? false),
+        [`thinking-${index}`]: !(prev[`thinking-${index}`] ?? false),
       }))}
       title={content}
     >
