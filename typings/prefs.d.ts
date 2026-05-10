@@ -217,6 +217,7 @@ declare namespace _ZoteroTypes {
       "pdfParser.mineru.returnImages": boolean;
       "pdfParser.mineru.timeout": number;
       "pdfParser.mineru.autoWatch": boolean;
+      "pdfParser.native.enabled": boolean;
       "chat.fontScale": number;
       "search.queryRewrite": boolean;
       "search.web.defaultProvider": string;

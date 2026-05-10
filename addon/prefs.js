@@ -312,6 +312,9 @@ pref("pdfParser.mineru.returnImages", false);
 pref("pdfParser.mineru.timeout", 60);
 pref("pdfParser.mineru.autoWatch", false);
 
+// ==================== Native PDF Parser (Built-in) ====================
+pref("pdfParser.native.enabled", true);
+
 // ==================== Chat Font Scale ====================
 pref("chat.fontScale", 100);
 

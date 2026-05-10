@@ -145,24 +145,42 @@ class ContextBudgetManager {
   }
 
   /**
-   * Get item full text. Checks AICache for MinerU markdown first.
+   * Get item full text. Priority: MinerU cache → native markdown cache → on-demand native → plain text.
    */
   private async getItemFullText(itemId: number): Promise<string | null> {
     try {
       const { default: AICache, CacheKeys } = await import("../cache/AICache");
-
-      // Check MinerU cache first (higher quality)
-      const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(itemId));
-      if (mineruMd) return mineruMd;
-
-      // Fallback to PdfTextProvider (PDFWorker → attachmentText → SQL)
       const { getPdfFullText, getFirstPdfAttachment } = await import("../pdf/PdfTextProvider");
+
       const item = await Zotero.Items.getAsync(itemId);
       if (!item) return null;
 
       const attID = getFirstPdfAttachment(itemId);
       if (!attID) return null;
 
+      // 1. MinerU cache (highest quality)
+      const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(itemId));
+      if (mineruMd) return mineruMd;
+
+      // 2. Native markdown cache
+      const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(itemId));
+      if (nativeMd) return nativeMd;
+
+      // 3. On-demand native markdown conversion
+      try {
+        const { isNativePdfParserEnabled, convertPdfToMarkdown } = await import("../pdf/PdfMarkdownConverter");
+        if (isNativePdfParserEnabled()) {
+          const result = await convertPdfToMarkdown(attID, { maxPages: 50 });
+          if (result.success && result.markdown) {
+            await AICache.set(CacheKeys.nativeMarkdown(itemId), result.markdown);
+            return result.markdown;
+          }
+        }
+      } catch {
+        // Native conversion may fail, fall through to plain text
+      }
+
+      // 4. Plain text fallback (PDFWorker → attachmentText → SQL)
       const result = await getPdfFullText(attID);
       if (result && result.text && result.text.length > 100) return result.text;
     } catch {
