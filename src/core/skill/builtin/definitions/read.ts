@@ -94,9 +94,9 @@ const definitions: SkillConfig[] = [
       },
       {
         id: "parse-pdf-to-markdown",
-        name: "Parse PDF to Markdown (MinerU)",
+        name: "Parse PDF to Markdown",
         description:
-          "Convert PDF to structured Markdown preserving tables, formulas, and images. Requires MinerU server configured in preferences. Use when you need structured content extraction with layout fidelity. For plain text extraction, use get-pdf-text. May be slower than raw text extraction due to server processing.",
+          "Convert PDF to structured Markdown preserving headings, lists, and basic table structure. Uses built-in converter by default (no external service). If MinerU server is configured and enabled, it will be used for higher quality output (better table/formula detection). For plain text extraction, use get-pdf-text.",
         category: "read",
         parameters: [
           {

@@ -37,6 +37,7 @@
     "@babel/preset-env": "^7.29.2",
     "@babel/preset-react": "^7.28.5",
     "@babel/preset-typescript": "^7.28.5",
+    "@pdf2md/core": "^0.2.0",
     "ai": "^3.4.32",
     "babel-loader": "^10.1.1",
     "docx": "^9.6.1",

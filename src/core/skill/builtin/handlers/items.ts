@@ -281,22 +281,52 @@ const handlers = {
   async parsePdfToMarkdown(
     args: { itemId: number; startPage?: number; endPage?: number },
   ): Promise<any> {
+    // Try MinerU first (if enabled and configured)
     const { parseItemPdfToMarkdown } = await import("../atomic/mineru-pdf-parser");
-    const result = await parseItemPdfToMarkdown(args.itemId, {
+    const mineruResult = await parseItemPdfToMarkdown(args.itemId, {
       startPage: args.startPage,
       endPage: args.endPage,
     });
 
-    if (!result.success) {
-      return { error: result.error };
+    if (mineruResult.success) {
+      return {
+        markdown: mineruResult.markdown,
+        imageCount: Object.keys(mineruResult.images).length,
+        source: "mineru",
+        taskId: mineruResult.taskId,
+      };
     }
 
-    return {
-      markdown: result.markdown,
-      imageCount: Object.keys(result.images).length,
-      source: "mineru",
-      taskId: result.taskId,
-    };
+    // Fallback to native PDF → Markdown converter
+    try {
+      const { getFirstPdfAttachment } = await import("../../../pdf/PdfTextProvider");
+      const { convertPdfToMarkdown } = await import("../../../pdf/PdfMarkdownConverter");
+      const { default: AICache, CacheKeys } = await import("../../../cache/AICache");
+
+      const attID = getFirstPdfAttachment(args.itemId);
+      if (!attID) {
+        return { error: "No PDF attachment found" };
+      }
+
+      const maxPages = args.endPage
+        ? args.endPage - (args.startPage || 1) + 1
+        : undefined;
+
+      const result = await convertPdfToMarkdown(attID, { maxPages });
+      if (result.success && result.markdown) {
+        // Cache the result
+        await AICache.set(CacheKeys.nativeMarkdown(args.itemId), result.markdown);
+        return {
+          markdown: result.markdown,
+          source: "native",
+          stats: result.stats,
+        };
+      }
+
+      return { error: result.error || "Native conversion failed" };
+    } catch (e: any) {
+      return { error: e.message || "PDF to Markdown conversion failed" };
+    }
   },
 
   async updateItemField(args: {

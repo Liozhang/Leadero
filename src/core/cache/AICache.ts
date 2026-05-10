@@ -343,6 +343,7 @@ export const CacheKeys = {
   related: (itemID: number) => `ai:related:${itemID}`,
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
   mineruMarkdown: (itemID: number) => `content:mineru:${itemID}`,
+  nativeMarkdown: (itemID: number) => `content:nativemd:${itemID}`,
 };
 
 export async function cacheAIAnalysis(
@@ -492,6 +493,8 @@ export async function invalidateItem(itemID: number): Promise<void> {
   cache.delete(CacheKeys.keywords(itemID));
   cache.delete(CacheKeys.related(itemID));
   cache.delete(CacheKeys.fulltext(itemID));
+  cache.delete(CacheKeys.mineruMarkdown(itemID));
+  cache.delete(CacheKeys.nativeMarkdown(itemID));
 
   // Invalidate embeddings (multiple models)
   for (const key of cache.cache.keys()) {
