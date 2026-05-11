@@ -145,6 +145,72 @@ class ContextBudgetManager {
   }
 
   /**
+   * Build section-level context for multiple papers.
+   * For each paper, extract specific sections (not just abstract+excerpt).
+   * Useful for cross-paper comparison on specific dimensions.
+   */
+  async buildSectionLevelContext(
+    itemIds: number[],
+    sections: string[],
+    contextWindow: number,
+    historyEstimate: number,
+  ): Promise<Array<{
+    itemId: number;
+    title: string;
+    sections: Array<{ id: string; text: string; wordCount: number }>;
+  }>> {
+    const maxItems = Math.min(itemIds.length, 10);
+    const allocation = this.allocateBudget(contextWindow, historyEstimate, maxItems);
+    if (allocation.attachedItems <= 0) return [];
+
+    const perItemBudget = Math.floor(allocation.attachedItems / maxItems);
+    const results: Array<{
+      itemId: number;
+      title: string;
+      sections: Array<{ id: string; text: string; wordCount: number }>;
+    }> = [];
+
+    for (const itemId of itemIds.slice(0, maxItems)) {
+      const item = await Zotero.Items.getAsync(itemId);
+      const title = item ? (item.getField("title") || "") : `Item ${itemId}`;
+
+      try {
+        const markdown = await this.getItemFullText(itemId);
+        if (!markdown) {
+          results.push({ itemId, title, sections: [] });
+          continue;
+        }
+
+        // Use paper structure parser to find sections
+        const { parseStructureFromMarkdown } = await import("../skill/builtin/atomic/paper-structure-parser");
+        const totalWords = markdown.split(/\s+/).filter(Boolean).length;
+        const structure = await parseStructureFromMarkdown(itemId, markdown, Math.ceil(totalWords / 3000), sections);
+
+        // Extract requested sections with budget constraint
+        const perSectionBudget = sections.length > 0
+          ? Math.floor(perItemBudget / sections.length)
+          : perItemBudget;
+
+        const extracted = structure.sections
+          .filter(s => sections.includes(s.id))
+          .map(s => ({
+            id: s.id,
+            text: s.text.length > perSectionBudget
+              ? s.text.substring(0, perSectionBudget) + "\n[...truncated...]"
+              : s.text,
+            wordCount: s.wordCount,
+          }));
+
+        results.push({ itemId, title, sections: extracted });
+      } catch {
+        results.push({ itemId, title, sections: [] });
+      }
+    }
+
+    return results;
+  }
+
+  /**
    * Get item full text. Priority: MinerU cache → native markdown cache → on-demand native → plain text.
    */
   private async getItemFullText(itemId: number): Promise<string | null> {

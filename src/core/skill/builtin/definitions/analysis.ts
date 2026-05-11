@@ -250,6 +250,20 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "parse-paper-structure",
+        name: "Parse Paper Structure",
+        description: "Parse a paper into structured sections (Abstract, Introduction, Methods, Results, Discussion, Conclusion, References) with page ranges and word counts. Uses markdown heading detection. The structured output enables section-level operations: targeted reading, annotation workflows, and cross-paper comparison. Requires a PDF attachment. MinerU produces the best results; native markdown is the fallback.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          { name: "sections", type: "array", description: "Specific sections to parse (default: all)", items: { type: "string", enum: ["abstract", "introduction", "methods", "results", "discussion", "conclusion", "references"] }, required: false },
+        ],
+        handler: "parsePaperStructure",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

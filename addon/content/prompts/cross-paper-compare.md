@@ -44,9 +44,29 @@ category: synthesis
 - 哪些问题仍需进一步研究
 
 ## 工具使用指南
+
+### 两篇论文对比
+使用 `compare-papers` 工具进行结构化对比。
+
+### 多篇论文分析（3-10篇）
+使用 `cross-analyze-papers` 工具，支持三种模式：
+- **abstracts-only**（默认）：基于元数据和摘要快速对比，适合初步筛选
+- **section-level**：提取各论文指定章节（如 methods、results）进行精确对比，推荐用于方法论或结果对比
+- **full-text**：预算化全文摘录，适合需要全面理解的场景
+
+#### section-level 模式使用示例
+```
+cross-analyze-papers({
+  itemIds: [123, 456, 789],
+  mode: "section-level",
+  sections: ["methods", "results"],
+  dimensions: ["methodology", "findings"]
+})
+```
+
+### 通用步骤
 1. 使用 get-item 获取各论文元数据
-2. 使用 get-pdf-text 获取论文全文
+2. 使用 get-pdf-text 获取论文全文（按需）
 3. 使用 get-annotations 获取用户批注
 4. 如果用户未指定论文，使用 search-library 帮助查找
 5. 对比应基于论文原文，引用具体内容支撑观点
-6. 建议先用 get-pdf-text 的 maxPages 限制获取摘要和引言部分

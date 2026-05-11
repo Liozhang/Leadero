@@ -166,6 +166,57 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "cross-analyze-papers",
+        name: "Cross-Analyze Papers",
+        description:
+          "Analyze multiple papers (3-10) on specific dimensions. Supports three modes: abstracts-only (metadata + abstract), section-level (extract specific sections from each paper), and full-text (budgeted excerpts). Use cross-analyze-papers for structured multi-paper comparison; use compare-papers for focused two-paper comparison. Section-level mode provides the most targeted analysis by extracting comparable sections (e.g., Methods from all papers).",
+        category: "synthesis",
+        parameters: [
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Item IDs to analyze (3-10 items)",
+            required: false,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Alternative: collection ID to analyze all child items",
+            required: false,
+          },
+          {
+            name: "dimensions",
+            type: "array",
+            description: "Analysis dimensions (e.g., methodology, findings, conclusions, limitations)",
+            required: false,
+          },
+          {
+            name: "aspect",
+            type: "string",
+            description: "Overall analysis focus",
+            required: false,
+          },
+          {
+            name: "mode",
+            type: "string",
+            description: "Context extraction mode",
+            required: false,
+            enum: ["abstracts-only", "section-level", "full-text"],
+            default: "abstracts-only",
+          },
+          {
+            name: "sections",
+            type: "array",
+            description: "Section IDs to extract (for section-level mode): abstract, introduction, methods, results, discussion, conclusion",
+            required: false,
+          },
+        ],
+        handler: "crossAnalyzePapers",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "synthesize-notes",
         name: "Synthesize Notes from Annotations",
         description:

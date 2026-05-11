@@ -92,6 +92,59 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "auto-annotate-sections",
+        name: "Auto-Annotate Sections",
+        description:
+          "Automatically identify and annotate key sentences in specified paper sections. Uses heuristic scoring to find important claims, definitions, and findings. Set dryRun to true to preview proposals without creating annotations. Requires parse-paper-structure to identify section boundaries. Each annotation is created as a yellow highlight on the approximate text location.",
+        category: "write",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          { name: "sections", type: "array", description: "Section IDs to annotate (e.g., abstract, introduction, methods, results, discussion)", items: { type: "string" }, required: false },
+          { name: "strategy", type: "string", description: "Extraction strategy", required: false, enum: ["key-sentences", "key-claims", "definitions", "all-important"], default: "key-sentences" },
+          { name: "color", type: "string", description: "Highlight color hex code", required: false, default: "#ffd400" },
+          { name: "maxAnnotations", type: "number", description: "Max annotations per section", required: false, default: 3, minimum: 1, maximum: 10 },
+          { name: "dryRun", type: "boolean", description: "Preview proposals without creating annotations", required: false, default: false },
+        ],
+        handler: "autoAnnotateSections",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "summarize-highlights",
+        name: "Summarize Highlights to Note",
+        description:
+          "Collect highlights from one or more papers and generate a structured synthesis note. Groups highlights by strategy (section, color, chronological, topic) and creates a Zotero child note with the organized summary. Use after annotating papers to consolidate your reading into a review note. Requires AI to generate the synthesis text.",
+        category: "write",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Item IDs to summarize", items: { type: "number" }, required: true },
+          { name: "groupBy", type: "string", description: "Grouping strategy", required: false, enum: ["section", "color", "chronological", "topic"], default: "section" },
+          { name: "noteTitle", type: "string", description: "Title for the generated note", required: false },
+        ],
+        handler: "summarizeHighlights",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "batch-annotate-comments",
+        name: "Batch Add AI Comments to Annotations",
+        description:
+          "Add AI-generated comments to existing annotations on a paper. Processes annotations sequentially with rate limiting. Each comment is generated based on the annotation text and surrounding context. Use this to add explanatory notes, translations, or critical commentary to your highlights in bulk. Requires AI.",
+        category: "write",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          { name: "commentStyle", type: "string", description: "Comment style", required: false, enum: ["explain", "translate", "critique", "question", "connect"], default: "explain" },
+          { name: "filterColor", type: "string", description: "Only process annotations with this color", required: false },
+          { name: "language", type: "string", description: "Comment language (e.g., zh-CN, en-US)", required: false },
+          { name: "maxAnnotations", type: "number", description: "Max annotations to process", required: false, default: 20, minimum: 1, maximum: 50 },
+        ],
+        handler: "batchAnnotateComments",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "create-annotation",
         name: "Create Annotation",
         description:

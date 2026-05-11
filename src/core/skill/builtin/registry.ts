@@ -56,6 +56,17 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   // Metadata: paper metadata extraction, structured output
   "score-paper": "metadata",
 
+  // Analysis: structure parsing
+  "parse-paper-structure": "chat",
+
+  // Synthesis: cross-paper analysis
+  "cross-analyze-papers": "chat",
+
+  // Smart Annotation: AI-powered annotation workflow
+  "auto-annotate-sections": "chat",
+  "summarize-highlights": "chat",
+  "batch-annotate-comments": "chat",
+
   // Vision: image analysis (figures, charts)
   "analyze-paper-figures": "vision",
 
