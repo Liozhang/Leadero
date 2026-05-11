@@ -302,6 +302,9 @@
   font-size: var(--text-sm);
   line-height: 1.5;
   user-select: text;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  min-width: 0;
 }
 
 /* ThinkingPartView */

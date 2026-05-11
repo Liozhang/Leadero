@@ -18,6 +18,7 @@
 .leadero-root .leadero-agent-run {
   padding: var(--space-3) 0;
   animation: leadero-fade-in 0.2s ease-out;
+  min-width: 0;
 }
 .leadero-root .leadero-agent-run.compact {
   padding-top: var(--space-1);
@@ -31,6 +32,7 @@
   flex-direction: column;
   align-items: flex-end;
   margin-bottom: var(--space-2);
+  min-width: 0;
 }
 
 .leadero-root .leadero-user-row .leadero-user-request {
@@ -40,6 +42,8 @@
   background: var(--bubble-bg);
   cursor: default;
   transition: background-color var(--transition-fast);
+  overflow: hidden;
+  min-width: 0;
 }
 .leadero-root .leadero-user-row .leadero-user-request:hover {
   background-color: var(--fill-senary, #f5f5f5);
@@ -66,7 +70,7 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
   color: var(--fill-secondary, #666666);
-  max-width: 220px;
+  max-width: min(220px, 100%);
 }
 
 .leadero-root .msg-att-chip-icon {
@@ -85,7 +89,7 @@
 /* Quote chips reuse .attachment-chip.quote-chip from leadero-input.css */
 /* Narrower max-width inside message bubbles vs input area */
 .leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
-  max-width: 220px;
+  max-width: min(220px, 100%);
 }
 /* Read-only chips in messages should not show interactive hover cursor */
 .leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
@@ -105,6 +109,7 @@
   flex-direction: column;
   gap: 0;
   margin-bottom: var(--space-2);
+  min-width: 0;
 }
 .leadero-root .leadero-assistant-row .leadero-model-response {
   max-width: var(--bubble-max-width);
@@ -112,6 +117,8 @@
   border-radius: var(--radius-lg);
   background: var(--bubble-bg);
   padding: 10px var(--space-3);
+  overflow: hidden;
+  min-width: 0;
 }
 .leadero-root .leadero-assistant-row.compact {
   margin-top: -2px;
@@ -124,6 +131,8 @@
   flex-direction: column;
   gap: var(--space-1);
   margin: var(--space-1) 0 var(--space-2);
+  overflow: hidden;
+  min-width: 0;
 }
 
 /* Thinking chip — compact inline */
@@ -194,6 +203,8 @@
 }
 .leadero-root .inline-tool-call-body {
   padding: var(--space-1) var(--space-2) var(--space-1-5) 28px;
+  overflow: hidden;
+  min-width: 0;
 }
 .leadero-root .inline-tool-call-result {
   margin-top: var(--space-1);

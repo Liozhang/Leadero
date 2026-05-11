@@ -47,8 +47,6 @@ interface UIState {
   activePanel: "chat" | "semantic" | "command";
   /** Whether sidebar is visible */
   sidebarVisible: boolean;
-  /** Sidebar width in pixels */
-  sidebarWidth: number;
   /** Active window IDs */
   activeWindows: string[];
 }
@@ -98,7 +96,6 @@ export const defaultState: AppState = {
   ui: {
     activePanel: "chat",
     sidebarVisible: true,
-    sidebarWidth: 300,
     activeWindows: [],
   },
   progress: {

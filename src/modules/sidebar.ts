@@ -19,15 +19,13 @@ const LIBRARY_ROOT_ID = 'leadero-react-root';
 const READER_PANE_ID = 'leadero-pane-reader';
 const READER_ROOT_ID = 'leadero-react-root-reader';
 
-const DEFAULT_WIDTH = 320;
-
 /** Track registered elements per window for cleanup */
 const registeredElements = new Map<Window, Array<HTMLElement | { remove: () => void }>>();
 
 /** Track sidebar state per window, per location */
 const sidebarState = new Map<Window, {
-  library: { isVisible: boolean; width: number; savedCollapsed: boolean | null };
-  reader: { isVisible: boolean; width: number; savedCollapsed: boolean | null };
+  library: { isVisible: boolean; savedCollapsed: boolean | null };
+  reader: { isVisible: boolean; savedCollapsed: boolean | null };
 }>();
 
 type SidebarLocation = 'library' | 'reader';
@@ -65,8 +63,8 @@ export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
 
   // Initialize state
   sidebarState.set(win, {
-    library: { isVisible: false, width: DEFAULT_WIDTH, savedCollapsed: null },
-    reader: { isVisible: false, width: DEFAULT_WIDTH, savedCollapsed: null },
+    library: { isVisible: false, savedCollapsed: null },
+    reader: { isVisible: false, savedCollapsed: null },
   });
 
   // Listen for openChat events from React sidebar
@@ -165,7 +163,7 @@ function togglePane(
   paneId: string,
   containerId: string,
   wasVisible: boolean,
-  state: { library: { width: number; savedCollapsed: boolean | null }; reader: { width: number; savedCollapsed: boolean | null } },
+  state: { library: { savedCollapsed: boolean | null }; reader: { savedCollapsed: boolean | null } },
 ): void {
   const doc = win.document;
   const container = doc.getElementById(containerId);
