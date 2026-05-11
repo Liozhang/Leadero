@@ -207,6 +207,8 @@
   display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-1-5) var(--space-2); border-radius: var(--radius-sm); cursor: pointer;
   transition: background-color 0.1s ease;
+  min-width: 0;
+  overflow: hidden;
 }
 .leadero-root .review-card-row:hover { background-color: var(--fill-quinary, #e0e0e0); }
 .leadero-root .review-card-row:active { background-color: var(--fill-senary, #f5f5f5); }
@@ -221,6 +223,8 @@
 .leadero-root .review-title {
   font-size: var(--text-sm); color: var(--fill-primary, #1a1a1a); line-height: 1.4;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0;
+  flex: 1;
 }
 .leadero-root .review-meta {
   font-size: var(--text-xs); color: var(--fill-tertiary, #999999); margin-top: 2px;
@@ -540,6 +544,7 @@
 /* ── Base ── */
 .leadero-root .leadero-markdown {
   word-wrap: break-word;
+  overflow-wrap: break-word;
   line-height: 1.5;
 }
 .leadero-root .leadero-markdown > *:first-child {
@@ -580,6 +585,7 @@
   margin-bottom: var(--space-4);
   padding: var(--space-4);
   overflow: auto;
+  max-width: 100%;
   font-size: var(--text-xs);
   line-height: 1.45;
   border-radius: var(--radius-md);
@@ -600,6 +606,8 @@
   background-color: var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-md);
   font-family: var(--font-mono);
+  word-break: break-all;
+  overflow-wrap: break-word;
 }
 
 /* ── Bold/Italic/Strike — XUL-safe replacements ── */
@@ -611,6 +619,8 @@
 .leadero-root .leadero-markdown a {
   color: var(--accent-blue, #2ea8e5);
   text-decoration: none;
+  word-break: break-all;
+  overflow-wrap: break-word;
 }
 .leadero-root .leadero-markdown a:hover {
   text-decoration: underline;
@@ -651,6 +661,7 @@
   padding: 0 1em;
   color: var(--fill-tertiary, #999999);
   border-left: 0.25em solid var(--fill-quinary, #e0e0e0);
+  overflow-wrap: break-word;
 }
 .leadero-root .leadero-markdown blockquote > :first-child { margin-top: 0; }
 .leadero-root .leadero-markdown blockquote > :last-child { margin-bottom: 0; }
@@ -699,6 +710,8 @@
   display: inline-block;
   margin: 0 0.1em;
   font-size: 1.05em !important;
+  max-width: 100%;
+  overflow: auto;
 }
 .leadero-root .leadero-markdown .katex-display {
   padding: 0.75em 0;
@@ -707,8 +720,8 @@
 .leadero-root .leadero-markdown .katex-display > .katex {
   display: block;
   margin: 0;
-  max-width: none;
-  overflow: visible;
+  max-width: 100%;
+  overflow: auto;
 }
 
 /* ── Structured card blocks (```card) ── */
@@ -770,6 +783,7 @@
   margin: 0;
   padding: var(--space-4);
   overflow-x: auto;
+  max-width: 100%;
   font-size: 85%;
   line-height: 1.45;
   font-family: var(--font-mono);

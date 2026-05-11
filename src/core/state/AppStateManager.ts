@@ -182,13 +182,6 @@ class AppStateManager {
     }));
   }
 
-  setSidebarWidth(width: number): void {
-    this.app.setState((state) => ({
-      ...state,
-      ui: { ...state.ui, sidebarWidth: width },
-    }));
-  }
-
   addActiveWindow(windowId: string): void {
     this.app.setState((state) => ({
       ...state,

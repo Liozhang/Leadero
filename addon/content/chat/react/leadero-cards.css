@@ -43,6 +43,8 @@
 .leadero-root .approval-card-header {
   font-size: var(--text-sm); font-weight: 600; color: var(--fill-primary, #1a1a1a);
   margin-bottom: var(--space-1-5); font-family: var(--font-mono);
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 .leadero-root .approval-card-desc {
   font-size: var(--text-sm); color: var(--fill-secondary, #666666); line-height: 1.5;
