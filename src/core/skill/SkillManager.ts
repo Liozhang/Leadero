@@ -518,6 +518,27 @@ export class SkillManager {
     try {
       const args = JSON.parse(toolArgs);
 
+      // Auto-fill itemId/itemIds from current environment if AI omitted them
+      try {
+        const hasParam = (name: string) => skill.parameters?.some((p: any) => p.name === name);
+        if ((args.itemId === undefined || args.itemId === null) && hasParam("itemId")) {
+          const { resolve: resolveCtx } = await import("../context/CurrentContextResolver");
+          const ctx = resolveCtx();
+          if (ctx.primaryItemId) args.itemId = ctx.primaryItemId;
+        }
+        if ((!args.itemIds?.length) && hasParam("itemIds")) {
+          const { resolve: resolveCtx } = await import("../context/CurrentContextResolver");
+          const ctx = resolveCtx();
+          if (ctx.selectedItemIds.length > 0) {
+            args.itemIds = ctx.selectedItemIds;
+          } else if (ctx.primaryItemId) {
+            args.itemIds = [ctx.primaryItemId];
+          }
+        }
+      } catch {
+        // Auto-fill is best-effort; let validation catch missing params
+      }
+
       // Validate parameters before dispatching handler
       const validation = validateToolArgs(skill.parameters, args);
       if (!validation.valid) {

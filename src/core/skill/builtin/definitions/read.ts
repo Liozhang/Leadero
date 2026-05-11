@@ -228,6 +228,37 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "get-reading-progress",
+        name: "Get Reading Progress",
+        description: "Get reading progress and statistics for items in the library. Returns reading status, page progress, and optionally time-based statistics. For a single item, pass itemId. For library-wide stats, omit itemId.",
+        category: "read",
+        parameters: [
+          { name: "itemId", type: "number", description: "Specific item ID (omit for library stats)", required: false },
+          { name: "status", type: "string", description: "Filter by reading status", required: false, enum: ["unread", "reading", "read", "skimmed"] },
+          { name: "includeTimeStats", type: "boolean", description: "Include time-based statistics", required: false, default: false },
+        ],
+        handler: "getReadingProgress",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "update-reading-status",
+        name: "Update Reading Status",
+        description: "Manually update the reading status or progress of a paper. Use when the user says 'mark as read' or 'I'm on page 15'.",
+        category: "write",
+        parameters: [
+          { name: "itemId", type: "number", description: "Item ID", required: true },
+          { name: "status", type: "string", description: "New reading status", required: false, enum: ["unread", "reading", "read", "skimmed"] },
+          { name: "currentPage", type: "number", description: "Current page number", required: false },
+          { name: "priority", type: "number", description: "Reading priority (0-5)", required: false, minimum: 0, maximum: 5 },
+        ],
+        handler: "updateReadingStatus",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

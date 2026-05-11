@@ -739,6 +739,86 @@ const handlers = {
         "Provide a fit score (0-1), list strengths and concerns, and give a recommendation.",
     };
   },
+
+  async parsePaperStructure(args: {
+    itemId: number;
+    sections?: string[];
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const { default: AICache, CacheKeys } = await import("../../../cache/AICache");
+
+    // Check cache
+    const cached = await AICache.get<any>(CacheKeys.paperStructure(args.itemId, "heading"));
+    if (cached) return cached;
+
+    // Get markdown content (reuse ContextBudgetManager priority chain)
+    const { getPdfFullText, getFirstPdfAttachment } = await import("../../../pdf/PdfTextProvider");
+    const attId = getFirstPdfAttachment(args.itemId);
+    if (!attId) throw new Error(`No PDF attachment found for item ${args.itemId}`);
+
+    // Try MinerU cache → native markdown cache → plain text
+    const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(args.itemId));
+    const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(args.itemId));
+
+    let markdown: string | null = null;
+    let totalPages = 0;
+    let source = "plain";
+
+    if (mineruMd) {
+      markdown = mineruMd;
+      source = "mineru";
+    } else if (nativeMd) {
+      markdown = nativeMd;
+      source = "native";
+    } else {
+      // On-demand native conversion
+      try {
+        const { isNativePdfParserEnabled, convertPdfToMarkdown } = await import("../../../pdf/PdfMarkdownConverter");
+        if (isNativePdfParserEnabled()) {
+          const result = await convertPdfToMarkdown(attId, { maxPages: 50 });
+          if (result.success && result.markdown) {
+            await AICache.set(CacheKeys.nativeMarkdown(args.itemId), result.markdown);
+            markdown = result.markdown;
+            source = "native";
+            if (result.stats) totalPages = result.stats.pageCount;
+          }
+        }
+      } catch {}
+    }
+
+    // Plain text fallback
+    if (!markdown) {
+      const textResult = await getPdfFullText(attId);
+      if (textResult && textResult.text && textResult.text.length > 100) {
+        markdown = textResult.text;
+        source = "plain";
+      }
+    }
+
+    if (!markdown) throw new Error(`Failed to extract text from item ${args.itemId}`);
+
+    // Estimate total pages if not known
+    if (totalPages === 0) {
+      const textResult = await getPdfFullText(attId);
+      totalPages = textResult?.totalPages || Math.ceil(markdown.length / 3000);
+    }
+
+    // Parse structure
+    const { parseStructureFromMarkdown } = await import("../atomic/paper-structure-parser");
+    const structure = await parseStructureFromMarkdown(
+      args.itemId,
+      markdown,
+      totalPages,
+      args.sections,
+    );
+
+    // Cache result (24h)
+    await AICache.set(CacheKeys.paperStructure(args.itemId, "heading"), structure, 24 * 60 * 60 * 1000);
+
+    return { ...structure, source };
+  },
 };
 
 export default handlers;

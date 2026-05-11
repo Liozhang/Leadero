@@ -164,6 +164,22 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       // Session may not exist yet
     }
 
+    // Real-time context resolution: supplement session context with live environment
+    try {
+      const { resolve: resolveContext } = await import("../../core/context/CurrentContextResolver");
+      const liveCtx = resolveContext();
+      if (!sessionContext?.itemId && liveCtx.primaryItemId) {
+        sessionContext = sessionContext || {};
+        sessionContext.itemId = liveCtx.primaryItemId;
+      }
+      if (!sessionContext?.selectedItems?.length && liveCtx.selectedItemIds.length > 0) {
+        sessionContext = sessionContext || {};
+        sessionContext.selectedItems = liveCtx.selectedItemIds;
+      }
+    } catch {
+      // Context resolution is best-effort
+    }
+
     // --- Attachment parsing ---
     let enrichedContent = content;
     const agentImages: Array<{ type: 'image_url'; dataUrl: string }> = [];

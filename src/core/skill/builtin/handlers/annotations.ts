@@ -621,6 +621,378 @@ const handlers = {
     return { total: items.length, items };
   },
 
+  // ==================== Smart Annotation Workflow ====================
+
+  /**
+   * Auto-annotate key sentences in specified paper sections.
+   */
+  async autoAnnotateSections(args: {
+    itemId: number;
+    sections?: string[];
+    strategy?: "key-sentences" | "key-claims" | "definitions" | "all-important";
+    color?: string;
+    maxAnnotations?: number;
+    dryRun?: boolean;
+  }): Promise<any> {
+    const { findKeySentences, estimateTextRects } = await import("../atomic/section-annotator");
+    const { parseStructureFromMarkdown } = await import("../atomic/paper-structure-parser");
+    const { getPdfFullText, getFirstPdfAttachment } = await import("../../../pdf/PdfTextProvider");
+
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) return { error: `Item ${args.itemId} not found` };
+
+    const attID = getFirstPdfAttachment(args.itemId);
+    if (!attID) return { error: "No PDF attachment found" };
+
+    // Get markdown for structure parsing
+    let markdown: string | null = null;
+    try {
+      const { default: AICache, CacheKeys } = await import("../../../cache/AICache");
+      const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(args.itemId));
+      const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(args.itemId));
+      markdown = mineruMd || nativeMd || null;
+    } catch {
+      // Fall through to plain text
+    }
+
+    if (!markdown) {
+      try {
+        const result = await getPdfFullText(attID);
+        markdown = result?.text || null;
+      } catch {
+        return { error: "Failed to extract text from PDF" };
+      }
+    }
+
+    if (!markdown) return { error: "No text content available" };
+
+    // Parse structure
+    const sections = args.sections || ["abstract", "introduction", "methods", "results", "conclusion"];
+    const totalWords = markdown.split(/\s+/).filter(Boolean).length;
+    const structure = await parseStructureFromMarkdown(args.itemId, markdown, Math.ceil(totalWords / 3000), sections);
+
+    if (structure.sections.length === 0) {
+      return { error: "Could not detect paper sections", itemId: args.itemId };
+    }
+
+    const maxPerSection = args.maxAnnotations || 3;
+    const proposals: Array<{
+      text: string;
+      sectionId: string;
+      sectionName: string;
+      pageIndex: number;
+      confidence: number;
+    }> = [];
+
+    for (const section of structure.sections) {
+      if (!sections.includes(section.id)) continue;
+      const keySentences = findKeySentences(section.text, maxPerSection, args.strategy);
+      for (const ks of keySentences) {
+        proposals.push({
+          text: ks.text,
+          sectionId: section.id,
+          sectionName: section.name,
+          pageIndex: Math.max(0, section.startPage - 1), // 0-indexed
+          confidence: ks.score,
+        });
+      }
+    }
+
+    if (proposals.length === 0) {
+      return { itemId: args.itemId, proposals: 0, message: "No key sentences found" };
+    }
+
+    if (args.dryRun) {
+      return {
+        itemId: args.itemId,
+        title: item.getField("title"),
+        dryRun: true,
+        totalProposals: proposals.length,
+        proposals: proposals.map(p => ({
+          text: p.text,
+          section: p.sectionName,
+          page: p.pageIndex + 1,
+          confidence: Math.round(p.confidence * 10) / 10,
+        })),
+      };
+    }
+
+    // Create annotations
+    const color = args.color || "#ffd400";
+    const created: any[] = [];
+    const failed: any[] = [];
+
+    for (const proposal of proposals) {
+      try {
+        const rects = estimateTextRects(markdown, proposal.text, proposal.pageIndex);
+        const result = await this.createAnnotation({
+          attachmentId: attID,
+          type: "highlight",
+          pageIndex: proposal.pageIndex,
+          rects,
+          text: proposal.text,
+          color,
+          tags: [`auto:${proposal.sectionId}`],
+        });
+
+        if (result.success) {
+          created.push({
+            itemId: result.itemId,
+            text: proposal.text,
+            section: proposal.sectionName,
+            page: proposal.pageIndex + 1,
+          });
+        } else {
+          failed.push({ text: proposal.text, error: result.error });
+        }
+      } catch (e: any) {
+        failed.push({ text: proposal.text, error: e.message });
+      }
+    }
+
+    return {
+      itemId: args.itemId,
+      title: item.getField("title"),
+      dryRun: false,
+      totalProposals: proposals.length,
+      created: created.length,
+      failed: failed.length,
+      annotations: created,
+      errors: failed,
+    };
+  },
+
+  /**
+   * Summarize highlights from papers into a structured note.
+   */
+  async summarizeHighlights(args: {
+    itemIds: number[];
+    groupBy?: "section" | "color" | "chronological" | "topic";
+    noteTitle?: string;
+  }): Promise<any> {
+    const groupBy = args.groupBy || "section";
+    const allHighlights: Array<{
+      itemId: number;
+      itemTitle: string;
+      text: string;
+      comment: string;
+      color: string;
+      pageLabel: string;
+      type: string;
+    }> = [];
+
+    for (const itemId of args.itemIds) {
+      const item = Zotero.Items.get(itemId);
+      if (!item) continue;
+
+      const attachmentIds = item.getAttachments().filter((id: number) => {
+        const att = Zotero.Items.get(id);
+        return att && att.isPDFAttachment();
+      });
+
+      for (const attId of attachmentIds) {
+        const att = Zotero.Items.get(attId);
+        if (!att) continue;
+        for (const annId of att.getAnnotations()) {
+          const ann = Zotero.Items.get(typeof annId === "number" ? annId : annId.id);
+          if (!ann) continue;
+          const annType = ann.annotationType as unknown as number;
+          if (annType !== 1) continue; // Only highlights
+
+          const text = (ann.annotationText || "").trim();
+          if (!text || text.length < 10) continue;
+
+          allHighlights.push({
+            itemId,
+            itemTitle: item.getField("title") || "",
+            text,
+            comment: (ann.annotationComment || "").trim(),
+            color: ann.annotationColor || "#ffd400",
+            pageLabel: ann.annotationPageLabel || "",
+            type: "highlight",
+          });
+        }
+      }
+    }
+
+    if (allHighlights.length === 0) {
+      return { error: "No highlights found across the specified items" };
+    }
+
+    // Group highlights
+    const groups: Map<string, typeof allHighlights> = new Map();
+
+    if (groupBy === "color") {
+      for (const h of allHighlights) {
+        const key = h.color;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(h);
+      }
+    } else if (groupBy === "chronological") {
+      for (const h of allHighlights) {
+        const key = `${h.itemTitle} (p.${h.pageLabel})`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(h);
+      }
+    } else if (groupBy === "topic") {
+      // Simple topic grouping by first significant word
+      for (const h of allHighlights) {
+        const words = h.text.split(/\s+/).slice(0, 3).join(" ");
+        const key = words.substring(0, 40);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(h);
+      }
+    } else {
+      // section: group by item
+      for (const h of allHighlights) {
+        if (!groups.has(h.itemTitle)) groups.set(h.itemTitle, []);
+        groups.get(h.itemTitle)!.push(h);
+      }
+    }
+
+    const grouped = Array.from(groups.entries()).map(([key, highlights]) => ({
+      label: key,
+      count: highlights.length,
+      highlights: highlights.map(h => ({
+        text: h.text,
+        comment: h.comment,
+        page: h.pageLabel,
+        paper: h.itemTitle,
+      })),
+    }));
+
+    const noteTitle = args.noteTitle || "Highlight Summary";
+
+    return {
+      totalHighlights: allHighlights.length,
+      groupCount: grouped.length,
+      groupBy,
+      noteTitle,
+      sections: grouped,
+      instruction: "Use this data to generate a structured HTML note. Group highlights thematically, add connecting analysis, and cite page numbers. Create the note as a child of the first item.",
+    };
+  },
+
+  /**
+   * Batch add AI-generated comments to existing annotations.
+   */
+  async batchAnnotateComments(args: {
+    itemId: number;
+    commentStyle?: "explain" | "translate" | "critique" | "question" | "connect";
+    filterColor?: string;
+    language?: string;
+    maxAnnotations?: number;
+  }): Promise<any> {
+    const modelRouter = (await import("../../../ai/ModelRouter")).default;
+    const provider = modelRouter.resolve("bg.annotate-comment") || modelRouter.resolve("chat");
+
+    if (!provider) {
+      return { error: "No AI provider configured for comment generation" };
+    }
+
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) return { error: `Item ${args.itemId} not found` };
+
+    // Collect annotations
+    const annotations: Array<{
+      id: number;
+      text: string;
+      color: string;
+      pageLabel: string;
+    }> = [];
+
+    const attachmentIds = item.getAttachments().filter((id: number) => {
+      const att = Zotero.Items.get(id);
+      return att && att.isPDFAttachment();
+    });
+
+    for (const attId of attachmentIds) {
+      const att = Zotero.Items.get(attId);
+      if (!att) continue;
+      for (const annId of att.getAnnotations()) {
+        const ann = Zotero.Items.get(typeof annId === "number" ? annId : annId.id);
+        if (!ann) continue;
+        const annType = ann.annotationType as unknown as number;
+        if (annType !== 1) continue; // Only highlights
+
+        const text = (ann.annotationText || "").trim();
+        if (!text || text.length < 10) continue;
+
+        const color = ann.annotationColor || "#ffd400";
+        if (args.filterColor && color !== args.filterColor) continue;
+
+        annotations.push({
+          id: ann.id,
+          text,
+          color,
+          pageLabel: ann.annotationPageLabel || "",
+        });
+      }
+    }
+
+    const maxAnnotations = args.maxAnnotations || 20;
+    const targets = annotations.slice(0, maxAnnotations);
+
+    if (targets.length === 0) {
+      return { itemId: args.itemId, processed: 0, message: "No matching annotations found" };
+    }
+
+    const stylePrompts: Record<string, string> = {
+      explain: "Explain this passage in simple terms",
+      translate: "Translate this passage to {language}",
+      critique: "Provide a brief critical analysis of this claim",
+      question: "Generate a thought-provoking question about this passage",
+      connect: "Connect this finding to broader research context",
+    };
+
+    const style = args.commentStyle || "explain";
+    const language = args.language || "English";
+    const promptTemplate = stylePrompts[style].replace("{language}", language);
+    const paperContext = `Paper: ${item.getField("title") || "Untitled"}\nAbstract: ${(item.getField("abstractNote") || "").substring(0, 500)}`;
+
+    const results: any[] = [];
+    let processed = 0;
+    let failed = 0;
+
+    for (const target of targets) {
+      try {
+        const prompt = `${promptTemplate}.\n\nPaper context: ${paperContext}\n\nPassage (page ${target.pageLabel}): ${target.text}`;
+
+        const result = await provider.execute({
+          messages: [{ role: "user", content: prompt }],
+          maxTokens: 150,
+        });
+
+        const comment = result.content.trim();
+        if (comment) {
+          await this.updateAnnotation({
+            annotationId: target.id,
+            comment,
+          });
+          processed++;
+          results.push({ annotationId: target.id, page: target.pageLabel, comment });
+        }
+
+        // Rate limit: 2s between API calls
+        if (processed < targets.length) {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+      } catch (e: any) {
+        failed++;
+        results.push({ annotationId: target.id, page: target.pageLabel, error: e.message });
+      }
+    }
+
+    return {
+      itemId: args.itemId,
+      style,
+      total: targets.length,
+      processed,
+      failed,
+      results,
+    };
+  },
+
 };
 
 export default handlers;

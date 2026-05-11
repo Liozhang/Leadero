@@ -260,6 +260,107 @@ const handlers = {
     };
   },
 
+  /**
+   * Cross-analyze multiple papers (3-10) on specific dimensions.
+   * Supports abstracts-only, section-level, and full-text modes.
+   */
+  async crossAnalyzePapers(args: {
+    itemIds?: number[];
+    collectionId?: number;
+    dimensions?: string[];
+    aspect?: string;
+    mode?: "abstracts-only" | "section-level" | "full-text";
+    sections?: string[];
+  }): Promise<any> {
+    // Resolve item IDs from collection if needed
+    let itemIds = args.itemIds || [];
+    if (args.collectionId) {
+      const collection = await Zotero.Collections.getAsync(args.collectionId);
+      if (!collection) throw new Error(`Collection ${args.collectionId} not found`);
+      const childItems = collection.getChildItems();
+      itemIds = childItems.map((item: any) => item.id || item);
+    }
+
+    if (itemIds.length < 2) {
+      return { error: "Need at least 2 papers for cross-analysis", itemCount: itemIds.length };
+    }
+
+    // Cap at 10 papers
+    const ids = itemIds.slice(0, 10);
+    const mode = args.mode || "abstracts-only";
+    const dimensions = args.dimensions || ["methodology", "findings", "conclusions"];
+
+    // Collect metadata for all papers
+    const papers: Array<{
+      itemId: number;
+      title: string;
+      authors: string;
+      year: string;
+      abstract: string;
+      sections?: Array<{ id: string; text: string; wordCount: number }>;
+    }> = [];
+
+    for (const id of ids) {
+      const item = await Zotero.Items.getAsync(id);
+      if (!item) continue;
+      const creators = (item.getCreators() || [])
+        .slice(0, 3)
+        .map((c: any) => c.lastName || c.name || "")
+        .filter(Boolean)
+        .join(", ");
+      papers.push({
+        itemId: id,
+        title: item.getField("title") || "Untitled",
+        authors: creators,
+        year: (item.getField("date") || "").substring(0, 4),
+        abstract: item.getField("abstractNote") || "",
+      });
+    }
+
+    const result: any = {
+      mode,
+      dimensions,
+      aspect: args.aspect,
+      paperCount: papers.length,
+      papers,
+    };
+
+    if (mode === "abstracts-only") {
+      // Abstracts-only: return metadata + abstract (already in papers array)
+      return result;
+    }
+
+    if (mode === "section-level") {
+      const sections = args.sections || ["abstract", "introduction", "methods", "results", "conclusion"];
+      const contextBudgetManager = (await import("../../../agent/ContextBudgetManager")).default;
+      const sectionData = await contextBudgetManager.buildSectionLevelContext(
+        ids,
+        sections,
+        128000, // approximate context window
+        2000,   // history estimate
+      );
+
+      // Merge section data into papers
+      for (const paper of papers) {
+        const sectionResult = sectionData.find(s => s.itemId === paper.itemId);
+        paper.sections = sectionResult?.sections || [];
+      }
+
+      return result;
+    }
+
+    // Full-text mode: use budgeted context
+    const contextBudgetManager = (await import("../../../agent/ContextBudgetManager")).default;
+    const contextBlock = await contextBudgetManager.buildBudgetedContext(
+      ids,
+      128000,
+      2000,
+    );
+
+    result.contextBlock = contextBlock;
+    return result;
+  },
+
   // ========================================================================
   // ========================================================================
 

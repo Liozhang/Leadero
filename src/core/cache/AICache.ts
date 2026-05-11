@@ -344,6 +344,7 @@ export const CacheKeys = {
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
   mineruMarkdown: (itemID: number) => `content:mineru:${itemID}`,
   nativeMarkdown: (itemID: number) => `content:nativemd:${itemID}`,
+  paperStructure: (itemID: number, mode: string) => `analysis:structure:${itemID}:${mode}`,
 };
 
 export async function cacheAIAnalysis(
@@ -495,6 +496,8 @@ export async function invalidateItem(itemID: number): Promise<void> {
   cache.delete(CacheKeys.fulltext(itemID));
   cache.delete(CacheKeys.mineruMarkdown(itemID));
   cache.delete(CacheKeys.nativeMarkdown(itemID));
+  cache.delete(CacheKeys.paperStructure(itemID, "heading"));
+  cache.delete(CacheKeys.paperStructure(itemID, "ai"));
 
   // Invalidate embeddings (multiple models)
   for (const key of cache.cache.keys()) {

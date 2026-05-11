@@ -19,6 +19,9 @@ export interface ReadingProgressEntry {
   startedAt?: number;
   finishedAt?: number;
   updatedAt: number;
+  totalReadingTimeMs: number;
+  lastReadAt?: number;
+  readingSessions: number;
 }
 
 export interface ReadingStats {
@@ -47,8 +50,17 @@ class ReadingProgressManager {
         "priority INTEGER NOT NULL DEFAULT 0," +
         "started_at INTEGER," +
         "finished_at INTEGER," +
-        "updated_at INTEGER NOT NULL" +
-        ")"
+        "updated_at INTEGER NOT NULL," +
+        "total_reading_time_ms INTEGER NOT NULL DEFAULT 0," +
+        "last_read_at INTEGER," +
+        "reading_sessions INTEGER NOT NULL DEFAULT 0" +
+      ")"
+    );
+    await (Zotero as any).DB.queryAsync(
+      "CREATE INDEX IF NOT EXISTS idx_reading_progress_last_read ON " + TABLE + "(last_read_at DESC)"
+    );
+    await (Zotero as any).DB.queryAsync(
+      "CREATE INDEX IF NOT EXISTS idx_reading_progress_status ON " + TABLE + "(status)"
     );
     this.initialized = true;
   }
@@ -64,9 +76,10 @@ class ReadingProgressManager {
 
     await (Zotero as any).DB.queryAsync(
       "INSERT OR REPLACE INTO " + TABLE +
-        " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at)" +
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [itemId, status, progress, page, totalPages, existing?.priority ?? 0, startedAt, finishedAt, now]
+        " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at, total_reading_time_ms, last_read_at, reading_sessions)" +
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [itemId, status, progress, page, totalPages, existing?.priority ?? 0, startedAt, finishedAt, now,
+        existing?.totalReadingTimeMs ?? 0, existing?.lastReadAt ?? null, existing?.readingSessions ?? 0]
     );
   }
 
@@ -75,17 +88,19 @@ class ReadingProgressManager {
     const existing = await this.getEntry(itemId);
     await (Zotero as any).DB.queryAsync(
       "INSERT OR REPLACE INTO " + TABLE +
-        " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at)" +
-        " VALUES (?, 'read', 1.0, ?, ?, ?, ?, ?, ?)",
-      [itemId, existing?.totalPages ?? 0, existing?.totalPages ?? 0, existing?.priority ?? 0, existing?.startedAt ?? now, now, now]
+        " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at, total_reading_time_ms, last_read_at, reading_sessions)" +
+        " VALUES (?, 'read', 1.0, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [itemId, existing?.totalPages ?? 0, existing?.totalPages ?? 0, existing?.priority ?? 0,
+        existing?.startedAt ?? now, now, now, existing?.totalReadingTimeMs ?? 0, existing?.lastReadAt ?? null, existing?.readingSessions ?? 0]
     );
   }
 
   async markUnread(itemId: number): Promise<void> {
+    const existing = await this.getEntry(itemId);
     await (Zotero as any).DB.queryAsync(
       "INSERT OR REPLACE INTO " + TABLE +
-        " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at)" +
-        " VALUES (?, 'unread', 0, 0, 0, 0, NULL, NULL, ?)",
+        " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at, total_reading_time_ms, last_read_at, reading_sessions)" +
+        " VALUES (?, 'unread', 0, 0, 0, 0, NULL, NULL, ?, 0, NULL, 0)",
       [itemId, Date.now()]
     );
   }
@@ -95,8 +110,8 @@ class ReadingProgressManager {
     if (!existing) {
       await (Zotero as any).DB.queryAsync(
         "INSERT INTO " + TABLE +
-          " (item_id, status, progress, last_page, total_pages, priority, updated_at)" +
-          " VALUES (?, 'unread', 0, 0, 0, ?, ?)",
+          " (item_id, status, progress, last_page, total_pages, priority, updated_at, total_reading_time_ms, last_read_at, reading_sessions)" +
+          " VALUES (?, 'unread', 0, 0, 0, ?, ?, 0, NULL, 0)",
         [itemId, priority, Date.now()]
       );
     } else {
@@ -105,6 +120,69 @@ class ReadingProgressManager {
         [priority, Date.now(), itemId]
       );
     }
+  }
+
+  async recordReadingSession(itemId: number, durationMs: number): Promise<void> {
+    const now = Date.now();
+    const existing = await this.getEntry(itemId);
+    const sessions = (existing?.readingSessions ?? 0) + 1;
+    const totalTime = (existing?.totalReadingTimeMs ?? 0) + durationMs;
+
+    if (existing) {
+      await (Zotero as any).DB.queryAsync(
+        "UPDATE " + TABLE + " SET total_reading_time_ms = ?, last_read_at = ?, reading_sessions = ?, updated_at = ? WHERE item_id = ?",
+        [totalTime, now, sessions, now, itemId]
+      );
+    } else {
+      await (Zotero as any).DB.queryAsync(
+        "INSERT OR REPLACE INTO " + TABLE +
+          " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at, total_reading_time_ms, last_read_at, reading_sessions)" +
+          " VALUES (?, 'reading', 0, 0, 0, 0, ?, NULL, ?, ?, ?, ?)",
+        [itemId, now, now, totalTime, now, sessions]
+      );
+    }
+  }
+
+  async getReadingStreak(): Promise<number> {
+    const rows = await (Zotero as any).DB.queryAsync(
+      "SELECT DISTINCT date(last_read_at / 1000, 'unixepoch', 'localtime') as day FROM " + TABLE +
+        " WHERE last_read_at IS NOT NULL ORDER BY day DESC LIMIT 30"
+    );
+    if (!rows?.length) return 0;
+
+    let streak = 1;
+    const oneDayMs = 86400000;
+    for (let i = 1; i < rows.length; i++) {
+      const prevDate = new Date(rows[i - 1].day).getTime();
+      const currDate = new Date(rows[i].day).getTime();
+      if (prevDate - currDate <= oneDayMs * 1.5) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  async getTimeStats(days: number = 30): Promise<{
+    totalReadingTimeMs: number;
+    papersRead: number;
+    readingTimePerDay: number;
+    papersPerDay: number;
+  }> {
+    const since = Date.now() - days * 86400000;
+    const rows = await (Zotero as any).DB.queryAsync(
+      "SELECT COALESCE(SUM(total_reading_time_ms), 0) as total_time, COUNT(*) as papers, COUNT(DISTINCT date(last_read_at / 1000, 'unixepoch', 'localtime')) as active_days FROM " + TABLE +
+        " WHERE last_read_at IS NOT NULL AND last_read_at >= ?",
+      [since]
+    );
+    const total = rows?.[0] || { total_time: 0, papers: 0, active_days: 0 };
+    return {
+      totalReadingTimeMs: total.total_time,
+      papersRead: total.papers,
+      readingTimePerDay: total.active_days > 0 ? Math.round(total.total_time / total.active_days) : 0,
+      papersPerDay: total.active_days > 0 ? Math.round((total.papers / total.active_days) * 10) / 10 : 0,
+    };
   }
 
   async getEntry(itemId: number): Promise<ReadingProgressEntry | null> {
@@ -198,6 +276,9 @@ class ReadingProgressManager {
       startedAt: row.started_at,
       finishedAt: row.finished_at,
       updatedAt: row.updated_at,
+      totalReadingTimeMs: row.total_reading_time_ms || 0,
+      lastReadAt: row.last_read_at || undefined,
+      readingSessions: row.reading_sessions || 0,
     };
   }
 }
