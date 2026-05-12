@@ -141,10 +141,12 @@ export const executeSkill = {
 
   async duplicatesMerge(args: {
     primaryItemID: number;
-    secondaryItemIDs: number[];
-    mode?: "merge" | "replace";
+    secondaryItemID: number;
+    mergeAttachments?: boolean;
+    mergeNotes?: boolean;
+    mergeTags?: boolean;
   }): Promise<any> {
-    return (duplicateSkills as any)["merge-duplicates"](args, null);
+    return duplicateSkills["merge-duplicates"](args, null);
   },
 
   async duplicatesGetForItem(args: { itemID: number }): Promise<any> {
@@ -152,9 +154,59 @@ export const executeSkill = {
   },
 
   async duplicatesMergeSet(args: {
-    sets: Array<{ primary: number; duplicates: number[] }>;
+    primaryItemID: number;
+    secondaryItemIDs: number[];
   }): Promise<any> {
-    return (duplicateSkills as any)["merge-duplicate-sets"](args, null);
+    const { primaryItemID, secondaryItemIDs } = args;
+
+    if (!primaryItemID || !secondaryItemIDs?.length) {
+      return {
+        success: false,
+        error: "primaryItemID and at least one secondaryItemID are required",
+      };
+    }
+
+    if (secondaryItemIDs.includes(primaryItemID)) {
+      return {
+        success: false,
+        error: "secondaryItemIDs must not include primaryItemID",
+      };
+    }
+
+    const results: Array<{ secondaryItemID: number; success: boolean; error?: string }> = [];
+    for (const secondaryID of secondaryItemIDs) {
+      try {
+        const result = await duplicateSkills["merge-duplicates"](
+          { primaryItemID, secondaryItemID: secondaryID },
+          null
+        );
+        results.push({
+          secondaryItemID: secondaryID,
+          success: result.success,
+          error: result.error,
+        });
+      } catch (err: any) {
+        results.push({
+          secondaryItemID: secondaryID,
+          success: false,
+          error: err.message || "Unknown error",
+        });
+      }
+    }
+
+    const succeeded = results.filter((r) => r.success).length;
+    const failed = results.filter((r) => !r.success).length;
+
+    return {
+      success: failed === 0,
+      primaryItemID,
+      totalMerged: succeeded,
+      totalFailed: failed,
+      results,
+      message: failed === 0
+        ? `Successfully merged ${succeeded} duplicate(s) into item ${primaryItemID}`
+        : `Merged ${succeeded}/${secondaryItemIDs.length}, ${failed} failed`,
+    };
   },
 
   async retractionsCheck(args: { itemId: number }): Promise<any> {
@@ -162,8 +214,8 @@ export const executeSkill = {
   },
 
   async retractionsScanLibrary(args: {
-    maxItems?: number;
-    maxPages?: number;
+    libraryID?: number;
+    collectionId?: number;
   }): Promise<any> {
     return (retractionSkills as any)["scan-retractions"](args, null);
   },
