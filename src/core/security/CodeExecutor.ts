@@ -84,6 +84,8 @@ export class CodeExecutor {
 
     let tempPath: string | null = null;
     let argsPath: string | null = null;
+    let stdoutPath: string | null = null;
+    let stderrPath: string | null = null;
     try {
       tempPath = this.writeTempFile(options.code, config.ext);
 
@@ -92,13 +94,20 @@ export class CodeExecutor {
         argsPath = this.writeTempFile(JSON.stringify(inputArgs), "json");
       }
 
+      // Create temp files for stdout/stderr capture via shell redirection
+      stdoutPath = this.createEmptyTempFile("stdout");
+      stderrPath = this.createEmptyTempFile("stderr");
+
       const procArgs = [
         ...config.args,
         ...(!options.args ? [] : options.args),
         tempPath,
         ...(argsPath ? [argsPath] : []),
       ];
-      const result = await this.runProcess(config.command, procArgs, timeout, options.workingDir);
+      const result = await this.runProcess(
+        config.command, procArgs, timeout, options.workingDir,
+        stdoutPath, stderrPath,
+      );
 
       // Truncate oversized output
       if (result.stdout.length > maxLen) {
@@ -124,6 +133,12 @@ export class CodeExecutor {
       }
       if (argsPath) {
         this.cleanupTempFile(argsPath);
+      }
+      if (stdoutPath) {
+        this.cleanupTempFile(stdoutPath);
+      }
+      if (stderrPath) {
+        this.cleanupTempFile(stderrPath);
       }
     }
   }
@@ -213,23 +228,43 @@ export class CodeExecutor {
     return null;
   }
 
+  /**
+   * Run an external process via nsIProcess, capturing stdout/stderr through
+   * shell redirection to temp files.
+   *
+   * nsIProcess.runw() only accepts (blocking, args, count) — callback-based
+   * output capture is NOT supported. We work around this by wrapping the
+   * command in a platform shell (cmd.exe / sh) that redirects stdout/stderr
+   * to temp files, then reading those files after the process exits.
+   */
   private runProcess(
     command: string,
     args: string[],
     timeout: number,
-    workingDir?: string,
+    workingDir: string | undefined,
+    stdoutPath: string,
+    stderrPath: string,
   ): Promise<ExecutionResult> {
     return new Promise((resolve) => {
       try {
         const Cc = (Components.classes as any);
         const Ci = (Components.interfaces as any);
 
-        const executable = this.resolveExecutable(command);
-        if (!executable) {
+        const isWindows = (navigator.platform || "").startsWith("Win");
+
+        // Build the full command line that the shell will execute
+        const fullCommand = this.buildShellCommand(
+          command, args, stdoutPath, stderrPath, isWindows,
+        );
+
+        // Resolve the shell executable
+        const shellCommand = isWindows ? "cmd.exe" : "/bin/sh";
+        const shellExe = this.resolveExecutable(shellCommand);
+        if (!shellExe) {
           resolve({
             success: false,
             stdout: "",
-            stderr: `Executable not found: ${command}. Make sure it is installed and on your PATH.`,
+            stderr: `Shell not found (${shellCommand}) for output redirection.`,
             exitCode: -1,
             timedOut: false,
             language: "",
@@ -237,13 +272,21 @@ export class CodeExecutor {
           return;
         }
 
+        const shellArgs = isWindows
+          ? ["/c", fullCommand]
+          : ["-c", fullCommand];
+
         const proc = Cc["@mozilla.org/process/util;1"]
           .createInstance(Ci.nsIProcess);
+        proc.init(shellExe);
 
-        proc.init(executable);
+        // Note: nsIProcess JS API does not expose a working-directory setter.
+        // The workingDir parameter is accepted for future compatibility but
+        // currently cannot be applied via nsIProcess.runw().
 
-        const stdoutBuf: string[] = [];
-        const stderrBuf: string[] = [];
+        // Non-blocking: runw(false) keeps UI responsive
+        proc.runw(false, shellArgs, shellArgs.length);
+
         let settled = false;
         let extraTime = 0; // additional time granted by user
 
@@ -251,37 +294,25 @@ export class CodeExecutor {
           if (settled) return;
           settled = true;
           timer.cancel();
+
+          let stdout = "";
+          let stderr = "";
+          try { stdout = this.readOutputFile(stdoutPath); } catch { /* empty */ }
+          try { stderr = this.readOutputFile(stderrPath); } catch { /* empty */ }
+
           resolve({
             success: !timedOut && proc.exitValue === 0,
-            stdout: stdoutBuf.join(""),
-            stderr: stderrBuf.join(""),
+            stdout,
+            stderr,
             exitCode: timedOut ? -1 : (proc.exitValue || 0),
             timedOut,
             language: "",
           });
         };
 
-        // Non-blocking: runw(false) keeps UI responsive
-        proc.runw(
-          false,
-          args,
-          args.length,
-          null,
-          {
-            onData: (data: string) => {
-              stdoutBuf.push(data);
-            },
-          },
-          {
-            onData: (data: string) => {
-              stderrBuf.push(data);
-            },
-          },
-        );
-
         let elapsed = 0;
         const pollInterval = 500;
-        const timer = (Components.classes as any)
+        const timer = Cc["@mozilla.org/timer;1"]
           .createInstance(Ci.nsITimer);
 
         timer.initWithCallback(
@@ -325,6 +356,94 @@ export class CodeExecutor {
         });
       }
     });
+  }
+
+  /**
+   * Build a shell command string that runs the target command with arguments
+   * and redirects stdout/stderr to the given file paths.
+   */
+  private buildShellCommand(
+    command: string,
+    args: string[],
+    stdoutPath: string,
+    stderrPath: string,
+    isWindows: boolean,
+  ): string {
+    if (isWindows) {
+      // cmd.exe: quote the full command, escape inner quotes
+      const escapedCmd = command.replace(/"/g, '\\"');
+      const escapedArgs = args.map(a => `"${a.replace(/"/g, '\\"')}"`).join(" ");
+      return `"${escapedCmd} ${escapedArgs} > "${stdoutPath}" 2> "${stderrPath}""`;
+    }
+
+    // Unix /bin/sh: single-quote arguments (escape internal single quotes)
+    const esc = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
+    const argStr = args.map(a => esc(a)).join(" ");
+    return `${esc(command)} ${argStr} > ${esc(stdoutPath)} 2> ${esc(stderrPath)}`;
+  }
+
+  /**
+   * Create an empty temp file and return its absolute path.
+   */
+  private createEmptyTempFile(label: string): string {
+    const Cc = (Components.classes as any);
+    const Ci = (Components.interfaces as any);
+
+    const tmpDir = (Zotero as any).getTempDirectory?.()
+      || Cc["@mozilla.org/file/directory-service;1"]
+        .getService(Ci.nsIProperties)
+        .get("TmpD", Ci.nsIFile);
+
+    const file = tmpDir.clone();
+    file.append(`leadero-${label}-${Date.now()}.txt`);
+
+    // Touch the file so it exists for shell redirection
+    const stream = Cc["@mozilla.org/network/file-output-stream;1"]
+      .createInstance(Ci.nsIFileOutputStream);
+    stream.init(file, -1, -1, 0);
+    stream.close();
+
+    return file.path;
+  }
+
+  /**
+   * Read the contents of a temp output file, returning "" if the file
+   * does not exist or is empty.
+   */
+  private readOutputFile(path: string): string {
+    const Cc = (Components.classes as any);
+    const Ci = (Components.interfaces as any);
+
+    const file = Cc["@mozilla.org/file/local;1"]
+      .createInstance(Ci.nsIFile);
+    file.initWithPath(path);
+
+    if (!file.exists() || file.fileSize === 0) {
+      return "";
+    }
+
+    // Use Zotero.File.getContents when available; fall back to manual read
+    const Z = (globalThis as any).Zotero;
+    if (Z?.File?.getContents) {
+      return Z.File.getContents(file);
+    }
+
+    const stream = Cc["@mozilla.org/network/file-input-stream;1"]
+      .createInstance(Ci.nsIFileInputStream);
+    stream.init(file, -1, -1, 0);
+
+    const converter = Cc["@mozilla.org/intl/converter-input-stream;1"]
+      .createInstance(Ci.nsIConverterInputStream);
+    converter.init(stream, "UTF-8", 0, 0);
+
+    const parts: string[] = [];
+    let out: any;
+    while (converter.readString(4096, (out = {}))) {
+      parts.push(out.value);
+    }
+    converter.close();
+
+    return parts.join("");
   }
 
   // ── Timeout dialog ────────────────────────────────────
