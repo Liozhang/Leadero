@@ -20,7 +20,11 @@ const handlers = {
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.question);
     } catch (e: any) {
-      return { error: `Failed to embed question: ${e.message}` };
+      const msg = e.message || "";
+      if (msg.includes("not initialized") || msg.includes("API key")) {
+        return { error: "Semantic search requires an AI provider with embedding support. Please configure an embedding model in Leadero settings.", passages: [] };
+      }
+      return { error: `Embedding failed: ${msg}`, passages: [] };
     }
 
     // Get embeddings for collection items
@@ -28,7 +32,7 @@ const handlers = {
     const stored = await EmbeddingStore.getEmbeddingsForItems(childIds, model);
 
     if (stored.length === 0) {
-      return { error: "No embeddings found for this collection. Please build the Q&A index first." };
+      return { error: "No embeddings found for items in this collection. Embeddings are generated when papers are added to the library. Try with a different collection or wait for indexing to complete.", passages: [] };
     }
 
     const cosineSim = (a: number[], b: number[]): number => {
@@ -115,15 +119,17 @@ const handlers = {
       return { totalAnnotations: 0, clusters: [] };
     }
 
-    // Generate embeddings for each annotation
-    const embeddings: number[][] = [];
-    for (const ann of allAnnotations) {
-      try {
-        const emb = await EmbeddingsManager.embedText(ann.text.slice(0, 500));
-        embeddings.push(emb);
-      } catch {
-        embeddings.push([]);
+    // Generate embeddings in batch
+    const texts = allAnnotations.map((ann) => ann.text.slice(0, 500));
+    let embeddings: number[][];
+    try {
+      embeddings = await EmbeddingsManager.embedBatch(texts);
+    } catch (e: any) {
+      const msg = e.message || "";
+      if (msg.includes("not initialized") || msg.includes("API key")) {
+        return { totalAnnotations: allAnnotations.length, clusters: [], error: "Semantic clustering requires an AI provider with embedding support. Please configure an embedding model in Leadero settings." };
       }
+      return { totalAnnotations: allAnnotations.length, clusters: [], error: `Embedding generation failed: ${msg}` };
     }
 
     const valid = allAnnotations
@@ -131,7 +137,7 @@ const handlers = {
       .filter((x) => x.emb.length > 0);
 
     if (valid.length === 0) {
-      return { totalAnnotations: allAnnotations.length, clusters: [], error: "Failed to generate embeddings" };
+      return { totalAnnotations: allAnnotations.length, clusters: [], error: "Failed to generate embeddings for any annotations. Ensure the embedding model is properly configured." };
     }
 
     const cosineSim = (a: number[], b: number[]): number => {
@@ -220,8 +226,15 @@ const handlers = {
       maxClusters: 10,
     });
 
+    if (clusterResult.error) {
+      return { error: `Could not cluster annotations: ${clusterResult.error}` };
+    }
+
     if (clusterResult.clusters.length === 0) {
-      return { error: "No annotations found in this collection" };
+      if (clusterResult.totalAnnotations === 0) {
+        return { error: "No annotations found in this collection. Add annotations to papers before synthesizing notes." };
+      }
+      return { error: "Annotations found but could not be grouped into clusters. Try with more papers or a lower similarity threshold." };
     }
 
     // Build structured context for the LLM to generate a note
