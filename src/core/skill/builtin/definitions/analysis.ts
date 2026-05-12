@@ -5,12 +5,12 @@ const definitions: SkillConfig[] = [
       {
         id: "suggest-tags",
         name: "Suggest Tags",
-        description: "Suggest relevant tags for an item based on keyword extraction and similar items' existing tags. Zero-cost, no AI required. Use before modify-tags to preview tag candidates. Prefers suggest-tags over AI-generated tags when speed or cost matters. Requires the item to have a title or abstract for keyword mode; fulltext mode requires an indexed PDF.",
+        description: "Suggest relevant tags for an item based on keyword extraction and similar items' existing tags. Zero-cost, no AI required. Use before modify-tags to preview tag candidates. Prefers suggest-tags over AI-generated tags when speed or cost matters. Requires the item to have a title or abstract for keyword mode; similar mode finds tags from related items in the library.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to suggest tags for", required: true },
           { name: "maxTags", type: "number", description: "Maximum tags to suggest (default: 10)", required: false },
-          { name: "source", type: "string", description: "Tag source: keyword, fulltext, similar (default: keyword)", required: false, enum: ["keyword", "fulltext", "similar"] },
+          { name: "source", type: "string", description: "Tag source: keyword, similar (default: keyword)", required: false, enum: ["keyword", "similar"] },
         ],
         handler: "suggestTags",
         isPreset: true,
