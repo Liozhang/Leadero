@@ -25,6 +25,7 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
   "bg.session-title": "chat",
   "bg.extract-keywords": "chat",
   "bg.paper-scorer": "chat",
+  "bg.annotate-comment": "chat",
   "ctx.summarize": "chat",
 
   // Vision — requires image input capability
