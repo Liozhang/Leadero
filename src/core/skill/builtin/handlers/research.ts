@@ -179,35 +179,38 @@ const handlers = {
     }
 
     let queryEmbedding: number[];
+    let useEmbedding = true;
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.question);
-    } catch (e: any) {
-      return { error: `Failed to embed question: ${e.message}` };
+    } catch {
+      useEmbedding = false;
     }
 
-    const model = "text-embedding-3-small";
-    const stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
+    if (useEmbedding) {
+      const model = "text-embedding-3-small";
+      const stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
 
-    if (stored.length > 0) {
-      const scored = stored.map((entry) => ({
-        itemId: entry.itemId,
-        similarity: cosineSimilarity(queryEmbedding, entry.embedding),
-      }));
-      scored.sort((a, b) => b.similarity - a.similarity);
+      if (stored.length > 0) {
+        const scored = stored.map((entry) => ({
+          itemId: entry.itemId,
+          similarity: cosineSimilarity(queryEmbedding!, entry.embedding),
+        }));
+        scored.sort((a, b) => b.similarity - a.similarity);
 
-      const ranked = scored.slice(0, topK).map((s, i) => {
-        const item = Zotero.Items.get(s.itemId);
-        return {
-          rank: i + 1,
-          itemId: s.itemId,
-          title: item?.getField("title") || "",
-          firstCreator: item?.getField("firstCreator") || "",
-          date: item?.getField("date") || "",
-          relevance: Math.round(s.similarity * 100),
-        };
-      });
+        const ranked = scored.slice(0, topK).map((s, i) => {
+          const item = Zotero.Items.get(s.itemId);
+          return {
+            rank: i + 1,
+            itemId: s.itemId,
+            title: item?.getField("title") || "",
+            firstCreator: item?.getField("firstCreator") || "",
+            date: item?.getField("date") || "",
+            relevance: Math.round(s.similarity * 100),
+          };
+        });
 
-      return { total: itemIds.length, ranked, method: "embedding" };
+        return { total: itemIds.length, ranked, method: "embedding" };
+      }
     }
 
     // Fallback: use title+abstract for keyword matching
@@ -289,14 +292,34 @@ const handlers = {
       return { total: allAnnotations.length, method: "keyword", annotations: matched };
     }
 
-    // Semantic search with embeddings
+    // Semantic search with embeddings (batch)
+    const annTexts = allAnnotations.map((ann) => ann.text.slice(0, 500));
+    let annEmbeddings: number[][];
+    try {
+      annEmbeddings = await EmbeddingsManager.embedBatch(annTexts);
+    } catch {
+      // Batch embedding failed entirely — fall back to keyword search
+      const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+      const matched = allAnnotations
+        .map((ann) => {
+          const text = `${ann.text} ${ann.comment || ""}`.toLowerCase();
+          const score = keywords.reduce((acc, kw) => acc + (text.includes(kw) ? 1 : 0), 0);
+          return { ...ann, score };
+        })
+        .filter((a) => a.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, topK);
+
+      return { total: allAnnotations.length, method: "keyword (embedding batch failed)", annotations: matched };
+    }
+
     const results: Array<{ ann: typeof allAnnotations[0]; similarity: number }> = [];
-    for (const ann of allAnnotations) {
-      try {
-        const emb = await EmbeddingsManager.embedText(ann.text.slice(0, 500));
+    for (let i = 0; i < allAnnotations.length; i++) {
+      const emb = annEmbeddings[i];
+      if (emb && emb.length > 0) {
         const similarity = cosineSimilarity(emb, queryEmbedding);
-        results.push({ ann, similarity });
-      } catch { /* skip */ }
+        results.push({ ann: allAnnotations[i], similarity });
+      }
     }
 
     results.sort((a, b) => b.similarity - a.similarity);
