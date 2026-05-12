@@ -113,20 +113,28 @@ export function useAutoScroll(
   }, [isExecuting]);
 
   // rAF-based scroll tracking during execution.
-  // ResizeObserver on the scroll container doesn't fire when content grows
-  // (container size is fixed by flex layout, only scrollHeight changes).
-  // Instead, poll scrollHeight every animation frame during execution.
+  // The scroll container has a fixed size (flex layout); only scrollHeight
+  // changes as content grows. ResizeObserver can't detect scrollHeight
+  // changes on a fixed-size container, so we poll with rAF but throttle
+  // the actual scrollTop assignment to ~10fps to reduce layout thrashing.
+  // prevScrollHeightRef is updated every frame to avoid stale references.
   useEffect(() => {
     if (!isExecuting) return;
 
     let rafId: number;
-    const track = () => {
+    let lastScrollTime = 0;
+    const SCROLL_THROTTLE_MS = 100;
+
+    const track = (now: number) => {
       const el = containerRef.current;
-      if (el && !userScrolledRef.current) {
-        if (el.scrollHeight > prevScrollHeightRef.current) {
+      if (el) {
+        // Always track scrollHeight to keep reference current
+        prevScrollHeightRef.current = el.scrollHeight;
+        // Throttle the actual scroll assignment
+        if (!userScrolledRef.current && now - lastScrollTime >= SCROLL_THROTTLE_MS) {
+          lastScrollTime = now;
           el.scrollTop = el.scrollHeight;
         }
-        prevScrollHeightRef.current = el.scrollHeight;
       }
       rafId = requestAnimationFrame(track);
     };

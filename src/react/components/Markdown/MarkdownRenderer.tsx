@@ -20,7 +20,7 @@ import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import { CodeBlock } from './CodeBlock';
 import { ChevronDownIcon } from '../../utils/icons';
-import { runningInIframe } from '../../utils/bridge';
+import { runningInIframe, sendToBackend } from '../../utils/bridge';
 import { escapeHtml } from '../../utils/escapeHtml';
 import { sanitizeSvgHtml } from '../../../utils/sanitizeSvgHtml';
 
@@ -929,10 +929,33 @@ interface MarkdownRendererProps {
   className?: string;
 }
 
-export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className }) => {
+export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, className }: MarkdownRendererProps) {
   const processed = useMemo(() => preprocessCitations(content), [content]);
   const themeClass = useMarkdownTheme();
   const componentsMap = useMemo(() => getComponents(), []);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Click delegation for [[itemId:N]] citation spans
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const citationLink = target.closest('.citation-link') as HTMLElement | null;
+      if (!citationLink) return;
+
+      const itemId = citationLink.getAttribute('data-item-id');
+      if (itemId) {
+        e.preventDefault();
+        e.stopPropagation();
+        sendToBackend('navigateToPdf', { itemId: parseInt(itemId, 10) });
+      }
+    };
+
+    container.addEventListener('click', handleClick);
+    return () => container.removeEventListener('click', handleClick);
+  }, []);
 
   const markdown = (
     <ReactMarkdown
@@ -945,5 +968,5 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
     </ReactMarkdown>
   );
 
-  return <CollapsibleBlock>{markdown}</CollapsibleBlock>;
-};
+  return <CollapsibleBlock><div ref={containerRef}>{markdown}</div></CollapsibleBlock>;
+});
