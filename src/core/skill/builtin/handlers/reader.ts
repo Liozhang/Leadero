@@ -119,11 +119,10 @@ const handlers = {
     const rpm = (await import("../../../reading/ReadingProgress")).default;
     await rpm.initialize();
 
-    if (args.status === "read") {
-      await rpm.markRead(args.itemId);
-    } else if (args.status === "unread") {
-      await rpm.markUnread(args.itemId);
-    } else if (args.currentPage) {
+    if (args.status) {
+      await rpm.updateStatus(args.itemId, args.status as any);
+    }
+    if (args.currentPage) {
       const existing = await rpm.getEntry(args.itemId);
       const totalPages = existing?.totalPages || args.currentPage;
       await rpm.updateProgress(args.itemId, args.currentPage, totalPages);

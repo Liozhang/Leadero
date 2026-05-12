@@ -822,7 +822,9 @@ const handlers = {
   },
 
   async visitWebpage(args: { url: string; goal?: string; maxLength?: number }): Promise<any> {
-    const maxLength = args.maxLength || 8000;
+    // When a research goal is provided, increase effective maxLength by 50% to capture more context
+    const baseMaxLength = args.maxLength || 8000;
+    const maxLength = args.goal ? Math.round(baseMaxLength * 1.5) : baseMaxLength;
 
     try {
       const resp = await Zotero.HTTP.request("GET", args.url, {
@@ -898,6 +900,7 @@ const handlers = {
         text,
         wordCount: text.split(/\s+/).length,
         sections,
+        ...(args.goal ? { goal: args.goal } : {}),
       };
     } catch (e: any) {
       return { url: args.url, error: e.message || "Failed to fetch page", title: "", text: "", wordCount: 0, sections: [] };

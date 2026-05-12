@@ -66,7 +66,8 @@ const handlers = {
     sourceLanguage?: string;
     model?: string;
   }): Promise<any> {
-    const { text, targetLanguage, sourceLanguage, model: requestedModel } = args;
+    const { text, sourceLanguage, model: requestedModel } = args;
+    const targetLanguage = args.targetLanguage || "zh-CN";
 
     if (!text || text.trim().length === 0) {
       return {
