@@ -105,6 +105,60 @@ class ReadingProgressManager {
     );
   }
 
+  async updateStatus(itemId: number, status: ReadingStatus): Promise<void> {
+    const now = Date.now();
+    const existing = await this.getEntry(itemId);
+
+    const fields = {
+      progress: existing?.progress ?? 0,
+      lastPage: existing?.lastPage ?? 0,
+      totalPages: existing?.totalPages ?? 0,
+      priority: existing?.priority ?? 0,
+      startedAt: existing?.startedAt ?? null,
+      finishedAt: existing?.finishedAt ?? null,
+      totalReadingTimeMs: existing?.totalReadingTimeMs ?? 0,
+      lastReadAt: existing?.lastReadAt ?? null,
+      readingSessions: existing?.readingSessions ?? 0,
+    };
+
+    // Adjust fields based on target status
+    switch (status) {
+      case "unread":
+        fields.progress = 0;
+        fields.lastPage = 0;
+        fields.totalPages = 0;
+        fields.priority = 0;
+        fields.startedAt = null;
+        fields.finishedAt = null;
+        fields.totalReadingTimeMs = 0;
+        fields.lastReadAt = null;
+        fields.readingSessions = 0;
+        break;
+      case "reading":
+        fields.startedAt = fields.startedAt ?? now;
+        fields.finishedAt = null;
+        break;
+      case "read":
+        fields.progress = 1.0;
+        fields.lastPage = fields.totalPages;
+        fields.startedAt = fields.startedAt ?? now;
+        fields.finishedAt = now;
+        break;
+      case "skimmed":
+        fields.startedAt = fields.startedAt ?? now;
+        fields.finishedAt = now;
+        break;
+    }
+
+    await (Zotero as any).DB.queryAsync(
+      "INSERT OR REPLACE INTO " + TABLE +
+        " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at, total_reading_time_ms, last_read_at, reading_sessions)" +
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [itemId, status, fields.progress, fields.lastPage, fields.totalPages, fields.priority,
+        fields.startedAt, fields.finishedAt, now, fields.totalReadingTimeMs, fields.lastReadAt, fields.readingSessions]
+    );
+  }
+
   async setPriority(itemId: number, priority: number): Promise<void> {
     const existing = await this.getEntry(itemId);
     if (!existing) {
