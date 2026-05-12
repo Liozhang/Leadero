@@ -298,6 +298,14 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary, #999999);
 }
+.leadero-root .attachment-chip.quote-chip.clickable {
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.leadero-root .attachment-chip.quote-chip.clickable:hover {
+  background-color: rgba(46, 168, 229, 0.12);
+  box-shadow: 0 0 0 1px rgba(46, 168, 229, 0.25);
+}
 /* Overflow counter when >5 attachments */
 .leadero-root .overflow-chip {
   background-color: var(--fill-quinary, #e0e0e0);

@@ -102,6 +102,63 @@ export function handleCancelReview(ctx: BridgeContext): void {
   });
 }
 
+/** Handle navigateToPdf action — open a PDF and optionally jump to a page */
+export async function handleNavigateToPdf(_ctx: BridgeContext, payload: any): Promise<void> {
+  const { itemId, pageLabel } = payload || {};
+  if (!itemId) return;
+
+  try {
+    const item = Zotero.Items.get(itemId);
+    if (!item) return;
+
+    // Find first PDF attachment
+    const attachments = item.getAttachments?.() || [];
+    let pdfAttId: number | null = null;
+    for (const attID of attachments) {
+      const att = Zotero.Items.get(attID);
+      if (att && att.isPDFAttachment?.()) {
+        pdfAttId = attID;
+        break;
+      }
+    }
+    if (!pdfAttId) return;
+
+    // Resolve page index from label string
+    let pageIndex: number | undefined;
+    if (pageLabel) {
+      const numeric = parseInt(pageLabel, 10);
+      if (!isNaN(numeric) && String(numeric) === pageLabel.trim()) {
+        // Simple numeric label: "3" → pageIndex 2
+        pageIndex = numeric - 1;
+      }
+    }
+
+    if (pageIndex !== undefined) {
+      await (Zotero.Reader as any).open(pdfAttId, { location: { pageIndex } });
+    } else if (pageLabel) {
+      // Non-numeric label (e.g. "iv"): open first, then lookup in _pageLabels
+      const reader: any = await (Zotero.Reader as any).open(pdfAttId);
+      const labels = reader?._internalReader?._pageLabels;
+      if (labels) {
+        for (let i = 1; i < labels.length; i++) {
+          if (String(labels[i]) === pageLabel.trim()) {
+            pageIndex = i - 1;
+            break;
+          }
+        }
+      }
+      if (pageIndex !== undefined) {
+        try {
+          (reader as any)._internalReader._lastView.currentPageNumber = pageIndex + 1;
+        } catch { /* navigation failed, PDF is still open */ }
+      }
+    } else {
+      // No page specified — just open the PDF
+      await (Zotero.Reader as any).open(pdfAttId);
+    }
+  } catch { /* silent fail, consistent with existing openPDF pattern */ }
+}
+
 /** Handle executeUndo action */
 export async function handleExecuteUndo(ctx: BridgeContext, payload: any): Promise<void> {
   const { sessionId: sid } = payload || {};
