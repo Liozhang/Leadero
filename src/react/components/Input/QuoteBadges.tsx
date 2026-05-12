@@ -15,25 +15,45 @@ export interface QuoteChipProps {
   quote: QuoteData;
   /** If provided, show a remove button (input area). If omitted, chip is read-only (sent message). */
   onRemove?: (id: string) => void;
+  /** If provided, clicking the chip navigates to the PDF page. */
+  onNavigate?: (quote: QuoteData) => void;
 }
 
-export function QuoteChip({ quote, onRemove }: QuoteChipProps) {
+export function QuoteChip({ quote, onRemove, onNavigate }: QuoteChipProps) {
   const pageLabel = getString('quote-page-label', { page: quote.page });
   const titleSuffix = quote.title ? `\u2014 ${quote.title}, ${pageLabel}` : pageLabel;
+
+  const chipContent = (
+    <>
+      <span className="quote-chip-icon"><QuoteIcon size={11} /></span>
+      <span className="quote-chip-text">{quote.text}</span>
+      <span className="quote-chip-meta">{pageLabel}</span>
+      {onRemove && (
+        <span className="attachment-remove" onClick={(e) => { e.stopPropagation(); onRemove(quote.id); }}>
+          <CloseIcon size={10} />
+        </span>
+      )}
+    </>
+  );
+
+  if (onNavigate) {
+    return (
+      <div
+        className="attachment-chip quote-chip clickable"
+        title={`${quote.text}\n${titleSuffix}\n(Click to navigate)`}
+        onClick={() => onNavigate(quote)}
+      >
+        {chipContent}
+      </div>
+    );
+  }
 
   return (
     <div
       className="attachment-chip quote-chip"
       title={`${quote.text}\n${titleSuffix}`}
     >
-      <span className="quote-chip-icon"><QuoteIcon size={11} /></span>
-      <span className="quote-chip-text">{quote.text}</span>
-      <span className="quote-chip-meta">{pageLabel}</span>
-      {onRemove && (
-        <span className="attachment-remove" onClick={() => onRemove(quote.id)}>
-          <CloseIcon size={10} />
-        </span>
-      )}
+      {chipContent}
     </div>
   );
 }

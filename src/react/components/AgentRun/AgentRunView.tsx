@@ -38,6 +38,7 @@ import { ArgumentDisplay } from './ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from './ToolCallDisplay/ResultDisplay';
 import { QuoteChip } from '../Input/QuoteBadges';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
+import { sendToBackend } from '../../utils/bridge';
 
 export interface AgentRunViewProps {
   userMessage: ChatMessage;
@@ -147,7 +148,13 @@ function MessageQuoteChip({ attachment }: { attachment: { type: string; content:
       </div>
     );
   }
-  return <QuoteChip quote={quote} />;
+
+  const handleNavigate = (q: QuoteData) => {
+    if (!q.itemId) return;
+    sendToBackend('navigateToPdf', { itemId: q.itemId, pageLabel: q.page });
+  };
+
+  return <QuoteChip quote={quote} onNavigate={handleNavigate} />;
 }
 
 /* ==================== MessageAttachmentChip (non-quote types) ==================== */

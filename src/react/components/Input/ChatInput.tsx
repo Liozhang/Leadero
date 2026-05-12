@@ -368,7 +368,10 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
       {hasAttachments && (
         <div className="attachment-preview-area">
           {quotes.map((q) => (
-            <QuoteChip key={q.id} quote={q} onRemove={handleRemoveQuote} />
+            <QuoteChip key={q.id} quote={q} onRemove={handleRemoveQuote} onNavigate={(quote) => {
+              if (!quote.itemId) return;
+              sendToBackend('navigateToPdf', { itemId: quote.itemId, pageLabel: quote.page });
+            }} />
           ))}
           <AttachmentPreview
             images={images}
