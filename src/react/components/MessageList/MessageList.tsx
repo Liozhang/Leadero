@@ -5,7 +5,7 @@
  * Uses useAutoScroll hook for intelligent auto-scroll behavior.
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/chat';
 import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE } from '../../atoms/agent';
@@ -31,6 +31,77 @@ export interface MessageListProps {
   onMessageAction: (messageId: string, action: string) => void;
 }
 
+/* ==================== OverlayCards ==================== */
+
+/**
+ * Overlay cards (approval, continuation, review) extracted from MessageList
+ * to isolate their atom subscriptions. Changes to these atoms no longer
+ * trigger re-renders of the entire message list.
+ */
+function OverlayCards({
+  onSendMessage,
+}: {
+  onSendMessage: (content: string) => void;
+}) {
+  const approvalState = useAtomValue(approvalStateAtom);
+  const continuationState = useAtomValue(continuationStateAtom);
+  const setApprovalState = useSetAtom(setApprovalStateAtom);
+  const reviewCard = useAtomValue(reviewCardStateAtom);
+
+  return (
+    <>
+      {/* Approval card */}
+      {approvalState.active && (
+        <ApprovalCard
+          skillId={approvalState.skillId}
+          argsSummary={approvalState.argsSummary}
+          onDecision={(decision: ApprovalDecision) => {
+            sendToBackend('approval', {
+              approvalId: approvalState.approvalId,
+              decision,
+            });
+            setApprovalState(DEFAULT_APPROVAL_STATE);
+          }}
+        />
+      )}
+
+      {/* Continuation card */}
+      {continuationState.active && (
+        <ContinuationCard
+          iterations={continuationState.iterations}
+          onDecision={(shouldContinue: boolean) => {
+            sendToBackend('continuation', {
+              continuationId: continuationState.continuationId,
+              shouldContinue,
+            });
+          }}
+        />
+      )}
+
+      {/* Review card */}
+      {reviewCard?.visible && reviewCard.articles.length > 0 && (
+        <ReviewCard
+          articles={reviewCard.articles}
+          onImport={async (selected: ArticleResult[]) => {
+            sendToBackend('importArticles', { articles: selected });
+          }}
+          onSaveAsNote={(selected: ArticleResult[]) => {
+            const content = selected
+              .map((a) => `- ${a.title} (${a.authors}, ${a.year})`)
+              .join('\n');
+            onSendMessage(content);
+          }}
+          onCancel={() => {
+            sendToBackend('cancelReview');
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/* ==================== Main Component ==================== */
+
 export function MessageList({
   sessionId,
   onSendMessage,
@@ -39,12 +110,17 @@ export function MessageList({
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
   const progressSteps = useAtomValue(progressStepsAtom);
-  const approvalState = useAtomValue(approvalStateAtom);
-  const continuationState = useAtomValue(continuationStateAtom);
-  const setApprovalState = useSetAtom(setApprovalStateAtom);
-  const reviewCard = useAtomValue(reviewCardStateAtom);
   const researchState = useAtomValue(researchStateAtom);
   const researchProgress = useAtomValue(researchProgressAtom);
+
+  // Stabilize onMessageAction via ref so AgentRunView's React.memo stays valid.
+  // Parent re-renders create new function refs; we capture the latest in a ref
+  // and pass a stable callback identity to children.
+  const onMessageActionRef = useRef(onMessageAction);
+  onMessageActionRef.current = onMessageAction;
+  const stableOnAction = useCallback((messageId: string, action: string) => {
+    onMessageActionRef.current(messageId, action);
+  }, []);
 
   const runs = useMemo(() => groupMessagesIntoRuns(messages), [messages]);
   // Determine scroll mode based on last message role and execution state.
@@ -96,7 +172,7 @@ export function MessageList({
                   sessionId={sessionId}
                   isRunning={index === runs.length - 1 && isExecuting}
                   compact={run.compact}
-                  onAction={onMessageAction}
+                  onAction={stableOnAction}
                 />
               </React.Fragment>
             );
@@ -113,52 +189,7 @@ export function MessageList({
           )}
         </div>
 
-      {/* Approval card */}
-      {approvalState.active && (
-        <ApprovalCard
-          skillId={approvalState.skillId}
-          argsSummary={approvalState.argsSummary}
-          onDecision={(decision: ApprovalDecision) => {
-            sendToBackend('approval', {
-              approvalId: approvalState.approvalId,
-              decision,
-            });
-            setApprovalState(DEFAULT_APPROVAL_STATE);
-          }}
-        />
-      )}
-
-      {/* Continuation card */}
-      {continuationState.active && (
-        <ContinuationCard
-          iterations={continuationState.iterations}
-          onDecision={(shouldContinue: boolean) => {
-            sendToBackend('continuation', {
-              continuationId: continuationState.continuationId,
-              shouldContinue,
-            });
-          }}
-        />
-      )}
-
-      {/* Review card */}
-      {reviewCard?.visible && reviewCard.articles.length > 0 && (
-        <ReviewCard
-          articles={reviewCard.articles}
-          onImport={async (selected: ArticleResult[]) => {
-            sendToBackend('importArticles', { articles: selected });
-          }}
-          onSaveAsNote={(selected: ArticleResult[]) => {
-            const content = selected
-              .map((a) => `- ${a.title} (${a.authors}, ${a.year})`)
-              .join('\n');
-            onSendMessage(content);
-          }}
-          onCancel={() => {
-            sendToBackend('cancelReview');
-          }}
-        />
-      )}
+      <OverlayCards onSendMessage={onSendMessage} />
 
       <ScrollToBottomButton
         visible={userScrolledUp && messages.length > 0}
