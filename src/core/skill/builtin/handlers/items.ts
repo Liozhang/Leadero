@@ -151,7 +151,7 @@ const handlers = {
       const ids = await s.search();
       notes = Zotero.Items.get(ids.slice(0, 50));
     }
-    return notes.map((note) => ({
+    return notes.filter(Boolean).map((note) => ({
       id: note.id,
       note: note.getNote(),
       dateAdded: note.dateAdded,
