@@ -39,7 +39,7 @@ const definitions: SkillConfig[] = [
           { name: "field", type: "string", description: "Field name (title, abstractNote, DOI, url, date, etc.)", required: true },
           { name: "search", type: "string", description: "Text to search for", required: true },
           { name: "replace", type: "string", description: "Replacement text", required: true },
-          { name: "caseSensitive", type: "boolean", description: "Case sensitive search (default: false)", required: false },
+          { name: "caseSensitive", type: "boolean", description: "Case sensitive search (default: false)", required: false, default: false },
         ],
         handler: "batchReplaceField",
         isPreset: true,

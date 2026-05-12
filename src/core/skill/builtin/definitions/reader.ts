@@ -36,17 +36,9 @@ const definitions: SkillConfig[] = [
       {
         id: "read-clipboard",
         name: "Read Clipboard",
-        description: "Read text from the system clipboard. Use this when a user says 'paste this' or references content they have copied. Supports plain text and HTML formats — HTML preserves basic formatting like bold and lists. Returns the clipboard content as a string. On some platforms, clipboard access may require a focused window. For translating clipboard content, pair with translate-text rather than reading and pasting separately.",
+        description: "Read text from the system clipboard. Returns plain text content. Use this when a user says 'paste this' or references content they have copied. On some platforms, clipboard access may require a focused window. For translating clipboard content, pair with translate-text rather than reading and pasting separately.",
         category: "utility",
-        parameters: [
-          {
-            name: "format",
-            type: "string",
-            description: "Clipboard format (plain or html)",
-            required: false,
-            enum: ["plain", "html"],
-          },
-        ],
+        parameters: [],
         handler: "clipboardRead",
         isPreset: true,
         createdAt: Date.now(),
@@ -69,6 +61,7 @@ const definitions: SkillConfig[] = [
             type: "string",
             description: "Target language code (e.g., zh-CN, en-US, ja-JP). Default: zh-CN",
             required: false,
+            default: "zh-CN",
           },
           {
             name: "sourceLanguage",

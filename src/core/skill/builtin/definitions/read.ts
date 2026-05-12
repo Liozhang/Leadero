@@ -108,13 +108,13 @@ const definitions: SkillConfig[] = [
           {
             name: "startPage",
             type: "number",
-            description: "Start page (0-indexed)",
+            description: "Start page (1-indexed)",
             required: false,
           },
           {
             name: "endPage",
             type: "number",
-            description: "End page (0-indexed)",
+            description: "End page (1-indexed)",
             required: false,
           },
         ],

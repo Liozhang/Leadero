@@ -53,7 +53,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-note",
         name: "Delete Note",
-        description: "Permanently delete a note. This cannot be undone. IMPORTANT: Always confirm with the user before deleting. Use list-item-notes first if you need to verify the note content or find the correct note ID.",
+        description: "Move a note to the Zotero trash. The note can be recovered from the trash before emptying. IMPORTANT: Always confirm with the user before deleting. Use list-item-notes first if you need to verify the note content or find the correct note ID.",
         category: "write",
         parameters: [
           {
@@ -71,7 +71,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-item",
         name: "Delete Item",
-        description: "Permanently delete one or more items from the Zotero library. This action cannot be undone. Supports batch operation. IMPORTANT: You MUST confirm with the user before deleting.",
+        description: "Move one or more items to the Zotero trash. Items can be recovered from the trash before emptying. Supports batch operation. IMPORTANT: You MUST confirm with the user before deleting.",
         category: "write",
         parameters: [
           {
