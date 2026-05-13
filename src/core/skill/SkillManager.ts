@@ -323,6 +323,8 @@ export class SkillManager {
     "synthesize-notes", "task-create", "task-update", "task-delete",
     "execute-code", "create-skill",
     "update-skill", "delete-skill",
+    "create-annotation", "update-annotation", "delete-annotation",
+    "batch-annotate-comments", "auto-annotate-sections",
   ]);
 
   /** Categories excluded from chat (read-only) mode to reduce tool definition overhead. */
