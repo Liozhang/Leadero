@@ -384,6 +384,8 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
   const sessionId = ctx.getState().sessionId;
 
   try {
+    await ctx.ensureSessionPersisted();
+
     const msgs = await api.chat.getMessages(sessionId);
     const targetIdx = msgs.findIndex((m: any) => m.id === messageId);
     if (targetIdx < 0) return;

@@ -640,7 +640,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return states;
         }
         case "update-item-field": {
-          const itemIds: number[] = args.itemIds || [];
+          const itemIds: number[] = args.itemIds || (args.itemId ? [args.itemId] : []);
           const field: string = args.field || "";
           const states: Array<{ id: number; value: string }> = [];
           for (const id of itemIds) {
@@ -726,7 +726,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           const states: Array<{ id: number; value: string }> = preState || [];
           const field: string = args.field || "";
           return {
-            description: `Update ${field} on ${(args.itemIds || []).length} item(s)`,
+            description: `Update ${field} on ${(args.itemIds || (args.itemId ? [args.itemId] : [])).length} item(s)`,
             revert: async () => {
               await Zotero.DB.executeTransaction(async () => {
                 for (const state of states) {
