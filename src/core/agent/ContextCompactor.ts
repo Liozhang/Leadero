@@ -26,8 +26,8 @@ const AGGRESSIVE_PREVIEW = 200;
 export const HIGH_VALUE_TOOLS = new Set([
   "search-papers", "search-online-papers", "trace-citation-chain",
   "read-paper", "explain-text", "summarize-section",
-  "qa-cross-papers", "compare-papers", "synthesize-notes",
-  "generate-hypotheses", "get-pdf-text", "analyze-image",
+  "qa-cross-papers", "synthesize-notes",
+  "get-pdf-text", "analyze-image",
 ]);
 
 /** Tools whose results are typically low-value and safe to truncate early. */

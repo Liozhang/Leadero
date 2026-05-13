@@ -461,61 +461,6 @@ const handlers = {
       instruction: "Analyze the provided papers to identify research gaps. Consider: (1) What topics are well-studied vs barely touched? (2) What methods dominate and what alternatives are missing? (3) What contradictions exist between findings? (4) What populations, contexts, or variables are overlooked? Provide specific, actionable research gap suggestions with evidence.",
     };
   },
-
-  async generateHypotheses(args: { collectionId: number; researchArea?: string; maxPapers?: number }): Promise<any> {
-    const collection = await Zotero.Collections.getAsync(args.collectionId);
-    if (!collection) throw new Error(`Collection ${args.collectionId} not found`);
-
-    const childIds = collection.getChildItems().map((item: any) => item.id || item);
-    if (childIds.length < 2) {
-      return { error: "Need at least 2 papers to generate hypotheses" };
-    }
-
-    const maxPapers = args.maxPapers || 30;
-    const papers = childIds.slice(0, maxPapers).map((id: number) => {
-      const item = Zotero.Items.get(id);
-      if (!item || item.isNote() || item.isAttachment()) return null;
-      return {
-        id: item.id,
-        title: item.getField("title") || "",
-        authors: item.getField("firstCreator") || "",
-        year: (item.getField("date") || "").slice(0, 4),
-        abstract: item.getField("abstractNote") || "",
-        tags: item.getTags().map((t: any) => t.tag),
-      };
-    }).filter(Boolean);
-
-    // Find conflicting findings — papers with overlapping tags but different years
-    const tagPairs: Array<{ tag1: string; tag2: string; count: number }> = [];
-    const tagSet = new Set<string>();
-    for (const paper of papers) {
-      for (const tag of paper.tags) tagSet.add(tag);
-    }
-    const tagsList = Array.from(tagSet);
-    for (let i = 0; i < tagsList.length; i++) {
-      for (let j = i + 1; j < Math.min(tagsList.length, i + 20); j++) {
-        const count = papers.filter(
-          (p) => p.tags.includes(tagsList[i]) && p.tags.includes(tagsList[j])
-        ).length;
-        if (count >= 2) {
-          tagPairs.push({ tag1: tagsList[i], tag2: tagsList[j], count });
-        }
-      }
-    }
-    tagPairs.sort((a, b) => b.count - a.count);
-
-    return {
-      collectionName: collection.name,
-      researchArea: args.researchArea || collection.name,
-      totalPapers: papers.length,
-      papers: papers.map((p) => ({
-        title: p.title, authors: p.authors, year: p.year,
-        abstract: p.abstract.slice(0, 300), tags: p.tags.slice(0, 5),
-      })),
-      relatedTopics: tagPairs.slice(0, 10),
-      instruction: "Based on the provided literature, generate 3-5 testable research hypotheses. For each hypothesis: (1) State it clearly, (2) Explain the theoretical basis from existing literature, (3) Identify the research gap it addresses, (4) Suggest a feasible experimental design. Use proper citations (Author, Year).",
-    };
-  },
 };
 
 export default handlers;

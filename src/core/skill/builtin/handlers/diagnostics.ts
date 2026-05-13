@@ -37,7 +37,7 @@ const SKIP_TOOLS = new Set([
   "get-item", "get-annotations", "get-pdf-text",
   "extract-paper-images", "extract-paper-keywords", "extract-paper-references",
   "analyze-paper-figures", "draft-review", "find-research-gaps",
-  "generate-hypotheses", "qa-cross-papers", "compare-papers",
+  "qa-cross-papers",
   "synthesize-notes",
   // Annotation operations (need real item IDs)
   "sync-annotation-tags",
@@ -66,7 +66,7 @@ const SKIP_TOOLS = new Set([
   // Zotero runtime edge cases
   "analyze-domain-trends", "detect-external-annotations",
   // Task DB not initialized in diagnostic context
-  "task-stats", "task-list", "task-get", "task-search",
+  "task-stats", "task-list", "task-get",
   // Feeds needing real feedKey
   "rss-update-feed", "rss-list-items", "rss-score-relevance",
   // Clipboard / AI provider dependent

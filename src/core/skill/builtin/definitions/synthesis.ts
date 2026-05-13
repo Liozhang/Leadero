@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
         id: "draft-review",
         name: "Draft Literature Review",
         description:
-          "Generate a literature review draft from papers in a collection. Returns structured data (papers, themes, timeline) that you should use to write a coherent review. Use draft-review when you need a comprehensive, multi-paper synthesis; use compare-papers for a focused two-paper comparison. Best results with 10-30 papers in the collection.",
+          "Generate a literature review draft from papers in a collection. Returns structured data (papers, themes, timeline) that you should use to write a coherent review. Use draft-review when you need a comprehensive, multi-paper synthesis; for focused two-paper comparison, call get-item on both papers and compare manually. Best results with 10-30 papers in the collection.",
         category: "synthesis",
         parameters: [
           {
@@ -78,40 +78,6 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "generate-hypotheses",
-        name: "Generate Research Hypotheses",
-        description:
-          "Propose testable research hypotheses based on existing literature. Identifies gaps and suggests experimental approaches. Requires AI and a collection with sufficient domain coverage. Use after find-research-gaps to turn identified gaps into concrete hypotheses. Hypotheses are generated, not validated — they require the user's expert judgment.",
-        category: "synthesis",
-        parameters: [
-          {
-            name: "collectionId",
-            type: "number",
-            description: "Collection ID with reference papers",
-            required: true,
-          },
-          {
-            name: "researchArea",
-            type: "string",
-            description: "Research area or domain context",
-            required: false,
-          },
-          {
-            name: "maxPapers",
-            type: "number",
-            description: "Max papers to consider",
-            required: false,
-            minimum: 1,
-            maximum: 30,
-            default: 30,
-          },
-        ],
-        handler: "generateHypotheses",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
         id: "qa-cross-papers",
         name: "Cross-Paper Q&A",
         description:
@@ -123,28 +89,6 @@ const definitions: SkillConfig[] = [
           { name: "topK", type: "number", description: "Max passages to retrieve", required: false, default: 10, minimum: 1, maximum: 20 },
         ],
         handler: "crossPaperQA",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "compare-papers",
-        name: "Compare Papers",
-        description:
-          "Compare two papers on a specific aspect: methods, conclusions, findings, or overall. Both items must exist in the library. Use compare-papers for a structured, aspect-focused comparison; use draft-review for a broader multi-paper synthesis. Best when both papers share a common topic or methodology.",
-        category: "synthesis",
-        parameters: [
-          { name: "itemId1", type: "number", description: "First paper item ID", required: true },
-          { name: "itemId2", type: "number", description: "Second paper item ID", required: true },
-          {
-            name: "aspect",
-            type: "string",
-            description: "What to compare",
-            required: false,
-            enum: ["conclusions", "findings", "methodology", "overall"],
-          },
-        ],
-        handler: "comparePapers",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -169,7 +113,7 @@ const definitions: SkillConfig[] = [
         id: "cross-analyze-papers",
         name: "Cross-Analyze Papers",
         description:
-          "Analyze multiple papers (3-10) on specific dimensions. Supports three modes: abstracts-only (metadata + abstract), section-level (extract specific sections from each paper), and full-text (budgeted excerpts). Use cross-analyze-papers for structured multi-paper comparison; use compare-papers for focused two-paper comparison. Section-level mode provides the most targeted analysis by extracting comparable sections (e.g., Methods from all papers).",
+          "Analyze multiple papers (3-10) on specific dimensions. Supports three modes: abstracts-only (metadata + abstract), section-level (extract specific sections from each paper), and full-text (budgeted excerpts). Use cross-analyze-papers for structured multi-paper comparison; for focused two-paper comparison, call get-item on both papers and compare manually. Section-level mode provides the most targeted analysis by extracting comparable sections (e.g., Methods from all papers).",
         category: "synthesis",
         parameters: [
           {
@@ -220,7 +164,7 @@ const definitions: SkillConfig[] = [
         id: "synthesize-notes",
         name: "Synthesize Notes from Annotations",
         description:
-          "Generate a structured note from annotations in a collection. Combines clustered annotations into a coherent synthesis. Use synthesize-notes after cluster-annotations to produce a final, readable note. The note is saved as a Zotero note item in the specified collection.",
+          "Generate structured synthesis data from annotations in a collection. Returns clustered themes with annotations grouped by paper — this is NOT saved as a note automatically. The AI should use this structured data to generate a coherent HTML note, then save it via create-note or append-to-note. Use synthesize-notes after cluster-annotations to organize annotations into thematic groups ready for writing.",
         category: "synthesis",
         parameters: [
           { name: "collectionId", type: "number", description: "Collection ID", required: true },

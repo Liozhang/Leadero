@@ -17,14 +17,16 @@ const handlers = {
     }
 
     let queryEmbedding: number[];
+    let embeddingAvailable = true;
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.question);
     } catch (e: any) {
-      const msg = e.message || "";
-      if (msg.includes("not initialized") || msg.includes("API key")) {
-        return { error: "Semantic search requires an AI provider with embedding support. Please configure an embedding model in Leadero settings.", passages: [] };
-      }
-      return { error: `Embedding failed: ${msg}`, passages: [] };
+      embeddingAvailable = false;
+    }
+
+    // Fallback to keyword search when embedding is unavailable
+    if (!embeddingAvailable) {
+      return await crossPaperQAKeywordFallback(args.question, childIds, topK);
     }
 
     // Get embeddings for collection items
@@ -32,7 +34,8 @@ const handlers = {
     const stored = await EmbeddingStore.getEmbeddingsForItems(childIds, model);
 
     if (stored.length === 0) {
-      return { error: "No embeddings found for items in this collection. Embeddings are generated when papers are added to the library. Try with a different collection or wait for indexing to complete.", passages: [] };
+      // No embeddings stored, fallback to keyword search
+      return await crossPaperQAKeywordFallback(args.question, childIds, topK);
     }
 
     const cosineSim = (a: number[], b: number[]): number => {
@@ -48,7 +51,7 @@ const handlers = {
     const scored = stored.map((entry) => ({
       itemId: entry.itemId,
       searchText: entry.searchText || "",
-      similarity: cosineSim(queryEmbedding, entry.embedding),
+      similarity: cosineSim(queryEmbedding!, entry.embedding),
     }));
 
     scored.sort((a, b) => b.similarity - a.similarity);
@@ -71,26 +74,6 @@ const handlers = {
     });
 
     return { totalItems: childIds.length, retrievedPassages: passages.length, passages };
-  },
-
-  async comparePapers(args: { itemId1: number; itemId2: number; aspect?: string }): Promise<any> {
-    const [item1, item2] = await Promise.all([
-      itemsHandlers.getItem({ itemId: args.itemId1 }),
-      itemsHandlers.getItem({ itemId: args.itemId2 }),
-    ]);
-
-    const [ann1, ann2] = await Promise.all([
-      itemsHandlers.getAnnotations({ itemId: args.itemId1 }).catch(() => ({ total: 0, annotations: [] as any[] })),
-      itemsHandlers.getAnnotations({ itemId: args.itemId2 }).catch(() => ({ total: 0, annotations: [] as any[] })),
-    ]);
-
-    return {
-      aspect: args.aspect || "overall",
-      paper1: { ...item1, annotationCount: ann1.total },
-      paper2: { ...item2, annotationCount: ann2.total },
-      paper1Annotations: ann1.annotations.slice(0, 20),
-      paper2Annotations: ann2.annotations.slice(0, 20),
-    };
   },
 
   async clusterAnnotations(args: { itemIds: number[]; similarityThreshold?: number; maxClusters?: number }): Promise<any> {
@@ -122,14 +105,15 @@ const handlers = {
     // Generate embeddings in batch
     const texts = allAnnotations.map((ann) => ann.text.slice(0, 500));
     let embeddings: number[][];
+    let embeddingAvailable = true;
     try {
       embeddings = await EmbeddingsManager.embedBatch(texts);
-    } catch (e: any) {
-      const msg = e.message || "";
-      if (msg.includes("not initialized") || msg.includes("API key")) {
-        return { totalAnnotations: allAnnotations.length, clusters: [], error: "Semantic clustering requires an AI provider with embedding support. Please configure an embedding model in Leadero settings." };
-      }
-      return { totalAnnotations: allAnnotations.length, clusters: [], error: `Embedding generation failed: ${msg}` };
+    } catch {
+      embeddingAvailable = false;
+    }
+
+    if (!embeddingAvailable) {
+      return clusterAnnotationsKeywordFallback(allAnnotations, maxClusters);
     }
 
     const valid = allAnnotations
@@ -137,7 +121,7 @@ const handlers = {
       .filter((x) => x.emb.length > 0);
 
     if (valid.length === 0) {
-      return { totalAnnotations: allAnnotations.length, clusters: [], error: "Failed to generate embeddings for any annotations. Ensure the embedding model is properly configured." };
+      return clusterAnnotationsKeywordFallback(allAnnotations, maxClusters);
     }
 
     const cosineSim = (a: number[], b: number[]): number => {
@@ -379,5 +363,172 @@ const handlers = {
 
 
 };
+
+/**
+ * Keyword-based fallback for crossPaperQA when embeddings are unavailable.
+ * Uses Zotero full-text search to find relevant passages.
+ */
+async function crossPaperQAKeywordFallback(
+  question: string,
+  childIds: number[],
+  topK: number,
+): Promise<any> {
+  const keywords = question
+    .toLowerCase()
+    .split(/[^a-z0-9\u4e00-\u9fff]+/)
+    .filter((w) => w.length > 2)
+    .slice(0, 5);
+
+  if (keywords.length === 0) {
+    return {
+      totalItems: childIds.length,
+      retrievedPassages: 0,
+      passages: [],
+      fallback: "keyword",
+      warning: "No meaningful keywords extracted from question. Embedding-based search is unavailable.",
+    };
+  }
+
+  // Score items by keyword overlap in title + abstract
+  const scored: Array<{
+    itemId: number;
+    score: number;
+    matchedKeywords: string[];
+  }> = [];
+
+  for (const id of childIds) {
+    const item = Zotero.Items.get(id);
+    if (!item) continue;
+    const text = ((item.getField("title") || "") + " " + (item.getField("abstractNote") || "")).toLowerCase();
+    let score = 0;
+    const matched: string[] = [];
+    for (const kw of keywords) {
+      if (text.includes(kw)) {
+        score++;
+        matched.push(kw);
+      }
+    }
+    if (score > 0) {
+      scored.push({ itemId: id, score, matchedKeywords: matched });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const topItems = scored.slice(0, topK);
+
+  const passages = topItems.map((p) => {
+    const item = Zotero.Items.get(p.itemId);
+    return {
+      itemId: p.itemId,
+      title: item?.getField("title") || "Unknown",
+      firstCreator: item?.getField("firstCreator") || "",
+      date: item?.getField("date") || "",
+      searchText: item?.getField("abstractNote")?.slice(0, 300) || "",
+      similarity: Math.round((p.score / keywords.length) * 100) / 100,
+      matchedKeywords: p.matchedKeywords,
+    };
+  });
+
+  return {
+    totalItems: childIds.length,
+    retrievedPassages: passages.length,
+    passages,
+    fallback: "keyword",
+    warning: "Embedding-based search unavailable. Results are based on keyword matching in titles and abstracts. Configure an embedding model for better semantic search.",
+  };
+}
+
+/**
+ * Keyword-based fallback for clusterAnnotations when embeddings are unavailable.
+ * Groups annotations by shared significant words (Jaccard similarity).
+ */
+function clusterAnnotationsKeywordFallback(
+  allAnnotations: Array<{ id: number; text: string; itemId: number; pageLabel?: string }>,
+  maxClusters: number,
+): any {
+  // Tokenize annotations into word sets
+  const tokenSets = allAnnotations.map((ann) => {
+    const words = new Set(
+      ann.text
+        .toLowerCase()
+        .split(/[^a-z0-9\u4e00-\u9fff]+/)
+        .filter((w) => w.length > 3),
+    );
+    return words;
+  });
+
+  const jaccard = (a: Set<string>, b: Set<string>): number => {
+    if (a.size === 0 && b.size === 0) return 0;
+    let intersection = 0;
+    for (const w of a) {
+      if (b.has(w)) intersection++;
+    }
+    const union = a.size + b.size - intersection;
+    return union > 0 ? intersection / union : 0;
+  };
+
+  // Agglomerative clustering using Jaccard similarity
+  const threshold = 0.25; // lower threshold for keyword-based
+  let clusters: Array<{ indices: number[] }> = allAnnotations.map((_, i) => ({ indices: [i] }));
+
+  while (clusters.length > maxClusters) {
+    let bestSim = -1, bestI = 0, bestJ = 1;
+    for (let i = 0; i < clusters.length; i++) {
+      for (let j = i + 1; j < clusters.length; j++) {
+        let totalSim = 0, count = 0;
+        for (const ci of clusters[i].indices) {
+          for (const cj of clusters[j].indices) {
+            totalSim += jaccard(tokenSets[ci], tokenSets[cj]);
+            count++;
+          }
+        }
+        const avgSim = totalSim / count;
+        if (avgSim > bestSim) {
+          bestSim = avgSim;
+          bestI = i;
+          bestJ = j;
+        }
+      }
+    }
+
+    if (bestSim < threshold) break;
+
+    clusters[bestI].indices.push(...clusters[bestJ].indices);
+    clusters.splice(bestJ, 1);
+  }
+
+  const result = clusters.map((cluster, idx) => {
+    const clusterAnns = cluster.indices.map((i) => {
+      const ann = allAnnotations[i];
+      const item = Zotero.Items.get(ann.itemId);
+      return {
+        id: ann.id,
+        text: ann.text,
+        itemId: ann.itemId,
+        pageLabel: ann.pageLabel,
+        paperTitle: item?.getField("title") || "",
+      };
+    });
+
+    const label = clusterAnns.length > 0
+      ? clusterAnns[0].text.slice(0, 80) + (clusterAnns[0].text.length > 80 ? "..." : "")
+      : `Cluster ${idx + 1}`;
+
+    return {
+      id: idx + 1,
+      label,
+      size: clusterAnns.length,
+      annotations: clusterAnns,
+    };
+  });
+
+  return {
+    totalAnnotations: allAnnotations.length,
+    clusterCount: result.length,
+    clusters: result,
+    fallback: "keyword",
+    warning: "Embedding-based clustering unavailable. Results are based on keyword overlap (Jaccard similarity). Configure an embedding model for better semantic clustering.",
+  };
+}
 
 export default handlers;

@@ -195,27 +195,6 @@ const handlers = {
       return { success: false, error: err.message || 'Task operation failed' };
     }
   },
-
-  async taskSearch(args: { query: string }): Promise<any> {
-    try {
-      const { default: TaskManager } = await import("../../../task/TaskManager");
-
-      const tasks = await TaskManager.search(args.query);
-
-      return {
-        total: tasks.length,
-        tasks: tasks.map((t: TaskData) => ({
-          id: t.id,
-          title: t.title,
-          status: t.status,
-          priority: t.priority,
-          tags: t.tags,
-        })),
-      };
-    } catch (err: any) {
-      return { success: false, error: err.message || 'Task operation failed' };
-    }
-  },
 };
 
 export default handlers;

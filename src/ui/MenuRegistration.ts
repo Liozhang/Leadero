@@ -10,10 +10,8 @@ const COLLECTION_MENU_IDS = [
   "leadero-collection-build-index",
   "leadero-collection-ask",
   "leadero-collection-synthesize",
-  "leadero-collection-compare",
   "leadero-collection-draft-review",
   "leadero-collection-find-gaps",
-  "leadero-collection-generate-hypotheses",
 ];
 
 export function registerCollectionMenu(win: Window): void {
@@ -69,19 +67,6 @@ export function registerCollectionMenu(win: Window): void {
       },
       {
         id: COLLECTION_MENU_IDS[3],
-        label: getString("menu-compare-papers") || "Compare Papers",
-        action: async () => {
-          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
-          if (collection) {
-            await chatWindowManager.openChat({
-              context: { collectionId: collection.id },
-              initialPrompt: `Compare the key papers in the collection "${collection.name}" — identify their similarities, differences, and complementary findings.`,
-            });
-          }
-        },
-      },
-      {
-        id: COLLECTION_MENU_IDS[4],
         label: getString("menu-draft-review") || "Draft Literature Review",
         action: async () => {
           const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
@@ -94,7 +79,7 @@ export function registerCollectionMenu(win: Window): void {
         },
       },
       {
-        id: COLLECTION_MENU_IDS[5],
+        id: COLLECTION_MENU_IDS[4],
         label: getString("menu-find-gaps") || "Find Research Gaps",
         action: async () => {
           const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
@@ -102,19 +87,6 @@ export function registerCollectionMenu(win: Window): void {
             await chatWindowManager.openChat({
               context: { collectionId: collection.id },
               initialPrompt: `Analyze the papers in the collection "${collection.name}" and identify research gaps — underexplored topics, methodological limitations, and unanswered questions.`,
-            });
-          }
-        },
-      },
-      {
-        id: COLLECTION_MENU_IDS[6],
-        label: getString("menu-generate-hypotheses") || "Generate Hypotheses",
-        action: async () => {
-          const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
-          if (collection) {
-            await chatWindowManager.openChat({
-              context: { collectionId: collection.id },
-              initialPrompt: `Based on the papers in the collection "${collection.name}", generate testable research hypotheses that could extend or bridge the existing work.`,
             });
           }
         },
