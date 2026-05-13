@@ -666,9 +666,17 @@ class UnifiedAIProvider implements IAIProvider {
     const baseUrl = this.baseUrl.replace(/\/+$/, "");
 
     // StepFun uses a different endpoint path for image generation
-    const endpoint = isStepFun
-      ? `${baseUrl}/../step_plan/v1/images/generations`
-      : `${baseUrl}/images/generations`;
+    let endpoint: string;
+    if (isStepFun) {
+      // Resolve ../ relative path properly via URL API
+      try {
+        endpoint = new URL("../step_plan/v1/images/generations", baseUrl + "/").href;
+      } catch {
+        endpoint = `${baseUrl}/../step_plan/v1/images/generations`;
+      }
+    } else {
+      endpoint = `${baseUrl}/images/generations`;
+    }
 
     const body: Record<string, any> = {
       model: options?.model || this.model,
@@ -676,9 +684,11 @@ class UnifiedAIProvider implements IAIProvider {
       n: 1,
     };
 
+    // Always request base64 so we can cache and render inline
+    body.response_format = "b64_json";
+
     if (isStepFun) {
       // StepFun-specific parameters
-      body.response_format = "b64_json";
       body.cfg_scale = 1.0;
       body.steps = 8;
       body.seed = Math.floor(Math.random() * 2147483647);

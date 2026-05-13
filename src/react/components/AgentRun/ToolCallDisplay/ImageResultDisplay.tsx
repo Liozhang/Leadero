@@ -168,9 +168,12 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
 
   // Card view: image unavailable or no renderable src
   if (!image || !src) {
-    const name = image?.prompt || result?.revisedPrompt || result?.message || badge;
+    const name = image?.prompt || result?.prompt || result?.message || badge;
+    // Show actual error from API if available, otherwise generic "not found"
     const meta = !image
-      ? getString('tool-result-image-not-found')
+      ? (result?.error && result?.message
+        ? `${result.message}`
+        : getString('tool-result-image-not-found'))
       : (image.revisedPrompt && image.revisedPrompt !== image.prompt ? image.revisedPrompt : '');
 
     return (

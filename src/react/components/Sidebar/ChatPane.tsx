@@ -11,7 +11,6 @@
  *   ├── Content area (flex-1, min-h-0)
  *   │   ├── ThreadView (if has messages) OR HomePage (if empty)
  *   │   └── ThreadListView overlay (backdrop + panel)
- *   └── AgentStatusBar (optional footer)
  */
 
 import React, { useRef } from 'react';
@@ -33,7 +32,6 @@ import { SearchResults } from '../Search/SearchResults';
 import { MessageList } from '../MessageList/MessageList';
 import { ChatInput } from '../Input/ChatInput';
 import { Toolbar } from '../Input/Toolbar';
-import { AgentStatusBar } from '../Agent/AgentStatusBar';
 import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 
@@ -188,9 +186,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
           }}
         />
       )}
-
-      {/* Status bar */}
-      <AgentStatusBar errorMessage={sm.errorMessage} compact={location === 'reader'} />
     </div>
   );
 }
