@@ -25,11 +25,14 @@ export function ChatTab() {
   const [values, setValues] = useState<Record<string, any>>({});
 
   useEffect(() => {
-    const map: Record<string, any> = {};
-    for (const p of PREFS) {
-      map[p.key] = api.prefs.get(p.key) ?? p.default;
+    async function load() {
+      const map: Record<string, any> = {};
+      for (const p of PREFS) {
+        map[p.key] = await api.prefs.get(p.key) ?? p.default;
+      }
+      setValues(map);
     }
-    setValues(map);
+    load();
   }, [api]);
 
   function handleChange(key: string, value: any) {

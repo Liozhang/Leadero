@@ -2,7 +2,7 @@
  * ResearchClarification — Structured questions with inputs and default tags.
  */
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { escapeHtml } from '../../utils/escapeHtml';
 
@@ -27,6 +27,7 @@ export function ResearchClarification({
   onSkip,
 }: ResearchClarificationProps) {
   const answersRef = useRef(new Map(savedAnswers));
+  const [, forceUpdate] = useState(0);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,6 +55,7 @@ export function ResearchClarification({
                     className={`research-tag${answersRef.current.get(q.id) === opt ? ' selected' : ''}`}
                     onClick={() => {
                       answersRef.current.set(q.id, opt);
+                      forceUpdate((n) => n + 1);
                     }}
                   >
                     {escapeHtml(opt)}

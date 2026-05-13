@@ -61,10 +61,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
     let cancelled = false;
     (async () => {
       try {
-        const leaderoAPI = (window as any).leaderoAPI;
-        if (!leaderoAPI?.chat?.findLatestSessionByItemId) return;
-
-        const session = await leaderoAPI.chat.findLatestSessionByItemId(readerItemId);
+        const session = await api.chat.findLatestSessionByItemId(readerItemId);
         if (cancelled || !session) return;
 
         // Don't navigate if we're already on this session

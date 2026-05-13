@@ -31,17 +31,20 @@ export const ModelSelectionButton: React.FC<ModelSelectionButtonProps> = ({
   const api = useLeaderoAPI();
 
   useEffect(() => {
-    try {
-      const raw = api.model?.list?.();
-      const list = Array.isArray(raw) ? raw : [];
-      setModels(list.map((m: any) => ({
-        modelId: m.modelId || m.id,
-        name: m.name || m.modelId || m.id,
-        provider: m.provider,
-      })));
-      const current = api.config?.getModelForFeature?.('chat');
-      if (current) setSelectedModel(current);
-    } catch {}
+    async function load() {
+      try {
+        const raw = await api.model?.list?.();
+        const list = Array.isArray(raw) ? raw : [];
+        setModels(list.map((m: any) => ({
+          modelId: m.modelId || m.id,
+          name: m.name || m.modelId || m.id,
+          provider: m.provider,
+        })));
+        const current = await api.config?.getModelForFeature?.('chat');
+        if (current) setSelectedModel(current);
+      } catch {}
+    }
+    load();
   }, [api]);
 
   useEffect(() => {

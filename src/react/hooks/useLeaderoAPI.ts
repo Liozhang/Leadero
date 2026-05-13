@@ -92,13 +92,26 @@ function createIframeAPI(): LeaderoAPI {
     },
     toast: {
       show: (message: string, options?: { severity?: string; duration?: number }) => {
-        getBridge()?.notify('toast', { message, ...options });
+        // Use Jotai atom directly — toast rendering is React-side, no need for bridge roundtrip
+        try {
+          const { getStore } = require('../store');
+          const { addToastAtom } = require('../atoms/chat');
+          getStore().set(addToastAtom, { message, severity: options?.severity, duration: options?.duration });
+        } catch {}
       },
       success: (message: string) => {
-        getBridge()?.notify('toast', { message, severity: 'success' });
+        try {
+          const { getStore } = require('../store');
+          const { addToastAtom } = require('../atoms/chat');
+          getStore().set(addToastAtom, { message, severity: 'success' });
+        } catch {}
       },
       error: (message: string) => {
-        getBridge()?.notify('toast', { message, severity: 'error' });
+        try {
+          const { getStore } = require('../store');
+          const { addToastAtom } = require('../atoms/chat');
+          getStore().set(addToastAtom, { message, severity: 'error' });
+        } catch {}
       },
     },
     zotero: {
