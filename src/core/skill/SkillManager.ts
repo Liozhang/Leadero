@@ -319,7 +319,7 @@ export class SkillManager {
     "remove-from-collection", "move-to-collection",
     "update-item-field", "export-notes", "export-docx", "import-article",
     "download-and-attach-pdf", "attach-web-snapshot",
-    "generate-image",
+    "generate-image", "edit-image",
     "synthesize-notes", "task-create", "task-update", "task-delete",
     "execute-code", "create-skill",
     "update-skill", "delete-skill",
