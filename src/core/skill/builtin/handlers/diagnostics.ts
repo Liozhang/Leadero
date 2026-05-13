@@ -1,5 +1,23 @@
 /** Automated tool diagnostic handlers. */
 
+/** Per-tool timeout (ms) — prevents any single handler from blocking the diagnostic loop. */
+const TOOL_TIMEOUT_MS = 10_000;
+
+type TimeoutOutcome<T> =
+  | { result: T; timedOut: false; error?: undefined }
+  | { result: null; timedOut: true; error?: undefined }
+  | { result: null; timedOut: false; error: Error };
+
+/** Wrap a promise with a timeout. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<TimeoutOutcome<T>> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ result: null, timedOut: true }), ms);
+    promise
+      .then((r) => { clearTimeout(timer); resolve({ result: r, timedOut: false }); })
+      .catch((e) => { clearTimeout(timer); resolve({ result: null, timedOut: false, error: e as Error }); });
+  });
+}
+
 // Tools to skip — categorized by reason.
 // Only tools that can produce a meaningful result with safe/default args are tested.
 const SKIP_TOOLS = new Set([
@@ -75,6 +93,12 @@ const SKIP_TOOLS = new Set([
   "diagnose-tools",
   // Legacy experience/memory diagnostics (need session context)
   "diagnose-tool-health",
+  // Index building — very slow, should not run in diagnostic loop
+  "build-index", "embedding-status",
+  // Network-dependent search — may hang without API key
+  "search-papers", "search-library",
+  // Chat search — needs real sessionId
+  "chat-search-exchange", "chat-search-messages",
 ]);
 
 function buildSafeArgs(params: Array<{ name: string; type: string; required?: boolean; default?: any }>): Record<string, any> {
@@ -137,10 +161,26 @@ const handlers = {
 
       const t0 = Date.now();
       try {
-        const result = await handler.call(executeSkill, args);
+        const wrapped = withTimeout(handler.call(executeSkill, args), TOOL_TIMEOUT_MS);
+        const outcome = await wrapped;
         const duration = Date.now() - t0;
 
-        if (result === null || result === undefined) {
+        if (outcome.timedOut) {
+          results.push({
+            id: skill.id, handler: skill.handler,
+            status: "runtime-error",
+            error: `Timeout after ${TOOL_TIMEOUT_MS}ms`,
+            duration,
+          });
+        } else if (outcome.error) {
+          const msg = (outcome.error.message || String(outcome.error)).substring(0, 120);
+          results.push({
+            id: skill.id, handler: skill.handler,
+            status: "runtime-error",
+            error: msg,
+            duration,
+          });
+        } else if (outcome.result === null || outcome.result === undefined) {
           results.push({
             id: skill.id, handler: skill.handler,
             status: "runtime-error",
