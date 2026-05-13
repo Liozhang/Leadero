@@ -70,6 +70,13 @@ class ConfigManagerClass {
     }
   }
 
+  /** Force reload from prefs (e.g. after user changes AI settings). */
+  reload(): void {
+    this.prefsLoaded = false;
+    this.claudeCodeSettingsLoaded = false;
+    this.ensurePrefsLoaded();
+  }
+
   /** Migrate renamed feature prefs (one-time, idempotent) */
   private migrateFeaturePrefs(): void {
     // synthesize → metadata (v1.0)
