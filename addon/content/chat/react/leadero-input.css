@@ -106,6 +106,10 @@
   cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-sm);
 }
 .leadero-root .toolbar-option:hover { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .toolbar-option.active { color: var(--accent-blue, #2ea8e5); font-weight: 600; }
+.leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--accent-blue, #2ea8e5); color: var(--accent-blue, #2ea8e5); }
+.leadero-root .toolbar-agent-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leadero-root .toolbar-divider { height: 1px; background: var(--fill-quinary, #e0e0e0); margin: var(--space-1) var(--space-2); }
 .leadero-root .toolbar-icon-btn {
   display: flex; align-items: center; justify-content: center; padding: var(--space-1-5);
   border-radius: var(--radius-sm); cursor: pointer; color: var(--fill-tertiary, #999999);

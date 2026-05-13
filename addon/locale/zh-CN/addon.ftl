@@ -1077,6 +1077,10 @@ toolbar-tools = 工具
 toolbar-skills = 技能
 toolbar-templates = 模板
 toolbar-agent-running = 智能体执行中...
+toolbar-agents = 智能体
+toolbar-agent-auto = 自动
+toolbar-agent-auto-desc = 根据当前上下文自动选择智能体
+toolbar-agent-default = 默认
 
 # Tool Result Displays
 tool-result-no-output = 无输出
