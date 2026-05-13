@@ -14,6 +14,13 @@ export interface AgentConfig {
   /** Skill allowlist (undefined=all, empty=none) */
   skills?: string[];
   temperature?: number;
+  /** Permission profile — tool-level auto-approve and always-confirm overrides */
+  permissions?: {
+    /** Tool IDs this agent auto-approves (bypass user confirmation) */
+    autoApprove?: string[];
+    /** Tool IDs this agent always requires user confirmation for */
+    alwaysConfirm?: string[];
+  };
   /** Extra parameters */
   params?: Record<string, unknown>;
 }
@@ -40,7 +47,7 @@ export interface RouteBinding {
  */
 export interface RouteInput {
   /** Zotero UI context */
-  context?: "library" | "reader" | "chat" | "command";
+  context?: "library" | "reader" | "chat" | "command" | "collection";
   /** IM channel name */
   channel?: string;
   /** Command mode input text */

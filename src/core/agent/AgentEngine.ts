@@ -455,7 +455,7 @@ class AgentEngine {
           provider.execute({
             messages: [...messages],
             tools: tools.length > 0 ? tools : undefined,
-            temperature: getPref("ai.temperature"),
+            temperature: input.agentTemperature ?? getPref("ai.temperature"),
             model: modelOverride,
             systemBlocks,
             onStream: input.onStream,
@@ -771,7 +771,7 @@ class AgentEngine {
               provider.execute({
                 messages,
                 tools: undefined, // no tools — force synthesis
-                temperature: getPref("ai.temperature"),
+                temperature: input.agentTemperature ?? getPref("ai.temperature"),
                 onStream: input.onStream,
               }),
             );

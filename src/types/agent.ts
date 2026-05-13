@@ -22,6 +22,12 @@ export interface AgentInput {
   };
   /** Restrict available tools to this allowlist. undefined = all tools based on mode. MCP tools always included. */
   allowedTools?: string[];
+  /** Tool IDs the resolved agent auto-approves (from AgentConfig.permissions.autoApprove) */
+  agentAutoApprove?: string[];
+  /** Tool IDs the resolved agent always requires confirmation (from AgentConfig.permissions.alwaysConfirm) */
+  agentAlwaysConfirm?: string[];
+  /** Temperature override from resolved agent config. Falls back to ai.temperature pref. */
+  agentTemperature?: number;
   /** Override default idle timeout (ms). Research mode uses 600000 (10 min). */
   idleTimeoutMs?: number;
   /** Research mode: disable force synthesis at 95% context, let AI decide when to stop */
