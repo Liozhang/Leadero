@@ -163,7 +163,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-collection",
         name: "Delete Collection",
-        description: "Delete a collection container. Items inside are preserved. IMPORTANT: Confirm with user — tell them the collection name and item count. This action cannot be undone; nested subcollections are also deleted. Use list-collections with includeItemCount=true to gather information before confirming.",
+        description: "Move a collection to the Zotero trash. Items inside are preserved in the library. Nested subcollections are also moved to trash. The collection can be recovered from the trash before emptying. IMPORTANT: Confirm with user — tell them the collection name and item count. Use list-collections with includeItemCount=true to gather information before confirming.",
         category: "collections",
         parameters: [
           {

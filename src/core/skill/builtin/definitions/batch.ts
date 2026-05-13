@@ -121,7 +121,7 @@ const definitions: SkillConfig[] = [
       {
         id: "batch-merge-duplicates",
         name: "Merge All Duplicate Items",
-        description: "Automatically detect and merge ALL duplicate items in the library. Uses Zotero's duplicate detection algorithm. Defaults to dry-run mode (preview only). Set dryRun=false to actually merge. Use this for a one-time library cleanup when many duplicates are suspected. Always run with dryRun=true first to review what will be merged. For fine-grained control over which item to keep in each pair, use find-duplicates followed by merge-duplicates or merge-duplicate-sets instead. The merge is irreversible — secondary items are permanently deleted after their data is migrated.",
+        description: "Automatically detect and merge duplicate items in the library. Uses Zotero's duplicate detection algorithm. For each duplicate set, only the first two items are merged (primary kept, secondary merged into it). If a set has 3+ duplicates, run this tool multiple times. Defaults to dry-run mode (preview only). Set dryRun=false to actually merge. Use this for a one-time library cleanup when many duplicates are suspected. Always run with dryRun=true first to review what will be merged. For fine-grained control over which item to keep in each pair, use find-duplicates followed by merge-duplicates or merge-duplicate-sets instead. The merge is irreversible — secondary items are permanently deleted after their data is migrated.",
         category: "batch",
         parameters: [
           { name: "libraryID", type: "number", description: "Library ID (default: 0 for local)", required: false },

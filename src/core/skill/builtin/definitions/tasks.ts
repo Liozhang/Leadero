@@ -95,19 +95,6 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
-      {
-        id: "task-search",
-        name: "Search Tasks",
-        description: "Search tasks by title and description text using a free-text query. Use this when you remember a keyword from a task but not its exact title or ID. The search is case-insensitive and matches partial words. For structured filtering (by status, priority, or tags), use task-list with filter parameters instead — it is more precise than text search.",
-        category: "tasks",
-        parameters: [
-          { name: "query", type: "string", description: "Search query", required: true },
-        ],
-        handler: "taskSearch",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
 ];
 
 export default definitions;
