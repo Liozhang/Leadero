@@ -328,22 +328,15 @@ class FulltextManager {
       }
 
       const content = result.text;
-
-      // Get page metadata if available
-      const Fulltext = (Zotero as any).Fulltext;
-      let pages: any;
-      try {
-        pages = Fulltext?.getPages ? await Fulltext.getPages(attachmentID) : null;
-      } catch { /* getPages may fail */ }
       const results: PDFSearchResult[] = [];
 
-      if (pages && pages.length > 0) {
-        for (let i = 0; i < pages.length; i++) {
-          const pageContent = pages[i];
-          if (pageContent.toLowerCase().includes(query.toLowerCase())) {
+      // Use parsed page boundaries from PdfTextProvider (\f-delimited)
+      if (result.pages && result.pages.length > 0) {
+        for (const page of result.pages) {
+          if (page.text.toLowerCase().includes(query.toLowerCase())) {
             results.push({
-              page: i + 1,
-              content: pageContent,
+              page: page.pageNumber,
+              content: page.text,
             });
           }
         }

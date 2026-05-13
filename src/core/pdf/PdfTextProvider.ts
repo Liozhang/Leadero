@@ -2,19 +2,59 @@
  * PdfTextProvider — Unified PDF text extraction with three-layer fallback.
  *
  * Layer 1: Zotero.PDFWorker.getFullText() — on-demand extraction via pdf.js worker
+ *           Returns \f (form feed) delimited text with real page boundaries.
  * Layer 2: item.attachmentText — async getter, reads cache or triggers extraction
  * Layer 3: SQL fulltextItems — existing Zotero fulltext cache
+ *
+ * Page boundaries:
+ * - pdfworker source: real \f-delimited pages from Zotero's pdf-worker
+ * - fallback sources: proportional splitting with estimated page counts
  *
  * Replaces scattered, broken API calls across the codebase.
  * Multiple files were calling non-existent methods like
  * Zotero.Fulltext.getFullText() and Zotero.Fulltext.getItemContent().
  */
 
+export interface PageText {
+  pageNumber: number;
+  text: string;
+  charCount: number;
+}
+
 export interface PdfTextResult {
   text: string;
   source: "pdfworker" | "attachmentText" | "fulltext-cache";
   totalPages?: number;
   extractedPages?: number;
+  /** Per-page text when page boundaries are available. Populated for pdfworker source. */
+  pages?: PageText[];
+}
+
+/** Split text on \f (form feed) delimiters into page structs. */
+function splitOnFormFeeds(text: string, totalPages?: number): PageText[] {
+  const parts = text.split("\f");
+  return parts
+    .map((part, idx) => ({
+      pageNumber: idx + 1,
+      text: part.replace(/^\n+/, "").replace(/\n+$/, ""),
+      charCount: part.length,
+      _idx: idx,
+    }))
+    .filter((p) => p.text.trim().length > 0 || (totalPages !== undefined && p._idx < totalPages))
+    .map(({ _idx, ...rest }) => rest);
+}
+
+/** Split text proportionally into estimated pages. */
+function splitProportional(text: string, totalPages: number): PageText[] {
+  const pages: PageText[] = [];
+  const charsPerPage = text.length / totalPages;
+  for (let i = 0; i < totalPages; i++) {
+    const start = Math.floor(i * charsPerPage);
+    const end = Math.min(Math.floor((i + 1) * charsPerPage), text.length);
+    const pageText = text.slice(start, end).trim();
+    pages.push({ pageNumber: i + 1, text: pageText, charCount: pageText.length });
+  }
+  return pages;
 }
 
 /**
@@ -35,11 +75,14 @@ export async function getPdfFullText(
         maxPages ?? null,
       );
       if (result && result.text && result.text.trim().length > 0) {
+        // pdf-worker inserts \f between pages — parse into real page boundaries
+        const pages = splitOnFormFeeds(result.text, result.totalPages);
         return {
           text: result.text,
           source: "pdfworker",
           totalPages: result.totalPages,
           extractedPages: result.extractedPages,
+          pages,
         };
       }
     }
@@ -53,13 +96,20 @@ export async function getPdfFullText(
     if (att) {
       const text = await (att as any).attachmentText;
       if (text && text.trim().length > 0) {
-        // attachmentText doesn't return page counts, estimate from text
-        const estimatedPages = Math.ceil(text.length / 3000);
+        // attachmentText may or may not contain \f — try parsing first
+        const hasFormFeeds = text.includes("\f");
+        const totalPages = hasFormFeeds
+          ? text.split("\f").length
+          : Math.ceil(text.length / 3000);
+        const pages = hasFormFeeds
+          ? splitOnFormFeeds(text, totalPages)
+          : splitProportional(text, totalPages);
         return {
           text,
           source: "attachmentText",
-          totalPages: estimatedPages,
-          extractedPages: Math.min(estimatedPages, maxPages ?? estimatedPages),
+          totalPages,
+          extractedPages: Math.min(totalPages, maxPages ?? totalPages),
+          pages,
         };
       }
     }
@@ -76,10 +126,23 @@ export async function getPdfFullText(
 
     if (rows && rows.length > 0 && rows[0].content) {
       const fullContent = rows[0].content;
-      const text = maxPages
-        ? fullContent.slice(0, maxPages * 5000)
+      // fulltextItems cache may contain \f if indexed by pdf-worker
+      const hasFormFeeds = fullContent.includes("\f");
+      const estimatedTotal = hasFormFeeds
+        ? fullContent.split("\f").length
+        : Math.ceil(fullContent.length / 3000);
+      const text = maxPages && !hasFormFeeds
+        ? fullContent.slice(0, maxPages * 3000)
         : fullContent;
-      return { text, source: "fulltext-cache" };
+      const pages = hasFormFeeds
+        ? splitOnFormFeeds(text, estimatedTotal)
+        : splitProportional(text, estimatedTotal);
+      return {
+        text,
+        source: "fulltext-cache",
+        totalPages: estimatedTotal,
+        pages,
+      };
     }
   } catch {
     // Fall through
@@ -90,7 +153,8 @@ export async function getPdfFullText(
 
 /**
  * Get text for a specific page of a PDF attachment.
- * Uses full text with proportional page splitting.
+ * Uses parsed page boundaries when available (pdfworker source),
+ * falls back to proportional splitting otherwise.
  */
 export async function getPdfPageText(
   attachmentId: number,
@@ -100,12 +164,18 @@ export async function getPdfPageText(
   const result = await getPdfFullText(attachmentId, null);
   if (!result) return null;
 
+  // Use parsed pages when available
+  if (result.pages && result.pages.length > 0) {
+    const page = result.pages.find((p) => p.pageNumber === pageNumber);
+    return page ? page.text.slice(0, maxChars) || null : null;
+  }
+
+  // Fallback: proportional split
   const totalChars = result.text.length;
   const totalPages = result.totalPages || Math.ceil(totalChars / 3000);
 
   if (pageNumber < 1 || pageNumber > totalPages) return null;
 
-  // Proportional split based on page count
   const charsPerPage = totalChars / totalPages;
   const start = Math.floor((pageNumber - 1) * charsPerPage);
   const end = Math.min(Math.floor(pageNumber * charsPerPage), totalChars);

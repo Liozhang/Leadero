@@ -2,16 +2,18 @@
  * PDF Text Extraction Atomic Capability
  *
  * Enhanced text extraction from PDFs with page-level granularity.
- * Builds on Zotero's full-text cache but provides structured page access.
+ * Uses PdfTextProvider's \f-delimited page parsing for real page boundaries.
  *
  * Architecture: Atomic Capability → Used by skill handlers
  */
 
-export interface PageText {
-  pageNumber: number;
-  text: string;
-  charCount: number;
-}
+import {
+  getPdfFullText,
+  getFirstPdfAttachment,
+  type PageText,
+} from "../../../pdf/PdfTextProvider";
+
+export type { PageText };
 
 export interface ExtractTextResult {
   success: boolean;
@@ -19,17 +21,18 @@ export interface ExtractTextResult {
   totalPages: number;
   pages: PageText[];
   totalChars: number;
-  source: "fulltext-cache" | "fulltext-index" | "grobid";
+  source: "pdfworker" | "attachmentText" | "fulltext-cache" | "fulltext-index" | "grobid";
   error?: string;
 }
 
 /**
- * Extract full text from a PDF attachment, split by pages.
+ * Extract full text from a PDF attachment, split by real pages.
  *
- * Uses Zotero's full-text cache (GROBID) when available.
- * Provides approximate page boundaries (~5000 chars per page as heuristic).
+ * Uses PdfTextProvider which parses \f (form feed) delimiters from
+ * Zotero's pdf-worker output for accurate page boundaries.
+ * Falls back to proportional splitting for cached/legacy sources.
  *
- * @param itemId - Zotero item ID
+ * @param itemId - Zotero item ID (parent item, not attachment)
  * @param maxPages - Maximum pages to extract (default: all)
  * @returns Structured page-by-page text extraction
  */
@@ -37,66 +40,51 @@ export async function extractPdfTextByPage(
   itemId: number,
   maxPages?: number
 ): Promise<ExtractTextResult> {
-  const item = await Zotero.Items.getAsync(itemId);
-  if (!item) {
-    return { success: false, itemId, totalPages: 0, pages: [], totalChars: 0, source: "fulltext-cache", error: "Item not found" };
-  }
-
-  const attachmentIds = item.getAttachments().filter((id: number) => {
-    const att = Zotero.Items.get(id);
-    return att && att.isPDFAttachment();
-  });
-
-  if (attachmentIds.length === 0) {
+  const attachmentId = getFirstPdfAttachment(itemId);
+  if (!attachmentId) {
     return { success: false, itemId, totalPages: 0, pages: [], totalChars: 0, source: "fulltext-cache", error: "No PDF attachment" };
   }
 
-  const att = Zotero.Items.get(attachmentIds[0]);
+  const att = Zotero.Items.get(attachmentId);
   if (!att || !att.getFilePath()) {
     return { success: false, itemId, totalPages: 0, pages: [], totalChars: 0, source: "fulltext-cache", error: "PDF not accessible" };
   }
 
   try {
-    // Try to get cached full-text content from GROBID
-    const sql = "SELECT content FROM fulltextItems WHERE itemID = ?";
-    const rows = (await (Zotero.DB as any).queryAsync(sql, [att.id])) as Array<{ content: string }>;
+    const result = await getPdfFullText(attachmentId, maxPages ?? null);
+    if (!result || !result.text) {
+      return { success: false, itemId, totalPages: 0, pages: [], totalChars: 0, source: "fulltext-cache", error: "Full-text content not available. Re-index the PDF in Zotero." };
+    }
 
-    if (rows && rows.length > 0 && rows[0].content) {
-      const fullText = rows[0].content;
-      const limit = maxPages || Number.MAX_SAFE_INTEGER;
-
-      // Rough page split: GROBID doesn't store page numbers in fulltext
-      // Use ~5000 chars per page heuristic (typical academic paper)
-      const CHARS_PER_PAGE = 5000;
-      const pages: PageText[] = [];
-
-      for (let i = 0; i < fullText.length && pages.length < limit; i += CHARS_PER_PAGE) {
-        const pageText = fullText.slice(i, i + CHARS_PER_PAGE);
-        pages.push({
-          pageNumber: pages.length + 1,
-          text: pageText,
-          charCount: pageText.length,
-        });
+    // Use parsed pages from PdfTextProvider (real \f boundaries when available)
+    let pages = result.pages || [];
+    if (pages.length === 0) {
+      // No parsed pages — shouldn't happen with updated PdfTextProvider, but safety net
+      const totalPages = result.totalPages || Math.ceil(result.text.length / 3000);
+      const charsPerPage = result.text.length / totalPages;
+      pages = [];
+      for (let i = 0; i < totalPages; i++) {
+        const start = Math.floor(i * charsPerPage);
+        const end = Math.min(Math.floor((i + 1) * charsPerPage), result.text.length);
+        const pageText = result.text.slice(start, end).trim();
+        pages.push({ pageNumber: i + 1, text: pageText, charCount: pageText.length });
       }
-
-      return {
-        success: true,
-        itemId,
-        totalPages: pages.length,
-        pages,
-        totalChars: fullText.length,
-        source: "fulltext-cache",
-      };
     }
 
-    // Fallback: try Fulltext API
-    const Fulltext = (Zotero as any).Fulltext;
-    if (Fulltext && Fulltext.getContent) {
-      // This would require async Fulltext API call - simplified for now
-      return { success: false, itemId, totalPages: 0, pages: [], totalChars: 0, source: "fulltext-index", error: "Fulltext index not built" };
+    // Apply maxPages limit to parsed pages
+    if (maxPages && pages.length > maxPages) {
+      pages = pages.slice(0, maxPages);
     }
 
-    return { success: false, itemId, totalPages: 0, pages: [], totalChars: 0, source: "fulltext-cache", error: "Full-text content not available. Re-index the PDF in Zotero." };
+    return {
+      success: true,
+      itemId,
+      totalPages: result.totalPages || pages.length,
+      pages,
+      totalChars: result.text.length,
+      source: result.source === "pdfworker" ? "pdfworker" :
+              result.source === "attachmentText" ? "attachmentText" : "fulltext-cache",
+    };
   } catch (e: any) {
     return {
       success: false,
@@ -170,33 +158,20 @@ export async function extractPageRange(
 }
 
 /**
- * Get approximate page count for a PDF.
- * Quick estimate without full extraction.
+ * Get page count for a PDF.
+ * Uses PdfTextProvider's totalPages metadata when available,
+ * falls back to \f delimiter count or proportional estimate.
  */
 export async function getPdfPageCount(itemId: number): Promise<number> {
-  const item = await Zotero.Items.getAsync(itemId);
-  if (!item) return 0;
-
-  const attachmentIds = item.getAttachments().filter((id: number) => {
-    const att = Zotero.Items.get(id);
-    return att && att.isPDFAttachment();
-  });
-
-  if (attachmentIds.length === 0) return 0;
-
-  const att = Zotero.Items.get(attachmentIds[0]);
-  if (!att || !att.getFilePath()) return 0;
+  const attachmentId = getFirstPdfAttachment(itemId);
+  if (!attachmentId) return 0;
 
   try {
-    // Use Zotero's full-text content length to estimate pages
-    const sql = "SELECT content FROM fulltextItems WHERE itemID = ?";
-    const rows = (await (Zotero.DB as any).queryAsync(sql, [att.id])) as Array<{ content: string }>;
-
-    if (rows && rows[0]?.content) {
-      return Math.ceil(rows[0].content.length / 5000);
-    }
+    const result = await getPdfFullText(attachmentId, null);
+    if (result?.totalPages) return result.totalPages;
+    if (result?.pages?.length) return result.pages.length;
   } catch {
-    // Ignore
+    // Fall through
   }
 
   return 0;
