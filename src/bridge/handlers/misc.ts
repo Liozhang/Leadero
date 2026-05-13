@@ -159,6 +159,19 @@ export async function handleNavigateToPdf(_ctx: BridgeContext, payload: any): Pr
   } catch { /* silent fail, consistent with existing openPDF pattern */ }
 }
 
+/** Handle navigateToChat action — load a historical session and scroll to a message */
+export async function handleNavigateToChat(ctx: BridgeContext, payload: any): Promise<void> {
+  const { sessionId, timestamp } = payload || {};
+  if (!sessionId) return;
+
+  try {
+    ctx.setState({ sessionId, sessionPersisted: true });
+    const PermissionManager = (await import('../../core/security/PermissionManager')).default;
+    PermissionManager.clearSessionCache();
+    ctx.notify('progress', { type: 'session_changed', sessionId, scrollToTimestamp: timestamp });
+  } catch { /* silent fail */ }
+}
+
 /** Handle executeUndo action */
 export async function handleExecuteUndo(ctx: BridgeContext, payload: any): Promise<void> {
   const { sessionId: sid } = payload || {};

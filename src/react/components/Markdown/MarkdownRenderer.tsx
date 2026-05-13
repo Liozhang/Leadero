@@ -39,6 +39,14 @@ function preprocessCitations(md: string): string {
     (_match, inner: string) => /^\d+$/.test(inner) ? _match : inner,
   );
 
+  // Chat history references: [[chat:sessionId:timestamp]] → clickable link
+  result = result.replace(
+    /\[\[chat:([^:\]]+):(\d+)\]\]/g,
+    (_match, sessionId: string, ts: string) => {
+      return `<span class="citation-link citation-chat" data-session-id="${sessionId}" data-timestamp="${ts}">💬history</span>`;
+    },
+  );
+
   result = result.replace(
     /\(([A-Z][a-z]+(?:\s+[a-z]+)*(?:\s+(?:et\s+al\.|and\s+[A-Z][a-z]+(?:\s+[a-z]+)*))?)\s*,\s*(\d{4})\)/g,
     (_match, author: string, year: string) => {
@@ -935,7 +943,7 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
   const componentsMap = useMemo(() => getComponents(), []);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Click delegation for [[itemId:N]] citation spans
+  // Click delegation for [[itemId:N]] citation spans and [[chat:...]] links
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -950,6 +958,15 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
         e.preventDefault();
         e.stopPropagation();
         sendToBackend('navigateToPdf', { itemId: parseInt(itemId, 10) });
+        return;
+      }
+
+      const sessionId = citationLink.getAttribute('data-session-id');
+      const timestamp = citationLink.getAttribute('data-timestamp');
+      if (sessionId && timestamp) {
+        e.preventDefault();
+        e.stopPropagation();
+        sendToBackend('navigateToChat', { sessionId, timestamp: parseInt(timestamp, 10) });
       }
     };
 

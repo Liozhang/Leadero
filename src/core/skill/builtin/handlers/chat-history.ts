@@ -1,5 +1,39 @@
 /** chat-history skill handlers — read-only access to chat sessions and messages. */
 
+/** Extract a short snippet around the first occurrence of query in text. */
+function extractSnippet(text: string, query: string): string {
+  if (!text) return "";
+  const lowerText = text.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  const idx = lowerText.indexOf(lowerQuery);
+  if (idx === -1) return text.slice(0, 120) + (text.length > 120 ? "..." : "");
+  const start = Math.max(0, idx - 40);
+  const end = Math.min(text.length, idx + query.length + 80);
+  let snippet = "";
+  if (start > 0) snippet += "...";
+  snippet += text.slice(start, end);
+  if (end < text.length) snippet += "...";
+  return snippet;
+}
+
+interface ExchangeMessage {
+  id: string;
+  sessionId: string;
+  role: string;
+  content: string;
+  timestamp: number;
+}
+
+interface ChatExchange {
+  sessionId: string;
+  sessionTitle: string;
+  matchMessageId: string;
+  matchTimestamp: number;
+  matchRole: string;
+  matchSnippet: string;
+  messages: ExchangeMessage[];
+}
+
 const handlers = {
   async chatListSessions(args: {
     soulId?: string;
@@ -152,6 +186,116 @@ const handlers = {
       };
     } catch (err: any) {
       return { success: false, error: err.message || 'Chat history operation failed' };
+    }
+  },
+
+  async chatSearchExchange(args: {
+    query: string;
+    sessionId?: string;
+    contextMessages?: number;
+    role?: "user" | "assistant";
+    limit?: number;
+  }): Promise<any> {
+    try {
+      const { default: chatHistoryStore } = await import("../../../memory/ChatHistoryStore");
+      await chatHistoryStore.initialize();
+
+      const contextSize = Math.min(args.contextMessages || 3, 10);
+      const limit = Math.min(args.limit || 5, 20);
+
+      // Step 1: Search for matching messages
+      const matches = await chatHistoryStore.searchMessagesAdvanced({
+        query: args.query,
+        sessionId: args.sessionId,
+        role: args.role,
+        limit,
+      });
+
+      if (!matches || matches.length === 0) {
+        return {
+          query: args.query,
+          totalExchanges: 0,
+          exchanges: [],
+        };
+      }
+
+      // Step 2: De-duplicate by session+proximity (merge matches within the same context window)
+      const seen = new Set<string>();
+      const exchanges: ChatExchange[] = [];
+
+      for (const match of matches) {
+        const key = `${match.sessionId}:${match.timestamp}`;
+        if (seen.has(key)) continue;
+
+        // Get context messages around the match
+        const ctx = await chatHistoryStore.getMessagesAround(
+          match.sessionId,
+          match.timestamp,
+          contextSize,
+          contextSize,
+        );
+
+        // Build exchange
+        const allMessages: ExchangeMessage[] = [
+          ...ctx.before.map(m => ({
+            id: m.id,
+            sessionId: m.sessionId,
+            role: m.role,
+            content: m.content,
+            timestamp: m.timestamp,
+          })),
+        ];
+
+        // Center message (might be null if exact timestamp not found, use match itself)
+        const centerMsg = ctx.center || match;
+        allMessages.push({
+          id: centerMsg.id,
+          sessionId: centerMsg.sessionId,
+          role: centerMsg.role,
+          content: centerMsg.content,
+          timestamp: centerMsg.timestamp,
+        });
+
+        allMessages.push(...ctx.after.map(m => ({
+          id: m.id,
+          sessionId: m.sessionId,
+          role: m.role,
+          content: m.content,
+          timestamp: m.timestamp,
+        })));
+
+        // Mark all messages in this window as seen to avoid overlap
+        for (const m of allMessages) {
+          seen.add(`${m.sessionId}:${m.timestamp}`);
+        }
+
+        // Get session title
+        const session = await chatHistoryStore.getSession(match.sessionId);
+        const sessionTitle = session?.title || "Untitled Session";
+
+        // Build snippet from the match
+        const snippet = extractSnippet(centerMsg.content, args.query);
+
+        exchanges.push({
+          sessionId: match.sessionId,
+          sessionTitle,
+          matchMessageId: centerMsg.id,
+          matchTimestamp: centerMsg.timestamp,
+          matchRole: centerMsg.role,
+          matchSnippet: snippet,
+          messages: allMessages,
+        });
+
+        if (exchanges.length >= limit) break;
+      }
+
+      return {
+        query: args.query,
+        totalExchanges: exchanges.length,
+        exchanges,
+      };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Chat exchange search failed' };
     }
   },
 
