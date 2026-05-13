@@ -19,6 +19,7 @@ export async function handleResearchStart(ctx: BridgeContext, payload: any): Pro
   const sessionId = ctx.getState().sessionId;
 
   try {
+    await ctx.ensureSessionPersisted();
     ctx.notify('progress', { type: 'execution_start', sessionId });
 
     const result = await api.research.start(config, (event: any) => {
@@ -106,6 +107,7 @@ export async function handleResumeResearch(ctx: BridgeContext, payload: any): Pr
   const sessionId = ctx.getState().sessionId;
 
   try {
+    await ctx.ensureSessionPersisted();
     ctx.notify('progress', { type: 'execution_start', sessionId });
     ctx.setState({ activeResearchSessionId: researchSessionId });
 
