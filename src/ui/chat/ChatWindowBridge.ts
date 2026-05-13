@@ -600,6 +600,17 @@ export class ChatWindowBridge {
           result = localeMap;
           break;
         }
+        // Toast — forward to React iframe as a leadero-toast event
+        case 'toast': {
+          // Forward the toast notification into the iframe via CustomEvent
+          if (this.iframeWin) {
+            try {
+              this.iframeWin.postMessage({ type: 'leadero-toast', payload }, '*');
+            } catch {}
+          }
+          result = { success: true };
+          break;
+        }
         default: {
           this.sendResponse(id, { success: false, error: `Unknown method: ${method}` }, source);
           return;

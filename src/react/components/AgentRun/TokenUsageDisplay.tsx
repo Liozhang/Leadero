@@ -2,7 +2,7 @@
  * TokenUsageDisplay — Inline token usage stats (input/output/cost).
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { getString } from '../../utils/locale';
 
@@ -26,12 +26,14 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
   sessionId,
 }) => {
   const api = useLeaderoAPI();
+  const [cost, setCost] = useState(0);
+
+  useEffect(() => {
+    if (!tokens || tokens.total === 0 || !api.cost.estimateCost) return;
+    api.cost.estimateCost(sessionId).then((c: number) => setCost(c || 0)).catch(() => {});
+  }, [tokens, sessionId, api]);
 
   if (!tokens || tokens.total === 0) return null;
-
-  const cost = api.cost.estimateCost
-    ? (api.cost.estimateCost(sessionId) || 0)
-    : 0;
 
   return (
     <span className="token-usage-inline">

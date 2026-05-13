@@ -26,7 +26,7 @@ export function AITab() {
         setModels(list);
         const map: Record<string, string> = {};
         for (const f of FEATURES) {
-          map[f.key] = api.config.getModelForFeature(f.key) || '';
+          map[f.key] = await api.config.getModelForFeature(f.key) || '';
         }
         setAssignments(map);
       } catch {}
