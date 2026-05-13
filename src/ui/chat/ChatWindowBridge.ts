@@ -461,6 +461,7 @@ export class ChatWindowBridge {
             // === Toolbar ===
             'toolbar-tools', 'toolbar-skills', 'toolbar-templates',
             'toolbar-agent-running', 'toolbar-default-category',
+            'toolbar-agents', 'toolbar-agent-auto', 'toolbar-agent-auto-desc', 'toolbar-agent-default',
             // === Collapsible ===
             'markdown-expand-full',
             // === Code Block ===

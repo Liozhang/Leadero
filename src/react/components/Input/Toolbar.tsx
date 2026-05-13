@@ -28,11 +28,9 @@ function groupByCategory<T extends { category?: string }>(items: T[]): Map<strin
 
 export interface ToolbarProps {
   onSendMessage?: (content: string) => void;
-  /** Refocus callback — return focus to textarea after toolbar interactions */
-  onFocusInput?: () => void;
 }
 
-export function Toolbar({ onSendMessage, onFocusInput }: ToolbarProps) {
+export function Toolbar({ onSendMessage }: ToolbarProps) {
   const skills = useAtomValue(skillsAtom);
   const promptTemplates = useAtomValue(promptTemplatesAtom);
   const agents = useAtomValue(agentsAtom);
