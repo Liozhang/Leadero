@@ -70,3 +70,6 @@ export const agentsAtom = atom<AgentInfo[]>([]);
 
 /** Route bindings list */
 export const bindingsAtom = atom<BindingInfo[]>([]);
+
+/** User-selected agent ID for next message (undefined = auto-route) */
+export const selectedAgentIdAtom = atom<string | undefined>(undefined);

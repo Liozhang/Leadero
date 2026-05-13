@@ -1088,6 +1088,10 @@ toolbar-tools = Tools
 toolbar-skills = Skills
 toolbar-templates = Templates
 toolbar-agent-running = Agent is running...
+toolbar-agents = Agents
+toolbar-agent-auto = Auto
+toolbar-agent-auto-desc = Automatically select agent based on current context
+toolbar-agent-default = Default
 
 # Tool Result Displays
 tool-result-no-output = No output

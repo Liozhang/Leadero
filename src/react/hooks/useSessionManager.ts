@@ -23,6 +23,7 @@ import {
   soulsAtom,
   agentsAtom,
   sidebarChatSessionIdAtom,
+  selectedAgentIdAtom,
 } from '../atoms/sidebar';
 import { resetMessageUIStateAtom } from '../atoms/messageUIState';
 import { readerItemAtom } from '../atoms/reader';
@@ -342,6 +343,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       attachments: options?.attachments,
       options,
       mode: chatMode,
+      agentId: getStore().get(selectedAgentIdAtom),
     });
   }
 

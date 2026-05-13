@@ -1082,6 +1082,10 @@ toolbar-tools = 工具
 toolbar-skills = 技能
 toolbar-templates = 模板
 toolbar-agent-running = 智慧體執行中...
+toolbar-agents = 智慧體
+toolbar-agent-auto = 自動
+toolbar-agent-auto-desc = 根據當前上下文自動選擇智慧體
+toolbar-agent-default = 預設
 
 # Profile Memory System
 profile-clear-confirm = 確定清除所有已學習的用戶畫像資料？
