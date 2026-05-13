@@ -117,7 +117,7 @@ export class ImageAnalyzer {
   private async ensureProvider(): Promise<void> {
     if (this.provider) return;
 
-    this.initPromise ??= (async () => {
+    const attempt = (async () => {
       if (!this.enabled) {
         throw new Error('Vision features are disabled in preferences');
       }
@@ -129,7 +129,14 @@ export class ImageAnalyzer {
       this.provider = provider;
     })();
 
-    await this.initPromise;
+    this.initPromise = attempt;
+    try {
+      await attempt;
+    } catch {
+      // Clear cached promise so next call can retry
+      this.initPromise = null;
+      throw new Error('Vision features are disabled in preferences');
+    }
   }
 
   async analyzeImage(
