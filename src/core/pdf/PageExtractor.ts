@@ -2,6 +2,7 @@
  * PDF Page Extractor
  *
  * Extracts text from the currently viewed page in the Zotero PDF Reader.
+ * Uses PdfTextProvider's parsed page boundaries for accurate per-page extraction.
  */
 
 import { getPdfFullText, getFirstPdfAttachment } from "./PdfTextProvider";
@@ -50,13 +51,21 @@ export async function getCurrentPageText(): Promise<PageContext | null> {
     const result = await getPdfFullText(attachmentId, null);
     if (!result) return null;
 
-    const totalPages = result.totalPages || Math.ceil(result.text.length / 3000);
-    if (currentPage < 1 || currentPage > totalPages) currentPage = 1;
-
-    const charsPerPage = result.text.length / totalPages;
-    const start = Math.floor((currentPage - 1) * charsPerPage);
-    const end = Math.min(Math.floor(currentPage * charsPerPage), result.text.length);
-    const pageText = result.text.slice(start, end).trim();
+    // Use parsed pages when available (real \f boundaries from pdfworker)
+    let pageText = "";
+    if (result.pages && result.pages.length > 0) {
+      const totalPages = result.pages.length;
+      if (currentPage < 1 || currentPage > totalPages) currentPage = 1;
+      pageText = result.pages[currentPage - 1]?.text || "";
+    } else {
+      // Fallback: proportional split
+      const totalPages = result.totalPages || Math.ceil(result.text.length / 3000);
+      if (currentPage < 1 || currentPage > totalPages) currentPage = 1;
+      const charsPerPage = result.text.length / totalPages;
+      const start = Math.floor((currentPage - 1) * charsPerPage);
+      const end = Math.min(Math.floor(currentPage * charsPerPage), result.text.length);
+      pageText = result.text.slice(start, end).trim();
+    }
 
     const item = await Zotero.Items.getAsync(itemID);
     return {

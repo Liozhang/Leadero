@@ -150,6 +150,84 @@ function extractTitle(text: string): string | undefined {
 }
 
 /**
+ * Extract authors from reference text.
+ * Handles patterns like:
+ *   "Smith, J., & Jones, A. (2020)..."
+ *   "Smith J, Jones A. 2020..."
+ *   "Smith, John, and Jones, Alice..."
+ */
+function extractAuthors(text: string): string | undefined {
+  // Remove leading reference number
+  const cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
+                      .replace(/^\s*\d+\.\s*/, "")
+                      .trim();
+
+  // Pattern 1: Authors before (Year) — "Smith, J., & Jones, A. (2020)."
+  const beforeYear = cleaned.match(/^(.+?)\s*\(\d{4}\)/);
+  if (beforeYear) {
+    return beforeYear[1].replace(/,\s*$/, "").trim();
+  }
+
+  // Pattern 2: Authors before Year. — "Smith J, Jones A. 2020."
+  const beforeYear2 = cleaned.match(/^(.+?)\.\s*\d{4}\b/);
+  if (beforeYear2) {
+    return beforeYear2[1].replace(/,\s*$/, "").trim();
+  }
+
+  // Pattern 3: First segment before first period that looks like a title
+  // (titles are typically longer, author segments contain commas and ampersands)
+  const firstSegment = cleaned.match(/^(.+?)\.\s/);
+  if (firstSegment) {
+    const segment = firstSegment[1];
+    // Heuristic: author segments typically have commas, "&", or "and"
+    if (/[,&]/.test(segment) || /\band\b/.test(segment)) {
+      return segment.replace(/,\s*$/, "").trim();
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Extract source (journal/conference) from reference text.
+ * Typically the last meaningful segment or follows the title.
+ */
+function extractSource(text: string): string | undefined {
+  // Remove leading reference number
+  const cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
+                      .replace(/^\s*\d+\.\s*/, "")
+                      .trim();
+
+  // Pattern 1: After title — "Author (Year). Title. Journal Name, vol, pp."
+  // Look for journal-like segment after the title period
+  const afterTitle = cleaned.match(/\(\d{4}\)\.?\s*[^.]+\.\s*([A-Z][^.]+?)(?:,\s*\d|\.|$)/);
+  if (afterTitle) {
+    const source = afterTitle[1].trim();
+    // Filter out common false positives (too short, looks like a sentence)
+    if (source.length > 5 && !source.includes("http") && !/^[a-z]/.test(source)) {
+      return source;
+    }
+  }
+
+  // Pattern 2: After year — "Author. Year. Title. Journal, Volume(Issue), Pages."
+  const afterYear = cleaned.match(/\d{4}[\.\s]\s*[^.]+\.\s*([A-Z][^.]+?)(?:,\s*\d|\.|$)/);
+  if (afterYear) {
+    const source = afterYear[1].trim();
+    if (source.length > 5 && !source.includes("http") && !/^[a-z]/.test(source)) {
+      return source;
+    }
+  }
+
+  // Pattern 3: Italicized or quoted journal (from markdown) — "*Journal Name*"
+  const italicMatch = text.match(/\*([^*]+)\*/);
+  if (italicMatch) {
+    return italicMatch[1].trim();
+  }
+
+  return undefined;
+}
+
+/**
  * Extract all references from a paper's full text.
  *
  * @param fullText - Complete paper text (all pages concatenated)
@@ -183,6 +261,8 @@ export function extractReferences(
           doi: extractDOI(raw),
           year: extractYear(raw),
           title: extractTitle(raw),
+          authors: extractAuthors(raw),
+          source: extractSource(raw),
           index: references.length + 1,
         });
       }
@@ -199,6 +279,8 @@ export function extractReferences(
           doi: extractDOI(raw),
           year: extractYear(raw),
           title: extractTitle(raw),
+          authors: extractAuthors(raw),
+          source: extractSource(raw),
           index: references.length + 1,
         });
       }
@@ -217,6 +299,8 @@ export function extractReferences(
         doi: extractDOI(raw),
         year: extractYear(raw),
         title: extractTitle(raw),
+        authors: extractAuthors(raw),
+        source: extractSource(raw),
         index: references.length + 1,
       });
     }
