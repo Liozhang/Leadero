@@ -108,6 +108,35 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
 
+      {
+        id: "analyze-image-deep",
+        name: "Deep Image Analysis",
+        description:
+          "Perform six-dimensional deep visual cognition analysis on an image. Uses a specialized cross-disciplinary prompt that does 'coordinate anchoring + semantic decoding' — every visual judgment includes both spatial coordinates (normalized [0,1]) and semantic interpretation. " +
+          "Automatically adapts to image type (scientific figures, architecture diagrams, mechanism pathways, biomedical images, photos, etc.) and applies domain-specific knowledge frameworks. " +
+          "Returns seven structured sections: (1) global classification & canvas partitioning, (2) entity recognition with bounding boxes, (3) hierarchical nesting tree, (4) relationship network with path coordinates, (5) domain-specific deep interpretation, (6) uncertainty & confidence log, (7) executive summary. " +
+          "Requires a vision-capable AI provider configured in Preferences. The image source can be a base64 data URL, a previously generated imageId, or extracted from a PDF attachment.",
+        category: "analysis",
+        parameters: [
+          {
+            name: "imageSource",
+            type: "string",
+            description: "Image to analyze: a base64 data URL (data:image/...;base64,...), a cached imageId from generate-image/edit-image, or a PDF attachment item ID (prefixed with 'pdf:' e.g. 'pdf:12345')",
+            required: true,
+          },
+          {
+            name: "focusHint",
+            type: "string",
+            description: "Optional hint to focus analysis on specific aspects (e.g. 'signal pathway', 'experimental data trends', 'architectural layers')",
+            required: false,
+          },
+        ],
+        handler: "analyzeImageDeep",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+
       // === Deep Paper Analysis ===
       {
         id: "analyze-paper-figures",

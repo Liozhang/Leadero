@@ -68,10 +68,12 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   "batch-annotate-comments": "chat",
 
   // Vision: image analysis (figures, charts)
+  "analyze-image-deep": "vision",
   "analyze-paper-figures": "vision",
 
   // Image generation: text-to-image
   "generate-image": "image-gen",
+  "edit-image": "image-gen",
 };
 
 // ── Aggregate all handler modules into one flat object ───────────
@@ -276,6 +278,62 @@ export const executeSkill = {
         size: img.size,
       })),
     };
+  },
+
+  async analyzeImageDeep(args: {
+    imageSource: string;
+    focusHint?: string;
+  }): Promise<any> {
+    try {
+      const { ImageAnalyzer } = await import("../../vision/ImageAnalyzer");
+      const analyzer = new ImageAnalyzer();
+
+      let imageData: string;
+
+      // Resolve image source
+      if (args.imageSource.startsWith("data:")) {
+        // Direct base64 data URL
+        imageData = args.imageSource;
+      } else if (args.imageSource.startsWith("pdf:")) {
+        // PDF attachment: extract first image
+        const itemId = parseInt(args.imageSource.replace("pdf:", ""), 10);
+        if (!itemId) {
+          return { success: false, error: "Invalid PDF item ID" };
+        }
+        const { extractImagesFromPdf } = await import("./atomic/pdf-image-extractor");
+        const result = await extractImagesFromPdf(itemId, 1);
+        if (!result.success || !result.images?.length || !result.images[0].dataUrl) {
+          return { success: false, error: "No images found in the specified PDF" };
+        }
+        imageData = result.images[0].dataUrl;
+      } else {
+        // Try as cached imageId
+        const { getCachedImage } = await import("./atomic/image-generator");
+        const cached = getCachedImage(args.imageSource);
+        if (cached?.base64) {
+          imageData = cached.base64;
+        } else {
+          return {
+            success: false,
+            error: `Cannot resolve image source "${args.imageSource}". Use a data URL, imageId, or "pdf:itemId".`,
+          };
+        }
+      }
+
+      const analysis = await analyzer.deepAnalysis(imageData);
+
+      return {
+        success: true,
+        analysis,
+        imageSource: args.imageSource,
+      };
+    } catch (e: any) {
+      return {
+        success: false,
+        error: "deep-analysis-failed",
+        message: e?.message || "Deep image analysis failed",
+      };
+    }
   },
 
   async analyzePaperFigures(args: {

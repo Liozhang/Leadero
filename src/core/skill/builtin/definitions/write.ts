@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "create-note",
         name: "Create Note",
-        description: "Create a new note in the library. Supports Markdown formatting. Optionally link to a parent item. Use append-to-note to add content to existing notes. Use update-note to replace a note's full content.",
+        description: "Create a new note in the library. Content is stored as-is — provide HTML for formatted notes (Zotero's native format). Plain text is also accepted but will not have formatting. Optionally link to a parent item. Use append-to-note to add content to existing notes. Use update-note to replace a note's full content.",
         category: "write",
         parameters: [
           {
@@ -77,7 +77,7 @@ const definitions: SkillConfig[] = [
           {
             name: "itemIds",
             type: "array",
-            description: "Item IDs to permanently delete (supports batch)",
+            description: "Item IDs to move to trash (supports batch, recoverable)",
             items: { type: "number" },
             required: true,
           },
@@ -295,6 +295,23 @@ const definitions: SkillConfig[] = [
           },
         ],
         handler: "updateItemField",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "edit-image",
+        name: "Edit Image",
+        description:
+          "Edit an image using text instructions. Sends a source image and a text prompt describing the desired edit to an image-editing model (currently StepFun step-image-edit-2). " +
+          "The source image can be provided as a base64 data URL, or referenced by a previously generated imageId. " +
+          "The user must have an image-gen model configured in Preferences with a StepFun provider.",
+        category: "write",
+        parameters: [
+          { name: "imageSource", type: "string", description: "Base64 data URL of the source image (data:image/...;base64,...) or a previously generated imageId", required: true },
+          { name: "prompt", type: "string", description: "Text instruction describing how to edit the image (e.g. 'add a red hat to the person')", required: true },
+        ],
+        handler: "editImage",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),

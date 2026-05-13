@@ -651,7 +651,8 @@ class UnifiedAIProvider implements IAIProvider {
   }
 
   /**
-   * Generate image from text prompt (OpenAI-compatible /images/generations API)
+   * Generate image from text prompt (OpenAI-compatible /images/generations API).
+   * Supports StepFun's extended parameters and alternate endpoint path.
    */
   async generateImage(prompt: string, options?: {
     size?: string;
@@ -661,29 +662,47 @@ class UnifiedAIProvider implements IAIProvider {
       throw new Error(`${this.name} API key not configured`);
     }
 
-    const size = options?.size || "1024x1024";
+    const isStepFun = this.baseUrl.includes("stepfun");
     const baseUrl = this.baseUrl.replace(/\/+$/, "");
+
+    // StepFun uses a different endpoint path for image generation
+    const endpoint = isStepFun
+      ? `${baseUrl}/../step_plan/v1/images/generations`
+      : `${baseUrl}/images/generations`;
+
+    const body: Record<string, any> = {
+      model: options?.model || this.model,
+      prompt,
+      n: 1,
+    };
+
+    if (isStepFun) {
+      // StepFun-specific parameters
+      body.response_format = "b64_json";
+      body.cfg_scale = 1.0;
+      body.steps = 8;
+      body.seed = Math.floor(Math.random() * 2147483647);
+      body.text_mode = true;
+    } else {
+      body.size = options?.size || "1024x1024";
+    }
+
     const response = await Zotero.HTTP.request(
       "POST" as any,
-      `${baseUrl}/images/generations`,
+      endpoint,
       {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${this.apiKey}`,
         },
-        body: JSON.stringify({
-          model: options?.model || this.model,
-          prompt,
-          n: 1,
-          size,
-        }),
+        body: JSON.stringify(body),
         responseType: "text",
         timeout: 120000,
       },
     );
 
     const data = JSON.parse(response.response as string);
-    // OpenAI-compatible: data[].url, SiliconFlow: images[].url
+    // OpenAI: data[].url, SiliconFlow: images[].url
     const img = data.data?.[0] || data.images?.[0];
     if (!img) throw new Error("No image generated");
 
@@ -700,6 +719,128 @@ class UnifiedAIProvider implements IAIProvider {
       base64,
       url: img.url,
       revisedPrompt: img.revised_prompt,
+    };
+  }
+
+  /**
+   * Edit an image using text instructions (StepFun /images/edits API).
+   * Accepts a base64-encoded source image and a text prompt describing the edit.
+   */
+  async editImage(imageBase64: string, prompt: string, options?: {
+    model?: string;
+  }): Promise<{ url?: string; base64?: string }> {
+    if (!this.apiKey) {
+      throw new Error(`${this.name} API key not configured`);
+    }
+
+    const isStepFun = this.baseUrl.includes("stepfun");
+    if (!isStepFun) {
+      throw new Error("Image editing is currently only supported via StepFun (阶跃星辰) provider");
+    }
+
+    const baseUrl = this.baseUrl.replace(/\/+$/, "");
+    const endpoint = `${baseUrl}/../step_plan/v1/images/edits`;
+
+    // Decode base64 to binary for multipart upload
+    const mimeMatch = imageBase64.match(/^data:([^;]+);base64,/);
+    const mimeType = mimeMatch?.[1] || "image/png";
+    const rawBase64 = imageBase64.replace(/^data:[^;]+;base64,/, "");
+    const binaryStr = atob(rawBase64);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
+
+    // Build multipart form body
+    const ext = mimeType.includes("webp") ? "webp"
+      : mimeType.includes("png") ? "png"
+      : mimeType.includes("jpeg") || mimeType.includes("jpg") ? "jpg"
+      : "png";
+    const fileName = `image.${ext}`;
+
+    const boundary = `----LeaderoForm${Date.now()}`;
+    const parts: string[] = [];
+
+    // model field
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="model"\r\n\r\n${options?.model || this.model}`,
+    );
+    // prompt field
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="prompt"\r\n\r\n${prompt}`,
+    );
+    // response_format
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="response_format"\r\n\r\nb64_json`,
+    );
+    // cfg_scale
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="cfg_scale"\r\n\r\n1.0`,
+    );
+    // steps
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="steps"\r\n\r\n8`,
+    );
+    // seed
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="seed"\r\n\r\n${Math.floor(Math.random() * 2147483647)}`,
+    );
+    // text_mode
+    parts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="text_mode"\r\n\r\ntrue`,
+    );
+
+    // Combine text parts
+    const textPart = parts.join("\r\n") + "\r\n";
+    const textBytes = new TextEncoder().encode(textPart);
+
+    // image file field header
+    const fileHeader = `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="${fileName}"\r\nContent-Type: ${mimeType}\r\n\r\n`;
+    const fileHeaderBytes = new TextEncoder().encode(fileHeader);
+
+    // Closing boundary
+    const closingBytes = new TextEncoder().encode(`\r\n--${boundary}--\r\n`);
+
+    // Combine all bytes into a binary string (Zotero.HTTP.request body must be string)
+    const totalLength = textBytes.length + fileHeaderBytes.length + bytes.length + closingBytes.length;
+    const combined = new Uint8Array(totalLength);
+    combined.set(textBytes, 0);
+    combined.set(fileHeaderBytes, textBytes.length);
+    combined.set(bytes, textBytes.length + fileHeaderBytes.length);
+    combined.set(closingBytes, textBytes.length + fileHeaderBytes.length + bytes.length);
+
+    // Convert Uint8Array to binary string for Zotero.HTTP.request
+    let binaryBody = "";
+    for (let i = 0; i < combined.length; i++) {
+      binaryBody += String.fromCharCode(combined[i]);
+    }
+
+    const response = await Zotero.HTTP.request(
+      "POST" as any,
+      endpoint,
+      {
+        headers: {
+          "Content-Type": `multipart/form-data; boundary=${boundary}`,
+          "Authorization": `Bearer ${this.apiKey}`,
+        },
+        body: binaryBody,
+        responseType: "text",
+        timeout: 120000,
+      },
+    );
+
+    const data = JSON.parse(response.response as string);
+    const img = data.data?.[0] || data.images?.[0];
+    if (!img) throw new Error("No image returned from edit");
+
+    let resultBase64: string | undefined;
+    if (img.b64_json) {
+      resultBase64 = `data:image/png;base64,${img.b64_json}`;
+    }
+
+    return {
+      base64: resultBase64,
+      url: img.url,
     };
   }
 
