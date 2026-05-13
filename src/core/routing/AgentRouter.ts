@@ -221,13 +221,19 @@ class AgentRouter {
         description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
         soulId: "reader-copilot",
         skills: ["explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note"],
+        permissions: {
+          autoApprove: ["get-item", "get-annotations", "get-pdf-text"],
+        },
       },
       {
         id: "synthesis-agent",
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
         soulId: "synthesis-agent",
-        skills: ["qa-cross-papers", "compare-papers", "search-library", "get-annotations", "list-item-notes", "get-item"],
+        skills: ["qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item"],
+        permissions: {
+          autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes"],
+        },
       },
       {
         id: "digest-agent",
@@ -235,6 +241,10 @@ class AgentRouter {
         description: "Cluster annotations by topic and generate structured synthesis notes",
         soulId: "digest-agent",
         skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note"],
+        permissions: {
+          autoApprove: ["get-annotations", "list-item-notes", "cluster-annotations"],
+          alwaysConfirm: ["synthesize-notes"],
+        },
       },
     ];
     for (const agent of teamAgents) {

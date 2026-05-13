@@ -105,6 +105,7 @@ class CitationAdvisor {
     text: string,
     existingCitationIds: number[],
   ): Promise<{
+    error?: string;
     sufficient: boolean;
     missing: Array<{ topic: string; suggestedIds: number[] }>;
     overCited: number[];
@@ -127,7 +128,12 @@ class CitationAdvisor {
       const cleaned = result.content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       return JSON.parse(cleaned);
     } catch (e) {
-      return { sufficient: true, missing: [], overCited: [] };
+      return {
+        error: `Citation check failed: ${(e as Error).message || "AI analysis unavailable"}`,
+        sufficient: false,
+        missing: [],
+        overCited: [],
+      };
     }
   }
 

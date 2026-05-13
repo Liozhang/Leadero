@@ -22,6 +22,9 @@ export interface WhitelistEntry {
 export class PermissionManager {
   private static instance: PermissionManager;
   private sessionAllowCache: Set<string> = new Set();
+  /** Agent-specific permission overrides for the current execution */
+  private agentAutoApprove: Set<string> | null = null;
+  private agentAlwaysConfirm: Set<string> | null = null;
 
   /** Read-only tool patterns that are safe to auto-approve. */
   private static readonly AUTO_APPROVE_PATTERNS: RegExp[] = [
@@ -30,7 +33,6 @@ export class PermissionManager {
     /^list-(collections|items|sessions)$/,
     /^extract-(user-profile)$/,
     /^qa-cross-papers$/,
-    /^compare-papers$/,
     /^cluster-annotations$/,
     /^remember-fact$/,
     /^record-profile-dimension$/,
@@ -122,8 +124,13 @@ export class PermissionManager {
    * Check whether an agent tool-call (write operation) is approved by the user.
    * Used by AgentEngine before executing write skills.
    *
-   * Session cache key is `tool:{skillId}` (exact, no wildcard) so that
-   * "Allow for Session" only applies to that specific skill.
+   * Flow:
+   * 1. ALWAYS_CONFIRM enforcement (global + agent) — bypasses session cache
+   * 2. Session cache (exact match)
+   * 3. Code execution whitelist
+   * 4. Global AUTO_APPROVE_PATTERNS
+   * 5. Agent-specific autoApprove
+   * 6. UI confirmation dialog
    *
    * @param uiCallback Optional in-chat UI callback for visual approval card.
    *                   When provided, renders an approval card in the chat window
@@ -137,19 +144,23 @@ export class PermissionManager {
   ): Promise<boolean> {
     const cacheKey = `tool:${skillId}`;
 
-    // 1. Session cache (exact match)
-    if (this.sessionAllowCache.has(cacheKey)) {
+    // 1. ALWAYS_CONFIRM enforcement — these bypass session cache
+    const isAlwaysConfirm = PermissionManager.ALWAYS_CONFIRM_PATTERNS.some(
+      (re) => re.test(skillId),
+    ) || this.agentAlwaysConfirm?.has(skillId) === true;
+
+    // 2. Session cache (exact match) — skip if always-confirm
+    if (!isAlwaysConfirm && this.sessionAllowCache.has(cacheKey)) {
       return true;
     }
 
-    // 1b. Code execution whitelist check (persistent rules from preferences)
+    // 3. Code execution whitelist check (persistent rules from preferences)
     if (skillId === "execute-code") {
       try {
         const args = JSON.parse(argsJson);
         if (this.isWhitelisted(args.language || "", args.code || "")) {
           return true;
         }
-        // Also check session cache with language pattern
         if (this.isSessionAllowed(args.language || "", args.code || "")) {
           return true;
         }
@@ -158,7 +169,7 @@ export class PermissionManager {
       }
     }
 
-    // 2. Rule-based auto-approve for read operations
+    // 4. Global rule-based auto-approve for read operations
     const autoApprove = getPref("security.autoApproveReadOps" as any) !== false;
     if (autoApprove !== false) {
       const isAutoApproved = PermissionManager.AUTO_APPROVE_PATTERNS.some(
@@ -169,7 +180,12 @@ export class PermissionManager {
       }
     }
 
-    // 2. Show confirmation — use in-chat UI or native dialog
+    // 5. Agent-specific auto-approve (from AgentConfig.permissions.autoApprove)
+    if (this.agentAutoApprove?.has(skillId)) {
+      return true;
+    }
+
+    // 6. Show confirmation — use in-chat UI or native dialog
     let decision: PermissionDecision;
     if (uiCallback) {
       decision = await uiCallback(skillId, this.summarizeArgs(skillId, argsJson));
@@ -189,6 +205,18 @@ export class PermissionManager {
     }
 
     return decision !== "block";
+  }
+
+  /** Set agent-specific permission overrides for the current execution. */
+  setAgentPermissions(autoApprove?: string[], alwaysConfirm?: string[]): void {
+    this.agentAutoApprove = autoApprove?.length ? new Set(autoApprove) : null;
+    this.agentAlwaysConfirm = alwaysConfirm?.length ? new Set(alwaysConfirm) : null;
+  }
+
+  /** Clear agent-specific permission overrides (call after execution ends). */
+  clearAgentPermissions(): void {
+    this.agentAutoApprove = null;
+    this.agentAlwaysConfirm = null;
   }
 
   /** Whether a skill should be excluded from tool approval (has its own permission flow) */
