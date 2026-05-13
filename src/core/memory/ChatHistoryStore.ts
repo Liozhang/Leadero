@@ -447,6 +447,56 @@ class ChatHistoryStore {
     return this.rowToMessage(rows[0]);
   }
 
+  /**
+   * Get messages around a specific timestamp in a session.
+   * Returns up to `beforeCount` messages before and `afterCount` messages after
+   * the center timestamp, plus the center message itself if it exists.
+   */
+  async getMessagesAround(
+    sessionId: string,
+    centerTimestamp: number,
+    beforeCount: number = 3,
+    afterCount: number = 3,
+  ): Promise<{
+    before: ChatMessage[];
+    center: ChatMessage | null;
+    after: ChatMessage[];
+  }> {
+    const beforeSql = `
+      SELECT * FROM leadero_chat_messages
+      WHERE session_id = ? AND timestamp < ?
+      ORDER BY timestamp DESC LIMIT ?
+    `;
+    const beforeRows = (await Zotero.DB.queryAsync(
+      beforeSql, [sessionId, centerTimestamp, beforeCount],
+    )) as ChatMessageRow[];
+
+    const centerSql = `
+      SELECT * FROM leadero_chat_messages
+      WHERE session_id = ? AND timestamp = ?
+      LIMIT 1
+    `;
+    const centerRows = (await Zotero.DB.queryAsync(
+      centerSql, [sessionId, centerTimestamp],
+    )) as ChatMessageRow[];
+    const center = centerRows?.length > 0 ? this.rowToMessage(centerRows[0]) : null;
+
+    const afterSql = `
+      SELECT * FROM leadero_chat_messages
+      WHERE session_id = ? AND timestamp > ?
+      ORDER BY timestamp ASC LIMIT ?
+    `;
+    const afterRows = (await Zotero.DB.queryAsync(
+      afterSql, [sessionId, centerTimestamp, afterCount],
+    )) as ChatMessageRow[];
+
+    return {
+      before: (beforeRows || []).map(r => this.rowToMessage(r)).reverse(),
+      center,
+      after: (afterRows || []).map(r => this.rowToMessage(r)),
+    };
+  }
+
   async searchMessages(
     query: string,
     soulId?: string,

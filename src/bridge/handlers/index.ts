@@ -17,7 +17,7 @@ import { handleSendMessage, handleRegenerateMessage, handleSteeringMessage } fro
 import { handleResearchStart, handleResearchCancel, handleResearchAction, handleResumeResearch, handleDeleteResearchSession } from './research';
 import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
 import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage } from './session';
-import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleNavigateToPdf } from './misc';
+import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleNavigateToPdf, handleNavigateToChat } from './misc';
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
@@ -52,6 +52,7 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     executeUndo: (p) => handleExecuteUndo(ctx, p),
     steeringMessage: (p) => handleSteeringMessage(ctx, p),
     navigateToPdf: (p) => handleNavigateToPdf(ctx, p),
+    navigateToChat: (p) => handleNavigateToChat(ctx, p),
   };
 }
 

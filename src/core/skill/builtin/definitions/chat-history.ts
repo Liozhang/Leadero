@@ -141,6 +141,54 @@ const definitions: SkillConfig[] = [
     updatedAt: Date.now(),
   },
   {
+    id: "chat-search-exchange",
+    name: "Search Chat with Context",
+    description:
+      "Search messages by keyword and return each match with surrounding context (N messages before and after). " +
+      "Unlike chat-search-messages which returns isolated hits, this tool retrieves the full conversational exchange " +
+      "around each match, preserving the back-and-forth flow. Returns sessionId and centerTimestamp for each exchange " +
+      "so you can reference it later with [[chat:sessionId:timestamp]] in your reply. " +
+      "Use this when you need to understand the discussion context around a topic.",
+    category: "chat-history",
+    parameters: [
+      {
+        name: "query",
+        type: "string",
+        description: "Search keyword to match in message content",
+        required: true,
+      },
+      {
+        name: "sessionId",
+        type: "string",
+        description: "Restrict search to a specific session. Omit to search all sessions.",
+        required: false,
+      },
+      {
+        name: "contextMessages",
+        type: "number",
+        description: "Number of messages to include before and after each match (default: 3, max: 10)",
+        required: false,
+      },
+      {
+        name: "role",
+        type: "string",
+        description: "Filter matched messages by role",
+        required: false,
+        enum: ["user", "assistant"],
+      },
+      {
+        name: "limit",
+        type: "number",
+        description: "Maximum exchanges to return (default: 5, max: 20)",
+        required: false,
+      },
+    ],
+    handler: "chatSearchExchange",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
     id: "chat-get-stats",
     name: "Get Chat Statistics",
     description: "Get overall chat usage statistics: total sessions, total messages, and breakdowns by soul. Also returns the date range of the oldest and newest sessions. Use this for a high-level overview of chat activity.",
