@@ -247,7 +247,7 @@
 
 /* LiveProgress v2 — label text */
 .leadero-root .live-progress-v2-label {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--fill-secondary, #666666);
   font-weight: 500;
 }

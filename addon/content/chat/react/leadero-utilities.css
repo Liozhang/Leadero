@@ -115,6 +115,31 @@
   margin-top: -4px;
 }
 
+/* ==================== Streaming Message ==================== */
+.leadero-root .streaming-message {
+  padding: var(--space-3) var(--space-4);
+  line-height: 1.6;
+}
+
+.leadero-root .streaming-content {
+  max-width: var(--bubble-max-width);
+}
+
+.leadero-root .streaming-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--fill-secondary, #666666);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: leadero-cursor-blink 0.8s ease-in-out infinite;
+}
+
+@keyframes leadero-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
 /* ==================== RunErrorDisplay (beaver pattern) ==================== */
 .leadero-root .run-error-display {
   border-radius: var(--radius-md);
@@ -512,7 +537,7 @@
   background: var(--fill-quinary, #e0e0e0);
   border: 1px solid var(--fill-quarternary, #cccccc);
   border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   max-width: 180px;
 }
 
