@@ -56,6 +56,37 @@ class ReadingProgressManager {
         "reading_sessions INTEGER NOT NULL DEFAULT 0" +
       ")"
     );
+
+    // Migrate existing tables that lack time-tracking columns
+    const existingColumns: Set<string> = new Set();
+    const colRows = await (Zotero as any).DB.queryAsync(
+      "PRAGMA table_info(" + TABLE + ")"
+    );
+    if (colRows) {
+      for (const row of colRows) {
+        existingColumns.add(row.name);
+      }
+    }
+
+    const migrations: Array<{ column: string; sql: string }> = [
+      { column: "total_reading_time_ms", sql: "ALTER TABLE " + TABLE + " ADD COLUMN total_reading_time_ms INTEGER NOT NULL DEFAULT 0" },
+      { column: "last_read_at", sql: "ALTER TABLE " + TABLE + " ADD COLUMN last_read_at INTEGER" },
+      { column: "reading_sessions", sql: "ALTER TABLE " + TABLE + " ADD COLUMN reading_sessions INTEGER NOT NULL DEFAULT 0" },
+    ];
+
+    for (const migration of migrations) {
+      if (!existingColumns.has(migration.column)) {
+        try {
+          await (Zotero as any).DB.queryAsync(migration.sql);
+        } catch (e: any) {
+          // "duplicate column name" means another process already added it
+          if (!String(e?.message || "").includes("duplicate column")) {
+            throw e;
+          }
+        }
+      }
+    }
+
     await (Zotero as any).DB.queryAsync(
       "CREATE INDEX IF NOT EXISTS idx_reading_progress_last_read ON " + TABLE + "(last_read_at DESC)"
     );

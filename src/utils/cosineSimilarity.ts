@@ -2,6 +2,8 @@
  * Shared cosine similarity utility for embedding vectors.
  */
 
+const EPSILON = 1e-8;
+
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length || a.length === 0) return 0;
   let dotProduct = 0, normA = 0, normB = 0;
@@ -10,6 +12,6 @@ export function cosineSimilarity(a: number[], b: number[]): number {
     normA += a[i] * a[i];
     normB += b[i] * b[i];
   }
-  const denominator = Math.sqrt(normA) * Math.sqrt(normB);
-  return denominator === 0 ? 0 : dotProduct / denominator;
+  const denominator = Math.sqrt(normA) * Math.sqrt(normB) + EPSILON;
+  return dotProduct / denominator;
 }

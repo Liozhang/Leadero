@@ -7,6 +7,7 @@
 
 import EmbeddingsManager from "../ai/EmbeddingsManager";
 import EmbeddingStore from "../search/EmbeddingStore";
+import { cosineSimilarity } from "../../utils/cosineSimilarity";
 
 const EMBEDDING_MODEL = "text-embedding-3-small";
 
@@ -229,24 +230,13 @@ class CollectionIndexer {
         itemId: entry.itemId,
         itemType: entry.itemType,
         searchText: entry.searchText,
-        similarity: this.cosineSimilarity(queryEmbedding, entry.embedding),
+        similarity: cosineSimilarity(queryEmbedding, entry.embedding),
       }))
       .sort((a, b) => b.similarity - a.similarity);
 
     return { passages: scored.slice(0, topK) };
   }
 
-  private cosineSimilarity(a: number[], b: number[]): number {
-    let dotProduct = 0;
-    let normA = 0;
-    let normB = 0;
-    for (let i = 0; i < a.length; i++) {
-      dotProduct += a[i] * b[i];
-      normA += a[i] * a[i];
-      normB += b[i] * b[i];
-    }
-    return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB) + 1e-8);
-  }
 
   destroy(): void {
     this.initialized = false;

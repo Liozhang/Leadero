@@ -11,6 +11,7 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryManager from "./MemoryManager";
 import ProfileManager from "./ProfileManager";
 import { textSimilarity } from "./textSimilarity";
+import { cosineSimilarity } from "../../utils/cosineSimilarity";
 import { PROFILE_DIMENSIONS } from "../../types/memory";
 import type { MemoryCategory } from "../../types/memory";
 
@@ -25,7 +26,7 @@ interface CachedEmbedding {
 }
 
 class SemanticMemoryRetriever {
-  private embeddingCache: CachedEmbedding[] = [];
+  private embeddingCache: Map<string, CachedEmbedding> = new Map();
   private hasEmbeddingSupport: boolean | null = null;
 
   /**
@@ -68,7 +69,7 @@ class SemanticMemoryRetriever {
     for (const result of keywordResults.slice(0, KEYWORD_RESULT_LIMIT)) {
       const docVector = await this.embed(result.content);
       if (docVector) {
-        const cosineScore = this.cosineSimilarity(queryVector, docVector);
+        const cosineScore = cosineSimilarity(queryVector, docVector);
         // Blend keyword and semantic scores (0.3 keyword + 0.7 semantic)
         const blendedScore = result.score * 0.3 + cosineScore * 0.7;
         ranked.push({ ...result, score: blendedScore, semantic: true });
@@ -208,9 +209,14 @@ class SemanticMemoryRetriever {
    * Embed text with LRU cache. Returns null on failure.
    */
   private async embed(text: string): Promise<number[] | null> {
-    // Check cache
-    const cached = this.embeddingCache.find(e => e.text === text);
-    if (cached) return cached.vector;
+    // Check cache (Map preserves insertion order; delete + set moves to end = LRU)
+    const cached = this.embeddingCache.get(text);
+    if (cached) {
+      // Promote to most-recently-used
+      this.embeddingCache.delete(text);
+      this.embeddingCache.set(text, cached);
+      return cached.vector;
+    }
 
     try {
       const provider = AIProviderRegistry.getProviderForFeature("chat");
@@ -218,10 +224,11 @@ class SemanticMemoryRetriever {
 
       const vector = await provider.embedText(text);
 
-      // Add to cache, evict oldest if over limit
-      this.embeddingCache.push({ text, vector });
-      if (this.embeddingCache.length > MAX_CACHE_SIZE) {
-        this.embeddingCache.shift();
+      // Add to cache, evict least-recently-used if over limit
+      this.embeddingCache.set(text, { text, vector });
+      if (this.embeddingCache.size > MAX_CACHE_SIZE) {
+        const oldest = this.embeddingCache.keys().next().value;
+        if (oldest !== undefined) this.embeddingCache.delete(oldest);
       }
 
       return vector;
@@ -230,24 +237,6 @@ class SemanticMemoryRetriever {
     }
   }
 
-  /**
-   * Compute cosine similarity between two vectors.
-   */
-  private cosineSimilarity(a: number[], b: number[]): number {
-    if (a.length !== b.length || a.length === 0) return 0;
-
-    let dot = 0;
-    let normA = 0;
-    let normB = 0;
-    for (let i = 0; i < a.length; i++) {
-      dot += a[i] * b[i];
-      normA += a[i] * a[i];
-      normB += b[i] * b[i];
-    }
-
-    const denom = Math.sqrt(normA) * Math.sqrt(normB);
-    return denom === 0 ? 0 : dot / denom;
-  }
 }
 
 export default new SemanticMemoryRetriever();

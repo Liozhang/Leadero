@@ -13,6 +13,7 @@ import AICache from '../cache/AICache';
 import EmbeddingStore from '../search/EmbeddingStore';
 
 import { getPref } from '../../utils/prefs';
+import { cosineSimilarity } from '../../utils/cosineSimilarity';
 
 export interface EmbeddingResult {
   embedding: number[];
@@ -159,38 +160,6 @@ export class EmbeddingsManager {
   }
 
   /**
-   * Calculate cosine similarity between two embeddings
-   *
-   * @param a - First embedding vector
-   * @param b - Second embedding vector
-   * @returns Similarity score between 0 and 1
-   */
-  cosineSimilarity(a: number[], b: number[]): number {
-    if (a.length !== b.length) {
-      throw new Error('Embedding dimensions must match');
-    }
-
-    let dotProduct = 0;
-    let magnitudeA = 0;
-    let magnitudeB = 0;
-
-    for (let i = 0; i < a.length; i++) {
-      dotProduct += a[i] * b[i];
-      magnitudeA += a[i] * a[i];
-      magnitudeB += b[i] * b[i];
-    }
-
-    magnitudeA = Math.sqrt(magnitudeA);
-    magnitudeB = Math.sqrt(magnitudeB);
-
-    if (magnitudeA === 0 || magnitudeB === 0) {
-      return 0;
-    }
-
-    return dotProduct / (magnitudeA * magnitudeB);
-  }
-
-  /**
    * Calculate Euclidean distance between two embeddings
    *
    * @param a - First embedding vector
@@ -234,7 +203,7 @@ export class EmbeddingsManager {
 
     const results: SimilarItem[] = [];
     for (const entry of allEmbeddings) {
-      const similarity = this.cosineSimilarity(queryEmbedding, entry.embedding);
+      const similarity = cosineSimilarity(queryEmbedding, entry.embedding);
       if (similarity >= threshold) {
         results.push({ itemID: entry.itemId, similarity });
       }

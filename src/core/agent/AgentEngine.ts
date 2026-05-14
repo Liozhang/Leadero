@@ -895,10 +895,17 @@ class AgentEngine {
 
     (async () => {
       try {
-        // Probabilistic cleanup of old experience_log entries
-        if (Math.random() < 0.05) {
+        // Cleanup old experience_log entries
+        {
           const { default: experienceStore } = await import("../experience/ExperienceStore");
-          await experienceStore.cleanupOlderThan(90);
+          const rowCount = await experienceStore.count();
+          // Force cleanup when table exceeds 50,000 rows
+          if (rowCount > 50_000) {
+            await experienceStore.cleanupOlderThan(60);
+          } else if (Math.random() < 0.1) {
+            // ~1/10 sessions: standard 90-day cleanup
+            await experienceStore.cleanupOlderThan(90);
+          }
         }
 
         // Generate session summary for long sessions (>6 user/assistant messages)
