@@ -124,14 +124,21 @@ class EmbeddingStore {
     if (itemIds.length === 0) return [];
 
     try {
-      const placeholders = itemIds.map(() => '?').join(',');
-      const rows = await Zotero.DB.queryAsync(
-        `SELECT item_id, embedding, search_text FROM leadero_embeddings
-         WHERE item_id IN (${placeholders}) AND model = ?`,
-        [...itemIds, model],
-      );
+      const BATCH_SIZE = 900;
+      const allRows: any[] = [];
 
-      return (rows || []).map((row: any) => ({
+      for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
+        const batch = itemIds.slice(i, i + BATCH_SIZE);
+        const placeholders = batch.map(() => '?').join(',');
+        const rows = await Zotero.DB.queryAsync(
+          `SELECT item_id, embedding, search_text FROM leadero_embeddings
+           WHERE item_id IN (${placeholders}) AND model = ?`,
+          [...batch, model],
+        );
+        if (rows) allRows.push(...rows);
+      }
+
+      return allRows.map((row: any) => ({
         itemId: row.item_id,
         embedding: this.blobToFloat32(row.embedding),
         searchText: row.search_text ?? undefined,

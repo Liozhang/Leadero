@@ -82,8 +82,8 @@ class ContextBuilder {
   private async buildPromptBlocks(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
-    const recentSessions = await memoryPrefetcher.buildRecentSessionsBlock();
-    const experienceBlocks = await memoryPrefetcher.buildExperienceBlock();
+    const recentSessions = await memoryPrefetcher.fetchRecentSessionsBlock();
+    const experienceBlocks = await memoryPrefetcher.fetchExperienceBlock();
     const skillSummary = this.buildSkillSummary(mode || "chat");
     const skillContext = skillManager.toSkillContext();
 

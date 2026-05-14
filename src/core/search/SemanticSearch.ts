@@ -8,6 +8,10 @@
  */
 
 import EmbeddingsManager, { type SimilarItem } from '../ai/EmbeddingsManager';
+import EmbeddingStore from './EmbeddingStore';
+import { cosineSimilarity } from '../../utils/cosineSimilarity';
+
+const EMBEDDING_MODEL = "text-embedding-3-small";
 
 import { getEmbedding, storeEmbedding, findNearby } from '../cache/AICache';
 import { rewriteQuery } from './QueryRewriter';
@@ -202,7 +206,7 @@ export class SemanticSearch {
           await storeEmbedding(note.id, noteEmbedding, 'text-embedding-3-small');
         }
 
-        const similarity = this.embeddings.cosineSimilarity(queryEmbedding, noteEmbedding);
+        const similarity = cosineSimilarity(queryEmbedding, noteEmbedding);
 
         if (similarity >= threshold) {
           results.push({
@@ -291,6 +295,9 @@ export class SemanticSearch {
   /**
    * Scan entire library for duplicates
    *
+   * Loads all embeddings once and performs pairwise comparison in memory,
+   * avoiding N redundant database queries.
+   *
    * @param threshold - Similarity threshold
    * @param onProgress - Callback for progress updates
    * @returns Array of duplicate detection results
@@ -303,27 +310,49 @@ export class SemanticSearch {
 
     try {
       const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
+      const itemMap = new Map<number, any>();
+      for (const item of allItems) itemMap.set(item.id, item);
+
+      // Load all embeddings in one pass
+      const embeddingEntries = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL);
+      if (embeddingEntries.length === 0) return results;
+
       const processedIDs = new Set<number>();
+      const total = embeddingEntries.length;
 
-      for (let i = 0; i < allItems.length; i++) {
-        const item = allItems[i];
-        if (processedIDs.has(item.id)) {
-          continue;
+      for (let i = 0; i < total; i++) {
+        const entry = embeddingEntries[i];
+        if (processedIDs.has(entry.itemId)) continue;
+
+        const duplicateIDs: number[] = [];
+        for (let j = i + 1; j < total; j++) {
+          const other = embeddingEntries[j];
+          if (processedIDs.has(other.itemId)) continue;
+
+          const sim = cosineSimilarity(entry.embedding, other.embedding);
+          if (sim >= threshold) {
+            duplicateIDs.push(other.itemId);
+          }
         }
 
-        const duplicateResult = await this.findDuplicates(item.id, threshold);
-        if (duplicateResult && duplicateResult.duplicateIDs.length > 0) {
-          results.push(duplicateResult);
-          // Mark all duplicates as processed
-          processedIDs.add(item.id);
-          duplicateResult.duplicateIDs.forEach(id => processedIDs.add(id));
+        if (duplicateIDs.length > 0) {
+          const refItem = itemMap.get(entry.itemId);
+          results.push({
+            itemID: entry.itemId,
+            duplicateIDs,
+            confidence: threshold,
+            reason: refItem?.getDisplayName?.() || `Item ${entry.itemId}`,
+          });
+          processedIDs.add(entry.itemId);
+          duplicateIDs.forEach(id => processedIDs.add(id));
         }
 
-        if (onProgress) {
-          onProgress(i + 1, allItems.length);
+        if (onProgress && (i + 1) % 10 === 0) {
+          onProgress(i + 1, total);
         }
       }
 
+      if (onProgress) onProgress(total, total);
       return results;
     } catch (error: any) {
       return results;
