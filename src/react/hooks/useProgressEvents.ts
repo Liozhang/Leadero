@@ -14,6 +14,8 @@ import {
   zoteroSelectionAtom,
   addToastAtom,
   activeSessionIdAtom,
+  streamingContentAtom,
+  isStreamingAtom,
 } from '../atoms/chat';
 import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom } from '../atoms/agent';
 import type { ToolBadge } from '../atoms/agent';
@@ -43,6 +45,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, true);
         store.set(executionStateAtom, 'thinking');
         store.set(progressStepsAtom, []);
+        store.set(streamingContentAtom, '');
+        store.set(isStreamingAtom, false);
         // Transition from paused/confirming to executing for research
         const currentResearch = store.get(researchStateAtom);
         if (currentResearch?.phase === 'paused' || currentResearch?.phase === 'confirming') {
@@ -156,6 +160,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(reviewCardStateAtom, null);
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+        store.set(streamingContentAtom, '');
+        store.set(isStreamingAtom, false);
         // execution_end fires after every agent step, so only clear when
         // research was actually in 'executing' phase (not during mid-step ends).
         const endResearch = store.get(researchStateAtom);
@@ -177,6 +183,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(reviewCardStateAtom, null);
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+        store.set(streamingContentAtom, '');
+        store.set(isStreamingAtom, false);
         // For research mode: preserve progress, transition to paused for resume
         const errorResearch = store.get(researchStateAtom);
         if (errorResearch?.phase === 'executing') {
@@ -356,22 +364,45 @@ export function useProgressEvents(sessionId: string) {
     }
   }, [store, sessionId]);
 
+  const handleStream = useCallback((event: any) => {
+    const detail = event?.detail ?? event;
+    const { type } = detail || {};
+
+    switch (type) {
+      case 'content_delta':
+        if (detail.token) {
+          store.set(streamingContentAtom, (prev: string) => prev + detail.token);
+          store.set(isStreamingAtom, true);
+        }
+        break;
+      case 'stream_end':
+        store.set(isStreamingAtom, false);
+        break;
+      case 'tool_call_delta':
+        // Tool call progress — future: show inline tool execution
+        break;
+    }
+  }, [store]);
+
   useEffect(() => {
     // In iframe mode: events arrive via postMessage (routed through __bridge.on())
     // In legacy mode: events arrive via BridgeTransport
     const pmBridge = (window as any).__bridge as any;
     const transport = (window as any).__bridgeTransport as any;
     let unsubBridge: (() => void) | undefined;
+    let unsubStream: (() => void) | undefined;
 
     const bridge = pmBridge || transport;
     if (bridge && typeof bridge.on === 'function') {
       unsubBridge = bridge.on('progress', handleProgress);
+      unsubStream = bridge.on('stream', handleStream);
     }
 
     return () => {
       unsubBridge?.();
+      unsubStream?.();
     };
-  }, [handleProgress]);
+  }, [handleProgress, handleStream]);
 }
 
 async function reloadMessages(

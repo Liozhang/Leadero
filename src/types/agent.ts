@@ -46,10 +46,11 @@ export interface AgentInput {
   /** Optional callback to poll for steering messages during execution.
    *  Returns the steering text, or null if none pending. Must be non-blocking. */
   onSteering?: () => string | null;
-  /** Callback invoked for each streaming token (content_delta, thinking_delta) */
+  /** Callback invoked for each streaming event (content_delta, thinking_delta, tool_call_delta, stream_end) */
   onStream?: (event: {
-    type: 'content_delta' | 'thinking_delta';
-    token: string;
+    type: 'content_delta' | 'thinking_delta' | 'tool_call_delta' | 'stream_end';
+    token?: string;
+    toolCall?: { id: string; name: string; arguments: string };
   }) => void;
   /** Callback invoked after each agent iteration */
   onIteration?: (iteration: number, info: {

@@ -12,8 +12,12 @@ export interface AIRequest {
   model?: string; // Override provider's default model
   /** Structured system blocks for prefix caching (stable first, dynamic last). */
   systemBlocks?: Array<{ text: string; cache_control?: { type: string } }>;
-  /** Stream callback — when provided, use streamText() for token-by-token delivery */
-  onStream?: (event: { type: 'content_delta' | 'thinking_delta'; token: string }) => void;
+  /** Stream callback — when provided, use StreamingFetch for token-by-token delivery */
+  onStream?: (event: {
+    type: 'content_delta' | 'thinking_delta' | 'tool_call_delta' | 'stream_end';
+    token?: string;
+    toolCall?: { id: string; name: string; arguments: string };
+  }) => void;
 }
 
 export interface AIResponse {

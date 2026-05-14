@@ -59,6 +59,55 @@ function preprocessCitations(md: string): string {
   return result;
 }
 
+/* ==================== Partial Content Preprocessing (streaming) ==================== */
+
+/**
+ * Heuristically fix incomplete markdown during streaming.
+ * - Close unclosed bold (**), italic (*), inline code (`)
+ * - Strip trailing incomplete fenced code blocks
+ * - Close unclosed $$ math delimiters
+ */
+function processPartialContent(text: string): string {
+  if (!text) return text;
+  let result = text;
+
+  // Strip trailing incomplete fenced code block (opened ``` but not closed)
+  const lastFence = result.lastIndexOf('```');
+  if (lastFence !== -1) {
+    const afterFence = result.slice(lastFence + 3);
+    if (!afterFence.includes('```')) {
+      result = result.slice(0, lastFence);
+    }
+  }
+
+  // Close unclosed inline code (`)
+  const backtickCount = (result.match(/(?<!`)`(?!`)/g) || []).length;
+  if (backtickCount % 2 !== 0) {
+    result += '`';
+  }
+
+  // Close unclosed $$ math
+  const doubleDollarCount = (result.match(/\$\$/g) || []).length;
+  if (doubleDollarCount % 2 !== 0) {
+    result += '$$';
+  }
+
+  // Close unclosed ** (bold)
+  const boldCount = (result.match(/\*\*/g) || []).length;
+  if (boldCount % 2 !== 0) {
+    result += '**';
+  }
+
+  // Close unclosed single * (italic) — but only odd count after excluding **
+  // Simple heuristic: count standalone * not part of **
+  const singleStarCount = (result.match(/(?<!\*)\*(?!\*)/g) || []).length;
+  if (singleStarCount % 2 !== 0) {
+    result += '*';
+  }
+
+  return result;
+}
+
 /* ==================== Structured Card Rendering ==================== */
 
 interface CardData {
@@ -935,10 +984,14 @@ function useMarkdownTheme(): string {
 interface MarkdownRendererProps {
   content: string;
   className?: string;
+  streaming?: boolean;
 }
 
-export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, className }: MarkdownRendererProps) {
-  const processed = useMemo(() => preprocessCitations(content), [content]);
+export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, className, streaming }: MarkdownRendererProps) {
+  const processed = useMemo(() => {
+    const source = streaming ? processPartialContent(content) : content;
+    return preprocessCitations(source);
+  }, [content, streaming]);
   const themeClass = useMarkdownTheme();
   const componentsMap = useMemo(() => getComponents(), []);
   const containerRef = useRef<HTMLDivElement>(null);
