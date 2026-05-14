@@ -104,8 +104,15 @@ export function useReaderTextSelection(enabled?: boolean): void {
                   title: title || undefined,
                 };
 
-                // Write to Jotai atom buffer (survives ChatInput unmount)
-                store.set(pendingQuotesAtom, [...(store.get(pendingQuotesAtom) || []), quote]);
+                // Write to Jotai atom buffer (survives ChatInput unmount).
+                // Deduplicate: skip if same text+page+itemId already buffered.
+                const current = store.get(pendingQuotesAtom) || [];
+                const isDuplicate = current.some(
+                  (q: any) => q.text === quote.text && q.page === quote.page && q.itemId === quote.itemId
+                );
+                if (!isDuplicate) {
+                  store.set(pendingQuotesAtom, [...current, quote]);
+                }
                 // Also dispatch DOM event for mounted ChatInput
                 window.dispatchEvent(new CustomEvent('leadero:quoteSelected', {
                   detail: quote,

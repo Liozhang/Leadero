@@ -170,6 +170,9 @@ pref("chat.window.defaultHeight", 600);
 pref("chat.window.showSidebar", true);
 pref("chat.window.autoFocus", true);
 
+// Reader sidebar settings
+pref("reader.sidebar.width", 400);
+
 // Chat history settings
 pref("chat.history.maxSessions", 100);
 pref("chat.history.maxMessages", 50);

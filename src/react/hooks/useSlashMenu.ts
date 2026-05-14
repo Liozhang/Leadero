@@ -35,12 +35,16 @@ export function useSlashMenu(textareaRef: React.RefObject<HTMLTextAreaElement | 
         });
       }
     } else {
-      // Check for "/ " pattern anywhere
-      const lastSlash = value.lastIndexOf('/ ', cursorPos - 1);
-      if (lastSlash >= 0 && cursorPos > lastSlash + 1) {
-        const query = value.substring(lastSlash + 1, cursorPos).replace(/^\/\s*/, '');
-        if (query.length < 30 && !query.includes(' ')) {
-          slashStartRef.current = lastSlash;
+      // Only match "/ " at line start or after whitespace — avoid matching URLs/paths
+      const beforeCursor = value.substring(0, cursorPos);
+      const lineStart = beforeCursor.lastIndexOf('\n') + 1;
+      const textOnLine = beforeCursor.substring(lineStart);
+      const slashMatch = textOnLine.match(/(?:^|\s)\/(\S*)$/);
+      if (slashMatch && slashMatch.index !== undefined) {
+        const query = slashMatch[1];
+        if (query.length < 30 && query.length > 0 && !query.includes(' ')) {
+          const absolutePos = lineStart + slashMatch.index + (textOnLine[slashMatch.index] === ' ' ? 2 : 1);
+          slashStartRef.current = absolutePos;
           setState({
             isOpen: true,
             position: getPosition(textareaRef),

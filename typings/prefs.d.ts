@@ -132,6 +132,7 @@ declare namespace _ZoteroTypes {
       "chat.window.defaultHeight": number;
       "chat.window.showSidebar": boolean;
       "chat.window.autoFocus": boolean;
+      "reader.sidebar.width": number;
       "chat.history.maxSessions": number;
       "chat.history.maxMessages": number;
       "chat.history.autoCleanup": boolean;

@@ -1,15 +1,17 @@
 /**
- * Toolbar — Agent selector + Skills/Templates dropdown.
+ * Toolbar — Agent selector + Skills/Templates accordion dropdown.
  *
  * Primary trigger shows the current Agent name (or "Auto").
- * Dropdown provides: agent list + skills + templates.
+ * Dropdown provides three accordion sections: Agents / Skills / Templates.
+ * Only one section is expanded at a time (mutual exclusion).
+ * Agents section is expanded by default (highest usage frequency).
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { skillsAtom, promptTemplatesAtom, agentsAtom, selectedAgentIdAtom } from '../../atoms/sidebar';
 import { inputTextAtom } from '../../atoms/chat';
-import { ChevronDownIcon, SettingsIcon } from '../../utils/icons';
+import { ChevronDownIcon, ChevronRightIcon, SettingsIcon } from '../../utils/icons';
 import { runningInIframe } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import { getStore } from '../../store';
@@ -26,6 +28,9 @@ function groupByCategory<T extends { category?: string }>(items: T[]): Map<strin
   return map;
 }
 
+/** Accordion section identifiers */
+type AccordionSection = 'agents' | 'skills' | 'templates';
+
 export interface ToolbarProps {
   onSendMessage?: (content: string) => void;
 }
@@ -38,10 +43,12 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   const setSelectedAgentId = useSetAtom(selectedAgentIdAtom);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [expandedSection, setExpandedSection] = useState<AccordionSection>('agents');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Load skills on mount
+  // Load skills on mount (with cleanup guard)
   useEffect(() => {
+    let cancelled = false;
     async function load() {
       try {
         let list: any[] = [];
@@ -57,12 +64,13 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
             list = await api.skill.list();
           }
         }
-        if (list.length > 0) {
+        if (!cancelled && list.length > 0) {
           getStore().set(skillsAtom, list);
         }
       } catch {}
     }
     load();
+    return () => { cancelled = true; };
   }, []);
 
   // Close dropdown on outside click
@@ -79,7 +87,8 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   function closeAndRefocus() {
     setDropdownOpen(false);
     // Return focus to textarea after toolbar interaction
-    const textarea = document.querySelector<HTMLTextAreaElement>('.leadero-root .chat-input');
+    const textarea = dropdownRef.current?.closest('.leadero-root')?.querySelector<HTMLTextAreaElement>('.chat-input')
+      || document.querySelector<HTMLTextAreaElement>('.chat-input');
     textarea?.focus();
   }
 
@@ -101,9 +110,13 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     }
   }
 
-  // Group skills and prompts by category
-  const skillsByCategory = groupByCategory(skills);
-  const promptsByCategory = groupByCategory(promptTemplates);
+  const toggleSection = useCallback((section: AccordionSection) => {
+    setExpandedSection((prev) => prev === section ? prev : section);
+  }, []);
+
+  // Memoize groupBy — only recompute when skills/templates change
+  const skillsByCategory = useMemo(() => groupByCategory(skills), [skills]);
+  const promptsByCategory = useMemo(() => groupByCategory(promptTemplates), [promptTemplates]);
 
   // Display name for trigger button
   const selectedAgent = selectedAgentId
@@ -113,7 +126,8 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     ? selectedAgent.name
     : getString('toolbar-agent-auto');
 
-  const hasExtra = skills.length > 0 || promptTemplates.length > 0;
+  const hasSkills = skills.length > 0;
+  const hasTemplates = promptTemplates.length > 0;
 
   return (
     <>
@@ -121,7 +135,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
         <div className="toolbar-select" ref={dropdownRef}>
           <div
             className={`toolbar-select-trigger${selectedAgentId ? ' agent-selected' : ''}`}
-            onClick={() => { setDropdownOpen(!dropdownOpen); }}
+            onClick={(e) => { e.stopPropagation(); setDropdownOpen(!dropdownOpen); }}
           >
             <SettingsIcon size={13} />
             <span className="toolbar-agent-name">{triggerLabel}</span>
@@ -129,64 +143,111 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
           </div>
           {dropdownOpen && (
             <div className="toolbar-select-dropdown dropdown-up">
-              {/* Agent list */}
-              <div className="toolbar-option-group">{getString('toolbar-agents')}</div>
-              {/* Auto-route option */}
-              <div
-                className={`toolbar-option${!selectedAgentId ? ' active' : ''}`}
-                onClick={() => handleAgentSelect(null)}
-                title={getString('toolbar-agent-auto-desc')}
-              >
-                {getString('toolbar-agent-auto')}
-              </div>
-              {agents.map((agent) => (
-                <div
-                  key={agent.id}
-                  className={`toolbar-option${selectedAgentId === agent.id ? ' active' : ''}`}
-                  onClick={() => handleAgentSelect(agent)}
-                  title={agent.description || agent.id}
-                >
-                  {agent.name}
-                  {agent.default ? ` (${getString('toolbar-agent-default')})` : ''}
-                </div>
-              ))}
 
-              {/* Skills section */}
-              {hasExtra && (
+              {/* ===== Agents Section ===== */}
+              <div
+                className={`toolbar-accordion-header${expandedSection === 'agents' ? ' expanded' : ''}`}
+                onClick={() => toggleSection('agents')}
+              >
+                <span className="toolbar-accordion-chevron">
+                  {expandedSection === 'agents' ? <ChevronDownIcon size={9} /> : <ChevronRightIcon size={9} />}
+                </span>
+                <span className="toolbar-accordion-title">{getString('toolbar-agents')}</span>
+              </div>
+              {expandedSection === 'agents' && (
+                <div className="toolbar-accordion-body">
+                  {/* Auto-route option */}
+                  <div
+                    className={`toolbar-option${!selectedAgentId ? ' active' : ''}`}
+                    onClick={() => handleAgentSelect(null)}
+                    title={getString('toolbar-agent-auto-desc')}
+                  >
+                    {getString('toolbar-agent-auto')}
+                  </div>
+                  {agents.map((agent) => (
+                    <div
+                      key={agent.id}
+                      className={`toolbar-option${selectedAgentId === agent.id ? ' active' : ''}`}
+                      onClick={() => handleAgentSelect(agent)}
+                      title={agent.description || agent.id}
+                    >
+                      {agent.name}
+                      {agent.default ? ` (${getString('toolbar-agent-default')})` : ''}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* ===== Skills Section (hidden when empty) ===== */}
+              {hasSkills && (
                 <>
                   <div className="toolbar-divider" />
-                  {skillsByCategory.size > 0 && Array.from(skillsByCategory.entries()).map(([category, catSkills]) => (
-                    <React.Fragment key={category}>
-                      <div className="toolbar-option-group">{getString('toolbar-skills')}</div>
-                      {catSkills.map((skill) => (
-                        <div
-                          key={skill.id}
-                          className="toolbar-option"
-                          onClick={() => handleSkillSelect(skill)}
-                          title={skill.description}
-                        >
-                          {skill.name}
-                        </div>
+                  <div
+                    className={`toolbar-accordion-header${expandedSection === 'skills' ? ' expanded' : ''}`}
+                    onClick={() => toggleSection('skills')}
+                  >
+                    <span className="toolbar-accordion-chevron">
+                      {expandedSection === 'skills' ? <ChevronDownIcon size={9} /> : <ChevronRightIcon size={9} />}
+                    </span>
+                    <span className="toolbar-accordion-title">{getString('toolbar-skills')}</span>
+                  </div>
+                  {expandedSection === 'skills' && (
+                    <div className="toolbar-accordion-body">
+                      {Array.from(skillsByCategory.entries()).map(([category, catSkills]) => (
+                        <React.Fragment key={category}>
+                          <div className="toolbar-option-subgroup">{category}</div>
+                          {catSkills.map((skill) => (
+                            <div
+                              key={skill.id}
+                              className="toolbar-option"
+                              onClick={() => handleSkillSelect(skill)}
+                              title={skill.description}
+                            >
+                              {skill.name}
+                            </div>
+                          ))}
+                        </React.Fragment>
                       ))}
-                    </React.Fragment>
-                  ))}
-                  {promptsByCategory.size > 0 && Array.from(promptsByCategory.entries()).map(([category, catTemplates]) => (
-                    <React.Fragment key={category}>
-                      <div className="toolbar-option-group">{getString('toolbar-templates')}</div>
-                      {catTemplates.map((tpl) => (
-                        <div
-                          key={tpl.id}
-                          className="toolbar-option"
-                          onClick={() => handlePromptSelect(tpl)}
-                          title={tpl.description}
-                        >
-                          {tpl.name}
-                        </div>
-                      ))}
-                    </React.Fragment>
-                  ))}
+                    </div>
+                  )}
                 </>
               )}
+
+              {/* ===== Templates Section (hidden when empty) ===== */}
+              {hasTemplates && (
+                <>
+                  <div className="toolbar-divider" />
+                  <div
+                    className={`toolbar-accordion-header${expandedSection === 'templates' ? ' expanded' : ''}`}
+                    onClick={() => toggleSection('templates')}
+                  >
+                    <span className="toolbar-accordion-chevron">
+                      {expandedSection === 'templates' ? <ChevronDownIcon size={9} /> : <ChevronRightIcon size={9} />}
+                    </span>
+                    <span className="toolbar-accordion-title">{getString('toolbar-templates')}</span>
+                  </div>
+                  {expandedSection === 'templates' && (
+                    <div className="toolbar-accordion-body">
+                      {Array.from(promptsByCategory.entries()).map(([category, catTemplates]) => (
+                        <React.Fragment key={category}>
+                          <div className="toolbar-option-subgroup">{category}</div>
+                          {catTemplates.map((tpl) => (
+                            <div
+                              key={tpl.id}
+                              className="toolbar-option"
+                              onClick={() => handlePromptSelect(tpl)}
+                              title={tpl.description}
+                            >
+                              {tpl.name}
+                            </div>
+                          ))}
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+
             </div>
           )}
         </div>
