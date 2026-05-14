@@ -88,5 +88,5 @@ export function useInputHistory() {
     currentIndex.current = -1;
   }, []);
 
-  return { history, currentIndex: currentIndex.current, navigate, add, setDraft, resetIndex };
+  return { history, navigate, add, setDraft, resetIndex };
 }

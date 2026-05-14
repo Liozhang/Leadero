@@ -11,6 +11,7 @@
 import { buildLeaderoAPI } from '../bridge/LeaderoAPI';
 import { createSidebarBridge } from '../bridge/SidebarBridge';
 import chatWindowManager from '../ui/chat/ChatWindowManager';
+import { getPrefDynamic, setPrefDynamic } from '../utils/prefs';
 
 // Library sidebar (item pane)
 const LIBRARY_PANE_ID = 'leadero-pane-library';
@@ -25,7 +26,7 @@ const registeredElements = new Map<Window, Array<HTMLElement | { remove: () => v
 /** Track sidebar state per window, per location */
 const sidebarState = new Map<Window, {
   library: { isVisible: boolean; savedCollapsed: boolean | null };
-  reader: { isVisible: boolean; savedCollapsed: boolean | null };
+  reader: { isVisible: boolean; savedCollapsed: boolean | null; savedWidth: number | null };
 }>();
 
 type SidebarLocation = 'library' | 'reader';
@@ -64,7 +65,7 @@ export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
   // Initialize state
   sidebarState.set(win, {
     library: { isVisible: false, savedCollapsed: null },
-    reader: { isVisible: false, savedCollapsed: null },
+    reader: { isVisible: false, savedCollapsed: null, savedWidth: null },
   });
 
   // Listen for openChat events from React sidebar
@@ -163,7 +164,7 @@ function togglePane(
   paneId: string,
   containerId: string,
   wasVisible: boolean,
-  state: { library: { savedCollapsed: boolean | null }; reader: { savedCollapsed: boolean | null } },
+  state: { library: { savedCollapsed: boolean | null }; reader: { savedCollapsed: boolean | null; savedWidth: number | null } },
 ): void {
   const doc = win.document;
   const container = doc.getElementById(containerId);
@@ -187,6 +188,14 @@ function togglePane(
         }
         state.reader.savedCollapsed = null;
       }
+      // Persist the current context-pane width for next open
+      const contextPaneEl = win.document.getElementById('zotero-context-pane') as HTMLElement | null;
+      if (contextPaneEl) {
+        const w = contextPaneEl.getBoundingClientRect().width;
+        if (w > 100) {
+          setPrefDynamic('reader.sidebar.width', Math.round(w));
+        }
+      }
     }
   } else {
     // Opening — hide Zotero's native content, show Leadero
@@ -209,6 +218,21 @@ function togglePane(
           ctxPane.togglePane();
         }
       } catch {}
+
+      // Save and restore context-pane width to prevent Zotero's update()
+      // from resetting it when content changes (e.g. PDF text selection).
+      const contextPaneEl = win.document.getElementById('zotero-context-pane') as HTMLElement | null;
+      if (contextPaneEl) {
+        const currentWidth = contextPaneEl.getBoundingClientRect().width;
+        // Use persisted width if available, otherwise use current
+        const savedWidth = getPrefDynamic('reader.sidebar.width') as number;
+        const targetWidth = savedWidth || currentWidth;
+        if (targetWidth > 100) {
+          state.reader.savedWidth = targetWidth;
+          contextPaneEl.style.width = `${targetWidth}px`;
+          contextPaneEl.setAttribute('width', String(Math.round(targetWidth)));
+        }
+      }
     }
     hideNativeChildren(win, containerId, paneId);
     pane.style.display = 'flex';

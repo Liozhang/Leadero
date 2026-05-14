@@ -22,7 +22,6 @@ interface UseDragDropOptions {
 interface DragDropResult {
   isDragging: boolean;
   dragType: DragType;
-  dragCount: number;
   dragItemCount: number;
   handlers: {
     onDragEnter: (e: React.DragEvent) => void;
@@ -136,6 +135,9 @@ export function useDragDrop(options: UseDragDropOptions): DragDropResult {
   const [dragType, setDragType] = useState<DragType>('none');
   const [dragItemCount, setDragItemCount] = useState(0);
   const dragCountRef = useRef(0);
+  // Stable ref so callbacks never go stale — avoids recreating handlers on every render
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -180,30 +182,30 @@ export function useDragDrop(options: UseDragDropOptions): DragDropResult {
 
       const dt = e.dataTransfer;
       if (!dt) return;
+      const opts = optionsRef.current;
 
       // Zotero items
       const itemIds = extractZoteroItemIds(e);
       if (itemIds.length > 0) {
-        options.onZoteroItems?.(itemIds);
+        opts.onZoteroItems?.(itemIds);
         return;
       }
 
       // Files
       if (dt.files && dt.files.length > 0) {
         const { images, pdfs, texts, others } = classifyFiles(dt.files);
-        if (images.length > 0) options.onImages?.(images);
-        if (pdfs.length > 0) options.onPdfFiles?.(pdfs);
-        if (texts.length > 0) options.onTextFiles?.(texts);
-        if (others.length > 0) options.onFiles?.(others);
+        if (images.length > 0) opts.onImages?.(images);
+        if (pdfs.length > 0) opts.onPdfFiles?.(pdfs);
+        if (texts.length > 0) opts.onTextFiles?.(texts);
+        if (others.length > 0) opts.onFiles?.(others);
       }
     },
-    [options],
+    [],
   );
 
   return {
     isDragging,
     dragType,
-    dragCount: dragCountRef.current,
     dragItemCount,
     handlers: {
       onDragEnter: handleDragEnter,

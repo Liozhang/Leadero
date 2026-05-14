@@ -1,12 +1,11 @@
 /**
  * SlashMenu — Popup command menu triggered by "/" in textarea.
- * Matches beaver-zotero's useSlashMenu pattern:
  * - Filters commands as user types
  * - Keyboard navigation (up/down/enter/esc)
- * - Grouped display with emoji icons
+ * - Grouped display with icons
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import { Icon } from '../../utils/icons';
 
@@ -79,70 +78,81 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   onDismiss,
 }) => {
   const [focusedIndex, setFocusedIndex] = useState(0);
+  const focusedRef = useRef(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Group filtered items
-  const grouped = query
-    ? (() => {
-        const q = query.toLowerCase();
-        const f = getCommands().filter(cmd =>
-          cmd.label.toLowerCase().includes(q) || cmd.prompt.toLowerCase().includes(q)
-        );
-        const map = new Map<string, SlashMenuItem[]>();
-        for (const cmd of f) {
-          const g = cmd.group || getString('slash-group-other');
-          if (!map.has(g)) map.set(g, []);
-          map.get(g)!.push(cmd);
-        }
-        return map;
-      })()
-    : (() => {
-        const map = new Map<string, SlashMenuItem[]>();
-        for (const cmd of getCommands()) {
-          const g = cmd.group || getString('slash-group-other');
-          if (!map.has(g)) map.set(g, []);
-          map.get(g)!.push(cmd);
-        }
-        return map;
-      })();
+  // Stable refs for callbacks — avoids rebuilding window event listener on every change
+  const flatItemsRef = useRef<SlashMenuItem[]>([]);
+  const onSelectRef = useRef(onSelect);
+  const onDismissRef = useRef(onDismiss);
+  onSelectRef.current = onSelect;
+  onDismissRef.current = onDismiss;
 
-  // Flatten for keyboard navigation
-  const flatItems = Array.from(grouped.values()).flat();
+  // Memoize grouped computation
+  const { grouped, flatItems, indexByLabel } = useMemo(() => {
+    const all = getCommands();
+    const q = query.toLowerCase();
+    const filtered = query
+      ? all.filter(cmd => cmd.label.toLowerCase().includes(q) || cmd.prompt.toLowerCase().includes(q))
+      : all;
+
+    const map = new Map<string, SlashMenuItem[]>();
+    for (const cmd of filtered) {
+      const g = cmd.group || getString('slash-group-other');
+      if (!map.has(g)) map.set(g, []);
+      map.get(g)!.push(cmd);
+    }
+
+    const flat = Array.from(map.values()).flat();
+    const idxMap = new Map<string, number>();
+    flat.forEach((cmd, i) => idxMap.set(cmd.label, i));
+
+    return { grouped: map, flatItems: flat, indexByLabel: idxMap };
+  }, [query]);
+
+  flatItemsRef.current = flatItems;
 
   // Reset focused index when filtered list changes
-  useEffect(() => { setFocusedIndex(0); }, [query]);
+  useEffect(() => {
+    focusedRef.current = 0;
+    setFocusedIndex(0);
+  }, [query]);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
+  // Single stable window keydown handler — uses refs, never recreated
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
       if (!isOpen) return;
+      const items = flatItemsRef.current;
       switch (e.key) {
         case 'ArrowDown':
           e.preventDefault();
-          setFocusedIndex((i) => Math.min(i + 1, flatItems.length - 1));
+          e.stopPropagation();
+          focusedRef.current = Math.min(focusedRef.current + 1, items.length - 1);
+          setFocusedIndex(focusedRef.current);
           break;
         case 'ArrowUp':
           e.preventDefault();
-          setFocusedIndex((i) => Math.max(i - 1, 0));
+          e.stopPropagation();
+          focusedRef.current = Math.max(focusedRef.current - 1, 0);
+          setFocusedIndex(focusedRef.current);
           break;
         case 'Enter':
           e.preventDefault();
-          if (flatItems[focusedIndex]) {
-            onSelect(flatItems[focusedIndex].prompt);
+          e.stopPropagation();
+          if (items[focusedRef.current]) {
+            onSelectRef.current(items[focusedRef.current].prompt);
           }
           break;
         case 'Escape':
           e.preventDefault();
-          onDismiss();
+          e.stopPropagation();
+          onDismissRef.current();
           break;
       }
-    },
-    [isOpen, flatItems, focusedIndex, onSelect, onDismiss],
-  );
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+    }
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen]);
 
   // Scroll focused item into view
   useEffect(() => {
@@ -164,14 +174,17 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
             <div className="slash-menu-group-label">{group}</div>
           )}
           {items.map((cmd) => {
-            const flatIndex = flatItems.indexOf(cmd);
+            const flatIndex = indexByLabel.get(cmd.label) ?? 0;
             return (
               <div
                 key={cmd.label}
                 className={`slash-menu-item${flatIndex === focusedIndex ? ' focused' : ''}`}
                 data-focused={flatIndex === focusedIndex}
                 onClick={() => onSelect(cmd.prompt)}
-                onMouseEnter={() => setFocusedIndex(flatIndex)}
+                onMouseEnter={() => {
+                  focusedRef.current = flatIndex;
+                  setFocusedIndex(flatIndex);
+                }}
               >
                 <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={14} /></span>
                 <span className="slash-menu-item-label">{cmd.label}</span>
