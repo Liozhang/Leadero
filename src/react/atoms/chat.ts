@@ -77,3 +77,9 @@ export interface ZoteroSelectionItem {
   itemType: string;
 }
 export const zoteroSelectionAtom = atom<ZoteroSelectionItem[]>([]);
+
+/** Streaming content (growing text, cleared when execution ends) */
+export const streamingContentAtom = atom<string>('');
+
+/** Whether streaming output is active */
+export const isStreamingAtom = atom<boolean>(false);

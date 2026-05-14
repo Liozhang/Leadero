@@ -9,6 +9,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { generateText, generateObject, embed, jsonSchema, LanguageModelV1 } from 'ai';
+import { streamChatCompletion } from './StreamingFetch';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -439,9 +440,15 @@ class UnifiedAIProvider implements IAIProvider {
         generateOptions.system = systemMessage;
       }
 
-      // ZoteroFetch does not provide a streaming response body (no ReadableStream),
-      // so we use generateText() and forward the complete text via onStream.
-      // True token-by-token streaming is not possible with Zotero.HTTP.request.
+      // Streaming path: when onStream is provided and provider supports it,
+      // use StreamingFetch (XHR + SSE) for token-by-token delivery.
+      // Fallback: generateText() for non-streaming or unsupported providers.
+      const supportsStreaming = this.providerType === 'openai' || this.providerType === 'anthropic';
+
+      if (request.onStream && supportsStreaming) {
+        return await this.executeStreaming(request, generateOptions);
+      }
+
       const result = await generateText(generateOptions);
 
       // Forward complete text to stream listener (non-streaming delivery)
@@ -479,7 +486,151 @@ class UnifiedAIProvider implements IAIProvider {
         finishReason: result.finishReason,
       };
     } catch (error: any) {
+      // If streaming failed, try falling back to non-streaming generateText
+      if (request.onStream && (this.providerType === 'openai' || this.providerType === 'anthropic')) {
+        Zotero.debug('[Leadero] Streaming failed, falling back to generateText: ' + error.message);
+        try {
+          // Retry without streaming — remove onStream to force generateText path
+          const nonStreamRequest: AIRequest = { ...request, onStream: undefined };
+          return await this.execute(nonStreamRequest);
+        } catch (fallbackError: any) {
+          throw fallbackError;
+        }
+      }
       throw error;
+    }
+  }
+
+  /**
+   * Execute AI request using streaming (XHR + SSE).
+   * Bypasses Vercel AI SDK entirely — builds raw API request and parses SSE events.
+   */
+  private async executeStreaming(request: AIRequest, _generateOptions: any): Promise<AIResponse> {
+    // Build API URL
+    const baseUrl = this.baseUrl || this.getDefaultBaseUrl();
+    const url = this.providerType === 'anthropic'
+      ? `${baseUrl}/v1/messages`
+      : `${baseUrl}/chat/completions`;
+
+    // Build headers
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (this.providerType === 'anthropic') {
+      headers['x-api-key'] = this.apiKey;
+      headers['anthropic-version'] = '2023-06-01';
+      headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    } else {
+      headers['Authorization'] = `Bearer ${this.apiKey}`;
+    }
+
+    // Build request body from AIMessage[]
+    const bodyObj: Record<string, any> = {
+      model: (request as any).model || this.model,
+      stream: true,
+    };
+    if (request.temperature !== undefined) bodyObj.temperature = request.temperature;
+    if (request.maxTokens) bodyObj.max_tokens = request.maxTokens;
+
+    // Convert messages
+    if (request.systemBlocks) {
+      if (this.providerType === 'anthropic') {
+        bodyObj.system = request.systemBlocks.map((b: any) => ({ type: 'text', text: b.text, ...(b.cache_control ? { cache_control: b.cache_control } : {}) }));
+      } else {
+        const systemText = request.systemBlocks.map((b: any) => b.text).join('\n\n');
+        bodyObj.messages = [{ role: 'system', content: systemText }, ...this.convertMessagesForStreaming(request.messages)];
+      }
+    } else {
+      bodyObj.messages = this.convertMessagesForStreaming(request.messages);
+    }
+
+    // Convert tools
+    if (request.tools?.length) {
+      if (this.providerType === 'anthropic') {
+        bodyObj.tools = request.tools.map((t: any) => ({
+          name: t.function.name,
+          description: t.function.description,
+          input_schema: t.function.inputSchema || t.function.parameters || { type: 'object', properties: {} },
+        }));
+      } else {
+        bodyObj.tools = request.tools.map((t: any) => ({
+          type: 'function',
+          function: { name: t.function.name, description: t.function.description, parameters: t.function.inputSchema || t.function.parameters || { type: 'object', properties: {} } },
+        }));
+      }
+    }
+
+    const body = JSON.stringify(bodyObj);
+
+    // Execute streaming request
+    const streamResult = await streamChatCompletion({
+      url,
+      headers,
+      body,
+      providerType: this.providerType as 'openai' | 'anthropic',
+      onChunk: (token) => {
+        request.onStream!({ type: 'content_delta', token });
+      },
+      onToolCallDelta: (tc) => {
+        request.onStream!({ type: 'tool_call_delta', toolCall: tc });
+      },
+    });
+
+    // Signal stream end
+    request.onStream!({ type: 'stream_end' });
+
+    // Convert result to AIResponse
+    const toolCalls: AIToolCall[] = streamResult.toolCalls.map(tc => ({
+      id: tc.id, type: 'function' as const,
+      function: { name: tc.name, arguments: tc.arguments },
+    }));
+
+    return {
+      content: streamResult.content,
+      toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      usage: streamResult.usage,
+      finishReason: toolCalls.length > 0 ? 'tool_calls' : 'stop',
+    };
+  }
+
+  /** Convert AIMessage[] to raw API message format (no AI SDK dependency) */
+  private convertMessagesForStreaming(messages: AIMessage[]): any[] {
+    return messages
+      .filter(m => m.role !== 'system') // System handled separately
+      .map(m => {
+        if (m.role === 'assistant' && m.toolCalls?.length) {
+          if (this.providerType === 'anthropic') {
+            const content: any[] = [];
+            if (m.content) content.push({ type: 'text', text: m.content });
+            for (const tc of m.toolCalls) {
+              content.push({ type: 'tool_use', id: tc.id, name: tc.function.name, input: JSON.parse(tc.function.arguments || '{}') });
+            }
+            return { role: 'assistant', content };
+          }
+          return {
+            role: 'assistant', content: m.content || null,
+            tool_calls: m.toolCalls.map(tc => ({
+              id: tc.id, type: 'function',
+              function: { name: tc.function.name, arguments: tc.function.arguments },
+            })),
+          };
+        }
+        if (m.role === 'tool') {
+          if (this.providerType === 'anthropic') {
+            return { role: 'user', content: [{ type: 'tool_result', tool_use_id: m.toolCallId, content: m.content }] };
+          }
+          return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
+        }
+        return { role: m.role, content: m.content };
+      });
+  }
+
+  /** Get default base URL for provider type */
+  private getDefaultBaseUrl(): string {
+    switch (this.providerType) {
+      case 'openai': return 'https://api.openai.com/v1';
+      case 'anthropic': return 'https://api.anthropic.com';
+      default: return '';
     }
   }
 

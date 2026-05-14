@@ -1,24 +1,35 @@
 /**
  * RunStatusIndicator — Shows spinner + "Generating..." during agent execution.
- * Matches beaver-zotero's RunStatusIndicator pattern:
- * - Structured to visually transition into ThinkingPartView
- * - Disabled button with shimmer text animation
+ * When streaming content is available, renders StreamingMessage instead.
  */
 
 import React from 'react';
+import { useAtomValue } from 'jotai';
 import Spinner from '../ui/Spinner';
 import { getString } from '../../utils/locale';
+import { streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
+import { StreamingMessage } from './StreamingMessage';
 
-export const RunStatusIndicator: React.FC = () => (
-  <div className="run-status-indicator">
-    <button
-      className="variant-ghost-secondary disabled-but-styled"
-      disabled
-      aria-busy="true"
-      aria-live="polite"
-    >
-      <Spinner size={16} />
-      <span className="shimmer-text">{getString('chat-status-generating')}</span>
-    </button>
-  </div>
-);
+export const RunStatusIndicator: React.FC = () => {
+  const streamingContent = useAtomValue(streamingContentAtom);
+  const isStreaming = useAtomValue(isStreamingAtom);
+
+  // When streaming has content, show it instead of the spinner
+  if ((isStreaming || streamingContent) && streamingContent.length > 0) {
+    return <StreamingMessage />;
+  }
+
+  return (
+    <div className="run-status-indicator">
+      <button
+        className="variant-ghost-secondary disabled-but-styled"
+        disabled
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <Spinner size={16} />
+        <span className="shimmer-text">{getString('chat-status-generating')}</span>
+      </button>
+    </div>
+  );
+};

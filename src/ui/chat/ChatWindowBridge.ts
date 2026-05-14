@@ -36,6 +36,9 @@ export class ChatWindowBridge {
   /** Throttle state for high-frequency progress events (iteration, research_progress) */
   private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingProgressEvent: any = null;
+  /** Throttle state for streaming content_delta events (30ms batching) */
+  private streamThrottleTimer: ReturnType<typeof setTimeout> | null = null;
+  private streamTokenBuffer = '';
   /** Whether the session has been persisted to DB. */
   private sessionPersisted = false;
   /** Context to pass when session is lazily created in DB. */
@@ -191,6 +194,11 @@ export class ChatWindowBridge {
       this.progressThrottleTimer = null;
     }
     this.pendingProgressEvent = null;
+    if (this.streamThrottleTimer) {
+      clearTimeout(this.streamThrottleTimer);
+      this.streamThrottleTimer = null;
+    }
+    this.streamTokenBuffer = '';
 
     if (this.win) {
       delete (this.win as any).leaderoAPI;
@@ -398,7 +406,7 @@ export class ChatWindowBridge {
           // Return all locale strings used in React UI
           const localeKeys = [
             // === Chat Input ===
-            'chat-input-placeholder', 'chat-input-placeholder-reader', 'chat-input-attach-file',
+            'chat-input-placeholder', 'chat-input-placeholder-reader', 'chat-input-steer-placeholder', 'chat-input-attach-file',
             'chat-input-attach-zotero-item', 'chat-input-clear', 'chat-input-send',
             'chat-input-send-pdf-page', 'chat-input-pdf-screenshot',
             'chat-pdf-page-no-content', 'chat-pdf-page-no-reader', 'chat-pdf-screenshot-failed',
@@ -416,7 +424,7 @@ export class ChatWindowBridge {
             // === Chat Actions ===
             'chat-action-copy-markdown', 'chat-action-view-source',
             'chat-action-regenerate', 'chat-action-save-as-note',
-            'chat-action-edit', 'chat-action-stop', 'chat-action-send', 'chat-action-quote',
+            'chat-action-edit', 'chat-action-stop', 'chat-action-undo', 'chat-action-send-steering', 'chat-action-send', 'chat-action-quote',
             // === Chat Message Actions ===
             'chat-msg-action-save', 'chat-msg-action-cancel', 'chat-msg-action-copy',
             'chat-msg-action-edit', 'chat-msg-action-regenerate', 'chat-msg-action-delete',
@@ -707,6 +715,24 @@ export class ChatWindowBridge {
           this.pendingProgressEvent = null;
           if (ev) this.sendNotification(channel, ev);
         }, 200);
+      }
+      return;
+    }
+
+    // Stream content_delta events are batched at 30ms intervals to reduce
+    // postMessage overhead while maintaining smooth visual updates.
+    // stream_end and tool_call_delta are sent immediately.
+    if (channel === 'stream' && event.type === 'content_delta' && event.token) {
+      this.streamTokenBuffer += event.token;
+      if (!this.streamThrottleTimer) {
+        this.streamThrottleTimer = setTimeout(() => {
+          this.streamThrottleTimer = null;
+          const buffered = this.streamTokenBuffer;
+          this.streamTokenBuffer = '';
+          if (buffered) {
+            this.sendNotification('stream', { type: 'content_delta', token: buffered });
+          }
+        }, 30);
       }
       return;
     }
