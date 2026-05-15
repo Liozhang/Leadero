@@ -132,7 +132,7 @@ function buildMultipartBody(
     tableEnable: boolean;
     returnImages: boolean;
     startPage: number;
-    endPage: number;
+    endPage?: number;
   }
 ): { body: ArrayBuffer; contentType: string } {
   const boundary = `----LeaderoMinerU${Date.now()}`;
@@ -157,7 +157,7 @@ function buildMultipartBody(
     return_md: "true",
     return_images: String(options.returnImages),
     start_page_id: String(options.startPage),
-    end_page_id: String(options.endPage),
+    ...(options.endPage !== undefined ? { end_page_id: String(options.endPage) } : {}),
   };
 
   for (const [key, value] of Object.entries(textFields)) {
@@ -217,8 +217,10 @@ function submitAsyncTask(
     xhr.ontimeout = () => reject(new Error("Upload timed out (30s)"));
 
     // Try native FormData first; fall back to manual multipart
+    // MinerU uses 0-based page IDs (start_page_id=0 means page 1).
+    // When no range is specified, omit the parameters so the server processes all pages.
     const startPage = pageOptions.startPage ?? 0;
-    const endPage = pageOptions.endPage ?? 99999;
+    const endPage = pageOptions.endPage;
 
     try {
       const formData = new FormData();
@@ -231,7 +233,9 @@ function submitAsyncTask(
       formData.append("return_md", "true");
       formData.append("return_images", String(config.returnImages));
       formData.append("start_page_id", String(startPage));
-      formData.append("end_page_id", String(endPage));
+      if (endPage !== undefined) {
+        formData.append("end_page_id", String(endPage));
+      }
       xhr.send(formData);
     } catch {
       // FormData not available — use manual multipart

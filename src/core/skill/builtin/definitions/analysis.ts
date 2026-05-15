@@ -293,6 +293,90 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "analyze-pdf-structure",
+        name: "Analyze PDF Layout",
+        description:
+          "Analyze a PDF's layout structure using local pdf.js engine. Detects tables (with cell data), formulas, vector charts/diagrams, dual-column layouts, and filters headers/footers/page numbers. Pure local analysis, no cloud API needed. " +
+          "Returns a summary of detected elements. Use includeMarkdown=true for the full structured Markdown output. " +
+          "For just the body text, use get-pdf-body-text. For plain text extraction, use get-pdf-text.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "maxPages",
+            type: "number",
+            description: "Maximum pages to analyze (default: all)",
+            required: false,
+            minimum: 1,
+            maximum: 100,
+          },
+          {
+            name: "includeMarkdown",
+            type: "boolean",
+            description: "Include full structured Markdown output (default: false, summary only)",
+            required: false,
+            default: false,
+          },
+        ],
+        handler: "analyzePdfStructure",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "extract-pdf-tables",
+        name: "Extract PDF Tables",
+        description:
+          "Extract table structures from a PDF. Returns tables with row/column cell data, captions, and confidence scores. Uses local coordinate-based detection (y-clustering for rows, x-alignment for columns) validated by line segment analysis. " +
+          "No cloud API required. Works best on born-digital PDFs with regular grid layouts. Accuracy depends on table formatting quality.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "pageNumber",
+            type: "number",
+            description: "Extract from specific page only (1-indexed, omit for all pages)",
+            required: false,
+            minimum: 1,
+          },
+          {
+            name: "maxPages",
+            type: "number",
+            description: "Maximum pages to scan for tables (default: all)",
+            required: false,
+            minimum: 1,
+            maximum: 100,
+          },
+        ],
+        handler: "extractPdfTables",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "get-pdf-body-text",
+        name: "Get PDF Body Text",
+        description:
+          "Extract clean body text from a PDF with layout analysis. Unlike get-pdf-text (plain text from Zotero cache), this uses direct pdf.js analysis to correct dual-column reading order and filter out headers, footers, and page numbers. " +
+          "Returns structured Markdown preserving tables and formula placeholders. Use this when reading order matters (e.g., two-column papers) or when boilerplate needs removal. Slower than get-pdf-text but higher quality for complex layouts.",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "maxPages",
+            type: "number",
+            description: "Maximum pages to extract (default: all)",
+            required: false,
+            minimum: 1,
+            maximum: 100,
+          },
+        ],
+        handler: "getPdfBodyText",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

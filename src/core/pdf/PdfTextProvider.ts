@@ -131,9 +131,15 @@ export async function getPdfFullText(
       const estimatedTotal = hasFormFeeds
         ? fullContent.split("\f").length
         : Math.ceil(fullContent.length / 3000);
-      const text = maxPages && !hasFormFeeds
-        ? fullContent.slice(0, maxPages * 3000)
-        : fullContent;
+      let text: string;
+      if (maxPages && hasFormFeeds) {
+        const pages = fullContent.split("\f");
+        text = pages.slice(0, maxPages).join("\f");
+      } else if (maxPages && !hasFormFeeds) {
+        text = fullContent.slice(0, maxPages * 3000);
+      } else {
+        text = fullContent;
+      }
       const pages = hasFormFeeds
         ? splitOnFormFeeds(text, estimatedTotal)
         : splitProportional(text, estimatedTotal);
