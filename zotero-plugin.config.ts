@@ -110,7 +110,8 @@ if (typeof Buffer === "undefined") {
         target: "firefox115",
         outfile: `.scaffold/build/addon/content/scripts/${pkg.config.addonRef}.js`,
         // Ignore React-related peer dependencies that we don't use
-        external: [],
+        // pdfjs-dist is a sub-dependency of @pdf2md/core — mark as external
+        external: ["pdfjs-dist"],
       },
     ],
   },

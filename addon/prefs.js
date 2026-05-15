@@ -318,6 +318,16 @@ pref("pdfParser.mineru.autoWatch", false);
 // ==================== Native PDF Parser (Built-in) ====================
 pref("pdfParser.native.enabled", true);
 
+// ==================== Advanced PDF Analysis (pdf.js-based) ====================
+pref("pdfAnalysis.enabled", true);
+pref("pdfAnalysis.columnDetection", true);
+pref("pdfAnalysis.tableDetection", true);
+pref("pdfAnalysis.formulaDetection", true);
+pref("pdfAnalysis.chartDetection", true);
+pref("pdfAnalysis.headerFooterFilter", true);
+pref("pdfAnalysis.citationDetection", true);
+pref("pdfAnalysis.cacheTTL", 24);  // hours
+
 // ==================== Chat Font Scale ====================
 pref("chat.fontScale", 100);
 

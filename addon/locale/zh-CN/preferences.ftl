@@ -357,6 +357,17 @@ pref-codex-logout-confirm = 断开 Codex (ChatGPT) 连接？
 prefs-column-temp = 温度
 prefs-column-context = 上下文
 
+# ========== PDF 布局分析 ==========
+prefs-pdf-analysis-title = PDF 布局分析
+prefs-pdf-analysis-desc = 内置分析引擎，无需外部服务即可检测表格、多栏排版、公式和图表。
+prefs-pdf-analysis-enable = 启用高级分析
+prefs-pdf-analysis-columns = 检测多栏布局
+prefs-pdf-analysis-tables = 检测表格结构
+prefs-pdf-analysis-formulas = 检测数学公式
+prefs-pdf-analysis-charts = 检测矢量图表
+prefs-pdf-analysis-header-footer = 过滤页眉/页脚/页码
+prefs-pdf-analysis-citations = 识别引用标记
+
 # ========== MinerU PDF 解析 ==========
 prefs-mineru-title = MinerU PDF 解析
 prefs-mineru-desc = 使用 MinerU 解析 PDF，获得更好的文本提取、公式识别和表格解析效果。需要 MinerU 服务端。

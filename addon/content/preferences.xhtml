@@ -562,6 +562,37 @@
       </html:div>
     </groupbox>
 
+    <!-- ==================== Advanced PDF Analysis ==================== -->
+    <groupbox aria-label="Advanced PDF Analysis">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-pdf-analysis-title">PDF 布局分析</html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-pdf-analysis-desc">
+        内置 PDF 分析引擎，无需外部服务即可检测表格、双栏排版、公式和图表。
+      </description>
+
+      <html:div class="form-grid">
+        <label data-l10n-id="prefs-pdf-analysis-enable">启用高级分析</label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" />
+
+        <label data-l10n-id="prefs-pdf-analysis-columns">检测多栏布局</label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" />
+
+        <label data-l10n-id="prefs-pdf-analysis-tables">检测表格结构</label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" />
+
+        <label data-l10n-id="prefs-pdf-analysis-formulas">检测数学公式</label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" />
+
+        <label data-l10n-id="prefs-pdf-analysis-charts">检测矢量图表</label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" />
+
+        <label data-l10n-id="prefs-pdf-analysis-header-footer">过滤页眉/页脚/页码</label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" />
+
+        <label data-l10n-id="prefs-pdf-analysis-citations">识别引用标记</label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" />
+      </html:div>
+    </groupbox>
+
     <!-- ==================== MinerU PDF Parser ==================== -->
     <groupbox aria-label="MinerU PDF Parser">
       <label><html:h2 class="groupbox-title" data-l10n-id="prefs-mineru-title">MinerU PDF 解析</html:h2></label>

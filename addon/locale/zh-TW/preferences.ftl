@@ -348,6 +348,17 @@ pref-codex-logout-confirm = 斷開 Codex (ChatGPT) 連線？
 prefs-column-temp = 溫度
 prefs-column-context = 上下文
 
+# ========== PDF 佈局分析 ==========
+prefs-pdf-analysis-title = PDF 佈局分析
+prefs-pdf-analysis-desc = 內建分析引擎，無需外部服務即可偵測表格、多欄排版、公式和圖表。
+prefs-pdf-analysis-enable = 啟用進階分析
+prefs-pdf-analysis-columns = 偵測多欄佈局
+prefs-pdf-analysis-tables = 偵測表格結構
+prefs-pdf-analysis-formulas = 偵測數學公式
+prefs-pdf-analysis-charts = 偵測向量圖表
+prefs-pdf-analysis-header-footer = 過濾頁首/頁尾/頁碼
+prefs-pdf-analysis-citations = 識別引用標記
+
 # ========== MinerU PDF 解析 ==========
 prefs-mineru-title = MinerU PDF 解析
 prefs-mineru-desc = 使用 MinerU 解析 PDF，獲得更好的文本提取、公式辨識和表格解析效果。需要 MinerU 服務端。
