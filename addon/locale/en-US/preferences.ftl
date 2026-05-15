@@ -358,6 +358,17 @@ pref-codex-logout-confirm = Disconnect Codex (ChatGPT)?
 prefs-column-temp = Temp
 prefs-column-context = Context
 
+# ========== Advanced PDF Analysis ==========
+prefs-pdf-analysis-title = PDF Layout Analysis
+prefs-pdf-analysis-desc = Built-in analysis engine that detects tables, multi-column layouts, formulas, and charts without external services.
+prefs-pdf-analysis-enable = Enable advanced analysis
+prefs-pdf-analysis-columns = Detect multi-column layouts
+prefs-pdf-analysis-tables = Detect table structures
+prefs-pdf-analysis-formulas = Detect mathematical formulas
+prefs-pdf-analysis-charts = Detect vector charts/diagrams
+prefs-pdf-analysis-header-footer = Filter headers, footers, page numbers
+prefs-pdf-analysis-citations = Detect citation markers
+
 # ========== MinerU PDF Parser ==========
 prefs-mineru-title = MinerU PDF Parser
 prefs-mineru-desc = Parse PDFs using MinerU for better text extraction, formula recognition, and table parsing. Requires a MinerU server.

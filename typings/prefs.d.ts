@@ -219,6 +219,14 @@ declare namespace _ZoteroTypes {
       "pdfParser.mineru.timeout": number;
       "pdfParser.mineru.autoWatch": boolean;
       "pdfParser.native.enabled": boolean;
+      "pdfAnalysis.enabled": boolean;
+      "pdfAnalysis.columnDetection": boolean;
+      "pdfAnalysis.tableDetection": boolean;
+      "pdfAnalysis.formulaDetection": boolean;
+      "pdfAnalysis.chartDetection": boolean;
+      "pdfAnalysis.headerFooterFilter": boolean;
+      "pdfAnalysis.citationDetection": boolean;
+      "pdfAnalysis.cacheTTL": number;
       "chat.fontScale": number;
       "search.queryRewrite": boolean;
       "search.web.defaultProvider": string;
