@@ -11,6 +11,7 @@ import { PdfExcerptDisplay } from './PdfExcerptDisplay';
 import { KeyValueTable } from './KeyValueTable';
 import { TextPreview } from './TextPreview';
 import { ImageResultDisplay } from './ImageResultDisplay';
+import { PaperImagesDisplay } from './PaperImagesDisplay';
 import { DiffDisplay } from './DiffDisplay';
 
 interface ResultDisplayProps {
@@ -77,6 +78,10 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result, 
 
   // Image generation → render cached image
   if (/image|draw|paint|generate-image/.test(name) || result?.hasImage) {
+    // Paper image extraction (multiple images array) → grid display
+    if (result?.images && Array.isArray(result.images) && result.images.length > 0 && result.images[0]?.dataUrl) {
+      return <PaperImagesDisplay result={result} />;
+    }
     return <ImageResultDisplay result={result} />;
   }
 
