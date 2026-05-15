@@ -202,9 +202,11 @@ class AgentRouter {
         "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
         "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
         "get-pdf-body-text", "analyze-paper-figures", "extract-paper-keywords", "extract-paper-references",
+        "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
+        "record-profile-dimension", "forget-fact",
       ],
       permissions: {
-        autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text"],
+        autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text", "get-user-memory"],
       },
     };
     updates["synthesis-agent"] = {
@@ -212,6 +214,7 @@ class AgentRouter {
         "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
         "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
         "extract-paper-keywords", "extract-paper-references",
+        "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
       ],
       permissions: {
         autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes", "get-pdf-text"],
@@ -288,9 +291,11 @@ class AgentRouter {
           "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
           "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
           "get-pdf-body-text", "analyze-paper-figures", "extract-paper-keywords", "extract-paper-references",
+          "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
+          "record-profile-dimension", "forget-fact",
         ],
         permissions: {
-          autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text"],
+          autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text", "get-user-memory"],
         },
       },
       {
@@ -302,6 +307,7 @@ class AgentRouter {
           "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
           "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
           "extract-paper-keywords", "extract-paper-references",
+          "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
         ],
         permissions: {
           autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes", "get-pdf-text"],
@@ -312,7 +318,8 @@ class AgentRouter {
         name: "Annotation Synthesizer",
         description: "Cluster annotations by topic and generate structured synthesis notes",
         soulId: "digest-agent",
-        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note"],
+        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note",
+          "get-user-memory", "search-user-memory", "extract-user-profile"],
         permissions: {
           autoApprove: ["get-annotations", "list-item-notes", "cluster-annotations"],
           alwaysConfirm: ["synthesize-notes"],
