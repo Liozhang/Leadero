@@ -282,11 +282,14 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     }
 
     if (isExecuting) {
-      if (e.key === 'Enter' && !e.shiftKey && onSteer && text.trim()) {
-        e.preventDefault();
-        handleSend();
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (onSteer && text.trim()) {
+          e.preventDefault();
+          handleSend();
+        }
+        return;
       }
-      return;
+      // Allow arrow keys to pass through for history navigation
     }
 
     if (e.key === 'Enter' && !e.shiftKey) {
