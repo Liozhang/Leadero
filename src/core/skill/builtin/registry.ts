@@ -264,7 +264,7 @@ export const executeSkill = {
     const result = await (await import("./atomic/pdf-image-extractor")).extractImagesFromPdf(args.itemId, maxImages);
 
     if (!result.success) {
-      return { error: result.error, itemId: args.itemId, images: [] };
+      return { success: false, error: result.error, itemId: args.itemId, images: [] };
     }
 
     return {
@@ -275,7 +275,11 @@ export const executeSkill = {
         dataUrl: img.dataUrl,
         format: img.format,
         pageNumber: img.pageNumber,
+        width: img.width,
+        height: img.height,
         size: img.size,
+        caption: img.caption,
+        label: img.label,
       })),
     };
   },
@@ -345,12 +349,12 @@ export const executeSkill = {
     const maxImages = args.maxImages || 10;
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) {
-      return { error: `Item ${args.itemId} not found`, itemId: args.itemId, analyses: [] };
+      return { success: false, error: `Item ${args.itemId} not found`, itemId: args.itemId, analyses: [] };
     }
 
     const imageResult = await (await import("./atomic/pdf-image-extractor")).extractImagesFromPdf(args.itemId, maxImages);
     if (!imageResult.success || imageResult.images.length === 0) {
-      return { error: imageResult.error || "No images found in PDF", itemId: args.itemId, analyses: [] };
+      return { success: false, error: imageResult.error || "No images found in PDF", itemId: args.itemId, analyses: [] };
     }
 
     let captions: Array<{ label: string; caption: string; pageNumber: number }> = [];
@@ -376,6 +380,7 @@ export const executeSkill = {
     const provider = modelRouter.resolve("vision.paper-figures");
     if (!provider) {
       return {
+        success: false,
         error: "No AI provider configured. Please set up your API key in Preferences → AI.",
         itemId: args.itemId,
         images: imageResult.images.length,
@@ -386,6 +391,7 @@ export const executeSkill = {
     const VISION_UNSUPPORTED = ["Z.ai Coding"];
     if (VISION_UNSUPPORTED.some(n => providerName.includes(n))) {
       return {
+        success: false,
         error: `Current AI provider (${providerName}) does not support vision/image analysis. Please switch to a vision-capable provider (e.g., OpenAI, Claude, Gemini).`,
         itemId: args.itemId,
         images: imageResult.images.length,
@@ -398,15 +404,25 @@ export const executeSkill = {
       format: string;
       caption?: string;
       description: string;
-      elements?: string[];
+      summary?: string;
       error?: string;
     }> = [];
 
     const paperContext = `Paper: ${item.getField("title") || "Untitled"}\nAbstract: ${item.getField("abstractNote") || "N/A"}`;
 
+    // Build per-page caption queue so each figure gets a unique caption
+    const captionsByPage = new Map<number, Array<{ label: string; caption: string }>>();
+    for (const c of captions) {
+      const queue = captionsByPage.get(c.pageNumber) || [];
+      queue.push({ label: c.label, caption: c.caption });
+      captionsByPage.set(c.pageNumber, queue);
+    }
+
     for (let i = 0; i < imageResult.images.length; i++) {
       const img = imageResult.images[i];
-      const matchingCaption = captions.find(c => c.pageNumber === img.pageNumber);
+      // Consume captions in order — each figure gets the next available caption
+      const pageQueue = captionsByPage.get(img.pageNumber);
+      const matchingCaption = pageQueue?.shift();
 
       try {
         const result = await provider.execute({
@@ -423,20 +439,13 @@ export const executeSkill = {
 
         const description = result.content.trim();
 
-        const elements = description
-          .toLowerCase()
-          .split(/[,\n]/)
-          .map(s => s.trim())
-          .filter(s => s.length > 0 && s.length < 100)
-          .slice(0, 5);
-
         analyses.push({
           imageIndex: i + 1,
           pageNumber: img.pageNumber,
           format: img.format,
           caption: matchingCaption?.caption,
           description,
-          elements,
+          summary: description.length > 200 ? description.slice(0, 200) + "..." : description,
         });
       } catch (err: any) {
         analyses.push({
@@ -470,37 +479,39 @@ export const executeSkill = {
     const title = item.getField("title") || "";
     const abstract = item.getField("abstractNote") || "";
 
+    let aiAttempted = false;
     if (args.useAI) {
       try {
         const provider = modelRouter.resolve("bg.extract-keywords");
         if (!provider) {
-          return { error: "AI provider not configured", itemId: args.itemId, keywords: [], method: "fallback-heuristic" };
-        }
-
-        const prompt = `Extract ${maxKeywords} most important keywords or keyphrases from this academic paper title and abstract.
+          aiAttempted = true;
+        } else {
+          const prompt = `Extract ${maxKeywords} most important keywords or keyphrases from this academic paper title and abstract.
 
 Title: ${title}
 Abstract: ${abstract.slice(0, 2000)}
 
 Output only a JSON array: ["keyword1", "keyword2", ...]`;
 
-        const result = await provider.execute({
-          messages: [{ role: "system", content: prompt }],
-          maxTokens: 200,
-        });
+          const result = await provider.execute({
+            messages: [{ role: "system", content: prompt }],
+            maxTokens: 200,
+          });
 
-        const jsonMatch = result.content.match(/\[.*\]/s);
-        if (jsonMatch) {
-          const keywords = JSON.parse(jsonMatch[0]);
-          return {
-            success: true,
-            itemId: args.itemId,
-            keywords: keywords.map((k: string) => ({ keyword: k, score: 1.0, source: "ai" })),
-            method: "ai",
-          };
+          const jsonMatch = result.content.match(/\[.*\]/s);
+          if (jsonMatch) {
+            const keywords = JSON.parse(jsonMatch[0]);
+            return {
+              success: true,
+              itemId: args.itemId,
+              keywords: keywords.map((k: string) => ({ keyword: k, score: 1.0, source: "ai" })),
+              method: "ai",
+            };
+          }
+          aiAttempted = true;
         }
       } catch {
-        // Fall through to heuristic
+        aiAttempted = true;
       }
     }
 
@@ -512,6 +523,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
       itemId: args.itemId,
       keywords: keywords.map(k => ({ ...k, source: "heuristic" })),
       method: "heuristic",
+      ...(aiAttempted ? { aiAttempted: true } : {}),
     };
   },
 

@@ -740,6 +740,115 @@ const handlers = {
     };
   },
 
+  async analyzePdfStructure(args: {
+    itemId: number;
+    maxPages?: number;
+    includeMarkdown?: boolean;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId };
+    }
+
+    const { analyzePdfStructure } = await import("../atomic/pdf-structure-analyzer");
+    const result = await analyzePdfStructure(
+      args.itemId,
+      { maxPages: args.maxPages },
+      args.includeMarkdown,
+    );
+
+    if (!result.success) {
+      return { error: result.error, itemId: args.itemId };
+    }
+
+    return result;
+  },
+
+  async extractPdfTables(args: {
+    itemId: number;
+    pageNumber?: number;
+    maxPages?: number;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId };
+    }
+
+    const { analyzePdf } = await import("../../../pdf/PdfAnalyzerPipeline");
+    // When pageNumber is specified, only analyze up to that page (optimization)
+    // The actual filtering is done below by t.pageNumber === args.pageNumber
+    // maxPages takes precedence; otherwise default to pageNumber as upper bound
+    const effectiveMaxPages = args.maxPages || args.pageNumber || undefined;
+    const analysis = await analyzePdf(args.itemId, {
+      maxPages: effectiveMaxPages,
+    });
+
+    if (analysis.totalPages === 0) {
+      return { error: "No PDF attachment found", itemId: args.itemId, tables: [] };
+    }
+
+    let tables = analysis.allTables;
+    if (args.pageNumber) {
+      tables = tables.filter((t) => t.pageNumber === args.pageNumber);
+    }
+
+    if (tables.length === 0) {
+      return {
+        success: true,
+        itemId: args.itemId,
+        tables: [],
+        total: 0,
+        note: args.pageNumber
+          ? `No tables detected on page ${args.pageNumber}`
+          : "No tables detected in this PDF",
+      };
+    }
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      total: tables.length,
+      tables: tables.map((t, i) => ({
+        index: i + 1,
+        pageNumber: t.pageNumber,
+        caption: t.caption || undefined,
+        rows: t.rows.length,
+        columns: t.rows.length > 0 ? t.rows[0].cells.length : 0,
+        confidence: Math.round(t.confidence * 100) / 100,
+        data: t.rows.map((r) => r.cells.map((c) => c.text.trim())),
+      })),
+    };
+  },
+
+  async getPdfBodyText(args: {
+    itemId: number;
+    maxPages?: number;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId };
+    }
+
+    const { extractPdfBodyText } = await import("../atomic/pdf-body-text-extractor");
+    const result = await extractPdfBodyText(args.itemId, args.maxPages);
+
+    if (!result.success) {
+      return { error: result.error, itemId: args.itemId };
+    }
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      totalPages: result.totalPages,
+      analyzedPages: result.analyzedPages,
+      charCount: result.charCount,
+      columnPages: result.columnPages,
+      filteredElements: result.filteredElements,
+      processingMs: result.processingMs,
+      markdown: result.markdown,
+    };
+  },
+
   async parsePaperStructure(args: {
     itemId: number;
     sections?: string[];

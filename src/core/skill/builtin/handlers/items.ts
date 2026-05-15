@@ -219,7 +219,7 @@ const handlers = {
     }
 
     try {
-      const maxPages = args.maxPages || 20;
+      const maxPages = Math.max(1, Math.min(50, args.maxPages || 20));
       const result = await getPdfFullText(att.id, maxPages);
 
       if (!result || !result.text) {
@@ -227,24 +227,25 @@ const handlers = {
       }
 
       const rawText = result.text;
+      const MAX_CHARS = 30000;
 
-      if (rawText.length <= 3000) {
-        return {
-          text: `Source: ${sourceId}\n\n${rawText}`,
-          source: result.source,
-          totalChars: rawText.length,
-        };
+      // Truncate if needed, with clear indication to the consumer
+      let text = rawText;
+      let truncationNote = "";
+      if (rawText.length > MAX_CHARS) {
+        text = rawText.slice(0, MAX_CHARS);
+        truncationNote = `[text truncated: showing ${MAX_CHARS.toLocaleString()} of ${rawText.length.toLocaleString()} characters]\n\n`;
       }
 
       const provider = modelRouter.resolve("extract.pdf-evidence");
-      if (provider) {
+      if (provider && rawText.length > 3000) {
         try {
           const { z } = await import("zod");
           const extracted = await provider.generateObject(
             {
               messages: [{
                 role: "user" as const,
-                content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${rawText.slice(0, 25000)}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
+                content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${text}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
               }],
             },
             z.object({
@@ -254,24 +255,21 @@ const handlers = {
           );
 
           return {
-            text: `Source: ${sourceId}\n\nEvidence in document:\n${extracted.object.evidence}\n\nSummary:\n${extracted.object.summary}`,
+            text: `${truncationNote}Source: ${sourceId}\n\nEvidence in document:\n${extracted.object.evidence}\n\nSummary:\n${extracted.object.summary}`,
             source: "extracted",
             totalChars: rawText.length,
+            truncated: rawText.length > MAX_CHARS,
           };
         } catch {
-          const truncated = rawText.slice(0, Math.floor(rawText.length * 0.7));
-          return {
-            text: `Source: ${sourceId}\n\n${truncated.slice(0, 8000)}`,
-            source: "truncated",
-            totalChars: rawText.length,
-          };
+          // Fall through to plain text return
         }
       }
 
       return {
-        text: `Source: ${sourceId}\n\n${rawText.slice(0, 8000)}`,
+        text: `${truncationNote}Source: ${sourceId}\n\n${text}`,
         source: result.source,
         totalChars: rawText.length,
+        truncated: rawText.length > MAX_CHARS,
       };
     } catch (e: any) {
       return { error: `Failed to extract text: ${e.message}` };
@@ -314,8 +312,18 @@ const handlers = {
 
       const result = await convertPdfToMarkdown(attID, { maxPages });
       if (result.success && result.markdown) {
+        // Slice to the requested page range if startPage > 1
+        // Native converter starts from page 1, so trim front pages.
+        let markdown = result.markdown;
+        if (args.startPage && args.startPage > 1) {
+          // Split by page markers: pages[0]=preamble, pages[1]=page1, pages[N]=pageN
+          const pages = markdown.split(/\n---\n### Page \d+\n/);
+          const startIdx = Math.min(args.startPage, pages.length);
+          const endIdx = args.endPage ? Math.min(args.endPage + 1, pages.length) : pages.length;
+          markdown = pages.slice(startIdx, endIdx).join('\n');
+        }
         // Cache the result
-        await AICache.set(CacheKeys.nativeMarkdown(args.itemId), result.markdown);
+        await AICache.set(CacheKeys.nativeMarkdown(args.itemId), markdown);
         return {
           markdown: result.markdown,
           source: "native",

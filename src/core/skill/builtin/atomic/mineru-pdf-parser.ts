@@ -12,7 +12,8 @@ import { parsePdfToMarkdown, checkHealth, type MinerUParseResult } from "../../.
  * Parse a Zotero item's PDF attachment to structured Markdown via MinerU.
  *
  * @param itemId - Zotero item ID (parent item, not attachment)
- * @param options - Optional page range (0-indexed)
+ * @param options - Optional page range (1-indexed, as defined in tool schema).
+ *                  Converted to 0-based for MinerU's start_page_id/end_page_id.
  * @returns Parsed markdown result or error
  */
 export async function parseItemPdfToMarkdown(
@@ -82,7 +83,13 @@ export async function parseItemPdfToMarkdown(
   }
 
   try {
-    return await parsePdfToMarkdown(filePath, options);
+    // Convert 1-indexed page range (tool schema) to 0-based for MinerU API.
+    // MinerU's start_page_id=0 means page 1, end_page_id is inclusive and 0-based.
+    const mineruOptions = options ? {
+      ...(options.startPage != null ? { startPage: options.startPage - 1 } : {}),
+      ...(options.endPage != null ? { endPage: options.endPage - 1 } : {}),
+    } : undefined;
+    return await parsePdfToMarkdown(filePath, mineruOptions);
   } catch (e: any) {
     return {
       success: false,
