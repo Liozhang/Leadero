@@ -64,11 +64,20 @@ export function useProgressEvents(sessionId: string) {
           store.set(executionStateAtom, 'thinking');
         }
 
-        // Build steps for this iteration event
+        // Build steps for this iteration event.
+        // Always push a thinking step when status is 'thinking' to serve as
+        // an anchor for the 'executing' replace logic.  Without this anchor,
+        // consecutive 'executing' events append instead of replacing, causing
+        // duplicate tool cards.
         const newSteps: ProgressStep[] = [];
         const toolBadges = new Map<string, ToolBadge>();
         if (info.thinking) {
           newSteps.push({ type: 'thinking', content: info.thinking });
+        } else if (info?.status === 'thinking') {
+          // No thinking text, but still add an anchor step so the 'executing'
+          // replace logic can find it.  Use a short placeholder that the
+          // LiveProgress component will render as a minimal spinner row.
+          newSteps.push({ type: 'thinking', content: '…' });
         }
         if (info.tools && Array.isArray(info.tools)) {
           for (const tool of info.tools) {
@@ -127,7 +136,7 @@ export function useProgressEvents(sessionId: string) {
 
           if (info?.status === 'executing') {
             // Update current iteration: find where the last thinking step started
-            // and replace from there with the latest snapshot
+            // and replace from there with the latest snapshot.
             let replaceIdx = prev.length;
             for (let i = prev.length - 1; i >= 0; i--) {
               if (prev[i].type === 'thinking') {
@@ -135,10 +144,10 @@ export function useProgressEvents(sessionId: string) {
                 break;
               }
             }
-            // If no thinking step found (shouldn't happen), just append
             if (replaceIdx === prev.length) {
-              const updated = [...prev, ...newSteps];
-              return updated.length > 20 ? updated.slice(-20) : updated;
+              // No thinking anchor found (edge case: first event was executing).
+              // Replace the entire array to prevent accumulation / duplication.
+              return newSteps.length > 20 ? newSteps.slice(-20) : newSteps;
             }
             const updated = [...prev.slice(0, replaceIdx), ...newSteps];
             return updated.length > 20 ? updated.slice(-20) : updated;
