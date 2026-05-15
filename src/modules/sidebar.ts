@@ -26,7 +26,7 @@ const registeredElements = new Map<Window, Array<HTMLElement | { remove: () => v
 /** Track sidebar state per window, per location */
 const sidebarState = new Map<Window, {
   library: { isVisible: boolean; savedCollapsed: boolean | null };
-  reader: { isVisible: boolean; savedCollapsed: boolean | null; savedWidth: number | null; widthObserver: MutationObserver | null };
+  reader: { isVisible: boolean; savedCollapsed: boolean | null; savedWidth: number | null };
 }>();
 
 type SidebarLocation = 'library' | 'reader';
@@ -65,7 +65,7 @@ export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
   // Initialize state
   sidebarState.set(win, {
     library: { isVisible: false, savedCollapsed: null },
-    reader: { isVisible: false, savedCollapsed: null, savedWidth: null, widthObserver: null },
+    reader: { isVisible: false, savedCollapsed: null, savedWidth: null },
   });
 
   // Listen for openChat events from React sidebar
@@ -164,7 +164,7 @@ function togglePane(
   paneId: string,
   containerId: string,
   wasVisible: boolean,
-  state: { library: { savedCollapsed: boolean | null }; reader: { savedCollapsed: boolean | null; savedWidth: number | null; widthObserver: MutationObserver | null; isVisible: boolean } },
+  state: { library: { savedCollapsed: boolean | null }; reader: { savedCollapsed: boolean | null; savedWidth: number | null; isVisible: boolean } },
 ): void {
   const doc = win.document;
   const container = doc.getElementById(containerId);
@@ -188,11 +188,7 @@ function togglePane(
         }
         state.reader.savedCollapsed = null;
       }
-      // Stop observing width and persist current width
-      if (state.reader.widthObserver) {
-        state.reader.widthObserver.disconnect();
-        state.reader.widthObserver = null;
-      }
+      // Persist current width
       const contextPaneEl = win.document.getElementById('zotero-context-pane') as HTMLElement | null;
       if (contextPaneEl) {
         const w = contextPaneEl.getBoundingClientRect().width;
@@ -223,8 +219,7 @@ function togglePane(
         }
       } catch {}
 
-      // Preserve context-pane width from Zotero's native update() resets.
-      // Only use the XUL 'width' attribute (NOT style.width) so splitter resize works.
+      // Set initial width from saved prefs so sidebar opens at consistent size
       const contextPaneEl = win.document.getElementById('zotero-context-pane') as HTMLElement | null;
       if (contextPaneEl) {
         const currentWidth = contextPaneEl.getBoundingClientRect().width;
@@ -235,32 +230,18 @@ function togglePane(
           contextPaneEl.setAttribute('width', String(Math.round(targetWidth)));
         }
 
-        // Watch for Zotero's update() resetting the width attribute
-        const observer = new win.MutationObserver(() => {
-          if (!state.reader.isVisible) return;
-          const w = state.reader.savedWidth;
-          if (w && w > 100) {
-            const attr = contextPaneEl.getAttribute('width');
-            if (attr !== String(Math.round(w))) {
-              contextPaneEl.setAttribute('width', String(Math.round(w)));
+        // Update saved width when user finishes dragging the splitter
+        const splitter = win.document.getElementById('zotero-context-splitter');
+        if (splitter) {
+          const onSplitterDrop = () => {
+            const w = contextPaneEl.getBoundingClientRect().width;
+            if (w && w > 100) {
+              state.reader.savedWidth = w;
+              setPrefDynamic('reader.sidebar.width', Math.round(w));
             }
-          }
-        });
-        observer.observe(contextPaneEl, { attributes: true, attributeFilter: ['width'] });
-        state.reader.widthObserver = observer;
-      }
-
-      // Update saved width when user finishes dragging the splitter
-      const splitter = win.document.getElementById('zotero-context-splitter');
-      if (splitter) {
-        const onSplitterDrop = () => {
-          const w = contextPaneEl?.getBoundingClientRect().width;
-          if (w && w > 100) {
-            state.reader.savedWidth = w;
-            setPrefDynamic('reader.sidebar.width', Math.round(w));
-          }
-        };
-        splitter.addEventListener('command', onSplitterDrop);
+          };
+          splitter.addEventListener('command', onSplitterDrop);
+        }
       }
     }
     hideNativeChildren(win, containerId, paneId);
