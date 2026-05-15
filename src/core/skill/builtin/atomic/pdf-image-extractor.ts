@@ -480,8 +480,8 @@ export async function extractImagesFromPdf(
       const rawStream = obj as any;
       if (!rawStream.dict || !rawStream.contents) continue;
       if (typeof rawStream.contents !== "object") continue;
-      // Exclude PDFContentStream (has .pushOperator method)
-      if (typeof rawStream.pushOperator === "function") continue;
+      // Exclude PDFContentStream (has .contentsCache property unique to PDFFlateStream subclass)
+      if (rawStream.contentsCache) continue;
 
       const dict = rawStream.dict;
 
@@ -493,11 +493,15 @@ export async function extractImagesFromPdf(
       const contents = new Uint8Array(rawStream.contents as ArrayBuffer);
 
       if (width === 0 || height === 0) continue;
-      if (isDecorativeImage(width, height, contents.length)) continue;
-      if (contents.length / 1024 > maxImageSizeKB) continue;
 
       const filter = dict.lookup(asPDFName("Filter"));
       const filters = normalizeFilters(filter);
+
+      // Decorative filter: use estimated raw size for FlateDecode (contents is compressed)
+      const isFlateOnly = filters.length === 1 && filters[0] === "FlateDecode";
+      const estimatedRawSize = isFlateOnly ? width * height * (dict.lookup(asPDFName("BitsPerComponent"))?.numberValue || 8) / 8 * (filters.includes("DCTDecode") ? 3 : 1) : contents.length;
+      if (isDecorativeImage(width, height, isFlateOnly ? Math.max(contents.length, estimatedRawSize) : contents.length)) continue;
+      if (contents.length / 1024 > maxImageSizeKB) continue;
 
       // Multi-filter handling: [FlateDecode, DCTDecode] means zlib-compressed JPEG
       const isDCT = filters.includes("DCTDecode");
@@ -555,7 +559,11 @@ export async function extractImagesFromPdf(
     for (let pageNum = 0; pageNum < pageCount && extracted.length < maxImages; pageNum++) {
       const page = pdfDoc.getPage(pageNum);
       const pageNode = (page as any).node as any;
-      const resources = pageNode.lookup(asPDFName("Resources"));
+      // Use inheritance-aware Resources() method (pdf-lib traverses parent page tree).
+      // Many PDFs store Resources on parent nodes; direct lookup misses them.
+      const resources = typeof pageNode.Resources === "function"
+        ? pageNode.Resources()
+        : pageNode.lookup(asPDFName("Resources"));
       if (!resources) continue;
 
       const xobjects = resources.lookup(asPDFName("XObject"));
