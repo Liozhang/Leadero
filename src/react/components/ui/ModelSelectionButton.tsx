@@ -40,7 +40,7 @@ export const ModelSelectionButton: React.FC<ModelSelectionButtonProps> = ({
           name: m.name || m.modelId || m.id,
           provider: m.provider,
         })));
-        const current = await api.config?.getModelForFeature?.('chat');
+        const current = await api.config?.getModelForFeature?.('agent');
         if (current) setSelectedModel(current);
       } catch {}
     }
@@ -65,7 +65,7 @@ export const ModelSelectionButton: React.FC<ModelSelectionButtonProps> = ({
     setSelectedModel(modelId);
     setIsOpen(false);
     try {
-      api.config?.setModelForFeature?.('chat', modelId);
+      api.config?.setModelForFeature?.('agent', modelId);
     } catch {}
   }
 

@@ -16,7 +16,7 @@ import skillManager, { SkillManager } from "../skill/SkillManager";
 import { MCPManager } from "../mcp/MCPManager";
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
-import { getPref, getPrefDynamic } from "../../utils/prefs";
+import { getPref } from "../../utils/prefs";
 
 import agentSessionManager from "./AgentSessionManager";
 import contextCompactor from "./ContextCompactor";
@@ -193,8 +193,8 @@ class AgentEngine {
       resetIdleTimer();
 
       // === Feature-based provider selection ===
-      const mode: AgentMode = input.mode || "chat";
-      const feature: AIFeature = mode === "agent" ? "agent" : "chat";
+      const mode: AgentMode = input.mode || "agent";
+      const feature: AIFeature = "agent";
       const modelId = ConfigManager.getModelForFeature(feature);
       const registry = AIProviderRegistry;
       const previousProviderId = registry.getActiveId();
@@ -261,8 +261,8 @@ class AgentEngine {
       throw new Error("No AI provider configured");
     }
 
-    const mode: AgentMode = input.mode || "chat";
-    const feature: AIFeature = mode === "agent" ? "agent" : "chat";
+    const mode: AgentMode = input.mode || "agent";
+    const feature: AIFeature = "agent";
     const modelId = ConfigManager.getModelForFeature(feature);
     const modelConfig = modelId ? ConfigManager.getModel(modelId) : null;
     const thinking = input.thinking ?? modelConfig?.thinkingEnabled ?? false;
@@ -275,10 +275,8 @@ class AgentEngine {
       modelOverride = modelConfig.thinkingModel;
     }
 
-    // Select tools based on mode, merge MCP tools if available
-    const baseTools = mode === "agent"
-      ? skillManager.toAITools()
-      : skillManager.toReadOnlyTools();
+    // Select tools — always use full tool set (agent mode)
+    const baseTools = skillManager.toAITools();
     const mcpTools = MCPManager.instance?.toAITools() || [];
 
     // Apply allowedTools filter: restrict base tools but always include MCP tools
@@ -291,11 +289,7 @@ class AgentEngine {
       tools = [...baseTools, ...mcpTools];
     }
 
-    // Build messages with mode-specific context
-    const chatRounds = mode === "chat"
-      ? ((getPrefDynamic("ai.chat.contextRounds") as number) || 5)
-      : undefined;
-
+    // Build messages with context
     // Load session summary for context restoration (if session exists)
     let sessionSummary: string | undefined;
     if (input.context?.sessionId) {
@@ -310,7 +304,7 @@ class AgentEngine {
     const built = await ContextBuilder.buildMessages(
       soulId,
       input.conversationHistory,
-      { maxRounds: chatRounds, mode, customInstructions: input.customInstructions, sessionSummary },
+      { maxRounds: undefined, mode, customInstructions: input.customInstructions, sessionSummary },
     );
     let messages = built.messages;
     const systemBlocks = built.systemBlocks;

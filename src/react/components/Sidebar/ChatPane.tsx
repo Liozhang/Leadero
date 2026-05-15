@@ -82,7 +82,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
         onClose={!isWindow && onClose ? sm.handleClose : undefined}
         backButton={!isWindow && !!onClose}
         onNewSession={sm.handleNewSession}
-        onToggleMode={sm.handleModeToggle}
         onToggleSearch={() => { sm.setSidebarVisible(false); sm.setShowSearch((v) => !v); }}
         onToggleHistory={() => { sm.setShowSearch(false); sm.setSidebarVisible(true); }}
       />

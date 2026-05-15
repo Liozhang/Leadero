@@ -26,8 +26,8 @@ class ContextBuilder {
    * Build system prompt as a string (legacy fallback).
    * Prefer buildSystemPromptStructured() which enables prefix caching.
    */
-  async buildSystemPrompt(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string> {
-    const { stable, dynamic } = await this.buildPromptBlocks(soulId, mode, customInstructions);
+  async buildSystemPrompt(soulId?: string, customInstructions?: string): Promise<string> {
+    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions);
     return [stable, dynamic].filter(s => s && s.trim()).join("\n\n");
   }
 
@@ -41,8 +41,8 @@ class ContextBuilder {
    * For OpenAI-compatible: structured as array so the SDK sends stable prefix
    * first, enabling automatic prefix caching on providers that support it.
    */
-  async buildSystemPromptStructured(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<string | Array<{ type: string; text: string; cache_control?: { type: string } }>> {
-    const { stable, dynamic } = await this.buildPromptBlocks(soulId, mode, customInstructions);
+  async buildSystemPromptStructured(soulId?: string, customInstructions?: string): Promise<string | Array<{ type: string; text: string; cache_control?: { type: string } }>> {
+    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions);
     const isAnthropic = AIProviderRegistry.getActiveProviderType() === "anthropic";
 
     if (isAnthropic) {
@@ -79,19 +79,17 @@ class ContextBuilder {
    *   - Skill workflows (depends on installed skills)
    *   - Custom instructions (per-request)
    */
-  private async buildPromptBlocks(soulId?: string, mode?: AgentMode, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
+  private async buildPromptBlocks(soulId?: string, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
     const recentSessions = await memoryPrefetcher.fetchRecentSessionsBlock();
     const experienceBlocks = await memoryPrefetcher.fetchExperienceBlock();
-    const skillSummary = this.buildSkillSummary(mode || "chat");
+    const skillSummary = this.buildSkillSummary();
     const skillContext = skillManager.toSkillContext();
 
-    const citationFormat = mode === "agent"
-      ? `## Citation Format
+    const citationFormat = `## Citation Format
 When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
-NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:概念]] or [[itemId:some text]] — only digits are valid inside the brackets.`
-      : "";
+NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:概念]] or [[itemId:some text]] — only digits are valid inside the brackets.`;
 
     // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
@@ -110,7 +108,7 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
       experienceBlocks,
       skillSummary ? `## Tools\n${skillSummary}` : "",
       // Fix #14, #18: trim skillContext and note potential mode restrictions
-      skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools. Some referenced tools may be unavailable in the current mode.\n\n${skillContext}` : "",
+      skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
       customInstructions ? `## Additional Instructions\n${customInstructions}` : "",
     ].filter(s => s && s.trim());
 
@@ -125,8 +123,7 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
     conversationHistory?: AIMessage[],
     options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string; sessionSummary?: string },
   ): Promise<{ messages: AIMessage[]; systemBlocks?: Array<{ text: string; cache_control?: { type: string } }> }> {
-    const mode = options?.mode || "chat";
-    const systemStructured = await this.buildSystemPromptStructured(soulId, mode, options?.customInstructions);
+    const systemStructured = await this.buildSystemPromptStructured(soulId, options?.customInstructions);
 
     // Extract structured blocks for prefix caching (if available)
     let systemBlocks: Array<{ text: string; cache_control?: { type: string } }> | undefined;
@@ -170,12 +167,10 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
     return { messages, systemBlocks };
   }
 
-  private buildSkillSummary(mode: AgentMode): string {
+  private buildSkillSummary(): string {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
-    const isReadOnly = mode === "chat";
     const skills = skillManager.listSkills().filter((s) => {
       if (disabled.includes(s.id)) return false;
-      if (isReadOnly && SkillManager.isWriteSkill(s.id)) return false;
       return true;
     });
 
