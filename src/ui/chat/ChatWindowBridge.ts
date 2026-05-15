@@ -450,7 +450,6 @@ export class ChatWindowBridge {
             // === Header ===
             'header-chat-history', 'header-history', 'header-new-session',
             'header-new', 'header-search', 'header-back', 'header-close',
-            'header-agent-mode', 'header-chat-mode',
             // === Sidebar ===
             'sidebar-soul-label', 'sidebar-export-chat', 'sidebar-import-history',
             'sidebar-jump-placeholder', 'menuitem-leadero-label',

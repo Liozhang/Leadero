@@ -14,7 +14,7 @@ import {
   inputTextAtom,
   progressStepsAtom,
 } from '../atoms/chat';
-import { chatModeAtom, executionStateAtom, statusBarAtom } from '../atoms/agent';
+import { executionStateAtom, statusBarAtom } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { searchResultsAtom, searchMatchIndexAtom } from '../atoms/search';
 import {
@@ -50,7 +50,7 @@ export interface UseSessionManagerReturn {
   isExecuting: boolean;
   activeSession: string;
   activeSoul: string;
-  chatMode: 'chat' | 'agent';
+  chatMode: 'agent';
   sidebarVisible: boolean;
   sessions: ReturnType<typeof useAtomValue<typeof sessionsAtom>>;
   souls: ReturnType<typeof useAtomValue<typeof soulsAtom>>;
@@ -84,7 +84,6 @@ export interface UseSessionManagerReturn {
   handleEditMessage: (messageId: string, newContent: string) => void;
   handleRegenerateMessage: (messageId: string) => void;
   handleSaveAsNote: (messageId: string) => void;
-  handleModeToggle: () => void;
   handleAttachItems: () => void;
   handleSearch: (query: string) => void;
   handleSearchNavigate: (messageId: string) => void;
@@ -105,7 +104,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const isExecuting = useAtomValue(isExecutingAtom);
   const activeSession = useAtomValue(activeSessionIdAtom);
   const activeSoul = useAtomValue(activeSoulIdAtom);
-  const chatMode = useAtomValue(chatModeAtom);
+  const chatMode = 'agent' as const;
   const sidebarVisible = useAtomValue(sidebarVisibleAtom);
   const sessions = useAtomValue(sessionsAtom);
   const souls = useAtomValue(soulsAtom);
@@ -115,7 +114,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const setActiveSession = useSetAtom(activeSessionIdAtom);
   const setActiveSoul = useSetAtom(activeSoulIdAtom);
   const setSessions = useSetAtom(sessionsAtom);
-  const setChatMode = useSetAtom(chatModeAtom);
   const setStatusBar = useSetAtom(statusBarAtom);
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
   const setSearchResults = useSetAtom(searchResultsAtom);
@@ -342,7 +340,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       sessionId: activeSession,
       attachments: options?.attachments,
       options,
-      mode: chatMode,
       agentId: getStore().get(selectedAgentIdAtom),
     });
   }
@@ -428,10 +425,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         await api.zotero.saveNote(msg.content);
       }
     } catch (e) { setErrorMessage(getString('chat-error-save-note') + ': ' + (e as Error).message); }
-  }
-
-  function handleModeToggle() {
-    setChatMode(chatMode === 'chat' ? 'agent' : 'chat');
   }
 
   async function handleSelectSession(id: string) {
@@ -564,7 +557,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     handleEditMessage,
     handleRegenerateMessage,
     handleSaveAsNote,
-    handleModeToggle,
     handleAttachItems,
     handleSearch,
     handleSearchNavigate,

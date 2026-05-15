@@ -7,7 +7,6 @@ import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { getString } from '../../utils/locale';
 
 const FEATURES = [
-  { key: 'chat', labelKey: 'settings-feature-chat' },
   { key: 'agent', labelKey: 'settings-feature-agent' },
   { key: 'translation', labelKey: 'settings-feature-translation' },
   { key: 'metadata', labelKey: 'settings-feature-metadata' },

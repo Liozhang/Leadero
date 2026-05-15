@@ -91,7 +91,6 @@ export async function executeAgent(
   sid: string,
   message: string,
   history: { role: string; content: string }[],
-  mode: string,
   sessionContext?: any,
   images?: Array<{ type: 'image_url'; dataUrl: string }>,
   customInstructions?: string,
@@ -110,7 +109,7 @@ export async function executeAgent(
   return api.agent.execute({
     message,
     soulId: routedSoulId || ctx.getState().soulId,
-    mode: mode || 'agent',
+    mode: 'agent',
     conversationHistory: history,
     customInstructions: customInstructions || '',
     context: agentContext,
@@ -137,7 +136,7 @@ export async function executeAgent(
 
 /** Handle sendMessage action */
 export async function handleSendMessage(ctx: BridgeContext, payload: any): Promise<void> {
-  const { content, sessionId: sid, attachments, options, mode, customInstructions, agentId } = payload;
+  const { content, sessionId: sid, attachments, options, customInstructions, agentId } = payload;
   const api = ctx.getApi();
   if (!api) return;
 
@@ -262,57 +261,54 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     // --- Agent routing ---
     // Resolve which agent should handle this message.
     // Priority: 1) User-selected agentId from toolbar  2) Auto-routing by context
-    // Only route in agent mode — chat mode uses all read-only tools without routing.
     let routedAllowedTools: string[] | undefined;
     let routedAutoApprove: string[] | undefined;
     let routedAlwaysConfirm: string[] | undefined;
     let routedSoulId: string | undefined;
     let routedTemperature: number | undefined;
 
-    if (mode !== 'chat') {
-      try {
-        let agent: any = null;
+    try {
+      let agent: any = null;
 
-        // 1. User explicitly selected an agent via toolbar
-        if (agentId) {
-          agent = agentRouter.getAgent(agentId);
-        }
-
-        // 2. Auto-route by context if no explicit selection
-        if (!agent) {
-          let routingContext: "library" | "reader" | "chat" | "command" | "collection";
-          if (sessionContext?.collectionId) {
-            routingContext = "collection";
-          } else if (sessionContext?.itemId) {
-            routingContext = "reader";
-          } else {
-            routingContext = "chat";
-          }
-
-          const route = agentRouter.resolve({ context: routingContext, command: enrichedContent });
-          agent = route.agent;
-        }
-
-        if (agent) {
-          if (agent.skills && agent.skills.length > 0) {
-            routedAllowedTools = agent.skills;
-          }
-          if (agent.permissions?.autoApprove) {
-            routedAutoApprove = agent.permissions.autoApprove;
-          }
-          if (agent.permissions?.alwaysConfirm) {
-            routedAlwaysConfirm = agent.permissions.alwaysConfirm;
-          }
-          if (agent.soulId && agent.soulId !== ctx.getState().soulId) {
-            routedSoulId = agent.soulId;
-          }
-          if (agent.temperature !== undefined) {
-            routedTemperature = agent.temperature;
-          }
-        }
-      } catch {
-        // Routing failure is non-critical — fall through with default behavior
+      // 1. User explicitly selected an agent via toolbar
+      if (agentId) {
+        agent = agentRouter.getAgent(agentId);
       }
+
+      // 2. Auto-route by context if no explicit selection
+      if (!agent) {
+        let routingContext: "library" | "reader" | "chat" | "command" | "collection";
+        if (sessionContext?.collectionId) {
+          routingContext = "collection";
+        } else if (sessionContext?.itemId) {
+          routingContext = "reader";
+        } else {
+          routingContext = "chat";
+        }
+
+        const route = agentRouter.resolve({ context: routingContext, command: enrichedContent });
+        agent = route.agent;
+      }
+
+      if (agent) {
+        if (agent.skills && agent.skills.length > 0) {
+          routedAllowedTools = agent.skills;
+        }
+        if (agent.permissions?.autoApprove) {
+          routedAutoApprove = agent.permissions.autoApprove;
+        }
+        if (agent.permissions?.alwaysConfirm) {
+          routedAlwaysConfirm = agent.permissions.alwaysConfirm;
+        }
+        if (agent.soulId && agent.soulId !== ctx.getState().soulId) {
+          routedSoulId = agent.soulId;
+        }
+        if (agent.temperature !== undefined) {
+          routedTemperature = agent.temperature;
+        }
+      }
+    } catch {
+      // Routing failure is non-critical — fall through with default behavior
     }
 
     // Set agent-specific permissions for this execution
@@ -323,7 +319,6 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       history
         .filter((m: ChatMessage) => m.role === 'user' || m.role === 'assistant')
         .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
-      mode || 'agent',
       sessionContext,
       agentImages.length > 0 ? agentImages : undefined,
       customInstructions,
@@ -403,7 +398,7 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
       .filter((m: any) => m.role === 'user' || m.role === 'assistant')
       .map((m: any) => ({ role: m.role, content: m.content }));
 
-    const result = await executeAgent(ctx, sessionId, userContent, history, 'agent');
+    const result = await executeAgent(ctx, sessionId, userContent, history);
 
     if (result?.content) {
       const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);

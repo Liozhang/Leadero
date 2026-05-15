@@ -4,9 +4,6 @@
 
 import { atom } from 'jotai';
 
-/** Chat/Agent mode toggle */
-export const chatModeAtom = atom<'chat' | 'agent'>('agent');
-
 /** Derived execution state: idle → thinking → executing → approving → error */
 export const executionStateAtom = atom<'idle' | 'thinking' | 'executing' | 'approving' | 'error'>('idle');
 
