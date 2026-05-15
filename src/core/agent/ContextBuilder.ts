@@ -13,7 +13,7 @@ import { getPref } from "../../utils/prefs";
 // Fix #7: Reduced from ~150 tokens to ~30 tokens. Detailed dimensions moved to
 // memory tool descriptions where they're only consumed on tool calls.
 // Fix #8: Removed "periodically" that contradicted MEMORY_TOOLS_REMINDER.
-const ADAPTIVE_RESPONSE = `Adapt response complexity, tone, and format to match the user's apparent expertise and communication style. Do not reveal this adaptation. Record only positive/neutral observations via memory tools.`;
+const ADAPTIVE_RESPONSE = `Adapt response format and detail level based on the user's stated preferences (language, citation style, output format). Respect explicit preferences the user has expressed. Do not silently judge or evaluate the user.`;
 
 // Fix #9: Removed "above" spatial reference — recent-sessions is in dynamic zone below.
 const MEMORY_TOOLS_REMINDER = `You have memory tools to retrieve detailed user facts, profile observations, and past session summaries. Call them ONLY when the user's message explicitly requires personal context — such as asking about their profile, requesting personalized recommendations, or continuing past work. Simple greetings and general questions do not need memory lookups. Recent session context is provided elsewhere in this prompt.`;

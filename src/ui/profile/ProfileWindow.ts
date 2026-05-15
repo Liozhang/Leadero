@@ -178,12 +178,12 @@ export class ProfileWindow {
     const scoreWrap = doc.createElement("span");
     const scoreText = doc.createElement("span");
     scoreText.className = "profile-dim-score";
-    scoreText.textContent = data.score + "/10";
+    scoreText.textContent = data.score + "/5";
     const scoreBar = doc.createElement("span");
     scoreBar.className = "profile-score-bar";
     const scoreFill = doc.createElement("span");
     scoreFill.className = "profile-score-fill";
-    scoreFill.style.width = (data.score * 10) + "%";
+    scoreFill.style.width = (data.score * 20) + "%";
     scoreBar.appendChild(scoreFill);
     scoreWrap.appendChild(scoreText);
     scoreWrap.appendChild(scoreBar);
@@ -341,7 +341,7 @@ export class ProfileWindow {
     for (let i = 0; i < n; i++) {
       const a = i * step - Math.PI / 2;
       const score = dimensions[dims[i]].score || 0;
-      const r = (score / 10) * RADAR_MAX_R;
+      const r = (score / 5) * RADAR_MAX_R;
       dataPoints.push(
         `${RADAR_CX + r * Math.cos(a)},${RADAR_CY + r * Math.sin(a)}`
       );
@@ -356,7 +356,7 @@ export class ProfileWindow {
     for (let i = 0; i < n; i++) {
       const a = i * step - Math.PI / 2;
       const score = dimensions[dims[i]].score || 0;
-      const r = (score / 10) * RADAR_MAX_R;
+      const r = (score / 5) * RADAR_MAX_R;
       const circle = doc.createElementNS(SVG_NS, "circle");
       circle.setAttribute("cx", String(RADAR_CX + r * Math.cos(a)));
       circle.setAttribute("cy", String(RADAR_CY + r * Math.sin(a)));

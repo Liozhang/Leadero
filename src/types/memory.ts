@@ -1,29 +1,25 @@
 
 export type MemoryTier = "facts" | "history" | "profile" | "rules" | "summary";
-export type MemoryCategory = "user" | "project" | "reference" | "feedback" | null;
+export type MemoryCategory = "user" | "project" | "reference" | null;
 
 export const PROFILE_DIMENSIONS = [
-  "research_depth",
-  "domain_breadth",
-  "methodology",
-  "tool_proficiency",
-  "query_precision",
-  "exploration_tendency",
-  "reading_depth",
-  "output_quality",
+  "research_domain",
+  "reading_style",
+  "interaction_style",
+  "output_preference",
+  "tool_preference",
+  "language_style",
 ] as const;
 
 export type ProfileDimension = (typeof PROFILE_DIMENSIONS)[number];
 
 export const DIMENSION_LABELS: Record<string, string> = {
-  research_depth: "研究深度",
-  domain_breadth: "领域广度",
-  methodology: "方法论",
-  tool_proficiency: "工具熟练度",
-  query_precision: "提问精确度",
-  exploration_tendency: "探索倾向",
-  reading_depth: "阅读深度",
-  output_quality: "输出质量",
+  research_domain: "研究领域",
+  reading_style: "阅读方式",
+  interaction_style: "交互偏好",
+  output_preference: "输出偏好",
+  tool_preference: "工具偏好",
+  language_style: "语言风格",
 };
 
 export interface DimensionData {
