@@ -23,12 +23,12 @@ export interface ExtractedCaption {
  * Covers: "Figure 1:", "Fig. 2.", "FIGURE 3 —", "图 1：", "图1."
  */
 const FIGURE_PATTERNS = [
-  // English: Figure 1, Fig. 2, FIG. 3
-  /(?:^|\n)(?:Fig(?:ure)?\.?\s*\d+[a-zA-Z]?)[\.\s\—\–\-]\s*(.+?)(?=\n\n|\n(?:Fig|Figure|Table)|$)/gi,
-  // Chinese: 图 1, 图1, 图二
-  /(?:^|\n)图\s*\d+[a-zA-Z]?[\.\：\:\]\s]\s*(.+?)(?=\n\n|\n图|$)/gi,
-  // Alternative: [Figure 1] caption
-  /(?:^|\n)\[?(?:Fig(?:ure)?\.?\s*\d+[a-zA-Z]?)\]?[\.\s\—\–\-]?\s*(.+?)(?=\n\n|\n(?:Fig|Figure)|$)/gi,
+  // English: Figure 1, Fig. 2, FIG. 3 — supports multi-line captions
+  /(?:^|\n)(?:Fig(?:ure)?\.?\s*\d+[a-zA-Z]?)[\.\s\—\–\-]\s*([\s\S]+?)(?=\n\n|\n(?:Fig|Figure|Table)|$)/gi,
+  // Chinese: 图 1, 图1, 图二 — supports multi-line captions
+  /(?:^|\n)图\s*\d+[a-zA-Z]?[\.\：\:\]\s]\s*([\s\S]+?)(?=\n\n|\n图|$)/gi,
+  // Alternative: [Figure 1] caption — supports multi-line captions
+  /(?:^|\n)\[?(?:Fig(?:ure)?\.?\s*\d+[a-zA-Z]?)\]?[\.\s\—\–\-]?\s*([\s\S]+?)(?=\n\n|\n(?:Fig|Figure)|$)/gi,
 ];
 
 /**
@@ -46,13 +46,23 @@ export function extractCaptionsFromPage(
   pageNumber: number
 ): ExtractedCaption[] {
   const captions: ExtractedCaption[] = [];
+  const seenPositions = new Set<number>();
 
   for (const pattern of FIGURE_PATTERNS) {
     pattern.lastIndex = 0; // Reset regex state
     let match;
     while ((match = pattern.exec(pageText)) !== null) {
+      // Deduplicate by start position — overlapping patterns may match same caption
+      if (seenPositions.has(match.index)) continue;
+      seenPositions.add(match.index);
+
       const fullMatch = match[0];
-      const captionText = match[1].trim();
+      const rawCaption = match[1].trim();
+
+      // Truncate multi-line captions at ~500 chars to avoid runaway matches
+      const captionText = rawCaption.length > 500
+        ? rawCaption.slice(0, 500).trim()
+        : rawCaption;
 
       // Extract label (Figure 1, Fig. 2, etc.)
       const labelMatch = fullMatch.match(/(Fig(?:ure)?\.?\s*\d+[a-zA-Z]?|图\s*\d+[a-zA-Z]?)/i);
@@ -113,9 +123,10 @@ export function matchCaptionsToImages(
     pageCaptions.set(cap.pageNumber, list);
   }
 
+  // Consume captions in order — each image gets the next caption on its page
   return imagePageNumbers.map((pageNum) => {
     const caps = pageCaptions.get(pageNum);
-    return caps && caps.length > 0 ? caps[0] : null; // Return first caption on page
+    return caps && caps.length > 0 ? caps.shift()! : null;
   });
 }
 
