@@ -153,25 +153,29 @@ export function useProgressEvents(sessionId: string) {
       }
 
       case 'execution_end': {
-        store.set(isExecutingAtom, false);
-        store.set(executionStateAtom, 'idle');
-        store.set(progressStepsAtom, []);
-        store.set(toolProgressAtom, new Map());
-        store.set(reviewCardStateAtom, null);
-        store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
-        store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
-        store.set(streamingContentAtom, '');
-        store.set(isStreamingAtom, false);
-        // execution_end fires after every agent step, so only clear when
-        // research was actually in 'executing' phase (not during mid-step ends).
-        const endResearch = store.get(researchStateAtom);
-        if (endResearch?.phase === 'executing') {
-          store.set(researchStateAtom, null);
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
-        } else if (!endResearch) {
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
-        }
-        reloadMessages(store, sessionId);
+        // Load final messages FIRST so TimelineView tool cards appear in the
+        // same render cycle that removes LiveProgress cards.  This prevents
+        // the "disappear → reappear" flash users perceive as duplicate tools.
+        reloadMessages(store, sessionId).then(() => {
+          store.set(isExecutingAtom, false);
+          store.set(executionStateAtom, 'idle');
+          store.set(progressStepsAtom, []);
+          store.set(toolProgressAtom, new Map());
+          store.set(reviewCardStateAtom, null);
+          store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+          store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+          store.set(streamingContentAtom, '');
+          store.set(isStreamingAtom, false);
+          // execution_end fires after every agent step, so only clear when
+          // research was actually in 'executing' phase (not during mid-step ends).
+          const endResearch = store.get(researchStateAtom);
+          if (endResearch?.phase === 'executing') {
+            store.set(researchStateAtom, null);
+            store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+          } else if (!endResearch) {
+            store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+          }
+        });
         break;
       }
 
