@@ -27,6 +27,9 @@ class AgentRouter {
     const count = await AgentStore.getAgentCount();
     if (count === 0) {
       await this.seedDefaults();
+    } else {
+      // Merge updated skills into existing team agents (for upgrades)
+      await this.mergeTeamAgentUpdates();
     }
 
     await this.reload();
@@ -185,6 +188,67 @@ class AgentRouter {
 
   // ==================== Private ====================
 
+  /**
+   * Merge updated skills/permissions into existing team agents on upgrade.
+   * Only adds new skills — never removes skills the user may have added manually.
+   */
+  private async mergeTeamAgentUpdates(): Promise<void> {
+    // Get the latest team agent definitions from seedDefaults logic
+    const updates: Record<string, { skills?: string[]; permissions?: AgentConfig["permissions"] }> = {};
+
+    // Reuse the same definitions as seedDefaults for consistency
+    updates["reader-copilot"] = {
+      skills: [
+        "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
+        "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
+        "get-pdf-body-text", "analyze-paper-figures", "extract-paper-keywords", "extract-paper-references",
+      ],
+      permissions: {
+        autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text"],
+      },
+    };
+    updates["synthesis-agent"] = {
+      skills: [
+        "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
+        "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
+        "extract-paper-keywords", "extract-paper-references",
+      ],
+      permissions: {
+        autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes", "get-pdf-text"],
+      },
+    };
+
+    for (const [agentId, patch] of Object.entries(updates)) {
+      const existing = this.agents.get(agentId);
+      if (!existing) continue;
+
+      let changed = false;
+
+      // Merge skills: add new ones without removing existing
+      if (patch.skills) {
+        const currentSkills = new Set(existing.skills || []);
+        for (const skill of patch.skills) {
+          if (!currentSkills.has(skill)) {
+            currentSkills.add(skill);
+            changed = true;
+          }
+        }
+        if (changed) {
+          existing.skills = [...currentSkills];
+        }
+      }
+
+      // Update permissions: replace with latest defaults
+      if (patch.permissions && changed) {
+        existing.permissions = patch.permissions;
+      }
+
+      if (changed) {
+        await AgentStore.saveAgent(existing);
+      }
+    }
+  }
+
   private async seedDefaults(): Promise<void> {
 
     try {
@@ -220,9 +284,13 @@ class AgentRouter {
         name: "Reader Copilot",
         description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
         soulId: "reader-copilot",
-        skills: ["explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note"],
+        skills: [
+          "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
+          "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
+          "get-pdf-body-text", "analyze-paper-figures", "extract-paper-keywords", "extract-paper-references",
+        ],
         permissions: {
-          autoApprove: ["get-item", "get-annotations", "get-pdf-text"],
+          autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text"],
         },
       },
       {
@@ -230,9 +298,13 @@ class AgentRouter {
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
         soulId: "synthesis-agent",
-        skills: ["qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item"],
+        skills: [
+          "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
+          "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
+          "extract-paper-keywords", "extract-paper-references",
+        ],
         permissions: {
-          autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes"],
+          autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes", "get-pdf-text"],
         },
       },
       {
