@@ -165,21 +165,28 @@ const handlers = {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
-    const attachmentIds = item.getAttachments().filter((id) => {
-      const att = Zotero.Items.get(id);
-      return att && att.isPDFAttachment();
-    });
+    // Determine PDF attachment IDs to search for annotations.
+    // Reader context passes the PDF attachment ID directly;
+    // Library context passes the parent item ID.
+    let attachmentIds: number[];
+    if (item.isPDFAttachment?.()) {
+      // Item is already a PDF attachment — use it directly
+      attachmentIds = [item.id];
+    } else {
+      // Item is a parent library item — find its PDF attachments
+      attachmentIds = item.getAttachments().filter((id) => {
+        const att = Zotero.Items.get(id);
+        return att && att.isPDFAttachment();
+      });
+    }
 
     const annotations: any[] = [];
     for (const attId of attachmentIds) {
       const att = Zotero.Items.get(attId);
       if (!att) continue;
-      const s = new Zotero.Search();
-      s.addCondition("itemType", "is", "annotation");
-      s.addCondition("parentItemID", "is", String(attId));
-      const ids = await s.search();
-      for (const id of ids) {
-        const annotation = Zotero.Items.get(id);
+      // Use direct API instead of Zotero.Search for efficiency
+      const annotItems = att.getAnnotations();
+      for (const annotation of annotItems) {
         if (!annotation) continue;
         annotations.push({
           id: annotation.id,
