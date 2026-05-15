@@ -876,6 +876,7 @@ btn-retry = Retry
 btn-open = Open
 btn-save = Save
 btn-show-less = Show less
+btn-show-more = Show more
 btn-show-more-results = Show { $count } more results
 chat-status-generating = Generating
 

@@ -487,7 +487,7 @@ export class ChatWindowBridge {
             'markdown-mermaid-error', 'markdown-loading',
             // === Agent Run ===
             'btn-retry', 'btn-open', 'btn-save', 'btn-show-less',
-            'btn-show-more-results',
+            'btn-show-more', 'btn-show-more-results',
             // === Argument Display ===
             'arg-badge-items', 'arg-badge-more', 'arg-badge-fields',
             // === Tool Results ===
