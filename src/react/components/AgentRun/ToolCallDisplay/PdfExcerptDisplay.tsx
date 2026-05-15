@@ -2,14 +2,18 @@
  * PdfExcerptDisplay — Renders PDF text extraction results.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { getString } from '../../../utils/locale';
+
+const PREVIEW_LENGTH = 500;
 
 interface PdfExcerptDisplayProps {
   result: any;
 }
 
 export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) => {
+  const [expanded, setExpanded] = useState(false);
+
   let text = '';
   let title = '';
   let pageCount = 0;
@@ -26,9 +30,11 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) 
     return <div className="tool-result-text">{getString('tool-result-no-text')}</div>;
   }
 
-  const display = typeof text === 'string'
-    ? (text.length > 500 ? text.slice(0, 500) + '...' : text)
-    : JSON.stringify(text).slice(0, 500);
+  const rawText = typeof text === 'string' ? text : JSON.stringify(text);
+  const isTruncatable = rawText.length > PREVIEW_LENGTH;
+  const display = expanded || !isTruncatable
+    ? rawText
+    : rawText.slice(0, PREVIEW_LENGTH) + '...';
 
   return (
     <div className="tool-result-pdf">
@@ -37,6 +43,14 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) 
         <div className="tool-result-pdf-meta">{pageCount} {getString('tool-result-pages')}</div>
       )}
       <pre className="tool-result-code-output">{display}</pre>
+      {isTruncatable && (
+        <button
+          className="pdf-excerpt-toggle"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? getString('btn-show-less') : getString('btn-show-more')}
+        </button>
+      )}
     </div>
   );
 };

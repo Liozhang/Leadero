@@ -841,6 +841,7 @@ btn-retry = 重試
 btn-open = 開啟
 btn-save = 儲存
 btn-show-less = 收起
+btn-show-more = 展開更多
 btn-show-more-results = 顯示更多 { $count } 筆結果
 chat-status-generating = 產生中
 

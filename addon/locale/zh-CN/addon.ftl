@@ -865,6 +865,7 @@ btn-retry = 重试
 btn-open = 打开
 btn-save = 保存
 btn-show-less = 收起
+btn-show-more = 展开更多
 btn-show-more-results = 显示更多 { $count } 条结果
 chat-status-generating = 生成中
 
