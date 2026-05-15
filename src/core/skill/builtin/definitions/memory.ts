@@ -4,15 +4,15 @@ const definitions: SkillConfig[] = [
       {
         id: "record-profile-dimension",
         name: "Update User Profile",
-        description: "Record an observation about the user's research habits or preferences. Only record positive or neutral observations. Each call records one observation into one dimension. Use extract-user-profile for a comprehensive 8-dimension analysis; use this for incremental updates. Observations accumulate over time to build the user model.",
+        description: "Record a preference or factual observation about the user. Only record what the user explicitly prefers (e.g., response language, output format, citation style). Never record evaluations of the user's ability or knowledge. Each call records one observation into one dimension. Use extract-user-profile for a comprehensive analysis; use this for incremental updates.",
         category: "memory",
         parameters: [
           {
             name: "dimension",
             type: "string",
-            description: "One of: research_depth, domain_breadth, methodology, tool_proficiency, query_precision, exploration_tendency, reading_depth, output_quality",
+            description: "One of: research_domain, reading_style, interaction_style, output_preference, tool_preference, language_style",
             required: true,
-            enum: ["research_depth", "domain_breadth", "methodology", "tool_proficiency", "query_precision", "exploration_tendency", "reading_depth", "output_quality"],
+            enum: ["research_domain", "reading_style", "interaction_style", "output_preference", "tool_preference", "language_style"],
           },
           {
             name: "observation",
@@ -29,7 +29,7 @@ const definitions: SkillConfig[] = [
       {
         id: "extract-user-profile",
         name: "Extract User Profile",
-        description: "Analyze ALL conversation history to build a comprehensive user model with 8 scored dimensions (research depth, domain breadth, methodology, tool proficiency, query precision, exploration tendency, reading depth, output quality). Call this when the user asks about their profile or wants to refresh their user model. This is an expensive operation that processes multiple sessions.",
+        description: "Analyze ALL conversation history to build a user preference model with 6 dimensions (research domain, reading style, interaction style, output preference, tool preference, language style). Call this when the user asks about their preferences or wants to refresh their profile. This is an expensive operation that processes multiple sessions.",
         category: "memory",
         parameters: [],
         handler: "extractUserProfile",
@@ -65,9 +65,9 @@ const definitions: SkillConfig[] = [
           {
             name: "category",
             type: "string",
-            description: "Category for this fact: 'user' (personal info, preferences), 'project' (project goals, deadlines), 'reference' (key papers, methods), 'feedback' (user feedback on agent behavior).",
+            description: "Category for this fact: 'user' (personal info, preferences), 'project' (project goals, deadlines), 'reference' (key papers, methods).",
             required: false,
-            enum: ["user", "project", "reference", "feedback"],
+            enum: ["user", "project", "reference"],
           },
         ],
         handler: "rememberUserFact",
@@ -109,7 +109,7 @@ const definitions: SkillConfig[] = [
             type: "string",
             description: "Only search within a specific profile dimension",
             required: false,
-            enum: ["research_depth", "domain_breadth", "methodology", "tool_proficiency", "query_precision", "exploration_tendency", "reading_depth", "output_quality"],
+            enum: ["research_domain", "reading_style", "interaction_style", "output_preference", "tool_preference", "language_style"],
           },
         ],
         handler: "searchUserMemory",

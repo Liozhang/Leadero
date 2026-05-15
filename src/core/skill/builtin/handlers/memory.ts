@@ -6,7 +6,7 @@ const handlers = {
     dimension: string;
     observation: string;
   }): Promise<{ success: boolean }> {
-    const validDimensions = ["research_depth", "domain_breadth", "methodology", "tool_proficiency", "query_precision", "exploration_tendency", "reading_depth", "output_quality"];
+    const validDimensions = ["research_domain", "reading_style", "interaction_style", "output_preference", "tool_preference", "language_style"];
     if (!validDimensions.includes(args.dimension)) {
       return { success: false };
     }

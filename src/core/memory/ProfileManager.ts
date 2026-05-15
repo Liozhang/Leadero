@@ -18,8 +18,8 @@ import { z } from "zod";
 
 const MAX_SESSIONS = 50;
 const MAX_CHUNKS = 10;
-const MIN_DIALOG_ROUNDS = 5;
-const MIN_USER_CHARS = 200;
+const MIN_DIALOG_ROUNDS = 3;  // At least 3 user/assistant messages (e.g. 1 question + 1 answer + 1 follow-up)
+const MIN_USER_CHARS = 50;    // At least 50 chars of user input (short questions are valid)
 const CHUNK_CONTEXT_RATIO = 0.5;
 const CHARS_PER_TOKEN = 2.5;
 const GLOBAL_SOUL_ID = "__global__";
@@ -28,7 +28,7 @@ const GLOBAL_SOUL_ID = "__global__";
 
 const DimensionResult = z.object({
   observations: z.array(z.string()).max(5),
-  score: z.number().min(1).max(10),
+  score: z.number().min(1).max(5),
   summary: z.string(),
 });
 
@@ -49,26 +49,24 @@ const FinalResultSchema = z.object({
 
 // ── LLM prompts ───────────────────────────────────────────────
 
-const CHUNK_SYSTEM_PROMPT = `You are building a user model from conversation history between a User and an AI assistant about academic research in Zotero.
+const CHUNK_SYSTEM_PROMPT = `You are learning the user's preferences from conversation history between a User and an AI assistant about academic research in Zotero.
 
-Extract/update observations for 8 dimensions. For each dimension provide:
-- observations: new or updated findings (max 5, concise sentences)
-- score: integer 1-10 rating
-- summary: one sentence summary
+Extract observations about the user's PREFERENCES for 6 dimensions. For each dimension provide:
+- observations: preference-related findings (max 5, concise sentences)
+- score: preference intensity, integer 1-5 (1=slight preference, 5=strong preference)
+- summary: one sentence describing the user's preference in this area
 
 Dimensions:
-1. research_depth — Depth of research engagement (1=shallow browsing, 10=deep expertise)
-2. domain_breadth — Breadth of academic domains (1=single field, 10=multidisciplinary)
-3. methodology — Rigor in research methods (1=informal, 10=rigorous standards)
-4. tool_proficiency — Research tool familiarity (1=basic user, 10=power user)
-5. query_precision — Question specificity (1=vague, 10=precise and targeted)
-6. exploration_tendency — Tendency to explore (1=conservative, 10=highly exploratory)
-7. reading_depth — Literature reading depth (1=skimming, 10=deep critical analysis)
-8=output_quality — Writing/output quality (1=rough notes, 10=publication-ready)
+1. research_domain — The user's research field(s), topics of interest, and academic focus
+2. reading_style — How the user prefers to read papers (skim vs thorough, which sections they focus on, annotation habits)
+3. interaction_style — How the user prefers to interact with the AI (brief answers vs detailed explanations, casual vs formal tone, question patterns)
+4. output_preference — What output format the user prefers (bullet points vs paragraphs, with/without citations, level of detail)
+5. tool_preference — Which tools and features the user gravitates toward (search, extraction, note-taking, cross-paper analysis)
+6. language_style — Language and communication preferences (Chinese/English, technical jargon level, abbreviation usage)
 
 Also extract facts as key-value pairs (max 10). Only stable facts: institution, research field, preferred tools, citation style, degree/role.
 
-IMPORTANT: Only record positive or neutral observations. Never record negative evaluations.`;
+IMPORTANT: Record only preferences and factual observations. Never judge or evaluate the user's ability, knowledge level, or skill.`;
 
 const AGGREGATE_PROMPT = `Given these segment analyses, produce the FINAL unified user model.
 
@@ -76,8 +74,8 @@ Rules:
 - Average scores across segments for each dimension (round to integer)
 - Merge observations, keep top 5 most representative per dimension
 - Deduplicate facts by key (keep most detailed value)
-- Write a 2-3 sentence overall summary
-- Be factual and specific, grounded in the evidence`;
+- Write a 2-3 sentence overall summary describing the user's preferences
+- Focus on what the user likes and how they prefer to work, not how skilled they are`;
 
 // ── ProfileManager ────────────────────────────────────────────
 
@@ -119,7 +117,7 @@ class ProfileManager {
     }
 
     if (qualifyingSessions.length === 0) {
-      throw new Error("No qualifying conversations found. Need at least 5 message exchanges and 200 characters of user input per conversation.");
+      throw new Error("No qualifying conversations found. Need at least 3 message exchanges and 50 characters of user input per conversation.");
     }
 
     // 2. Build transcript
