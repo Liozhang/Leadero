@@ -474,13 +474,16 @@ export async function extractImagesFromPdf(
     const imageMap = new Map<string, ImageEntry>();
 
     for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
-      // PDFRawStream is not exported from pdf-lib's public API (only from
-      // its internal core/), so we cannot use instanceof. constructor.name
-      // is the only reliable check available.
-      if (obj.constructor.name !== "PDFRawStream") continue;
+      // Duck-type check for PDFRawStream: must have .dict (PDFDict) and
+      // .contents (ArrayBuffer/Uint8Array). Cannot use constructor.name
+      // because esbuild's ESM wrapper renames classes (PDFRawStream → PDFRawStream2).
       const rawStream = obj as any;
+      if (!rawStream.dict || !rawStream.contents) continue;
+      if (typeof rawStream.contents !== "object") continue;
+      // Exclude PDFContentStream (has .pushOperator method)
+      if (typeof rawStream.pushOperator === "function") continue;
+
       const dict = rawStream.dict;
-      if (!dict) continue;
 
       const subtype = dict.lookup(asPDFName("Subtype"));
       if (!subtype || subtype.decodeText() !== "Image") continue;
