@@ -171,8 +171,8 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
 
 class ResearchOrchestrator {
   private static instance: ResearchOrchestrator;
-  private activeSessionId: string | null = null;
-  private cancelRequested = false;
+  /** Per-session cancel tokens. Key is the research sessionId (e.g. "research-1234567890"). */
+  private cancelTokens = new Map<string, { aborted: boolean }>();
 
   private constructor() {}
 
@@ -194,8 +194,7 @@ class ResearchOrchestrator {
     onProgress?: (event: ResearchProgressEvent) => void,
   ): Promise<ResearchResult> {
     const sessionId = `research-${Date.now()}`;
-    this.activeSessionId = sessionId;
-    this.cancelRequested = false;
+    this.cancelTokens.set(sessionId, { aborted: false });
     researchGraphTracker.reset();
     await researchGraphTracker.setSeedTerms(config.question);
 
@@ -251,7 +250,7 @@ class ResearchOrchestrator {
     ));
 
     try {
-      this.checkCancel();
+      this.checkCancel(sessionId);
       // Emit sessionId immediately so bridge can capture it for cancel/pause routing
       onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
       report('正在启动深度研究...');
@@ -265,7 +264,7 @@ class ResearchOrchestrator {
       report('阶段 1/5: 初步调研');
       const phase1Result = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
-        learnings, -1,
+        learnings, -1, sessionId,
         {
           systemPromptKey: 'research-exploration',
           fallbackPrompt: FALLBACK_EXPLORATION_PROMPT,
@@ -278,7 +277,7 @@ class ResearchOrchestrator {
       );
       phase1Content = phase1Result.content;
       await evidenceStore.flush();
-      this.checkCancel();
+      this.checkCancel(sessionId);
       if (phase1Result.truncated) return this.pauseResearch(sessionId, phase1Content, [], [], '', [], [], [], 1, 0, evidenceStore, allActions, learnings, queueId, onProgress);
 
       // Save phase 1 state
@@ -376,18 +375,35 @@ class ResearchOrchestrator {
       onProgress?.({ stage: 'error', type: 'stage', detail: `研究已暂停: ${error.message}` });
       return { sessionId, report: null, critique: null };
     } finally {
-      this.activeSessionId = null;
+      this.cancelTokens.delete(sessionId);
     }
   }
 
-  cancel(): void {
-    this.cancelRequested = true;
+  /**
+   * Cancel a specific research session by its sessionId.
+   * If no sessionId is provided, cancels the most recently started session
+   * (backward compatibility for callers that don't know the sessionId).
+   */
+  cancel(sessionId?: string): void {
+    if (sessionId) {
+      const token = this.cancelTokens.get(sessionId);
+      if (token) token.aborted = true;
+    } else {
+      // Backward compat: cancel the last entry (most recently added session)
+      const keys = [...this.cancelTokens.keys()];
+      if (keys.length > 0) {
+        const lastKey = keys[keys.length - 1];
+        const token = this.cancelTokens.get(lastKey);
+        if (token) token.aborted = true;
+      }
+    }
     // Also cancel the singleton AgentEngine's cancelToken
     AgentEngine.cancelStream();
   }
 
   getActiveSessionId(): string | null {
-    return this.activeSessionId;
+    const keys = [...this.cancelTokens.keys()];
+    return keys.length > 0 ? keys[keys.length - 1] : null;
   }
 
   async listSessions(): Promise<ResearchSession[]> {
@@ -499,6 +515,7 @@ class ResearchOrchestrator {
     allActions: AgentAction[],
     learnings: LearningsEntry[],
     dimensionIndex: number,
+    sessionId: string,
     phaseConfig: {
       systemPromptKey: string;
       fallbackPrompt: string;
@@ -522,7 +539,7 @@ class ResearchOrchestrator {
     const result = await agent.execute({
       message: phaseConfig.userMessage,
       mode: 'agent',
-      soulId: `research-${this.activeSessionId}`,
+      soulId: `research-${sessionId}`,
       customInstructions: systemPrompt,
       disableForceSynthesis: phaseConfig.disableForceSynthesis,
       idleTimeoutMs: 10 * 60 * 1000, // 10 minutes for research phases
@@ -639,7 +656,7 @@ class ResearchOrchestrator {
       },
     });
 
-    this.checkCancel();
+    this.checkCancel(sessionId);
     // Return the final text content (stripped of JSON artifacts)
     const content = result.content || '';
     return {
@@ -1309,8 +1326,7 @@ class ResearchOrchestrator {
       return { sessionId, report: null, critique: null, cancelled: true, phaseStateLost: true };
     }
 
-    this.activeSessionId = sessionId;
-    this.cancelRequested = false;
+    this.cancelTokens.set(sessionId, { aborted: false });
     researchGraphTracker.reset();
     await researchGraphTracker.setSeedTerms(config.question);
 
@@ -1390,7 +1406,7 @@ class ResearchOrchestrator {
       onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停，可稍后继续' });
       return { sessionId, report: null, critique: null };
     } finally {
-      this.activeSessionId = null;
+      this.cancelTokens.delete(sessionId);
     }
   }
 
@@ -1445,7 +1461,7 @@ class ResearchOrchestrator {
 
         const ddResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
-          learnings, d,
+          learnings, d, sessionId,
           {
             systemPromptKey: 'research-deep-dive',
             fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
@@ -1463,7 +1479,7 @@ class ResearchOrchestrator {
           sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions, learnings,
         ));
         await this.saveSession(sessionId, { currentPhaseIndex: 2, updatedAt: Date.now() });
-        this.checkCancel();
+        this.checkCancel(sessionId);
       }
     }
 
@@ -1473,7 +1489,7 @@ class ResearchOrchestrator {
       report('阶段 3/5: 生成大纲');
       const outlineResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
-        learnings, -1,
+        learnings, -1, sessionId,
         {
           systemPromptKey: 'research-outline',
           fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
@@ -1485,7 +1501,7 @@ class ResearchOrchestrator {
       );
       outline = outlineResult.content;
       if (outlineResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, [], [], [], 3, 0, evidenceStore, allActions, learnings, queueId, onProgress);
-      this.checkCancel();
+      this.checkCancel(sessionId);
 
       sections = this.parseSections(outline);
       await this.savePhaseState(sessionId, this.buildPhaseState(
@@ -1515,7 +1531,7 @@ class ResearchOrchestrator {
         const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
         const draftResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
-          learnings, -1,
+          learnings, -1, sessionId,
           {
             systemPromptKey: 'research-section-writing',
             fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
@@ -1539,7 +1555,7 @@ class ResearchOrchestrator {
           sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, learnings,
         ));
         await this.saveSession(sessionId, { currentPhaseIndex: 4, updatedAt: Date.now() });
-        this.checkCancel();
+        this.checkCancel(sessionId);
       }
     }
 
@@ -1549,7 +1565,7 @@ class ResearchOrchestrator {
       report('阶段 5/5: 合并审校');
       const reviewResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
-        learnings, -1,
+        learnings, -1, sessionId,
         {
           systemPromptKey: 'research-review',
           fallbackPrompt: FALLBACK_REVIEW_PROMPT,
@@ -1623,8 +1639,9 @@ class ResearchOrchestrator {
     return { sessionId, report: null, critique: null, paused: true };
   }
 
-  private checkCancel(): void {
-    if (this.cancelRequested) {
+  private checkCancel(sessionId: string): void {
+    const token = this.cancelTokens.get(sessionId);
+    if (token?.aborted) {
       throw new Error('cancelled');
     }
   }

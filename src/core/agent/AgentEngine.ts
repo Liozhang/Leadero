@@ -229,6 +229,8 @@ class AgentEngine {
       this.currentSteeringCallback = undefined;
       // Clear any unresolved approvals/continuations so Promises don't hang.
       this.clearAllPending();
+      // Clear agent-specific permission overrides to prevent leaks across sessions.
+      permissionManager.clearAgentPermissions();
       // Always reset status to idle — if executeInternal throws after setting
       // "executing", the status would otherwise remain stuck, breaking the
       // 3s safety net in handleCancelExecution and session switching.
@@ -938,7 +940,7 @@ class AgentEngine {
     const base = e.message || String(e);
     // Vercel AI SDK APICallError: responseBody contains the raw server response
     const responseBody = (e as any).responseBody;
-    if (responseBody) {
+    if (responseBody && typeof responseBody === "string") {
       // Truncate large responses to avoid flooding the chat
       const truncated = responseBody.length > 500 ? responseBody.slice(0, 500) + "..." : responseBody;
       return `${base}\n${truncated}`;
