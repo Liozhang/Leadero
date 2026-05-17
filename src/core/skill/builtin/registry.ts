@@ -41,12 +41,14 @@ import retractionSkills from "./retractionSkills";
 import modelRouter from "../../ai/ModelRouter";
 
 /**
- * Feature assignment for skills that call AIProviderRegistry.getActive().
+ * Feature assignment for skills that need specific AI provider routing.
  *
  * Keys MUST be skill.id (kebab-case), NOT handler names (camelCase).
- * Only include skills whose handler calls getActive() internally.
- * - getPdfText uses modelRouter.resolve("extract.pdf-evidence") directly → NOT listed
- * - Skills returning data for agent processing (no AI call) → NOT listed
+ * Include skills whose handler:
+ *   - Calls getActive() internally → needs correct provider pre-set
+ *   - Uses EmbeddingsManager → needs "embedding" feature for provider resolution
+ *   - Uses modelRouter directly → listed for documentation/cost-tracking consistency
+ * Skills returning data for agent processing only (no AI call) are NOT listed.
  */
 export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   // Translation: dedicated language task
@@ -78,6 +80,13 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   // Discovery: AI-driven paper discovery and research suggestions
   "discover-related-papers": "chat",
   "generate-research-suggestions": "chat",
+
+  // Embedding: semantic search / similarity (use embedding-aware provider)
+  "qa-cross-papers": "embedding",
+  "cluster-annotations": "embedding",
+  "rank-items-by-relevance": "embedding",
+  "search-annotations": "embedding",
+  "rss-score-relevance": "embedding",
 };
 
 // ── Aggregate all handler modules into one flat object ───────────

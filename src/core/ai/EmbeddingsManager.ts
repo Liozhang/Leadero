@@ -14,6 +14,8 @@ import EmbeddingStore from '../search/EmbeddingStore';
 
 import { getPref } from '../../utils/prefs';
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
+import AIProviderRegistry from './AIProviderRegistry';
+import ConfigManager from '../../utils/config/ConfigManager';
 
 export interface EmbeddingResult {
   embedding: number[];
@@ -40,8 +42,26 @@ export class EmbeddingsManager {
   }
 
   private initializeModel(): void {
-    const apiKey = getPref('ai.openai.apiKey') as string;
-    const baseUrl = getPref('ai.openai.baseUrl') as string;
+    // Resolve through unified provider routing first
+    let apiKey = '';
+    let baseUrl = '';
+
+    try {
+      const embeddingModelId = ConfigManager.getModelForFeature('embedding');
+      if (embeddingModelId) {
+        const config = ConfigManager.getModelFullConfig(embeddingModelId);
+        if (config) {
+          apiKey = config.provider.apiKey || '';
+          baseUrl = config.provider.baseUrl || '';
+        }
+      }
+    } catch { /* ConfigManager may not be ready yet */ }
+
+    // Fallback to legacy prefs if unified routing didn't yield credentials
+    if (!apiKey) {
+      apiKey = getPref('ai.openai.apiKey') as string;
+      baseUrl = getPref('ai.openai.baseUrl') as string;
+    }
 
     if (!apiKey) {
       return;
