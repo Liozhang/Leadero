@@ -129,7 +129,7 @@ class SemanticMemoryRetriever {
     }
 
     // Search profile observations
-    if (!options?.dimension) {
+    {
       const model = await ProfileManager.getModel();
       if (model) {
         for (const dim of PROFILE_DIMENSIONS) {

@@ -14,12 +14,12 @@ export const PROFILE_DIMENSIONS = [
 export type ProfileDimension = (typeof PROFILE_DIMENSIONS)[number];
 
 export const DIMENSION_LABELS: Record<string, string> = {
-  research_domain: "研究领域",
-  reading_style: "阅读方式",
-  interaction_style: "交互偏好",
-  output_preference: "输出偏好",
-  tool_preference: "工具偏好",
-  language_style: "语言风格",
+  research_domain: "profile-dim-research-domain",
+  reading_style: "profile-dim-reading-style",
+  interaction_style: "profile-dim-interaction-style",
+  output_preference: "profile-dim-output-preference",
+  tool_preference: "profile-dim-tool-preference",
+  language_style: "profile-dim-language-style",
 };
 
 export interface DimensionData {
