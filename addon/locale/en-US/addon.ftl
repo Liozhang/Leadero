@@ -1080,10 +1080,16 @@ profile-section-dimensions = Dimensions
 profile-section-facts = Key Facts
 profile-status-bar = Sessions: { $sessions }  |  Chunks: { $chunks }  |  Last: { $date }
 profile-empty-desc = No user model extracted yet.
-profile-empty-hint = Click the button below to analyze your conversation history and build a user model with 8 scored dimensions.
+profile-empty-hint = Click the button below to analyze your conversation history and build a user model with 6 scored dimensions.
 profile-btn-extract = Extract User Model
 profile-analyzing = Analyzing conversations...
 profile-extraction-failed = Extraction failed: { $error }
+profile-dim-research-domain = Research Domain
+profile-dim-reading-style = Reading Style
+profile-dim-interaction-style = Interaction Style
+profile-dim-output-preference = Output Preference
+profile-dim-tool-preference = Tool Preference
+profile-dim-language-style = Language Style
 
 chat-loading = Loading...
 

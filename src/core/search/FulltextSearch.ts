@@ -21,6 +21,11 @@ export interface FulltextSearchOptions {
 }
 
 class FulltextSearch {
+  /**
+   * Use Zotero's indexed fulltext search to find matching items,
+   * then extract snippets only from the matches — avoids scanning
+   * the entire library via Zotero.Items.getAll().
+   */
   async searchText(
     query: string,
     options: FulltextSearchOptions = {}
@@ -31,40 +36,127 @@ class FulltextSearch {
     }
 
     try {
-
       // Rewrite vague queries for better retrieval
       const effectiveQuery = await rewriteQuery(query);
 
       const results: FulltextResult[] = [];
+      const maxResults = options.maxResults || 50;
 
-      let itemIDs: number[] = [];
-
+      // If explicit itemIDs are provided, search within those items only
       if (options.itemIDs && options.itemIDs.length > 0) {
-        itemIDs = options.itemIDs;
-      } else if (options.collectionID && options.collectionID.length > 0) {
-        for (const collectionID of options.collectionID) {
-          const collection = await Zotero.Collections.getAsync(collectionID);
-          if (collection) {
-            const items = await collection.getChildItems();
-            itemIDs.push(...items.map((i: Zotero.Item) => i.id));
-          }
+        for (const itemID of options.itemIDs) {
+          const itemResults = await this.searchInItem(itemID, effectiveQuery, options);
+          results.push(...itemResults);
+          if (results.length >= maxResults) break;
         }
-      } else {
-        const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
-        itemIDs = allItems.map((i: Zotero.Item) => i.id);
+        return results.slice(0, maxResults);
       }
 
-      for (const itemID of itemIDs) {
-        const itemResults = await this.searchInItem(itemID, effectiveQuery, options);
-        results.push(...itemResults);
+      // Detect CJK queries — Zotero's fulltextWord index doesn't handle
+      // unsegmented CJK text well (no word boundaries). Fall back to SQL LIKE.
+      const hasCJK = /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/.test(effectiveQuery);
+      if (hasCJK) {
+        return this.searchTextBySQL(effectiveQuery, options, maxResults);
+      }
 
-        if (options.maxResults && results.length >= options.maxResults) {
-          break;
+      // Use Zotero's indexed search to find matching items efficiently
+      const search = new Zotero.Search();
+      (search as any).libraryID = Zotero.Libraries.userLibraryID;
+
+      // Split the query into individual words/terms for fulltextWord search
+      const terms = effectiveQuery
+        .split(/\s+/)
+        .filter(t => t.length > 1);
+
+      if (terms.length === 0) {
+        return [];
+      }
+
+      // Add fulltextWord conditions — use 'any' mode so at least one term matches
+      for (const term of terms) {
+        (search as any).addCondition("fulltextWord", "contains", term);
+      }
+
+      // Scope to collection if specified
+      if (options.collectionID && options.collectionID.length > 0) {
+        for (const collectionID of options.collectionID) {
+          (search as any).addCondition("collectionID", "is", String(collectionID));
         }
+      }
+
+      // Only search regular items (not child attachments/notes directly)
+      (search as any).addCondition("itemType", "isNot", "attachment");
+
+      const matchedIDs: number[] = await search.search();
+
+      // Extract snippets from matched items only
+      for (const id of matchedIDs) {
+        const numericID = typeof id === "number" ? id : parseInt(id);
+        if (isNaN(numericID)) continue;
+
+        const itemResults = await this.searchInItem(numericID, effectiveQuery, options);
+        results.push(...itemResults);
+        if (results.length >= maxResults) break;
+      }
+
+      return results.slice(0, maxResults);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /**
+   * CJK fallback: search via SQL LIKE on fulltextItemContent.
+   * Used when the query contains CJK characters that fulltextWord can't handle.
+   */
+  private async searchTextBySQL(
+    query: string,
+    options: FulltextSearchOptions,
+    maxResults: number,
+  ): Promise<FulltextResult[]> {
+    try {
+      const queryLower = query.toLowerCase();
+      let sql = `SELECT fic.itemID, fic.content FROM fulltextItemContent fic`;
+      const params: any[] = [];
+
+      // Join with items to filter by collection if needed
+      if (options.collectionID && options.collectionID.length > 0) {
+        sql += ` JOIN collectionItems ci ON fic.itemID = ci.itemID`;
+        const placeholders = options.collectionID.map(() => '?').join(',');
+        sql += ` WHERE ci.collectionID IN (${placeholders})`;
+        params.push(...options.collectionID);
+        sql += ` AND fic.content LIKE ?`;
+      } else {
+        sql += ` WHERE fic.content LIKE ?`;
+      }
+      params.push(`%${queryLower}%`);
+
+      sql += ` LIMIT ?`;
+      params.push(maxResults);
+
+      const rows = await Zotero.DB.queryAsync(sql, params);
+      const results: FulltextResult[] = [];
+
+      for (const row of rows as Array<{ itemID: number; content: string }>) {
+        const content = (row.content || "").toLowerCase();
+        const idx = content.indexOf(queryLower);
+        if (idx === -1) continue;
+
+        const snippetLength = options.snippetLength || 200;
+        const start = Math.max(0, idx - snippetLength / 2);
+        const end = Math.min(row.content.length, idx + query.length + snippetLength / 2);
+        const snippet = row.content.substring(start, end);
+
+        results.push({
+          itemID: row.itemID,
+          text: query,
+          snippet: `...${snippet}...`,
+          score: this.calculateRelevance(snippet, query),
+        });
       }
 
       return results;
-    } catch (e) {
+    } catch {
       return [];
     }
   }
@@ -146,21 +238,26 @@ class FulltextSearch {
       return [];
     }
 
-    const itemsToCheck = itemIDs || await Zotero.Items.getAll(
-      Zotero.Libraries.userLibraryID
-    );
-
-    const itemsToCheckFinal = itemIDs || (itemsToCheck as Zotero.Item[]).map((i) => i.id);
-
-    const withContent: number[] = [];
-
-    for (const itemID of itemsToCheckFinal) {
-      if (await this.hasContent(itemID)) {
-        withContent.push(itemID);
+    // If specific itemIDs are provided, check those
+    if (itemIDs && itemIDs.length > 0) {
+      const withContent: number[] = [];
+      for (const itemID of itemIDs) {
+        if (await this.hasContent(itemID)) {
+          withContent.push(itemID);
+        }
       }
+      return withContent;
     }
 
-    return withContent;
+    // No explicit IDs — query the fulltextItems table directly via SQL
+    // instead of loading all library items into memory
+    try {
+      const sql = "SELECT DISTINCT itemID FROM fulltextItems WHERE indexedChars > 0 LIMIT 5000";
+      const rows: Array<{ itemID: number }> = await Zotero.DB.queryAsync(sql);
+      return rows.map((r) => r.itemID);
+    } catch {
+      return [];
+    }
   }
 
   private calculateRelevance(snippet: string, query: string): number {
