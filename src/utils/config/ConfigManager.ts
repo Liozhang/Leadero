@@ -181,6 +181,7 @@ class ConfigManagerClass {
     if (idx >= 0) {
       this.providers[idx] = provider;
       this.saveProviders();
+      this.invalidateRegistryCache();
     }
   }
 
@@ -195,7 +196,7 @@ class ConfigManagerClass {
     this.providers = this.providers.filter(p => p.id !== providerId);
 
     // Reset feature assignments that reference deleted models
-    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen", "image-edit"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (modelIdsToRemove.includes(currentModelId)) {
@@ -251,6 +252,7 @@ class ConfigManagerClass {
     if (idx >= 0) {
       this.models[idx] = model;
       this.saveModels();
+      this.invalidateRegistryCache();
     }
   }
 
@@ -260,7 +262,7 @@ class ConfigManagerClass {
     this.models = this.models.filter(m => m.id !== modelId);
 
     // Reset feature assignments that reference this model (check both id and modelId)
-    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen", "image-edit"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (removed && (currentModelId === removed.id || currentModelId === removed.modelId)) {

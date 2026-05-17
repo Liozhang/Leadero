@@ -18,6 +18,8 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
+import rehypeSanitize from 'rehype-sanitize';
+import { sanitizeSchema } from './sanitizeSchema';
 import { CodeBlock } from './CodeBlock';
 import { ChevronDownIcon } from '../../utils/icons';
 import { runningInIframe, sendToBackend } from '../../utils/bridge';
@@ -1031,7 +1033,7 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
     <ReactMarkdown
       className={`leadero-markdown ${themeClass} ${className || ''}`}
       remarkPlugins={[remarkGfm, remarkMath]}
-      rehypePlugins={[rehypeRaw, rehypeKatex]}
+      rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema], rehypeKatex]}
       components={componentsMap}
     >
       {processed}

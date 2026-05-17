@@ -321,7 +321,7 @@ export async function streamChatCompletion(params: {
 				body,
 				headers,
 				requestObserver,
-				timeout: 0,
+				timeout: 300000, // 5 minutes — long enough for large model responses
 			});
 		} catch (err) {
 			// Network-level error (DNS failure, CORS, etc.)

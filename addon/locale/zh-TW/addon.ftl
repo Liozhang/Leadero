@@ -1045,10 +1045,16 @@ profile-section-dimensions = 維度
 profile-section-facts = 關鍵資訊
 profile-status-bar = 會話：{ $sessions }  |  分塊：{ $chunks }  |  最近：{ $date }
 profile-empty-desc = 尚未提取使用者模型。
-profile-empty-hint = 點擊下方按鈕分析您的對話歷史，建構包含 8 個評分維度的使用者模型。
+profile-empty-hint = 點擊下方按鈕分析您的對話歷史，建構包含 6 個評分維度的使用者模型。
 profile-btn-extract = 提取使用者模型
 profile-analyzing = 正在分析對話...
 profile-extraction-failed = 提取失敗：{ $error }
+profile-dim-research-domain = 研究領域
+profile-dim-reading-style = 閱讀方式
+profile-dim-interaction-style = 互動偏好
+profile-dim-output-preference = 輸出偏好
+profile-dim-tool-preference = 工具偏好
+profile-dim-language-style = 語言風格
 
 chat-loading = 載入中...
 
