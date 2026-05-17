@@ -1,7 +1,7 @@
 /**
  * Profile Observer Atomic Capability
  *
- * Record user profile observations across 8 dimensions.
+ * Record user profile observations across 6 dimensions.
  * Called by skill handlers and system extraction.
  *
  * Architecture: Atomic Capability → Used by update-user-profile skill

@@ -22,13 +22,26 @@ const handlers = {
     }
   },
 
-  async extractUserProfile(_args: {}, _context?: any): Promise<string> {
+  async extractUserProfile(_args: {}, _context?: any): Promise<{
+    success: boolean;
+    dimensions?: Record<string, { score: number; summary: string; observations: string[] }>;
+    facts?: Array<{ key: string; value: string }>;
+    overallSummary?: string;
+    sessionCount?: number;
+    error?: string;
+  }> {
     try {
       const ProfileManager = (await import("../../../memory/ProfileManager")).default;
       const result = await ProfileManager.buildFromAllSessions();
-      return JSON.stringify(result);
+      return {
+        success: true,
+        dimensions: result.dimensions,
+        facts: result.facts,
+        overallSummary: result.overall_summary,
+        sessionCount: result.sessionCount,
+      };
     } catch (e: any) {
-      return "Profile extraction failed: " + (e.message || String(e));
+      return { success: false, error: e.message || String(e) };
     }
   },
 

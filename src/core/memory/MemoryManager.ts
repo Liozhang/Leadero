@@ -127,7 +127,7 @@ class MemoryManager {
 
   async addSummary(sessionId: string, summary: string, topics: string[], structured?: StructuredSessionSummary): Promise<void> {
     const content = JSON.stringify({ summary, topics, ...(structured ? { structured } : {}) });
-    const id = `summary_${sessionId}_${Date.now()}`;
+    const id = `summary_${sessionId}`;
     await MemoryStore.create({
       id,
       soulId: GLOBAL_SOUL_ID,

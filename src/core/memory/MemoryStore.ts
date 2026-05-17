@@ -33,6 +33,12 @@ class MemoryStore {
         ON leadero_memory (soul_id, tier)
       `);
 
+      // Index for key-based lookups (getByKey, addSummary dedup)
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_leadero_memory_key
+        ON leadero_memory (key)
+      `);
+
       await Zotero.DB.queryAsync(`
         CREATE TABLE IF NOT EXISTS leadero_souls (
           soul_id TEXT PRIMARY KEY,
@@ -106,11 +112,13 @@ class MemoryStore {
 
     const content = updates.content ?? existing.content;
     const key = updates.key !== undefined ? updates.key : existing.key;
+    const expiresAt = updates.expiresAt !== undefined ? updates.expiresAt : existing.expiresAt;
+    const category = updates.category !== undefined ? updates.category : existing.category;
     const now = Date.now();
 
     await Zotero.DB.queryAsync(
-      `UPDATE leadero_memory SET content = ?, key = ?, updated_at = ? WHERE id = ?`,
-      [content, key, now, id],
+      `UPDATE leadero_memory SET content = ?, key = ?, expires_at = ?, category = ?, updated_at = ? WHERE id = ?`,
+      [content, key, expiresAt ?? null, category ?? null, now, id],
     );
   }
 
@@ -136,6 +144,10 @@ class MemoryStore {
       sql += " AND key = ?";
       params.push(query.key);
     }
+
+    // Filter out expired entries
+    sql += " AND (expires_at IS NULL OR expires_at > ?)";
+    params.push(Date.now());
 
     sql += " ORDER BY timestamp DESC";
 

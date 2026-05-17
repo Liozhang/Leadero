@@ -8,6 +8,7 @@
 import { DIMENSION_LABELS } from "../../types/memory";
 import type { DimensionData, UserModelResult } from "../../types/memory";
 import { getString } from "../../utils/locale";
+import type { FluentMessageId } from "../../../typings/i10n";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const RADAR_CX = 150;
@@ -16,6 +17,7 @@ const RADAR_MAX_R = 110;
 
 export class ProfileWindow {
   private win: Window;
+  private container: HTMLElement | null = null;
 
   constructor(win: Window) {
     this.win = win;
@@ -24,6 +26,7 @@ export class ProfileWindow {
   async initialize(): Promise<void> {
     const container = this.win.document.getElementById("leadero-profile-container") as HTMLElement | null;
     if (!container) return;
+    this.container = container;
 
     // Clear loading
     while (container.firstChild) {
@@ -31,27 +34,31 @@ export class ProfileWindow {
     }
 
     // Try to load cached model
-    await this.loadAndRender(container);
+    await this.loadAndRender();
   }
 
-  private async loadAndRender(container: HTMLElement): Promise<void> {
+  private async loadAndRender(): Promise<void> {
+    if (!this.container) return;
     try {
       const ProfileManager = (await import("../../core/memory/ProfileManager")).default;
       const model = await ProfileManager.getModel();
 
       if (model) {
-        this.renderModel(container, model);
+        this.renderModel(model);
       } else {
-        this.renderEmptyState(container);
+        this.renderEmptyState();
       }
     } catch {
-      this.renderEmptyState(container);
+      this.renderEmptyState();
     }
   }
 
   // ─── Render full model ──────────────────────────────────────
 
-  private renderModel(container: HTMLElement, model: UserModelResult): void {
+  private renderModel(model: UserModelResult): void {
+    if (!this.container) return;
+    this.clearContainer();
+
     const doc = this.win.document;
     const root = doc.createElement("div");
     root.className = "profile-root";
@@ -67,9 +74,8 @@ export class ProfileWindow {
     const refreshBtn = this.createButton(getString("profile-btn-refresh"), "primary", async () => {
       refreshBtn.disabled = true;
       refreshBtn.textContent = getString("profile-btn-extracting");
-      await this.runExtraction(root);
-      refreshBtn.disabled = false;
-      refreshBtn.textContent = getString("profile-btn-refresh");
+      await this.runExtraction();
+      // After runExtraction the DOM is fully replaced, button no longer exists
     });
     actions.appendChild(refreshBtn);
 
@@ -160,7 +166,7 @@ export class ProfileWindow {
     status.textContent = getString("profile-status-bar", { args: { sessions: model.sessionCount, chunks: model.chunkCount, date } });
     root.appendChild(status);
 
-    container.appendChild(root);
+    this.container.appendChild(root);
   }
 
   private renderDimension(dimId: string, data: DimensionData): HTMLElement {
@@ -173,7 +179,7 @@ export class ProfileWindow {
 
     const name = doc.createElement("span");
     name.className = "profile-dim-name";
-    name.textContent = DIMENSION_LABELS[dimId] || dimId;
+    name.textContent = getString((DIMENSION_LABELS[dimId] || dimId) as FluentMessageId);
 
     const scoreWrap = doc.createElement("span");
     const scoreText = doc.createElement("span");
@@ -204,7 +210,10 @@ export class ProfileWindow {
 
   // ─── Empty state ────────────────────────────────────────────
 
-  private renderEmptyState(container: HTMLElement): void {
+  private renderEmptyState(): void {
+    if (!this.container) return;
+    this.clearContainer();
+
     const doc = this.win.document;
     const root = doc.createElement("div");
     root.className = "profile-root";
@@ -239,27 +248,29 @@ export class ProfileWindow {
     empty.appendChild(hint);
 
     const extractBtn = this.createButton(getString("profile-btn-extract"), "primary", async () => {
-      empty.style.display = "none";
-      await this.runExtraction(root);
+      extractBtn.disabled = true;
+      extractBtn.textContent = getString("profile-btn-extracting");
+      await this.runExtraction();
     });
     empty.appendChild(extractBtn);
 
     root.appendChild(empty);
-    container.appendChild(root);
+    this.container.appendChild(root);
   }
 
   // ─── Extraction with progress ──────────────────────────────────
 
-  private async runExtraction(root: HTMLElement): Promise<void> {
+  private async runExtraction(): Promise<void> {
+    if (!this.container) return;
+    this.clearContainer();
+
     const doc = this.win.document;
 
     // Show progress
     const progress = doc.createElement("div");
     progress.className = "profile-progress";
-    progress.id = "profile-progress";
 
     const label = doc.createElement("p");
-    label.id = "profile-progress-label";
     label.textContent = getString("profile-analyzing");
     progress.appendChild(label);
 
@@ -267,30 +278,31 @@ export class ProfileWindow {
     bar.className = "profile-progress-bar";
     const fill = doc.createElement("div");
     fill.className = "profile-progress-fill";
-    fill.id = "profile-progress-fill";
     fill.style.width = "0%";
     bar.appendChild(fill);
     progress.appendChild(bar);
 
-    root.appendChild(progress);
+    this.container.appendChild(progress);
+
+    // Guard against closed window in async callback
+    const checkAlive = (): boolean => {
+      try { return !this.win.closed; } catch { return false; }
+    };
 
     try {
       const ProfileManager = (await import("../../core/memory/ProfileManager")).default;
       const result = await ProfileManager.buildFromAllSessions();
 
-      // Remove progress, render result
-      const prog = doc.getElementById("profile-progress");
-      if (prog) prog.remove();
-
-      this.renderModel(root, result);
+      if (!checkAlive()) return;
+      this.renderModel(result);
     } catch (e: any) {
-      const prog = doc.getElementById("profile-progress");
-      if (prog) prog.remove();
+      if (!checkAlive()) return;
+      this.clearContainer();
 
       const errorEl = doc.createElement("div");
       errorEl.className = "profile-error";
       errorEl.textContent = getString("profile-extraction-failed", { args: { error: e.message || "Unknown error" } });
-      root.appendChild(errorEl);
+      this.container.appendChild(errorEl);
     }
   }
 
@@ -378,7 +390,7 @@ export class ProfileWindow {
       text.setAttribute("dominant-baseline", "middle");
       text.setAttribute("font-size", "11");
       text.setAttribute("fill", "#374151");
-      text.textContent = DIMENSION_LABELS[dims[i]] || dims[i];
+      text.textContent = getString((DIMENSION_LABELS[dims[i]] || dims[i]) as FluentMessageId);
       svg.appendChild(text);
     }
 
@@ -386,6 +398,13 @@ export class ProfileWindow {
   }
 
   // ─── Helpers ──────────────────────────────────────────────────
+
+  private clearContainer(): void {
+    if (!this.container) return;
+    while (this.container.firstChild) {
+      this.container.removeChild(this.container.firstChild);
+    }
+  }
 
   private createButton(text: string, className: string, onClick: () => void): HTMLButtonElement {
     const btn = this.win.document.createElement("button");

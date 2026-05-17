@@ -686,14 +686,16 @@ class ChatHistoryStore {
 
     const now = Date.now();
 
-    await Zotero.DB.queryAsync(
-      `UPDATE leadero_chat_messages
-       SET content = ?, timestamp = ?
-       WHERE id = ?`,
-      [newContent, now, id]
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `UPDATE leadero_chat_messages
+         SET content = ?, timestamp = ?
+         WHERE id = ?`,
+        [newContent, now, id]
+      );
 
-    await this.updateSessionTimestamp(message.sessionId);
+      await this.updateSessionTimestamp(message.sessionId);
+    });
 
     return {
       ...message,

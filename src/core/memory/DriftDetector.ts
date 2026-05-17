@@ -79,8 +79,7 @@ class DriftDetector {
       // If no evidence matches, mark as potentially stale
       if (maxSim < DRIFT_THRESHOLD) {
         const expiresAt = now + STALE_TTL_MS;
-        await MemoryManager.updateFact(fact.id, fact.content);
-        // Set expiry via direct DB update
+        // Set expiry via direct DB update (single atomic write)
         try {
           await Zotero.DB.queryAsync(
             "UPDATE leadero_memory SET expires_at = ? WHERE id = ?",

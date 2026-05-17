@@ -12,7 +12,7 @@
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryStore from "./MemoryStore";
 import chatHistoryStore from "./ChatHistoryStore";
-import { PROFILE_DIMENSIONS, DIMENSION_LABELS } from "../../types/memory";
+import { PROFILE_DIMENSIONS } from "../../types/memory";
 import type { ProfileDimension, DimensionData, UserModelResult } from "../../types/memory";
 import { z } from "zod";
 
@@ -152,9 +152,11 @@ class ProfileManager {
         chunks.push(remaining.substring(0, splitAt));
         remaining = remaining.substring(splitAt).trim();
       }
-      if (remaining.length > 0) {
-        chunks[chunks.length - 1] += "\n" + remaining;
-      }
+      // Truncate remaining text that exceeds MAX_CHUNKS instead of
+      // appending to the last chunk (which would exceed the char limit).
+      // The earlier chunks already cover the most recent sessions,
+      // so dropping older transcript is acceptable.
+      // No action needed — remaining is simply discarded.
     }
 
     // 4. Per-chunk extraction
@@ -176,7 +178,7 @@ class ProfileManager {
 
         const dimSummaries = PROFILE_DIMENSIONS.map(d => {
           const dim = result.dimensions[d];
-          return `${d}: ${dim.summary} (${dim.score}/10)`;
+          return `${d}: ${dim.summary} (${dim.score}/5)`;
         }).join("; ");
 
         previousSummary = dimSummaries + "\nFacts: " + result.facts.map((f: { key: string; value: string }) => `${f.key}=${f.value}`).join(", ");
@@ -267,7 +269,7 @@ class ProfileManager {
 
     const model = await this.getModel();
     const dimensions = model?.dimensions || this.emptyDimensions();
-    const dim = dimensions[dimension] || { score: 5, summary: "", observations: [] };
+    const dim = dimensions[dimension] || { score: 3, summary: "", observations: [] };
 
     // Deduplicate by similarity (simple prefix check)
     if (dim.observations.some(o => o === observation)) return;
@@ -295,14 +297,24 @@ class ProfileManager {
     const model = await this.getModel();
     if (!model) return "";
 
+    // English labels for system prompt injection (locale-independent)
+    const enLabels: Record<string, string> = {
+      research_domain: "Research Domain",
+      reading_style: "Reading Style",
+      interaction_style: "Interaction Style",
+      output_preference: "Output Preference",
+      tool_preference: "Tool Preference",
+      language_style: "Language Style",
+    };
+
     const parts: string[] = [];
     for (const dim of PROFILE_DIMENSIONS) {
       const data = model.dimensions[dim];
       if (!data || (!data.summary && data.observations.length === 0)) continue;
-      const label = DIMENSION_LABELS[dim];
+      const label = enLabels[dim] || dim;
       const summary = data.summary || data.observations[0] || "";
       if (summary) {
-        parts.push(`- ${label} (${data.score}/10): ${summary}`);
+        parts.push(`- ${label} (${data.score}/5): ${summary}`);
       }
     }
 
@@ -344,7 +356,7 @@ class ProfileManager {
   private emptyDimensions(): Record<string, DimensionData> {
     const dims: Record<string, DimensionData> = {};
     for (const d of PROFILE_DIMENSIONS) {
-      dims[d] = { score: 5, summary: "", observations: [] };
+      dims[d] = { score: 3, summary: "", observations: [] };
     }
     return dims;
   }
@@ -385,7 +397,8 @@ async function extractWithProvider(
   });
   const text = typeof response.content === "string" ? response.content : JSON.stringify(response.content);
   const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
-  return JSON.parse(cleaned);
+  const parsed = JSON.parse(cleaned);
+  return schema.parse(parsed);
 }
 
 export default new ProfileManager();
