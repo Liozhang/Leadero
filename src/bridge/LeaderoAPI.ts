@@ -100,8 +100,8 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const orchestrator = ResearchOrchestrator.getInstance();
         return orchestrator.startResearch(config, onProgress);
       },
-      cancel: () => {
-        ResearchOrchestrator.getInstance().cancel();
+      cancel: (sessionId?: string) => {
+        ResearchOrchestrator.getInstance().cancel(sessionId);
       },
       resume: async (sessionId: string, onProgress?: any) => {
         const orchestrator = ResearchOrchestrator.getInstance();

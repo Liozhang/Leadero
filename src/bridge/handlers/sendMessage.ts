@@ -7,6 +7,7 @@
 import chatHistoryStore from '../../core/memory/ChatHistoryStore';
 import PermissionManager from '../../core/security/PermissionManager';
 import agentRouter from '../../core/routing/AgentRouter';
+import agentEngine from '../../core/agent/AgentEngine';
 import type { ChatMessage } from '../../types/chat';
 import type { BridgeContext } from './BridgeContext';
 
@@ -142,6 +143,12 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
 
   const state = ctx.getState();
   const activeSid = sid || state.sessionId;
+
+  // Reject if agent is already executing (prevents queue buildup)
+  if (agentEngine.getState().status === "executing") {
+    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: 'Agent is busy. Please wait for the current task to finish.' });
+    return;
+  }
 
   try {
     // Sync session if React switched

@@ -570,12 +570,16 @@ export class SkillManager {
           }
 
           const result = await (executeSkill as any)[skill.handler].call(executeSkill, args);
-          const executionResult: SkillExecutionResult = {
-            success: true,
-            data: result,
-            // Attach preState for diff display (consumed by AgentEngine, not sent to AI)
-            _preState: isWrite && preState ? this.sanitizePreState(toolName, preState) : undefined,
-          };
+          // Detect error-shaped handler returns (some handlers return { success: false, error })
+          const isErrorResult = result && typeof result === "object" && result.success === false && result.error;
+          const executionResult: SkillExecutionResult = isErrorResult
+            ? { success: false, data: null, error: result.error }
+            : {
+              success: true,
+              data: result,
+              // Attach preState for diff display (consumed by AgentEngine, not sent to AI)
+              _preState: isWrite && preState ? this.sanitizePreState(toolName, preState) : undefined,
+            };
 
           // Record undo entry for successful write operations
           if (isWrite && sessionId && (executeSkill as any).captureUndo) {

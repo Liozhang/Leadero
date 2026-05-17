@@ -143,11 +143,18 @@ const handlers = {
 
       if (allDois.length > 0) {
         const inLibrary: string[] = [];
-        for (const doi of allDois) {
-          const s = new Zotero.Search();
-          s.addCondition("DOI", "is", doi);
-          const ids = await s.search();
-          if (ids.length > 0) inLibrary.push(doi);
+        const uniqueDois = [...new Set(allDois)];
+        const BATCH_SIZE = 999;
+        for (let i = 0; i < uniqueDois.length; i += BATCH_SIZE) {
+          const batch = uniqueDois.slice(i, i + BATCH_SIZE);
+          const placeholders = batch.map(() => "?").join(",");
+          const rows: Array<{ DOI: string }> = await Zotero.DB.queryAsync(
+            `SELECT DISTINCT DOI FROM items I JOIN itemData ID ON I.itemID = ID.itemID JOIN itemDataValues IDV ON ID.valueID = IDV.valueID WHERE ID.fieldID = (SELECT fieldID FROM fields WHERE fieldName = 'DOI') AND IDV.value IN (${placeholders})`,
+            batch
+          ) as Array<{ DOI: string }>;
+          for (const row of rows) {
+            if (row.DOI) inLibrary.push(row.DOI);
+          }
         }
         result.alreadyInLibrary = inLibrary;
       }
@@ -292,11 +299,21 @@ const handlers = {
       return { total: allAnnotations.length, method: "keyword", annotations: matched };
     }
 
-    // Semantic search with embeddings (batch)
-    const annTexts = allAnnotations.map((ann) => ann.text.slice(0, 500));
+    // Semantic search with embeddings (batch, capped and chunked)
+    const EMBED_BATCH_SIZE = 50;
+    const MAX_ANNOTATIONS_TO_EMBED = 500;
+    const annotationsToEmbed = allAnnotations.slice(0, MAX_ANNOTATIONS_TO_EMBED);
+    const annTexts = annotationsToEmbed.map((ann) => ann.text.slice(0, 500));
+
     let annEmbeddings: number[][];
     try {
-      annEmbeddings = await EmbeddingsManager.embedBatch(annTexts);
+      const batched: number[][] = [];
+      for (let i = 0; i < annTexts.length; i += EMBED_BATCH_SIZE) {
+        const chunk = annTexts.slice(i, i + EMBED_BATCH_SIZE);
+        const chunkEmbeddings = await EmbeddingsManager.embedBatch(chunk);
+        batched.push(...chunkEmbeddings);
+      }
+      annEmbeddings = batched;
     } catch {
       // Batch embedding failed entirely — fall back to keyword search
       const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
@@ -314,11 +331,11 @@ const handlers = {
     }
 
     const results: Array<{ ann: typeof allAnnotations[0]; similarity: number }> = [];
-    for (let i = 0; i < allAnnotations.length; i++) {
+    for (let i = 0; i < annotationsToEmbed.length; i++) {
       const emb = annEmbeddings[i];
       if (emb && emb.length > 0) {
         const similarity = cosineSimilarity(emb, queryEmbedding);
-        results.push({ ann: allAnnotations[i], similarity });
+        results.push({ ann: annotationsToEmbed[i], similarity });
       }
     }
 

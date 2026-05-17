@@ -1,5 +1,6 @@
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
+import ProfileManager from "../memory/ProfileManager";
 import skillManager from "../skill/SkillManager";
 import { SkillManager } from "../skill/SkillManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
@@ -84,6 +85,7 @@ class ContextBuilder {
     const rulesContext = await MemoryManager.buildRulesContext();
     const recentSessions = await memoryPrefetcher.fetchRecentSessionsBlock();
     const experienceBlocks = await memoryPrefetcher.fetchExperienceBlock();
+    const profileSummary = await ProfileManager.buildProfileSummary();
     const skillSummary = this.buildSkillSummary();
     const skillContext = skillManager.toSkillContext();
 
@@ -104,6 +106,7 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
     const dynamicParts = [
       `Current date: ${new Date().toISOString().split("T")[0]}`,
       citationFormat,
+      profileSummary,
       recentSessions,
       experienceBlocks,
       skillSummary ? `## Tools\n${skillSummary}` : "",

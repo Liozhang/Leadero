@@ -79,7 +79,8 @@ export async function handleResearchStart(ctx: BridgeContext, payload: any): Pro
 export function handleResearchCancel(ctx: BridgeContext): void {
   const api = ctx.getApi();
   if (!api) return;
-  api.research.cancel();
+  const researchSessionId = ctx.getState().activeResearchSessionId;
+  api.research.cancel(researchSessionId ?? undefined);
   // research_paused is emitted by the orchestrator's catch block (cancelled error),
   // so we don't send it here to avoid duplicates.
   ctx.setState({ activeResearchSessionId: null });
