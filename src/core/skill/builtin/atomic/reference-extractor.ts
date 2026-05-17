@@ -28,11 +28,19 @@ export interface ExtractedReference {
  * Patterns to detect bibliography section boundaries.
  */
 const BIBLIOGRAPHY_MARKERS = [
+  // English
   /^\s*References?\s*$/i,
   /^\s*Bibliography\s*$/i,
   /^\s*Works?\s+Cited\s*$/i,
   /^\s*Literature\s+Cited\s*$/i,
   /^\s*References\s+and\s+Notes\s*$/i,
+  // Chinese
+  /^\s*参考文献\s*$/,
+  /^\s*引用文献\s*$/,
+  /^\s*参考资料\s*$/,
+  // Numbered section: "6. References", "六、参考文献"
+  /^\s*(?:\d+[\.\s、]+)?\s*References?\s*$/i,
+  /^\s*(?:[\d一二三四五六七八九十]+[\.\s、]+)?\s*参考文献\s*$/,
 ];
 
 /**
@@ -44,6 +52,8 @@ const REFERENCE_ENTRY_PATTERNS = [
   /^\s*\d+\.\s/,       // 1. 2. ...
   /^\s*\(\d+\)\s/,     // (1), (2), ...
   /^\s*\[\w+\d{4}\]/, // [Smith2020], [Author2021]
+  /^\s*【\d+】/,       // 【1】, 【2】 — Chinese full-width brackets
+  /^\s*\d+\)\s/,       // 1) 2) — close-paren style
 ];
 
 /**
@@ -80,7 +90,7 @@ function isReferenceEntryStart(line: string): boolean {
  */
 function findBibliographyStart(lines: string[]): number {
   // Look for bibliography header (usually at end of paper)
-  for (let i = lines.length - 1; i >= Math.max(0, lines.length - 200); i--) {
+  for (let i = lines.length - 1; i >= Math.max(0, lines.length - 500); i--) {
     if (isBibliographyHeader(lines[i])) {
       return i + 1; // Content starts after header
     }
@@ -88,7 +98,7 @@ function findBibliographyStart(lines: string[]): number {
 
   // Fallback: detect reference entry density
   // Bibliography typically has many consecutive entries starting with [1], [2], etc.
-  for (let i = Math.max(0, lines.length - 300); i < lines.length - 10; i++) {
+  for (let i = Math.max(0, lines.length - 600); i < lines.length - 10; i++) {
     let entryCount = 0;
     for (let j = i; j < Math.min(i + 20, lines.length); j++) {
       if (isReferenceEntryStart(lines[j])) entryCount++;
@@ -131,7 +141,9 @@ function extractYear(text: string): string | undefined {
 function extractTitle(text: string): string | undefined {
   // Remove leading reference number
   let cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
-                    .replace(/^\s*\d+\.\s*/, "");
+                    .replace(/^\s*【\d+】\s*/, "")
+                    .replace(/^\s*\d+\.\s*/, "")
+                    .replace(/^\s*\d+\)\s*/, "");
 
   // Try to extract title between authors and year
   // Pattern: "Author, A., & Author, B. (Year). Title. Source."
@@ -159,7 +171,9 @@ function extractTitle(text: string): string | undefined {
 function extractAuthors(text: string): string | undefined {
   // Remove leading reference number
   const cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
+                      .replace(/^\s*【\d+】\s*/, "")
                       .replace(/^\s*\d+\.\s*/, "")
+                      .replace(/^\s*\d+\)\s*/, "")
                       .trim();
 
   // Pattern 1: Authors before (Year) — "Smith, J., & Jones, A. (2020)."
@@ -195,7 +209,9 @@ function extractAuthors(text: string): string | undefined {
 function extractSource(text: string): string | undefined {
   // Remove leading reference number
   const cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
+                      .replace(/^\s*【\d+】\s*/, "")
                       .replace(/^\s*\d+\.\s*/, "")
+                      .replace(/^\s*\d+\)\s*/, "")
                       .trim();
 
   // Pattern 1: After title — "Author (Year). Title. Journal Name, vol, pp."

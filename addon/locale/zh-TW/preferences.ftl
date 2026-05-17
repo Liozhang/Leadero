@@ -244,6 +244,18 @@ pref-ai-feature-embedding-desc = 語意搜尋（保留，未來可用）
 
 pref-ai-feature-image-gen-label = 文生圖
 pref-ai-feature-image-gen-desc = 文字生成圖片
+pref-ai-feature-image-edit-label = 圖片編輯
+pref-ai-feature-image-edit-desc = 圖片編輯修改
+
+# ========== 發現與推薦 ==========
+pref-discovery-title = 發現與推薦
+pref-discovery-desc = AI 驅動的關聯論文發現和科研方向建議。分析您庫中的論文概念，自動推薦相關研究。
+pref-discovery-enabled-label = 啟用論文發現
+pref-discovery-autoExtract-label = 自動提取概念（分析新論文時）
+pref-discovery-blacklist-title = 搜尋排除清單
+pref-discovery-blacklist-desc = 排除低品質來源。搜尋結果中來自這些網域或期刊的論文將被自動過濾。每行一個。
+pref-discovery-blacklist-domains-label = 排除網域
+pref-discovery-blacklist-journals-label = 排除期刊
 
 # ========== 分類標題 ==========
 pref-category-ai = AI 設定

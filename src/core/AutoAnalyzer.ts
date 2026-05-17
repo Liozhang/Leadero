@@ -133,8 +133,33 @@ class AutoAnalyzer {
         keywords: analysis.keywords,
       });
 
+      // AI concept extraction → store to memory (non-blocking)
+      this.extractConceptsToMemory(itemID).catch(() => {});
+
     } catch (e) {
       setItemAIStatus(itemID, "error");
+    }
+  }
+
+  /** AI extracts related concepts from analyzed paper and stores to memory */
+  private async extractConceptsToMemory(itemID: number): Promise<void> {
+    if (!getPref("discovery.autoExtract")) return;
+
+    try {
+      const item = await Zotero.Items.getAsync(itemID);
+      if (!item) return;
+
+      const { DiscoveryEngine } = await import("./search/DiscoveryEngine");
+      const engine = new DiscoveryEngine();
+
+      if (!engine.isAvailable()) return;
+
+      const { concepts, suggestedQueries } = await engine.extractConceptsWithAI(item);
+      if (concepts.length > 0) {
+        await engine.storeDiscovery(itemID, concepts, suggestedQueries);
+      }
+    } catch {
+      // Concept extraction must never affect main analysis flow
     }
   }
 

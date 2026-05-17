@@ -73,7 +73,11 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
 
   // Image generation: text-to-image
   "generate-image": "image-gen",
-  "edit-image": "image-gen",
+  "edit-image": "image-edit",
+
+  // Discovery: AI-driven paper discovery and research suggestions
+  "discover-related-papers": "chat",
+  "generate-research-suggestions": "chat",
 };
 
 // ── Aggregate all handler modules into one flat object ───────────
@@ -281,6 +285,7 @@ export const executeSkill = {
         caption: img.caption,
         label: img.label,
       })),
+      diagnostics: result.diagnostics,
     };
   },
 

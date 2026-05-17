@@ -13,7 +13,10 @@ const handlers = {
     imageSource: string;
     prompt: string;
   }): Promise<any> {
-    let provider = AIProviderRegistry.getProviderForFeature("image-gen");
+    let provider = AIProviderRegistry.getProviderForFeature("image-edit");
+    if (!provider) {
+      provider = AIProviderRegistry.getProviderForFeature("image-gen");
+    }
     if (!provider) {
       provider = AIProviderRegistry.getActive();
     }
@@ -21,7 +24,7 @@ const handlers = {
       return {
         success: false,
         error: "not-configured",
-        message: "Image editing model not configured. Set up an image-gen model with StepFun provider in Preferences.",
+        message: "Image editing model not configured. Set up an image-edit or image-gen model in Preferences.",
       };
     }
 
@@ -29,7 +32,7 @@ const handlers = {
       return {
         success: false,
         error: "unsupported",
-        message: "Current provider does not support image editing. Use StepFun (阶跃星辰) as the image-gen provider.",
+        message: "Current provider does not support image editing. Configure a provider that supports /images/edits in Preferences.",
       };
     }
 

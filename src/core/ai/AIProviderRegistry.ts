@@ -895,12 +895,12 @@ class UnifiedAIProvider implements IAIProvider {
     }
 
     const isStepFun = this.baseUrl.includes("stepfun");
-    if (!isStepFun) {
-      throw new Error("Image editing is currently only supported via StepFun (阶跃星辰) provider");
-    }
-
     const baseUrl = this.baseUrl.replace(/\/+$/, "");
-    const endpoint = `${baseUrl}/../step_plan/v1/images/edits`;
+
+    // StepFun uses a special relative endpoint; others use standard OpenAI-compatible path
+    const endpoint = isStepFun
+      ? `${baseUrl}/../step_plan/v1/images/edits`
+      : `${baseUrl}/images/edits`;
 
     // Decode base64 to binary for multipart upload
     const mimeMatch = imageBase64.match(/^data:([^;]+);base64,/);
@@ -934,22 +934,22 @@ class UnifiedAIProvider implements IAIProvider {
     parts.push(
       `--${boundary}\r\nContent-Disposition: form-data; name="response_format"\r\n\r\nb64_json`,
     );
-    // cfg_scale
-    parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="cfg_scale"\r\n\r\n1.0`,
-    );
-    // steps
-    parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="steps"\r\n\r\n8`,
-    );
-    // seed
-    parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="seed"\r\n\r\n${Math.floor(Math.random() * 2147483647)}`,
-    );
-    // text_mode
-    parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="text_mode"\r\n\r\ntrue`,
-    );
+
+    // StepFun-specific parameters
+    if (isStepFun) {
+      parts.push(
+        `--${boundary}\r\nContent-Disposition: form-data; name="cfg_scale"\r\n\r\n1.0`,
+      );
+      parts.push(
+        `--${boundary}\r\nContent-Disposition: form-data; name="steps"\r\n\r\n8`,
+      );
+      parts.push(
+        `--${boundary}\r\nContent-Disposition: form-data; name="seed"\r\n\r\n${Math.floor(Math.random() * 2147483647)}`,
+      );
+      parts.push(
+        `--${boundary}\r\nContent-Disposition: form-data; name="text_mode"\r\n\r\ntrue`,
+      );
+    }
 
     // Combine text parts
     const textPart = parts.join("\r\n") + "\r\n";

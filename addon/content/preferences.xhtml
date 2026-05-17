@@ -238,6 +238,16 @@
             </menupopup>
           </menulist>
         </html:div>
+
+        <html:div class="feature-row">
+          <label class="feature-name" data-l10n-id="pref-ai-feature-image-edit-label">图片编辑 (Image Edit)</label>
+          <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-edit-desc">图片编辑修改</html:span>
+          <menulist id="leadero-feature-image-edit" native="true">
+            <menupopup>
+              <menuitem label="--" value="" />
+            </menupopup>
+          </menulist>
+        </html:div>
       </html:div>
 
     </groupbox>
@@ -559,6 +569,48 @@
           rows="2"
           style="flex: 1;"
           placeholder="如：sci-hub.se,sci-hub.st,sci-hub.ru（留空使用默认）"></html:textarea>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Discovery & Recommendations ==================== -->
+    <groupbox aria-label="Discovery">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-discovery-title">发现与推荐</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-discovery-desc">
+        AI 驱动的关联论文发现和科研方向建议。分析您库中的论文概念，自动推荐相关研究。
+      </description>
+
+      <html:div class="form-grid">
+        <checkbox id="zotero-prefpane-__addonRef__-discovery-enabled"
+          preference="discovery.enabled"
+          data-l10n-id="pref-discovery-enabled-label"
+          label="启用论文发现" />
+        <checkbox id="zotero-prefpane-__addonRef__-discovery-autoExtract"
+          preference="discovery.autoExtract"
+          data-l10n-id="pref-discovery-autoExtract-label"
+          label="自动提取概念（分析新论文时）" />
+      </html:div>
+
+      <separator class="thin" />
+
+      <label data-l10n-id="pref-discovery-blacklist-title">搜索排除列表</label>
+      <description class="pref-description" data-l10n-id="pref-discovery-blacklist-desc">
+        排除低质量来源。搜索结果中来自这些域名或期刊的论文将被自动过滤。每行一个。
+      </description>
+
+      <html:div class="form-grid">
+        <label data-l10n-id="pref-discovery-blacklist-domains-label">排除域名</label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-discovery-blacklist-domains"
+          rows="3"
+          style="flex: 1; font-size: 12px;"
+          placeholder="如：mdpi.com, hindawi.com（每行一个）" />
+
+        <label data-l10n-id="pref-discovery-blacklist-journals-label">排除期刊</label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-discovery-blacklist-journals"
+          rows="3"
+          style="flex: 1; font-size: 12px;"
+          placeholder="如：IEEE Access, Sensors（每行一个）" />
       </html:div>
     </groupbox>
 
