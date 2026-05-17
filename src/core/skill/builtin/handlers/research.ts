@@ -461,6 +461,60 @@ const handlers = {
       instruction: "Analyze the provided papers to identify research gaps. Consider: (1) What topics are well-studied vs barely touched? (2) What methods dominate and what alternatives are missing? (3) What contradictions exist between findings? (4) What populations, contexts, or variables are overlooked? Provide specific, actionable research gap suggestions with evidence.",
     };
   },
+
+  // ==================== Discovery Engine ====================
+
+  async discoverRelatedPapers(args: {
+    itemId: number;
+    maxResults?: number;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId };
+    }
+
+    const { DiscoveryEngine } = await import("../../../search/DiscoveryEngine");
+    const engine = new DiscoveryEngine();
+
+    if (!engine.isAvailable()) {
+      return { error: "No AI provider configured. Set up a chat model in Preferences → AI." };
+    }
+
+    const result = await engine.discoverRelated(item, args.maxResults || 15);
+
+    // Store concepts to memory asynchronously (non-blocking)
+    engine.storeDiscovery(args.itemId, result.concepts, result.queries).catch(() => {});
+
+    return {
+      success: true,
+      itemId: args.itemId,
+      sourceItem: item.getField("title"),
+      concepts: result.concepts,
+      queriesUsed: result.queries,
+      papers: result.papers,
+      totalFound: result.papers.length,
+      note: `AI discovered ${result.concepts.length} related concepts, searched with ${result.queries.length} queries, evaluated ${result.papers.length} recommended papers`,
+    };
+  },
+
+  async generateResearchSuggestions(args: {
+    maxSuggestions?: number;
+  }): Promise<any> {
+    const { DiscoveryEngine } = await import("../../../search/DiscoveryEngine");
+    const engine = new DiscoveryEngine();
+
+    if (!engine.isAvailable()) {
+      return { error: "No AI provider configured." };
+    }
+
+    const suggestions = await engine.generateLibrarySuggestions();
+
+    return {
+      success: true,
+      suggestions: suggestions.slice(0, args.maxSuggestions || 5),
+      note: `AI analyzed your library's research directions and identified ${suggestions.length} knowledge gaps`,
+    };
+  },
 };
 
 export default handlers;

@@ -253,6 +253,18 @@ pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）
 
 pref-ai-feature-image-gen-label = 文生图
 pref-ai-feature-image-gen-desc = 文本生成图片
+pref-ai-feature-image-edit-label = 图片编辑
+pref-ai-feature-image-edit-desc = 图片编辑修改
+
+# ========== 发现与推荐 ==========
+pref-discovery-title = 发现与推荐
+pref-discovery-desc = AI 驱动的关联论文发现和科研方向建议。分析您库中的论文概念，自动推荐相关研究。
+pref-discovery-enabled-label = 启用论文发现
+pref-discovery-autoExtract-label = 自动提取概念（分析新论文时）
+pref-discovery-blacklist-title = 搜索排除列表
+pref-discovery-blacklist-desc = 排除低质量来源。搜索结果中来自这些域名或期刊的论文将被自动过滤。每行一个。
+pref-discovery-blacklist-domains-label = 排除域名
+pref-discovery-blacklist-journals-label = 排除期刊
 
 # ========== 分类标题 ==========
 pref-category-ai = AI 设置

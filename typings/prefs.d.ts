@@ -238,6 +238,9 @@ declare namespace _ZoteroTypes {
       "autoActions.duplicateCheck": boolean;
       "autoActions.delay": number;
       "autoActions.retractionTagName": string;
+      "discovery.enabled": boolean;
+      "discovery.autoExtract": boolean;
+      "discovery.blacklist": string;
     };
   }
 }

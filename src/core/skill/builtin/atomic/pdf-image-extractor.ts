@@ -17,6 +17,13 @@
  * 4. Map images to pages via each page's Resources/XObject dictionary
  * 5. Associate images with figure captions (same-page heuristic)
  * 6. Filter out decorative icons (< 50×50 px or < 1KB)
+ *
+ * Why not pdf.js operator list?
+ * pdf.js's image decoding pipeline requires Canvas/OffscreenCanvas internally.
+ * In Zotero's SpiderMonkey (fake-worker mode, no Canvas), page.objs.get()
+ * always returns null data regardless of isOffscreenCanvasSupported setting.
+ * Zotero itself never uses operator list for image extraction — it only
+ * renders page regions via page.render() in an iframe with Canvas access.
  */
 
 import { PDFDocument, asPDFName } from "pdf-lib";
@@ -65,6 +72,20 @@ export interface ExtractImagesResult {
   totalImages: number;
   images: ExtractedImage[];
   error?: string;
+  /** Diagnostic info populated when extraction yields 0 images */
+  diagnostics?: {
+    totalObjects: number;
+    hasStreamData: number;
+    isImageSubtype: number;
+    passedFilters: number;
+    filterTypes: string[];
+    pagesWithResources: number;
+    xobjectsFound: number;
+    identityMatches: number;
+    refMatches: number;
+    sampleRefTags: string[];
+    sampleXobjRefs: string[];
+  };
 }
 
 // ─── Internal image data during extraction ───────────────────────────
@@ -472,8 +493,14 @@ export async function extractImagesFromPdf(
 
     // Step 1: Collect all image XObjects
     const imageMap = new Map<string, ImageEntry>();
+    let diagTotalObjects = 0;
+    let diagHasDictContents = 0;
+    let diagIsImage = 0;
+    let diagPassedFilters = 0;
+    let diagFilterTypes: string[] = [];
 
     for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
+      diagTotalObjects++;
       // Duck-type check for PDFRawStream: must have .dict (PDFDict) and
       // .contents (ArrayBuffer/Uint8Array). Cannot use constructor.name
       // because esbuild's ESM wrapper renames classes (PDFRawStream → PDFRawStream2).
@@ -482,11 +509,13 @@ export async function extractImagesFromPdf(
       if (typeof rawStream.contents !== "object") continue;
       // Exclude PDFContentStream (has .contentsCache property unique to PDFFlateStream subclass)
       if (rawStream.contentsCache) continue;
+      diagHasDictContents++;
 
       const dict = rawStream.dict;
 
       const subtype = dict.lookup(asPDFName("Subtype"));
       if (!subtype || subtype.decodeText() !== "Image") continue;
+      diagIsImage++;
 
       const width = dict.lookup(asPDFName("Width"))?.numberValue || 0;
       const height = dict.lookup(asPDFName("Height"))?.numberValue || 0;
@@ -496,12 +525,20 @@ export async function extractImagesFromPdf(
 
       const filter = dict.lookup(asPDFName("Filter"));
       const filters = normalizeFilters(filter);
+      for (const f of filters) {
+        if (!diagFilterTypes.includes(f)) diagFilterTypes.push(f);
+      }
 
       // Decorative filter: use estimated raw size for FlateDecode (contents is compressed)
+      const channels = (() => {
+        const cs = resolveColorSpace(dict);
+        return cs === "DeviceGray" ? 1 : cs === "DeviceCMYK" ? 4 : 3;
+      })();
       const isFlateOnly = filters.length === 1 && filters[0] === "FlateDecode";
-      const estimatedRawSize = isFlateOnly ? width * height * (dict.lookup(asPDFName("BitsPerComponent"))?.numberValue || 8) / 8 * (filters.includes("DCTDecode") ? 3 : 1) : contents.length;
+      const estimatedRawSize = isFlateOnly ? width * height * channels : contents.length;
       if (isDecorativeImage(width, height, isFlateOnly ? Math.max(contents.length, estimatedRawSize) : contents.length)) continue;
       if (contents.length / 1024 > maxImageSizeKB) continue;
+      diagPassedFilters++;
 
       // Multi-filter handling: [FlateDecode, DCTDecode] means zlib-compressed JPEG
       const isDCT = filters.includes("DCTDecode");
@@ -549,12 +586,33 @@ export async function extractImagesFromPdf(
     }
 
     if (imageMap.size === 0) {
-      return { success: true, itemId, totalImages: 0, images: [] };
+      return {
+        success: true, itemId, totalImages: 0, images: [],
+        diagnostics: {
+          totalObjects: diagTotalObjects,
+          hasStreamData: diagHasDictContents,
+          isImageSubtype: diagIsImage,
+          passedFilters: diagPassedFilters,
+          filterTypes: diagFilterTypes,
+          pagesWithResources: 0,
+          xobjectsFound: 0,
+          identityMatches: 0,
+          refMatches: 0,
+          sampleRefTags: [],
+          sampleXobjRefs: [],
+        },
+      };
     }
 
     // Step 2: Map images to pages via XObject dictionary
     const extracted: ExtractedImage[] = [];
     const pageCount = pdfDoc.getPageCount();
+    let diagPagesWithResources = 0;
+    let diagXobjectsFound = 0;
+    let diagIdentityMatches = 0;
+    let diagRefMatches = 0;
+    const sampleXobjRefs: string[] = [];
+    const sampleRefTags = [...imageMap.keys()].slice(0, 5);
 
     for (let pageNum = 0; pageNum < pageCount && extracted.length < maxImages; pageNum++) {
       const page = pdfDoc.getPage(pageNum);
@@ -565,30 +623,56 @@ export async function extractImagesFromPdf(
         ? pageNode.Resources()
         : pageNode.lookup(asPDFName("Resources"));
       if (!resources) continue;
+      diagPagesWithResources++;
 
       const xobjects = resources.lookup(asPDFName("XObject"));
       if (!xobjects) continue;
 
       for (const key of xobjects.keys()) {
         if (extracted.length >= maxImages) break;
+        diagXobjectsFound++;
 
         const xobj = xobjects.lookup(key);
         if (!xobj) continue;
 
         let refTag: string | undefined;
 
-        // Match by object identity — PDFDict.lookup() returns the same
-        // object instance from context.enumerateIndirectObjects().
-        // This works for both JPEG (unchanged bytes) and FlateDecode
-        // (re-encoded to PNG) since we match the source object, not bytes.
+        // Strategy 1: Match by object identity
         for (const [tag, img] of imageMap) {
           if (img._src === xobj) {
             refTag = tag;
+            diagIdentityMatches++;
             break;
           }
         }
 
-        if (!refTag) continue;
+        // Strategy 2: Match by PDFRef string comparison
+        // xobjects.get(key) returns the raw value which may be a PDFRef.
+        // This handles cases where pdf-lib wraps objects differently.
+        if (!refTag) {
+          try {
+            const rawVal = (xobjects as any).get(key);
+            if (rawVal && typeof rawVal.toString === "function") {
+              const refStr = rawVal.toString();
+              if (sampleXobjRefs.length < 5) sampleXobjRefs.push(refStr);
+              if (imageMap.has(refStr)) {
+                refTag = refStr;
+                diagRefMatches++;
+              }
+            }
+          } catch { /* not a ref */ }
+        }
+
+        if (!refTag) {
+          // Collect sample refs for diagnostics
+          try {
+            const rawVal = (xobjects as any).get(key);
+            if (rawVal && sampleXobjRefs.length < 5) {
+              sampleXobjRefs.push(`non-ref:${typeof rawVal}`);
+            }
+          } catch {}
+          continue;
+        }
 
         const imgData = imageMap.get(refTag);
         if (!imgData) continue;
@@ -613,12 +697,31 @@ export async function extractImagesFromPdf(
     // Caption association is handled externally by associateCaptions()
     // using text content from the pipeline's pdf.js layer.
 
-    return {
+    const result: ExtractImagesResult = {
       success: true,
       itemId,
       totalImages: extracted.length,
       images: extracted,
     };
+
+    // Include diagnostics when no images were extracted
+    if (extracted.length === 0) {
+      result.diagnostics = {
+        totalObjects: diagTotalObjects,
+        hasStreamData: diagHasDictContents,
+        isImageSubtype: diagIsImage,
+        passedFilters: diagPassedFilters,
+        filterTypes: diagFilterTypes,
+        pagesWithResources: diagPagesWithResources,
+        xobjectsFound: diagXobjectsFound,
+        identityMatches: diagIdentityMatches,
+        refMatches: diagRefMatches,
+        sampleRefTags,
+        sampleXobjRefs,
+      };
+    }
+
+    return result;
   } catch (e: any) {
     return {
       success: false,

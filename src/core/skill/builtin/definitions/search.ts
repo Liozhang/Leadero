@@ -326,6 +326,56 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "discover-related-papers",
+        name: "Discover Related Papers",
+        description:
+          "AI-driven paper discovery. Analyzes core concepts from a paper, generates multi-dimensional search queries, evaluates result relevance with AI scoring. Each recommended paper includes a relevance reason and key contribution. Best for expanding research horizons and discovering interdisciplinary connections.",
+        category: "search",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID of the paper to find related work for",
+            required: true,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Maximum results to return (1-30)",
+            required: false,
+            default: 15,
+            minimum: 1,
+            maximum: 30,
+          },
+        ],
+        handler: "discoverRelatedPapers",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "generate-research-suggestions",
+        name: "Generate Research Suggestions",
+        description:
+          "AI analyzes your entire library's research directions, identifies knowledge gaps, and suggests new search directions. Based on concept frequency analysis from your papers and AI reasoning about what's missing. Use when you want to discover new research areas.",
+        category: "search",
+        parameters: [
+          {
+            name: "maxSuggestions",
+            type: "number",
+            description: "Maximum suggestions to return (1-10)",
+            required: false,
+            default: 5,
+            minimum: 1,
+            maximum: 10,
+          },
+        ],
+        handler: "generateResearchSuggestions",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

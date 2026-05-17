@@ -349,7 +349,7 @@ export function renderModelList(doc: Document, filterProviderId?: string) {
 // ---------- Feature Assignment ----------
 
 export function renderFeatureAssignment(doc: Document) {
-  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen"] as const;
+  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen", "image-edit"] as const;
   const models = ConfigManager.getAllModels();
 
   for (const feature of features) {
@@ -648,7 +648,7 @@ function bindProviderModelEvents(doc: Document) {
   }
 
   // Feature assignment menulists — save on change
-  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen"] as const;
+  const features = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen", "image-edit"] as const;
   for (const feature of features) {
     const menulist = doc.getElementById(`leadero-feature-${feature}`) as any;
     if (menulist) {

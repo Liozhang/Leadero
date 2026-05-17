@@ -254,6 +254,18 @@ pref-ai-feature-embedding-desc = Semantic search (reserved for future)
 
 pref-ai-feature-image-gen-label = Image Generation
 pref-ai-feature-image-gen-desc = Text-to-image generation
+pref-ai-feature-image-edit-label = Image Editing
+pref-ai-feature-image-edit-desc = Image editing and modification
+
+# ========== Discovery & Recommendations ==========
+pref-discovery-title = Discovery & Recommendations
+pref-discovery-desc = AI-driven paper discovery and research direction suggestions. Analyzes concepts from your library and recommends related research.
+pref-discovery-enabled-label = Enable paper discovery
+pref-discovery-autoExtract-label = Auto-extract concepts (when analyzing new papers)
+pref-discovery-blacklist-title = Search Exclusion List
+pref-discovery-blacklist-desc = Exclude low-quality sources. Papers from these domains or journals are automatically filtered from results. One per line.
+pref-discovery-blacklist-domains-label = Excluded Domains
+pref-discovery-blacklist-journals-label = Excluded Journals
 
 # ========== Category Headers ==========
 pref-category-ai = AI Configuration
