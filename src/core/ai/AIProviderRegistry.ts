@@ -524,6 +524,20 @@ class UnifiedAIProvider implements IAIProvider {
       headers['Authorization'] = `Bearer ${this.apiKey}`;
     }
 
+    // Inject OAuth headers for providers using auth modes other than api_key
+    if (this.currentAuthMode === "copilot_auth") {
+      try {
+        const jwt = await CopilotAuth.getValidJwt();
+        const copilotHeaders = CopilotAuth.buildCopilotHeaders(jwt);
+        Object.assign(headers, copilotHeaders);
+      } catch { /* fall through with existing headers */ }
+    } else if (this.currentAuthMode === "codex_auth") {
+      try {
+        const token = await CodexAuth.getValidAccessToken();
+        headers['Authorization'] = `Bearer ${token}`;
+      } catch { /* fall through with existing headers */ }
+    }
+
     // Build request body from AIMessage[]
     const bodyObj: Record<string, any> = {
       model: (request as any).model || this.model,
@@ -730,8 +744,7 @@ class UnifiedAIProvider implements IAIProvider {
     if (validated.success) {
       return { object: validated.data, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
     }
-    // If validation fails, return parsed anyway (best-effort)
-    return { object: parsed as T, usage: response.usage || { promptTokens: 0, completionTokens: 0, totalTokens: 0 } };
+    throw new Error(`generateObject: schema validation failed: ${validated.error.message}`);
   }
 
   /**
@@ -747,15 +760,30 @@ class UnifiedAIProvider implements IAIProvider {
       init?: RequestInit
     ) => Promise<Response>;
 
-    // Create embedding model (typically OpenAI)
+    // Resolve embedding-specific provider first, then use current provider
+    let embedApiKey = this.apiKey;
+    let embedBaseUrl = this.baseUrl;
+
+    try {
+      const embedModelId = ConfigManager.getModelForFeature('embedding');
+      if (embedModelId) {
+        const config = ConfigManager.getModelFullConfig(embedModelId);
+        if (config?.provider) {
+          embedApiKey = config.provider.apiKey || embedApiKey;
+          embedBaseUrl = config.provider.baseUrl || embedBaseUrl;
+        }
+      }
+    } catch { /* keep current credentials */ }
+
+    // Create embedding model (OpenAI-compatible)
     const embeddingProvider = this.providerType === 'openai' ? createOpenAI({
-      apiKey: this.apiKey,
-      baseURL: this.baseUrl || undefined,
+      apiKey: embedApiKey,
+      baseURL: embedBaseUrl || undefined,
       fetch: fetchFn,
     }) : createOpenAI({
-      // Fallback to OpenAI for embeddings
-      apiKey: getPref('ai.openai.apiKey') as string || this.apiKey,
-      baseURL: getPref('ai.openai.baseUrl') as string || undefined,
+      // Non-OpenAI providers: use resolved credentials or legacy fallback
+      apiKey: embedApiKey || getPref('ai.openai.apiKey') as string,
+      baseURL: embedBaseUrl || getPref('ai.openai.baseUrl') as string || undefined,
       fetch: fetchFn,
     });
 

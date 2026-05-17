@@ -24,7 +24,6 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
   "plan.coding": "chat",
   "bg.session-title": "chat",
   "bg.extract-keywords": "chat",
-  "bg.paper-scorer": "chat",
   "bg.annotate-comment": "chat",
   "ctx.summarize": "chat",
 
@@ -36,8 +35,9 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
   "translate.text": "translation",
   "translate.reader": "translation",
 
-  // Metadata — paper metadata extraction
+  // Metadata — paper metadata extraction, structured output
   "metadata.extract": "metadata",
+  "bg.paper-scorer": "metadata",
 };
 
 class ModelRouter {
