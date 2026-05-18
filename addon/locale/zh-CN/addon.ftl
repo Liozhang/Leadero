@@ -913,7 +913,19 @@ settings-feature-agent = 智能体
 settings-feature-translation = 翻译
 settings-feature-metadata = 元数据
 settings-feature-vision = 视觉
+settings-feature-embedding = 向量嵌入
+settings-feature-image-gen = 图片生成
+settings-feature-image-edit = 图片编辑
+settings-feature-agent-desc = 规划推理与多步骤工具调用
+settings-feature-chat-desc = 对话与通用文本任务
+settings-feature-translation-desc = 快速文本翻译
+settings-feature-vision-desc = 图像分析与视觉理解
+settings-feature-embedding-desc = 语义搜索与向量嵌入
+settings-feature-image-gen-desc = 文本生成图片
+settings-feature-image-edit-desc = 图片编辑与修改
 settings-default = 默认
+settings-default-hint = 默认（使用智能体模型）
+settings-ai-desc = 为不同的 AI 功能分配特定模型
 settings-chat-title = 聊天偏好
 settings-chat-streaming = 流式响应
 settings-chat-temperature = 温度
@@ -944,6 +956,7 @@ settings-agents-route-channel = 通过 {channel} 通道触发
 settings-agents-route-command-keyword = 输入 {keyword} 命令时触发
 sidebar-agent-label = 智能体：
 settings-loading = 加载中...
+settings-load-error = 加载模型设置失败。
 
 # Action Suggestions
 action-summarize = 摘要

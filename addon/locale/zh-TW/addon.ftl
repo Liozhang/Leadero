@@ -889,7 +889,19 @@ settings-feature-agent = 智慧體
 settings-feature-translation = 翻譯
 settings-feature-metadata = 元資料
 settings-feature-vision = 視覺
+settings-feature-embedding = 向量嵌入
+settings-feature-image-gen = 圖片生成
+settings-feature-image-edit = 圖片編輯
+settings-feature-agent-desc = 規劃推理與多步驟工具呼叫
+settings-feature-chat-desc = 對話與通用文字任務
+settings-feature-translation-desc = 快速文字翻譯
+settings-feature-vision-desc = 圖像分析與視覺理解
+settings-feature-embedding-desc = 語意搜尋與向量嵌入
+settings-feature-image-gen-desc = 文字生成圖片
+settings-feature-image-edit-desc = 圖片編輯與修改
 settings-default = 預設
+settings-default-hint = 預設（使用智慧體模型）
+settings-ai-desc = 為不同的 AI 功能分配特定模型
 settings-chat-title = 聊天偏好
 settings-chat-streaming = 串流回應
 settings-chat-temperature = 溫度
@@ -919,6 +931,7 @@ settings-agents-route-channel = 透過 {channel} 通道觸發
 settings-agents-route-command-keyword = 輸入 {keyword} 命令時觸發
 sidebar-agent-label = 智慧體：
 settings-loading = 載入中...
+settings-load-error = 載入模型設定失敗。
 settings-soul-constraints = 約束
 
 # Action Suggestions
