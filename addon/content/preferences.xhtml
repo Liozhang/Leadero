@@ -50,10 +50,10 @@
 
       <!-- Detail panel (default hidden) -->
       <html:div id="leadero-model-detail" style="display: none;">
-        <separator class="thin" />
 
         <!-- Section A: Model Parameters -->
         <html:div class="pref-detail-section-model">
+          <label><html:h3 data-l10n-id="pref-detail-section-model">模型参数</html:h3></label>
           <html:div class="form-grid">
             <label data-l10n-id="pref-model-provider-label">供应商</label>
             <menulist id="leadero-model-provider" native="true">
@@ -79,8 +79,6 @@
           </html:div>
         </html:div>
 
-        <separator class="thin" />
-
         <!-- Section B: Provider Connection (read-only info + edit form) -->
         <html:div class="pref-detail-section-provider">
           <hbox align="center" style="margin-bottom: 6px;">
@@ -102,6 +100,11 @@
 
             <label data-l10n-id="pref-provider-apikey-label">API Key</label>
             <html:span id="leadero-provider-info-apikey"></html:span>
+          </html:div>
+
+          <!-- Empty state: no provider configured -->
+          <html:div id="leadero-provider-empty" style="display: none;">
+            <html:div class="pref-provider-empty-hint" data-l10n-id="pref-provider-empty-hint">请点击"编辑供应商"填写 API Key 和 Base URL</html:div>
           </html:div>
 
           <!-- Provider edit form (default hidden) -->
@@ -156,11 +159,10 @@
           </html:div>
         </html:div>
 
-        <separator class="thin" />
-
         <!-- Section C: Feature Assignment -->
         <html:div id="leadero-feature-checkboxes" class="pref-detail-section-features">
-          <description class="pref-description" data-l10n-id="pref-feature-desc">勾选将此模型分配给对应功能</description>
+          <label><html:h3 data-l10n-id="pref-detail-section-features">功能分配</html:h3></label>
+          <description class="pref-description" data-l10n-id="pref-detail-features-desc">勾选将此模型分配给对应功能</description>
           <html:div class="feature-list">
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-translation-label">快速翻译 (Translate)</label>

@@ -354,10 +354,13 @@ function showProviderInfo(doc: Document, providerId: string) {
   if (!providerInfoEl) return;
 
   const provider = ConfigManager.getProvider(providerId);
+  const emptyEl = doc.getElementById("leadero-provider-empty") as HTMLElement | null;
   if (!provider) {
     providerInfoEl.style.display = "none";
+    if (emptyEl) emptyEl.style.display = "";
     return;
   }
+  if (emptyEl) emptyEl.style.display = "none";
 
   providerInfoEl.style.display = "";
 

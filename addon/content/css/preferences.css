@@ -483,3 +483,29 @@ groupbox + groupbox > label > html|h2 {
   margin-bottom: 4px;
   display: block;
 }
+
+/* ========== Detail Section Cards ========== */
+.pref-detail-section-model,
+.pref-detail-section-provider,
+.pref-detail-section-features {
+  padding: 8px 12px;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: 6px;
+  background: var(--material-background);
+  margin-bottom: 8px;
+}
+
+/* Section headers inside detail cards */
+.pref-detail-section-model > label > html|h3,
+.pref-detail-section-provider > hbox > label > html|h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fill-secondary, #666666);
+}
+
+/* Empty state for provider */
+.pref-provider-empty-hint {
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--fill-tertiary, #999999);
+}
