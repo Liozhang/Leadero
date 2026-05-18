@@ -20,7 +20,7 @@ const handlers = {
     const maxResults = Math.min(args.maxResults || 20, 50);
     const perApi = Math.min(Math.ceil(maxResults / 3), 10);
 
-    const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed"];
+    const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed", "github"];
     const sources = args.sources?.length
       ? args.sources.filter((s) => allSources.includes(s))
       : allSources;
