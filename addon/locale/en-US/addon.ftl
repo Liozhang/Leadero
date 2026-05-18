@@ -924,7 +924,19 @@ settings-feature-agent = Agent
 settings-feature-translation = Translation
 settings-feature-metadata = Metadata
 settings-feature-vision = Vision
+settings-feature-embedding = Embedding
+settings-feature-image-gen = Image Generation
+settings-feature-image-edit = Image Edit
+settings-feature-agent-desc = Planning, reasoning and multi-step tool use
+settings-feature-chat-desc = Conversation and general text tasks
+settings-feature-translation-desc = Quick text translation
+settings-feature-vision-desc = Image analysis and visual understanding
+settings-feature-embedding-desc = Semantic search and vector embeddings
+settings-feature-image-gen-desc = Text-to-image generation
+settings-feature-image-edit-desc = Image editing and modification
 settings-default = Default
+settings-default-hint = Default (use Agent model)
+settings-ai-desc = Assign specific models to different AI features
 settings-chat-title = Chat Preferences
 settings-chat-streaming = Stream Responses
 settings-chat-temperature = Temperature
@@ -954,6 +966,7 @@ settings-agents-route-channel = Triggered via {channel} channel
 settings-agents-route-command-keyword = Triggered by /{keyword} command
 sidebar-agent-label = Agent:
 settings-loading = Loading...
+settings-load-error = Failed to load model settings.
 settings-soul-constraints = Constraints
 
 # Action Suggestions
