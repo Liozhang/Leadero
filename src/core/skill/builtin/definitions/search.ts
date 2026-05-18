@@ -140,7 +140,7 @@ const definitions: SkillConfig[] = [
         id: "search-web",
         name: "Search Web",
         description:
-          "Search the web using a search engine. Providers: DuckDuckGo (free, no key), Serper.dev (Google results), SerpAPI (Google), Brave, Tavily, Google CSE, Perplexity (AI-powered search with synthesized answer), Exa.ai (semantic search), Bing, SearXNG (self-hosted), Wikipedia (encyclopedia, free), archive.org (web archive, free). Best for non-academic web content. For scholarly articles, prefer search-online-papers.",
+          "Search the web using a search engine. Providers: DuckDuckGo (free, no key), Bing HTML (free, no key), Serper.dev (Google results), SerpAPI (Google), Brave, Tavily, Google CSE, Perplexity (AI-powered search with synthesized answer), Exa.ai (semantic search), Bing (API key), SearXNG (self-hosted), Wikipedia (encyclopedia, free), archive.org (web archive, free). Best for non-academic web content. For scholarly articles, prefer search-online-papers.",
         category: "search",
         parameters: [
           {
@@ -154,7 +154,7 @@ const definitions: SkillConfig[] = [
             type: "string",
             description: "Search engine to use (default: configured in preferences)",
             required: false,
-            enum: ["duckduckgo", "serper", "serpapi", "brave", "tavily", "google", "perplexity", "exa", "bing", "searxng", "wikipedia", "archive"],
+            enum: ["duckduckgo", "bing-html", "serper", "serpapi", "brave", "tavily", "google", "perplexity", "exa", "bing", "searxng", "wikipedia", "archive"],
           },
           {
             name: "maxResults",
