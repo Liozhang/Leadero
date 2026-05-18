@@ -193,7 +193,44 @@ pref-translate-model = Translation Model
 pref-translate-maxchars = Max Characters
 pref-translate-show-original = Show Original Text with Translation
 
-# ========== Provider / Model Management ==========
+# ========== Unified Model Configuration ==========
+pref-unified-section = AI Model Configuration
+pref-unified-search-placeholder =
+    .placeholder = Search models or providers...
+pref-unified-quick-add = + Add Model
+pref-unified-col-model = Model
+pref-unified-col-provider = Provider
+pref-unified-col-features = Features
+
+# Detail panel section titles
+pref-detail-section-model = Model Parameters
+pref-detail-section-provider = Provider Connection
+pref-detail-section-features = Feature Assignment
+pref-detail-features-desc = Check to assign this model to a feature (each feature can only be assigned to one model)
+
+# Provider info display
+pref-provider-edit = Edit Provider
+pref-provider-edit-cancel = Cancel Edit
+pref-provider-apikey-masked = Configured
+pref-provider-apikey-empty = Not configured
+
+# Preset provider quick add
+pref-preset-provider-placeholder = -- Quick add preset provider --
+pref-preset-provider-added = Added { $name }. Please configure the API Key.
+
+# AI Advanced Settings
+pref-ai-advanced-section = AI Advanced Settings
+
+# Feature badge labels
+pref-feature-badge-chat = Chat
+pref-feature-badge-translation = Translate
+pref-feature-badge-agent = Agent
+pref-feature-badge-vision = Vision
+pref-feature-badge-embedding = Embed
+pref-feature-badge-image-gen = ImgGen
+pref-feature-badge-image-edit = ImgEdit
+
+# Provider / Model Management (retained for compatibility)
 pref-provider-section = AI Providers
 pref-provider-desc = Manage AI provider connection settings
 pref-provider-add = + Add
@@ -234,6 +271,7 @@ pref-model-fields-required = Provider and model ID are required
 pref-model-added-success = Model added successfully
 pref-model-saved = Settings saved
 pref-model-delete-confirm = Are you sure you want to delete this model?
+pref-model-advanced-section = AI Advanced Settings
 
 pref-feature-section = AI Feature Assignment
 pref-feature-desc = Select a model for each feature

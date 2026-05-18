@@ -9,7 +9,6 @@ import { getString } from '../../utils/locale';
 const FEATURES = [
   { key: 'agent', labelKey: 'settings-feature-agent' },
   { key: 'translation', labelKey: 'settings-feature-translation' },
-  { key: 'metadata', labelKey: 'settings-feature-metadata' },
   { key: 'vision', labelKey: 'settings-feature-vision' },
 ] as const;
 

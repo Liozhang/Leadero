@@ -192,7 +192,44 @@ pref-translate-model = 翻译模型
 pref-translate-maxchars = 最大字符数
 pref-translate-show-original = 翻译时显示原文
 
-# ========== 供应商/模型管理 ==========
+# ========== 统一模型配置 ==========
+pref-unified-section = AI 模型配置
+pref-unified-search-placeholder =
+    .placeholder = 搜索模型或供应商...
+pref-unified-quick-add = + 添加模型
+pref-unified-col-model = 模型
+pref-unified-col-provider = 供应商
+pref-unified-col-features = 功能
+
+# 详情面板分区标题
+pref-detail-section-model = 模型参数
+pref-detail-section-provider = 供应商连接
+pref-detail-section-features = 功能分配
+pref-detail-features-desc = 勾选将此模型分配给对应功能（同一功能只能分配给一个模型）
+
+# 供应商信息展示
+pref-provider-edit = 编辑供应商
+pref-provider-edit-cancel = 取消编辑
+pref-provider-apikey-masked = 已配置
+pref-provider-apikey-empty = 未配置
+
+# 预设供应商快速添加
+pref-preset-provider-placeholder = -- 快速添加预设供应商 --
+pref-preset-provider-added = 已添加 { $name }，请配置 API Key
+
+# AI 高级设置
+pref-ai-advanced-section = AI 高级设置
+
+# 功能标签缩写
+pref-feature-badge-chat = Chat
+pref-feature-badge-translation = 翻译
+pref-feature-badge-agent = Agent
+pref-feature-badge-vision = 视觉
+pref-feature-badge-embedding = Embed
+pref-feature-badge-image-gen = 文生图
+pref-feature-badge-image-edit = 图片编辑
+
+# 供应商/模型管理（保留兼容）
 pref-provider-section = AI 供应商
 pref-provider-desc = 管理 AI 供应商连接配置
 pref-provider-add = + 添加
@@ -233,6 +270,7 @@ pref-model-fields-required = 供应商和模型 ID 为必填项
 pref-model-added-success = 模型添加成功
 pref-model-saved = 设置已保存
 pref-model-delete-confirm = 确定要删除此模型吗？
+pref-model-advanced-section = AI 高级设置
 
 pref-feature-section = AI 功能分配
 pref-feature-desc = 为每个功能选择一个模型
