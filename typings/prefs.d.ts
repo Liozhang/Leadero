@@ -230,7 +230,6 @@ declare namespace _ZoteroTypes {
       "chat.fontScale": number;
       "search.queryRewrite": boolean;
       "search.web.defaultProvider": string;
-      "apis.github.token": string;
       "context.budget.maxItems": number;
       "context.budget.abstractTokens": number;
       "context.budget.fulltextTokens": number;
