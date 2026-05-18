@@ -110,6 +110,7 @@ export function bindButtonEvents() {
   bindApiKeyField(doc, "apis-openalex-apiKey", "apis.openalex.apiKey");
   bindApiKeyField(doc, "apis-dimensions-apiKey", "apis.dimensions.apiKey");
   bindApiKeyField(doc, "apis-pubmed-apiKey", "apis.pubmed.apiKey");
+  bindApiKeyField(doc, "apis-github-token", "apis.github.token");
 
   // ── PDF Finder Custom Sources ──
   {
