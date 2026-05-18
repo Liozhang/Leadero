@@ -371,6 +371,7 @@ pref-api-key-semanticscholar = Semantic Scholar API Key（可选）
 pref-api-key-openalex = OpenAlex Email（可选）
 pref-api-key-dimensions = Dimensions API Key（可选）
 pref-api-key-pubmed = PubMed API Key（可选）
+pref-api-key-github = GitHub Token（可选）
 
 pref-list-filter-placeholder = 筛选...
 

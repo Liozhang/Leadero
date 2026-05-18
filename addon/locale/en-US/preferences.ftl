@@ -372,6 +372,7 @@ pref-api-key-semanticscholar = Semantic Scholar API Key (optional)
 pref-api-key-openalex = OpenAlex Email (optional)
 pref-api-key-dimensions = Dimensions API Key (optional)
 pref-api-key-pubmed = PubMed API Key (optional)
+pref-api-key-github = GitHub Token (optional)
 
 pref-list-filter-placeholder = Filter...
 
