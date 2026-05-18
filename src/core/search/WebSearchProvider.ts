@@ -63,6 +63,7 @@ class WebSearchProvider {
         case "perplexity": return this.searchPerplexity(options.query, maxResults);
         case "exa": return this.searchExa(options.query, maxResults);
         case "bing": return this.searchBing(options.query, maxResults);
+        case "bing-html": return this.searchBingHTML(options.query, maxResults);
         case "searxng": return this.searchSearXNG(options.query, maxResults);
         case "wikipedia": return this.searchWikipedia(options.query, maxResults);
         case "archive": return this.searchArchive(options.query, maxResults);
@@ -577,6 +578,82 @@ class WebSearchProvider {
     }
 
     return { total: results.length, returned: results.length, source: "duckduckgo", results };
+  }
+
+  // --- Bing HTML (no API key, HTML parsing) ---
+  private async searchBingHTML(query: string, maxResults: number) {
+    const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&count=${maxResults}`;
+
+    const resp = await Zotero.HTTP.request("GET", url, {
+      headers: {
+        ...LEADERO_HTTP_HEADERS,
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      timeout: 15000,
+    } as any);
+
+    if (resp.status >= 400 || !resp.responseText) {
+      return { error: `Bing HTML error: ${resp.status}`, returned: 0, source: "bing-html", results: [] as WebSearchResult[] };
+    }
+
+    const results: WebSearchResult[] = [];
+
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(resp.responseText, "text/html");
+
+      // Strategy 1: Standard Bing result containers
+      const algoItems = doc.querySelectorAll("li.b_algo");
+      for (const item of algoItems) {
+        if (results.length >= maxResults) break;
+
+        const linkEl = item.querySelector("h2 a");
+        if (!linkEl) continue;
+
+        const href = linkEl.getAttribute("href") || "";
+        const title = linkEl.textContent?.trim() || "";
+        if (!href.startsWith("http") || title.length < 3) continue;
+
+        const snippet = item.querySelector(".b_caption p")?.textContent?.trim()
+          || item.querySelector(".b_snippet")?.textContent?.trim()
+          || "";
+
+        results.push({ title, url: href, snippet, source: "bing-html" });
+      }
+
+      // Strategy 2: Relaxed — any link inside .b_algo
+      if (results.length === 0) {
+        const links = doc.querySelectorAll(".b_algo a[href^='http']");
+        for (const link of links) {
+          if (results.length >= maxResults) break;
+          const href = link.getAttribute("href") || "";
+          const title = link.textContent?.trim() || "";
+          if (href && title.length > 5) {
+            results.push({ title, url: href, snippet: "", source: "bing-html" });
+          }
+        }
+      }
+
+      // Strategy 3: Last resort — all external links
+      if (results.length === 0) {
+        const allLinks = doc.querySelectorAll("a[href^='http']");
+        for (const link of allLinks) {
+          if (results.length >= maxResults) break;
+          const href = link.getAttribute("href") || "";
+          if (href.includes("bing.com") || href.includes("microsoft.com")) continue;
+          const title = link.textContent?.trim() || "";
+          if (title.length > 10) {
+            results.push({ title, url: href, snippet: "", source: "bing-html" });
+          }
+        }
+      }
+    } catch {
+      // HTML parsing failed
+    }
+
+    return { total: results.length, returned: results.length, source: "bing-html", results };
   }
 }
 
