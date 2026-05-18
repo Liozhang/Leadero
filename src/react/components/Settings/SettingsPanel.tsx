@@ -33,6 +33,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       case 'agents': return <AgentTab />;
       case 'chat': return <ChatTab />;
       case 'about': return <AboutTab />;
+      default: return null;
     }
   }
 
