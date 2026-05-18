@@ -7,6 +7,7 @@
 
 import { expect } from "chai";
 import type { PdfTextBlock } from "../../src/core/pdf/PdfIR";
+import type { LineSegment } from "../../src/core/pdf/PdfStructAnalyzer";
 import { detectColumns } from "../../src/core/pdf/layout/ColumnDetector";
 import { detectHeadersAndFooters } from "../../src/core/pdf/layout/HeaderFooterDetector";
 import { detectTables } from "../../src/core/pdf/layout/TableDetector";
@@ -161,6 +162,105 @@ describe("TableDetector", () => {
     ];
     const tables = detectTables(blocks, 1);
     expect(tables).to.deep.equal([]);
+  });
+
+  it("should detect table with line segments (edge-intersection strategy)", () => {
+    const blocks: PdfTextBlock[] = [];
+    const cols = [100, 250, 400];
+    const labels = [
+      ["Header1", "Header2", "Header3"],
+      ["Data1", "Data2", "Data3"],
+      ["Data4", "Data5", "Data6"],
+    ];
+
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        blocks.push(makeBlock(labels[r][c], cols[c], 500 - r * 30, 100, 12));
+      }
+    }
+
+    // Create line segments forming a 3x3 grid
+    const lineSegments: LineSegment[] = [];
+    // 4 horizontal lines (y positions: 500+12=512, 482+12=494, 464+12=476, 440+12=452)
+    const hYs = [512, 494, 476, 452];
+    for (const y of hYs) {
+      lineSegments.push({
+        x1: 95, y1: y, x2: 505, y2: y,
+        isHorizontal: true, isVertical: false,
+      });
+    }
+    // 4 vertical lines (x positions: 95, 245, 395, 505)
+    const vXs = [95, 245, 395, 505];
+    for (const x of vXs) {
+      lineSegments.push({
+        x1: x, y1: 452, x2: x, y2: 512,
+        isHorizontal: false, isVertical: true,
+      });
+    }
+
+    const tables = detectTables(blocks, 1, lineSegments);
+    expect(tables.length).to.be.greaterThan(0);
+    if (tables.length > 0) {
+      expect(tables[0].rows.length).to.equal(3);
+      expect(tables[0].rows[0].cells.length).to.be.greaterThanOrEqual(3);
+      expect(tables[0].confidence).to.be.greaterThan(0.4);
+    }
+  });
+
+  it("should detect multiple tables on a single page", () => {
+    const blocks: PdfTextBlock[] = [];
+    const labels = [
+      ["A", "B", "C"],
+      ["1", "2", "3"],
+    ];
+
+    // Table 1: y range 600-570
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        blocks.push(makeBlock(labels[r][c], 72 + c * 100, 600 - r * 20, 80, 12));
+      }
+    }
+
+    // Table 2: y range 400-370 (well separated)
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        blocks.push(makeBlock(labels[r][c], 72 + c * 100, 400 - r * 20, 80, 12));
+      }
+    }
+
+    // Line segments for both tables
+    const lineSegments: LineSegment[] = [];
+
+    // Table 1 lines
+    for (const y of [612, 592, 572]) {
+      lineSegments.push({
+        x1: 72, y1: y, x2: 372, y2: y,
+        isHorizontal: true, isVertical: false,
+      });
+    }
+    for (const x of [72, 172, 272, 372]) {
+      lineSegments.push({
+        x1: x, y1: 572, x2: x, y2: 612,
+        isHorizontal: false, isVertical: true,
+      });
+    }
+
+    // Table 2 lines
+    for (const y of [412, 392, 372]) {
+      lineSegments.push({
+        x1: 72, y1: y, x2: 372, y2: y,
+        isHorizontal: true, isVertical: false,
+      });
+    }
+    for (const x of [72, 172, 272, 372]) {
+      lineSegments.push({
+        x1: x, y1: 372, x2: x, y2: 412,
+        isHorizontal: false, isVertical: true,
+      });
+    }
+
+    const tables = detectTables(blocks, 1, lineSegments);
+    expect(tables.length).to.equal(2);
   });
 });
 
