@@ -113,6 +113,7 @@ export interface IAIProvider {
   generateImage?(prompt: string, options?: {
     size?: string;
     model?: string;
+    imageParams?: import("./provider").ImageGenParams;
   }): Promise<{ url?: string; base64?: string; revisedPrompt?: string }>;
 
   /**

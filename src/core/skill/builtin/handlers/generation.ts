@@ -1,6 +1,8 @@
 /** generation skill handlers. */
 
 import AIProviderRegistry from "../../../ai/AIProviderRegistry";
+import ConfigManager from "../../../../utils/config/ConfigManager";
+import type { ImageGenParams, ModelConfig } from "../../../../types/provider";
 
 const handlers = {
 
@@ -111,11 +113,19 @@ const handlers = {
       };
     }
 
-    const allowedSizes = ["1024x1024", "1024x1792", "1792x1024"];
-    const size = allowedSizes.includes(args.size || "") ? args.size! : "1024x1024";
+    // Look up the model's imageParams for default values
+    let imageParams: ImageGenParams | undefined;
+    const featureModelId = ConfigManager.getModelForFeature("image-gen");
+    if (featureModelId) {
+      const model = ConfigManager.getAllModels().find((m: ModelConfig) => m.modelId === featureModelId);
+      imageParams = model?.imageParams;
+    }
+
+    // Merge: tool call arg > model default > hardcoded fallback
+    const size = args.size || imageParams?.size || "1024x1024";
 
     try {
-      const result = await provider.generateImage!(args.prompt, { size });
+      const result = await provider.generateImage!(args.prompt, { size, imageParams });
 
       const hasData = result.url || result.base64;
       if (!hasData) {

@@ -836,6 +836,7 @@ class UnifiedAIProvider implements IAIProvider {
   async generateImage(prompt: string, options?: {
     size?: string;
     model?: string;
+    imageParams?: import("../../types/provider").ImageGenParams;
   }): Promise<{ url?: string; base64?: string; revisedPrompt?: string }> {
     if (!this.apiKey) {
       throw new Error(`${this.name} API key not configured`);
@@ -867,13 +868,18 @@ class UnifiedAIProvider implements IAIProvider {
     body.response_format = "b64_json";
 
     if (isStepFun) {
-      // StepFun-specific parameters
-      body.cfg_scale = 1.0;
-      body.steps = 8;
-      body.seed = Math.floor(Math.random() * 2147483647);
+      // StepFun-specific parameters — use imageParams if configured
+      const p = options?.imageParams;
+      body.cfg_scale = p?.guidanceScale ?? 1.0;
+      body.steps = p?.steps ?? 8;
+      body.seed = p?.seed ?? Math.floor(Math.random() * 2147483647);
       body.text_mode = true;
     } else {
       body.size = options?.size || "1024x1024";
+      const p = options?.imageParams;
+      if (p?.quality) body.quality = p.quality;
+      if (p?.style) body.style = p.style;
+      if (p?.extra) Object.assign(body, p.extra);
     }
 
     const response = await Zotero.HTTP.request(

@@ -77,6 +77,49 @@
             <label data-l10n-id="pref-model-image-gen">支持文生图</label>
             <checkbox id="leadero-model-image-gen" native="true" />
           </html:div>
+
+          <!-- Image generation parameters (shown when image-gen is checked) -->
+          <html:div id="leadero-image-params-section" style="display: none; margin-top: 6px; padding: 6px; border: 1px solid #ddd; border-radius: 4px;">
+            <html:div style="font-weight: bold; margin-bottom: 4px;">图片参数</html:div>
+            <html:div class="form-grid">
+              <label>默认分辨率</label>
+              <html:input type="text" id="leadero-image-size" placeholder="1024x1024" style="width: 120px;" />
+
+              <label>质量</label>
+              <menulist id="leadero-image-quality" style="width: 120px;">
+                <menupopup>
+                  <menuitem label="" value="" />
+                  <menuitem label="standard" value="standard" />
+                  <menuitem label="hd" value="hd" />
+                </menupopup>
+              </menulist>
+
+              <label>风格</label>
+              <menulist id="leadero-image-style" style="width: 120px;">
+                <menupopup>
+                  <menuitem label="" value="" />
+                  <menuitem label="vivid" value="vivid" />
+                  <menuitem label="natural" value="natural" />
+                </menupopup>
+              </menulist>
+
+              <label>格式</label>
+              <menulist id="leadero-image-format" style="width: 120px;">
+                <menupopup>
+                  <menuitem label="" value="" />
+                  <menuitem label="png" value="png" />
+                  <menuitem label="webp" value="webp" />
+                  <menuitem label="jpg" value="jpg" />
+                </menupopup>
+              </menulist>
+
+              <label>步数 (Steps)</label>
+              <html:input type="number" id="leadero-image-steps" min="1" max="100" placeholder="auto" style="width: 80px;" />
+
+              <label>引导强度 (CFG)</label>
+              <html:input type="number" id="leadero-image-guidance" min="1" max="20" step="0.5" placeholder="auto" style="width: 80px;" />
+            </html:div>
+          </html:div>
         </html:div>
 
         <!-- Section B: Provider Connection (read-only info + edit form) -->
