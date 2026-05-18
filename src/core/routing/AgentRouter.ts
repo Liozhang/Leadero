@@ -30,6 +30,8 @@ class AgentRouter {
     } else {
       // Merge updated skills into existing team agents (for upgrades)
       await this.mergeTeamAgentUpdates();
+      // Sync agent metadata (name, description) from soul definitions
+      await this.syncAgentMetadata();
     }
 
     await this.reload();
@@ -194,10 +196,12 @@ class AgentRouter {
    */
   private async mergeTeamAgentUpdates(): Promise<void> {
     // Get the latest team agent definitions from seedDefaults logic
-    const updates: Record<string, { skills?: string[]; permissions?: AgentConfig["permissions"] }> = {};
+    const updates: Record<string, { name?: string; description?: string; skills?: string[]; permissions?: AgentConfig["permissions"] }> = {};
 
     // Reuse the same definitions as seedDefaults for consistency
     updates["reader-copilot"] = {
+      name: "Reader Copilot",
+      description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
       skills: [
         "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
         "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
@@ -210,6 +214,8 @@ class AgentRouter {
       },
     };
     updates["synthesis-agent"] = {
+      name: "Cross-Paper Analyst",
+      description: "Cross-paper Q&A, comparison, and synthesis specialist",
       skills: [
         "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
         "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
@@ -220,12 +226,32 @@ class AgentRouter {
         autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes", "get-pdf-text"],
       },
     };
+    updates["digest-agent"] = {
+      name: "Annotation Synthesizer",
+      description: "Cluster annotations by topic and generate structured synthesis notes",
+      skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note",
+        "get-user-memory", "search-user-memory", "extract-user-profile"],
+      permissions: {
+        autoApprove: ["get-annotations", "list-item-notes", "cluster-annotations"],
+        alwaysConfirm: ["synthesize-notes"],
+      },
+    };
 
     for (const [agentId, patch] of Object.entries(updates)) {
       const existing = this.agents.get(agentId);
       if (!existing) continue;
 
       let changed = false;
+
+      // Sync name/description from latest definitions
+      if (patch.name && existing.name !== patch.name) {
+        existing.name = patch.name;
+        changed = true;
+      }
+      if (patch.description && existing.description !== patch.description) {
+        existing.description = patch.description;
+        changed = true;
+      }
 
       // Merge skills: add new ones without removing existing
       if (patch.skills) {
@@ -249,6 +275,37 @@ class AgentRouter {
       if (changed) {
         await AgentStore.saveAgent(existing);
       }
+    }
+  }
+
+  /**
+   * Sync agent name/description from soul definitions so DB stays in sync after updates.
+   */
+  private async syncAgentMetadata(): Promise<void> {
+    try {
+      const SoulManager = (await import("../soul/SoulManager")).default;
+      await SoulManager.initialize();
+      const souls = SoulManager.listSouls();
+      const soulMap = new Map(souls.map(s => [s.id, s]));
+
+      for (const [agentId, agent] of this.agents) {
+        const soul = soulMap.get(agent.soulId || agentId);
+        if (!soul) continue;
+        let changed = false;
+        if (soul.name && agent.name !== soul.name) {
+          agent.name = soul.name;
+          changed = true;
+        }
+        if (soul.personality && agent.description !== soul.personality) {
+          agent.description = soul.personality;
+          changed = true;
+        }
+        if (changed) {
+          await AgentStore.saveAgent(agent);
+        }
+      }
+    } catch {
+      // SoulManager unavailable — skip silently
     }
   }
 
