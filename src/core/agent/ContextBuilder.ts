@@ -19,8 +19,21 @@ const ADAPTIVE_RESPONSE = `Adapt response format and detail level based on the u
 // Fix #9: Removed "above" spatial reference — recent-sessions is in dynamic zone below.
 const MEMORY_TOOLS_REMINDER = `You have memory tools to retrieve detailed user facts, profile observations, and past session summaries. Call them ONLY when the user's message explicitly requires personal context — such as asking about their profile, requesting personalized recommendations, or continuing past work. Simple greetings and general questions do not need memory lookups. Recent session context is provided elsewhere in this prompt.`;
 
-// Fix #17: Explicit "do not call tools" guidance for common scenarios.
-const DIRECT_RESPONSE_GUIDANCE = `For general knowledge questions, greetings, clarifications, and conceptual explanations, respond directly without calling any tools. Only use tools when the user's request requires accessing their Zotero library, memory, or external data.`;
+// Output efficiency: when to use tools, brevity, and output focus.
+const OUTPUT_EFFICIENCY = `For general knowledge questions, greetings, clarifications, and conceptual explanations, respond directly without calling any tools. Only use tools when the user's request requires accessing their Zotero library, memory, or external data.
+Keep responses between tool calls brief (≤30 words). Focus output on: decisions needing user input, status updates at natural milestones, errors or blockers that change the plan.`;
+
+// Action carefulness: inspired by Claude Code's "Executing actions with care".
+const ACTION_CAREFULNESS = `Before performing destructive operations on the Zotero library (deleting items, annotations, or notes), explain what will change and wait for user approval. If a tool call fails, diagnose the root cause before retrying — do not repeat the same call blindly. If you discover unexpected state (duplicate items, missing attachments), investigate before taking action — it may represent the user's intentional work. Do not use destructive operations as shortcuts to bypass obstacles.`;
+
+// Faithful reporting: prevent false-completion claims.
+const FAITHFUL_REPORTING = `Report outcomes truthfully. If an operation fails, include the error details. Do not suppress or simplify failing checks to make results appear successful. If you did not verify something, say so explicitly rather than implying it was verified. When claiming a task is complete, ensure the work was actually done.`;
+
+// Security constraint (for code execution mode).
+const SECURITY_CONSTRAINT = `Assist with authorized security testing and educational contexts only. Refuse destructive techniques, DoS attacks, or detection evasion for malicious purposes. Do not introduce security vulnerabilities (command injection, XSS, SQL injection). If you notice insecure patterns, flag them.`;
+
+// Tool usage strategy: result summarization and parallel calls.
+const TOOL_STRATEGY = `If a tool call fails, diagnose the error before retrying — do not repeat the identical call. Prefer parallel tool calls when operations are independent. After receiving tool results, extract key information immediately — old results may be compressed or cleared in long conversations.`;
 
 class ContextBuilder {
   /**
@@ -98,7 +111,10 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
       soulPrompt,
       `## Adaptive Response\n${ADAPTIVE_RESPONSE}`,
       `## Memory Tools\n${MEMORY_TOOLS_REMINDER}`,
-      DIRECT_RESPONSE_GUIDANCE,
+      OUTPUT_EFFICIENCY,
+      `## Action Carefulness\n${ACTION_CAREFULNESS}`,
+      `## Faithful Reporting\n${FAITHFUL_REPORTING}`,
+      SECURITY_CONSTRAINT ? `## Security\n${SECURITY_CONSTRAINT}` : "",
       rulesContext,
     ].filter(s => s && s.trim());
 
@@ -109,7 +125,7 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
       profileSummary,
       recentSessions,
       experienceBlocks,
-      skillSummary ? `## Tools\n${skillSummary}` : "",
+      skillSummary ? `## Tools\n${skillSummary}\n\n${TOOL_STRATEGY}` : "",
       // Fix #14, #18: trim skillContext and note potential mode restrictions
       skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
       customInstructions ? `## Additional Instructions\n${customInstructions}` : "",
