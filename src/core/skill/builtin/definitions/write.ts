@@ -324,7 +324,7 @@ const definitions: SkillConfig[] = [
         category: "write",
         parameters: [
           { name: "prompt", type: "string", description: "Text prompt describing the image to generate", required: true },
-          { name: "size", type: "string", description: "Image size: 1024x1024, 1024x1792, or 1792x1024", required: false, default: "1024x1024" },
+          { name: "size", type: "string", description: "Image size (e.g. 1024x1024, 1024x1792). If omitted, uses the model's default configured in Preferences.", required: false },
         ],
         handler: "generateImage",
         isPreset: true,

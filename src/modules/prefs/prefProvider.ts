@@ -84,7 +84,11 @@ async function handleCopilotLogin(doc: Document) {
     // Open authorization URL in default browser
     try {
       Zotero.launchURL(device.verification_uri);
-    } catch (_) { /* fallback: user opens manually */ }
+    } catch (_) {
+      // Browser launch failed — show URL for manual copy
+      Services.prompt.alert(null, "GitHub Copilot",
+        `Could not open browser. Please visit: ${device.verification_uri}`);
+    }
 
     const ok = Services.prompt.confirm(
       null, "GitHub Copilot",
@@ -140,7 +144,10 @@ async function handleCodexLogin(doc: Document) {
     // Open authorization URL in default browser
     try {
       Zotero.launchURL(device.verification_uri);
-    } catch (_) { /* fallback */ }
+    } catch (_) {
+      Services.prompt.alert(null, "Codex (ChatGPT)",
+        `Could not open browser. Please visit: ${device.verification_uri}`);
+    }
 
     const ok = Services.prompt.confirm(
       null, "Codex (ChatGPT)",
@@ -496,9 +503,11 @@ function showModelDetail(doc: Document, modelId?: string) {
   const providerEditToggle = doc.getElementById("leadero-provider-edit-btn") as HTMLElement | null;
   if (!detail || !confirmBtn) return;
 
-  // Hide provider edit panel when switching
+  // Hide provider edit panel when switching and reset toggle button text
   const editPanel = doc.getElementById("leadero-provider-edit-form") as HTMLElement | null;
   if (editPanel) editPanel.style.display = "none";
+  const toggleBtn = doc.getElementById("leadero-provider-edit-btn") as HTMLElement | null;
+  if (toggleBtn) toggleBtn.textContent = getString("pref-provider-edit");
 
   if (!modelId) {
     // New model mode
@@ -556,6 +565,25 @@ function showModelDetail(doc: Document, modelId?: string) {
   if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
   const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
   if (imageGenCheckbox) imageGenCheckbox.checked = model.supportsImageGen || false;
+
+  // Image params section visibility and values
+  const paramsSection = doc.getElementById("leadero-image-params-section") as HTMLElement;
+  if (paramsSection) {
+    paramsSection.style.display = model.supportsImageGen ? "" : "none";
+    const p = model.imageParams || {};
+    const sizeInput = doc.getElementById("leadero-image-size") as HTMLInputElement;
+    const qualityList = doc.getElementById("leadero-image-quality") as any;
+    const styleList = doc.getElementById("leadero-image-style") as any;
+    const formatList = doc.getElementById("leadero-image-format") as any;
+    const stepsInput = doc.getElementById("leadero-image-steps") as HTMLInputElement;
+    const guidanceInput = doc.getElementById("leadero-image-guidance") as HTMLInputElement;
+    if (sizeInput) sizeInput.value = p.size || "";
+    if (qualityList) qualityList.value = p.quality || "";
+    if (styleList) styleList.value = p.style || "";
+    if (formatList) formatList.value = p.format || "";
+    if (stepsInput) stepsInput.value = p.steps != null ? String(p.steps) : "";
+    if (guidanceInput) guidanceInput.value = p.guidanceScale != null ? String(p.guidanceScale) : "";
+  }
 
   // Populate provider dropdown and select current
   populateProviderDropdown(doc, providerSelect, model.providerId);
@@ -824,6 +852,60 @@ function bindModelFieldSave(doc: Document) {
       ConfigManager.updateModel(model);
     });
   }
+
+  // Image-gen checkbox: toggle imageParams section visibility
+  const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
+  if (imageGenCheckbox) {
+    imageGenCheckbox.addEventListener("command", () => {
+      const paramsSection = doc.getElementById("leadero-image-params-section") as HTMLElement;
+      if (paramsSection) {
+        paramsSection.style.display = imageGenCheckbox.checked ? "" : "none";
+      }
+      if (!modelFormIsNew && currentSelectedModelId) {
+        const model = ConfigManager.getModel(currentSelectedModelId);
+        if (model) {
+          model.supportsImageGen = imageGenCheckbox.checked;
+          ConfigManager.updateModel(model);
+        }
+      }
+    });
+  }
+
+  // Image params fields: real-time save
+  const imageParamFields: Array<{ elementId: string; key: string; parse?: (v: string) => any }> = [
+    { elementId: "leadero-image-size", key: "size" },
+    { elementId: "leadero-image-quality", key: "quality" },
+    { elementId: "leadero-image-style", key: "style" },
+    { elementId: "leadero-image-format", key: "format" },
+    { elementId: "leadero-image-steps", key: "steps", parse: parseInt },
+    { elementId: "leadero-image-guidance", key: "guidanceScale", parse: parseFloat },
+  ];
+
+  const saveImageParams = () => {
+    if (modelFormIsNew || !currentSelectedModelId) return;
+    const model = ConfigManager.getModel(currentSelectedModelId);
+    if (!model) return;
+
+    const params: any = {};
+    for (const { elementId, key, parse } of imageParamFields) {
+      const el = doc.getElementById(elementId) as any;
+      if (!el) continue;
+      const raw = (el.value ?? "").trim();
+      if (!raw) continue;
+      const val = parse ? parse(raw) : raw;
+      if (parse && (val === null || isNaN(val))) continue;
+      params[key] = val;
+    }
+    model.imageParams = Object.keys(params).length > 0 ? params : undefined;
+    ConfigManager.updateModel(model);
+  };
+
+  for (const { elementId } of imageParamFields) {
+    const el = doc.getElementById(elementId);
+    if (!el) continue;
+    const eventType = (el as any).tagName === "menulist" ? "command" : "input";
+    el.addEventListener(eventType, saveImageParams);
+  }
 }
 
 // ==================== Provider Edit Save ====================
@@ -834,17 +916,33 @@ async function handleProviderEditSave(doc: Document) {
     return;
   }
 
-  // Editing existing provider -- fields are saved in real-time, just show feedback
-  showFeedback(doc, "leadero-provider-test-message", getString("pref-provider-saved"), false);
-
-  // Refresh provider info
+  // Editing existing provider: test connection before closing
   const providerSelect = doc.getElementById("leadero-model-provider") as any;
   const providerId = providerSelect?.value;
-  if (providerId) showProviderInfo(doc, providerId);
+  if (!providerId) return;
+  const provider = ConfigManager.getProvider(providerId);
+  if (!provider) return;
 
-  // Hide edit panel
   const editPanel = doc.getElementById("leadero-provider-edit-form") as HTMLElement | null;
+  const baseUrl = (doc.getElementById("leadero-provider-baseurl") as HTMLInputElement)?.value?.trim() || provider.baseUrl;
+  const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim() || provider.apiKey || "";
+
+  const testSuccess = await testProviderConnectivity(
+    doc, provider.adapter, baseUrl, apiKey,
+    "leadero-provider-test-status", "leadero-provider-test-message"
+  );
+  if (!testSuccess) return;
+
+  // Update testedAt on success
+  provider.testedAt = Date.now();
+  ConfigManager.updateProvider(provider);
+
+  // Refresh provider info and close edit panel
+  showProviderInfo(doc, providerId);
   if (editPanel) editPanel.style.display = "none";
+
+  const toggleBtn = doc.getElementById("leadero-provider-edit-btn") as HTMLElement | null;
+  if (toggleBtn) toggleBtn.textContent = getString("pref-provider-edit");
 }
 
 async function handleAddProviderPersist(doc: Document) {
@@ -866,19 +964,19 @@ async function handleAddProviderPersist(doc: Document) {
   }
 
   const apiKey = apiKeyInput?.value?.trim();
-  if (apiKey) {
-    const adapter = (adapterSelect?.value || "openai") as AdapterType;
-    if (confirmBtn) confirmBtn.textContent = getString("pref-provider-testing");
-    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true, getString("pref-test-connection-testing"));
+  const adapter = (adapterSelect?.value || "openai") as AdapterType;
 
-    const testSuccess = await testProviderConnectivity(
-      doc, adapter, baseUrl, apiKey,
-      "leadero-provider-test-status", "leadero-provider-test-message"
-    );
+  // Always test connection — local LLMs may not need an API key
+  if (confirmBtn) confirmBtn.textContent = getString("pref-provider-testing");
+  showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true, getString("pref-test-connection-testing"));
 
-    if (confirmBtn) confirmBtn.textContent = getString("pref-provider-add-confirm");
-    if (!testSuccess) return;
-  }
+  const testSuccess = await testProviderConnectivity(
+    doc, adapter, baseUrl, apiKey || "",
+    "leadero-provider-test-status", "leadero-provider-test-message"
+  );
+
+  if (confirmBtn) confirmBtn.textContent = getString("pref-provider-add-confirm");
+  if (!testSuccess) return;
 
   const id = generateProviderId();
   const newProvider: ProviderConfig = {
@@ -888,7 +986,7 @@ async function handleAddProviderPersist(doc: Document) {
     baseUrl,
     apiKey: apiKey || "",
     isPreset: false,
-    testedAt: apiKey ? Date.now() : 0,
+    testedAt: Date.now(),
   };
 
   ConfigManager.addProvider(newProvider);
@@ -908,6 +1006,30 @@ async function handleAddProviderPersist(doc: Document) {
     messageEl.textContent = getString("pref-provider-added-success");
     messageEl.className = "connection-message success";
   }
+}
+
+// ==================== Helper: Read imageParams from form ====================
+
+function readImageParamsFromForm(doc: Document): import("../../types/provider").ImageGenParams | undefined {
+  const params: Record<string, any> = {};
+  const fields: Array<{ id: string; key: string; parse?: (v: string) => any }> = [
+    { id: "leadero-image-size", key: "size" },
+    { id: "leadero-image-quality", key: "quality" },
+    { id: "leadero-image-style", key: "style" },
+    { id: "leadero-image-format", key: "format" },
+    { id: "leadero-image-steps", key: "steps", parse: parseInt },
+    { id: "leadero-image-guidance", key: "guidanceScale", parse: parseFloat },
+  ];
+  for (const { id, key, parse } of fields) {
+    const el = doc.getElementById(id) as any;
+    if (!el) continue;
+    const raw = (el.value ?? "").trim();
+    if (!raw) continue;
+    const val = parse ? parse(raw) : raw;
+    if (parse && (val === null || isNaN(val))) continue;
+    params[key] = val;
+  }
+  return Object.keys(params).length > 0 ? params : undefined;
 }
 
 // ==================== Model CRUD ====================
@@ -998,6 +1120,7 @@ async function handleAddModel(doc: Document) {
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
     supportsImageGen: (doc.getElementById("leadero-model-image-gen") as any)?.checked || false,
+    imageParams: readImageParamsFromForm(doc),
   };
 
   ConfigManager.addModel(newModel);
@@ -1231,16 +1354,6 @@ async function testModelConnection(
   messageElId: string,
   supportsImageGen?: boolean,
 ): Promise<boolean> {
-  const ok = Services.prompt.confirm(null, "Leadero",
-    getString("pref-test-cost-warning") || "Testing will send a real API request (max 10 tokens). Continue?");
-  if (!ok) {
-    const statusEl = doc.getElementById(statusElId) as HTMLElement;
-    const messageEl = doc.getElementById(messageElId) as HTMLElement;
-    if (statusEl) { statusEl.textContent = ""; statusEl.className = "connection-status"; }
-    if (messageEl) { messageEl.textContent = ""; messageEl.className = "connection-message"; }
-    return false;
-  }
-
   const statusEl = doc.getElementById(statusElId) as HTMLElement;
   const messageEl = doc.getElementById(messageElId) as HTMLElement;
 
