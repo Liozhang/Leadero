@@ -183,7 +183,39 @@ soul-constraints = 约束
 # 渠道
 channel-no-config = 暂无额外配置
 
-# ========== 供應商/模型管理 ==========
+# ========== 統一模型配置 ==========
+pref-unified-section = AI 模型配置
+pref-unified-search-placeholder =
+    .placeholder = 搜尋模型或供應商...
+pref-unified-quick-add = + 新增模型
+pref-unified-col-model = 模型
+pref-unified-col-provider = 供應商
+pref-unified-col-features = 功能
+
+pref-detail-section-model = 模型參數
+pref-detail-section-provider = 供應商連接
+pref-detail-section-features = 功能分配
+pref-detail-features-desc = 勾選將此模型分配給對應功能（同一功能只能分配給一個模型）
+
+pref-provider-edit = 編輯供應商
+pref-provider-edit-cancel = 取消編輯
+pref-provider-apikey-masked = 已設定
+pref-provider-apikey-empty = 未設定
+
+pref-preset-provider-placeholder = -- 快速新增預設供應商 --
+pref-preset-provider-added = 已新增 { $name }，請設定 API Key
+
+pref-ai-advanced-section = AI 進階設定
+
+pref-feature-badge-chat = Chat
+pref-feature-badge-translation = 翻譯
+pref-feature-badge-agent = Agent
+pref-feature-badge-vision = 視覺
+pref-feature-badge-embedding = Embed
+pref-feature-badge-image-gen = 文生圖
+pref-feature-badge-image-edit = 圖片編輯
+
+# ========== 供應商/模型管理（保留相容） ==========
 pref-provider-section = AI 供應商
 pref-provider-desc = 管理 AI 供應商連線設定
 pref-provider-add = + 新增
@@ -224,6 +256,7 @@ pref-model-fields-required = 供應商和模型 ID 為必填項
 pref-model-added-success = 模型新增成功
 pref-model-saved = 設定已儲存
 pref-model-delete-confirm = 確定要刪除此模型嗎？
+pref-model-advanced-section = AI 進階設定
 
 pref-feature-section = AI 功能分配
 pref-feature-desc = 為每個功能選擇一個模型

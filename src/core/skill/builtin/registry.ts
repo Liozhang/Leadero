@@ -55,8 +55,8 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   "translate-text": "translation",
   "extract-paper-keywords": "chat",
 
-  // Metadata: paper metadata extraction, structured output
-  "score-paper": "metadata",
+  // Metadata: paper metadata extraction, uses agent model
+  "score-paper": "agent",
 
   // Analysis: structure parsing
   "parse-paper-structure": "chat",

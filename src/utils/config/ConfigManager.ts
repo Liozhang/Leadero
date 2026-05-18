@@ -79,15 +79,20 @@ class ConfigManagerClass {
 
   /** Migrate renamed feature prefs (one-time, idempotent) */
   private migrateFeaturePrefs(): void {
-    // synthesize → metadata (v1.0)
-    const oldSynthesize = getPrefDynamic("ai.selection.synthesize");
-    if (oldSynthesize && !getPrefDynamic("ai.selection.metadata")) {
-      setPrefDynamic("ai.selection.metadata", oldSynthesize);
+    // Clear legacy metadata selection (now uses agent model)
+    const legacyMetadata = getPrefDynamic("ai.selection.metadata");
+    if (legacyMetadata) {
+      setPrefDynamic("ai.selection.metadata", "");
+    }
+    // Clear legacy synthesize key too
+    const legacySynthesize = getPrefDynamic("ai.selection.synthesize");
+    if (legacySynthesize) {
+      setPrefDynamic("ai.selection.synthesize", "");
     }
 
     // Migrate internal model IDs (model_*) to provider modelIds.
     // XUL prefs page used model.id as value; React UI uses model.modelId.
-    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "embedding"];
     for (const feature of features) {
       const current = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (!current.startsWith("model_")) continue;
@@ -196,7 +201,7 @@ class ConfigManagerClass {
     this.providers = this.providers.filter(p => p.id !== providerId);
 
     // Reset feature assignments that reference deleted models
-    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen", "image-edit"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "embedding", "image-gen", "image-edit"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (modelIdsToRemove.includes(currentModelId)) {
@@ -262,7 +267,7 @@ class ConfigManagerClass {
     this.models = this.models.filter(m => m.id !== modelId);
 
     // Reset feature assignments that reference this model (check both id and modelId)
-    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "metadata", "embedding", "image-gen", "image-edit"];
+    const features: AIFeature[] = ["translation", "chat", "agent", "vision", "embedding", "image-gen", "image-edit"];
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (removed && (currentModelId === removed.id || currentModelId === removed.modelId)) {

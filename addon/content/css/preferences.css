@@ -446,3 +446,40 @@ groupbox + groupbox > label > html|h2 {
   overflow: auto;
   max-height: 200px;
 }
+
+/* ========== Feature Badges (unified model list) ========== */
+.feature-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  margin-right: 2px;
+  background: var(--fill-quinary, #f0f0f0);
+  color: var(--fill-secondary);
+  line-height: 14px;
+}
+
+/* ========== Provider Info (read-only display) ========== */
+.info-value {
+  font-size: 13px;
+  color: var(--fill-primary);
+  padding: 2px 0;
+}
+
+/* ========== Feature Assignment Grid (checkboxes) ========== */
+.feature-assignment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 4px 12px;
+}
+
+/* ========== Detail Section Label ========== */
+.pref-detail-section {
+  margin-top: 8px;
+}
+.pref-detail-section > .section-label,
+.pref-detail-section > label:first-child {
+  font-weight: 600;
+  margin-bottom: 4px;
+  display: block;
+}

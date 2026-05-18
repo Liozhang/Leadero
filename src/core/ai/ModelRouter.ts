@@ -35,9 +35,9 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
   "translate.text": "translation",
   "translate.reader": "translation",
 
-  // Metadata — paper metadata extraction, structured output
-  "metadata.extract": "metadata",
-  "bg.paper-scorer": "metadata",
+  // Metadata — paper metadata extraction & scoring → uses agent model
+  "metadata.extract": "agent",
+  "bg.paper-scorer": "agent",
 };
 
 class ModelRouter {

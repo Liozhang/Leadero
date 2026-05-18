@@ -460,7 +460,7 @@ export class ChatWindowBridge {
             'settings-actions', 'settings-open-prefs',
             'settings-feature-model-title', 'settings-feature-chat',
             'settings-feature-agent', 'settings-feature-translation',
-            'settings-feature-metadata', 'settings-feature-vision',
+            'settings-feature-vision',
             'settings-default', 'settings-chat-title', 'settings-chat-streaming',
             'settings-chat-temperature', 'settings-chat-max-iterations',
             'settings-no-souls', 'settings-select-soul', 'settings-soul-details',
