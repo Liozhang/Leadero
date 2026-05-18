@@ -212,6 +212,7 @@ pref-provider-edit = 编辑供应商
 pref-provider-edit-cancel = 取消编辑
 pref-provider-apikey-masked = 已配置
 pref-provider-apikey-empty = 未配置
+pref-provider-empty-hint = 请点击"编辑供应商"填写 API Key 和 Base URL
 
 # 预设供应商快速添加
 pref-preset-provider-placeholder = -- 快速添加预设供应商 --

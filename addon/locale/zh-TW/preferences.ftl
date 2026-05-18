@@ -201,6 +201,7 @@ pref-provider-edit = 編輯供應商
 pref-provider-edit-cancel = 取消編輯
 pref-provider-apikey-masked = 已設定
 pref-provider-apikey-empty = 未設定
+pref-provider-empty-hint = 請點擊「編輯供應商」填寫 API Key 和 Base URL
 
 pref-preset-provider-placeholder = -- 快速新增預設供應商 --
 pref-preset-provider-added = 已新增 { $name }，請設定 API Key

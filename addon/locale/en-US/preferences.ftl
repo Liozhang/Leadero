@@ -213,6 +213,7 @@ pref-provider-edit = Edit Provider
 pref-provider-edit-cancel = Cancel Edit
 pref-provider-apikey-masked = Configured
 pref-provider-apikey-empty = Not configured
+pref-provider-empty-hint = Click "Edit Provider" to configure API Key and Base URL
 
 # Preset provider quick add
 pref-preset-provider-placeholder = -- Quick add preset provider --
