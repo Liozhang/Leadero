@@ -32,7 +32,7 @@ export interface ExecutionOptions {
 // ── Language config ──────────────────────────────────────
 
 interface LanguageConfig {
-  /** nsIProcess expects an nsIFile; pass the *basename* of the executable */
+  /** Bare command name — resolved to full path by resolveExecutable() at runtime */
   command: string;
   /** Arguments before the temp-file path */
   args: string[];
@@ -213,8 +213,9 @@ export class CodeExecutor {
     const extensions = (navigator.platform || "").startsWith("Win")
       ? [".exe", ".cmd", ".bat", ""] : [""];
 
-    // Split by both ; and : to handle any platform
-    for (const dir of pathStr.split(/[;:]/)) {
+    // Use platform-specific separator: ; on Windows, : on Unix
+    const separator = (navigator.platform || "").startsWith("Win") ? ";" : ":";
+    for (const dir of pathStr.split(separator)) {
       const dirTrimmed = dir.trim();
       if (!dirTrimmed) continue;
 
@@ -252,9 +253,24 @@ export class CodeExecutor {
 
         const isWindows = (navigator.platform || "").startsWith("Win");
 
+        // Resolve the executable to an absolute path
+        const resolved = this.resolveExecutable(command);
+        if (!resolved) {
+          resolve({
+            success: false,
+            stdout: "",
+            stderr: `Executable not found: ${command}. Ensure it is installed and in your system PATH.`,
+            exitCode: -1,
+            timedOut: false,
+            language: "",
+          });
+          return;
+        }
+        const resolvedPath = (resolved as any).path as string;
+
         // Build the full command line that the shell will execute
         const fullCommand = this.buildShellCommand(
-          command, args, stdoutPath, stderrPath, isWindows,
+          resolvedPath, args, stdoutPath, stderrPath, isWindows,
         );
 
         // Resolve the shell executable
@@ -273,7 +289,7 @@ export class CodeExecutor {
         }
 
         const shellArgs = isWindows
-          ? ["/c", fullCommand]
+          ? ["/s", "/c", fullCommand]
           : ["-c", fullCommand];
 
         const proc = Cc["@mozilla.org/process/util;1"]
@@ -370,10 +386,11 @@ export class CodeExecutor {
     isWindows: boolean,
   ): string {
     if (isWindows) {
-      // cmd.exe: quote the full command, escape inner quotes
-      const escapedCmd = command.replace(/"/g, '\\"');
-      const escapedArgs = args.map(a => `"${a.replace(/"/g, '\\"')}"`).join(" ");
-      return `"${escapedCmd} ${escapedArgs} > "${stdoutPath}" 2> "${stderrPath}""`;
+      // cmd.exe /s /c: strips outer quotes, executes inner verbatim.
+      // Wrap each path in double quotes to handle spaces.
+      const q = (s: string) => `"${s}"`;
+      const cmdLine = `${q(command)} ${args.map(a => q(a)).join(" ")} > ${q(stdoutPath)} 2> ${q(stderrPath)}`;
+      return `"${cmdLine}"`;
     }
 
     // Unix /bin/sh: single-quote arguments (escape internal single quotes)
@@ -493,20 +510,16 @@ export class CodeExecutor {
     const file = tmpDir.clone();
     file.append(`leadero-exec-${Date.now()}.${ext}`);
 
-    // Write using Zotero's file utilities
-    const { Zotero: Z } = globalThis as any;
-    if (Z?.File?.putContentsAsync) {
-      // Sync wrapper — write temp files are small so this is acceptable
-      const stream = Cc["@mozilla.org/network/file-output-stream;1"]
-        .createInstance(Ci.nsIFileOutputStream);
-      stream.init(file, -1, -1, 0);
-      // BOM-less UTF-8
-      const converter = Cc["@mozilla.org/intl/converter-output-stream;1"]
-        .createInstance(Ci.nsIConverterOutputStream);
-      converter.init(stream, "UTF-8", 0, 0);
-      converter.writeString(code);
-      converter.close();
-    }
+    // Write using XPCOM stream API (works on all Zotero versions)
+    const stream = Cc["@mozilla.org/network/file-output-stream;1"]
+      .createInstance(Ci.nsIFileOutputStream);
+    stream.init(file, -1, -1, 0);
+    // BOM-less UTF-8
+    const converter = Cc["@mozilla.org/intl/converter-output-stream;1"]
+      .createInstance(Ci.nsIConverterOutputStream);
+    converter.init(stream, "UTF-8", 0, 0);
+    converter.writeString(code);
+    converter.close();
 
     return file.path;
   }
