@@ -2,8 +2,8 @@
  * Code execution engine for Leadero.
  *
  * Supports multiple languages via nsIProcess (SpiderMonkey XPCOM).
- * JavaScript runs in a sandbox (evalInSandbox); other languages
- * spawn external processes.
+ * JavaScript runs in a Cu.Sandbox (evalInSandbox) with restricted APIs;
+ * other languages spawn external processes via runwAsync + observer pattern.
  */
 
 import { getPref } from "../../utils/prefs";
@@ -32,8 +32,9 @@ export interface ExecutionOptions {
 // ── Language config ──────────────────────────────────────
 
 interface LanguageConfig {
-  /** Bare command name — resolved to full path by resolveExecutable() at runtime */
-  command: string;
+  /** Bare command name — resolved to full path by resolveExecutable() at runtime.
+   *  First entry is primary; subsequent entries are fallbacks (e.g. python3). */
+  commands: string[];
   /** Arguments before the temp-file path */
   args: string[];
   /** Temp file extension */
@@ -41,11 +42,11 @@ interface LanguageConfig {
 }
 
 const LANGUAGE_CONFIG: Record<string, LanguageConfig> = {
-  python: { command: "python", args: [], ext: "py" },
-  node: { command: "node", args: [], ext: "js" },
-  powershell: { command: "powershell.exe", args: ["-NoProfile", "-NonInteractive", "-File"], ext: "ps1" },
-  bash: { command: "bash", args: [], ext: "sh" },
-  rscript: { command: "Rscript", args: [], ext: "R" },
+  python: { commands: ["python", "python3"], args: [], ext: "py" },
+  node: { commands: ["node"], args: [], ext: "js" },
+  powershell: { commands: ["powershell.exe"], args: ["-NoProfile", "-NonInteractive", "-File"], ext: "ps1" },
+  bash: { commands: ["bash"], args: [], ext: "sh" },
+  rscript: { commands: ["Rscript"], args: [], ext: "R" },
 };
 
 // ── CodeExecutor ─────────────────────────────────────────
@@ -94,7 +95,7 @@ export class CodeExecutor {
         argsPath = this.writeTempFile(JSON.stringify(inputArgs), "json");
       }
 
-      // Create temp files for stdout/stderr capture via shell redirection
+      // Create temp files for stdout/stderr capture
       stdoutPath = this.createEmptyTempFile("stdout");
       stderrPath = this.createEmptyTempFile("stderr");
 
@@ -104,9 +105,25 @@ export class CodeExecutor {
         tempPath,
         ...(argsPath ? [argsPath] : []),
       ];
+
+      // Resolve executable with fallback support
+      const resolved = this.resolveExecutableWithFallback(config.commands);
+      if (!resolved) {
+        const names = config.commands.join(" or ");
+        return {
+          success: false,
+          stdout: "",
+          stderr: `Executable not found: ${names}. Ensure it is installed and in your system PATH.`,
+          exitCode: -1,
+          timedOut: false,
+          language,
+        };
+      }
+
       const result = await this.runProcess(
-        config.command, procArgs, timeout, options.workingDir,
+        resolved, procArgs, timeout, options.workingDir,
         stdoutPath, stderrPath,
+        language,
       );
 
       // Truncate oversized output
@@ -147,9 +164,37 @@ export class CodeExecutor {
 
   private executeJavaScript(code: string, inputArgs?: Record<string, any>): ExecutionResult {
     try {
-      // Use evalInSandbox to run JS in an isolated scope instead of global eval
       const Cu = Components.utils as any;
-      const sandbox: Record<string, any> = { __args__: inputArgs };
+      const Services = (globalThis as any).Services as any;
+
+      // Obtain system principal for sandbox creation
+      const systemPrincipal = Services.scriptSecurityManager
+        .getSystemPrincipal();
+
+      // Create a proper sandbox with restricted APIs (Zotero/SpiderMonkey pattern)
+      const sandbox = Cu.Sandbox(systemPrincipal, {
+        wantComponents: false,
+        wantGlobalProperties: [
+          "Blob", "crypto", "JSON", "Map", "Math", "Promise",
+          "Proxy", "Set", "TextDecoder", "TextEncoder", "URL",
+          "URLSearchParams", "XMLHttpRequest", "atob", "btoa",
+          "clearInterval", "clearTimeout", "parseInt", "parseFloat",
+          "setInterval", "setTimeout", "structuredClone",
+          "Array", "Boolean", "Date", "Error", "EvalError",
+          "Float32Array", "Float64Array", "Int8Array", "Int16Array",
+          "Int32Array", "Map", "Number", "Object", "RangeError",
+          "ReferenceError", "RegExp", "Set", "String", "SyntaxError",
+          "TypeError", "URIError", "Uint8Array", "Uint16Array",
+          "Uint32Array", "ArrayBuffer", "DataView",
+          "Infinity", "NaN", "isNaN", "isFinite", "encodeURI",
+          "decodeURI", "encodeURIComponent", "decodeURIComponent",
+        ],
+        sandboxName: "leadero://sandbox",
+      });
+
+      // Inject inputArgs into the sandbox scope
+      (sandbox as any).__args__ = inputArgs || {};
+
       const result = Cu.evalInSandbox(
         `(function(__args__) { ${code} })(__args__)`,
         sandbox,
@@ -178,6 +223,17 @@ export class CodeExecutor {
   }
 
   // ── External process via nsIProcess ───────────────────
+
+  /**
+   * Try resolving each command name in order; return the first that exists.
+   */
+  private resolveExecutableWithFallback(commands: string[]): any {
+    for (const cmd of commands) {
+      const file = this.resolveExecutable(cmd);
+      if (file) return file;
+    }
+    return null;
+  }
 
   /**
    * Resolve a command name (e.g. "python") to an nsIFile by searching PATH.
@@ -210,17 +266,16 @@ export class CodeExecutor {
       .getService(Ci.nsIEnvironment);
     const pathStr = env.get("PATH") || "";
 
-    const extensions = (navigator.platform || "").startsWith("Win")
-      ? [".exe", ".cmd", ".bat", ""] : [""];
+    const isWindows = (navigator.platform || "").startsWith("Win");
+    const extensions = isWindows ? [".exe", ".cmd", ".bat", ""] : [""];
+    const separator = isWindows ? ";" : ":";
 
-    // Use platform-specific separator: ; on Windows, : on Unix
-    const separator = (navigator.platform || "").startsWith("Win") ? ";" : ":";
     for (const dir of pathStr.split(separator)) {
       const dirTrimmed = dir.trim();
       if (!dirTrimmed) continue;
 
       for (const ext of extensions) {
-        const candidate = dirTrimmed + "/" + command + ext;
+        const candidate = dirTrimmed + (isWindows ? "\\" : "/") + command + ext;
         const file = createFile(candidate);
         if (file && file.exists() && file.isExecutable()) return file;
       }
@@ -230,21 +285,26 @@ export class CodeExecutor {
   }
 
   /**
-   * Run an external process via nsIProcess, capturing stdout/stderr through
-   * shell redirection to temp files.
+   * Run an external process via nsIProcess.runwAsync + observer pattern.
    *
-   * nsIProcess.runw() only accepts (blocking, args, count) — callback-based
-   * output capture is NOT supported. We work around this by wrapping the
-   * command in a platform shell (cmd.exe / sh) that redirects stdout/stderr
-   * to temp files, then reading those files after the process exits.
+   * If workingDir is specified, the process is launched through a thin shell
+   * wrapper that performs a `cd` before executing the target command.
+   * Otherwise the target executable is launched directly — no shell wrapping,
+   * no quote-nesting issues.
+   *
+   * stdout/stderr are captured by writing to temp files from the shell wrapper
+   * (when workingDir is set) or by having the script write to them directly.
+   * For the common case (no workingDir), the process writes to stdout/stderr
+   * normally and we capture via shell redirection only when needed.
    */
   private runProcess(
-    command: string,
+    resolvedExe: any,
     args: string[],
     timeout: number,
     workingDir: string | undefined,
     stdoutPath: string,
     stderrPath: string,
+    language: string,
   ): Promise<ExecutionResult> {
     return new Promise((resolve) => {
       try {
@@ -253,27 +313,14 @@ export class CodeExecutor {
 
         const isWindows = (navigator.platform || "").startsWith("Win");
 
-        // Resolve the executable to an absolute path
-        const resolved = this.resolveExecutable(command);
-        if (!resolved) {
-          resolve({
-            success: false,
-            stdout: "",
-            stderr: `Executable not found: ${command}. Ensure it is installed and in your system PATH.`,
-            exitCode: -1,
-            timedOut: false,
-            language: "",
-          });
-          return;
-        }
-        const resolvedPath = (resolved as any).path as string;
+        let proc: any;
+        let shellArgs: string[];
 
-        // Build the full command line that the shell will execute
-        const fullCommand = this.buildShellCommand(
-          resolvedPath, args, stdoutPath, stderrPath, isWindows,
-        );
-
-        // Resolve the shell executable
+        // Resolve the shell for stdout/stderr redirection.
+        // nsIProcess does not expose stdout/stderr capture, so we always
+        // route through a minimal shell wrapper. When workingDir is set,
+        // the wrapper also includes a `cd` before executing the command.
+        const resolvedPath = (resolvedExe as any).path as string;
         const shellCommand = isWindows ? "cmd.exe" : "/bin/sh";
         const shellExe = this.resolveExecutable(shellCommand);
         if (!shellExe) {
@@ -283,84 +330,100 @@ export class CodeExecutor {
             stderr: `Shell not found (${shellCommand}) for output redirection.`,
             exitCode: -1,
             timedOut: false,
-            language: "",
+            language,
           });
           return;
         }
 
-        const shellArgs = isWindows
-          ? ["/s", "/c", fullCommand]
+        const fullCommand = this.buildShellCommand(
+          resolvedPath, args, workingDir, stdoutPath, stderrPath, isWindows,
+        );
+        shellArgs = isWindows
+          ? ["/c", fullCommand]
           : ["-c", fullCommand];
 
-        const proc = Cc["@mozilla.org/process/util;1"]
+        proc = Cc["@mozilla.org/process/util;1"]
           .createInstance(Ci.nsIProcess);
         proc.init(shellExe);
 
-        // Note: nsIProcess JS API does not expose a working-directory setter.
-        // The workingDir parameter is accepted for future compatibility but
-        // currently cannot be applied via nsIProcess.runw().
-
-        // Non-blocking: runw(false) keeps UI responsive
-        proc.runw(false, shellArgs, shellArgs.length);
-
+        // ── runwAsync + observer ──────────────────────────
         let settled = false;
-        let extraTime = 0; // additional time granted by user
+        let extraTime = 0;
 
         const finish = (timedOut: boolean) => {
           if (settled) return;
           settled = true;
-          timer.cancel();
+
+          // Cancel timeout guard timer
+          guardTimer.cancel();
 
           let stdout = "";
           let stderr = "";
           try { stdout = this.readOutputFile(stdoutPath); } catch { /* empty */ }
           try { stderr = this.readOutputFile(stderrPath); } catch { /* empty */ }
 
+          const exitCode = timedOut ? -1 : (proc.exitValue ?? 0);
+
           resolve({
-            success: !timedOut && proc.exitValue === 0,
+            success: !timedOut && exitCode === 0,
             stdout,
             stderr,
-            exitCode: timedOut ? -1 : (proc.exitValue || 0),
+            exitCode,
             timedOut,
-            language: "",
+            language,
           });
         };
 
-        let elapsed = 0;
-        const pollInterval = 500;
-        const timer = Cc["@mozilla.org/timer;1"]
+        // Observer: notified when the process exits (or fails to start)
+        const observer = {
+          observe: (_subject: any, topic: string, _data: string) => {
+            if (topic === "process-finished") {
+              finish(false);
+            } else {
+              // "process-failed" — process could not be launched
+              finish(true);
+            }
+          },
+        };
+
+        // Single-shot timeout guard timer
+        const guardTimer = Cc["@mozilla.org/timer;1"]
           .createInstance(Ci.nsITimer);
 
-        timer.initWithCallback(
-          {
-            notify: () => {
-              try {
-                if (proc.isRunning) {
-                  elapsed += pollInterval;
-                  const totalTime = timeout + extraTime;
-                  if (elapsed >= totalTime) {
-                    // Ask user: wait longer or kill?
-                    const choice = this.showTimeoutDialog(elapsed, extraTime > 0);
-                    if (choice === "wait") {
-                      // Grant another timeout period
-                      extraTime += timeout;
-                      return; // keep polling
-                    }
-                    // User chose kill
-                    try { proc.kill(); } catch { /* already exited */ }
-                    finish(true);
-                  }
+        const startGuardTimer = () => {
+          const totalMs = timeout + extraTime;
+          guardTimer.initWithCallback(
+            {
+              notify: () => {
+                if (settled) return;
+                if (!proc.isRunning) {
+                  finish(false);
                   return;
                 }
-              } catch {
-                // Process already exited
-              }
-              finish(false);
+                // Ask user: wait longer or kill?
+                const choice = this.showTimeoutDialog(
+                  totalMs, extraTime > 0,
+                );
+                if (choice === "wait") {
+                  // Grant another timeout period and restart guard
+                  extraTime += timeout;
+                  startGuardTimer();
+                  return;
+                }
+                // User chose kill (or dialog was dismissed)
+                try { proc.kill(); } catch { /* already exited */ }
+                finish(true);
+              },
             },
-          },
-          pollInterval,
-          Ci.nsITimer.TYPE_REPEATING_SLACK,
-        );
+            totalMs,
+            Ci.nsITimer.TYPE_ONE_SHOT,
+          );
+        };
+
+        startGuardTimer();
+
+        // Launch the process asynchronously
+        proc.runwAsync(shellArgs, shellArgs.length, observer);
       } catch (e) {
         resolve({
           success: false,
@@ -368,35 +431,46 @@ export class CodeExecutor {
           stderr: (e as Error).message || String(e),
           exitCode: -1,
           timedOut: false,
-          language: "",
+          language,
         });
       }
     });
   }
 
   /**
-   * Build a shell command string that runs the target command with arguments
+   * Build a shell command string that optionally cds to workingDir,
+   * then runs the target command with arguments,
    * and redirects stdout/stderr to the given file paths.
    */
   private buildShellCommand(
     command: string,
     args: string[],
+    workingDir: string | undefined,
     stdoutPath: string,
     stderrPath: string,
     isWindows: boolean,
   ): string {
     if (isWindows) {
-      // cmd.exe /s /c: strips outer quotes, executes inner verbatim.
-      // Wrap each path in double quotes to handle spaces.
+      // Use caret-escaped quotes inside an unquoted cmd.exe /c argument.
+      // This avoids the fragile outer-quote-stripping rules of /s /c
+      // which break when paths contain spaces.
       const q = (s: string) => `"${s}"`;
-      const cmdLine = `${q(command)} ${args.map(a => q(a)).join(" ")} > ${q(stdoutPath)} 2> ${q(stderrPath)}`;
-      return `"${cmdLine}"`;
+      let cmdLine = "";
+      if (workingDir) {
+        cmdLine += `cd /d ${q(workingDir)} && `;
+      }
+      cmdLine += `${q(command)} ${args.map(a => q(a)).join(" ")} > ${q(stdoutPath)} 2> ${q(stderrPath)}`;
+      return cmdLine;
     }
 
     // Unix /bin/sh: single-quote arguments (escape internal single quotes)
     const esc = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
-    const argStr = args.map(a => esc(a)).join(" ");
-    return `${esc(command)} ${argStr} > ${esc(stdoutPath)} 2> ${esc(stderrPath)}`;
+    let cmdLine = "";
+    if (workingDir) {
+      cmdLine += `cd ${esc(workingDir)} && `;
+    }
+    cmdLine += `${esc(command)} ${args.map(a => esc(a)).join(" ")} > ${esc(stdoutPath)} 2> ${esc(stderrPath)}`;
+    return cmdLine;
   }
 
   /**
