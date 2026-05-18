@@ -534,7 +534,7 @@ function showModelDetail(doc: Document, modelId?: string) {
   currentSelectedModelId = modelId;
   detail.style.display = "";
   confirmBtn.textContent = getString("pref-model-save");
-  if (cancelBtn) cancelBtn.style.display = "none";
+  if (cancelBtn) cancelBtn.style.display = "";
   if (featureCheckboxesEl) featureCheckboxesEl.style.display = "";
   if (providerEditToggle) providerEditToggle.style.display = "";
 
@@ -925,8 +925,28 @@ async function handleModelConfirm(doc: Document) {
   if (modelFormIsNew) {
     await handleAddModel(doc);
   } else {
-    showFeedback(doc, "leadero-model-test-message", getString("pref-model-saved"), false);
+    await handleEditModelSave(doc);
   }
+}
+
+async function handleEditModelSave(doc: Document) {
+  if (!currentSelectedModelId) return;
+  const model = ConfigManager.getModel(currentSelectedModelId);
+  if (!model) return;
+
+  const provider = ConfigManager.getProvider(model.providerId);
+  if (!provider) return;
+
+  // Always test connection — local LLMs may not need an API key
+  const testSuccess = await testModelConnection(
+    doc, provider.adapter, provider.baseUrl, provider.apiKey || "", model.modelId,
+    "leadero-model-test-status", "leadero-model-test-message",
+    model.supportsImageGen || false
+  );
+  if (!testSuccess) return;
+
+  // Close detail panel after successful test
+  handleModelCancel(doc);
 }
 
 async function handleAddModel(doc: Document) {
