@@ -79,7 +79,7 @@ const definitions: SkillConfig[] = [
         id: "search-online-papers",
         name: "Search Academic Literature",
         description:
-          "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC, Dimensions, PubMed) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Best for discovering NEW papers not yet in your library. For items already imported, use search-library.",
+          "Search across ALL academic databases (OpenAlex, Semantic Scholar, CrossRef, arXiv, bioRxiv, CORE, Europe PMC, Dimensions, PubMed, GitHub) simultaneously. Results are deduplicated by DOI. Returns the most comprehensive set of papers with PDF/OA links when available. Best for discovering NEW papers not yet in your library. For items already imported, use search-library.",
         category: "search",
         parameters: [
           {
@@ -108,7 +108,7 @@ const definitions: SkillConfig[] = [
             type: "array",
             description: "Which APIs to include. Omit for all.",
             required: false,
-            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed"],
+            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed", "github"],
           },
           {
             name: "author",
