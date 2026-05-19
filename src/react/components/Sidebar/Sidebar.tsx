@@ -7,26 +7,20 @@
  * - isWindow: Full chat UI in standalone window
  */
 
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useReaderTextSelection } from '../../hooks/useReaderTextSelection';
 import {
   sessionsAtom,
-  groupByAtom,
-  sidebarFilterAtom,
-  soulsAtom,
-  agentsAtom,
   sidebarChatSessionIdAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
 import { getStore } from '../../store';
 import { getString } from '../../utils/locale';
-import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
 import { sendToBackend } from '../../utils/bridge';
-import { SessionList } from './SessionList';
-import { SessionSearch } from './SessionSearch';
 import { ChatPane } from './ChatPane';
+import { SessionPane } from './SessionPane';
 import { DialogContainer } from '../ui/DialogContainer';
 import { ToastContainer } from '../Toast/ToastContainer';
 
@@ -37,243 +31,11 @@ export interface SidebarProps {
   soulId?: string;
 }
 
-/** Session list view (used in sidebar context) */
-function SessionPane({ location }: { location: 'library' | 'reader' }) {
-  const sessions = useAtomValue(sessionsAtom);
-  const groupBy = useAtomValue(groupByAtom);
-  const filterQuery = useAtomValue(sidebarFilterAtom);
-  const activeSessionId = useAtomValue(activeSessionIdAtom);
-  const souls = useAtomValue(soulsAtom);
-  const agents = useAtomValue(agentsAtom);
-  const activeSoulId = useAtomValue(activeSoulIdAtom);
-  const setSessions = useSetAtom(sessionsAtom);
-  const setFilter = useSetAtom(sidebarFilterAtom);
-  const setGroupBy = useSetAtom(groupByAtom);
-  const setActiveSessionId = useSetAtom(activeSessionIdAtom);
-  const setActiveSoulId = useSetAtom(activeSoulIdAtom);
-  const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
-
-  const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string }>>(new Map());
-  const soulMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of souls) map.set(s.id, s.name);
-    return map;
-  }, [souls]);
-  const [soulDropdownOpen, setSoulDropdownOpen] = useState(false);
-  const [jumpValue, setJumpValue] = useState('');
-  const jumpInputRef = useRef<HTMLInputElement>(null);
-
-  // Load sessions on mount
-  useEffect(() => {
-    async function load() {
-      try {
-        const api = (window as any).leaderoAPI;
-        if (api?.chat?.listSessions) {
-          const list = await api.chat.listSessions();
-          setSessions(list);
-        }
-      } catch {}
-    }
-    load();
-  }, [setSessions]);
-
-  // Build agent name map (soulId -> agent name for display)
-  useEffect(() => {
-    const map = new Map<string, { name: string; soulId: string }>();
-    for (const a of agents) map.set(a.soulId, { name: a.name, soulId: a.soulId });
-    setAgentMap(map);
-  }, [agents]);
-
-  function handleSelectSession(id: string) {
-    setActiveSessionId(id);
-    setSidebarChatSession(id);
-  }
-
-  async function handleNewSession() {
-    try {
-      // Create session in memory only — persisted to DB on first message
-      const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-      const now = Date.now();
-      const session = {
-        id,
-        soulId: activeSoulId || 'default',
-        title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-        createdAt: now,
-        updatedAt: now,
-        messageCount: 0,
-        pinned: false,
-      };
-      setSessions([session, ...sessions]);
-      setActiveSessionId(id);
-      setSidebarChatSession(id);
-    } catch {}
-  }
-
-  async function handleDeleteSession(id: string) {
-    try {
-      const api = (window as any).leaderoAPI;
-      if (api?.chat?.deleteSession) {
-        await api.chat.deleteSession(id);
-        setSessions(sessions.filter((s) => s.id !== id));
-        if (activeSessionId === id) {
-          const remaining = sessions.filter((s) => s.id !== id);
-          if (remaining.length > 0) {
-            setActiveSessionId(remaining[0].id);
-          }
-        }
-      }
-    } catch {}
-  }
-
-  async function handlePinSession(id: string) {
-    try {
-      const api = (window as any).leaderoAPI;
-      if (api?.session?.toggleSessionPin) {
-        const pinned = await api.session.toggleSessionPin(id);
-        setSessions(sessions.map((s) => (s.id === id ? { ...s, pinned } : s)));
-      }
-    } catch {}
-  }
-
-  async function handleRenameSession(id: string, title: string) {
-    try {
-      const api = (window as any).leaderoAPI;
-      if (api?.chat?.updateSessionTitle) {
-        await api.chat.updateSessionTitle(id, title);
-        setSessions(sessions.map((s) => (s.id === id ? { ...s, title } : s)));
-      }
-    } catch {}
-  }
-
-  function handleExportSession(id: string) {
-    sendToBackend('exportChat', { sessionId: id, format: 'markdown' });
-  }
-
-  function handleExportAll() {
-    sendToBackend('exportChat', { sessionId: activeSessionId, format: 'markdown' });
-  }
-
-  function handleImportHistory() {
-    sendToBackend('attachItems');
-  }
-
-  function handleAgentSelect(soulId: string) {
-    setActiveSoulId(soulId);
-    setSoulDropdownOpen(false);
-    sendToBackend('switchSoul', { soulId });
-  }
-
-  function handleJumpToSession() {
-    const id = jumpValue.trim();
-    if (!id) return;
-    const found = sessions.find((s) => s.id === id);
-    if (found) {
-      handleSelectSession(found.id);
-    }
-    setJumpValue('');
-  }
-
-  const activeAgentInfo = agentMap.get(activeSoulId);
-  const activeSoulName = activeAgentInfo?.name || activeSoulId || getString('settings-default');
-
-  return (
-    <div className="sidebar-container">
-      <div className="sidebar-header">
-        <span className="sidebar-title">Leadero</span>
-        <button className="new-session-btn" onClick={handleNewSession}>
-          <PlusIcon size={14} />
-          {getString('chat-sidebar-new-session')}
-        </button>
-      </div>
-
-      {/* Agent Selector */}
-      {agents.length > 0 && (
-        <div className="sidebar-soul-selector">
-          <div
-            className="soul-select-trigger"
-            onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
-          >
-            <span className="soul-select-label">{getString('sidebar-agent-label')}</span>
-            <span className="soul-select-value">{activeSoulName}</span>
-            <ChevronDownIcon size={12} className={`soul-select-arrow ${soulDropdownOpen ? 'open' : ''}`} />
-          </div>
-          {soulDropdownOpen && (
-            <div className="soul-select-dropdown">
-              {agents.map((agent) => (
-                <div
-                  key={agent.id}
-                  className={`soul-select-option ${agent.soulId === activeSoulId ? 'selected' : ''}`}
-                  onClick={() => handleAgentSelect(agent.soulId)}
-                >
-                  <span className="soul-option-name">{agent.name}</span>
-                  {agent.description && (
-                    <span className="soul-option-desc">{agent.description}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      <SessionSearch value={filterQuery} onChange={setFilter} />
-
-      <div className="sidebar-actions">
-        <div className="sidebar-actions-row">
-          <div className="group-select" onClick={() => {
-            const next = groupBy === 'date' ? 'soul' : groupBy === 'soul' ? 'none' : 'date';
-            setGroupBy(next);
-          }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-secondary)', cursor: 'pointer' }}>
-              {groupBy === 'date' ? getString('chat-sidebar-group-date') : groupBy === 'soul' ? getString('chat-sidebar-group-soul') : getString('chat-sidebar-group-all')}
-            </span>
-          </div>
-          <div className="sidebar-action-btns">
-            <button className="sidebar-icon-btn" onClick={handleExportAll} title={getString('sidebar-export-chat')}>
-              <DownloadIcon size={13} />
-            </button>
-            <button className="sidebar-icon-btn" onClick={handleImportHistory} title={getString('sidebar-import-history')}>
-              <DownloadIcon size={13} style={{ transform: 'rotate(180deg)' }} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <SessionList
-        sessions={sessions}
-        activeSessionId={activeSessionId}
-        groupBy={groupBy}
-        filterQuery={filterQuery}
-        onSelect={handleSelectSession}
-        onDelete={handleDeleteSession}
-        onPin={handlePinSession}
-        onRename={handleRenameSession}
-        onExport={handleExportSession}
-        soulMap={soulMap}
-      />
-
-      {/* Jump to session ID */}
-      <div className="sidebar-jump">
-        <input
-          ref={jumpInputRef}
-          type="text"
-          className="sidebar-jump-input"
-          placeholder={getString('sidebar-jump-placeholder')}
-          value={jumpValue}
-          onChange={(e) => setJumpValue(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') handleJumpToSession(); }}
-        />
-      </div>
-    </div>
-  );
-}
-
 export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps) {
   const sidebarChatSessionId = useAtomValue(sidebarChatSessionIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
   const setActiveSession = useSetAtom(activeSessionIdAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
-  const setSessions = useSetAtom(sessionsAtom);
   const readerAutoInitDone = useRef(false);
 
   // Listen for PDF text selections (reader mode only)
@@ -406,7 +168,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
 
     window.addEventListener('leadero:readerAction', handler);
     return () => window.removeEventListener('leadero:readerAction', handler);
-  }, [location, activeSoulId, setSessions]);
+  }, [location, activeSoulId]);
 
   function handleBackToList() {
     setSidebarChatSession(null);

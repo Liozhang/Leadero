@@ -27,6 +27,7 @@ import { getString } from '../../utils/locale';
 import Header from '../Header';
 import HomePage from '../HomePage';
 import { ThreadListView } from '../ThreadListView';
+import { SessionPane } from './SessionPane';
 import { SearchBar } from '../Search/SearchBar';
 import { SearchResults } from '../Search/SearchResults';
 import { MessageList } from '../MessageList/MessageList';
@@ -140,8 +141,15 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
         )}
       </div>
 
-      {/* ThreadListView overlay */}
-      {sm.sidebarVisible && (
+      {/* Session list overlay — full SessionPane in window mode, ThreadListView in sidebar */}
+      {sm.sidebarVisible && isWindow ? (
+        <SessionPane
+          onSelectSession={(id) => {
+            sm.handleSelectSession(id);
+            sm.setSidebarVisible(false);
+          }}
+        />
+      ) : sm.sidebarVisible ? (
         <ThreadListView
           onSelectSession={sm.handleSelectSession}
           onDeleteSession={sm.handleDeleteSession}
@@ -149,7 +157,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
           onTogglePin={sm.handleTogglePin}
           soulMap={sm.soulMap}
         />
-      )}
+      ) : null}
 
       {/* Search overlay */}
       {sm.showSearch && (
