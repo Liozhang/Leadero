@@ -310,28 +310,30 @@ class ChatHistoryStore {
   }
 
   async updateSessionContext(id: string, partial: Record<string, any>): Promise<void> {
-    const session = await this.getSession(id);
-    if (!session) return;
-    const updated = { ...(session.context || {}), ...partial };
-    const now = Date.now();
-    await Zotero.DB.queryAsync(
-      "UPDATE leadero_chat_sessions SET context = ?, updated_at = ? WHERE id = ?",
-      [JSON.stringify(updated), now, id]
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      const session = await this.getSession(id);
+      if (!session) return;
+      const updated = { ...(session.context || {}), ...partial };
+      const now = Date.now();
+      await Zotero.DB.queryAsync(
+        "UPDATE leadero_chat_sessions SET context = ?, updated_at = ? WHERE id = ?",
+        [JSON.stringify(updated), now, id]
+      );
+    });
   }
 
   async toggleSessionPin(id: string): Promise<boolean> {
-    const session = await this.getSession(id);
-    if (!session) return false;
-
-    const newPinnedState = !session.pinned;
-    const now = Date.now();
-
-    await Zotero.DB.queryAsync(
-      "UPDATE leadero_chat_sessions SET pinned = ?, updated_at = ? WHERE id = ?",
-      [newPinnedState ? 1 : 0, now, id]
-    );
-
+    let newPinnedState = false;
+    await Zotero.DB.executeTransaction(async () => {
+      const session = await this.getSession(id);
+      if (!session) return;
+      newPinnedState = !session.pinned;
+      const now = Date.now();
+      await Zotero.DB.queryAsync(
+        "UPDATE leadero_chat_sessions SET pinned = ?, updated_at = ? WHERE id = ?",
+        [newPinnedState ? 1 : 0, now, id]
+      );
+    });
     return newPinnedState;
   }
 
@@ -600,7 +602,7 @@ class ChatHistoryStore {
       params.push(soulId);
     }
 
-    sql += " ORDER BY s.updated_at DESC";
+    sql += " ORDER BY s.updated_at DESC LIMIT 100";
 
     const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatSessionRow[];
     return (rows || []).map((r) => this.rowToSession(r));
