@@ -17,8 +17,8 @@ import {
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
 import { getStore } from '../../store';
-import { getString } from '../../utils/locale';
 import { sendToBackend } from '../../utils/bridge';
+import { createSession } from '../../utils/sessionHelpers';
 import { ChatPane } from './ChatPane';
 import { SessionPane } from './SessionPane';
 import { DialogContainer } from '../ui/DialogContainer';
@@ -99,18 +99,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
         }
 
         // No existing session — create a new one with PDF context
-        const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-        const now = Date.now();
-        const session = {
-          id,
-          soulId: activeSoulId || 'default',
-          title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-          createdAt: now,
-          updatedAt: now,
-          messageCount: 0,
-          pinned: false,
-          context: readerItemId ? { itemId: readerItemId } : undefined,
-        };
+        const { id, session } = createSession(activeSoulId || 'default', readerItemId ? { itemId: readerItemId } : undefined);
         store.set(sessionsAtom, [session, ...(store.get(sessionsAtom) || [])]);
         store.set(activeSessionIdAtom, id);
         store.set(sidebarChatSessionIdAtom, id);
@@ -137,18 +126,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
       const itemId = detail.itemId || store.get(readerItemAtom);
 
       // Create a new session for this action
-      const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-      const now = Date.now();
-      const session = {
-        id,
-        soulId: activeSoulId || 'default',
-        title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-        createdAt: now,
-        updatedAt: now,
-        messageCount: 0,
-        pinned: false,
-        context: itemId ? { itemId } : undefined,
-      };
+      const { id, session } = createSession(activeSoulId || 'default', itemId ? { itemId } : undefined);
 
       // Prepend session to list
       const current = store.get(sessionsAtom);
