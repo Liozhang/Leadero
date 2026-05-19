@@ -26,21 +26,31 @@ export interface ExtractedReference {
 
 /**
  * Patterns to detect bibliography section boundaries.
+ *
+ * PDF text extraction often combines section headers with page numbers,
+ * running headers, or extra whitespace. Patterns are intentionally
+ * lenient to handle these artifacts.
  */
 const BIBLIOGRAPHY_MARKERS = [
-  // English
+  // English — standalone headers
   /^\s*References?\s*$/i,
   /^\s*Bibliography\s*$/i,
   /^\s*Works?\s+Cited\s*$/i,
   /^\s*Literature\s+Cited\s*$/i,
-  /^\s*References\s+and\s+Notes\s*$/i,
+  /^\s*References?\s+and\s+Notes?\s*$/i,
+  // English — with trailing page numbers or footnotes (PDF artifact)
+  /^\s*References?\s+\d+\s*$/i,
+  /^\s*Bibliography\s+\d+\s*$/i,
+  // English — numbered section headers: "6. References", "7 References"
+  /^\s*\d+[\.\s]+\s*References?\s*$/i,
   // Chinese
   /^\s*参考文献\s*$/,
   /^\s*引用文献\s*$/,
   /^\s*参考资料\s*$/,
-  // Numbered section: "6. References", "六、参考文献"
-  /^\s*(?:\d+[\.\s、]+)?\s*References?\s*$/i,
-  /^\s*(?:[\d一二三四五六七八九十]+[\.\s、]+)?\s*参考文献\s*$/,
+  // Chinese — with section prefix: "六、参考文献", "6.参考文献"
+  /^\s*[\d一二三四五六七八九十]+[\.\s、]+?\s*参考文献\s*$/,
+  // Chinese — with trailing page numbers (PDF artifact)
+  /^\s*参考文献\s+\d+\s*$/,
 ];
 
 /**
@@ -98,12 +108,12 @@ function findBibliographyStart(lines: string[]): number {
 
   // Fallback: detect reference entry density
   // Bibliography typically has many consecutive entries starting with [1], [2], etc.
-  for (let i = Math.max(0, lines.length - 600); i < lines.length - 10; i++) {
+  for (let i = Math.max(0, lines.length - 800); i < lines.length - 5; i++) {
     let entryCount = 0;
-    for (let j = i; j < Math.min(i + 20, lines.length); j++) {
+    for (let j = i; j < Math.min(i + 30, lines.length); j++) {
       if (isReferenceEntryStart(lines[j])) entryCount++;
     }
-    if (entryCount >= 10) {
+    if (entryCount >= 5) {
       return i;
     }
   }
@@ -244,6 +254,20 @@ function extractSource(text: string): string | undefined {
 }
 
 /**
+ * Re-split text that was extracted as few very long lines (e.g., pdf.js joined
+ * with spaces, one line per page). Splits on reference entry patterns like
+ * "[1]", "1.", year patterns like "2024.", and common sentence boundaries
+ * so that bibliography headers and individual references land on separate lines.
+ */
+function resplitLongLines(fullText: string): string[] {
+  // Split on patterns that typically indicate reference entries or section headers.
+  // Insert a newline before each match so they start their own line.
+  const splitPattern = /(?=\s*(?:\[\d+\]|\d+\.\s+\w|\(\d{4}\)\s+\w|【\d+】)(?:\s|$))|(?<=\.\s)(?=[A-Z][a-z])/g;
+  const resplit = fullText.replace(splitPattern, "\n");
+  return resplit.split("\n");
+}
+
+/**
  * Extract all references from a paper's full text.
  *
  * @param fullText - Complete paper text (all pages concatenated)
@@ -254,8 +278,19 @@ export function extractReferences(
   fullText: string,
   pageSeparator: string = "\n\n--- PAGE ---\n\n"
 ): ExtractedReference[] {
-  const lines = fullText.split("\n");
-  const bibStart = findBibliographyStart(lines);
+  let lines = fullText.split("\n");
+  let bibStart = findBibliographyStart(lines);
+
+  // Fallback for text without line breaks (e.g., pdf.js output joined with spaces):
+  // If few lines and long content, the text may be paragraph-level.
+  // Try re-splitting on sentence boundaries near the end to find "References".
+  if (bibStart === -1 && lines.length < fullText.length / 500) {
+    const reprocessed = resplitLongLines(fullText);
+    bibStart = findBibliographyStart(reprocessed);
+    if (bibStart !== -1) {
+      lines = reprocessed;
+    }
+  }
 
   if (bibStart === -1) {
     return [];
