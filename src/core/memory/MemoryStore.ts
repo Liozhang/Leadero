@@ -107,19 +107,21 @@ class MemoryStore {
   }
 
   async update(id: string, updates: Partial<MemoryEntry>): Promise<void> {
-    const existing = await this.get(id);
-    if (!existing) return;
+    await Zotero.DB.executeTransaction(async () => {
+      const existing = await this.get(id);
+      if (!existing) return;
 
-    const content = updates.content ?? existing.content;
-    const key = updates.key !== undefined ? updates.key : existing.key;
-    const expiresAt = updates.expiresAt !== undefined ? updates.expiresAt : existing.expiresAt;
-    const category = updates.category !== undefined ? updates.category : existing.category;
-    const now = Date.now();
+      const content = updates.content ?? existing.content;
+      const key = updates.key !== undefined ? updates.key : existing.key;
+      const expiresAt = updates.expiresAt !== undefined ? updates.expiresAt : existing.expiresAt;
+      const category = updates.category !== undefined ? updates.category : existing.category;
+      const now = Date.now();
 
-    await Zotero.DB.queryAsync(
-      `UPDATE leadero_memory SET content = ?, key = ?, expires_at = ?, category = ?, updated_at = ? WHERE id = ?`,
-      [content, key, expiresAt ?? null, category ?? null, now, id],
-    );
+      await Zotero.DB.queryAsync(
+        `UPDATE leadero_memory SET content = ?, key = ?, expires_at = ?, category = ?, updated_at = ? WHERE id = ?`,
+        [content, key, expiresAt ?? null, category ?? null, now, id],
+      );
+    });
   }
 
   async delete(id: string): Promise<void> {
