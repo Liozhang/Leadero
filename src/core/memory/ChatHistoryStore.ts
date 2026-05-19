@@ -241,12 +241,12 @@ class ChatHistoryStore {
         (m) => m.role === "user" || m.role === "assistant"
       );
 
-      if (exchangeMessages.length < 2) return null;
+      if (exchangeMessages.length < 6) return null;
 
-      // Build conversation summary: first 5 messages or 2000 chars
+      // Build conversation summary: first 6 messages or 2000 chars
       let totalChars = 0;
       const MAX_CHARS = 2000;
-      const MAX_MESSAGES = 5;
+      const MAX_MESSAGES = 6;
       const parts: string[] = [];
       for (const m of exchangeMessages) {
         if (parts.length >= MAX_MESSAGES) break;
@@ -306,7 +306,7 @@ class ChatHistoryStore {
 
   /** Check if a session title is the auto-generated default */
   isDefaultTitle(title: string): boolean {
-    return title.startsWith("Chat ");
+    return title.startsWith("Chat ") || title.startsWith("对话 ") || title.startsWith("對話 ");
   }
 
   async updateSessionContext(id: string, partial: Record<string, any>): Promise<void> {
