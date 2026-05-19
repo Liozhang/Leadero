@@ -51,18 +51,20 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
             {backButton ? <ArrowLeftIcon size={16} /> : <CloseIcon size={16} />}
           </div>
         )}
-        <div
-          className="leadero-header-btn"
-          onClick={onToggleHistory}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleHistory?.(); } }}
-          role="button"
-          tabIndex={0}
-          title={getString('header-chat-history')}
-          aria-label={getString('header-chat-history')}
-        >
-          <ClockIcon size={16} />
-          <span className="leadero-header-btn-label">{getString('header-history')}</span>
-        </div>
+        {!backButton && (
+          <div
+            className="leadero-header-btn"
+            onClick={onToggleHistory}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleHistory?.(); } }}
+            role="button"
+            tabIndex={0}
+            title={getString('header-chat-history')}
+            aria-label={getString('header-chat-history')}
+          >
+            <ClockIcon size={16} />
+            <span className="leadero-header-btn-label">{getString('header-history')}</span>
+          </div>
+        )}
         <div
           className="leadero-header-btn"
           onClick={onNewSession}
