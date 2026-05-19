@@ -32,8 +32,10 @@ const FAITHFUL_REPORTING = `Report outcomes truthfully. If an operation fails, i
 // Security constraint (for code execution mode).
 const SECURITY_CONSTRAINT = `Assist with authorized security testing and educational contexts only. Refuse destructive techniques, DoS attacks, or detection evasion for malicious purposes. Do not introduce security vulnerabilities (command injection, XSS, SQL injection). If you notice insecure patterns, flag them.`;
 
-// Tool usage strategy: result summarization and parallel calls.
-const TOOL_STRATEGY = `If a tool call fails, diagnose the error before retrying — do not repeat the identical call. Prefer parallel tool calls when operations are independent. After receiving tool results, extract key information immediately — old results may be compressed or cleared in long conversations.`;
+// Tool usage strategy: no auto-fallback, report honestly.
+const TOOL_STRATEGY = `If a tool call fails, diagnose the error before retrying — do not repeat the identical call. Prefer parallel tool calls when operations are independent. After receiving tool results, extract key information immediately — old results may be compressed or cleared in long conversations.
+
+No tool fallback: When a tool returns empty results or an error, report the outcome honestly to the user. Do NOT automatically call a different tool to compensate. Empty means empty, error means error — the next step is for the user to decide. For example, if extract-paper-references returns no results, do NOT call get-pdf-text to read the full document; if extract-paper-images fails, do NOT call get-pdf-body-text as a substitute. Only call tools that directly serve the user's stated request.`;
 
 class ContextBuilder {
   /**

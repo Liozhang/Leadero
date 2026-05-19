@@ -62,7 +62,7 @@ const definitions: SkillConfig[] = [
         id: "get-pdf-text",
         name: "Get PDF Text",
         description:
-          "Extract raw text from a paper's PDF attachment. Use for reading full paper content when you need the body text. For structured extraction preserving tables and figures, use parse-pdf-to-markdown. For metadata only (title, authors, abstract), use get-item. Respects maxPages to control token usage.",
+          "Extract raw text from a paper's PDF attachment. Use ONLY when the user explicitly asks to read the full paper content. For structured extraction preserving tables and figures, use parse-pdf-to-markdown. For metadata only (title, authors, abstract), use get-item. Do NOT use this as a fallback when other specialized tools (extract-paper-images, extract-paper-references, etc.) return empty or fail. Respects maxPages to control token usage.",
         category: "read",
         parameters: [
           {
