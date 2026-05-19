@@ -80,8 +80,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
     <div className="leadero-chat-root bg-sidepane h-full w-full min-w-0 display-flex flex-col" {...(isWindow ? { 'data-window': '' } : {})}>
       {/* Header */}
       <Header
-        onClose={!isWindow && onClose ? sm.handleClose : undefined}
-        backButton={!isWindow && !!onClose}
         onNewSession={sm.handleNewSession}
         onToggleSearch={() => { sm.setSidebarVisible(false); sm.setShowSearch((v) => !v); }}
         onToggleHistory={() => { sm.setShowSearch(false); sm.setSidebarVisible(true); }}
@@ -141,21 +139,13 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
         )}
       </div>
 
-      {/* Session list overlay — full SessionPane in window mode, ThreadListView in sidebar */}
-      {sm.sidebarVisible && isWindow ? (
+      {/* Session list overlay — SessionPane with search, grouping, agent selector */}
+      {sm.sidebarVisible ? (
         <SessionPane
           onSelectSession={(id) => {
             sm.handleSelectSession(id);
             sm.setSidebarVisible(false);
           }}
-        />
-      ) : sm.sidebarVisible ? (
-        <ThreadListView
-          onSelectSession={sm.handleSelectSession}
-          onDeleteSession={sm.handleDeleteSession}
-          onRenameSession={sm.handleRenameSession}
-          onTogglePin={sm.handleTogglePin}
-          soulMap={sm.soulMap}
         />
       ) : null}
 
