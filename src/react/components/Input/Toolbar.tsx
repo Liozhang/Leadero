@@ -12,6 +12,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { skillsAtom, promptTemplatesAtom, agentsAtom, selectedAgentIdAtom } from '../../atoms/sidebar';
 import { inputTextAtom } from '../../atoms/chat';
 import { ChevronDownIcon, ChevronRightIcon, SettingsIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { runningInIframe } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import { getStore } from '../../store';
@@ -137,9 +138,9 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
             className={`toolbar-select-trigger${selectedAgentId ? ' agent-selected' : ''}`}
             onClick={(e) => { e.stopPropagation(); setDropdownOpen(!dropdownOpen); }}
           >
-            <SettingsIcon size={13} />
+            <SettingsIcon size={ICON.sm} />
             <span className="toolbar-agent-name">{triggerLabel}</span>
-            <ChevronDownIcon size={10} />
+            <ChevronDownIcon size={ICON.xs} />
           </div>
           {dropdownOpen && (
             <div className="toolbar-select-dropdown dropdown-up">
@@ -150,7 +151,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                 onClick={() => toggleSection('agents')}
               >
                 <span className="toolbar-accordion-chevron">
-                  {expandedSection === 'agents' ? <ChevronDownIcon size={9} /> : <ChevronRightIcon size={9} />}
+                  {expandedSection === 'agents' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
                 </span>
                 <span className="toolbar-accordion-title">{getString('toolbar-agents')}</span>
               </div>
@@ -187,7 +188,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                     onClick={() => toggleSection('skills')}
                   >
                     <span className="toolbar-accordion-chevron">
-                      {expandedSection === 'skills' ? <ChevronDownIcon size={9} /> : <ChevronRightIcon size={9} />}
+                      {expandedSection === 'skills' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
                     </span>
                     <span className="toolbar-accordion-title">{getString('toolbar-skills')}</span>
                   </div>
@@ -222,7 +223,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                     onClick={() => toggleSection('templates')}
                   >
                     <span className="toolbar-accordion-chevron">
-                      {expandedSection === 'templates' ? <ChevronDownIcon size={9} /> : <ChevronRightIcon size={9} />}
+                      {expandedSection === 'templates' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
                     </span>
                     <span className="toolbar-accordion-title">{getString('toolbar-templates')}</span>
                   </div>

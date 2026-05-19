@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { ArrowDownIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 
 export interface ScrollToBottomButtonProps {
@@ -27,7 +28,7 @@ export function ScrollToBottomButton({ visible, onClick, unreadCount }: ScrollTo
       tabIndex={0}
       title={getString('btn-scroll-to-bottom')}
     >
-      <ArrowDownIcon size={14} />
+      <ArrowDownIcon size={ICON.base} />
       {unreadCount !== undefined && unreadCount > 0 && (
         <span className="leadero-scroll-down-badge">{unreadCount}</span>
       )}

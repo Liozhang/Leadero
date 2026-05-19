@@ -4,6 +4,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CloseIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 export interface ToastItemProps {
   id: string;
@@ -40,7 +41,7 @@ export function ToastItem({ id, message, severity, duration = 4000, action, onDi
         </span>
       )}
       <span className="toast-close" onClick={() => onDismiss(id)}>
-        <CloseIcon size={12} />
+        <CloseIcon size={ICON.sm} />
       </span>
     </div>
   );

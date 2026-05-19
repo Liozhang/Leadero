@@ -9,6 +9,7 @@
 
 import React, { useEffect } from 'react';
 import { CloseIcon, ClockIcon, PlusIcon, SearchIcon, ArrowLeftIcon } from '../utils/icons';
+import { ICON } from '../utils/tokens';
 import { getString } from '../utils/locale';
 import { ModelSelectionButton } from './ui/ModelSelectionButton';
 
@@ -48,7 +49,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
             title={backButton ? getString('header-back') : getString('header-close')}
             aria-label={backButton ? getString('header-back') : getString('header-close')}
           >
-            {backButton ? <ArrowLeftIcon size={16} /> : <CloseIcon size={16} />}
+            {backButton ? <ArrowLeftIcon size={ICON.lg} /> : <CloseIcon size={ICON.lg} />}
           </div>
         )}
         {!backButton && (
@@ -61,7 +62,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
             title={getString('header-chat-history')}
             aria-label={getString('header-chat-history')}
           >
-            <ClockIcon size={16} />
+            <ClockIcon size={ICON.lg} />
             <span className="leadero-header-btn-label">{getString('header-history')}</span>
           </div>
         )}
@@ -74,7 +75,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
           title={getString('header-new-session')}
           aria-label={getString('header-new-session')}
         >
-          <PlusIcon size={16} />
+          <PlusIcon size={ICON.lg} />
           <span className="leadero-header-btn-label">{getString('header-new')}</span>
         </div>
       </div>
@@ -91,7 +92,7 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
             title={getString('header-search')}
             aria-label={getString('header-search')}
           >
-            <SearchIcon size={16} />
+            <SearchIcon size={ICON.lg} />
           </div>
         )}
         <ModelSelectionButton compact />

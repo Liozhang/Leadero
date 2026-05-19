@@ -6,6 +6,7 @@
 import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ChevronDownIcon } from '../../../utils/icons';
+import { ICON } from '../../../utils/tokens';
 import { toolExpandedAtom } from '../../../atoms/messageUIState';
 import { ToolCallItem, type ToolCall } from './ToolCallItem';
 
@@ -30,7 +31,7 @@ export const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({ messageId, too
         onClick={() => setToolExpanded((prev) => ({ ...prev, [messageId]: !isExpanded }))}
       >
         <ChevronDownIcon
-          size={12}
+          size={ICON.sm}
           className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
         />
         <span className="tool-call-display-label">

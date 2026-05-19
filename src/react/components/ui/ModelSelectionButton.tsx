@@ -8,6 +8,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { ChevronDownIcon, BrainIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 export interface ModelOption {
   modelId: string;
@@ -78,9 +79,9 @@ export const ModelSelectionButton: React.FC<ModelSelectionButtonProps> = ({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
       >
-        <BrainIcon size={14} />
+        <BrainIcon size={ICON.base} />
         <span className="model-selection-name">{currentModel?.name || selectedModel || 'Model'}</span>
-        <ChevronDownIcon size={10} className={`chevron-toggle${isOpen ? ' expanded' : ''}`} />
+        <ChevronDownIcon size={ICON.xs} className={`chevron-toggle${isOpen ? ' expanded' : ''}`} />
       </button>
       {isOpen && (
         <div className="model-selection-dropdown">

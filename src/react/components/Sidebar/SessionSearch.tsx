@@ -4,6 +4,7 @@
 
 import React, { useState, useCallback, useRef } from 'react';
 import { SearchIcon, CloseIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 export interface SessionSearchProps {
   value: string;
@@ -30,7 +31,7 @@ export function SessionSearch({ value, onChange, placeholder = 'Search sessions.
 
   return (
     <div className="sidebar-search">
-      <SearchIcon size={14} className="sidebar-search-icon" />
+      <SearchIcon size={ICON.base} className="sidebar-search-icon" />
       <input
         className="sidebar-search-input"
         type="text"
@@ -40,7 +41,7 @@ export function SessionSearch({ value, onChange, placeholder = 'Search sessions.
       />
       {localValue && (
         <span className="sidebar-search-clear" onClick={handleClear}>
-          <CloseIcon size={12} />
+          <CloseIcon size={ICON.sm} />
         </span>
       )}
     </div>

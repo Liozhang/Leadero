@@ -8,6 +8,7 @@
 
 import React from 'react';
 import { CloseIcon, QuoteIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
 
@@ -25,12 +26,12 @@ export function QuoteChip({ quote, onRemove, onNavigate }: QuoteChipProps) {
 
   const chipContent = (
     <>
-      <span className="quote-chip-icon"><QuoteIcon size={11} /></span>
+      <span className="quote-chip-icon"><QuoteIcon size={ICON.xs} /></span>
       <span className="quote-chip-text">{quote.text}</span>
       <span className="quote-chip-meta">{pageLabel}</span>
       {onRemove && (
         <span className="attachment-remove" onClick={(e) => { e.stopPropagation(); onRemove(quote.id); }}>
-          <CloseIcon size={10} />
+          <CloseIcon size={ICON.xs} />
         </span>
       )}
     </>

@@ -6,6 +6,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import { PlayCircleIcon, StopIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 export interface ContinuationCardProps {
   iterations: number;
@@ -27,7 +28,7 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
             if (e.key === 'Enter') onDecision(true);
           }}
         >
-          <PlayCircleIcon size={14} />
+          <PlayCircleIcon size={ICON.base} />
           {getString('continuation-card-continue')}
         </div>
         <div
@@ -39,7 +40,7 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
             if (e.key === 'Enter') onDecision(false);
           }}
         >
-          <StopIcon size={14} />
+          <StopIcon size={ICON.base} />
           {getString('continuation-card-stop')}
         </div>
       </div>

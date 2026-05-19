@@ -7,6 +7,7 @@ import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { errorExpandedAtom } from '../../atoms/messageUIState';
 import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 
 interface RunErrorDisplayProps {
@@ -38,11 +39,11 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
         onClick={toggle}
       >
         <span className="run-error-icon">
-          <AlertIcon size={14} />
+          <AlertIcon size={ICON.base} />
         </span>
         <span className="font-color-red">{getString('chat-msg-role-error')}</span>
         <span className={`run-error-chevron${isExpanded ? ' expanded' : ''}`}>
-          <ChevronDownIcon size={12} />
+          <ChevronDownIcon size={ICON.sm} />
         </span>
       </button>
 

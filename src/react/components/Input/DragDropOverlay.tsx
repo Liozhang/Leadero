@@ -8,6 +8,7 @@
 
 import React from 'react';
 import { FileTextIcon, BookIcon, PaperclipIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 
 interface DragDropOverlayProps {
@@ -17,11 +18,11 @@ interface DragDropOverlayProps {
 }
 
 const DRAG_LABELS: Record<string, { icon: React.ReactNode; textKey: string }> = {
-  image: { icon: <PaperclipIcon size={24} />, textKey: 'drop-images' },
-  pdf: { icon: <FileTextIcon size={24} />, textKey: 'drop-pdf' },
-  text: { icon: <FileTextIcon size={24} />, textKey: 'drop-text' },
-  'zotero-item': { icon: <BookIcon size={24} />, textKey: 'drop-zotero-items' },
-  file: { icon: <PaperclipIcon size={24} />, textKey: 'drop-files' },
+  image: { icon: <PaperclipIcon size={ICON.xl} />, textKey: 'drop-images' },
+  pdf: { icon: <FileTextIcon size={ICON.xl} />, textKey: 'drop-pdf' },
+  text: { icon: <FileTextIcon size={ICON.xl} />, textKey: 'drop-text' },
+  'zotero-item': { icon: <BookIcon size={ICON.xl} />, textKey: 'drop-zotero-items' },
+  file: { icon: <PaperclipIcon size={ICON.xl} />, textKey: 'drop-files' },
 };
 
 export const DragDropOverlay: React.FC<DragDropOverlayProps> = ({

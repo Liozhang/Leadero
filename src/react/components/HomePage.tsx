@@ -10,6 +10,7 @@ import { ChatInput } from './Input/ChatInput';
 import { Toolbar } from './Input/Toolbar';
 import { GlobeSpinner } from './ui/GlobeSpinner';
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from '../utils/icons';
+import { ICON } from '../utils/tokens';
 import { getString } from '../utils/locale';
 import type { SendOptions } from '../../types/chat';
 
@@ -30,17 +31,17 @@ interface ActionCard {
 
 const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string }[] = [
   {
-    icon: <SearchIcon size={14} />,
+    icon: <SearchIcon size={ICON.base} />,
     labelKey: 'action-summarize',
     promptKey: 'slash-summarize-desc',
   },
   {
-    icon: <NoteIcon size={14} />,
+    icon: <NoteIcon size={ICON.base} />,
     labelKey: 'action-take-notes',
     promptKey: 'slash-notes-desc',
   },
   {
-    icon: <CodeIcon size={14} />,
+    icon: <CodeIcon size={ICON.base} />,
     labelKey: 'action-explain',
     promptKey: 'slash-explain-desc',
   },
@@ -48,22 +49,22 @@ const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string
 
 const READER_ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string }[] = [
   {
-    icon: <SearchIcon size={14} />,
+    icon: <SearchIcon size={ICON.base} />,
     labelKey: 'action-summarize-pdf',
     promptKey: 'slash-summarize-pdf-desc',
   },
   {
-    icon: <NoteIcon size={14} />,
+    icon: <NoteIcon size={ICON.base} />,
     labelKey: 'action-take-notes-pdf',
     promptKey: 'slash-notes-pdf-desc',
   },
   {
-    icon: <CodeIcon size={14} />,
+    icon: <CodeIcon size={ICON.base} />,
     labelKey: 'action-explain-pdf',
     promptKey: 'slash-explain-pdf-desc',
   },
   {
-    icon: <BoltIcon size={14} />,
+    icon: <BoltIcon size={ICON.base} />,
     labelKey: 'action-key-arguments',
     promptKey: 'slash-key-arguments-desc',
   },

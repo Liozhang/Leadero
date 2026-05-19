@@ -9,6 +9,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
 import { activeSessionIdAtom } from '../atoms/chat';
 import { SearchIcon, CloseIcon, TrashIcon, EditIcon, CheckIcon, PinIcon } from '../utils/icons';
+import { ICON } from '../utils/tokens';
 import { getString, formatRelativeTime } from '../utils/locale';
 
 export interface ThreadListViewProps {
@@ -174,7 +175,7 @@ export function ThreadListView({
         <div className="px-3 pb-2">
           <div className="thread-search-wrapper">
             <span className="thread-search-icon">
-              <SearchIcon size={14} />
+              <SearchIcon size={ICON.base} />
             </span>
             <input
               className="thread-search-input"
@@ -189,7 +190,7 @@ export function ThreadListView({
                 className="thread-search-icon cursor-pointer"
                 onClick={() => setSearchQuery('')}
               >
-                <CloseIcon size={12} />
+                <CloseIcon size={ICON.sm} />
               </span>
             )}
           </div>
@@ -223,10 +224,10 @@ export function ThreadListView({
                       />
                       <div className="thread-rename-actions">
                         <span className="thread-rename-btn" onClick={handleSaveRename}>
-                          <CheckIcon size={12} />
+                          <CheckIcon size={ICON.sm} />
                         </span>
                         <span className="thread-rename-btn" onClick={handleCancelRename}>
-                          <CloseIcon size={12} />
+                          <CloseIcon size={ICON.sm} />
                         </span>
                       </div>
                     </div>
@@ -235,7 +236,7 @@ export function ThreadListView({
                       <div className="flex-1 min-w-0">
                         <div className="thread-list-item-name-row">
                           <span className="thread-list-item-name truncate">
-                            {session.pinned && <PinIcon size={10} />}
+                            {session.pinned && <PinIcon size={ICON.xs} />}
                             {highlightMatch(session.title || getString('fallback-untitled'), debouncedQuery)}
                           </span>
                           <span className="thread-list-item-time">
@@ -250,13 +251,13 @@ export function ThreadListView({
                       </div>
                       <div className="thread-list-item-actions">
                         <span onClick={(e) => { e.stopPropagation(); handleStartRename(session); }} title={getString('chat-sidebar-action-rename')}>
-                          <EditIcon size={12} />
+                          <EditIcon size={ICON.sm} />
                         </span>
                         <span onClick={(e) => { e.stopPropagation(); onTogglePin?.(session.id); }} title={session.pinned ? getString('chat-sidebar-action-unpin') : getString('chat-sidebar-action-pin')}>
-                          <PinIcon size={12} />
+                          <PinIcon size={ICON.sm} />
                         </span>
                         <span onClick={(e) => { e.stopPropagation(); onDeleteSession?.(session.id); }} title={getString('chat-sidebar-action-delete')}>
-                          <TrashIcon size={12} />
+                          <TrashIcon size={ICON.sm} />
                         </span>
                       </div>
                     </>

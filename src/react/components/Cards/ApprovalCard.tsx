@@ -8,6 +8,7 @@ import React, { useEffect } from 'react';
 import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
 import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 export interface ApprovalCardProps {
   skillId: string;
@@ -26,9 +27,9 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
   }, [onDecision]);
 
   const buttons: Array<{ label: string; value: ApprovalDecision; cls: string; icon: React.ReactNode }> = [
-    { label: getString('approval-card-block'), value: 'block', cls: 'approval-btn-block', icon: <ShieldIcon size={14} /> },
-    { label: getString('approval-card-allow-once'), value: 'allow_once', cls: 'approval-btn-once', icon: <CheckCircleIcon size={14} /> },
-    { label: getString('approval-card-allow-session'), value: 'allow_session', cls: 'approval-btn-session', icon: <ShieldCheckIcon size={14} /> },
+    { label: getString('approval-card-block'), value: 'block', cls: 'approval-btn-block', icon: <ShieldIcon size={ICON.base} /> },
+    { label: getString('approval-card-allow-once'), value: 'allow_once', cls: 'approval-btn-once', icon: <CheckCircleIcon size={ICON.base} /> },
+    { label: getString('approval-card-allow-session'), value: 'allow_session', cls: 'approval-btn-session', icon: <ShieldCheckIcon size={ICON.base} /> },
   ];
 
   return (

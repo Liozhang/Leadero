@@ -11,6 +11,7 @@ import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { AttachmentPreview } from './AttachmentPreview';
 import { QuoteChip } from './QuoteBadges';
 import { ActionSuggestions } from './ActionSuggestions';
@@ -532,7 +533,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
               title={getString('chat-action-undo')}
               aria-label={getString('chat-action-undo')}
             >
-              <UndoIcon size={16} />
+              <UndoIcon size={ICON.lg} />
             </div>
           )}
           {onAttachItems && (
@@ -545,7 +546,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
               title={getString('chat-input-attach-file')}
               aria-label={getString('chat-input-attach-file')}
             >
-              <FileUpIcon size={16} />
+              <FileUpIcon size={ICON.lg} />
             </div>
           )}
           {isExecuting ? (
@@ -560,7 +561,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
                   title={getString('chat-action-send-steering')}
                   aria-label={getString('chat-action-send-steering')}
                 >
-                  <SendIcon size={16} />
+                  <SendIcon size={ICON.lg} />
                 </div>
               )}
               <div
@@ -572,7 +573,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
                 title={getString('chat-action-stop')}
                 aria-label={getString('chat-action-stop')}
               >
-                <StopIcon size={16} />
+                <StopIcon size={ICON.lg} />
               </div>
             </>
           ) : (
@@ -585,7 +586,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
               title={getString('chat-input-send')}
               aria-label={getString('chat-input-send')}
             >
-              <SendIcon size={16} />
+              <SendIcon size={ICON.lg} />
             </div>
           )}
         </div>

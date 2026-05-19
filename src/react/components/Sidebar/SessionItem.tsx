@@ -6,6 +6,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatSession } from '../../../types/chat';
 import { CloseIcon, PinIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { formatRelativeTime, getString } from '../../utils/locale';
 
 export interface SessionItemProps {
@@ -72,7 +73,7 @@ export function SessionItem({
     >
       {session.pinned && (
         <span className="session-pin-icon">
-          <PinIcon size={10} />
+          <PinIcon size={ICON.xs} />
         </span>
       )}
 
@@ -103,7 +104,7 @@ export function SessionItem({
           }}
           title={getString('chat-sidebar-action-delete')}
         >
-          <CloseIcon size={12} />
+          <CloseIcon size={ICON.sm} />
         </span>
       </div>
     </div>

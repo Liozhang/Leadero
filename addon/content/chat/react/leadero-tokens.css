@@ -59,6 +59,17 @@
   --space-6: 24px;
   --space-8: 32px;
 
+  /* ── Icon sizes: 5-level scale ── */
+  --icon-xs: 10px;    /* micro: status indicators, inline close */
+  --icon-sm: 12px;    /* compact: toolbar, tool calls, search */
+  --icon-base: 14px;  /* standard: buttons, cards, homepage */
+  --icon-lg: 16px;    /* primary: header, main actions */
+  --icon-xl: 24px;    /* large: drop zones */
+
+  /* ── Opacity ── */
+  --opacity-disabled: 0.6;
+  --opacity-secondary: 0.8;
+
   /* ── Shadows: subtle ── */
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
   --shadow-md: 0 2px 8px rgba(0,0,0,0.10);
