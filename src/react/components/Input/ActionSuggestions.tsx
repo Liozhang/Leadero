@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { SearchIcon, NoteIcon, CodeIcon, BookIcon, TagIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 
 interface SuggestedAction {
@@ -36,21 +37,21 @@ export const ActionSuggestions: React.FC<ActionSuggestionsProps> = ({
   // Context-specific actions
   if (selectedItemCount > 0) {
     actions.push(
-      { label: getString('action-summarize'), prompt: getString('slash-summarize-desc'), icon: <SearchIcon size={12} />, contextType: 'item' },
-      { label: getString('action-take-notes'), prompt: getString('slash-notes-desc'), icon: <NoteIcon size={12} />, contextType: 'item' },
-      { label: getString('action-explain'), prompt: getString('slash-explain-desc'), icon: <CodeIcon size={12} />, contextType: 'item' },
+      { label: getString('action-summarize'), prompt: getString('slash-summarize-desc'), icon: <SearchIcon size={ICON.sm} />, contextType: 'item' },
+      { label: getString('action-take-notes'), prompt: getString('slash-notes-desc'), icon: <NoteIcon size={ICON.sm} />, contextType: 'item' },
+      { label: getString('action-explain'), prompt: getString('slash-explain-desc'), icon: <CodeIcon size={ICON.sm} />, contextType: 'item' },
     );
   }
 
   if (hasReaderOpen) {
     actions.push(
-      { label: getString('action-explain-selection'), prompt: getString('slash-explain-desc'), icon: <BookIcon size={12} />, contextType: 'reader' },
+      { label: getString('action-explain-selection'), prompt: getString('slash-explain-desc'), icon: <BookIcon size={ICON.sm} />, contextType: 'reader' },
     );
   }
 
   if (hasNoteSelected) {
     actions.push(
-      { label: getString('action-improve-note'), prompt: getString('action-improve-note-prompt'), icon: <NoteIcon size={12} />, contextType: 'note' },
+      { label: getString('action-improve-note'), prompt: getString('action-improve-note-prompt'), icon: <NoteIcon size={ICON.sm} />, contextType: 'note' },
     );
   }
 

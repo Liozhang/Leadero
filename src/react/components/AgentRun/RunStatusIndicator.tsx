@@ -6,6 +6,7 @@
 import React from 'react';
 import { useAtomValue } from 'jotai';
 import Spinner from '../ui/Spinner';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 import { streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
 import { StreamingMessage } from './StreamingMessage';
@@ -27,7 +28,7 @@ export const RunStatusIndicator: React.FC = () => {
         aria-busy="true"
         aria-live="polite"
       >
-        <Spinner size={16} />
+        <Spinner size={ICON.lg} />
         <span className="shimmer-text">{getString('chat-status-generating')}</span>
       </button>
     </div>

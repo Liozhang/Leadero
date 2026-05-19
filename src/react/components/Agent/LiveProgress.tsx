@@ -12,6 +12,7 @@ import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
 import { ArgumentDisplay } from '../AgentRun/ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from '../AgentRun/ToolCallDisplay/ResultDisplay';
 import { CheckIcon, CancelIcon, ChevronDownIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 export interface LiveProgressProps {
   steps: ProgressStep[];
@@ -54,13 +55,13 @@ const LiveToolCard = React.memo(function LiveToolCard({
         className="inline-tool-call-header"
         onClick={() => setExpanded((prev) => !prev)}
       >
-        <ToolIcon size={12} />
+        <ToolIcon size={ICON.sm} />
         <span className="inline-tool-call-name">{label}</span>
         <span className="inline-tool-call-status">
-          {failed ? <CancelIcon size={10} /> : <CheckIcon size={10} />}
+          {failed ? <CancelIcon size={ICON.xs} /> : <CheckIcon size={ICON.xs} />}
         </span>
         <ChevronDownIcon
-          size={10}
+          size={ICON.xs}
           className={`chevron-toggle${expanded ? ' expanded' : ''}`}
         />
       </div>
@@ -133,7 +134,7 @@ export function LiveProgress({ steps }: LiveProgressProps) {
               return (
                 <div key={i} className="live-progress-v2-step tool">
                   <span className="lpv2-icon">
-                    <ToolIcon size={12} />
+                    <ToolIcon size={ICON.sm} />
                   </span>
                   <span className="lpv2-text">
                     <span className="lpv2-tool-name">{escapeHtml(label)}</span>

@@ -6,6 +6,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom, searchHistoryAtom } from '../../atoms/search';
 import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 import { useSearchHistory } from '../../hooks/useSearchHistory';
 
@@ -73,11 +74,11 @@ export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
     <div className="search-bar">
       {onClose && (
         <span className="search-bar-back" onClick={onClose} title={getString('search-back-to-chat')}>
-          <ArrowLeftIcon size={16} />
+          <ArrowLeftIcon size={ICON.lg} />
         </span>
       )}
       <form onSubmit={handleSubmit}>
-        <SearchIcon size={14} className="search-bar-icon" />
+        <SearchIcon size={ICON.base} className="search-bar-icon" />
         <input
           ref={inputRef}
           type="text"
@@ -92,7 +93,7 @@ export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
         />
         {query && (
           <span className="search-bar-clear" onClick={() => { setQuery(''); setShowHistory(true); }}>
-            <CloseIcon size={12} />
+            <CloseIcon size={ICON.sm} />
           </span>
         )}
       </form>
@@ -109,10 +110,10 @@ export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
               className="search-history-item"
               onClick={() => handleHistorySelect(entry.query)}
             >
-              <SearchIcon size={12} />
+              <SearchIcon size={ICON.sm} />
               <span>{entry.query}</span>
               <span className="search-history-remove" onClick={(e) => { e.stopPropagation(); remove(entry.query); }}>
-                <CloseIcon size={10} />
+                <CloseIcon size={ICON.xs} />
               </span>
             </div>
           ))}

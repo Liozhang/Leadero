@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { CloseIcon, FileTextIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 export interface ImageAttachment {
   dataUrl: string;
@@ -56,7 +57,7 @@ export function AttachmentPreview({
           <img src={img.dataUrl} alt={img.name} className="attachment-thumb" />
           {onRemoveImage && (
             <span className="attachment-remove" onClick={() => onRemoveImage(i)}>
-              <CloseIcon size={10} />
+              <CloseIcon size={ICON.xs} />
             </span>
           )}
         </div>
@@ -66,7 +67,7 @@ export function AttachmentPreview({
           <span className="attachment-item-title">{item.title}</span>
           {onRemoveItem && (
             <span className="attachment-remove" onClick={() => onRemoveItem(item.id)}>
-              <CloseIcon size={10} />
+              <CloseIcon size={ICON.xs} />
             </span>
           )}
         </div>
@@ -74,13 +75,13 @@ export function AttachmentPreview({
       {files.map((file, i) => (
         <div key={`file-${i}`} className={`attachment-chip file-chip ${file.type}-chip`}>
           <span className="file-chip-icon">
-            <FileTextIcon size={12} />
+            <FileTextIcon size={ICON.sm} />
           </span>
           <span className="file-chip-name">{file.name}</span>
           <span className="file-chip-size">{formatFileSize(file.size)}</span>
           {onRemoveFile && (
             <span className="attachment-remove" onClick={() => onRemoveFile(i)}>
-              <CloseIcon size={10} />
+              <CloseIcon size={ICON.xs} />
             </span>
           )}
         </div>

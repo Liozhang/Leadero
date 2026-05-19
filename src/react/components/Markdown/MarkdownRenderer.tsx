@@ -22,6 +22,7 @@ import rehypeSanitize from 'rehype-sanitize';
 import { sanitizeSchema } from './sanitizeSchema';
 import { CodeBlock } from './CodeBlock';
 import { ChevronDownIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { runningInIframe, sendToBackend } from '../../utils/bridge';
 import { escapeHtml } from '../../utils/escapeHtml';
 import { sanitizeSvgHtml } from '../../../utils/sanitizeSvgHtml';
@@ -947,7 +948,7 @@ function CollapsibleBlock({ children }: { children: React.ReactNode }) {
           className="leadero-collapsible-toggle"
           onClick={() => setExpanded(true)}
         >
-          <ChevronDownIcon size={10} />
+          <ChevronDownIcon size={ICON.xs} />
           {getString('markdown-expand-full')}
         </button>
       )}

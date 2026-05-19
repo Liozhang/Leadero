@@ -8,6 +8,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import { Icon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 interface SlashMenuItem {
   label: string;
@@ -186,7 +187,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
                   setFocusedIndex(flatIndex);
                 }}
               >
-                <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={14} /></span>
+                <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={ICON.base} /></span>
                 <span className="slash-menu-item-label">{cmd.label}</span>
                 {cmd.description && (
                   <span className="slash-menu-item-desc">{cmd.description}</span>

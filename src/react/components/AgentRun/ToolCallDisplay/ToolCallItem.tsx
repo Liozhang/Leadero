@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDownIcon, CheckIcon, CancelIcon } from '../../../utils/icons';
+import { ICON } from '../../../utils/tokens';
 import { getToolInfo } from './ToolIconMap';
 import { ArgumentDisplay } from './ArgumentDisplay';
 import { ResultDisplay } from './ResultDisplay';
@@ -40,17 +41,17 @@ export const ToolCallItem: React.FC<ToolCallItemProps> = ({ toolCall }) => {
         onClick={() => setExpanded(!expanded)}
       >
         <span className="tool-call-item-icon">
-          <ToolIcon size={12} />
+          <ToolIcon size={ICON.sm} />
         </span>
         <span className="tool-call-item-name">{label}</span>
         <span className="tool-call-item-status">
           {failed
-            ? <CancelIcon size={11} />
-            : <CheckIcon size={11} />
+            ? <CancelIcon size={ICON.xs} />
+            : <CheckIcon size={ICON.xs} />
           }
         </span>
         <ChevronDownIcon
-          size={10}
+          size={ICON.xs}
           className={`chevron-toggle tool-call-item-chevron${expanded ? ' expanded' : ''}`}
         />
       </div>

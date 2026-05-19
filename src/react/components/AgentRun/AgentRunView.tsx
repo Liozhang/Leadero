@@ -25,6 +25,7 @@ import {
   CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
   CheckIcon, CancelIcon, FileTextIcon,
 } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
 import { showSourceMessageIdAtom } from '../../atoms/chat';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
@@ -163,7 +164,7 @@ function MessageAttachmentChip({ attachment }: { attachment: { type: string; con
   if (attachment.type === 'image') {
     return (
       <div className="msg-att-chip image-att-chip">
-        <span className="msg-att-chip-icon"><FileTextIcon size={11} /></span>
+        <span className="msg-att-chip-icon"><FileTextIcon size={ICON.xs} /></span>
         <span className="msg-att-chip-text">{attachment.name || 'Image'}</span>
       </div>
     );
@@ -172,7 +173,7 @@ function MessageAttachmentChip({ attachment }: { attachment: { type: string; con
   if (attachment.type === 'zotero-item') {
     return (
       <div className="msg-att-chip item-att-chip">
-        <span className="msg-att-chip-icon"><FileTextIcon size={11} /></span>
+        <span className="msg-att-chip-icon"><FileTextIcon size={ICON.xs} /></span>
         <span className="msg-att-chip-text">{attachment.name || 'Zotero Item'}</span>
       </div>
     );
@@ -181,7 +182,7 @@ function MessageAttachmentChip({ attachment }: { attachment: { type: string; con
   // file, pdf, text-file
   return (
     <div className="msg-att-chip file-att-chip">
-      <span className="msg-att-chip-icon"><FileTextIcon size={11} /></span>
+      <span className="msg-att-chip-icon"><FileTextIcon size={ICON.xs} /></span>
       <span className="msg-att-chip-text">{attachment.name || attachment.type}</span>
     </div>
   );
@@ -198,7 +199,7 @@ function UserRequestActions({ message, onAction }: UserRequestViewProps) {
   return (
     <div className="leadero-user-request-actions">
       <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} aria-label={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
-        <CopyIcon size={12} />
+        <CopyIcon size={ICON.sm} />
       </div>
     </div>
   );
@@ -312,7 +313,7 @@ function ModelResponseActions({ message, onAction }: ModelResponseActionsProps) 
   return (
     <div className="leadero-model-response-actions">
       <div className="leadero-action-btn" data-tooltip={getString('chat-action-copy-markdown')} aria-label={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')}>
-        <CopyIcon size={12} />
+        <CopyIcon size={ICON.sm} />
       </div>
       <div
         className={`leadero-action-btn${isSourceMode ? ' active' : ''}`}
@@ -320,13 +321,13 @@ function ModelResponseActions({ message, onAction }: ModelResponseActionsProps) 
         aria-label={getString('chat-action-view-source')}
         onClick={() => setShowSourceId(isSourceMode ? null : message.id)}
       >
-        <CodeIcon size={12} />
+        <CodeIcon size={ICON.sm} />
       </div>
       <div className="leadero-action-btn" data-tooltip={getString('chat-action-regenerate')} aria-label={getString('chat-action-regenerate')} onClick={() => onAction(message.id, 'regenerate')}>
-        <RefreshIcon size={12} />
+        <RefreshIcon size={ICON.sm} />
       </div>
       <div className="leadero-action-btn" data-tooltip={getString('chat-action-save-as-note')} aria-label={getString('chat-action-save-as-note')} onClick={() => onAction(message.id, 'saveAsNote')}>
-        <NoteIcon size={12} />
+        <NoteIcon size={ICON.sm} />
       </div>
     </div>
   );
@@ -354,7 +355,7 @@ function ThinkingPartView({ messageId, thinkingSteps }: ThinkingPartViewProps) {
         onClick={() => setThinkingExpanded((prev) => ({ ...prev, [messageId]: !isExpanded }))}
       >
         <ChevronDownIcon
-          size={12}
+          size={ICON.sm}
           className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
         />
         <span className="leadero-thinking-part-label">{getString('chat-thinking-label')}</span>
@@ -456,13 +457,13 @@ function InlineToolCall({ entry, toolKey }: InlineToolCallProps) {
         className="inline-tool-call-header"
         onClick={() => setToolExpanded((prev) => ({ ...prev, [toolKey]: !isExpanded }))}
       >
-        <ToolIcon size={12} />
+        <ToolIcon size={ICON.sm} />
         <span className="inline-tool-call-name">{label}</span>
         <span className="inline-tool-call-status">
-          {failed ? <CancelIcon size={10} /> : <CheckIcon size={10} />}
+          {failed ? <CancelIcon size={ICON.xs} /> : <CheckIcon size={ICON.xs} />}
         </span>
         <ChevronDownIcon
-          size={10}
+          size={ICON.xs}
           className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
         />
       </div>

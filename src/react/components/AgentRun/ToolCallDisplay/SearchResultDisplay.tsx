@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDownIcon } from '../../../utils/icons';
+import { ICON } from '../../../utils/tokens';
 import { getString } from '../../../utils/locale';
 
 interface SearchResultDisplayProps {
@@ -31,7 +32,7 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ result
           onClick={() => setExpanded(!expanded)}
         >
           <ChevronDownIcon
-            size={10}
+            size={ICON.xs}
             className={`chevron-toggle${expanded ? ' expanded' : ''}`}
           />
           {expanded

@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CloseIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 import { AITab } from './AITab';
 import { AgentTab } from './AgentTab';
@@ -44,7 +45,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
         {/* Header */}
         <div className="settings-header">
           <span className="settings-title">{getString('settings-title')}</span>
-          <CloseIcon size={14} className="cursor-pointer font-color-secondary" onClick={onClose} />
+          <CloseIcon size={ICON.base} className="cursor-pointer font-color-secondary" onClick={onClose} />
         </div>
 
         {/* Tabs */}

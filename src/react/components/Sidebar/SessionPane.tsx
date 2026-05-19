@@ -18,7 +18,9 @@ import {
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 import { getString } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import { sendToBackend } from '../../utils/bridge';
+import { createSession } from '../../utils/sessionHelpers';
 import { SessionList } from './SessionList';
 import { SessionSearch } from './SessionSearch';
 
@@ -86,17 +88,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   async function handleNewSession() {
     try {
       // Create session in memory only — persisted to DB on first message
-      const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-      const now = Date.now();
-      const session = {
-        id,
-        soulId: activeSoulId || 'default',
-        title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-        createdAt: now,
-        updatedAt: now,
-        messageCount: 0,
-        pinned: false,
-      };
+      const { id, session } = createSession(activeSoulId || 'default');
       setSessions([session, ...sessions]);
       setActiveSessionId(id);
       if (onSelectSession) {
@@ -179,7 +171,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
       <div className="sidebar-header">
         <span className="sidebar-title">Leadero</span>
         <button className="new-session-btn" onClick={handleNewSession}>
-          <PlusIcon size={14} />
+          <PlusIcon size={ICON.base} />
           {getString('chat-sidebar-new-session')}
         </button>
       </div>
@@ -193,7 +185,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
           >
             <span className="soul-select-label">{getString('sidebar-agent-label')}</span>
             <span className="soul-select-value">{activeSoulName}</span>
-            <ChevronDownIcon size={12} className={`soul-select-arrow ${soulDropdownOpen ? 'open' : ''}`} />
+            <ChevronDownIcon size={ICON.sm} className={`soul-select-arrow ${soulDropdownOpen ? 'open' : ''}`} />
           </div>
           {soulDropdownOpen && (
             <div className="soul-select-dropdown">
@@ -228,10 +220,10 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
           </div>
           <div className="sidebar-action-btns">
             <button className="sidebar-icon-btn" onClick={handleExportAll} title={getString('sidebar-export-chat')}>
-              <DownloadIcon size={13} />
+              <DownloadIcon size={ICON.sm} />
             </button>
             <button className="sidebar-icon-btn" onClick={handleImportHistory} title={getString('sidebar-import-history')}>
-              <DownloadIcon size={13} style={{ transform: 'rotate(180deg)' }} />
+              <DownloadIcon size={ICON.sm} style={{ transform: 'rotate(180deg)' }} />
             </button>
           </div>
         </div>

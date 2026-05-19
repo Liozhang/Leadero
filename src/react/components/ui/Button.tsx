@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { Spinner } from './Spinner';
+import { ICON } from '../../utils/tokens';
 
 export type ButtonVariant = 'solid' | 'surface' | 'outline' | 'subtle' | 'ghost' | 'surface-light' | 'ghost-secondary' | 'ghost-tertiary' | 'error';
 
@@ -71,7 +72,7 @@ const Button: React.FC<ButtonProps> = ({
       {icon && renderIcon(icon)}
       {children}
       {rightIcon && renderIcon(rightIcon)}
-      {loading && <Spinner size={14} />}
+      {loading && <Spinner size={ICON.base} />}
       {loading && loadingText && <span>{loadingText}</span>}
     </button>
   );
