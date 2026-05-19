@@ -66,7 +66,7 @@ chat-sidebar-search-placeholder = Search conversations...
 chat-sidebar-group-date = By Date
 chat-sidebar-group-soul = By Soul
 chat-sidebar-group-all = All
-chat-sidebar-new-session = + New Chat
+chat-sidebar-new-session = New Chat
 chat-sidebar-messages-count = { $count } message{ $count ->
     [one]
     *[other] s
