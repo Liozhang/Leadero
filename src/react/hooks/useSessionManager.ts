@@ -30,6 +30,7 @@ import { readerItemAtom } from '../atoms/reader';
 import { useLeaderoAPI } from './useLeaderoAPI';
 import { useClipboard } from './useClipboard';
 import { sendToBackend, onBackendEvent } from '../utils/bridge';
+import { createSession } from '../utils/sessionHelpers';
 import { getStore } from '../store';
 import { getString } from '../utils/locale';
 
@@ -366,18 +367,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       const readerItemId = props.location === 'reader' ? store.get(readerItemAtom) : undefined;
 
       // Create session in memory only — persisted to DB on first message
-      const id = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-      const now = Date.now();
-      const session = {
-        id,
-        soulId: activeSoul,
-        title: `${getString('chat-session-title-prefix')} ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-        createdAt: now,
-        updatedAt: now,
-        messageCount: 0,
-        pinned: false,
-        context: readerItemId ? { itemId: readerItemId } : undefined,
-      };
+      const { id, session } = createSession(activeSoul, readerItemId ? { itemId: readerItemId } : undefined);
       setActiveSession(id);
       setMessages([]);
       setSessions([session, ...sessions]);
