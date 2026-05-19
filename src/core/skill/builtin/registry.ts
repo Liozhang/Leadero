@@ -551,7 +551,17 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     const { extractPdfTextByPage } = await import("./atomic/pdf-text-extractor");
     const textResult = await extractPdfTextByPage(args.itemId);
     if (!textResult.success) {
-      return { error: "Failed to extract text. Ensure PDF is full-text indexed.", itemId: args.itemId, references: [] };
+      // Try to provide actionable guidance based on the specific error
+      const reason = textResult.error || "unknown error";
+      return {
+        success: false,
+        error: `Text extraction failed: ${reason}`,
+        itemId: args.itemId,
+        references: [],
+        hint: reason.includes("No PDF attachment")
+          ? "Make sure this item has an imported PDF file."
+          : "Try right-clicking the PDF → Reindex, then retry.",
+      };
     }
 
     const fullText = textResult.pages.map(p => p.text).join("\n");
