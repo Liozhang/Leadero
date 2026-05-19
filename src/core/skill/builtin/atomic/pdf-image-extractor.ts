@@ -83,6 +83,9 @@ export interface ExtractImagesResult {
     xobjectsFound: number;
     identityMatches: number;
     refMatches: number;
+    contextRefMatches: number;
+    nestedMatches: number;
+    fallbackAssigned: number;
     sampleRefTags: string[];
     sampleXobjRefs: string[];
   };
@@ -598,6 +601,9 @@ export async function extractImagesFromPdf(
           xobjectsFound: 0,
           identityMatches: 0,
           refMatches: 0,
+          contextRefMatches: 0,
+          nestedMatches: 0,
+          fallbackAssigned: 0,
           sampleRefTags: [],
           sampleXobjRefs: [],
         },
@@ -611,6 +617,8 @@ export async function extractImagesFromPdf(
     let diagXobjectsFound = 0;
     let diagIdentityMatches = 0;
     let diagRefMatches = 0;
+    let diagContextRefMatches = 0;
+    let diagNestedMatches = 0;
     const sampleXobjRefs: string[] = [];
     const sampleRefTags = [...imageMap.keys()].slice(0, 5);
 
@@ -625,54 +633,86 @@ export async function extractImagesFromPdf(
       if (!resources) continue;
       diagPagesWithResources++;
 
-      const xobjects = resources.lookup(asPDFName("XObject"));
-      if (!xobjects) continue;
+      // Collect ALL XObject refs from page + nested Form XObjects
+      // Many PDFs (LaTeX, ACM, IEEE) wrap images in Form XObjects:
+      //   Page → XObject dict → Form XObject → nested XObject dict → Image
+      const allXobjEntries: Array<{ key: any; rawRef: any }> = [];
 
-      for (const key of xobjects.keys()) {
+      const pageXobjects = resources.lookup(asPDFName("XObject"));
+      if (pageXobjects) {
+        for (const key of pageXobjects.keys()) {
+          const rawRef = (pageXobjects as any).get(key);
+          allXobjEntries.push({ key, rawRef });
+
+          // If this XObject is a Form (Subtype=Form), check its nested XObjects
+          const resolved = pageXobjects.lookup(key);
+          if (resolved && resolved.dict) {
+            try {
+              const subtype = resolved.dict.lookup(asPDFName("Subtype"));
+              if (subtype && subtype.decodeText() === "Form") {
+                const formResources = resolved.dict.lookup(asPDFName("Resources"));
+                if (formResources) {
+                  const formXobjects = formResources.lookup(asPDFName("XObject"));
+                  if (formXobjects) {
+                    for (const fk of formXobjects.keys()) {
+                      const fRawRef = (formXobjects as any).get(fk);
+                      allXobjEntries.push({ key: fk, rawRef: fRawRef });
+                    }
+                  }
+                }
+              }
+            } catch { /* not a Form XObject or no nested resources */ }
+          }
+        }
+      }
+
+      for (const entry of allXobjEntries) {
         if (extracted.length >= maxImages) break;
         diagXobjectsFound++;
 
-        const xobj = xobjects.lookup(key);
-        if (!xobj) continue;
-
+        // Try matching the raw PDFRef from the XObject dict directly against imageMap.
+        // This is the most reliable strategy because enumerateIndirectObjects()
+        // uses the same PDFRef pool — ref.toString() keys match exactly.
         let refTag: string | undefined;
 
-        // Strategy 1: Match by object identity
-        for (const [tag, img] of imageMap) {
-          if (img._src === xobj) {
-            refTag = tag;
-            diagIdentityMatches++;
-            break;
+        // Strategy A: Match raw PDFRef string directly
+        if (entry.rawRef && typeof entry.rawRef.toString === "function") {
+          const refStr = entry.rawRef.toString();
+          if (sampleXobjRefs.length < 5) sampleXobjRefs.push(refStr);
+          if (imageMap.has(refStr)) {
+            refTag = refStr;
+            diagRefMatches++;
           }
         }
 
-        // Strategy 2: Match by PDFRef string comparison
-        // xobjects.get(key) returns the raw value which may be a PDFRef.
-        // This handles cases where pdf-lib wraps objects differently.
+        // Strategy B: Resolve and match by object identity
         if (!refTag) {
           try {
-            const rawVal = (xobjects as any).get(key);
-            if (rawVal && typeof rawVal.toString === "function") {
-              const refStr = rawVal.toString();
-              if (sampleXobjRefs.length < 5) sampleXobjRefs.push(refStr);
-              if (imageMap.has(refStr)) {
-                refTag = refStr;
-                diagRefMatches++;
+            const xobj = pageXobjects!.lookup(entry.key);
+            if (xobj) {
+              for (const [tag, img] of imageMap) {
+                if (img._src === xobj) {
+                  refTag = tag;
+                  diagIdentityMatches++;
+                  break;
+                }
+              }
+              // Strategy C: Context getObjectRef
+              if (!refTag) {
+                const objRef = ctx.getObjectRef(xobj);
+                if (objRef) {
+                  const refStr = objRef.toString();
+                  if (imageMap.has(refStr)) {
+                    refTag = refStr;
+                    diagContextRefMatches++;
+                  }
+                }
               }
             }
-          } catch { /* not a ref */ }
+          } catch { /* lookup failed */ }
         }
 
-        if (!refTag) {
-          // Collect sample refs for diagnostics
-          try {
-            const rawVal = (xobjects as any).get(key);
-            if (rawVal && sampleXobjRefs.length < 5) {
-              sampleXobjRefs.push(`non-ref:${typeof rawVal}`);
-            }
-          } catch {}
-          continue;
-        }
+        if (!refTag) continue;
 
         const imgData = imageMap.get(refTag);
         if (!imgData) continue;
@@ -694,6 +734,29 @@ export async function extractImagesFromPdf(
       }
     }
 
+    // Fallback: if XObject matching produced 0 results but images were found,
+    // assign them to pages proportionally. Page numbers are approximate but
+    // images are still returned for vision model consumption.
+    if (extracted.length === 0 && imageMap.size > 0) {
+      const remaining = [...imageMap.entries()].slice(0, maxImages);
+      const imagesPerPage = Math.max(1, Math.ceil(remaining.length / pageCount));
+      for (let i = 0; i < remaining.length; i++) {
+        const [refTag, imgData] = remaining[i];
+        const assignedPage = Math.min(pageCount, Math.floor(i / imagesPerPage) + 1);
+        const base64 = uint8ArrayToBase64(imgData.contents);
+        const mimeType = imgData.format === "png" ? "image/png" : "image/jpeg";
+        extracted.push({
+          dataUrl: `data:${mimeType};base64,${base64}`,
+          format: imgData.format,
+          pageNumber: assignedPage,
+          width: imgData.width,
+          height: imgData.height,
+          size: imgData.size,
+        });
+        imageMap.delete(refTag);
+      }
+    }
+
     // Caption association is handled externally by associateCaptions()
     // using text content from the pipeline's pdf.js layer.
 
@@ -704,7 +767,7 @@ export async function extractImagesFromPdf(
       images: extracted,
     };
 
-    // Include diagnostics when no images were extracted
+    // Include diagnostics when no images were extracted via XObject matching
     if (extracted.length === 0) {
       result.diagnostics = {
         totalObjects: diagTotalObjects,
@@ -716,6 +779,9 @@ export async function extractImagesFromPdf(
         xobjectsFound: diagXobjectsFound,
         identityMatches: diagIdentityMatches,
         refMatches: diagRefMatches,
+        contextRefMatches: diagContextRefMatches,
+        nestedMatches: diagNestedMatches,
+        fallbackAssigned: 0,
         sampleRefTags,
         sampleXobjRefs,
       };
