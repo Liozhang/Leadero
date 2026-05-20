@@ -376,6 +376,71 @@ function loadProviderFields(doc: Document, providerId: string) {
 
   // Show/hide auth section based on authMode
   updateAuthSectionVisibility(doc, provider.authMode || "api_key");
+
+  // Update recommended models dropdown and apply default params for new model mode
+  populateRecommendedModels(doc, providerId);
+  if (modelFormIsNew) {
+    applyDefaultParams(doc, providerId);
+  }
+}
+
+/** Populate recommended models dropdown based on selected provider */
+function populateRecommendedModels(doc: Document, providerId: string) {
+  const select = doc.getElementById("leadero-model-recommended") as any;
+  if (!select) return;
+
+  let popup = select.menupopup;
+  if (!popup) popup = select.querySelector("menupopup");
+  if (!popup) return;
+
+  while (popup.firstChild) popup.removeChild(popup.firstChild);
+
+  // Placeholder
+  const placeholder = createXUL(doc, "menuitem");
+  placeholder.setAttribute("label", "-- Recommended --");
+  placeholder.setAttribute("value", "");
+  popup.appendChild(placeholder);
+
+  // Find preset data for this provider
+  const preset = PRESET_PROVIDERS.find(p => p.id === providerId);
+  if (preset?.recommendedModels?.length) {
+    for (const modelId of preset.recommendedModels) {
+      const item = createXUL(doc, "menuitem");
+      item.setAttribute("label", modelId);
+      item.setAttribute("value", modelId);
+      popup.appendChild(item);
+    }
+  }
+
+  select.value = "";
+}
+
+/** Apply default parameters from preset provider to form fields */
+function applyDefaultParams(doc: Document, providerId: string) {
+  const preset = PRESET_PROVIDERS.find(p => p.id === providerId);
+  if (!preset?.defaultParams) return;
+
+  const { temperature, contextWindow, maxOutputTokens } = preset.defaultParams;
+
+  const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
+  const contextInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+  const maxOutputInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
+
+  if (tempInput) tempInput.value = String(temperature);
+  if (contextInput) contextInput.value = String(contextWindow);
+  if (maxOutputInput && maxOutputTokens) maxOutputInput.value = String(maxOutputTokens);
+}
+
+/** Handle recommended model selection: auto-fill model ID */
+function handleRecommendedModelSelect(doc: Document) {
+  const select = doc.getElementById("leadero-model-recommended") as any;
+  if (!select) return;
+
+  const modelId = select.value;
+  if (!modelId) return;
+
+  const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
+  if (modelIdInput) modelIdInput.value = modelId;
 }
 
 // ==================== Provider Edit Toggle (removed, kept as stub) ====================
@@ -450,6 +515,9 @@ function handlePresetProviderQuickAdd(doc: Document) {
 
   // Load provider fields into the unified form
   loadProviderFields(doc, presetId);
+
+  // Apply default params for the preset
+  applyDefaultParams(doc, presetId);
 }
 
 // ==================== Model Detail (combined model form + provider info) ====================
@@ -721,6 +789,14 @@ function bindUnifiedEvents(doc: Document) {
       if (providerId) {
         loadProviderFields(doc, providerId);
       }
+    });
+  }
+
+  // Recommended model selection: auto-fill model ID
+  const recommendedSelect = doc.getElementById("leadero-model-recommended") as any;
+  if (recommendedSelect) {
+    recommendedSelect.addEventListener("command", () => {
+      handleRecommendedModelSelect(doc);
     });
   }
 }
