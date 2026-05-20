@@ -1,6 +1,6 @@
 
 export type MemoryTier = "facts" | "history" | "profile" | "rules" | "summary";
-export type MemoryCategory = "user" | "project" | "reference" | null;
+export type MemoryCategory = "user" | "project" | "reference" | "academic" | null;
 
 export const PROFILE_DIMENSIONS = [
   "research_domain",

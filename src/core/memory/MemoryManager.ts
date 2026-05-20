@@ -98,6 +98,24 @@ class MemoryManager {
     return true;
   }
 
+  // --- Academic Knowledge ---
+
+  async addKnowledge(concept: string, description: string, related: string[], sources: string[]): Promise<MemoryEntry> {
+    const key = `knowledge:concept:${concept.toLowerCase().replace(/\s+/g, "_")}`;
+    const content = JSON.stringify({ concept, description, related, sources });
+    return this.addFact(key, content, undefined, "academic");
+  }
+
+  async queryKnowledge(concept: string): Promise<MemoryEntry[]> {
+    const prefix = `knowledge:concept:${concept.toLowerCase().replace(/\s+/g, "_")}`;
+    const now = Date.now();
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_memory WHERE soul_id = ? AND tier = ? AND category = ? AND key LIKE ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY timestamp DESC`,
+      [GLOBAL_SOUL_ID, "facts", "academic", `${prefix}%`, now],
+    )) as Array<any>;
+    return (rows || []).map((r: any) => MemoryStore.rowToEntry(r));
+  }
+
   // --- Stats & Cleanup ---
 
   async getStats(): Promise<MemoryStats> {
