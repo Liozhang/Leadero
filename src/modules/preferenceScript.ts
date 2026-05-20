@@ -1,6 +1,7 @@
 import SoulManager from "../core/soul/SoulManager";
 import { initProviderModelUI } from "./prefs/prefProvider";
 import { renderSoulList } from "./prefs/prefSoul";
+import { initAgentUI } from "./prefs/prefAgent";
 import { updateSkillsList } from "./prefs/prefSkills";
 import { updatePromptsList } from "./prefs/prefPrompts";
 import { updateShortcutsUI } from "./prefs/prefShortcuts";
@@ -54,6 +55,7 @@ async function updatePrefsUI() {
 
   initProviderModelUI(doc);
   renderSoulList(doc);
+  await initAgentUI(doc);
   updateShortcutsUI(doc);
   // updateMCPUI(doc);
   updateSkillsList(doc);
