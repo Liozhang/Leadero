@@ -20,19 +20,15 @@
     <groupbox aria-label="AI Model Configuration">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-section">AI 模型配置</html:h2></label>
 
-      <!-- Toolbar: search + add + preset provider quick-add -->
-      <hbox align="center" style="justify-content: space-between;">
-        <html:input type="text" id="leadero-model-search" class="pref-list-filter"
-          data-l10n-id="pref-list-filter-placeholder" placeholder="搜索模型..." />
-        <hbox align="center" style="gap: 8px;">
-          <html:div class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add">+ 添加模型</html:div>
-          <menulist id="leadero-preset-provider-select" native="true">
-            <menupopup>
-              <menuitem label="-- 预设供应商 --" value="" />
-              <!-- Dynamically populated with preset provider templates -->
-            </menupopup>
-          </menulist>
-        </hbox>
+      <!-- Toolbar: add + preset provider quick-add -->
+      <hbox align="center" style="justify-content: flex-end; gap: 8px;">
+        <html:div class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add">+ 添加模型</html:div>
+        <menulist id="leadero-preset-provider-select" native="true">
+          <menupopup>
+            <menuitem label="-- 预设供应商 --" value="" />
+            <!-- Dynamically populated with preset provider templates -->
+          </menupopup>
+        </menulist>
       </hbox>
 
       <!-- Model list header -->
@@ -48,12 +44,27 @@
         <!-- Dynamically populated -->
       </richlistbox>
 
-      <!-- Detail panel (default hidden) -->
+      <!-- Global settings (always visible) -->
+      <html:div class="form-grid" style="margin-top: 8px;">
+        <label data-l10n-id="pref-tool-concurrency-label">工具并发数</label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-ai-tool-concurrency"
+          preference="ai.toolConcurrency" min="1" max="10" step="1" value="3"
+          style="width: 120px;" />
+
+        <label data-l10n-id="pref-max-iterations-label">最大迭代次数</label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-ai-max-iterations"
+          preference="ai.maxIterations" min="1" max="200" step="1" value="100"
+          style="width: 120px;" />
+      </html:div>
+
+      <!-- Detail panel (unified form, default hidden) -->
       <html:div id="leadero-model-detail" style="display: none;">
 
-        <!-- Section A: Model Parameters -->
-        <html:div class="pref-detail-section-model">
-          <label><html:h3 data-l10n-id="pref-detail-section-model">模型参数</html:h3></label>
+        <!-- Provider & Connection -->
+        <html:div class="pref-detail-section-provider">
+          <label><html:h3 data-l10n-id="pref-provider-section">供应商与连接</html:h3></label>
           <html:div class="form-grid">
             <label data-l10n-id="pref-model-provider-label">供应商</label>
             <menulist id="leadero-model-provider" native="true">
@@ -62,6 +73,43 @@
               </menupopup>
             </menulist>
 
+            <label data-l10n-id="pref-provider-adapter-label">接口格式</label>
+            <menulist id="leadero-provider-adapter" native="true">
+              <menupopup>
+                <menuitem label="OpenAI Compatible" value="openai" />
+                <menuitem label="Anthropic" value="anthropic" />
+                <menuitem label="Google" value="google" />
+              </menupopup>
+            </menulist>
+
+            <label data-l10n-id="pref-provider-baseurl-label">Base URL</label>
+            <html:input type="text" id="leadero-provider-baseurl" />
+
+            <label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</label>
+            <html:input type="password" id="leadero-provider-apikey" />
+
+            <!-- Auth section for OAuth providers (Copilot, Codex) -->
+            <html:div id="leadero-provider-auth-section" class="full-width" style="display: none;">
+              <html:div style="display: flex; align-items: flex-start; gap: 12px;">
+                <label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: 2px;">认证状态</label>
+                <html:div class="auth-section" style="flex: 1;">
+                  <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
+                  <hbox align="center" style="gap: 10px; margin-top: 4px;">
+                    <html:div class="pref-action-link" id="leadero-auth-login-btn"
+                          data-l10n-id="pref-auth-login">Login</html:div>
+                    <html:div class="pref-action-link" id="leadero-auth-logout-btn"
+                          data-l10n-id="pref-auth-logout" style="display: none;">Logout</html:div>
+                  </hbox>
+                </html:div>
+              </html:div>
+            </html:div>
+          </html:div>
+        </html:div>
+
+        <!-- Model Parameters -->
+        <html:div class="pref-detail-section-model">
+          <label><html:h3 data-l10n-id="pref-detail-section-model">模型参数</html:h3></label>
+          <html:div class="form-grid">
             <label data-l10n-id="pref-model-id-label">模型 ID</label>
             <html:input type="text" id="leadero-model-modelid" />
 
@@ -70,6 +118,9 @@
 
             <label data-l10n-id="pref-model-contextwindow-label">上下文窗口</label>
             <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
+
+            <label>最大输出上下文</label>
+            <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" style="width: 120px;" />
 
             <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
             <checkbox id="leadero-model-thinking" native="true" />
@@ -122,87 +173,7 @@
           </html:div>
         </html:div>
 
-        <!-- Section B: Provider Connection (read-only info + edit form) -->
-        <html:div class="pref-detail-section-provider">
-          <hbox align="center" style="margin-bottom: 6px;">
-            <label><html:h3 data-l10n-id="pref-provider-section">供应商连接</html:h3></label>
-            <spacer flex="1" />
-            <html:div class="pref-action-link" id="leadero-provider-edit-btn" data-l10n-id="pref-provider-edit">编辑供应商</html:div>
-          </hbox>
-
-          <!-- Read-only provider info -->
-          <html:div id="leadero-provider-info" class="form-grid">
-            <label data-l10n-id="pref-provider-name-label">名称</label>
-            <html:span id="leadero-provider-info-name"></html:span>
-
-            <label data-l10n-id="pref-provider-adapter-label">协议</label>
-            <html:span id="leadero-provider-info-adapter"></html:span>
-
-            <label data-l10n-id="pref-provider-baseurl-label">Base URL</label>
-            <html:span id="leadero-provider-info-baseurl"></html:span>
-
-            <label data-l10n-id="pref-provider-apikey-label">API Key</label>
-            <html:span id="leadero-provider-info-apikey"></html:span>
-          </html:div>
-
-          <!-- Empty state: no provider configured -->
-          <html:div id="leadero-provider-empty" style="display: none;">
-            <html:div class="pref-provider-empty-hint" data-l10n-id="pref-provider-empty-hint">请点击"编辑供应商"填写 API Key 和 Base URL</html:div>
-          </html:div>
-
-          <!-- Provider edit form (default hidden) -->
-          <html:div id="leadero-provider-edit-form" style="display: none;">
-            <html:div class="form-grid">
-              <label data-l10n-id="pref-provider-name-label">名称</label>
-              <html:input type="text" id="leadero-provider-name" />
-
-              <label data-l10n-id="pref-provider-adapter-label">协议</label>
-              <menulist id="leadero-provider-adapter" native="true">
-                <menupopup>
-                  <menuitem label="OpenAI Compatible" value="openai" />
-                  <menuitem label="Anthropic" value="anthropic" />
-                  <menuitem label="Google" value="google" />
-                </menupopup>
-              </menulist>
-
-              <label data-l10n-id="pref-provider-baseurl-label">Base URL</label>
-              <html:input type="text" id="leadero-provider-baseurl" />
-
-              <label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</label>
-              <html:input type="password" id="leadero-provider-apikey" />
-
-              <!-- Auth section for OAuth providers (Copilot, Codex) -->
-              <html:div id="leadero-provider-auth-section" class="full-width" style="display: none;">
-                <html:div style="display: flex; align-items: flex-start; gap: 12px;">
-                  <label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: 2px;">认证状态</label>
-                  <html:div class="auth-section" style="flex: 1;">
-                    <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
-                    <hbox align="center" style="gap: 10px; margin-top: 4px;">
-                      <html:div class="pref-action-link" id="leadero-auth-login-btn"
-                            data-l10n-id="pref-auth-login">Login</html:div>
-                      <html:div class="pref-action-link" id="leadero-auth-logout-btn"
-                            data-l10n-id="pref-auth-logout" style="display: none;">Logout</html:div>
-                    </hbox>
-                  </html:div>
-                </html:div>
-              </html:div>
-
-              <html:div class="full-width" style="margin-top: 8px;">
-                <hbox align="center" style="gap: 10px;">
-                  <html:div class="pref-action-link" id="leadero-provider-confirm-btn" data-l10n-id="pref-provider-save">保存</html:div>
-                  <html:div class="pref-action-link" id="leadero-provider-cancel-btn" data-l10n-id="pref-provider-cancel" style="display: none;">取消</html:div>
-                  <html:span id="leadero-provider-test-status" class="connection-status"></html:span>
-                  <html:span id="leadero-provider-test-message" class="connection-message"></html:span>
-                </hbox>
-                <hbox align="center" style="gap: 10px; margin-top: 4px;">
-                  <html:div class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
-                </hbox>
-              </html:div>
-            </html:div>
-          </html:div>
-        </html:div>
-
-        <!-- Section C: Feature Assignment -->
+        <!-- Feature Assignment -->
         <html:div id="leadero-feature-checkboxes" class="pref-detail-section-features">
           <label><html:h3 data-l10n-id="pref-detail-section-features">功能分配</html:h3></label>
           <description class="pref-description" data-l10n-id="pref-detail-features-desc">勾选将此模型分配给对应功能</description>
@@ -250,29 +221,15 @@
           <hbox align="center" style="gap: 10px;">
             <html:div class="pref-action-link" id="leadero-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</html:div>
             <html:div class="pref-action-link" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
+            <html:div class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
+          </hbox>
+          <hbox align="center" style="gap: 10px; margin-top: 4px;">
+            <html:span id="leadero-provider-test-status" class="connection-status"></html:span>
+            <html:span id="leadero-provider-test-message" class="connection-message"></html:span>
             <html:span id="leadero-model-test-status" class="connection-status"></html:span>
             <html:span id="leadero-model-test-message" class="connection-message"></html:span>
           </hbox>
         </html:div>
-      </html:div>
-    </groupbox>
-
-    <!-- ==================== AI Advanced Settings ==================== -->
-    <groupbox aria-label="AI Advanced Settings">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-advanced-section">AI 高级设置</html:h2></label>
-
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-tool-concurrency-label">工具并发数</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-ai-tool-concurrency"
-          preference="ai.toolConcurrency" min="1" max="10" step="1" value="3"
-          style="width: 120px;" />
-
-        <label data-l10n-id="pref-max-iterations-label">最大迭代次数</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-ai-max-iterations"
-          preference="ai.maxIterations" min="1" max="200" step="1" value="100"
-          style="width: 120px;" />
       </html:div>
     </groupbox>
 
@@ -286,6 +243,19 @@
           <menuitem label="--" value="" />
         </menupopup>
       </menulist>
+      <!-- Removed from unified form, kept for JS compat -->
+      <html:div id="leadero-provider-info">
+        <html:span id="leadero-provider-info-name"></html:span>
+        <html:span id="leadero-provider-info-adapter"></html:span>
+        <html:span id="leadero-provider-info-baseurl"></html:span>
+        <html:span id="leadero-provider-info-apikey"></html:span>
+      </html:div>
+      <html:div id="leadero-provider-empty"></html:div>
+      <html:div class="pref-action-link" id="leadero-provider-edit-btn"></html:div>
+      <html:div id="leadero-provider-edit-form"></html:div>
+      <html:input type="text" id="leadero-provider-name" />
+      <html:div class="pref-action-link" id="leadero-provider-confirm-btn"></html:div>
+      <html:div class="pref-action-link" id="leadero-provider-cancel-btn"></html:div>
     </html:div>
 
     </html:div>
