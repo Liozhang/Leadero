@@ -13,13 +13,13 @@ pref-tab-advanced = 高级设置
 # AI 提供商
 pref-ai-provider-label = AI 提供商
 pref-ai-apikey-label = API 密钥
+pref-ai-model-label = 模型
 pref-test-connection = 测试连接
 pref-test-connection-testing = 测试中...
 pref-test-cost-warning = 测试将发送真实 API 请求（最多 10 tokens），是否继续？
 pref-test-connection-success = ✓ 连接成功
 pref-test-connection-error = ✗ 连接失败
 pref-ai-model-agent-label = Agent 模型
-pref-chat-rounds-label = Chat 对话轮次
 pref-thinking-enabled-label =
   .label = 启用深度思考（Chat 模式）
 pref-thinking-model-label = 思考模型
@@ -39,36 +39,11 @@ pref-api-keys-title = API 密钥
 pref-api-keys-description = 配置搜索服务的 API 密钥（留空则使用无密钥模式或跳过该服务）
 pref-api-keys-web-search = 网页搜索
 pref-api-keys-academic-search = 学术搜索
-pref-mcp-port-label = 端口
 pref-mcp-status-unknown = 状态：未知
 pref-shortcuts-reset = 恢复默认
 pref-shortcuts-edit = 编辑选中
 pref-skills-custom-dir-placeholder =
     .placeholder = 留空使用默认目录
-
-# 聊天
-pref-chat-remember-position =
-  .label = 记住聊天窗口位置和大小
-pref-chat-show-sidebar =
-  .label = 默认显示侧边栏
-pref-chat-auto-focus =
-  .label = 打开聊天时自动聚焦输入框
-pref-chat-display = 消息显示
-pref-chat-history = 最大保留会话数
-pref-chat-max-messages = 每会话最大消息数
-pref-chat-auto-cleanup =
-  .label = 自动清理过期会话
-
-# 聊天窗口快捷键
-pref-chat-shortcuts = 聊天窗口快捷键
-pref-chat-shortcut-open = 打开聊天
-pref-chat-shortcut-new-session = 新建会话
-pref-chat-shortcut-search = 搜索
-pref-chat-shortcut-clear = 清空输入
-pref-chat-shortcut-export = 导出会话
-pref-chat-shortcut-toggle-sidebar = 切换侧边栏
-pref-chat-shortcut-focus-input = 聚焦输入框
-pref-chat-shortcut-switch-soul = 切换 Soul
 
 # Soul
 pref-soul-desc = 配置系统提示词模板，为不同场景选择合适的 Soul
@@ -106,9 +81,6 @@ pref-mcp-tools = MCP 工具
 pref-mcp-client = MCP 客户端
 pref-mcp-servers = 服务器配置
 pref-mcp-relay-url = Relay URL
-pref-mcp-auto-update =
-  .label = 自动更新 MCP 安装器
-
 # 自动分析
 pref-tab-auto-analysis = 自动分析
 pref-auto-new =
@@ -119,22 +91,8 @@ pref-auto-annotation =
   .label = 添加标注时分析
 pref-auto-delay = 分析延迟 (ms)
 
-# 命令模式
-pref-tab-command = 命令模式
-pref-command-enabled =
-  .label = 启用命令模式
-pref-command-auto-confirm =
-  .label = 自动确认执行
-pref-command-show-thinking =
-  .label = 显示思考过程
-pref-command-concurrent = 最大并发步骤
-pref-command-timeout = 命令超时 (ms)
-
 # 语义搜索 & 视觉
 pref-tab-semantic = 语义搜索 & 视觉
-pref-embedding-model = Embedding 模型
-pref-search-threshold = 搜索相似度阈值
-pref-duplicate-threshold = 去重相似度阈值
 pref-vision-enabled =
   .label = 启用视觉分析（图像输入）
 
@@ -156,9 +114,6 @@ pref-advanced-label = 高级设置
 pref-enable-debug =
   .label = 启用调试日志
 pref-timeout-label = 请求超时（毫秒）
-pref-max-retries = 最大重试次数
-pref-queue-concurrency = 并发请求数
-
 # 快捷键
 pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
 
@@ -298,7 +253,6 @@ pref-ai-feature-image-edit-desc = 图片编辑修改
 # ========== 发现与推荐 ==========
 pref-discovery-title = 发现与推荐
 pref-discovery-desc = AI 驱动的关联论文发现和科研方向建议。分析您库中的论文概念，自动推荐相关研究。
-pref-discovery-enabled-label = 启用论文发现
 pref-discovery-autoExtract-label = 自动提取概念（分析新论文时）
 pref-discovery-blacklist-title = 搜索排除列表
 pref-discovery-blacklist-desc = 排除低质量来源。搜索结果中来自这些域名或期刊的论文将被自动过滤。每行一个。
@@ -457,3 +411,53 @@ pref-code-exec-enabled =
   .label = 启用代码执行
 pref-code-exec-timeout = 执行超时（毫秒）
 pref-code-exec-max-output = 最大输出长度
+
+# ========== Agent 配置 ==========
+pref-agent-section = Agent 配置
+pref-agent-desc = 配置智能体：绑定 Soul 人格、选择可用技能、设置参数。Agent 可在聊天窗口 Toolbar 中切换。
+pref-agent-add = + 添加 Agent
+pref-agent-col-soul = Soul
+pref-agent-col-skills = 技能
+pref-agent-name-label = 名称
+pref-agent-name-placeholder =
+    .placeholder = Agent 名称
+pref-agent-soul-label = Soul 人格
+pref-agent-description-label = 描述
+pref-agent-description-placeholder =
+    .placeholder = 可选：简要描述此 Agent 的用途
+pref-agent-skills-label = 可用技能
+pref-agent-default-label = 默认 Agent
+pref-agent-default-checkbox = 设为默认
+
+# ========== 图片生成参数 ==========
+pref-image-params-title = 图片参数
+pref-image-size-label = 默认分辨率
+pref-image-quality-label = 质量
+pref-image-style-label = 风格
+pref-image-format-label = 格式
+pref-image-steps-label = 步数 (Steps)
+pref-image-guidance-label = 引导强度 (CFG)
+
+# ========== 模型杂项字段 ==========
+pref-model-maxoutput-label = 最大输出上下文
+pref-model-recommended-placeholder = -- 推荐模型 --
+
+# ========== MCP 复选框 ==========
+pref-mcp-client-enabled = 启用 MCP 客户端
+
+# ========== 渠道中继提示 ==========
+pref-channel-relay-hint = 需要外部中继服务器
+
+# ========== 搜索引擎菜单项 ==========
+pref-search-engine-duckduckgo = DuckDuckGo（免费，无需密钥）
+pref-search-engine-perplexity = Perplexity（AI 搜索）
+pref-search-engine-exa = Exa.ai（语义搜索）
+pref-search-engine-searxng = SearXNG（自托管）
+pref-search-engine-wikipedia = Wikipedia（免费）
+pref-search-engine-archive = archive.org（免费）
+
+# ========== 功能列头 ==========
+prefs-column-features = 功能
+
+# ========== 渠道描述 ==========
+pref-channels-desc = 通讯渠道可将 AI 能力接入即时通讯工具。企业微信、钉钉和 LINE 需要外部中继服务器。
