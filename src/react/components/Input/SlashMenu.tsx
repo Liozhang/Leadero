@@ -1,11 +1,11 @@
 /**
  * SlashMenu — Popup command menu triggered by "/" in textarea.
- * - Filters commands as user types
+ * - Collapsible group headers (click to expand/collapse)
+ * - i18n-aware fuzzy search (matches label + description + prompt)
  * - Keyboard navigation (up/down/enter/esc)
- * - Grouped display with icons
  */
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import { Icon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
@@ -71,6 +71,17 @@ function getCommands(): SlashMenuItem[] {
   ];
 }
 
+/** i18n-aware fuzzy match: searches label, description, prompt, and group name */
+function commandMatches(cmd: SlashMenuItem, q: string): boolean {
+  const ql = q.toLowerCase();
+  return (
+    cmd.label.toLowerCase().includes(ql) ||
+    (cmd.description?.toLowerCase().includes(ql) ?? false) ||
+    cmd.prompt.toLowerCase().includes(ql) ||
+    (cmd.group?.toLowerCase().includes(ql) ?? false)
+  );
+}
+
 export const SlashMenu: React.FC<SlashMenuProps> = ({
   isOpen,
   position,
@@ -81,20 +92,20 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   const [focusedIndex, setFocusedIndex] = useState(0);
   const focusedRef = useRef(0);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
-  // Stable refs for callbacks — avoids rebuilding window event listener on every change
+  // Stable refs for callbacks
   const flatItemsRef = useRef<SlashMenuItem[]>([]);
   const onSelectRef = useRef(onSelect);
   const onDismissRef = useRef(onDismiss);
   onSelectRef.current = onSelect;
   onDismissRef.current = onDismiss;
 
-  // Memoize grouped computation
-  const { grouped, flatItems, indexByLabel } = useMemo(() => {
+  // Memoize grouped computation with i18n search
+  const { grouped, flatItems, indexByLabel, matchedGroups } = useMemo(() => {
     const all = getCommands();
-    const q = query.toLowerCase();
     const filtered = query
-      ? all.filter(cmd => cmd.label.toLowerCase().includes(q) || cmd.prompt.toLowerCase().includes(q))
+      ? all.filter(cmd => commandMatches(cmd, query))
       : all;
 
     const map = new Map<string, SlashMenuItem[]>();
@@ -108,10 +119,19 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
     const idxMap = new Map<string, number>();
     flat.forEach((cmd, i) => idxMap.set(cmd.label, i));
 
-    return { grouped: map, flatItems: flat, indexByLabel: idxMap };
+    return { grouped: map, flatItems: flat, indexByLabel: idxMap, matchedGroups: new Set(map.keys()) };
   }, [query]);
 
   flatItemsRef.current = flatItems;
+
+  // Auto-expand groups with matches when searching; collapse all when query clears
+  useEffect(() => {
+    if (query) {
+      setExpandedGroups(matchedGroups);
+    } else {
+      setExpandedGroups(new Set());
+    }
+  }, [query, matchedGroups]);
 
   // Reset focused index when filtered list changes
   useEffect(() => {
@@ -119,7 +139,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
     setFocusedIndex(0);
   }, [query]);
 
-  // Single stable window keydown handler — uses refs, never recreated
+  // Single stable window keydown handler
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (!isOpen) return;
@@ -161,7 +181,16 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
     el?.scrollIntoView({ block: 'nearest' });
   }, [focusedIndex]);
 
-  if (!isOpen || flatItems.length === 0) return null;
+  const toggleGroup = (group: string) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
+  };
+
+  if (!isOpen || grouped.size === 0) return null;
 
   return (
     <div
@@ -169,34 +198,42 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
       ref={menuRef}
       style={{ bottom: position.bottom, left: position.left }}
     >
-      {Array.from(grouped.entries()).map(([group, items]) => (
-        <React.Fragment key={group}>
-          {grouped.size > 1 && (
-            <div className="slash-menu-group-label">{group}</div>
-          )}
-          {items.map((cmd) => {
-            const flatIndex = indexByLabel.get(cmd.label) ?? 0;
-            return (
-              <div
-                key={cmd.label}
-                className={`slash-menu-item${flatIndex === focusedIndex ? ' focused' : ''}`}
-                data-focused={flatIndex === focusedIndex}
-                onClick={() => onSelect(cmd.prompt)}
-                onMouseEnter={() => {
-                  focusedRef.current = flatIndex;
-                  setFocusedIndex(flatIndex);
-                }}
-              >
-                <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={ICON.base} /></span>
-                <span className="slash-menu-item-label">{cmd.label}</span>
-                {cmd.description && (
-                  <span className="slash-menu-item-desc">{cmd.description}</span>
-                )}
-              </div>
-            );
-          })}
-        </React.Fragment>
-      ))}
+      {Array.from(grouped.entries()).map(([group, items]) => {
+        const isExpanded = expandedGroups.has(group);
+        return (
+          <div key={group} className="slash-menu-group">
+            <div
+              className={`slash-menu-group-header${isExpanded ? ' expanded' : ''}`}
+              onClick={() => toggleGroup(group)}
+            >
+              <span className="slash-menu-group-arrow">{isExpanded ? '▾' : '▸'}</span>
+              <span className="slash-menu-group-name">{group}</span>
+              <span className="slash-menu-group-count">{items.length}</span>
+            </div>
+            {isExpanded && items.map((cmd) => {
+              const flatIndex = indexByLabel.get(cmd.label) ?? 0;
+              return (
+                <div
+                  key={cmd.label}
+                  className={`slash-menu-item${flatIndex === focusedIndex ? ' focused' : ''}`}
+                  data-focused={flatIndex === focusedIndex}
+                  onClick={() => onSelect(cmd.prompt)}
+                  onMouseEnter={() => {
+                    focusedRef.current = flatIndex;
+                    setFocusedIndex(flatIndex);
+                  }}
+                >
+                  <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={ICON.base} /></span>
+                  <span className="slash-menu-item-label">{cmd.label}</span>
+                  {cmd.description && (
+                    <span className="slash-menu-item-desc">{cmd.description}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 };
