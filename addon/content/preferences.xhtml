@@ -62,7 +62,7 @@
       <!-- Detail panel (unified form, default hidden) -->
       <html:div id="leadero-model-detail" style="display: none;">
 
-        <!-- Provider & Connection -->
+        <!-- Provider &amp; Connection -->
         <html:div class="pref-detail-section-provider">
           <label><html:h3 data-l10n-id="pref-provider-section">供应商与连接</html:h3></label>
           <html:div class="form-grid">
@@ -111,7 +111,14 @@
           <label><html:h3 data-l10n-id="pref-detail-section-model">模型参数</html:h3></label>
           <html:div class="form-grid">
             <label data-l10n-id="pref-model-id-label">模型 ID</label>
-            <html:input type="text" id="leadero-model-modelid" />
+            <html:div style="display: flex; gap: 6px; align-items: center;">
+              <html:input type="text" id="leadero-model-modelid" style="flex: 1;" />
+              <menulist id="leadero-model-recommended" style="min-width: 160px;" native="true">
+                <menupopup>
+                  <menuitem label="-- 推荐模型 --" value="" />
+                </menupopup>
+              </menulist>
+            </html:div>
 
             <label data-l10n-id="pref-model-temperature-label">温度</label>
             <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
@@ -473,6 +480,69 @@
       </html:div>
     </groupbox>
 
+    <!-- ==================== Agent Configuration ==================== -->
+    <groupbox aria-label="Agent Configuration">
+      <label><html:h2 class="groupbox-title">Agent 配置</html:h2></label>
+      <description class="pref-description">
+        配置智能体：绑定 Soul 人格、选择可用技能、设置参数。Agent 可在聊天窗口 Toolbar 中切换。
+      </description>
+
+      <hbox align="center" style="gap: 8px; margin-bottom: 4px;">
+        <html:div class="pref-action-link" id="leadero-agent-add-btn">+ 添加 Agent</html:div>
+      </hbox>
+
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;">名称</html:span>
+        <html:span class="list-header-col" style="width: 100px;">Soul</html:span>
+        <html:span class="list-header-col" style="width: 50px;">技能</html:span>
+        <html:span class="list-header-col" style="width: 40px;"></html:span>
+      </html:div>
+      <richlistbox id="leadero-agent-list" style="height: 180px;">
+        <!-- Dynamically populated -->
+      </richlistbox>
+
+      <!-- Agent detail form (hidden by default) -->
+      <html:div id="leadero-agent-detail" style="display: none;">
+        <separator class="thin" />
+        <html:div class="form-grid">
+          <label>名称</label>
+          <html:input type="text" id="leadero-agent-name" placeholder="Agent 名称" />
+
+          <label>Soul 人格</label>
+          <menulist id="leadero-agent-soul" native="true">
+            <menupopup>
+              <!-- Dynamically populated from SoulManager -->
+            </menupopup>
+          </menulist>
+
+          <label>描述</label>
+          <html:input type="text" id="leadero-agent-description" placeholder="可选：简要描述此 Agent 的用途" />
+        </html:div>
+
+        <html:div style="margin-top: 6px;">
+          <label style="font-weight: bold;">可用技能</label>
+          <html:div id="leadero-agent-skills-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--fill-secondary); border-radius: 4px; padding: 4px;">
+            <!-- Dynamically populated: checkboxes for each registered skill -->
+          </html:div>
+        </html:div>
+
+        <html:div class="form-grid" style="margin-top: 6px;">
+          <label>温度</label>
+          <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
+
+          <label>默认 Agent</label>
+          <checkbox id="leadero-agent-default" native="true" label="设为默认" />
+        </html:div>
+
+        <html:div class="full-width" style="margin-top: 8px;">
+          <hbox align="center" style="gap: 10px;">
+            <html:div class="pref-action-link" id="leadero-agent-confirm-btn">确认</html:div>
+            <html:div class="pref-action-link" id="leadero-agent-cancel-btn" style="display: none;">取消</html:div>
+          </hbox>
+        </html:div>
+      </html:div>
+    </groupbox>
+
     <!-- ==================== Skills ==================== -->
     <groupbox aria-label="Skills">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-skills">技能管理</html:h2></label>
@@ -578,7 +648,7 @@
       </html:div>
     </groupbox>
 
-    <!-- ==================== Discovery & Recommendations ==================== -->
+    <!-- ==================== Discovery &amp; Recommendations ==================== -->
     <groupbox aria-label="Discovery">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-discovery-title">发现与推荐</html:h2></label>
       <description class="pref-description" data-l10n-id="pref-discovery-desc">
@@ -851,61 +921,6 @@
       </html:div>
     </groupbox>
 
-    <!-- ==================== Channels ==================== -->
-    <groupbox aria-label="Channels">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-channels">通讯渠道</html:h2></label>
-
-      <vbox id="zotero-prefpane-__addonRef__-channels-list" style="display: flex; flex-direction: column; gap: 6px;">
-        <hbox align="center">
-          <checkbox id="zotero-prefpane-__addonRef__-channel-telegram-enabled"
-            preference="channel.telegram.enabled" native="true"
-            label="Telegram" />
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-channel-telegram-token"
-            preference="channel.telegram.botToken"
-            placeholder="Bot Token" style="flex: 1; margin-left: 8px;" />
-        </hbox>
-        <hbox align="center">
-          <checkbox id="zotero-prefpane-__addonRef__-channel-discord-enabled"
-            preference="channel.discord.enabled" native="true"
-            label="Discord" />
-          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
-        </hbox>
-        <hbox align="center">
-          <checkbox id="zotero-prefpane-__addonRef__-channel-slack-enabled"
-            preference="channel.slack.enabled" native="true"
-            label="Slack" />
-          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
-        </hbox>
-        <hbox align="center">
-          <checkbox id="zotero-prefpane-__addonRef__-channel-wecom-enabled"
-            preference="channel.wecom.enabled" native="true"
-            label="企业微信"
-            data-l10n-id="pref-channel-wecom" />
-          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
-        </hbox>
-        <hbox align="center">
-          <checkbox id="zotero-prefpane-__addonRef__-channel-dingtalk-enabled"
-            preference="channel.dingtalk.enabled" native="true"
-            label="钉钉"
-            data-l10n-id="pref-channel-dingtalk" />
-          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
-        </hbox>
-        <hbox align="center">
-          <checkbox id="zotero-prefpane-__addonRef__-channel-matrix-enabled"
-            preference="channel.matrix.enabled" native="true"
-            label="Matrix" />
-          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
-        </hbox>
-        <hbox align="center">
-          <checkbox id="zotero-prefpane-__addonRef__-channel-line-enabled"
-            preference="channel.line.enabled" native="true"
-            label="LINE" />
-          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
-        </hbox>
-      </vbox>
-    </groupbox>
-
     </html:div>
   </html:div>
 
@@ -976,16 +991,14 @@
     </html:div>
     <html:div class="pref-category-content" data-category-content="automation">
 
-    <!-- ==================== MCP Server (hidden) ==================== -->
-    <html:div style="display: none;">
-    <groupbox aria-label="MCP Server" disabled="true">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-mcp">MCP 服务器（预留功能）</html:h2></label>
+    <!-- ==================== MCP Server ==================== -->
+    <groupbox aria-label="MCP Server">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-mcp">MCP 服务器</html:h2></label>
 
       <checkbox id="zotero-prefpane-__addonRef__-mcp-enabled"
         preference="mcp.enabled" native="true"
         label="启用 MCP 服务器"
-        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('mcpToggle', { window })"
-        disabled="true" />
+        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('mcpToggle', { window })" />
 
       <html:div class="form-grid">
         <label data-l10n-id="pref-mcp-port-label">端口</label>
@@ -1008,20 +1021,21 @@
       </vbox>
     </groupbox>
 
-    <!-- ==================== MCP Client (hidden) ==================== -->
-    <groupbox aria-label="MCP Client" disabled="true">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-mcp-client">MCP 客户端（预留功能）</html:h2></label>
+    <!-- ==================== MCP Client ==================== -->
+    <groupbox aria-label="MCP Client">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-mcp-client">MCP 客户端</html:h2></label>
 
       <checkbox id="zotero-prefpane-__addonRef__-mcp-client-enabled"
         preference="mcp.client.enabled" native="true"
-        label="启用 MCP 客户端"
-        disabled="true" />
+        label="启用 MCP 客户端" />
 
       <html:div class="form-grid">
         <label data-l10n-id="pref-mcp-servers">服务器配置 (JSON)</label>
-        <html:input type="text"
+        <html:textarea
           preference="mcp.client.servers"
-          placeholder='[{"name":"...","url":"..."}]' />
+          rows="3"
+          style="flex: 1; font-family: monospace; font-size: 11px;"
+          placeholder='[{"name":"filesystem","transport":"stdio","command":"npx","args":["-y","@anthropic/mcp-server-filesystem","/path"]}]' />
 
         <label data-l10n-id="pref-mcp-relay-url">Relay URL</label>
         <html:input type="text"
@@ -1036,7 +1050,6 @@
         data-l10n-id="pref-mcp-auto-update"
         label="自动更新 MCP 安装器" />
     </groupbox>
-    </html:div>
 
     <!-- ==================== Auto Analysis ==================== -->
     <groupbox aria-label="Auto Analysis">
@@ -1063,30 +1076,19 @@
       </html:div>
     </groupbox>
 
-    <!-- ==================== Command Mode ==================== -->
-    <groupbox aria-label="Command Mode">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-command">命令模式</html:h2></label>
+    <!-- ==================== Code Execution ==================== -->
+    <groupbox aria-label="Code Execution">
+      <label><html:h2 class="groupbox-title">代码执行</html:h2></label>
 
       <checkbox id="zotero-prefpane-__addonRef__-command-enabled"
         preference="command.enabled" native="true"
-        data-l10n-id="pref-command-enabled"
-        label="启用命令模式" />
+        label="启用代码执行（LLM 生成并执行代码）" />
       <checkbox id="zotero-prefpane-__addonRef__-command-auto-confirm"
         preference="command.autoConfirm" native="true"
-        data-l10n-id="pref-command-auto-confirm"
-        label="自动确认执行" />
-      <checkbox id="zotero-prefpane-__addonRef__-command-show-thinking"
-        preference="command.showThinking" native="true"
-        data-l10n-id="pref-command-show-thinking"
-        label="显示思考过程" />
+        label="自动执行（无需人工确认）" />
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-command-concurrent">最大并发步骤</label>
-        <html:input type="number"
-          preference="command.maxConcurrentSteps" min="1" max="10" step="1" value="3"
-          style="width: 80px;" />
-
-        <label data-l10n-id="pref-command-timeout">命令超时 (ms)</label>
+        <label>执行超时 (ms)</label>
         <html:input type="number"
           preference="command.timeout" min="5000" max="120000" step="1000" value="30000"
           style="width: 100px;" />
@@ -1202,6 +1204,64 @@
           preference="advanced.queueConcurrency" min="1" max="10" step="1" value="3"
           style="width: 80px;" />
       </html:div>
+    </groupbox>
+
+    <!-- ==================== Channels ==================== -->
+    <groupbox aria-label="Channels">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-channels">通讯渠道</html:h2></label>
+      <description class="pref-description" style="font-size: 12px; color: var(--fill-secondary);">
+        通讯渠道可将 AI 能力接入即时通讯工具。企业微信、钉钉和 LINE 需要外部中继服务器。
+      </description>
+
+      <vbox id="zotero-prefpane-__addonRef__-channels-list" style="display: flex; flex-direction: column; gap: 6px;">
+        <hbox align="center">
+          <checkbox id="zotero-prefpane-__addonRef__-channel-telegram-enabled"
+            preference="channel.telegram.enabled" native="true"
+            label="Telegram" />
+          <html:input type="password"
+            id="zotero-prefpane-__addonRef__-channel-telegram-token"
+            preference="channel.telegram.botToken"
+            placeholder="Bot Token" style="flex: 1; margin-left: 8px;" />
+        </hbox>
+        <hbox align="center">
+          <checkbox id="zotero-prefpane-__addonRef__-channel-discord-enabled"
+            preference="channel.discord.enabled" native="true"
+            label="Discord" />
+          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
+        </hbox>
+        <hbox align="center">
+          <checkbox id="zotero-prefpane-__addonRef__-channel-slack-enabled"
+            preference="channel.slack.enabled" native="true"
+            label="Slack" />
+          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
+        </hbox>
+        <hbox align="center">
+          <checkbox id="zotero-prefpane-__addonRef__-channel-matrix-enabled"
+            preference="channel.matrix.enabled" native="true"
+            label="Matrix" />
+          <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
+        </hbox>
+        <hbox align="center">
+          <checkbox id="zotero-prefpane-__addonRef__-channel-wecom-enabled"
+            preference="channel.wecom.enabled" native="true"
+            label="企业微信"
+            data-l10n-id="pref-channel-wecom" />
+          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;">需要外部中继服务器</html:span>
+        </hbox>
+        <hbox align="center">
+          <checkbox id="zotero-prefpane-__addonRef__-channel-dingtalk-enabled"
+            preference="channel.dingtalk.enabled" native="true"
+            label="钉钉"
+            data-l10n-id="pref-channel-dingtalk" />
+          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;">需要外部中继服务器</html:span>
+        </hbox>
+        <hbox align="center">
+          <checkbox id="zotero-prefpane-__addonRef__-channel-line-enabled"
+            preference="channel.line.enabled" native="true"
+            label="LINE" />
+          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;">需要外部中继服务器</html:span>
+        </hbox>
+      </vbox>
     </groupbox>
 
     </html:div>
