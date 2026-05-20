@@ -426,15 +426,6 @@ class AgentRouter {
       },
       {
         binding: {
-          id: "route-command",
-          agentId: "default",
-          comment: "Command mode → default soul",
-          match: { context: "command" },
-        },
-        priority: 5,
-      },
-      {
-        binding: {
           id: "route-chat",
           agentId: "default",
           comment: "Chat panel → default soul",
