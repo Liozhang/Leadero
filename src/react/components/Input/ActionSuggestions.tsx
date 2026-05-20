@@ -1,12 +1,13 @@
 /**
  * ActionSuggestions — Context-aware action suggestions based on Zotero context.
- * Matches beaver-zotero's ActionSuggestions pattern:
- * - Detects selected items, reader context
- * - Shows relevant action buttons
+ *
+ * Priority chain (inspired by beaver-zotero's getActiveTarget):
+ *   reader context → item actions → general fallback
+ * Only one context type wins — actions are tailored to that context.
  */
 
 import React from 'react';
-import { SearchIcon, NoteIcon, CodeIcon, BookIcon, TagIcon } from '../../utils/icons';
+import { SearchIcon, NoteIcon, CodeIcon, BookIcon, TagIcon, SparklesIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 
@@ -14,7 +15,6 @@ interface SuggestedAction {
   label: string;
   prompt: string;
   icon: React.ReactNode;
-  contextType?: 'item' | 'collection' | 'reader' | 'note';
 }
 
 interface ActionSuggestionsProps {
@@ -25,6 +25,28 @@ interface ActionSuggestionsProps {
   style?: React.CSSProperties;
 }
 
+// Reader context: active PDF reading workflows
+const READER_ACTIONS: SuggestedAction[] = [
+  { label: getString('action-summarize'), prompt: getString('slash-summarize-desc'), icon: <BookIcon size={ICON.sm} /> },
+  { label: getString('action-explain'), prompt: getString('slash-explain-desc'), icon: <CodeIcon size={ICON.sm} /> },
+  { label: getString('action-take-notes'), prompt: getString('slash-notes-desc'), icon: <NoteIcon size={ICON.sm} /> },
+  { label: getString('action-explain-selection'), prompt: getString('slash-explain-desc'), icon: <SearchIcon size={ICON.sm} /> },
+];
+
+// Item context: selected Zotero items
+const ITEM_ACTIONS: SuggestedAction[] = [
+  { label: getString('action-summarize'), prompt: getString('slash-summarize-desc'), icon: <SearchIcon size={ICON.sm} /> },
+  { label: getString('action-take-notes'), prompt: getString('slash-notes-desc'), icon: <NoteIcon size={ICON.sm} /> },
+  { label: getString('action-explain'), prompt: getString('slash-explain-desc'), icon: <CodeIcon size={ICON.sm} /> },
+];
+
+// General fallback: no specific context
+const GENERAL_ACTIONS: SuggestedAction[] = [
+  { label: getString('action-summarize'), prompt: getString('slash-summarize-desc'), icon: <SparklesIcon size={ICON.sm} /> },
+  { label: getString('action-explain'), prompt: getString('slash-explain-desc'), icon: <CodeIcon size={ICON.sm} /> },
+  { label: getString('action-take-notes'), prompt: getString('slash-notes-desc'), icon: <NoteIcon size={ICON.sm} /> },
+];
+
 export const ActionSuggestions: React.FC<ActionSuggestionsProps> = ({
   selectedItemCount = 0,
   hasReaderOpen = false,
@@ -32,31 +54,15 @@ export const ActionSuggestions: React.FC<ActionSuggestionsProps> = ({
   onAction,
   style,
 }) => {
-  const actions: SuggestedAction[] = [];
+  // Priority chain: reader > items > general
+  // Only show actions for the winning context type
+  const actions = hasReaderOpen
+    ? READER_ACTIONS
+    : selectedItemCount > 0
+      ? ITEM_ACTIONS
+      : GENERAL_ACTIONS;
 
-  // Context-specific actions
-  if (selectedItemCount > 0) {
-    actions.push(
-      { label: getString('action-summarize'), prompt: getString('slash-summarize-desc'), icon: <SearchIcon size={ICON.sm} />, contextType: 'item' },
-      { label: getString('action-take-notes'), prompt: getString('slash-notes-desc'), icon: <NoteIcon size={ICON.sm} />, contextType: 'item' },
-      { label: getString('action-explain'), prompt: getString('slash-explain-desc'), icon: <CodeIcon size={ICON.sm} />, contextType: 'item' },
-    );
-  }
-
-  if (hasReaderOpen) {
-    actions.push(
-      { label: getString('action-explain-selection'), prompt: getString('slash-explain-desc'), icon: <BookIcon size={ICON.sm} />, contextType: 'reader' },
-    );
-  }
-
-  if (hasNoteSelected) {
-    actions.push(
-      { label: getString('action-improve-note'), prompt: getString('action-improve-note-prompt'), icon: <NoteIcon size={ICON.sm} />, contextType: 'note' },
-    );
-  }
-
-  if (actions.length === 0) return null;
-
+  // Always show actions — even without specific context, suggest general workflows
   return (
     <div className="action-suggestions" style={style}>
       {actions.map((action) => (

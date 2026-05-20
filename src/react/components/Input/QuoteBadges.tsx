@@ -6,7 +6,7 @@
  * that fits in the same attachment row as images, files, and Zotero items.
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { CloseIcon, QuoteIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
@@ -14,15 +14,27 @@ import type { QuoteData } from '../../hooks/useReaderTextSelection';
 
 export interface QuoteChipProps {
   quote: QuoteData;
+  /** If true, play arrival pulse animation (auto-arrived from PDF selection) */
+  isNew?: boolean;
   /** If provided, show a remove button (input area). If omitted, chip is read-only (sent message). */
   onRemove?: (id: string) => void;
   /** If provided, clicking the chip navigates to the PDF page. */
   onNavigate?: (quote: QuoteData) => void;
 }
 
-export function QuoteChip({ quote, onRemove, onNavigate }: QuoteChipProps) {
+export function QuoteChip({ quote, isNew, onRemove, onNavigate }: QuoteChipProps) {
+  const chipRef = useRef<HTMLDivElement>(null);
   const pageLabel = getString('quote-page-label', { page: quote.page });
   const titleSuffix = quote.title ? `\u2014 ${quote.title}, ${pageLabel}` : pageLabel;
+
+  // Auto-remove the pulse animation class after it plays
+  useEffect(() => {
+    if (!isNew || !chipRef.current) return;
+    const el = chipRef.current;
+    const handler = () => el.classList.remove('quote-arrived');
+    el.addEventListener('animationend', handler);
+    return () => el.removeEventListener('animationend', handler);
+  }, [isNew]);
 
   const chipContent = (
     <>
@@ -40,7 +52,8 @@ export function QuoteChip({ quote, onRemove, onNavigate }: QuoteChipProps) {
   if (onNavigate) {
     return (
       <div
-        className="attachment-chip quote-chip clickable"
+        ref={chipRef}
+        className={`attachment-chip quote-chip clickable${isNew ? ' quote-arrived' : ''}`}
         title={`${quote.text}\n${titleSuffix}\n(Click to navigate)`}
         onClick={() => onNavigate(quote)}
       >
@@ -51,7 +64,8 @@ export function QuoteChip({ quote, onRemove, onNavigate }: QuoteChipProps) {
 
   return (
     <div
-      className="attachment-chip quote-chip"
+      ref={chipRef}
+      className={`attachment-chip quote-chip${isNew ? ' quote-arrived' : ''}`}
       title={`${quote.text}\n${titleSuffix}`}
     >
       {chipContent}
