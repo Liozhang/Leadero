@@ -56,6 +56,8 @@ export interface ModelConfig {
   contextWindow: number;
   thinkingEnabled: boolean;
   thinkingModel: string;
+  /** Maximum output tokens per response */
+  maxOutputTokens?: number;
   /** Whether this model supports text-to-image generation */
   supportsImageGen?: boolean;
   /** Default image generation parameters */

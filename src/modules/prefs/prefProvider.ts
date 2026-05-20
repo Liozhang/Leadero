@@ -357,74 +357,31 @@ function handleFeatureCheckboxChange(doc: Document, feature: string, checked: bo
 // ==================== Provider Info (Read-only in Detail) ====================
 
 function showProviderInfo(doc: Document, providerId: string) {
-  const providerInfoEl = doc.getElementById("leadero-provider-info") as HTMLElement | null;
-  if (!providerInfoEl) return;
+  // Legacy compat: no-op. Provider fields are now directly in the unified form.
+  void doc; void providerId;
+}
 
+/** Load provider fields into the unified form's editable inputs */
+function loadProviderFields(doc: Document, providerId: string) {
   const provider = ConfigManager.getProvider(providerId);
-  const emptyEl = doc.getElementById("leadero-provider-empty") as HTMLElement | null;
-  if (!provider) {
-    providerInfoEl.style.display = "none";
-    if (emptyEl) emptyEl.style.display = "";
-    return;
-  }
-  if (emptyEl) emptyEl.style.display = "none";
+  if (!provider) return;
 
-  providerInfoEl.style.display = "";
+  const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
+  const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
+  const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
 
-  const nameEl = doc.getElementById("leadero-provider-info-name") as HTMLElement | null;
-  const adapterEl = doc.getElementById("leadero-provider-info-adapter") as HTMLElement | null;
-  const urlEl = doc.getElementById("leadero-provider-info-baseurl") as HTMLElement | null;
-  const keyEl = doc.getElementById("leadero-provider-info-apikey") as HTMLElement | null;
-
-  if (nameEl) nameEl.textContent = provider.name;
-  if (adapterEl) adapterEl.textContent = ADAPTER_NAMES[provider.adapter] || provider.adapter;
-  if (urlEl) urlEl.textContent = provider.baseUrl;
-  if (keyEl) keyEl.textContent = provider.apiKey ? `${provider.apiKey.slice(0, 4)}${"*".repeat(12)}` : "(not set)";
+  if (adapterSelect) adapterSelect.value = provider.adapter;
+  if (baseUrlInput) baseUrlInput.value = provider.baseUrl;
+  if (apiKeyInput) apiKeyInput.value = provider.apiKey;
 
   // Show/hide auth section based on authMode
   updateAuthSectionVisibility(doc, provider.authMode || "api_key");
 }
 
-// ==================== Provider Edit Toggle ====================
+// ==================== Provider Edit Toggle (removed, kept as stub) ====================
 
 function handleProviderEditToggle(doc: Document) {
-  const editPanel = doc.getElementById("leadero-provider-edit-form") as HTMLElement | null;
-  const toggleBtn = doc.getElementById("leadero-provider-edit-btn") as HTMLElement | null;
-  if (!editPanel) return;
-
-  const isVisible = editPanel.style.display !== "none";
-  editPanel.style.display = isVisible ? "none" : "";
-
-  if (toggleBtn) {
-    toggleBtn.textContent = isVisible
-      ? getString("pref-provider-edit")
-      : getString("pref-provider-edit-cancel");
-  }
-
-  if (!isVisible) {
-    // Opening edit: populate with current provider info
-    const providerSelect = doc.getElementById("leadero-model-provider") as any;
-    const providerId = providerSelect?.value;
-    if (providerId) {
-      const provider = ConfigManager.getProvider(providerId);
-      if (provider) {
-        providerFormIsNew = false;
-        const nameInput = doc.getElementById("leadero-provider-name") as HTMLInputElement;
-        const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
-        const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
-        const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
-
-        if (nameInput) nameInput.value = provider.name;
-        if (adapterSelect) adapterSelect.value = provider.adapter;
-        if (baseUrlInput) baseUrlInput.value = provider.baseUrl;
-        if (apiKeyInput) apiKeyInput.value = provider.apiKey;
-
-        clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");
-      }
-    }
-  } else {
-    providerFormIsNew = false;
-  }
+  void doc; // No-op: provider fields are always visible in unified form
 }
 
 // ==================== Preset Provider Quick Add ====================
@@ -490,6 +447,9 @@ function handlePresetProviderQuickAdd(doc: Document) {
   // Open the add-model form with this provider pre-selected
   showModelDetail(doc);
   if (modelProviderSelect) modelProviderSelect.value = presetId;
+
+  // Load provider fields into the unified form
+  loadProviderFields(doc, presetId);
 }
 
 // ==================== Model Detail (combined model form + provider info) ====================
@@ -498,16 +458,8 @@ function showModelDetail(doc: Document, modelId?: string) {
   const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
   const confirmBtn = doc.getElementById("leadero-model-confirm-btn");
   const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
-  const providerInfoEl = doc.getElementById("leadero-provider-info") as HTMLElement | null;
   const featureCheckboxesEl = doc.getElementById("leadero-feature-checkboxes") as HTMLElement | null;
-  const providerEditToggle = doc.getElementById("leadero-provider-edit-btn") as HTMLElement | null;
   if (!detail || !confirmBtn) return;
-
-  // Hide provider edit panel when switching and reset toggle button text
-  const editPanel = doc.getElementById("leadero-provider-edit-form") as HTMLElement | null;
-  if (editPanel) editPanel.style.display = "none";
-  const toggleBtn = doc.getElementById("leadero-provider-edit-btn") as HTMLElement | null;
-  if (toggleBtn) toggleBtn.textContent = getString("pref-provider-edit");
 
   if (!modelId) {
     // New model mode
@@ -516,25 +468,41 @@ function showModelDetail(doc: Document, modelId?: string) {
     detail.style.display = "";
     confirmBtn.textContent = getString("pref-model-add-confirm");
     if (cancelBtn) cancelBtn.style.display = "";
-    if (providerInfoEl) providerInfoEl.style.display = "none";
     if (featureCheckboxesEl) featureCheckboxesEl.style.display = "none";
-    if (providerEditToggle) providerEditToggle.style.display = "none";
 
-    const providerSelect = doc.getElementById("leadero-model-provider") as any;
+    // Clear model fields
     const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
     const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
-    const maxTokensInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+    const contextWindowInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+    const maxOutputInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
     const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
+    const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
 
     if (modelIdInput) modelIdInput.value = "";
     if (tempInput) tempInput.value = "0.7";
-    if (maxTokensInput) maxTokensInput.value = "128000";
+    if (contextWindowInput) contextWindowInput.value = "128000";
+    if (maxOutputInput) maxOutputInput.value = "";
     if (thinkingCheckbox) thinkingCheckbox.checked = false;
+    if (imageGenCheckbox) imageGenCheckbox.checked = false;
+
+    // Clear provider fields
+    const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
+    const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
+    const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
+    if (adapterSelect) adapterSelect.value = "openai";
+    if (baseUrlInput) baseUrlInput.value = "";
+    if (apiKeyInput) apiKeyInput.value = "";
+
+    // Hide image params
+    const paramsSection = doc.getElementById("leadero-image-params-section") as HTMLElement | null;
+    if (paramsSection) paramsSection.style.display = "none";
 
     // Populate provider dropdown
+    const providerSelect = doc.getElementById("leadero-model-provider") as any;
     populateProviderDropdown(doc, providerSelect);
 
     clearTestStatus(doc, "leadero-model-test-status", "leadero-model-test-message");
+    clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");
     return;
   }
 
@@ -545,7 +513,6 @@ function showModelDetail(doc: Document, modelId?: string) {
   confirmBtn.textContent = getString("pref-model-save");
   if (cancelBtn) cancelBtn.style.display = "";
   if (featureCheckboxesEl) featureCheckboxesEl.style.display = "";
-  if (providerEditToggle) providerEditToggle.style.display = "";
 
   const model = ConfigManager.getModel(modelId);
   if (!model) {
@@ -553,17 +520,19 @@ function showModelDetail(doc: Document, modelId?: string) {
     return;
   }
 
-  const providerSelect = doc.getElementById("leadero-model-provider") as any;
+  // Fill model fields
   const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
   const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
-  const maxTokensInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+  const contextWindowInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+  const maxOutputInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
   const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
+  const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
 
   if (modelIdInput) modelIdInput.value = model.modelId;
   if (tempInput) tempInput.value = String(model.temperature);
-  if (maxTokensInput) maxTokensInput.value = String(model.contextWindow);
+  if (contextWindowInput) contextWindowInput.value = String(model.contextWindow);
+  if (maxOutputInput) maxOutputInput.value = model.maxOutputTokens ? String(model.maxOutputTokens) : "";
   if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
-  const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
   if (imageGenCheckbox) imageGenCheckbox.checked = model.supportsImageGen || false;
 
   // Image params section visibility and values
@@ -586,17 +555,19 @@ function showModelDetail(doc: Document, modelId?: string) {
   }
 
   // Populate provider dropdown and select current
+  const providerSelect = doc.getElementById("leadero-model-provider") as any;
   populateProviderDropdown(doc, providerSelect, model.providerId);
 
-  // Show provider info (read-only)
+  // Load provider fields into editable inputs
   if (model.providerId) {
-    showProviderInfo(doc, model.providerId);
+    loadProviderFields(doc, model.providerId);
   }
 
   // Update feature checkboxes
   updateFeatureCheckboxes(doc, model.modelId);
 
   clearTestStatus(doc, "leadero-model-test-status", "leadero-model-test-message");
+  clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");
 }
 
 // ==================== Provider Dropdown ====================
@@ -742,13 +713,13 @@ function bindUnifiedEvents(doc: Document) {
   // Edit model: real-time save on input events
   bindModelFieldSave(doc);
 
-  // Provider change in model form: update provider info section
+  // Provider change in model form: update provider fields in unified form
   const modelProviderSelect = doc.getElementById("leadero-model-provider") as any;
   if (modelProviderSelect) {
     modelProviderSelect.addEventListener("command", () => {
       const providerId = modelProviderSelect.value;
       if (providerId) {
-        showProviderInfo(doc, providerId);
+        loadProviderFields(doc, providerId);
       }
     });
   }
@@ -775,7 +746,7 @@ function bindProviderFieldSave(doc: Document, elementId: string, field: keyof Pr
     (provider as any)[field] = input.value;
     ConfigManager.updateProvider(provider);
 
-    // Refresh provider info section
+    // Refresh provider info section (no-op in unified form, kept for compat)
     showProviderInfo(doc, providerId);
   });
 }
@@ -809,6 +780,7 @@ function bindModelFieldSave(doc: Document) {
     { elementId: "leadero-model-modelid", key: "modelId" },
     { elementId: "leadero-model-temperature", key: "temperature", parse: parseFloat },
     { elementId: "leadero-model-contextwindow", key: "contextWindow", parse: parseInt },
+    { elementId: "leadero-model-maxoutput", key: "maxOutputTokens", parse: parseInt },
   ];
 
   for (const { elementId, key, parse } of fields) {
@@ -916,19 +888,19 @@ async function handleProviderEditSave(doc: Document) {
     return;
   }
 
-  // Editing existing provider: test connection before closing
+  // Editing existing provider: test connection
   const providerSelect = doc.getElementById("leadero-model-provider") as any;
   const providerId = providerSelect?.value;
   if (!providerId) return;
   const provider = ConfigManager.getProvider(providerId);
   if (!provider) return;
 
-  const editPanel = doc.getElementById("leadero-provider-edit-form") as HTMLElement | null;
   const baseUrl = (doc.getElementById("leadero-provider-baseurl") as HTMLInputElement)?.value?.trim() || provider.baseUrl;
   const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim() || provider.apiKey || "";
+  const adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || provider.adapter;
 
   const testSuccess = await testProviderConnectivity(
-    doc, provider.adapter, baseUrl, apiKey,
+    doc, adapter, baseUrl, apiKey,
     "leadero-provider-test-status", "leadero-provider-test-message"
   );
   if (!testSuccess) return;
@@ -936,26 +908,16 @@ async function handleProviderEditSave(doc: Document) {
   // Update testedAt on success
   provider.testedAt = Date.now();
   ConfigManager.updateProvider(provider);
-
-  // Refresh provider info and close edit panel
-  showProviderInfo(doc, providerId);
-  if (editPanel) editPanel.style.display = "none";
-
-  const toggleBtn = doc.getElementById("leadero-provider-edit-btn") as HTMLElement | null;
-  if (toggleBtn) toggleBtn.textContent = getString("pref-provider-edit");
 }
 
 async function handleAddProviderPersist(doc: Document) {
-  const nameInput = doc.getElementById("leadero-provider-name") as HTMLInputElement;
   const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
   const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
   const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
   const messageEl = doc.getElementById("leadero-provider-test-message");
-  const confirmBtn = doc.getElementById("leadero-provider-confirm-btn");
 
-  const name = nameInput?.value?.trim();
   const baseUrl = baseUrlInput?.value?.trim();
-  if (!name || !baseUrl) {
+  if (!baseUrl) {
     if (messageEl) {
       messageEl.textContent = getString("pref-provider-fields-required");
       messageEl.className = "connection-message error";
@@ -966,8 +928,6 @@ async function handleAddProviderPersist(doc: Document) {
   const apiKey = apiKeyInput?.value?.trim();
   const adapter = (adapterSelect?.value || "openai") as AdapterType;
 
-  // Always test connection — local LLMs may not need an API key
-  if (confirmBtn) confirmBtn.textContent = getString("pref-provider-testing");
   showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true, getString("pref-test-connection-testing"));
 
   const testSuccess = await testProviderConnectivity(
@@ -975,14 +935,13 @@ async function handleAddProviderPersist(doc: Document) {
     "leadero-provider-test-status", "leadero-provider-test-message"
   );
 
-  if (confirmBtn) confirmBtn.textContent = getString("pref-provider-add-confirm");
   if (!testSuccess) return;
 
   const id = generateProviderId();
   const newProvider: ProviderConfig = {
     id,
-    name,
-    adapter: (adapterSelect?.value || "openai") as AdapterType,
+    name: baseUrl.replace(/https?:\/\//, "").split("/")[0],
+    adapter,
     baseUrl,
     apiKey: apiKey || "",
     isPreset: false,
@@ -996,11 +955,10 @@ async function handleAddProviderPersist(doc: Document) {
   renderUnifiedModelList(doc);
   populatePresetProviderSelect(doc);
   const modelProviderSelect = doc.getElementById("leadero-model-provider") as any;
-  if (modelProviderSelect) populateProviderDropdown(doc, modelProviderSelect);
+  if (modelProviderSelect) populateProviderDropdown(doc, modelProviderSelect, newProvider.id);
 
-  // Hide edit panel
-  const editPanel = doc.getElementById("leadero-provider-edit-form") as HTMLElement | null;
-  if (editPanel) editPanel.style.display = "none";
+  // Load the new provider's fields
+  loadProviderFields(doc, newProvider.id);
 
   if (messageEl) {
     messageEl.textContent = getString("pref-provider-added-success");
@@ -1117,6 +1075,7 @@ async function handleAddModel(doc: Document) {
     providerId,
     temperature: parseFloat(tempInput?.value || "0.7") || 0.7,
     contextWindow: parseInt(maxTokensInput?.value || "128000") || 128000,
+    maxOutputTokens: parseInt((doc.getElementById("leadero-model-maxoutput") as HTMLInputElement)?.value || "") || undefined,
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
     supportsImageGen: (doc.getElementById("leadero-model-image-gen") as any)?.checked || false,
