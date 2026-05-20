@@ -9,11 +9,17 @@
   flex-direction: row;
   align-items: center;
   padding: var(--space-2) var(--space-3);
+  flex-shrink: 0;
+  background-color: transparent;
+  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+}
+/* Standalone window: restore card-on-gray */
+.leadero-root .leadero-chat-root[data-window] .leadero-header {
   margin: var(--space-2) var(--space-2) 0;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  flex-shrink: 0;
   background-color: var(--material-sidepane, #ffffff);
+  border-bottom: none;
 }
 
 .leadero-root .leadero-header-left {
@@ -68,6 +74,10 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  background-color: transparent;
+}
+/* Standalone window: restore card-on-gray */
+.leadero-root .leadero-chat-root[data-window] .leadero-homepage {
   margin: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);

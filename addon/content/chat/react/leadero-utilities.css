@@ -913,8 +913,7 @@
     --color-scrollbar: rgba(255, 255, 255, 0.3);
     --color-scrollbar-background: transparent;
     --leadero-window-bg: #1a1a2a;
-    --bubble-bg: #1e1d1a;
-    --bubble-border: #3a3630;
+    /* --bubble-bg and --bubble-border now derived via color-mix() from Zotero vars */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
     --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
@@ -935,6 +934,7 @@
     --accent-red: #e5534b;
     --accent-green: #22c55e;
     --accent-yellow: #f59e0b;
+    --color-accent: #4db8e8;
   }
 
   /* Fix hardcoded colors that don't auto-adapt */

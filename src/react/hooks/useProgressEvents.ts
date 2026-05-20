@@ -4,7 +4,7 @@
  * In legacy mode: events arrive via BridgeTransport ('progress' channel).
  */
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { runningInIframe } from '../utils/bridge';
 import { getStore } from '../store';
 import {
@@ -377,6 +377,20 @@ export function useProgressEvents(sessionId: string) {
     }
   }, [store, sessionId]);
 
+  // Token buffer: accumulate tokens in a closure variable and flush to atom
+  // at ~150ms intervals. This prevents 30-50 full markdown parses/sec that
+  // occur when every token triggers a React re-render of StreamingMessage.
+  const tokenBufferRef = useRef('');
+  const flushTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const flushTokens = useCallback(() => {
+    if (tokenBufferRef.current) {
+      const buffered = tokenBufferRef.current;
+      tokenBufferRef.current = '';
+      store.set(streamingContentAtom, (prev: string) => prev + buffered);
+    }
+  }, [store]);
+
   const handleStream = useCallback((event: any) => {
     const detail = event?.detail ?? event;
     const { type } = detail || {};
@@ -384,18 +398,29 @@ export function useProgressEvents(sessionId: string) {
     switch (type) {
       case 'content_delta':
         if (detail.token) {
-          store.set(streamingContentAtom, (prev: string) => prev + detail.token);
+          // Buffer the token instead of writing to atom immediately
+          tokenBufferRef.current += detail.token;
+          // Start flush timer on first token if not already running
+          if (!flushTimerRef.current) {
+            flushTimerRef.current = setInterval(flushTokens, 150);
+          }
           store.set(isStreamingAtom, true);
         }
         break;
       case 'stream_end':
+        // Flush remaining tokens immediately, then stop timer
+        flushTokens();
+        if (flushTimerRef.current) {
+          clearInterval(flushTimerRef.current);
+          flushTimerRef.current = null;
+        }
         store.set(isStreamingAtom, false);
         break;
       case 'tool_call_delta':
         // Tool call progress — future: show inline tool execution
         break;
     }
-  }, [store]);
+  }, [store, flushTokens]);
 
   useEffect(() => {
     // In iframe mode: events arrive via postMessage (routed through __bridge.on())
@@ -414,8 +439,14 @@ export function useProgressEvents(sessionId: string) {
     return () => {
       unsubBridge?.();
       unsubStream?.();
+      // Flush any remaining buffered tokens and clean up timer
+      flushTokens();
+      if (flushTimerRef.current) {
+        clearInterval(flushTimerRef.current);
+        flushTimerRef.current = null;
+      }
     };
-  }, [handleProgress, handleStream]);
+  }, [handleProgress, handleStream, flushTokens]);
 }
 
 async function reloadMessages(

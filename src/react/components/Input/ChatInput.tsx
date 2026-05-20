@@ -43,6 +43,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const [zoteroItems, setZoteroItems] = useState<ZoteroItemAttachment[]>([]);
   const [files, setFiles] = useState<FileAttachment[]>([]);
   const [quotes, setQuotes] = useState<QuoteData[]>([]);
+  const [newQuoteIds, setNewQuoteIds] = useState<Set<string>>(new Set());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { resize } = useAutoResize(120);
   const { navigate, add, setDraft, resetIndex } = useInputHistory();
@@ -264,6 +265,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     setZoteroSelection([]);
     setFiles([]);
     setQuotes([]);
+    setNewQuoteIds(new Set());
     setPendingQuotes([]);
     // add() already resets index internally, but keep for clarity
     resetIndex();
@@ -398,15 +400,20 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const [pendingQuotes, setPendingQuotes] = useAtom(pendingQuotesAtom);
   useEffect(() => {
     if (!pendingQuotes?.length) return;
+    const newIds: string[] = [];
     setQuotes((prev) => {
       const merged = [...prev];
       for (const q of pendingQuotes) {
         if (!merged.some((m) => m.id === q.id || (m.text === q.text && m.page === q.page && m.itemId === q.itemId))) {
           merged.push(q);
+          newIds.push(q.id);
         }
       }
       return merged;
     });
+    if (newIds.length > 0) {
+      setNewQuoteIds((prev) => new Set([...prev, ...newIds]));
+    }
     // Clear atom after draining to prevent stale data
     setPendingQuotes([]);
   }, [pendingQuotes]);
@@ -420,6 +427,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         if (prev.some((q) => q.text === quote.text && q.page === quote.page && q.itemId === quote.itemId)) return prev;
         return [...prev, quote];
       });
+      setNewQuoteIds((prev) => new Set([...prev, quote.id]));
     }
 
     window.addEventListener('leadero:quoteSelected', handleQuoteSelected);
@@ -451,7 +459,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
       {hasAttachments && (
         <div className="attachment-preview-area">
           {quotes.map((q) => (
-            <QuoteChip key={q.id} quote={q} onRemove={handleRemoveQuote} onNavigate={(quote) => {
+            <QuoteChip key={q.id} quote={q} isNew={newQuoteIds.has(q.id)} onRemove={(id) => { handleRemoveQuote(id); setNewQuoteIds((prev) => { const next = new Set(prev); next.delete(id); return next; }); }} onNavigate={(quote) => {
               if (!quote.itemId) return;
               sendToBackend('navigateToPdf', { itemId: quote.itemId, pageLabel: quote.page });
             }} />
@@ -479,9 +487,10 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           dragType={dragType}
           itemCount={dragItemCount}
         />
-        {!isExecuting && text.length === 0 && zoteroItems.length === 0 && files.length === 0 && quotes.length === 0 && (
+        {!isExecuting && text.length === 0 && files.length === 0 && quotes.length === 0 && (
           <ActionSuggestions
-            selectedItemCount={0}
+            selectedItemCount={zoteroItems.length}
+            hasReaderOpen={location === 'reader'}
             onAction={(prompt) => { setText(prompt); textareaRef.current?.focus(); }}
           />
         )}
