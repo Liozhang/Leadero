@@ -267,6 +267,46 @@ const handlers = {
     }
   },
 
+  async recordKnowledge(args: {
+    concept: string;
+    description: string;
+    related?: string[];
+    sources?: string[];
+  }): Promise<{ success: boolean; key?: string }> {
+    try {
+      const MemoryManager = (await import("../../../memory/MemoryManager")).default;
+      await MemoryManager.initialize();
+      const entry = await MemoryManager.addKnowledge(
+        args.concept,
+        args.description,
+        args.related || [],
+        args.sources || [],
+      );
+      return { success: true, key: entry.key };
+    } catch {
+      return { success: false };
+    }
+  },
+
+  async queryKnowledge(args: {
+    concept: string;
+  }): Promise<{ found: boolean; entries?: Array<{ concept: string; description: string; related: string[]; sources: string[] }> }> {
+    try {
+      const MemoryManager = (await import("../../../memory/MemoryManager")).default;
+      await MemoryManager.initialize();
+      const entries = await MemoryManager.queryKnowledge(args.concept);
+      if (entries.length === 0) return { found: false };
+
+      const parsed = entries.map(e => {
+        try { return JSON.parse(e.content); } catch { return { concept: e.key, description: e.content, related: [], sources: [] }; }
+      });
+
+      return { found: true, entries: parsed };
+    } catch {
+      return { found: false };
+    }
+  },
+
 };
 
 export default handlers;

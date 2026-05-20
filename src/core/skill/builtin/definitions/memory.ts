@@ -240,6 +240,62 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "record-knowledge",
+        name: "Record Academic Knowledge",
+        description: "Record an academic concept and its relationships into long-term memory. Use this when discussing research concepts, theories, or frameworks that the user may want to recall later. Each entry stores the concept name, description, related concepts, and source papers.",
+        category: "memory",
+        parameters: [
+          {
+            name: "concept",
+            type: "string",
+            description: "The concept name (e.g., 'transformer architecture', 'transfer learning')",
+            required: true,
+          },
+          {
+            name: "description",
+            type: "string",
+            description: "A concise description of the concept",
+            required: true,
+          },
+          {
+            name: "related",
+            type: "array",
+            description: "List of related concept names",
+            items: { type: "string" },
+            required: false,
+          },
+          {
+            name: "sources",
+            type: "array",
+            description: "List of source paper titles or identifiers",
+            items: { type: "string" },
+            required: false,
+          },
+        ],
+        handler: "recordKnowledge",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "query-knowledge",
+        name: "Query Academic Knowledge",
+        description: "Search long-term memory for previously recorded academic concepts. Returns matching concept entries with descriptions, related concepts, and sources.",
+        category: "memory",
+        parameters: [
+          {
+            name: "concept",
+            type: "string",
+            description: "The concept name to search for",
+            required: true,
+          },
+        ],
+        handler: "queryKnowledge",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
