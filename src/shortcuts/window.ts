@@ -1,4 +1,5 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
+import { openHubPlaceholder } from "../modules/hubPlaceholder";
 
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -32,5 +33,14 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
         }, { once: true });
       }
     }
+  },
+
+  openHub: async (_ctx: ShortcutContext) => {
+    openHubPlaceholder();
+  },
+
+  openCronManager: async (_ctx: ShortcutContext) => {
+    const { openCronManagerDialog } = await import("../modules/cronManagerDialog");
+    openCronManagerDialog();
   },
 };
