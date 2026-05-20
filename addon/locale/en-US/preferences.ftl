@@ -20,7 +20,6 @@ pref-test-cost-warning = Testing will send a real API request (max 10 tokens). C
 pref-test-connection-success = ✓ Connected
 pref-test-connection-error = ✗ Connection Failed
 pref-ai-model-agent-label = Agent Model
-pref-chat-rounds-label = Chat Rounds
 pref-thinking-enabled-label =
   .label = Enable Deep Thinking (Chat mode)
 pref-thinking-model-label = Thinking Model
@@ -40,36 +39,11 @@ pref-api-keys-title = API Keys
 pref-api-keys-description = Configure API keys for search services (leave empty to use unauthenticated mode or skip the service)
 pref-api-keys-web-search = Web Search
 pref-api-keys-academic-search = Academic Search
-pref-mcp-port-label = Port
 pref-mcp-status-unknown = Status: Unknown
 pref-shortcuts-reset = Reset to Default
 pref-shortcuts-edit = Edit Selected
 pref-skills-custom-dir-placeholder =
     .placeholder = Leave empty to use default directory
-
-# Chat
-pref-chat-remember-position =
-  .label = Remember chat window position and size
-pref-chat-show-sidebar =
-  .label = Show sidebar by default
-pref-chat-auto-focus =
-  .label = Auto-focus input when opening chat
-pref-chat-display = Message Display
-pref-chat-history = Maximum sessions to keep
-pref-chat-max-messages = Maximum messages per session
-pref-chat-auto-cleanup =
-  .label = Auto cleanup expired sessions
-
-# Chat Window Shortcuts
-pref-chat-shortcuts = Chat Window Shortcuts
-pref-chat-shortcut-open = Open Chat
-pref-chat-shortcut-new-session = New Session
-pref-chat-shortcut-search = Search
-pref-chat-shortcut-clear = Clear Input
-pref-chat-shortcut-export = Export Session
-pref-chat-shortcut-toggle-sidebar = Toggle Sidebar
-pref-chat-shortcut-focus-input = Focus Input
-pref-chat-shortcut-switch-soul = Switch Soul
 
 # Soul
 pref-soul-desc = Configure system prompt templates for different scenarios
@@ -107,9 +81,6 @@ pref-mcp-tools = MCP Tools
 pref-mcp-client = MCP Client
 pref-mcp-servers = Server Configuration
 pref-mcp-relay-url = Relay URL
-pref-mcp-auto-update =
-  .label = Auto update MCP installer
-
 # Auto Analysis
 pref-tab-auto-analysis = Auto Analysis
 pref-auto-new =
@@ -120,22 +91,8 @@ pref-auto-annotation =
   .label = Analyze on annotation
 pref-auto-delay = Analysis delay (ms)
 
-# Command Mode
-pref-tab-command = Command Mode
-pref-command-enabled =
-  .label = Enable command mode
-pref-command-auto-confirm =
-  .label = Auto confirm execution
-pref-command-show-thinking =
-  .label = Show thinking process
-pref-command-concurrent = Max concurrent steps
-pref-command-timeout = Command timeout (ms)
-
 # Semantic & Vision
 pref-tab-semantic = Semantic & Vision
-pref-embedding-model = Embedding Model
-pref-search-threshold = Search similarity threshold
-pref-duplicate-threshold = Duplicate detection threshold
 pref-vision-enabled =
   .label = Enable vision analysis (image input)
 
@@ -157,9 +114,6 @@ pref-advanced-label = Advanced Settings
 pref-enable-debug =
   .label = Enable debug logging
 pref-timeout-label = Request timeout (ms)
-pref-max-retries = Max retries
-pref-queue-concurrency = Concurrent requests
-
 # Shortcuts
 pref-shortcuts-desc = Customize keyboard shortcuts for Leadero actions
 
@@ -299,7 +253,6 @@ pref-ai-feature-image-edit-desc = Image editing and modification
 # ========== Discovery & Recommendations ==========
 pref-discovery-title = Discovery & Recommendations
 pref-discovery-desc = AI-driven paper discovery and research direction suggestions. Analyzes concepts from your library and recommends related research.
-pref-discovery-enabled-label = Enable paper discovery
 pref-discovery-autoExtract-label = Auto-extract concepts (when analyzing new papers)
 pref-discovery-blacklist-title = Search Exclusion List
 pref-discovery-blacklist-desc = Exclude low-quality sources. Papers from these domains or journals are automatically filtered from results. One per line.
@@ -458,3 +411,53 @@ pref-code-exec-enabled =
   .label = Enable code execution
 pref-code-exec-timeout = Execution Timeout (ms)
 pref-code-exec-max-output = Max Output Length
+
+# ========== Agent Configuration ==========
+pref-agent-section = Agent Configuration
+pref-agent-desc = Configure agents: bind Soul personality, select available skills, set parameters. Switch between agents in the Chat window toolbar.
+pref-agent-add = + Add Agent
+pref-agent-col-soul = Soul
+pref-agent-col-skills = Skills
+pref-agent-name-label = Name
+pref-agent-name-placeholder =
+    .placeholder = Agent name
+pref-agent-soul-label = Soul Personality
+pref-agent-description-label = Description
+pref-agent-description-placeholder =
+    .placeholder = Optional: brief description of this agent
+pref-agent-skills-label = Available Skills
+pref-agent-default-label = Default Agent
+pref-agent-default-checkbox = Set as default
+
+# ========== Image Generation Parameters ==========
+pref-image-params-title = Image Parameters
+pref-image-size-label = Default Resolution
+pref-image-quality-label = Quality
+pref-image-style-label = Style
+pref-image-format-label = Format
+pref-image-steps-label = Steps
+pref-image-guidance-label = Guidance (CFG)
+
+# ========== Misc Model Fields ==========
+pref-model-maxoutput-label = Max Output Context
+pref-model-recommended-placeholder = -- Recommended Models --
+
+# ========== MCP Checkbox Labels ==========
+pref-mcp-client-enabled = Enable MCP Client
+
+# ========== Channel Relay Hint ==========
+pref-channel-relay-hint = External relay server required
+
+# ========== Search Engine Menu Items ==========
+pref-search-engine-duckduckgo = DuckDuckGo (free, no key required)
+pref-search-engine-perplexity = Perplexity (AI search)
+pref-search-engine-exa = Exa.ai (semantic search)
+pref-search-engine-searxng = SearXNG (self-hosted)
+pref-search-engine-wikipedia = Wikipedia (free)
+pref-search-engine-archive = archive.org (free)
+
+# ========== Features Column ==========
+prefs-column-features = Features
+
+# ========== Channels Description ==========
+pref-channels-desc = Communication channels bring AI capabilities into instant messaging tools. WeCom, DingTalk, and LINE require an external relay server.

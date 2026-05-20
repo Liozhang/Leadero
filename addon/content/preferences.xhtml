@@ -25,7 +25,7 @@
         <html:div class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add">+ 添加模型</html:div>
         <menulist id="leadero-preset-provider-select" native="true">
           <menupopup>
-            <menuitem label="-- 预设供应商 --" value="" />
+            <menuitem label="-- 预设供应商 --" value="" data-l10n-id="pref-preset-provider-placeholder" />
             <!-- Dynamically populated with preset provider templates -->
           </menupopup>
         </menulist>
@@ -37,7 +37,7 @@
         <html:span class="list-header-col" style="width: 130px;" data-l10n-id="pref-model-provider-label">供应商</html:span>
         <html:span class="list-header-col" style="width: 50px;" data-l10n-id="prefs-column-temp">Temp</html:span>
         <html:span class="list-header-col" style="width: 65px;" data-l10n-id="prefs-column-context">Context</html:span>
-        <html:span class="list-header-col" style="width: 80px;">功能</html:span>
+        <html:span class="list-header-col" style="width: 80px;" data-l10n-id="prefs-column-features">功能</html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
       <richlistbox id="leadero-model-list" style="height: 260px;">
@@ -115,7 +115,7 @@
               <html:input type="text" id="leadero-model-modelid" style="flex: 1;" />
               <menulist id="leadero-model-recommended" style="min-width: 160px;" native="true">
                 <menupopup>
-                  <menuitem label="-- 推荐模型 --" value="" />
+                  <menuitem label="-- 推荐模型 --" value="" data-l10n-id="pref-model-recommended-placeholder" />
                 </menupopup>
               </menulist>
             </html:div>
@@ -126,7 +126,7 @@
             <label data-l10n-id="pref-model-contextwindow-label">上下文窗口</label>
             <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
 
-            <label>最大输出上下文</label>
+            <label data-l10n-id="pref-model-maxoutput-label">最大输出上下文</label>
             <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" style="width: 120px;" />
 
             <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
@@ -138,12 +138,12 @@
 
           <!-- Image generation parameters (shown when image-gen is checked) -->
           <html:div id="leadero-image-params-section" style="display: none; margin-top: 6px; padding: 6px; border: 1px solid #ddd; border-radius: 4px;">
-            <html:div style="font-weight: bold; margin-bottom: 4px;">图片参数</html:div>
+            <html:div style="font-weight: bold; margin-bottom: 4px;" data-l10n-id="pref-image-params-title">图片参数</html:div>
             <html:div class="form-grid">
-              <label>默认分辨率</label>
+              <label data-l10n-id="pref-image-size-label">默认分辨率</label>
               <html:input type="text" id="leadero-image-size" placeholder="1024x1024" style="width: 120px;" />
 
-              <label>质量</label>
+              <label data-l10n-id="pref-image-quality-label">质量</label>
               <menulist id="leadero-image-quality" style="width: 120px;">
                 <menupopup>
                   <menuitem label="" value="" />
@@ -152,7 +152,7 @@
                 </menupopup>
               </menulist>
 
-              <label>风格</label>
+              <label data-l10n-id="pref-image-style-label">风格</label>
               <menulist id="leadero-image-style" style="width: 120px;">
                 <menupopup>
                   <menuitem label="" value="" />
@@ -161,7 +161,7 @@
                 </menupopup>
               </menulist>
 
-              <label>格式</label>
+              <label data-l10n-id="pref-image-format-label">格式</label>
               <menulist id="leadero-image-format" style="width: 120px;">
                 <menupopup>
                   <menuitem label="" value="" />
@@ -171,10 +171,10 @@
                 </menupopup>
               </menulist>
 
-              <label>步数 (Steps)</label>
+              <label data-l10n-id="pref-image-steps-label">步数 (Steps)</label>
               <html:input type="number" id="leadero-image-steps" min="1" max="100" placeholder="auto" style="width: 80px;" />
 
-              <label>引导强度 (CFG)</label>
+              <label data-l10n-id="pref-image-guidance-label">引导强度 (CFG)</label>
               <html:input type="number" id="leadero-image-guidance" min="1" max="20" step="0.5" placeholder="auto" style="width: 80px;" />
             </html:div>
           </html:div>
@@ -282,45 +282,6 @@
     <groupbox aria-label="Chat">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-chat">聊天设置</html:h2></label>
 
-      <checkbox id="zotero-prefpane-__addonRef__-chat-remember-position"
-        preference="chat.window.rememberPosition" native="true"
-        data-l10n-id="pref-chat-remember-position"
-        label="记住聊天窗口位置和大小" />
-      <checkbox id="zotero-prefpane-__addonRef__-chat-show-sidebar"
-        preference="chat.window.showSidebar" native="true"
-        data-l10n-id="pref-chat-show-sidebar"
-        label="默认显示侧边栏" />
-      <checkbox id="zotero-prefpane-__addonRef__-chat-auto-focus"
-        preference="chat.window.autoFocus" native="true"
-        data-l10n-id="pref-chat-auto-focus"
-        label="打开聊天时自动聚焦输入框" />
-
-      <separator class="thin" />
-
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-chat-rounds-label">Chat 对话轮次</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-ai-chat-rounds"
-          preference="ai.chat.contextRounds" min="1" max="50" step="1" value="5"
-          style="width: 120px;" />
-
-        <label data-l10n-id="pref-chat-history">最大保留会话数</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-chat-max-sessions"
-          preference="chat.history.maxSessions" min="10" max="1000" step="10" value="100"
-          style="width: 80px;" />
-
-        <label data-l10n-id="pref-chat-max-messages">每会话最大消息数</label>
-        <html:input type="number"
-          preference="chat.history.maxMessages" min="10" max="200" step="10" value="50"
-          style="width: 80px;" />
-      </html:div>
-
-      <checkbox id="zotero-prefpane-__addonRef__-chat-auto-cleanup"
-        preference="chat.history.autoCleanup" native="true"
-        data-l10n-id="pref-chat-auto-cleanup"
-        label="自动清理过期会话" />
-
       <hbox pack="end">
         <html:div class="pref-action-link" data-l10n-id="pref-chat-clear-history"
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"></html:div>
@@ -328,49 +289,6 @@
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"></html:div>
       </hbox>
 
-      <label class="section-label" data-l10n-id="pref-chat-shortcuts">聊天窗口快捷键</label>
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-chat-shortcut-open">打开聊天</label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-chat-shortcut-open"
-          preference="chat.shortcuts.openChat"
-          placeholder="留空使用默认" style="width: 180px;" />
-
-        <label data-l10n-id="pref-chat-shortcut-new-session">新建会话</label>
-        <html:input type="text"
-          preference="chat.shortcuts.newSession"
-          placeholder="留空使用默认" style="width: 180px;" />
-
-        <label data-l10n-id="pref-chat-shortcut-search">搜索</label>
-        <html:input type="text"
-          preference="chat.shortcuts.search"
-          placeholder="留空使用默认" style="width: 180px;" />
-
-        <label data-l10n-id="pref-chat-shortcut-clear">清空输入</label>
-        <html:input type="text"
-          preference="chat.shortcuts.clear"
-          placeholder="留空使用默认" style="width: 180px;" />
-
-        <label data-l10n-id="pref-chat-shortcut-export">导出会话</label>
-        <html:input type="text"
-          preference="chat.shortcuts.export"
-          placeholder="留空使用默认" style="width: 180px;" />
-
-        <label data-l10n-id="pref-chat-shortcut-toggle-sidebar">切换侧边栏</label>
-        <html:input type="text"
-          preference="chat.shortcuts.toggleSidebar"
-          placeholder="留空使用默认" style="width: 180px;" />
-
-        <label data-l10n-id="pref-chat-shortcut-focus-input">聚焦输入框</label>
-        <html:input type="text"
-          preference="chat.shortcuts.focusInput"
-          placeholder="留空使用默认" style="width: 180px;" />
-
-        <label data-l10n-id="pref-chat-shortcut-switch-soul">切换 Soul</label>
-        <html:input type="text"
-          preference="chat.shortcuts.switchSoul"
-          placeholder="留空使用默认" style="width: 180px;" />
-      </html:div>
     </groupbox>
 
     <!-- ==================== Translation &amp; Clipboard ==================== -->
@@ -482,19 +400,19 @@
 
     <!-- ==================== Agent Configuration ==================== -->
     <groupbox aria-label="Agent Configuration">
-      <label><html:h2 class="groupbox-title">Agent 配置</html:h2></label>
-      <description class="pref-description">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-agent-section">Agent 配置</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-agent-desc">
         配置智能体：绑定 Soul 人格、选择可用技能、设置参数。Agent 可在聊天窗口 Toolbar 中切换。
       </description>
 
       <hbox align="center" style="gap: 8px; margin-bottom: 4px;">
-        <html:div class="pref-action-link" id="leadero-agent-add-btn">+ 添加 Agent</html:div>
+        <html:div class="pref-action-link" id="leadero-agent-add-btn" data-l10n-id="pref-agent-add">+ 添加 Agent</html:div>
       </hbox>
 
       <html:div class="list-header">
-        <html:span class="list-header-col" style="flex: 1;">名称</html:span>
-        <html:span class="list-header-col" style="width: 100px;">Soul</html:span>
-        <html:span class="list-header-col" style="width: 50px;">技能</html:span>
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-agent-name-label">名称</html:span>
+        <html:span class="list-header-col" style="width: 100px;" data-l10n-id="pref-agent-col-soul">Soul</html:span>
+        <html:span class="list-header-col" style="width: 50px;" data-l10n-id="pref-agent-col-skills">技能</html:span>
         <html:span class="list-header-col" style="width: 40px;"></html:span>
       </html:div>
       <richlistbox id="leadero-agent-list" style="height: 180px;">
@@ -505,39 +423,39 @@
       <html:div id="leadero-agent-detail" style="display: none;">
         <separator class="thin" />
         <html:div class="form-grid">
-          <label>名称</label>
-          <html:input type="text" id="leadero-agent-name" placeholder="Agent 名称" />
+          <label data-l10n-id="pref-agent-name-label">名称</label>
+          <html:input type="text" id="leadero-agent-name" data-l10n-id="pref-agent-name-placeholder" placeholder="Agent 名称" />
 
-          <label>Soul 人格</label>
+          <label data-l10n-id="pref-agent-soul-label">Soul 人格</label>
           <menulist id="leadero-agent-soul" native="true">
             <menupopup>
               <!-- Dynamically populated from SoulManager -->
             </menupopup>
           </menulist>
 
-          <label>描述</label>
-          <html:input type="text" id="leadero-agent-description" placeholder="可选：简要描述此 Agent 的用途" />
+          <label data-l10n-id="pref-agent-description-label">描述</label>
+          <html:input type="text" id="leadero-agent-description" data-l10n-id="pref-agent-description-placeholder" placeholder="可选：简要描述此 Agent 的用途" />
         </html:div>
 
         <html:div style="margin-top: 6px;">
-          <label style="font-weight: bold;">可用技能</label>
+          <label style="font-weight: bold;" data-l10n-id="pref-agent-skills-label">可用技能</label>
           <html:div id="leadero-agent-skills-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--fill-secondary); border-radius: 4px; padding: 4px;">
             <!-- Dynamically populated: checkboxes for each registered skill -->
           </html:div>
         </html:div>
 
         <html:div class="form-grid" style="margin-top: 6px;">
-          <label>温度</label>
+          <label data-l10n-id="pref-model-temperature-label">温度</label>
           <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
 
-          <label>默认 Agent</label>
-          <checkbox id="leadero-agent-default" native="true" label="设为默认" />
+          <label data-l10n-id="pref-agent-default-label">默认 Agent</label>
+          <checkbox id="leadero-agent-default" native="true" data-l10n-id="pref-agent-default-checkbox" label="设为默认" />
         </html:div>
 
         <html:div class="full-width" style="margin-top: 8px;">
           <hbox align="center" style="gap: 10px;">
-            <html:div class="pref-action-link" id="leadero-agent-confirm-btn">确认</html:div>
-            <html:div class="pref-action-link" id="leadero-agent-cancel-btn" style="display: none;">取消</html:div>
+            <html:div class="pref-action-link" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm">确认</html:div>
+            <html:div class="pref-action-link" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
           </hbox>
         </html:div>
       </html:div>
@@ -656,10 +574,6 @@
       </description>
 
       <html:div class="form-grid">
-        <checkbox id="zotero-prefpane-__addonRef__-discovery-enabled"
-          preference="discovery.enabled"
-          data-l10n-id="pref-discovery-enabled-label"
-          label="启用论文发现" />
         <checkbox id="zotero-prefpane-__addonRef__-discovery-autoExtract"
           preference="discovery.autoExtract"
           data-l10n-id="pref-discovery-autoExtract-label"
@@ -820,18 +734,18 @@
         <menulist id="zotero-prefpane-__addonRef__-search-web-provider"
           preference="search.web.defaultProvider" native="true">
           <menupopup>
-            <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" />
+            <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" data-l10n-id="pref-search-engine-duckduckgo" />
             <menuitem label="Serper.dev (Google)" value="serper" />
             <menuitem label="Brave Search" value="brave" />
             <menuitem label="Tavily" value="tavily" />
             <menuitem label="SerpAPI (Google)" value="serpapi" />
             <menuitem label="Google Custom Search" value="google" />
-            <menuitem label="Perplexity（AI 搜索）" value="perplexity" />
-            <menuitem label="Exa.ai（语义搜索）" value="exa" />
+            <menuitem label="Perplexity（AI 搜索）" value="perplexity" data-l10n-id="pref-search-engine-perplexity" />
+            <menuitem label="Exa.ai（语义搜索）" value="exa" data-l10n-id="pref-search-engine-exa" />
             <menuitem label="Bing Search" value="bing" />
-            <menuitem label="SearXNG（自托管）" value="searxng" />
-            <menuitem label="Wikipedia（免费）" value="wikipedia" />
-            <menuitem label="archive.org（免费）" value="archive" />
+            <menuitem label="SearXNG（自托管）" value="searxng" data-l10n-id="pref-search-engine-searxng" />
+            <menuitem label="Wikipedia（免费）" value="wikipedia" data-l10n-id="pref-search-engine-wikipedia" />
+            <menuitem label="archive.org（免费）" value="archive" data-l10n-id="pref-search-engine-archive" />
           </menupopup>
         </menulist>
 
@@ -991,42 +905,13 @@
     </html:div>
     <html:div class="pref-category-content" data-category-content="automation">
 
-    <!-- ==================== MCP Server ==================== -->
-    <groupbox aria-label="MCP Server">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-mcp">MCP 服务器</html:h2></label>
-
-      <checkbox id="zotero-prefpane-__addonRef__-mcp-enabled"
-        preference="mcp.enabled" native="true"
-        label="启用 MCP 服务器"
-        oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('mcpToggle', { window })" />
-
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-mcp-port-label">端口</label>
-        <hbox align="center">
-          <html:input type="number"
-            id="zotero-prefpane-__addonRef__-mcp-port"
-            preference="mcp.port" min="1024" max="65535" value="45823"
-            style="width: 100px;" />
-          <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-mcp-test" data-l10n-id="pref-test-connection"></html:div>
-          <html:span id="zotero-prefpane-__addonRef__-mcp-status"
-            style="margin-left: 8px;" data-l10n-id="pref-mcp-status-unknown">状态：未知</html:span>
-        </hbox>
-      </html:div>
-
-      <separator class="thin" />
-
-      <label data-l10n-id="pref-mcp-tools">MCP 工具</label>
-      <vbox id="zotero-prefpane-__addonRef__-mcp-tools-list" style="padding: 4px;">
-        <!-- Dynamically populated -->
-      </vbox>
-    </groupbox>
-
     <!-- ==================== MCP Client ==================== -->
     <groupbox aria-label="MCP Client">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-mcp-client">MCP 客户端</html:h2></label>
 
       <checkbox id="zotero-prefpane-__addonRef__-mcp-client-enabled"
         preference="mcp.client.enabled" native="true"
+        data-l10n-id="pref-mcp-client-enabled"
         label="启用 MCP 客户端" />
 
       <html:div class="form-grid">
@@ -1043,12 +928,6 @@
           placeholder="https://..." />
       </html:div>
 
-      <separator class="thin" />
-
-      <checkbox id="zotero-prefpane-__addonRef__-mcp-auto-update"
-        preference="mcp.installer.autoUpdate" native="true"
-        data-l10n-id="pref-mcp-auto-update"
-        label="自动更新 MCP 安装器" />
     </groupbox>
 
     <!-- ==================== Auto Analysis ==================== -->
@@ -1076,48 +955,9 @@
       </html:div>
     </groupbox>
 
-    <!-- ==================== Code Execution ==================== -->
-    <groupbox aria-label="Code Execution">
-      <label><html:h2 class="groupbox-title">代码执行</html:h2></label>
-
-      <checkbox id="zotero-prefpane-__addonRef__-command-enabled"
-        preference="command.enabled" native="true"
-        label="启用代码执行（LLM 生成并执行代码）" />
-      <checkbox id="zotero-prefpane-__addonRef__-command-auto-confirm"
-        preference="command.autoConfirm" native="true"
-        label="自动执行（无需人工确认）" />
-
-      <html:div class="form-grid">
-        <label>执行超时 (ms)</label>
-        <html:input type="number"
-          preference="command.timeout" min="5000" max="120000" step="1000" value="30000"
-          style="width: 100px;" />
-      </html:div>
-    </groupbox>
-
     <!-- ==================== Semantic &amp; Vision ==================== -->
     <groupbox aria-label="Semantic &amp; Vision">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-semantic">语义搜索 &amp; 视觉</html:h2></label>
-
-      <html:div class="form-grid">
-        <label data-l10n-id="pref-embedding-model">Embedding 模型</label>
-        <html:input type="text"
-          preference="semantic.embedding.model"
-          placeholder="text-embedding-3-small"
-          style="width: 250px;" />
-
-        <label data-l10n-id="pref-search-threshold">搜索相似度阈值</label>
-        <html:input type="number"
-          preference="semantic.search.threshold" min="0" max="1" step="0.05" value="0.75"
-          style="width: 80px;" />
-
-        <label data-l10n-id="pref-duplicate-threshold">去重相似度阈值</label>
-        <html:input type="number"
-          preference="semantic.duplicate.threshold" min="0" max="1" step="0.05" value="0.90"
-          style="width: 80px;" />
-      </html:div>
-
-      <separator class="thin" />
 
       <checkbox id="zotero-prefpane-__addonRef__-vision-enabled"
         preference="vision.enabled" native="true"
@@ -1191,25 +1031,13 @@
           id="zotero-prefpane-__addonRef__-timeout"
           preference="advanced.timeout" min="5000" max="120000" step="1000" value="30000"
           style="width: 100px;" />
-
-        <label data-l10n-id="pref-max-retries">最大重试次数</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-max-retries"
-          preference="advanced.maxRetries" min="0" max="10" step="1" value="3"
-          style="width: 80px;" />
-
-        <label data-l10n-id="pref-queue-concurrency">并发请求数</label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-queue-concurrency"
-          preference="advanced.queueConcurrency" min="1" max="10" step="1" value="3"
-          style="width: 80px;" />
       </html:div>
     </groupbox>
 
     <!-- ==================== Channels ==================== -->
     <groupbox aria-label="Channels">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-channels">通讯渠道</html:h2></label>
-      <description class="pref-description" style="font-size: 12px; color: var(--fill-secondary);">
+      <description class="pref-description" style="font-size: 12px; color: var(--fill-secondary);" data-l10n-id="pref-channels-desc">
         通讯渠道可将 AI 能力接入即时通讯工具。企业微信、钉钉和 LINE 需要外部中继服务器。
       </description>
 
@@ -1246,20 +1074,20 @@
             preference="channel.wecom.enabled" native="true"
             label="企业微信"
             data-l10n-id="pref-channel-wecom" />
-          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;">需要外部中继服务器</html:span>
+          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;" data-l10n-id="pref-channel-relay-hint">需要外部中继服务器</html:span>
         </hbox>
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-dingtalk-enabled"
             preference="channel.dingtalk.enabled" native="true"
             label="钉钉"
             data-l10n-id="pref-channel-dingtalk" />
-          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;">需要外部中继服务器</html:span>
+          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;" data-l10n-id="pref-channel-relay-hint">需要外部中继服务器</html:span>
         </hbox>
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-line-enabled"
             preference="channel.line.enabled" native="true"
             label="LINE" />
-          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;">需要外部中继服务器</html:span>
+          <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;" data-l10n-id="pref-channel-relay-hint">需要外部中继服务器</html:span>
         </hbox>
       </vbox>
     </groupbox>

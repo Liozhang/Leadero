@@ -14,7 +14,6 @@ import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { AttachmentPreview } from './AttachmentPreview';
 import { QuoteChip } from './QuoteBadges';
-import { ActionSuggestions } from './ActionSuggestions';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
 import { useSlashMenu } from '../../hooks/useSlashMenu';
@@ -487,13 +486,6 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           dragType={dragType}
           itemCount={dragItemCount}
         />
-        {!isExecuting && text.length === 0 && files.length === 0 && quotes.length === 0 && (
-          <ActionSuggestions
-            selectedItemCount={zoteroItems.length}
-            hasReaderOpen={location === 'reader'}
-            onAction={(prompt) => { setText(prompt); textareaRef.current?.focus(); }}
-          />
-        )}
         <div className="chat-input-body">
         <textarea
           ref={textareaRef}
