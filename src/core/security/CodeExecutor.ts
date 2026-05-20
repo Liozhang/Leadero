@@ -65,7 +65,7 @@ export class CodeExecutor {
     const { language, inputArgs } = options;
 
     if (language === "javascript") {
-      return this.executeJavaScript(options.code, inputArgs);
+      return this.executeJavaScript(options.code, inputArgs, options.timeout);
     }
 
     const config = LANGUAGE_CONFIG[language];
@@ -160,9 +160,11 @@ export class CodeExecutor {
     }
   }
 
-  // ── JavaScript via evalInSandbox ──────────────────────
+  // ── JavaScript via evalInSandbox with timeout protection ──
 
-  private executeJavaScript(code: string, inputArgs?: Record<string, any>): ExecutionResult {
+  private async executeJavaScript(code: string, inputArgs?: Record<string, any>, timeout?: number): Promise<ExecutionResult> {
+    const timeoutMs = timeout || (getPref("security.codeExec.timeout") as number) || 10000;
+
     try {
       const Cu = Components.utils as any;
       const Services = (globalThis as any).Services as any;
@@ -195,28 +197,53 @@ export class CodeExecutor {
       // Inject inputArgs into the sandbox scope
       (sandbox as any).__args__ = inputArgs || {};
 
-      const result = Cu.evalInSandbox(
-        `(function(__args__) { ${code} })(__args__)`,
+      // Wrap as async function to support Promise.race timeout
+      const wrappedCode = `(async function(__args__) {
+        const __deadline__ = Date.now() + ${timeoutMs};
+        const __checkTimeout__ = () => { if (Date.now() > __deadline__) throw new Error('Execution timeout (${timeoutMs}ms)'); };
+        ${code}
+      })(__args__)`;
+
+      const resultPromise = Cu.evalInSandbox(
+        wrappedCode,
         sandbox,
         "1.8",
         "leadero://sandbox",
         1,
       );
+
+      // Race the eval result against a timeout
+      let timeoutId: any;
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error(`JavaScript execution timeout (${timeoutMs}ms)`));
+        }, timeoutMs);
+      });
+
+      let value: any;
+      try {
+        value = await Promise.race([resultPromise, timeoutPromise]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
       return {
         success: true,
-        stdout: result !== undefined ? String(result) : "",
+        stdout: value !== undefined ? String(value) : "",
         stderr: "",
         exitCode: 0,
         timedOut: false,
         language: "javascript",
       };
     } catch (e: any) {
+      const msg = e?.message || String(e);
+      const isTimeout = msg.includes("timeout");
       return {
         success: false,
         stdout: "",
-        stderr: e?.message || String(e),
+        stderr: msg,
         exitCode: 1,
-        timedOut: false,
+        timedOut: isTimeout,
         language: "javascript",
       };
     }
