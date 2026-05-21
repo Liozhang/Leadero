@@ -293,18 +293,23 @@ export class SemanticSearch {
   }
 
   /**
-   * Scan entire library for duplicates
+   * Scan entire library for duplicates using batched loading.
    *
-   * Loads all embeddings once and performs pairwise comparison in memory,
-   * avoiding N redundant database queries.
+   * Loads embeddings in configurable batch sizes to avoid memory exhaustion
+   * on large libraries. Uses a sliding-window comparison: for each outer batch,
+   * compares against subsequent batches.
+   *
+   * Default batch size: 200 embeddings (~300KB per batch for 1536-dim vectors).
    *
    * @param threshold - Similarity threshold
    * @param onProgress - Callback for progress updates
+   * @param batchSize - Number of embeddings per batch (default 200)
    * @returns Array of duplicate detection results
    */
   async scanLibraryForDuplicates(
     threshold = 0.90,
-    onProgress?: (current: number, total: number) => void
+    onProgress?: (current: number, total: number) => void,
+    batchSize = 200,
   ): Promise<DuplicateResult[]> {
     const results: DuplicateResult[] = [];
 
@@ -313,46 +318,72 @@ export class SemanticSearch {
       const itemMap = new Map<number, any>();
       for (const item of allItems) itemMap.set(item.id, item);
 
-      // Load all embeddings in one pass
-      const embeddingEntries = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL);
-      if (embeddingEntries.length === 0) return results;
+      // Get total count first to plan batches
+      const totalCount = await EmbeddingStore.getEmbeddingCount(EMBEDDING_MODEL);
+      if (totalCount === 0) return results;
 
       const processedIDs = new Set<number>();
-      const total = embeddingEntries.length;
+      let progressCounter = 0;
 
-      for (let i = 0; i < total; i++) {
-        const entry = embeddingEntries[i];
-        if (processedIDs.has(entry.itemId)) continue;
+      // Outer loop: load one batch at a time (anchor batch)
+      for (let outerOffset = 0; outerOffset < totalCount; outerOffset += batchSize) {
+        const outerBatch = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL, {
+          limit: batchSize,
+          offset: outerOffset,
+        });
+        if (outerBatch.length === 0) break;
 
-        const duplicateIDs: number[] = [];
-        for (let j = i + 1; j < total; j++) {
-          const other = embeddingEntries[j];
-          if (processedIDs.has(other.itemId)) continue;
+        for (let i = 0; i < outerBatch.length; i++) {
+          const entry = outerBatch[i];
+          if (processedIDs.has(entry.itemId)) continue;
 
-          const sim = cosineSimilarity(entry.embedding, other.embedding);
-          if (sim >= threshold) {
-            duplicateIDs.push(other.itemId);
+          const duplicateIDs: number[] = [];
+
+          // Compare within same batch (entries after i)
+          for (let j = i + 1; j < outerBatch.length; j++) {
+            const other = outerBatch[j];
+            if (processedIDs.has(other.itemId)) continue;
+            const sim = cosineSimilarity(entry.embedding, other.embedding);
+            if (sim >= threshold) {
+              duplicateIDs.push(other.itemId);
+            }
           }
-        }
 
-        if (duplicateIDs.length > 0) {
-          const refItem = itemMap.get(entry.itemId);
-          results.push({
-            itemID: entry.itemId,
-            duplicateIDs,
-            confidence: threshold,
-            reason: refItem?.getDisplayName?.() || `Item ${entry.itemId}`,
-          });
-          processedIDs.add(entry.itemId);
-          duplicateIDs.forEach(id => processedIDs.add(id));
-        }
+          // Compare against subsequent batches
+          for (let innerOffset = outerOffset + batchSize; innerOffset < totalCount; innerOffset += batchSize) {
+            const innerBatch = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL, {
+              limit: batchSize,
+              offset: innerOffset,
+            });
+            for (const other of innerBatch) {
+              if (processedIDs.has(other.itemId)) continue;
+              const sim = cosineSimilarity(entry.embedding, other.embedding);
+              if (sim >= threshold) {
+                duplicateIDs.push(other.itemId);
+              }
+            }
+          }
 
-        if (onProgress && (i + 1) % 10 === 0) {
-          onProgress(i + 1, total);
+          if (duplicateIDs.length > 0) {
+            const refItem = itemMap.get(entry.itemId);
+            results.push({
+              itemID: entry.itemId,
+              duplicateIDs,
+              confidence: threshold,
+              reason: refItem?.getDisplayName?.() || `Item ${entry.itemId}`,
+            });
+            processedIDs.add(entry.itemId);
+            duplicateIDs.forEach(id => processedIDs.add(id));
+          }
+
+          progressCounter++;
+          if (onProgress && progressCounter % 10 === 0) {
+            onProgress(progressCounter, totalCount);
+          }
         }
       }
 
-      if (onProgress) onProgress(total, total);
+      if (onProgress) onProgress(totalCount, totalCount);
       return results;
     } catch (error: any) {
       return results;

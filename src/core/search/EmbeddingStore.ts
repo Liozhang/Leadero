@@ -150,12 +150,21 @@ class EmbeddingStore {
 
   async getAllEmbeddings(
     model: string,
+    options?: { limit?: number; offset?: number },
   ): Promise<Array<{ itemId: number; embedding: number[]; searchText?: string }>> {
     try {
-      const rows = await Zotero.DB.queryAsync(
-        `SELECT item_id, embedding, search_text FROM leadero_embeddings WHERE model = ?`,
-        [model],
-      );
+      const limit = options?.limit;
+      const offset = options?.offset ?? 0;
+
+      let sql = `SELECT item_id, embedding, search_text FROM leadero_embeddings WHERE model = ?`;
+      const params: any[] = [model];
+
+      if (limit != null) {
+        sql += ` LIMIT ? OFFSET ?`;
+        params.push(limit, offset);
+      }
+
+      const rows = await Zotero.DB.queryAsync(sql, params);
 
       return (rows || []).map((row: any) => ({
         itemId: row.item_id,
@@ -164,6 +173,21 @@ class EmbeddingStore {
       }));
     } catch (e) {
       return [];
+    }
+  }
+
+  /**
+   * Count total embeddings for a given model.
+   */
+  async getEmbeddingCount(model: string): Promise<number> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) as count FROM leadero_embeddings WHERE model = ?`,
+        [model],
+      );
+      return rows?.[0]?.count || 0;
+    } catch (e) {
+      return 0;
     }
   }
 
