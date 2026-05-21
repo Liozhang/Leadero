@@ -386,8 +386,8 @@
 /* ==================== SlashMenu ==================== */
 .leadero-root .slash-menu {
   position: absolute;
-  min-width: 240px;
-  max-height: 320px;
+  min-width: 220px;
+  max-height: 280px;
   overflow-y: auto;
   background-color: var(--material-sidepane, #ffffff);
   border: 1px solid var(--fill-quinary, #e0e0e0);
@@ -402,49 +402,16 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.leadero-root .slash-menu-group + .slash-menu-group {
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
-  margin-top: var(--space-0-5);
-}
-
-.leadero-root .slash-menu-group-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  color: var(--fill-tertiary, #999999);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  user-select: none;
-  transition: background-color 0.05s;
-}
-.leadero-root .slash-menu-group-header:hover {
-  background-color: var(--fill-senary, #f5f5f5);
-}
-.leadero-root .slash-menu-group-arrow {
-  font-size: var(--text-xs);
-  width: 12px;
-  text-align: center;
-  flex-shrink: 0;
-}
-.leadero-root .slash-menu-group-name {
-  flex: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-.leadero-root .slash-menu-group-count {
-  font-size: var(--text-2xs);
-  color: var(--fill-quaternary, #b3b3b3);
-  font-weight: 400;
+.leadero-root .slash-menu-group-label {
+  padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: 600;
+  color: var(--fill-tertiary, #999999); text-transform: uppercase; letter-spacing: 0.5px;
 }
 
 .leadero-root .slash-menu-item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-5);
+  padding: var(--space-1-5) var(--space-2);
   font-size: var(--text-xs);
   color: var(--fill-secondary, #666666);
   border-radius: var(--radius-sm);
