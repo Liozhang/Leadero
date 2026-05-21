@@ -28,9 +28,11 @@ class AgentRouter {
     if (count === 0) {
       await this.seedDefaults();
     } else {
+      // Create agents for newly added souls (for existing users upgrading)
+      await this.seedMissingSoulAgents();
       // Merge updated skills into existing team agents (for upgrades)
       await this.mergeTeamAgentUpdates();
-      // Sync agent metadata (name, description) from soul definitions
+      // Sync agent name from soul definitions
       await this.syncAgentMetadata();
     }
 
@@ -236,6 +238,42 @@ class AgentRouter {
         alwaysConfirm: ["synthesize-notes"],
       },
     };
+    updates["organization-master"] = {
+      name: "Organization Master",
+      description: "Library organization specialist — duplicates, tags, collections, metadata, health checks",
+      skills: [
+        "get-item", "search-library", "list-collections", "get-annotations",
+        "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+        "get-reading-progress", "extract-paper-keywords", "suggest-tags",
+        "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
+        "analyze-tags", "get-library-stats", "library-health-report",
+        "modify-tags", "merge-tags",
+        "create-collection", "add-to-collection", "remove-from-collection",
+        "move-to-collection", "delete-collection",
+        "update-item-field", "batch-update-item-fields",
+        "batch-normalize-metadata", "batch-format-creators",
+        "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
+        "batch-rename-attachments", "batch-move-attachments",
+        "download-and-attach-pdf",
+        "scan-retractions", "check-retraction",
+        "create-note", "append-to-note",
+        "recommend-reading-list",
+      ],
+      permissions: {
+        autoApprove: [
+          "get-item", "search-library", "list-collections", "get-annotations",
+          "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+          "get-reading-progress", "extract-paper-keywords", "suggest-tags",
+          "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
+          "analyze-tags", "get-library-stats", "library-health-report",
+          "recommend-reading-list", "scan-retractions",
+        ],
+        alwaysConfirm: [
+          "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
+          "delete-collection", "batch-move-attachments",
+        ],
+      },
+    };
 
     for (const [agentId, patch] of Object.entries(updates)) {
       const existing = this.agents.get(agentId);
@@ -279,7 +317,37 @@ class AgentRouter {
   }
 
   /**
-   * Sync agent name/description from soul definitions so DB stays in sync after updates.
+   * Create agents for souls that were added after initial DB seeding.
+   * Uses the same logic as the first loop in seedDefaults().
+   */
+  private async seedMissingSoulAgents(): Promise<void> {
+    try {
+      const SoulManager = (await import("../soul/SoulManager")).default;
+      await SoulManager.initialize();
+      const souls = SoulManager.listSouls();
+
+      const existingIds = new Set((await AgentStore.listAgents()).map(a => a.id));
+
+      for (const soul of souls) {
+        if (existingIds.has(soul.id)) continue;
+        const agent: AgentConfig = {
+          id: soul.id,
+          name: soul.name || soul.id,
+          description: soul.personality,
+          soulId: soul.id,
+          default: soul.id === "default",
+        };
+        await AgentStore.saveAgent(agent);
+      }
+    } catch {
+      // SoulManager unavailable — skip silently
+    }
+  }
+
+  /**
+   * Sync agent name from soul definitions so DB stays in sync after updates.
+   * Only syncs name — description is managed by seedDefaults/mergeTeamAgentUpdates
+   * and should not be overwritten by soul.personality.
    */
   private async syncAgentMetadata(): Promise<void> {
     try {
@@ -294,10 +362,6 @@ class AgentRouter {
         let changed = false;
         if (soul.name && agent.name !== soul.name) {
           agent.name = soul.name;
-          changed = true;
-        }
-        if (soul.personality && agent.description !== soul.personality) {
-          agent.description = soul.personality;
           changed = true;
         }
         if (changed) {
