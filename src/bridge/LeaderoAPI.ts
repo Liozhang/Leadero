@@ -229,7 +229,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       list: async () => {
         const skillManager = (await import('../core/skill/SkillManager')).default;
         await skillManager.initialize();
-        return skillManager.listSkills().map((s: any) => ({
+        return skillManager.listToolbarSkills().map((s: any) => ({
           id: s.id,
           name: s.name,
           description: s.description,

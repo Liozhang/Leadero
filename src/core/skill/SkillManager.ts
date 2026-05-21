@@ -310,26 +310,110 @@ export class SkillManager {
     );
   }
 
+  /**
+   * List skills suitable for the Toolbar UI dropdown.
+   * Uses a whitelist approach: only skills in TOOLBAR_SKILL_IDS are shown,
+   * plus any custom/user-defined skills (isPreset === false).
+   */
+  listToolbarSkills(): SkillConfig[] {
+    return Array.from(this.skills.values()).filter(
+      (s) => SkillManager.TOOLBAR_SKILL_IDS.has(s.id) || !s.isPreset,
+    );
+  }
+
   private static readonly WRITE_SKILL_IDS = new Set([
+    // ── Note operations ──
     "create-note",
     "update-note", "delete-note", "delete-item", "append-to-note",
     "replace-in-note", "insert-at-heading",
-    "modify-tags",
+    "synthesize-notes",
+    // ── Tag operations ──
+    "modify-tags", "merge-tags",
+    // ── Collection operations ──
     "create-collection", "delete-collection", "add-to-collection",
     "remove-from-collection", "move-to-collection",
-    "update-item-field", "export-notes", "export-docx", "import-article",
-    "download-and-attach-pdf", "attach-web-snapshot",
+    // ── Item field operations ──
+    "update-item-field", "update-reading-status",
+    // ── Import / download / attach ──
+    "import-article",
+    "download-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
+    // ── Export ──
+    "export-notes", "export-docx", "export-bibtex",
+    // ── Image generation ──
     "generate-image", "edit-image",
-    "synthesize-notes", "task-create", "task-update", "task-delete",
-    "execute-code", "create-skill",
-    "update-skill", "delete-skill",
+    // ── Annotation operations ──
     "create-annotation", "update-annotation", "delete-annotation",
     "batch-annotate-comments", "auto-annotate-sections",
+    // ── Duplicate merging ──
+    "merge-duplicates", "merge-duplicate-sets",
+    // ── Batch operations ──
+    "batch-update-item-fields", "batch-replace-field",
+    "batch-format-creators", "batch-normalize-metadata",
+    "batch-rename-attachments", "batch-move-attachments",
+    "batch-merge-duplicates",
+    // ── Task management ──
+    "task-create", "task-update", "task-delete",
+    // ── Cron management ──
+    "cron-create", "cron-update", "cron-delete", "cron-run",
+    // ── Code / skill management ──
+    "execute-code", "create-skill",
+    "update-skill", "delete-skill",
+    // ── Memory writes ──
+    "record-profile-dimension", "remember-fact", "forget-fact",
+    "save-rule", "delete-rule", "record-knowledge",
+    // ── RSS writes ──
+    "rss-subscribe", "rss-update-feed",
   ]);
 
   /** Categories excluded from chat (read-only) mode to reduce tool definition overhead. */
   private static readonly CHAT_EXCLUDED_CATEGORIES = new Set([
     "maintenance", "feeds", "synthesis", "batch", "reader",
+  ]);
+
+  /**
+   * Whitelist of skill IDs shown in the Toolbar dropdown.
+   *
+   * Only user-facing, high-value skills are included. Internal AI tools,
+   * batch operations, diagnostic/maintenance tools, and low-level CRUD
+   * operations are excluded to keep the Toolbar concise (~50 items).
+   *
+   * Custom skills (isPreset === false) are always shown.
+   */
+  private static readonly TOOLBAR_SKILL_IDS = new Set([
+    // ── Search ──
+    "search-library", "search-online-papers", "search-web",
+    "deep-search", "discover-related-papers", "generate-research-suggestions",
+    // ── Analysis ──
+    "summarize-paper", "qa-paper-fulltext", "score-paper",
+    "recommend-papers", "recommend-journals", "analyze-journal-fit",
+    "recommend-reading-list", "analyze-domain-trends",
+    "list-citing-papers", "build-relationship-graph",
+    // ── Synthesis ──
+    "cross-analyze-papers", "draft-review", "find-research-gaps",
+    "qa-cross-papers", "cluster-annotations", "synthesize-notes",
+    // ── Reader ──
+    "explain-text", "summarize-section", "translate-text",
+    // ── Write (select few) ──
+    "create-note", "import-article", "download-and-attach-pdf",
+    // ── Annotations (export/sync/user-friendly) ──
+    "export-annotations-plain", "export-annotations-grouped",
+    "export-annotations-structured", "sync-annotation-tags",
+    "detect-external-annotations", "summarize-highlights",
+    "auto-annotate-sections",
+    // ── Export ──
+    "export-notes", "export-docx", "export-bibtex",
+    "format-citation", "generate-bibliography",
+    // ── Maintenance (user-facing) ──
+    "check-retraction", "scan-retractions", "find-duplicates",
+    "get-library-stats", "library-health-report",
+    // ── Read (select few) ──
+    "extract-paper-keywords", "extract-paper-references",
+    // ── Collections (select few) ──
+    "analyze-tags",
+    // ── Builtin workflow skills ──
+    "translate-and-summarize", "deep-literature-review",
+    "citation-chain-analysis", "batch-annotate",
+    "paper-gap-analysis", "auto-tagging", "draft-peer-review",
   ]);
 
   /**
