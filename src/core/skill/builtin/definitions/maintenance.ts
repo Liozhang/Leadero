@@ -157,6 +157,113 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "analyze-tags",
+        name: "Analyze Library Tags",
+        description:
+          "Analyze all tags in the library and return a comprehensive report: tag list with item counts, similar tag groups (tags differing only in case, separators, or spelling), singleton tags (used on only 1 item), and noisy patterns (color codes, URLs, excessively long tags). Use this as the first step in a tag cleanup workflow — review the findings, then use merge-tags to consolidate similar tags. Read-only — safe to run at any time.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "libraryID",
+            type: "number",
+            description: "Library ID (0 = personal library)",
+            required: false,
+            default: 0,
+          },
+          {
+            name: "includeOrphans",
+            type: "boolean",
+            description: "Include orphan tags (not attached to any non-deleted item)",
+            required: false,
+            default: true,
+          },
+        ],
+        handler: "tagsAnalyze",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "merge-tags",
+        name: "Merge Tags",
+        description:
+          "Merge one or more source tags into a target tag across the entire library. All items tagged with any source tag will be retagged with the target tag instead. By default runs in dry-run mode (preview only, no changes). Set dryRun to false to execute the merge. Uses Zotero's native tag rename API for atomic operations. The merge is case-insensitive — merging 'ML' into 'Machine Learning' will not create a duplicate if 'machine learning' already exists.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "sourceTags",
+            type: "array",
+            description: "Tag names to merge into the target",
+            items: { type: "string" },
+            required: true,
+          },
+          {
+            name: "targetTag",
+            type: "string",
+            description: "The canonical tag name to merge into",
+            required: true,
+          },
+          {
+            name: "dryRun",
+            type: "boolean",
+            description: "If true, preview changes without executing (default: true)",
+            required: false,
+            default: true,
+          },
+        ],
+        handler: "tagsMerge",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "get-library-stats",
+        name: "Get Library Statistics",
+        description:
+          "Return comprehensive library statistics: total items, items by type, year distribution (last 10 years), metadata coverage (DOI, abstract, PDF counts), collection coverage, tag and collection counts, top 10 authors, and top 10 journals. Use this to understand the composition and health of a library before proposing organizational changes. Read-only — safe to run at any time.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "libraryID",
+            type: "number",
+            description: "Library ID (0 = personal library)",
+            required: false,
+            default: 0,
+          },
+        ],
+        handler: "libraryGetStats",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "library-health-report",
+        name: "Library Health Report",
+        description:
+          "Aggregate diagnostics into a health report with scores across four dimensions: Completeness (metadata coverage: DOI, abstract, PDF), Consistency (tag hygiene: similar/duplicate tags, singletons), Organization (collection coverage), and Integrity (duplicates, broken attachments). Returns an overall score (weighted average), detailed stats, duplicate summary, tag analysis summary, and the top 3 improvement suggestions with estimated impact. Use this as the starting point for any library maintenance session.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "libraryID",
+            type: "number",
+            description: "Library ID (0 = personal library)",
+            required: false,
+            default: 0,
+          },
+          {
+            name: "skipRetraction",
+            type: "boolean",
+            description: "Skip retraction scanning (faster, default: true)",
+            required: false,
+            default: true,
+          },
+        ],
+        handler: "libraryHealthReport",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

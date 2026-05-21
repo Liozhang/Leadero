@@ -382,6 +382,47 @@ class AgentRouter {
           alwaysConfirm: ["synthesize-notes"],
         },
       },
+      {
+        id: "organization-master",
+        name: "Organization Master",
+        description: "Library organization specialist — duplicates, tags, collections, metadata, health checks",
+        soulId: "organization-master",
+        skills: [
+          // Read-only diagnostics
+          "get-item", "search-library", "list-collections", "get-annotations",
+          "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+          "get-reading-progress", "extract-paper-keywords", "suggest-tags",
+          "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
+          // New diagnostic skills
+          "analyze-tags", "get-library-stats", "library-health-report",
+          // Modification tools
+          "modify-tags", "merge-tags",
+          "create-collection", "add-to-collection", "remove-from-collection",
+          "move-to-collection", "delete-collection",
+          "update-item-field", "batch-update-item-fields",
+          "batch-normalize-metadata", "batch-format-creators",
+          "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
+          "batch-rename-attachments", "batch-move-attachments",
+          "download-and-attach-pdf",
+          "scan-retractions", "check-retraction",
+          "create-note", "append-to-note",
+          "recommend-reading-list",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "search-library", "list-collections", "get-annotations",
+            "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+            "get-reading-progress", "extract-paper-keywords", "suggest-tags",
+            "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
+            "analyze-tags", "get-library-stats", "library-health-report",
+            "recommend-reading-list", "scan-retractions",
+          ],
+          alwaysConfirm: [
+            "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
+            "delete-collection", "batch-move-attachments",
+          ],
+        },
+      },
     ];
     for (const agent of teamAgents) {
       await AgentStore.saveAgent(agent);
@@ -421,6 +462,15 @@ class AgentRouter {
           agentId: "digest-agent",
           comment: "digest/synthesize/cluster commands → annotation synthesizer",
           match: { command: "digest,synthesize,cluster" },
+        },
+        priority: 20,
+      },
+      {
+        binding: {
+          id: "route-command-organization",
+          agentId: "organization-master",
+          comment: "Organization keywords → Organization Master",
+          match: { command: "organize,cleanup,health,duplicates,tags,去重,标签,分类,体检,整理" },
         },
         priority: 20,
       },
