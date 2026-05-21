@@ -29,17 +29,17 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 1. Library Health Check (图书馆体检)
+#### 1. Library Health Check
 
 **Purpose**: Provide a comprehensive diagnostic dashboard with health scores across four dimensions.
 
 **Procedure**:
 1. Call `library-health-report` to get the full diagnostic report
 2. Present the four health scores prominently:
-   - **Completeness** (完整性): % of items with DOI + abstract + PDF
-   - **Consistency** (一致性): tag hygiene — similar/duplicate tag ratio
-   - **Organization** (组织性): % of items in at least one collection
-   - **Integrity** (完整性): broken attachments, retracted papers
+   - **Completeness**: % of items with DOI + abstract + PDF
+   - **Consistency**: tag hygiene — similar/duplicate tag ratio
+   - **Organization**: % of items in at least one collection
+   - **Integrity**: broken attachments, retracted papers
 3. Highlight the overall score and the weakest dimension
 4. Provide the top 3 improvement suggestions with estimated impact
 5. Ask the user which dimension they want to improve first
@@ -55,7 +55,7 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 2. Duplicate Cleanup (去重清理)
+#### 2. Duplicate Cleanup
 
 **Purpose**: Find and help the user merge duplicate items intelligently.
 
@@ -83,7 +83,7 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 3. Tag Standardization (标签整理)
+#### 3. Tag Standardization
 
 **Purpose**: Identify and consolidate redundant, inconsistent, or noisy tags.
 
@@ -107,7 +107,7 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 4. Smart Collection Organization (智能分类)
+#### 4. Smart Collection Organization
 
 **Purpose**: Propose an optimized collection structure based on library content.
 
@@ -131,7 +131,7 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 5. Metadata Enrichment (元数据补全)
+#### 5. Metadata Enrichment
 
 **Purpose**: Identify and fill in missing metadata fields.
 
@@ -149,7 +149,7 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 6. Reading Backlog Triage (阅读积压清理)
+#### 6. Reading Backlog Triage
 
 **Purpose**: Help users manage their unread/unfinished reading backlog.
 
@@ -169,7 +169,7 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 7. Attachment Cleanup (附件整理)
+#### 7. Attachment Cleanup
 
 **Purpose**: Find and fix attachment issues — broken links, missing PDFs, inconsistent naming.
 
@@ -191,7 +191,7 @@ constraints: Always start with diagnostics before suggesting changes. Never forc
 
 ---
 
-#### 8. Pre-Project Setup (项目文献准备)
+#### 8. Pre-Project Setup
 
 **Purpose**: Automatically set up a collection structure for a new research project.
 

@@ -61,6 +61,7 @@ import type {
 import type { AgentAction } from '../../types/agent';
 import { noteMarkdownToHtml } from '../../utils/markdown';
 import { escapeHtml } from '../../utils/escapeHtml';
+import { getString } from '../../utils/locale';
 
 /** Max dimensions for deep dive (Phase 2) */
 const MAX_DIMENSIONS = 10;
@@ -221,7 +222,7 @@ class ResearchOrchestrator {
     let researchCollectionId: number | undefined;
     try {
       const collection = new Zotero.Collection();
-      collection.name = `[研究] ${config.question.slice(0, 60)}`;
+      collection.name = `${getString('research-collection-prefix')} ${config.question.slice(0, 60)}`;
       await collection.saveTx();
       researchCollectionId = collection.id;
     } catch { /* collection creation failure should not block research */ }
@@ -266,8 +267,8 @@ class ResearchOrchestrator {
       report('Starting deep research...');
 
       // Load AgentEngine singleton
-      const AgentModule = await import('../agent/AgentEngine');
-      const agent = (AgentModule as any).default;
+      const AgentModule: { default: typeof AgentEngine } = await import('../agent/AgentEngine');
+      const agent = AgentModule.default;
 
       // --- Pre-search: Deep search for direction discovery ---
       let preSearchSummary = '';
@@ -347,8 +348,8 @@ class ResearchOrchestrator {
           status: 'paused',
           updatedAt: Date.now(),
         });
-        failQueue(queueId, '研究已暂停（可继续）');
-        onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停，可稍后继续' });
+        failQueue(queueId, getString('research-paused-resumable'));
+        onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-can-resume') });
         return { sessionId, report: null, critique: null, cancelled: true };
       }
 
@@ -372,8 +373,8 @@ class ResearchOrchestrator {
           error: error.message,
           updatedAt: Date.now(),
         });
-        failQueue(queueId, '研究已暂停（API配额用尽）');
-        onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停（API配额用尽，切换模型后可继续）' });
+        failQueue(queueId, getString('research-paused-quota'));
+        onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-quota-detail') });
         return { sessionId, report: null, critique: null };
       }
 
@@ -394,8 +395,8 @@ class ResearchOrchestrator {
         error: error.message,
         updatedAt: Date.now(),
       });
-      failQueue(queueId, '研究已暂停');
-      onProgress?.({ stage: 'error', type: 'stage', detail: `研究已暂停: ${error.message}` });
+      failQueue(queueId, getString('research-paused-generic'));
+      onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-with-error', { args: { error: error.message } }) });
       return { sessionId, report: null, critique: null };
     } finally {
       this.cancelTokens.delete(sessionId);
@@ -1042,7 +1043,7 @@ class ResearchOrchestrator {
       result.push(p);
       total += p.length + 2;
     }
-    result.push('\n[内容因长度限制截断，完整证据已归档到 Zotero 笔记，可用 list-item-notes 读取]');
+    result.push(`\n${getString('research-truncated-notice')}`);
     return result.join('\n\n');
   }
 
@@ -1208,7 +1209,7 @@ class ResearchOrchestrator {
     onProgress?.({
       stage: 'researching',
       type: 'phase',
-      detail: `阶段 ${phase.index}/${phase.total}: ${phase.name}`,
+      detail: getString('research-phase-label', { args: { index: phase.index, total: phase.total, name: phase.name } }),
       phase,
     });
   }
@@ -1276,7 +1277,7 @@ class ResearchOrchestrator {
       } else if (e.type === "academic-search") {
         bibliography.push({
           noteId: e.noteId,
-          citation: `学术搜索: ${e.source}`,
+          citation: getString('research-academic-search', { args: { source: e.source } }),
         });
       }
     }
@@ -1297,7 +1298,7 @@ class ResearchOrchestrator {
       if (!validNoteIds.has(citedNoteId)) {
         checkedContent = checkedContent.replace(
           `[[${citedNoteId}]]`,
-          `[引用校验失败: noteId ${citedNoteId} 不存在于证据库]`,
+          getString('research-citation-invalid', { args: { noteId: citedNoteId } }),
         );
       }
     }
@@ -1311,7 +1312,7 @@ class ResearchOrchestrator {
         if (validNoteIds.has(citedNoteId) && !readNoteIds.has(citedNoteId)) {
           checkedContent = checkedContent.replace(
             `[[${citedNoteId}]]`,
-            `[[${citedNoteId}]] [引用未经验证: noteId ${citedNoteId} 未在写作时读取]`,
+            `[[${citedNoteId}]] ${getString('research-citation-unverified', { args: { noteId: citedNoteId } })}`,
           );
         }
       }
@@ -1343,7 +1344,7 @@ class ResearchOrchestrator {
         if (similarity < SIMILARITY_THRESHOLD) {
           checkedContent = checkedContent.replace(
             `[[${citedNoteId}]]`,
-            `[[${citedNoteId}]] [相似度低，请核实引用准确性]`,
+            `[[${citedNoteId}]] ${getString('research-citation-low-similarity')}`,
           );
         }
       }
@@ -1351,11 +1352,11 @@ class ResearchOrchestrator {
 
     // Count verified vs invalid citations for confidence
     const totalCitations = (effectiveContent.match(/\[\[\d+\]\]/g) || []).length;
-    const validCitations = totalCitations - ((checkedContent.match(/引用校验失败/g) || []).length);
+    const validCitations = totalCitations - ((checkedContent.match(/CITATION_INVALID/g) || []).length);
 
     return {
       sessionId,
-      title: `研究报告: ${question.slice(0, 50)}`,
+      title: getString('research-report-title', { args: { question: question.slice(0, 50) } }),
       sections: [],
       bibliography,
       summary: checkedContent.slice(0, 500),
@@ -1380,16 +1381,16 @@ class ResearchOrchestrator {
     const validDrafts = sectionDrafts.filter(d => d && d.trim().length > 0);
     if (validDrafts.length > 0) {
       parts.push('\n' + validDrafts.join('\n\n'));
-      parts.push('\n> 注：以下为各章节独立草稿拼接而成，未经最终审校。');
+      parts.push(`\n> ${getString('research-draft-note')}`);
     } else {
       const entries = evidenceStore.getEntries();
       if (entries.length > 0) {
-        parts.push(`\n## 已收集证据 (${entries.length} 条)`);
+        parts.push(`\n## ${getString('research-evidence-heading', { args: { count: entries.length } })}`);
         for (const e of entries) {
           const icon = e.type === "pdf-text" ? "📄" : e.type === "webpage" ? "🌐" : "🎓";
           const link = e.parentItemId
-            ? `[笔记:${e.noteId}](zotero://select?item=${e.noteId}) | [条目:${e.parentItemId}](zotero://select?itemId=${e.parentItemId})`
-            : `[笔记:${e.noteId}](zotero://select?item=${e.noteId})`;
+            ? `[${getString('tool-result-note')} #${e.noteId}](zotero://select?item=${e.noteId}) | [${getString('tool-result-item-id', { args: { id: e.parentItemId } }).replace('#', '')}](zotero://select?itemId=${e.parentItemId})`
+            : `[${getString('tool-result-note')} #${e.noteId}](zotero://select?item=${e.noteId})`;
           parts.push(`- ${icon} ${e.title} — ${link}`);
         }
       }
@@ -1405,10 +1406,10 @@ class ResearchOrchestrator {
         })
         .filter(Boolean);
       if (searchQueries.length > 0) {
-        parts.push(`\n## 搜索记录 (${searchQueries.length} 次)\n${searchQueries.map(q => `- ${q}`).join("\n")}`);
+        parts.push(`\n## ${getString('research-search-log', { args: { count: searchQueries.length } })}\n${searchQueries.map(q => `- ${q}`).join("\n")}`);
       }
 
-      parts.push(`\n> 注：AI 综合生成失败，以上为研究过程中收集的证据。证据已归档到 Zotero 笔记中，可按笔记链接查看。`);
+      parts.push(`\n> ${getString('research-fallback-note')}`);
     }
     return parts.join("\n");
   }
@@ -1419,13 +1420,13 @@ class ResearchOrchestrator {
     const mermaid = researchGraphTracker.getMermaid();
     if (!mermaid.keywordNetwork && !mermaid.searchFlow) return;
 
-    let html = `<h1>[研究图谱] ${question.slice(0, 60)}</h1>`;
+    let html = `<h1>${getString('research-graph-note-title')} ${question.slice(0, 60)}</h1>`;
 
     if (mermaid.searchFlow) {
-      html += `<h2>搜索流程</h2><pre class="mermaid">${mermaid.searchFlow}</pre>`;
+      html += `<h2>${getString('research-flow-graph')}</h2><pre class="mermaid">${mermaid.searchFlow}</pre>`;
     }
     if (mermaid.keywordNetwork) {
-      html += `<h2>关键词网络</h2><pre class="mermaid">${mermaid.keywordNetwork}</pre>`;
+      html += `<h2>${getString('research-keyword-graph')}</h2><pre class="mermaid">${mermaid.keywordNetwork}</pre>`;
     }
 
     try {
@@ -1443,8 +1444,8 @@ class ResearchOrchestrator {
 
   private async saveReportNote(question: string, content: string, collectionId?: number): Promise<void> {
     const timestamp = new Date().toISOString().slice(0, 19).replace("T", " ");
-    const html = `<h1>[研究报告] ${escapeHtml(question.slice(0, 60))}</h1>` +
-      `<p><b>生成时间:</b> ${timestamp}</p><hr/>` +
+    const html = `<h1>${getString('research-report-note-title')} ${escapeHtml(question.slice(0, 60))}</h1>` +
+      `<p><b>${getString('research-generated-at')}</b> ${timestamp}</p><hr/>` +
       noteMarkdownToHtml(content);
     try {
       const note = new Zotero.Item("note");
@@ -1534,7 +1535,7 @@ class ResearchOrchestrator {
     await this.saveSession(sessionId, { status: 'executing', updatedAt: Date.now() });
 
     const queueId = createProgressQueue(
-      `深度研究(继续): ${config.question.slice(0, 30)}...`,
+      `${getString('research-resume-queue')} ${config.question.slice(0, 30)}...`,
       1,
       'chrome://zotero/skin/16/universal/process.svg',
     );
@@ -1548,8 +1549,8 @@ class ResearchOrchestrator {
       // Emit sessionId immediately so bridge can capture it for cancel/pause routing
       onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
 
-      const AgentModule = await import('../agent/AgentEngine');
-      const agent = (AgentModule as any).default;
+      const AgentModule: { default: typeof AgentEngine } = await import('../agent/AgentEngine');
+      const agent = AgentModule.default;
 
       // Delegate Phase 2-5 to shared runPhases method
       const result = await this.runPhases(
@@ -1568,8 +1569,8 @@ class ResearchOrchestrator {
         this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds), subIndexTracker.value, evidenceStore, allActions, learnings,
       ));
       await this.saveSession(sessionId, { status: 'paused', error: error.message, updatedAt: Date.now() });
-      failQueue(queueId, '研究已暂停');
-      onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停，可稍后继续' });
+      failQueue(queueId, getString('research-paused-generic'));
+      onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-can-resume') });
       return { sessionId, report: null, critique: null };
     } finally {
       this.cancelTokens.delete(sessionId);
@@ -1613,7 +1614,7 @@ class ResearchOrchestrator {
     if (startPhase < 2 && dimensions.length > 0) {
       onProgress?.({
         stage: 'researching', type: 'phase',
-        detail: `阶段 2/5: 深度调研 (${dimensions.length} 个维度)`,
+        detail: getString('research-phase-2-detail', { args: { count: dimensions.length } }),
         phase: { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length },
         dimensions,
       });
@@ -1683,7 +1684,7 @@ class ResearchOrchestrator {
     if (startPhase < 4 && activeSections.length > 0) {
       onProgress?.({
         stage: 'researching', type: 'phase',
-        detail: `阶段 4/5: 分节撰写 (${activeSections.length} 个章节)`,
+        detail: getString('research-phase-4-detail', { args: { count: activeSections.length } }),
         phase: { name: 'writing', index: 4, total: 5, subTotal: activeSections.length },
         sections: activeSections.map(s => s.title),
       });
@@ -1751,8 +1752,8 @@ class ResearchOrchestrator {
       const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts, allReadNoteIds);
 
       await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
-      completeQueue(queueId, '研究完成');
-      onProgress?.({ stage: 'done', type: 'stage', detail: '研究完成' });
+      completeQueue(queueId, getString('research-complete'));
+      onProgress?.({ stage: 'done', type: 'stage', detail: getString('research-complete') });
 
       try {
         await this.saveGraphNote(config.question, collectionId);
@@ -1801,8 +1802,8 @@ class ResearchOrchestrator {
       phaseIndex, subIndex, evidenceStore, allActions, learnings,
     ));
     await this.saveSession(sessionId, { status: 'paused', updatedAt: Date.now() });
-    failQueue(queueId, '研究已暂停');
-    onProgress?.({ stage: 'error', type: 'stage', detail: '研究已暂停（达到迭代上限，可稍后继续）' });
+    failQueue(queueId, getString('research-paused-generic'));
+    onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-iteration') });
     return { sessionId, report: null, critique: null, paused: true };
   }
 

@@ -1,6 +1,7 @@
 /**
  * ToolIconMap — Maps tool names to icons + human-readable labels.
  * Supports pattern matching for tool categories.
+ * Labels are i18n-aware via getString().
  */
 
 import React from 'react';
@@ -9,6 +10,7 @@ import {
   CodeIcon, BookIcon, TagIcon, BrainIcon, BoltIcon, DownloadIcon,
   CheckIcon, TerminalIcon, RefreshIcon, CopyIcon, ChevronDownIcon,
 } from '../../../utils/icons';
+import { getString } from '../../../utils/locale';
 
 /** Tool category icons */
 const CATEGORY_ICONS: Record<string, React.FC<{ size?: number; className?: string }>> = {
@@ -30,103 +32,105 @@ const CATEGORY_ICONS: Record<string, React.FC<{ size?: number; className?: strin
 };
 
 /** Human-readable labels for common tool names */
-export const TOOL_LABELS: Record<string, string> = {
-  // Search
-  'Search Library': 'Search Library',
-  'List Missing PDFs': 'Missing PDFs',
-  'Search Academic Literature': 'Search Papers',
-  'Search Web': 'Web Search',
-  'Visit Webpage': 'Visit Page',
-  'Get Citation Chain': 'Citation Chain',
-  'Sort Items by Relevance': 'Sort by Relevance',
-  'Search Annotations Across Papers': 'Search Annotations',
-  // Read
-  'Get Item Details': 'Item Details',
-  'Get Notes': 'Get Notes',
-  'Get Annotations': 'Get Annotations',
-  'Get PDF Text': 'PDF Text',
-  'Analyze PDF Layout': 'PDF Layout',
-  'Extract PDF Tables': 'PDF Tables',
-  'Get PDF Body Text': 'PDF Body',
-  'Parse Paper Structure': 'Structure',
-  'Parse PDF to Markdown (MinerU)': 'Parse PDF',
-  'Extract Paper Images': 'Images',
-  'Extract Paper Keywords': 'Keywords',
-  'Extract Paper References': 'References',
-  // Write
-  'Create Note': 'Create Note',
-  'Update Note': 'Update Note',
-  'Delete Note': 'Delete Note',
-  'Delete Item': 'Delete Item',
-  'Append to Note': 'Append Note',
-  'Import Article': 'Import Article',
-  'Find and Attach PDF': 'Attach PDF',
-  'Download PDF from URL': 'Download PDF',
-  'Attach Web Snapshot': 'Web Snapshot',
-  'Update Item Field': 'Update Field',
-  'Generate Image': 'Generate Image',
-  'Edit Skill': 'Edit Skill',
-  'Delete Skill': 'Delete Skill',
-  // Collections
-  'Update Tags': 'Update Tags',
-  'Create Collection': 'Create Collection',
-  'Add to Collection': 'Add to Collection',
-  'Get Collections': 'Get Collections',
-  'Remove from Collection': 'Remove from Collection',
-  'Move to Collection': 'Move to Collection',
-  'Delete Collection': 'Delete Collection',
-  // Analysis
-  'Suggest Tags': 'Suggest Tags',
-  'Find Backlinks': 'Find Backlinks',
-  'Research Trends Analysis': 'Trends Analysis',
-  'Recommend Papers': 'Recommend Papers',
-  'Summarize Paper': 'Summarize',
-  'Build Relationship Graph': 'Relationship Graph',
-  'Full-text Q&A': 'Full-text Q&A',
-  'Analyze Paper Figures': 'Figures',
-  'Score Paper Quality': 'Score Quality',
-  // Synthesis
-  'Draft Literature Review': 'Literature Review',
-  'Find Research Gaps': 'Research Gaps',
-  'Generate Research Hypotheses': 'Research Hypotheses',
-  'Cross-Paper Q&A': 'Cross-Paper Q&A',
-  'Compare Papers': 'Compare Papers',
-  'Cluster Annotations by Topic': 'Cluster Annotations',
-  'Synthesize Notes from Annotations': 'Synthesize Notes',
-  // Reader
-  'Explain Text in Context': 'Explain Text',
-  'Summarize Paper Section': 'Summarize Section',
-  'Read Clipboard': 'Read Clipboard',
-  'Translate Text': 'Translate',
-  'Execute Code': 'Execute Code',
-  // Export
-  'Export Notes': 'Export Notes',
-  'Export to DOCX': 'Export DOCX',
-  'Format Citation': 'Format Citation',
-  'Generate Bibliography': 'Bibliography',
-  // Maintenance
-  'Find Duplicate Items': 'Find Duplicates',
-  'Merge Duplicate Items': 'Merge Duplicates',
-  'Check Item for Retraction': 'Check Retraction',
-  'Scan Library for Retracted Items': 'Scan Retractions',
-  'Diagnose All Tools': 'Diagnose Tools',
-  // Memory
-  'Update User Profile': 'Update Profile',
-  'Extract User Profile': 'Extract Profile',
-  'Remember User Fact': 'Remember Fact',
-  'Get User Memory': 'Get Memory',
-  'Search User Memory': 'Search Memory',
-  'Forget User Fact': 'Forget Fact',
-  'Set User Rule': 'Set Rule',
-  'Remove User Rule': 'Remove Rule',
-  'Get Recent Session Summaries': 'Session History',
-  // Feeds
-  'Subscribe to RSS Feed': 'Subscribe RSS',
-  'List RSS Subscriptions': 'RSS Subscriptions',
-  'Update RSS Feed': 'Update RSS',
-  'List RSS Feed Items': 'RSS Items',
-  'Discover RSS Feed from URL': 'Discover RSS',
-};
+function getToolLabels(): Record<string, string> {
+  return {
+    // Search
+    'Search Library': getString('tool-label-search-library'),
+    'List Missing PDFs': getString('tool-label-missing-pdfs'),
+    'Search Academic Literature': getString('tool-label-search-papers'),
+    'Search Web': getString('tool-label-web-search'),
+    'Visit Webpage': getString('tool-label-visit-page'),
+    'Get Citation Chain': getString('tool-label-citation-chain'),
+    'Sort Items by Relevance': getString('tool-label-sort-relevance'),
+    'Search Annotations Across Papers': getString('tool-label-search-annotations'),
+    // Read
+    'Get Item Details': getString('tool-label-item-details'),
+    'Get Notes': getString('tool-label-get-notes'),
+    'Get Annotations': getString('tool-label-get-annotations'),
+    'Get PDF Text': getString('tool-label-pdf-text'),
+    'Analyze PDF Layout': getString('tool-label-pdf-layout'),
+    'Extract PDF Tables': getString('tool-label-pdf-tables'),
+    'Get PDF Body Text': getString('tool-label-pdf-body'),
+    'Parse Paper Structure': getString('tool-label-structure'),
+    'Parse PDF to Markdown (MinerU)': getString('tool-label-parse-pdf'),
+    'Extract Paper Images': getString('tool-label-images'),
+    'Extract Paper Keywords': getString('tool-label-keywords'),
+    'Extract Paper References': getString('tool-label-references'),
+    // Write
+    'Create Note': getString('tool-label-create-note'),
+    'Update Note': getString('tool-label-update-note'),
+    'Delete Note': getString('tool-label-delete-note'),
+    'Delete Item': getString('tool-label-delete-item'),
+    'Append to Note': getString('tool-label-append-note'),
+    'Import Article': getString('tool-label-import-article'),
+    'Find and Attach PDF': getString('tool-label-attach-pdf'),
+    'Download PDF from URL': getString('tool-label-download-pdf'),
+    'Attach Web Snapshot': getString('tool-label-web-snapshot'),
+    'Update Item Field': getString('tool-label-update-field'),
+    'Generate Image': getString('tool-label-generate-image'),
+    'Edit Skill': getString('tool-label-edit-skill'),
+    'Delete Skill': getString('tool-label-delete-skill'),
+    // Collections
+    'Update Tags': getString('tool-label-update-tags'),
+    'Create Collection': getString('tool-label-create-collection'),
+    'Add to Collection': getString('tool-label-add-collection'),
+    'Get Collections': getString('tool-label-get-collections'),
+    'Remove from Collection': getString('tool-label-remove-collection'),
+    'Move to Collection': getString('tool-label-move-collection'),
+    'Delete Collection': getString('tool-label-delete-collection'),
+    // Analysis
+    'Suggest Tags': getString('tool-label-suggest-tags'),
+    'Find Backlinks': getString('tool-label-backlinks'),
+    'Research Trends Analysis': getString('tool-label-trends'),
+    'Recommend Papers': getString('tool-label-recommend-papers'),
+    'Summarize Paper': getString('tool-label-summarize'),
+    'Build Relationship Graph': getString('tool-label-graph'),
+    'Full-text Q&A': getString('tool-label-fulltext-qa'),
+    'Analyze Paper Figures': getString('tool-label-figures'),
+    'Score Paper Quality': getString('tool-label-score'),
+    // Synthesis
+    'Draft Literature Review': getString('tool-label-review'),
+    'Find Research Gaps': getString('tool-label-gaps'),
+    'Generate Research Hypotheses': getString('tool-label-hypotheses'),
+    'Cross-Paper Q&A': getString('tool-label-cross-qa'),
+    'Compare Papers': getString('tool-label-compare'),
+    'Cluster Annotations by Topic': getString('tool-label-cluster'),
+    'Synthesize Notes from Annotations': getString('tool-label-synthesize'),
+    // Reader
+    'Explain Text in Context': getString('tool-label-explain'),
+    'Summarize Paper Section': getString('tool-label-summarize-section'),
+    'Read Clipboard': getString('tool-label-clipboard'),
+    'Translate Text': getString('tool-label-translate'),
+    'Execute Code': getString('tool-label-execute-code'),
+    // Export
+    'Export Notes': getString('tool-label-export-notes'),
+    'Export to DOCX': getString('tool-label-export-docx'),
+    'Format Citation': getString('tool-label-format-citation'),
+    'Generate Bibliography': getString('tool-label-bibliography'),
+    // Maintenance
+    'Find Duplicate Items': getString('tool-label-duplicates'),
+    'Merge Duplicate Items': getString('tool-label-merge-duplicates'),
+    'Check Item for Retraction': getString('tool-label-retraction'),
+    'Scan Library for Retracted Items': getString('tool-label-scan-retractions'),
+    'Diagnose All Tools': getString('tool-label-diagnose'),
+    // Memory
+    'Update User Profile': getString('tool-label-update-profile'),
+    'Extract User Profile': getString('tool-label-extract-profile'),
+    'Remember User Fact': getString('tool-label-remember'),
+    'Get User Memory': getString('tool-label-get-memory'),
+    'Search User Memory': getString('tool-label-search-memory'),
+    'Forget User Fact': getString('tool-label-forget'),
+    'Set User Rule': getString('tool-label-set-rule'),
+    'Remove User Rule': getString('tool-label-remove-rule'),
+    'Get Recent Session Summaries': getString('tool-label-session-history'),
+    // Feeds
+    'Subscribe to RSS Feed': getString('tool-label-subscribe-rss'),
+    'List RSS Subscriptions': getString('tool-label-rss-list'),
+    'Update RSS Feed': getString('tool-label-rss-update'),
+    'List RSS Feed Items': getString('tool-label-rss-items'),
+    'Discover RSS Feed from URL': getString('tool-label-rss-discover'),
+  };
+}
 
 /** Detect tool category from name */
 function detectCategory(toolName: string): string {
@@ -156,7 +160,8 @@ export interface ToolIconInfo {
 
 /** Get icon and label for a tool name */
 export function getToolInfo(toolName: string): ToolIconInfo {
-  const label = TOOL_LABELS[toolName] || toolName;
+  const labels = getToolLabels();
+  const label = labels[toolName] || toolName;
   const category = detectCategory(toolName);
   const icon = CATEGORY_ICONS[category] || FileTextIcon;
   return { icon, label };
