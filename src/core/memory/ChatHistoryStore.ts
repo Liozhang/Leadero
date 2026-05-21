@@ -124,8 +124,12 @@ class ChatHistoryStore {
    */
   async findLatestSessionByItemId(itemId: number, soulId?: string): Promise<ChatSession | null> {
     const likePattern = `%"itemId":${itemId}%`;
-    let sql = `SELECT * FROM leadero_chat_sessions
-      WHERE context LIKE ?`;
+    let sql = `SELECT s.*,
+      (SELECT SUBSTR(m.content, 1, 80) FROM leadero_chat_messages m
+       WHERE m.session_id = s.id
+       ORDER BY m.timestamp DESC LIMIT 1) as last_message_content
+      FROM leadero_chat_sessions s
+      WHERE s.context LIKE ?`;
     const params: any[] = [likePattern];
 
     if (soulId) {
@@ -181,7 +185,11 @@ class ChatHistoryStore {
 
   async getSession(id: string): Promise<ChatSession | null> {
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM leadero_chat_sessions WHERE id = ?",
+      `SELECT s.*,
+        (SELECT SUBSTR(m.content, 1, 80) FROM leadero_chat_messages m
+         WHERE m.session_id = s.id
+         ORDER BY m.timestamp DESC LIMIT 1) as last_message_content
+       FROM leadero_chat_sessions s WHERE s.id = ?`,
       [id]
     )) as ChatSessionRow[];
 
@@ -591,7 +599,11 @@ class ChatHistoryStore {
       .replace(/%/g, '\\%')
       .replace(/_/g, '\\_');
     let sql = `
-      SELECT DISTINCT s.* FROM leadero_chat_sessions s
+      SELECT DISTINCT s.*,
+        (SELECT SUBSTR(m2.content, 1, 80) FROM leadero_chat_messages m2
+         WHERE m2.session_id = s.id
+         ORDER BY m2.timestamp DESC LIMIT 1) as last_message_content
+      FROM leadero_chat_sessions s
       LEFT JOIN leadero_chat_messages m ON s.id = m.session_id
       WHERE (s.title LIKE ? ESCAPE '\\' OR m.content LIKE ? ESCAPE '\\')
     `;
@@ -621,6 +633,9 @@ class ChatHistoryStore {
     // Use GROUP BY to get one match per session, fetching only 200 chars for snippet extraction
     let sql = `
       SELECT s.*,
+        (SELECT SUBSTR(m2.content, 1, 80) FROM leadero_chat_messages m2
+         WHERE m2.session_id = s.id
+         ORDER BY m2.timestamp DESC LIMIT 1) as last_message_content,
         SUBSTR(m.content, 1, 200) AS match_content,
         m.role AS match_role,
         m.timestamp AS match_timestamp
