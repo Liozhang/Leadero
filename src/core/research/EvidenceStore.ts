@@ -66,6 +66,9 @@ export class EvidenceStore {
       case "search-online-papers":
         this.archiveAcademicSearch(args, parsed);
         break;
+      case "deep-search":
+        this.archiveDeepSearch(args, parsed);
+        break;
     }
   }
 
@@ -161,6 +164,65 @@ export class EvidenceStore {
     return noteId;
   }
 
+  /**
+   * Archive papers from deep-search pipeline as Zotero notes (pre-search).
+   * Groups papers by domain for structured evidence notes.
+   * Uses "pre:{domain}" source prefix for dedup, distinct from agent deep-search.
+   */
+  archiveBatchFromPipeline(papers: Array<{
+    title: string; authors?: string; year?: number | string;
+    doi?: string; abstract?: string; primaryDomain: string;
+    fusedScore: number; tags?: string[]; relevanceReason?: string;
+    keyContribution?: string; url?: string; round?: number;
+  }>, query?: string): void {
+    if (papers.length === 0) return;
+
+    const queryLabel = query ? ` for "${query.slice(0, 60)}"` : "";
+
+    // Group by primaryDomain
+    const domainGroups = new Map<string, typeof papers>();
+    for (const p of papers) {
+      const domain = p.primaryDomain || "Other";
+      if (!domainGroups.has(domain)) domainGroups.set(domain, []);
+      domainGroups.get(domain)!.push(p);
+    }
+
+    for (const [domain, group] of domainGroups) {
+      const queryInfo = query ? `<b>Query:</b> ${escapeHtml(query)} | ` : "";
+      let content = `<p>${queryInfo}<b>Domain:</b> ${escapeHtml(domain)} | <b>Papers:</b> ${group.length}</p><ul>`;
+      for (const p of group) {
+        const title = escapeHtml(p.title || "Untitled");
+        const year = p.year || "";
+        const score = Math.round(p.fusedScore || 0);
+        const tags = p.tags?.slice(0, 3).map((t) => escapeHtml(t)).join(", ") || "";
+        const doi = p.doi ? `<a href="https://doi.org/${escapeHtml(p.doi)}">DOI</a>` : "";
+        content += `<li>${title}${year ? ` (${year})` : ""} [${score}] ${doi}`
+          + (tags ? `<br/><i>${tags}</i>` : "")
+          + (p.keyContribution ? `<br/>${escapeHtml(p.keyContribution.slice(0, 200))}` : "")
+          + `</li>`;
+      }
+      content += "</ul>";
+
+      const html = this.buildNoteHtml(
+        `Pre-search${queryLabel}: ${domain} (${group.length})`,
+        domain,
+        "deep-search",
+        content,
+        true,
+      );
+
+      const entry: EvidenceEntry = {
+        noteId: 0,
+        type: "deep-search",
+        source: `pre:${domain}`,
+        title: `Pre-search: ${domain} (${group.length})`,
+        excerpt: group.slice(0, 5).map((p) => p.title || "").join("; ").slice(0, 200),
+        confidence: "medium",
+      };
+      this.trackSave(entry, this.saveNote(html));
+    }
+  }
+
   // --- Private methods ---
 
   /**
@@ -191,7 +253,9 @@ export class EvidenceStore {
   private dedupKeyFor(entry: EvidenceEntry): string {
     if (entry.type === "pdf-text") return `pdf:${entry.source}`;
     if (entry.type === "webpage") return `web:${entry.source}`;
-    return `search:${entry.source}`;
+    if (entry.type === "section-draft") return `draft:${entry.index}`;
+    // academic-search, deep-search
+    return `${entry.type}:${entry.source}`;
   }
 
   private archivePdfText(args: Record<string, any>, parsed: any): void {
@@ -285,6 +349,64 @@ export class EvidenceStore {
       confidence: 'low',
     };
     this.trackSave(entry, this.saveNote(html));
+  }
+
+  private archiveDeepSearch(args: Record<string, any>, parsed: any): void {
+    const query = args.query as string | undefined;
+    if (!query) return;
+
+    const papers: any[] = parsed.papers || [];
+    if (papers.length === 0) return;
+
+    // Group by primaryDomain for structured notes
+    const domainGroups = new Map<string, any[]>();
+    for (const p of papers) {
+      const domain = p.primaryDomain || "Other";
+      if (!domainGroups.has(domain)) domainGroups.set(domain, []);
+      domainGroups.get(domain)!.push(p);
+    }
+
+    for (const [domain, group] of domainGroups) {
+      // Use "agent:{queryHash}:{domain}" for dedup, distinct from pre-search "pre:{domain}"
+      const queryKey = query.slice(0, 40).replace(/[^a-zA-Z0-9\u4e00-\u9fff]/g, "_");
+      const sourceKey = `agent:${queryKey}:${domain}`;
+
+      const entry: EvidenceEntry = {
+        noteId: 0,
+        type: "deep-search",
+        source: sourceKey,
+        title: `Deep search ("${query.slice(0, 40)}"): ${domain} (${group.length})`,
+        excerpt: group.slice(0, 5).map((p: any) => p.title || "").join("; ").slice(0, 200),
+        confidence: "medium",
+      };
+
+      // Skip if already archived
+      const dedupKey = this.dedupKeyForEntry(entry);
+      if (this.archived.has(dedupKey)) continue;
+
+      let content = `<p><b>Query:</b> ${escapeHtml(query)} | <b>Domain:</b> ${escapeHtml(domain)} | <b>Papers:</b> ${group.length}</p><ul>`;
+      for (const p of group.slice(0, 20)) {
+        const title = escapeHtml(p.title || "Untitled");
+        const score = Math.round(p.fusedScore || 0);
+        const doi = p.doi ? `<a href="https://doi.org/${escapeHtml(p.doi)}">DOI</a>` : "";
+        content += `<li>${title} [${score}] ${doi}</li>`;
+      }
+      content += "</ul>";
+
+      const html = this.buildNoteHtml(
+        `Deep search ("${query.slice(0, 40)}"): ${domain} (${group.length})`,
+        domain,
+        "deep-search",
+        content,
+        true,
+      );
+      this.trackSave(entry, this.saveNote(html));
+    }
+  }
+
+  /** Build dedup key from an entry (public-facing wrapper for external callers). */
+  private dedupKeyForEntry(entry: EvidenceEntry): string {
+    return this.dedupKeyFor(entry);
   }
 
   /**
