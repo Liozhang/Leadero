@@ -26,6 +26,7 @@
 import MemoryStore from '../memory/MemoryStore';
 import AgentEngine from '../agent/AgentEngine';
 import promptTemplateManager from '../prompt/PromptTemplateManager';
+import { runSearchPipeline } from '../search/SearchPipeline';
 import {
   createProgressQueue,
   updateProgress,
@@ -72,9 +73,10 @@ const MAX_SECTIONS = 10;
 const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
   // Phase 1: Broad survey — search, read, import, create notes for evidence
   exploration: [
-    // Search
+    // Search (atomic + deep pipeline)
     "search-library", "search-online-papers", "search-web", "visit-webpage",
     "trace-citation-chain", "rank-items-by-relevance", "search-annotations",
+    "deep-search",
     // Read
     "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
     "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
@@ -94,6 +96,7 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     // Search
     "search-library", "search-online-papers", "search-web", "visit-webpage",
     "trace-citation-chain", "rank-items-by-relevance", "search-annotations",
+    "deep-search",
     // Read
     "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
     "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
@@ -173,6 +176,8 @@ class ResearchOrchestrator {
   private static instance: ResearchOrchestrator;
   /** Per-session cancel tokens. Key is the research sessionId (e.g. "research-1234567890"). */
   private cancelTokens = new Map<string, { aborted: boolean }>();
+  /** Guard against concurrent startResearch calls. */
+  private running = false;
 
   private constructor() {}
 
@@ -193,6 +198,11 @@ class ResearchOrchestrator {
     config: ResearchConfig,
     onProgress?: (event: ResearchProgressEvent) => void,
   ): Promise<ResearchResult> {
+    if (this.running) {
+      return { sessionId: '', report: null, critique: null };
+    }
+    this.running = true;
+
     const sessionId = `research-${Date.now()}`;
     this.cancelTokens.set(sessionId, { aborted: false });
     researchGraphTracker.reset();
@@ -221,7 +231,7 @@ class ResearchOrchestrator {
     }
 
     const queueId = createProgressQueue(
-      `深度研究: ${config.question.slice(0, 30)}...`,
+      `Research: ${config.question.slice(0, 30)}...`,
       1,
       'chrome://zotero/skin/16/universal/process.svg',
     );
@@ -253,22 +263,35 @@ class ResearchOrchestrator {
       this.checkCancel(sessionId);
       // Emit sessionId immediately so bridge can capture it for cancel/pause routing
       onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
-      report('正在启动深度研究...');
+      report('Starting deep research...');
 
       // Load AgentEngine singleton
       const AgentModule = await import('../agent/AgentEngine');
       const agent = (AgentModule as any).default;
 
+      // --- Pre-search: Deep search for direction discovery ---
+      let preSearchSummary = '';
+      try {
+        const preSearch = await this.runDeepSearchPrefetch(config, evidenceStore, researchCollectionId, sessionId, report, allActions);
+        if (preSearch) {
+          preSearchSummary = preSearch.summary;
+          report(`Pre-search done: ${preSearch.paperCount} papers across ${preSearch.domainCount} directions`);
+        }
+      } catch (e: any) {
+        if (e?.message === 'cancelled') throw e; // propagate cancellation
+        // pre-search failure is non-blocking
+      }
+
       // --- Phase 1: Exploration ---
       this.emitPhase(onProgress, { name: 'exploration', index: 1, total: 5 });
-      report('阶段 1/5: 初步调研');
+      report('Phase 1/5: Exploration');
       const phase1Result = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         learnings, -1, sessionId,
         {
           systemPromptKey: 'research-exploration',
           fallbackPrompt: FALLBACK_EXPLORATION_PROMPT,
-          userMessage: this.buildExplorationMessage(config),
+          userMessage: this.buildExplorationMessage(config, preSearchSummary),
 
           disableForceSynthesis: false,
           phaseName: 'exploration',
@@ -376,6 +399,7 @@ class ResearchOrchestrator {
       return { sessionId, report: null, critique: null };
     } finally {
       this.cancelTokens.delete(sessionId);
+      this.running = false;
     }
   }
 
@@ -665,9 +689,134 @@ class ResearchOrchestrator {
     };
   }
 
+  // --- Deep Search Pre-fetch ---
+
+  /**
+   * Run deep-search pipeline before Phase 1 to discover research directions.
+   * Returns a landscape summary (domain coverage + keywords + gaps) for Phase 1.
+   * Failure is non-blocking — returns null so Phase 1 proceeds normally.
+   */
+  private async runDeepSearchPrefetch(
+    config: ResearchConfig,
+    evidenceStore: EvidenceStore,
+    _collectionId?: number,
+    sessionId?: string,
+    report?: (detail: string) => void,
+    allActions?: AgentAction[],
+  ): Promise<{ summary: string; paperCount: number; domainCount: number } | null> {
+    let pollInterval: ReturnType<typeof setInterval> | undefined;
+    try {
+      // Build AbortController to forward cancellation to pipeline
+      const controller = new AbortController();
+      const cancelToken = sessionId ? this.cancelTokens.get(sessionId) : undefined;
+      // Poll cancelToken.aborted and forward to AbortController
+      if (cancelToken) {
+        pollInterval = setInterval(() => {
+          if (cancelToken.aborted) controller.abort();
+        }, 500);
+      }
+
+      report?.('Pre-search: expanding queries...');
+
+      const result = await runSearchPipeline({
+        query: config.question,
+        maxRounds: 2,
+        maxResultsPerRound: 15,
+        maxTotalResults: 30,
+        scoreThreshold: 40, // Intentionally lower than default 50 — pre-search favors breadth over precision
+        aiWeight: 0.7,
+        abortSignal: controller.signal,
+      });
+
+      const { papers, metadata } = result;
+      if (papers.length === 0) return null;
+
+      // Archive to EvidenceStore (domain-grouped notes)
+      evidenceStore.archiveBatchFromPipeline(papers, config.question);
+
+      // Feed queries to graph tracker
+      await researchGraphTracker.feedFromPipeline(
+        metadata.queriesByRound,
+        metadata.discoveredQueries,
+      );
+
+      // Persist pipeline queries as synthetic actions for graph rebuild on resume
+      allActions.push({
+        toolCallId: "deep-search-pipeline",
+        toolName: "deep-search-pipeline",
+        arguments: { queriesByRound: metadata.queriesByRound, discoveredQueries: metadata.discoveredQueries },
+        result: "",
+        success: true,
+      });
+
+      // Build landscape summary (~2500 tokens max)
+      const summary = this.buildLandscapeSummary(papers, metadata);
+
+      return {
+        summary,
+        paperCount: papers.length,
+        domainCount: new Set(papers.map((p) => p.primaryDomain).filter(Boolean)).size,
+      };
+    } catch {
+      return null;
+    } finally {
+      if (pollInterval) clearInterval(pollInterval);
+    }
+  }
+
+  /**
+   * Build a concise "research landscape" summary from pipeline results.
+   * High-value info (discovered queries, events) first to survive truncation.
+   */
+  private buildLandscapeSummary(
+    papers: any[],
+    metadata: any,
+  ): string {
+    const sections: string[] = [];
+
+    // 1. Discovered queries (highest value, compact)
+    if (metadata.discoveredQueries?.length > 0) {
+      sections.push(`**Discovered search directions:** ${metadata.discoveredQueries.slice(0, 8).join("; ")}`);
+    }
+
+    // 2. Decomposed events from roundup articles
+    if (metadata.decomposedEvents?.length > 0) {
+      sections.push(`**Sub-events from review articles:**`);
+      for (const event of metadata.decomposedEvents.slice(0, 5)) {
+        sections.push(`- ${event.title}${event.queries?.length ? ` → ${event.queries.slice(0, 2).join(", ")}` : ""}`);
+      }
+    }
+
+    // 3. Domain coverage (can be long — put last so truncation affects this first)
+    const domainMap = new Map<string, any[]>();
+    for (const p of papers) {
+      const domain = p.primaryDomain || "Other";
+      if (!domainMap.has(domain)) domainMap.set(domain, []);
+      domainMap.get(domain)!.push(p);
+    }
+
+    sections.push(`\n**Covered ${domainMap.size} research directions:**`);
+    for (const [domain, group] of [...domainMap.entries()].sort((a, b) => b[1].length - a[1].length)) {
+      const keywords = [...new Set(group.flatMap((p: any) => p.tags || []))].slice(0, 5);
+      sections.push(
+        `- **${domain}** (${group.length} papers): ${keywords.join(", ") || ""}`,
+      );
+    }
+
+    // 4. Score distribution
+    const dist = metadata.scoreDistribution;
+    if (dist) {
+      sections.push(`\n**Quality distribution:** high(${dist.high}) / medium(${dist.medium}) / low(${dist.low})`);
+    }
+
+    const result = sections.join("\n");
+    // Cap at ~3000 chars to stay within ~2.5K token budget
+    return result.length > 3000 ? result.slice(0, 2997) + "..." : result;
+  }
+
   // --- Phase Message Builders ---
 
-  private buildExplorationMessage(config: ResearchConfig): string {
+  private buildExplorationMessage(config: ResearchConfig, preSearchSummary?: string): string {
     const parts = [
       `## Research Question\n${config.question}`,
     ];
@@ -683,6 +832,9 @@ class ResearchOrchestrator {
     }
     if (config.selectedItems?.length) {
       parts.push(`\n## Selected Items\nUser selected: [${config.selectedItems.join(', ')}]`);
+    }
+    if (preSearchSummary) {
+      parts.push(`\n## Pre-Search Landscape (auto-discovered)\n${preSearchSummary}\n\nIMPORTANT: The above directions have already been explored by deep-search. Focus your own searches on gap-filling, non-academic sources (search-web), and library items (search-library). Do NOT call deep-search on the main topic again.`);
     }
 
     parts.push(
@@ -1311,6 +1463,11 @@ class ResearchOrchestrator {
     sessionId: string,
     onProgress?: (event: ResearchProgressEvent) => void,
   ): Promise<ResearchResult> {
+    if (this.running) {
+      return { sessionId, report: null, critique: null };
+    }
+    this.running = true;
+
     const session = await this.getSession(sessionId);
     if (!session || (session.status !== 'paused' && session.status !== 'executing')) {
       throw new Error(`Session ${sessionId} not found or not resumable`);
@@ -1352,6 +1509,15 @@ class ResearchOrchestrator {
           const args = typeof action.arguments === "string" ? JSON.parse(action.arguments) : action.arguments;
           await researchGraphTracker.update(action.toolName, args, action.result, true, 0);
         } catch { /* skip malformed action */ }
+      }
+      // Replay pre-search pipeline data for graph rebuild
+      if (action.toolName === "deep-search-pipeline" && action.success) {
+        try {
+          const args = action.arguments;
+          if (args.queriesByRound) {
+            await researchGraphTracker.feedFromPipeline(args.queriesByRound, args.discoveredQueries || []);
+          }
+        } catch { /* skip malformed pipeline data */ }
       }
     }
 
@@ -1407,6 +1573,7 @@ class ResearchOrchestrator {
       return { sessionId, report: null, critique: null };
     } finally {
       this.cancelTokens.delete(sessionId);
+      this.running = false;
     }
   }
 
@@ -1450,14 +1617,14 @@ class ResearchOrchestrator {
         phase: { name: 'deep-dive', index: 2, total: 5, subTotal: dimensions.length },
         dimensions,
       });
-      report(`阶段 2/5: 深度调研 (${dimensions.length} 个维度)`);
+      report(`Phase 2/5: Deep dive (${dimensions.length} dimensions)`);
       const startD = startPhase === 2 ? startSub : 0;
 
       for (let d = startD; d < dimensions.length; d++) {
         if (subIndexTracker) subIndexTracker.value = d;
         researchGraphTracker.setCurrentDimension(d);
         this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
-        report(`阶段 2/5: 深度调研 — 维度 ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
+        report(`Phase 2/5: Dimension ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
 
         const ddResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
@@ -1486,7 +1653,7 @@ class ResearchOrchestrator {
     // --- Phase 3: Outline ---
     if (startPhase < 3) {
       this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
-      report('阶段 3/5: 生成大纲');
+      report('Phase 3/5: Generating outline');
       const outlineResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         learnings, -1, sessionId,
@@ -1520,13 +1687,13 @@ class ResearchOrchestrator {
         phase: { name: 'writing', index: 4, total: 5, subTotal: activeSections.length },
         sections: activeSections.map(s => s.title),
       });
-      report(`阶段 4/5: 分节撰写 (${activeSections.length} 个章节)`);
+      report(`Phase 4/5: Writing sections (${activeSections.length} sections)`);
       const startS = startPhase === 4 ? startSub : 0;
 
       for (let s = startS; s < activeSections.length; s++) {
         if (subIndexTracker) subIndexTracker.value = s;
         this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
-        report(`阶段 4/5: 撰写章节 ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
+        report(`Phase 4/5: Section ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
 
         const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
         const draftResult = await this.executePhase(
@@ -1562,7 +1729,7 @@ class ResearchOrchestrator {
     // --- Phase 5: Review ---
     if (startPhase < 5) {
       this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
-      report('阶段 5/5: 合并审校');
+      report('Phase 5/5: Review & synthesis');
       const reviewResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         learnings, -1, sessionId,
