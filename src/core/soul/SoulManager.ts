@@ -65,7 +65,14 @@ class SoulManager {
   }
 
   private async loadPresetSouls(): Promise<void> {
-    const presetFiles = ["default.md", "academic.md", "creative.md", "reader-copilot.md", "synthesis-agent.md", "digest-agent.md", "user-memory.md"];
+    const presetFiles = [
+      "default.md", "academic.md", "creative.md", "reader-copilot.md",
+      "synthesis-agent.md", "digest-agent.md", "user-memory.md",
+      "peer-reviewer.md", "writing-coach.md", "devils-advocate.md",
+      "research-advisor.md", "rebuttal-strategist.md", "lab-senior.md",
+      "literature-scout.md", "grant-writer.md", "methodology-consultant.md",
+      "presentation-crafter.md", "translation-bridge.md", "daily-companion.md",
+    ];
 
     for (const filename of presetFiles) {
       try {
@@ -219,7 +226,9 @@ class SoulManager {
       return soul.systemPrompt;
     }
 
-    let prompt = `You are ${soul.name}. ${soul.personality}.`;
+    // Preset souls identify as "Leadero (O.O)" in prompts
+    const agentName = soul.isPreset ? "Leadero (O.O)" : soul.name;
+    let prompt = `You are ${agentName}. ${soul.personality}.`;
     if (soul.values) {
       prompt += `\n\nValues: ${soul.values}`;
     }
