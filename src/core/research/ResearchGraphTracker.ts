@@ -340,8 +340,8 @@ function splitByCjkDelimiters(text: string): string[] {
 }
 
 /** Source priority: question > search > title */
-type KeywordSource = "question" | "search" | "title";
-const SOURCE_PRIORITY: Record<KeywordSource, number> = { question: 3, search: 2, title: 1 };
+type KeywordSource = "question" | "search" | "title" | "discovery";
+const SOURCE_PRIORITY: Record<KeywordSource, number> = { question: 3, search: 2, title: 1, discovery: 2 };
 
 function higherSourcePriority(a: KeywordSource, b: KeywordSource): KeywordSource {
   return (SOURCE_PRIORITY[a] || 0) >= (SOURCE_PRIORITY[b] || 0) ? a : b;
@@ -411,6 +411,57 @@ export class ResearchGraphTracker {
       this.seedTerms.add(term);
       this.addKeyword(term, "question");
     }
+  }
+
+  /**
+   * Feed deep-search pipeline data into the graph before Phase 1 runs.
+   * Registers queries from each round as exploration search nodes
+   * and extracts keywords from discovered queries.
+   */
+  async feedFromPipeline(
+    queriesByRound: string[][],
+    discoveredQueries: string[],
+  ): Promise<void> {
+    await ensureSegmentationLoaded();
+
+    for (let roundIdx = 0; roundIdx < queriesByRound.length; roundIdx++) {
+      for (const query of queriesByRound[roundIdx]) {
+        if (!query) continue;
+        this.searchCounter++;
+        const terms = extractTerms(query);
+
+        // Prefix with "Pre" to visually distinguish in graph
+        const preLabel = `Pre: ${query.length > 35 ? query.slice(0, 35) + "..." : query}`;
+
+        this.state.searchNodes.push({
+          id: `PQ${this.searchCounter}`,
+          query: preLabel,
+          toolName: "deep-search",
+          success: true,
+          iteration: -(queriesByRound.length - roundIdx), // negative = pre-search
+          rawTerms: terms.slice(0, 5),
+        });
+
+        this.state.explorationSearches.push({
+          id: `PQ${this.searchCounter}`,
+          query: preLabel,
+          toolName: "deep-search",
+          success: true,
+          iteration: -(queriesByRound.length - roundIdx),
+          rawTerms: terms.slice(0, 5),
+        });
+      }
+    }
+
+    // Add discovered queries as keywords
+    for (const q of discoveredQueries) {
+      const terms = extractTerms(q);
+      for (const t of terms) {
+        this.addKeyword(t, "discovery");
+      }
+    }
+
+    this.state.flowMermaid = this.buildFlowMermaid();
   }
 
   /**
@@ -832,9 +883,14 @@ export class ResearchGraphTracker {
     let queryIdCounter = 0;
 
     // 1. Exploration node (Phase 1 searches not matched to any dimension)
+    //    Distinguish pre-search queries from Phase 1 agent queries
     if (hasExploration) {
-      const count = this.state.explorationSearches.length;
-      const label = `Exploration<br/><small>${count} searches</small>`;
+      const preSearchCount = this.state.explorationSearches.filter(s => s.iteration < 0).length;
+      const phase1Count = this.state.explorationSearches.length - preSearchCount;
+      const parts: string[] = [];
+      if (preSearchCount > 0) parts.push(`Pre-search: ${preSearchCount}`);
+      if (phase1Count > 0) parts.push(`Phase 1: ${phase1Count}`);
+      const label = `Exploration<br/><small>${parts.join(" / ")}</small>`;
       lines.push(`    EXPL["${escapeMermaidLabel(label)}"]`);
       lines.push(`    style EXPL fill:#eff6ff,stroke:#3b82f6,stroke-width:2px`);
     }
