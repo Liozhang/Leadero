@@ -122,13 +122,17 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 - If search results mention a paper you haven't read, write "According to [source], ..." not "Paper X demonstrates ..."
 
 ## Your Task
-1. Use search-online-papers with multiple keyword variations to find relevant academic papers
-   - Each search round should use 3-5 complementary keyword variations covering different angles (definitions, mechanisms, applications, debates, recent developments). This ensures broad coverage in fewer rounds.
-2. Use search-web to get broad coverage and domain overview
+1. **Review the Pre-Search Landscape section** (if provided above) — it contains already-discovered directions and papers. Do NOT re-search the same broad query.
+2. **Use deep-search for gap-filling** — only call it for sub-angles or perspectives NOT already covered in the pre-search landscape.
+   - deep-search automatically expands queries, scores results, discovers new directions
+   - It returns papers with fused scores, domain tags, and relevance reasons
+3. Use search-online-papers for quick targeted lookups (specific papers, authors, DOIs)
+4. Use search-web to get broad coverage and non-academic perspectives
    - Apply the same 3-5 variation strategy to web searches to capture diverse perspectives
-3. If the user has a Zotero library with relevant items, use search-library as a supplementary source (optional)
-4. For the most promising results, use visit-webpage to read overview/abstract sections (NOT full articles)
-5. Identify 3-8 key dimensions/aspects of this topic that deserve deeper investigation
+5. If the user has a Zotero library with relevant items, use search-library as a supplementary source (optional)
+6. For the most promising results, use visit-webpage to read overview/abstract sections (NOT full articles)
+7. Identify 3-8 key dimensions/aspects of this topic that deserve deeper investigation
+   - Cross-reference pre-search landscape with your own findings to avoid blind spots
 
 ## Output Format
 When you have gathered sufficient breadth, output your findings in this EXACT format:
