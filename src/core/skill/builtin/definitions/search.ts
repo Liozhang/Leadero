@@ -376,6 +376,59 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "deep-search",
+        name: "Deep Search Pipeline",
+        description:
+          "Multi-round iterative deep search combining AI evaluation with heuristic scoring. Expands queries into sub-queries, fetches full text when available for 5-dimension scoring, discovers new queries from high-quality results, and decomposes roundup articles into trackable sub-events. Returns papers with fused scores (AI 70% + heuristic 30%). Best for thorough literature discovery on a research topic.",
+        category: "search",
+        parameters: [
+          {
+            name: "query",
+            type: "string",
+            description: "Research topic or question to search for",
+            required: true,
+          },
+          {
+            name: "maxRounds",
+            type: "number",
+            description: "Maximum search iteration rounds (1-5)",
+            required: false,
+            default: 3,
+            minimum: 1,
+            maximum: 5,
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Maximum total results to return (5-100)",
+            required: false,
+            default: 30,
+            minimum: 5,
+            maximum: 100,
+          },
+          {
+            name: "sources",
+            type: "array",
+            description: "Which academic APIs to search. Omit for default set.",
+            required: false,
+            enum: ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed", "github"],
+          },
+          {
+            name: "scoreThreshold",
+            type: "number",
+            description: "Minimum fused score (0-100) to include in results",
+            required: false,
+            default: 50,
+            minimum: 0,
+            maximum: 100,
+          },
+        ],
+        handler: "deepSearch",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

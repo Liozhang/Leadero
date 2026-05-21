@@ -82,6 +82,9 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   "discover-related-papers": "chat",
   "generate-research-suggestions": "chat",
 
+  // Deep Search: multi-round iterative pipeline
+  "deep-search": "chat",
+
   // Embedding: semantic search / similarity (use embedding-aware provider)
   "qa-cross-papers": "embedding",
   "cluster-annotations": "embedding",
