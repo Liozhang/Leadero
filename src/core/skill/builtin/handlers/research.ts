@@ -532,6 +532,59 @@ const handlers = {
       note: `AI analyzed your library's research directions and identified ${suggestions.length} knowledge gaps`,
     };
   },
+
+  async deepSearch(args: {
+    query: string;
+    maxRounds?: number;
+    maxResults?: number;
+    sources?: string[];
+    scoreThreshold?: number;
+  }): Promise<any> {
+    const { runSearchPipeline } = await import("../../../search/SearchPipeline");
+
+    // NOTE: No abortSignal passed here — handler has no access to session cancelToken.
+    // Cancellation is checked at the next iteration boundary by ResearchOrchestrator.
+    const result = await runSearchPipeline({
+      query: args.query,
+      maxRounds: args.maxRounds ?? 3,
+      maxResultsPerRound: 20,
+      maxTotalResults: args.maxResults ?? 30,
+      sources: args.sources,
+      scoreThreshold: args.scoreThreshold ?? 50,
+      aiWeight: 0.7,
+    });
+
+    // Return compact summaries to avoid context bloat
+    const compactPapers = result.papers.map((p: any) => ({
+      title: p.title,
+      authors: (p.authors || "").slice(0, 100),
+      year: p.year,
+      doi: p.doi,
+      fusedScore: p.fusedScore,
+      primaryDomain: p.primaryDomain,
+      tags: p.tags,
+      relevanceReason: p.relevanceReason,
+      keyContribution: p.keyContribution,
+      url: p.url,
+      isRoundup: p.isRoundup,
+      isBreakthrough: p.isBreakthrough,
+    }));
+
+    return {
+      success: true,
+      totalPapers: result.papers.length,
+      rounds: result.metadata.rounds,
+      totalSearched: result.metadata.totalSearched,
+      totalEvaluated: result.metadata.totalEvaluated,
+      fullTextFetched: result.metadata.totalFullTextFetched,
+      scoreDistribution: result.metadata.scoreDistribution,
+      discoveredQueries: result.metadata.discoveredQueries,
+      decomposedEvents: result.metadata.decomposedEvents,
+      papers: compactPapers,
+      note: `Deep search completed in ${result.metadata.rounds} rounds: ${result.metadata.totalSearched} found → ${result.metadata.totalEvaluated} evaluated → ${result.papers.length} passed threshold (${result.metadata.scoreDistribution.high} high / ${result.metadata.scoreDistribution.medium} medium / ${result.metadata.scoreDistribution.low} low quality)`
+        + (result.metadata.aiFallbackCount > 0 ? `. Note: ${result.metadata.aiFallbackCount} papers used heuristic-only scoring (AI evaluation failed), capped at 50.` : ''),
+    };
+  },
 };
 
 export default handlers;
