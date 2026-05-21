@@ -70,6 +70,10 @@ class AgentEngine {
   private retryCount = 0;
   private emergencyCompactCount = 0;
   private summarizeFailCount = 0;
+  private consecutiveErrorInjections = 0;
+  private http500RetryCount = 0;
+  private static readonly MAX_ERROR_INJECTIONS = 2;
+  private static readonly MAX_500_RETRIES = 1;
 
   // ── Centralized approval/continuation state (F5) ──────────────────
   // These Maps are the single source of truth for pending Promise resolvers.
@@ -168,6 +172,8 @@ class AgentEngine {
     this.retryCount = 0;
     this.emergencyCompactCount = 0;
     this.summarizeFailCount = 0;
+    this.consecutiveErrorInjections = 0;
+    this.http500RetryCount = 0;
 
     // Idle timeout: reset after each progress step (AI response or tool execution)
     // Only triggers if no progress is made for the configured duration
@@ -459,37 +465,50 @@ class AgentEngine {
         );
       } catch (e: any) {
         if (this.isRecoverableError(e) && !this.cancelToken?.aborted) {
-          this.retryCount++;
-          if (this.retryCount > AgentEngine.MAX_RETRIES) {
-            // Exhausted retries — fall through to error return
-            this.updateState({
-              status: "error",
-              lastError: `${e.message} (retries exhausted)`,
-            });
-            return {
-              content: `Error: ${this.extractErrorMessage(e)} (retries exhausted)`,
-              actions,
-              thinkingSteps,
-              iterations: currentIteration,
-              soulId,
-              modelId,
-              error: this.extractErrorMessage(e),
-              usage: totalUsage,
-            };
+          // HTTP 500: limit retries to avoid hammering a broken endpoint
+          const status500 = (e.statusCode || e.status) === 500;
+          if (status500) {
+            this.http500RetryCount++;
+            if (this.http500RetryCount > AgentEngine.MAX_500_RETRIES) {
+              // Exceeded 500-specific limit — fall through to error injection
+            } else {
+              this.retryCount++;
+            }
+          } else {
+            this.retryCount++;
           }
 
-          const waitMs = this.getRetryDelay(e, this.retryCount);
-          this.updateState({
-            status: "error",
-            lastError: `[Retry ${this.retryCount}/${AgentEngine.MAX_RETRIES}] ${e.message} (waiting ${Math.round(waitMs / 1000)}s)`,
-          });
-          // Interruptible delay: check cancel token every 1s
-          const steps = Math.ceil(waitMs / 1000);
-          for (let s = 0; s < steps; s++) {
-            if (this.cancelToken?.aborted) break;
-            await Zotero.Promise.delay(1000);
+          if (!status500 || this.http500RetryCount <= AgentEngine.MAX_500_RETRIES) {
+            if (this.retryCount > AgentEngine.MAX_RETRIES) {
+              this.updateState({
+                status: "error",
+                lastError: `${e.message} (retries exhausted)`,
+              });
+              return {
+                content: `Error: ${this.extractErrorMessage(e)} (retries exhausted)`,
+                actions,
+                thinkingSteps,
+                iterations: currentIteration,
+                soulId,
+                modelId,
+                error: this.extractErrorMessage(e),
+                usage: totalUsage,
+              };
+            }
+
+            const waitMs = this.getRetryDelay(e, this.retryCount);
+            this.updateState({
+              status: "error",
+              lastError: `[Retry ${this.retryCount}/${AgentEngine.MAX_RETRIES}] ${e.message} (waiting ${Math.round(waitMs / 1000)}s)`,
+            });
+            // Interruptible delay: check cancel token every 1s
+            const steps = Math.ceil(waitMs / 1000);
+            for (let s = 0; s < steps; s++) {
+              if (this.cancelToken?.aborted) break;
+              await Zotero.Promise.delay(1000);
+            }
+            if (!this.cancelToken?.aborted) continue;
           }
-          if (!this.cancelToken?.aborted) continue;
         }
 
         // Reactive compact: context overflow → compress and retry instead of failing
@@ -519,15 +538,32 @@ class AgentEngine {
           isContextOverflow: this.isContextOverflowError(e),
         });
 
-        return {
-          content: `Error: ${this.extractErrorMessage(e)}`,
-          actions,
-          thinkingSteps,
-          iterations: currentIteration,
-          soulId,
-          modelId,
-          usage: totalUsage,
-        };
+        // Instead of terminating, inject the error into the conversation so the AI
+        // can decide what to do (retry, adjust approach, or summarize). Terminate
+        // only after too many consecutive error injections.
+        this.consecutiveErrorInjections++;
+        if (this.consecutiveErrorInjections > AgentEngine.MAX_ERROR_INJECTIONS) {
+          return {
+            content: `Error: ${this.extractErrorMessage(e)}`,
+            actions,
+            thinkingSteps,
+            iterations: currentIteration,
+            soulId,
+            modelId,
+            usage: totalUsage,
+          };
+        }
+
+        // Inject error as a tool-like assistant message so the AI can react
+        messages.push({
+          role: "assistant",
+          content: `I encountered an error while processing: ${this.extractErrorMessage(e)}. Let me adjust my approach.`,
+        });
+        messages.push({
+          role: "user",
+          content: "The previous API call failed. Please decide whether to retry with different parameters, try an alternative approach, or summarize what you have so far.",
+        });
+        continue;
       }
 
       if (response.usage) {
@@ -556,7 +592,8 @@ class AgentEngine {
         }
       }
 
-      // AI responded successfully — reset idle timer
+      // AI responded successfully — reset idle timer and error counter
+      this.consecutiveErrorInjections = 0;
       onProgress?.();
 
       if (response.toolCalls && response.toolCalls.length > 0) {
@@ -627,6 +664,7 @@ class AgentEngine {
               tools: toolsSnapshot,
             });
           },
+          onProgress,
         );
 
         // F3: Apply per-round tool result budget if total exceeds threshold
@@ -1129,9 +1167,9 @@ class AgentEngine {
     // Network errors — recoverable
     if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused") || msg.includes("fetch failed")) return true;
 
-    // Server errors — only 502/503 are transient; 500 is usually a bug
-    if (statusCode === 502 || statusCode === 503) return true;
-    if (msg.includes("502") || msg.includes("503")) return true;
+    // Server errors — 500/502/503 are potentially transient
+    if (statusCode === 500 || statusCode === 502 || statusCode === 503) return true;
+    if (msg.includes("500") || msg.includes("502") || msg.includes("503")) return true;
 
     return false;
   }
@@ -1174,6 +1212,7 @@ class AgentEngine {
     concurrency: number,
     execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any }>,
     onToolComplete?: (completedIndex: number, result: { name: string; success: boolean; result: string; arguments: any }) => void,
+    onIdleReset?: () => void,
   ): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }>> {
     const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }> = [];
 
@@ -1183,17 +1222,23 @@ class AgentEngine {
       const batch = toolCalls.slice(i, i + concurrency);
 
       // Pre-approve write tools sequentially (avoids approval card being overwritten)
+      // Track which tools were blocked (not approved) separately from cancelled.
+      // Blocked tools get a rejection error result but do NOT cancel the entire
+      // execution — the agent can read the rejection and try an alternative approach.
       const approvedIds = new Set<string>();
+      const blockedIds = new Set<string>();
       for (const tc of batch) {
         if (this.cancelToken?.aborted) break;
         if (
           SkillManager.isWriteSkill(tc.name) &&
           !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
         ) {
+          // Reset idle timer before waiting for user approval to prevent timeout
+          onIdleReset?.();
           const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments, this.currentApprovalUICallback);
           if (!approved) {
-            this.cancelToken = { aborted: true };
-            break;
+            blockedIds.add(tc.id);
+            continue;
           }
         }
         approvedIds.add(tc.id);
@@ -1202,6 +1247,27 @@ class AgentEngine {
       const batchResults = await Promise.all(
         batch.map(async (tc, batchIdx) => {
           const globalIdx = i + batchIdx;
+
+          // Tool was blocked by user — return rejection as tool result so the
+          // agent can see it and choose an alternative approach.
+          if (blockedIds.has(tc.id)) {
+            const blockedResult = {
+              id: tc.id,
+              name: tc.name,
+              arguments: {},
+              result: `Permission denied: User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
+              success: false,
+            };
+            let parsedArgs;
+            try { parsedArgs = JSON.parse(tc.arguments); } catch { parsedArgs = {}; }
+            onToolComplete?.(globalIdx, {
+              name: tc.name,
+              success: false,
+              result: blockedResult.result,
+              arguments: parsedArgs,
+            });
+            return blockedResult;
+          }
 
           if (this.cancelToken?.aborted && !approvedIds.has(tc.id)) {
             const cancelledResult = {

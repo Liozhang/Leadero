@@ -311,7 +311,7 @@ export class PermissionManager {
       `The AI agent wants to perform a write operation:\n\n` +
       `${description}\n\n` +
       `Details:\n${argsSummary}\n\n` +
-      `Block = deny this operation (will stop all pending operations)\n` +
+      `Block = deny this operation (the agent will be notified and can try an alternative)\n` +
       `Allow Once = run this one time\n` +
       `Allow for Session = allow "${skillId}" for the rest of this conversation`;
 
