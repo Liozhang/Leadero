@@ -4,6 +4,15 @@ import { parseSoulMarkdown, soulFromParsed } from "./SoulParser";
 import { getPref, setPref } from "../../utils/prefs";
 import appStateManager from "../state/AppStateManager";
 
+// Role-playing soul IDs — these agents use their own persona name in prompts.
+// All other preset souls identify as "Leadero (O.O)".
+const ROLE_PLAY_SOUL_IDS = new Set([
+  "peer-reviewer", "writing-coach", "devils-advocate",
+  "research-advisor", "rebuttal-strategist", "lab-senior",
+  "literature-scout", "grant-writer", "methodology-consultant",
+  "presentation-crafter", "translation-bridge", "daily-companion",
+]);
+
 class SoulManager {
   private souls: Map<string, SoulConfig> = new Map();
   private activeSoulId: string = "default";  // Keep local state for compatibility
@@ -226,8 +235,10 @@ class SoulManager {
       return soul.systemPrompt;
     }
 
-    // Preset souls identify as "Leadero (O.O)" in prompts
-    const agentName = soul.isPreset ? "Leadero (O.O)" : soul.name;
+    // Role-playing souls use their own persona name; functional souls identify as "Leadero (O.O)"
+    const agentName = (soul.isPreset && !ROLE_PLAY_SOUL_IDS.has(soul.id))
+      ? "Leadero (O.O)"
+      : soul.name;
     let prompt = `You are ${agentName}. ${soul.personality}.`;
     if (soul.values) {
       prompt += `\n\nValues: ${soul.values}`;
