@@ -13,6 +13,8 @@ export interface BridgeState {
   sessionPersisted: boolean;
   steeringQueue: string[];
   activeResearchSessionId: string | null;
+  /** true when running in PDF reader sidebar; false for standalone chat window */
+  isSidebarMode: boolean;
 }
 
 export interface BridgeNotify {
@@ -32,4 +34,6 @@ export interface BridgeContext {
   ensureSessionPersisted(): Promise<void>;
   /** Add a system message to the current session and notify frontend */
   addSystemMessage(content: string): Promise<void>;
+  /** Whether this bridge runs in PDF reader sidebar mode (true) or standalone window (false) */
+  isSidebarMode(): boolean;
 }
