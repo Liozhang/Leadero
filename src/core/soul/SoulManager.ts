@@ -11,6 +11,7 @@ const ROLE_PLAY_SOUL_IDS = new Set([
   "research-advisor", "rebuttal-strategist", "lab-senior",
   "literature-scout", "grant-writer", "methodology-consultant",
   "presentation-crafter", "translation-bridge", "daily-companion",
+  "organization-master",
 ]);
 
 class SoulManager {
@@ -81,6 +82,7 @@ class SoulManager {
       "research-advisor.md", "rebuttal-strategist.md", "lab-senior.md",
       "literature-scout.md", "grant-writer.md", "methodology-consultant.md",
       "presentation-crafter.md", "translation-bridge.md", "daily-companion.md",
+      "organization-master.md",
     ];
 
     for (const filename of presetFiles) {
