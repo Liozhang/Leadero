@@ -33,6 +33,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     sessionPersisted: false,
     steeringQueue: [] as string[],
     activeResearchSessionId: null as string | null,
+    isSidebarMode: true, // SidebarBridge is always sidebar mode
   };
 
   /** Notify React via progress/stream channel */
@@ -73,6 +74,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     },
     ensureSessionPersisted,
     addSystemMessage,
+    isSidebarMode: () => true, // SidebarBridge is always sidebar mode
   };
 
   // Register all shared action handlers

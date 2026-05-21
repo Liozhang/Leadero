@@ -27,6 +27,10 @@ import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
 export class ChatWindowBridge {
   private win: Window | null = null;
   private iframeWin: Window | null = null;
+  /** true = PDF reader sidebar; false = standalone chat window */
+  private _isSidebarMode = false;
+  /** Whether running in PDF reader sidebar mode (true) or standalone window (false). */
+  get isSidebarMode(): boolean { return this._isSidebarMode; }
   private sessionId: string;
   private soulId: string;
   private destroyCallbacks: Array<() => void> = [];
@@ -61,6 +65,7 @@ export class ChatWindowBridge {
         sessionPersisted: this.sessionPersisted,
         steeringQueue: this.steeringQueue,
         activeResearchSessionId: this.activeResearchSessionId,
+        isSidebarMode: this.isSidebarMode,
       }),
       setState: (patch) => {
         if (patch.sessionId !== undefined) this.sessionId = patch.sessionId;
@@ -71,6 +76,7 @@ export class ChatWindowBridge {
       },
       ensureSessionPersisted: () => this.ensureSessionPersisted(),
       addSystemMessage: (content) => this.addSystemMessage(content),
+      isSidebarMode: () => this.isSidebarMode,
     };
 
     // Build shared handler map from context
@@ -82,6 +88,7 @@ export class ChatWindowBridge {
     this.sessionId = sessionId;
     this.soulId = soulId;
     this.iframeWin = iframeWindow || null;
+    this._isSidebarMode = !iframeWindow; // sidebar mode when no iframe
     this.pendingContext = context;
     if (sessionExists) this.sessionPersisted = true;
 
