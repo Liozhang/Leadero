@@ -41,6 +41,9 @@ export interface PrefetchedSummaries {
 }
 
 class MemoryPrefetcher {
+  /** Cached summary data to avoid duplicate DB queries within a single buildPromptBlocks call. */
+  private cachedEntries: Array<{ data: PrefetchedSummaryData }> | null = null;
+
   /**
    * Fetch summaries once and build both context blocks.
    * Returns a combined result to avoid querying the DB twice.
@@ -73,17 +76,7 @@ class MemoryPrefetcher {
    * Returns empty string if no summaries exist.
    */
   async fetchRecentSessionsBlock(contextWindow?: number): Promise<string> {
-    const limit = getSummaryLimit(contextWindow);
-    const summaries = await MemoryManager.getRecentSummaries(limit);
-    if (summaries.length === 0) return "";
-
-    const entries: Array<{ data: PrefetchedSummaryData }> = [];
-    for (const entry of summaries) {
-      try {
-        const data: PrefetchedSummaryData = JSON.parse(entry.content);
-        if (data.summary) entries.push({ data });
-      } catch {}
-    }
+    const entries = await this.getOrFetchEntries(contextWindow);
     return this.formatRecentSessions(entries);
   }
 
@@ -91,9 +84,19 @@ class MemoryPrefetcher {
    * Build an experience context block from structured session summaries.
    */
   async fetchExperienceBlock(contextWindow?: number): Promise<string> {
+    const entries = await this.getOrFetchEntries(contextWindow);
+    return this.formatExperience(entries);
+  }
+
+  /**
+   * Fetch and cache entries for this build cycle, or return cached entries.
+   * Both fetchRecentSessionsBlock and fetchExperienceBlock share this cache.
+   */
+  private async getOrFetchEntries(contextWindow?: number): Promise<Array<{ data: PrefetchedSummaryData }>> {
+    if (this.cachedEntries !== null) return this.cachedEntries;
+
     const limit = getSummaryLimit(contextWindow);
     const summaries = await MemoryManager.getRecentSummaries(limit);
-    if (summaries.length === 0) return "";
 
     const entries: Array<{ data: PrefetchedSummaryData }> = [];
     for (const entry of summaries) {
@@ -102,7 +105,13 @@ class MemoryPrefetcher {
         if (data.summary) entries.push({ data });
       } catch {}
     }
-    return this.formatExperience(entries);
+    this.cachedEntries = entries;
+    return entries;
+  }
+
+  /** Clear the entry cache (call after prompt building completes). */
+  clearCache(): void {
+    this.cachedEntries = null;
   }
 
   // ── Private formatters ──

@@ -180,12 +180,14 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       // Session may not exist yet
     }
 
-    // Real-time context resolution: only in PDF sidebar mode
-    // Standalone chat window should NOT auto-fetch reader context
+    // Real-time context resolution: item context only in sidebar mode
+    // Collection context is resolved in BOTH modes
     try {
+      const { resolve: resolveContext } = await import("../../core/context/CurrentContextResolver");
+      const liveCtx = resolveContext();
+
       if (ctx.isSidebarMode()) {
-        const { resolve: resolveContext } = await import("../../core/context/CurrentContextResolver");
-        const liveCtx = resolveContext();
+        // Item context only in sidebar mode (standalone window should not auto-fetch reader context)
         if (!sessionContext?.itemId && liveCtx.primaryItemId) {
           sessionContext = sessionContext || {};
           sessionContext.itemId = liveCtx.primaryItemId;
@@ -194,6 +196,12 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
           sessionContext = sessionContext || {};
           sessionContext.selectedItems = liveCtx.selectedItemIds;
         }
+      }
+
+      // Collection context in BOTH sidebar and standalone modes
+      if (!sessionContext?.collectionId && liveCtx.collection) {
+        sessionContext = sessionContext || {};
+        sessionContext.collectionId = liveCtx.collection.id;
       }
     } catch {
       // Context resolution is best-effort
@@ -258,8 +266,18 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
         }
       }
 
-      // 4. PDF/files → hint text
-      const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item' && a.type !== 'quote');
+      // 4. Zotero collection → inject collection context
+      const collectionAtts = attachments.filter((a: any) => a.type === 'zotero-collection');
+      if (collectionAtts.length > 0) {
+        const colAtt = collectionAtts[collectionAtts.length - 1];
+        const count = colAtt.itemCount ?? '?';
+        enrichedContent += `\n\n[Active Collection: ${colAtt.name} (ID: ${colAtt.content}, ${count} items)]`;
+        if (!sessionContext) sessionContext = {};
+        if (!sessionContext.collectionId) sessionContext.collectionId = parseInt(colAtt.content);
+      }
+
+      // 5. PDF/files → hint text
+      const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item' && a.type !== 'quote' && a.type !== 'zotero-collection');
       if (fileAtts.length > 0) {
         const fileNames = fileAtts.map((a: any) => a.name || a.content).filter(Boolean);
         if (fileNames.length > 0) {

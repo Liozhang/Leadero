@@ -14,7 +14,7 @@ allowed-tools: [get-item, get-pdf-text, translate-text, create-note]
 when_to_use: When the user wants to both translate and summarize a paper or item
 arguments:
   - name: itemKey
-    description: Zotero item key of the paper
+    description: Zotero item ID of the paper (numeric)
     required: true
   - name: targetLanguage
     description: Target language code (e.g. zh-CN, en, ja)
@@ -73,14 +73,14 @@ allowed-tools: [trace-citation-chain, get-item, get-pdf-text, search-annotations
 when_to_use: When the user wants to understand the citation context of a paper, trace its intellectual lineage, or find connected research
 arguments:
   - name: itemKey
-    description: Zotero item key of the paper to analyze
+    description: Zotero item ID of the paper to analyze (numeric)
     required: true
 context: inline
 ---
 
 ## Steps
 
-1. Use \`trace-citation-chain\` with the itemKey to retrieve:
+1. Use \`trace-citation-chain\` with the itemId to retrieve:
    - Papers cited by this work (references)
    - Papers that cite this work (citations)
 2. Use \`get-item\` to retrieve metadata for the focal paper.
@@ -191,7 +191,7 @@ allowed-tools: [get-item, get-pdf-text, analyze-paper-figures, create-note]
 when_to_use: When the user wants a peer review, critique, or critical analysis of a paper
 arguments:
   - name: itemKey
-    description: Zotero item key of the paper to review
+    description: Zotero item ID of the paper to review (numeric)
     required: true
 context: inline
 ---

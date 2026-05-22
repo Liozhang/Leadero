@@ -119,7 +119,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
     soul: {
       list: async () => {
         await SoulManager.initialize();
-        return SoulManager.listSouls();
+        return SoulManager.listVisibleSouls();
       },
       getActive: () => {
         return SoulManager.getActiveSoulId();

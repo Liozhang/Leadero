@@ -138,7 +138,7 @@ const definitions: SkillConfig[] = [
       {
         id: "save-rule",
         name: "Set User Rule",
-        description: "Set a behavioral rule the AI should always follow. Examples: 'Always respond in Chinese', 'Use APA format'. Max 200 rules. Only set rules for preferences the user has expressed clearly and repeatedly — not for one-time requests. Rules persist across sessions. Use get-user-memory to review existing rules before adding duplicates.",
+        description: "Set a behavioral rule the AI should always follow. Examples: 'Always respond in Chinese', 'Use APA format'. Max 30 rules. Only set rules for preferences the user has expressed clearly and repeatedly — not for one-time requests. Rules persist across sessions. Use get-user-memory to review existing rules before adding duplicates.",
         category: "memory",
         parameters: [
           {

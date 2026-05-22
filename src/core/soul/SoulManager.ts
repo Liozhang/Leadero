@@ -4,15 +4,23 @@ import { parseSoulMarkdown, soulFromParsed } from "./SoulParser";
 import { getPref, setPref } from "../../utils/prefs";
 import appStateManager from "../state/AppStateManager";
 
-// Role-playing soul IDs — these agents use their own persona name in prompts.
-// All other preset souls identify as "Leadero (O.O)".
-const ROLE_PLAY_SOUL_IDS = new Set([
-  "peer-reviewer", "writing-coach", "devils-advocate",
-  "research-advisor", "rebuttal-strategist", "lab-senior",
-  "literature-scout", "grant-writer", "methodology-consultant",
-  "presentation-crafter", "translation-bridge", "daily-companion",
-  "organization-master",
+// Souls that are hidden from the user-facing selector (system utility souls).
+const HIDDEN_SOUL_IDS = new Set([
+  "user-memory",
 ]);
+
+/** Fallback default soul used when no preset default.md is found. */
+const DEFAULT_SOUL_CONFIG: SoulConfig = {
+  id: "default",
+  name: "Leadero Assistant",
+  personality: "Helpful, concise, and knowledgeable Zotero assistant",
+  values: "Be accurate, provide useful references, respect the user's time",
+  constraints: "Stay within the context of the user's Zotero library. Do not fabricate citations.",
+  examples: "- When asked about items in the library, use search tools to find them first.\n- Provide concise answers with relevant citations when possible.\n- If unsure, say so rather than guessing.\n- When generating notes, use proper academic formatting.\n- Respect the user's language preference and respond in the same language they use.",
+  isPreset: false,
+  createdAt: 0,
+  updatedAt: 0,
+};
 
 class SoulManager {
   private souls: Map<string, SoulConfig> = new Map();
@@ -38,17 +46,7 @@ class SoulManager {
 
     // Ensure at least default soul exists
     if (!this.souls.has("default")) {
-      this.souls.set("default", {
-        id: "default",
-        name: "Leadero Assistant",
-        personality: "Helpful, concise, and knowledgeable Zotero assistant",
-        values: "Be accurate, provide useful references, respect the user's time",
-        constraints: "Stay within the context of the user's Zotero library. Do not fabricate citations.",
-        examples: "- When asked about items in the library, use search tools to find them first.\n- Provide concise answers with relevant citations when possible.\n- If unsure, say so rather than guessing.\n- When generating notes, use proper academic formatting.\n- Respect the user's language preference and respond in the same language they use.",
-        isPreset: false,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
+      this.souls.set("default", { ...DEFAULT_SOUL_CONFIG, createdAt: Date.now(), updatedAt: Date.now() });
     }
 
     this.initialized = true;
@@ -60,17 +58,7 @@ class SoulManager {
     await this.loadCustomSouls();
     await this.loadPresetSouls();
     if (!this.souls.has("default")) {
-      this.souls.set("default", {
-        id: "default",
-        name: "Leadero Assistant",
-        personality: "Helpful, concise, and knowledgeable Zotero assistant",
-        values: "Be accurate, provide useful references, respect the user's time",
-        constraints: "Stay within the context of the user's Zotero library. Do not fabricate citations.",
-        examples: "- When asked about items in the library, use search tools to find them first.\n- Provide concise answers with relevant citations when possible.\n- If unsure, say so rather than guessing.\n- When generating notes, use proper academic formatting.\n- Respect the user's language preference and respond in the same language they use.",
-        isPreset: false,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
+      this.souls.set("default", { ...DEFAULT_SOUL_CONFIG, createdAt: Date.now(), updatedAt: Date.now() });
     }
   }
 
@@ -167,6 +155,11 @@ class SoulManager {
     return Array.from(this.souls.values());
   }
 
+  /** List souls visible to the user (excludes system utility souls like user-memory). */
+  listVisibleSouls(): SoulConfig[] {
+    return Array.from(this.souls.values()).filter(s => !HIDDEN_SOUL_IDS.has(s.id));
+  }
+
   listPresetSouls(): SoulConfig[] {
     return Array.from(this.souls.values()).filter((s) => s.isPreset);
   }
@@ -237,11 +230,8 @@ class SoulManager {
       return soul.systemPrompt;
     }
 
-    // Role-playing souls use their own persona name; functional souls identify as "Leadero (O.O)"
-    const agentName = (soul.isPreset && !ROLE_PLAY_SOUL_IDS.has(soul.id))
-      ? "Leadero (O.O)"
-      : soul.name;
-    let prompt = `You are ${agentName}. ${soul.personality}.`;
+    // All souls use their own name — no generic "Leadero (O.O)" fallback
+    let prompt = `You are ${soul.name}. ${soul.personality}.`;
     if (soul.values) {
       prompt += `\n\nValues: ${soul.values}`;
     }

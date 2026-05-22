@@ -6,7 +6,7 @@ allowed-tools: [get-item, get-pdf-text, analyze-paper-figures, create-note]
 when_to_use: When the user wants a peer review, critique, or critical analysis of a paper
 arguments:
   - name: itemKey
-    description: Zotero item key of the paper to review
+    description: Zotero item ID of the paper to review (numeric)
     required: true
 context: inline
 ---
