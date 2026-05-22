@@ -91,7 +91,7 @@ class ProfileManager {
       throw new Error("No AI provider configured for chat feature. Please configure an AI provider in Leadero Preferences.");
     }
 
-    const contextWindow = provider.getContextWindow() ? provider.getContextWindow() : 128000;
+    const contextWindow = provider.getContextWindow() ?? 128000;
     const chunkCharLimit = Math.floor(contextWindow * CHUNK_CONTEXT_RATIO * CHARS_PER_TOKEN);
 
     // 1. Get and filter sessions

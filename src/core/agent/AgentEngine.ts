@@ -624,7 +624,7 @@ class AgentEngine {
           })),
         });
 
-        const concurrency = getPref("ai.toolConcurrency") || 3;
+        const concurrency = getPref("ai.toolConcurrency") ?? 3;
 
         // Track per-tool completions for real-time progress updates
         const iterationThinking = (response.content || response.reasoning || undefined);

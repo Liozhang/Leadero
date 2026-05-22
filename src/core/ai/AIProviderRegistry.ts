@@ -170,7 +170,7 @@ class UnifiedAIProvider implements IAIProvider {
   getContextWindow(): number {
     if (this.modelContextWindow > 0) return this.modelContextWindow;
     // Fallback: user preference or default
-    return (getPref("ai.model.maxContext") as number) || 128000;
+    return (getPref("ai.model.maxContext") as number) ?? 128000;
   }
 
   constructor(config: {
