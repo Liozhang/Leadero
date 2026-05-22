@@ -312,7 +312,7 @@ class ProfileManager {
       const data = model.dimensions[dim];
       if (!data || (!data.summary && data.observations.length === 0)) continue;
       const label = enLabels[dim] || dim;
-      const summary = data.summary || data.observations[0] || "";
+      const summary = sanitizeForXml(data.summary || data.observations[0] || "");
       if (summary) {
         parts.push(`- ${label} (${data.score}/5): ${summary}`);
       }
@@ -360,6 +360,18 @@ class ProfileManager {
     }
     return dims;
   }
+}
+
+// ── XML sanitization helper ──────────────────────────────────
+
+/** Escape XML metacharacters and strip tag closures that could break XML boundaries. */
+function sanitizeForXml(text: string): string {
+  let sanitized = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  sanitized = sanitized.replace(/&lt;\/[\w-]+&gt;/g, "");
+  return sanitized;
 }
 
 // ── LLM extraction helper ─────────────────────────────────────

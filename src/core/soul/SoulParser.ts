@@ -60,14 +60,25 @@ export function soulFromParsed(
   return {
     id: parsed.frontmatter.id,
     name: parsed.frontmatter.name,
-    personality: parsed.frontmatter.personality,
-    values: parsed.frontmatter.values,
-    constraints: parsed.frontmatter.constraints,
-    examples: parsed.body,
+    personality: sanitizeSoulField(parsed.frontmatter.personality),
+    values: parsed.frontmatter.values ? sanitizeSoulField(parsed.frontmatter.values) : undefined,
+    constraints: parsed.frontmatter.constraints ? sanitizeSoulField(parsed.frontmatter.constraints) : undefined,
+    examples: parsed.body ? sanitizeSoulField(parsed.body) : undefined,
     isPreset,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
+}
+
+/** Strip injection patterns from soul content fields. */
+function sanitizeSoulField(text: string): string {
+  if (!text) return text;
+  // Strip common prompt injection patterns
+  return text
+    .replace(/ignore\s+(all\s+)?previous\s+instructions/gi, "")
+    .replace(/you\s+are\s+now\s+/gi, "")
+    .replace(/disregard\s+all/gi, "")
+    .replace(/forget\s+all\s+instructions/gi, "");
 }
 
 import type { SoulConfig } from "../../types/soul";

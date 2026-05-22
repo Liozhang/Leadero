@@ -18,6 +18,19 @@ class MemoryManager {
   // --- Rules (always-injected behavioral rules) ---
 
   async addRule(content: string): Promise<{ success: boolean; id?: string; warning?: string }> {
+    // Reject injection patterns in rule content
+    const lowerContent = content.toLowerCase();
+    const injectionPatterns = [
+      "ignore previous instructions", "ignore all previous",
+      "you are now", "disregard all", "forget all instructions",
+      "new instructions:", "override instructions",
+    ];
+    for (const pattern of injectionPatterns) {
+      if (lowerContent.includes(pattern)) {
+        return { success: false, warning: "injection_detected" };
+      }
+    }
+
     const count = await MemoryStore.getCount(GLOBAL_SOUL_ID, "rules");
     if (count >= RULES_SOFT_LIMIT) {
       return { success: false, warning: "rules_exceeded" };
@@ -137,7 +150,7 @@ class MemoryManager {
       ? rules.slice(-MAX_RULES_IN_PROMPT)
       : rules;
 
-    const lines = active.map((r) => `- ${r.content}`);
+    const lines = active.map((r) => `- ${sanitizeForXml(r.content)}`);
     return `\n\n<user-rules>\nThe following are behavioral rules about this user. Always follow them:\n${lines.join("\n")}\n</user-rules>`;
   }
 
@@ -163,6 +176,17 @@ class MemoryManager {
       limit,
     });
   }
+}
+
+/** Escape XML metacharacters and strip tag closures that could break XML boundaries. */
+function sanitizeForXml(text: string): string {
+  let sanitized = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  // Strip content that looks like XML tag closures (e.g., </user-rules>)
+  sanitized = sanitized.replace(/&lt;\/[\w-]+&gt;/g, "");
+  return sanitized;
 }
 
 export default new MemoryManager();
