@@ -30,11 +30,11 @@ class SoulManager {
       this.activeSoulId = storedSoulId;
     }
 
-    // Load preset souls from addon/content/souls/
-    await this.loadPresetSouls();
-
-    // Load custom souls from Zotero.DB
+    // Load custom souls from DB first (lower priority)
     await this.loadCustomSouls();
+
+    // Load preset souls from files last — always overrides DB entries
+    await this.loadPresetSouls();
 
     // Ensure at least default soul exists
     if (!this.souls.has("default")) {
@@ -57,8 +57,8 @@ class SoulManager {
   // Reload all souls (used after importing from claude-code)
   async loadSouls(): Promise<void> {
     this.souls.clear();
-    await this.loadPresetSouls();
     await this.loadCustomSouls();
+    await this.loadPresetSouls();
     if (!this.souls.has("default")) {
       this.souls.set("default", {
         id: "default",

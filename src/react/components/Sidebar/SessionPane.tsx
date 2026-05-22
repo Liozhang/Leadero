@@ -16,7 +16,7 @@ import {
   sidebarChatSessionIdAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
-import { getString } from '../../utils/locale';
+import { getString, getSoulName } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { sendToBackend } from '../../utils/bridge';
@@ -48,7 +48,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string }>>(new Map());
   const soulMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const s of souls) map.set(s.id, s.name);
+    for (const s of souls) map.set(s.id, getSoulName(s.id, s.name));
     return map;
   }, [souls]);
   const [soulDropdownOpen, setSoulDropdownOpen] = useState(false);
@@ -72,7 +72,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   // Build agent name map (soulId -> agent name for display)
   useEffect(() => {
     const map = new Map<string, { name: string; soulId: string }>();
-    for (const a of agents) map.set(a.soulId, { name: a.name, soulId: a.soulId });
+    for (const a of agents) map.set(a.soulId, { name: getSoulName(a.soulId || a.id, a.name), soulId: a.soulId });
     setAgentMap(map);
   }, [agents]);
 
@@ -195,7 +195,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
                   className={`soul-select-option ${agent.soulId === activeSoulId ? 'selected' : ''}`}
                   onClick={() => handleAgentSelect(agent.soulId)}
                 >
-                  <span className="soul-option-name">{agent.name}</span>
+                  <span className="soul-option-name">{getSoulName(agent.soulId || agent.id, agent.name)}</span>
                   {agent.description && (
                     <span className="soul-option-desc">{agent.description}</span>
                   )}
