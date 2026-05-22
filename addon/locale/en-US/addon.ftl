@@ -817,6 +817,12 @@ setup-wizard-test-success = Connection successful!
 setup-wizard-no-model = No model assigned. Please select a model and save first.
 setup-wizard-test-failed = Connection failed: { $error }
 setup-wizard-configured = AI provider configured successfully!
+setup-wizard-progress = Step { $current } of { $total }
+setup-wizard-step-provider = 1. Choose Provider
+setup-wizard-step-apikey = 2. API Key
+setup-wizard-step-model = 3. Model & Test
+setup-wizard-save-failed = Save failed. Please try again.
+setup-wizard-test-unavailable = Test not available via bridge
 
 # Font Scale
 chat-font-decrease = Decrease font size
@@ -854,6 +860,19 @@ review-card-importing = Importing
 # Diff Preview
 diff-accept = Accept Changes
 diff-reject = Reject
+diff-before = Before
+diff-after = After
+diff-appended = Appended
+diff-heading = Heading
+diff-empty = empty
+diff-chars-count = { $count } chars
+diff-chars-delta = { $count } chars ({ $delta })
+diff-insert-position = Insert { $position } · { $count } chars
+diff-new-annotation = + New Annotation
+diff-annotation-deleted = - Annotation Deleted
+diff-annotations-deleted = - { $count } Annotation(s) Deleted
+diff-annotation-updated = Annotation updated
+diff-no-changes = No field changes detected
 
 # Note Edit Section
 note-edit-section-head = AI Edit
@@ -913,6 +932,8 @@ arg-badge-fields = { $count } fields
 
 # Token Usage
 token-usage-format = { $input } in / { $output } out
+
+chat-tool-count = { $success }/{ $total } tools
 
 # Tool Labels
 tool-label-search-library = Search Library
@@ -1250,6 +1271,20 @@ chat-error-create-session = Failed to create session
 chat-error-edit-message = Failed to edit message
 chat-error-save-note = Failed to save note
 chat-error-delete-session = Failed to delete session
+chat-error-load-messages = Failed to load messages
+chat-error-load-sessions = Failed to load conversations
+chat-error-rename-session = Failed to rename conversation
+chat-error-toggle-pin = Failed to toggle pin
+chat-error-generic = An unexpected error occurred. Please try again.
+chat-error-auth = Invalid API key. Please check your API key in settings.
+chat-error-forbidden = Access denied. Your API key does not have permission for this action.
+chat-error-rate-limit = API rate limit reached. Please wait a moment and try again.
+chat-error-server = AI server error. Please try again later.
+chat-error-unavailable = AI service is temporarily unavailable. Please try again later.
+chat-error-token-limit = Request too long. Try shortening your message or starting a new conversation.
+chat-error-network = Network error. Please check your internet connection.
+chat-error-cancelled = Request was cancelled.
+chat-error-with-detail = Error: { $error }
 
 # Markdown Renderer
 markdown-untitled = Untitled

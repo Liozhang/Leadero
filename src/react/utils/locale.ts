@@ -93,3 +93,34 @@ export function formatRelativeTime(timestamp: number): string {
   }
   return new Date(timestamp).toLocaleString();
 }
+
+/**
+ * Convert raw API error messages into user-friendly localized messages.
+ * Maps common HTTP status codes and error patterns to readable strings.
+ */
+export function friendlyErrorMessage(rawError: string): string {
+  if (!rawError) return getString('chat-error-generic');
+  const msg = rawError.toLowerCase();
+  const code = parseInt(rawError, 10);
+
+  // HTTP status code patterns
+  if (code === 401 || msg.includes('unauthorized') || msg.includes('invalid api key') || msg.includes('invalid x-api-key') || msg.includes('authentication'))
+    return getString('chat-error-auth');
+  if (code === 403 || msg.includes('forbidden'))
+    return getString('chat-error-forbidden');
+  if (code === 429 || msg.includes('rate limit') || msg.includes('too many requests') || msg.includes('quota'))
+    return getString('chat-error-rate-limit');
+  if (code === 500 || msg.includes('internal server error'))
+    return getString('chat-error-server');
+  if (code === 502 || code === 503 || msg.includes('service unavailable') || msg.includes('bad gateway'))
+    return getString('chat-error-unavailable');
+  if (msg.includes('context_length_exceeded') || msg.includes('max.*token') || msg.includes('token limit') || msg.includes('too many tokens'))
+    return getString('chat-error-token-limit');
+  if (msg.includes('network') || msg.includes('fetch') || msg.includes('econnrefused') || msg.includes('timeout'))
+    return getString('chat-error-network');
+  if (msg.includes('abort') || msg.includes('cancel'))
+    return getString('chat-error-cancelled');
+
+  // Return truncated raw error with prefix if no pattern matched
+  return getString('chat-error-with-detail', { args: { error: rawError.slice(0, 120) } });
+}

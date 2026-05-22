@@ -476,7 +476,7 @@ async function reloadMessages(
       const id = `reload-err-${Date.now()}`;
       s.set(toastsAtom, [...(s.get(toastsAtom) || []), {
         id,
-        message: `Failed to reload messages: ${err.message}`,
+        message: `Failed to reload messages: ${(err.message || String(err)).slice(0, 80)}`,
         severity: 'error' as const,
         duration: 5000,
       }]);

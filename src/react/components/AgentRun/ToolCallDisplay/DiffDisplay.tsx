@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { escapeHtml } from '../../../utils/escapeHtml';
+import { getString } from '../../../utils/locale';
 
 interface DiffDisplayProps {
   toolName: string;
@@ -54,15 +55,15 @@ function UpdateNoteDiff({ preState, result }: { preState: any; result: Record<st
   return (
     <div className="diff-display diff-type-update">
       <div className="diff-update-header">
-        <span className="diff-label">Before</span>
-        <span className="diff-char-count">{beforeLen} chars</span>
+        <span className="diff-label">{getString('diff-before')}</span>
+        <span className="diff-char-count">{getString('diff-chars-count', { args: { count: beforeLen } })}</span>
       </div>
-      <div className="diff-deleted-block">{escapeHtml(beforeShort) || '(empty)'}</div>
+      <div className="diff-deleted-block">{escapeHtml(beforeShort) || `(${getString('diff-empty')})`}</div>
       <div className="diff-update-header">
-        <span className="diff-label">After</span>
-        <span className="diff-char-count">{afterLen} chars ({deltaStr})</span>
+        <span className="diff-label">{getString('diff-after')}</span>
+        <span className="diff-char-count">{getString('diff-chars-delta', { args: { count: afterLen, delta: deltaStr } })}</span>
       </div>
-      <div className="diff-added-block">{escapeHtml(afterShort) || '(empty)'}</div>
+      <div className="diff-added-block">{escapeHtml(afterShort) || `(${getString('diff-empty')})`}</div>
     </div>
   );
 }
@@ -76,10 +77,10 @@ function AppendDiff({ args }: { args: Record<string, any> }) {
   return (
     <div className="diff-display diff-type-append">
       <div className="diff-append-header">
-        <span className="diff-label">Appended</span>
-        <span className="diff-char-count">+{charCount} chars</span>
+        <span className="diff-label">{getString('diff-appended')}</span>
+        <span className="diff-char-count">+{getString('diff-chars-count', { args: { count: charCount } })}</span>
       </div>
-      <div className="diff-added-block">{escapeHtml(content) || '(empty)'}</div>
+      <div className="diff-added-block">{escapeHtml(content) || `(${getString('diff-empty')})`}</div>
     </div>
   );
 }
@@ -94,11 +95,11 @@ function InsertAtHeadingDiff({ args }: { args: Record<string, any> }) {
   return (
     <div className="diff-display diff-type-insert">
       <div className="diff-insert-header">
-        <span className="diff-label">Heading</span>
+        <span className="diff-label">{getString('diff-heading')}</span>
         <span className="diff-heading-name">{escapeHtml(heading)}</span>
       </div>
       <div className="diff-insert-meta">
-        Insert {position} &middot; {content.length} chars
+        {getString('diff-insert-position', { args: { position, count: content.length } })}
       </div>
       <div className="diff-added-block">{escapeHtml(content) || '(empty)'}</div>
     </div>
@@ -115,7 +116,7 @@ function CreateAnnotationDiff({ args, result }: { args: Record<string, any>; res
 
   return (
     <div className="diff-display diff-card-created">
-      <div className="diff-card-label">+ New Annotation</div>
+      <div className="diff-card-label">{getString('diff-new-annotation')}</div>
       <div className="diff-annotation-meta">
         <span className="diff-annotation-type">{type}</span>
         {page != null && <span className="diff-annotation-page">p.{page}</span>}
@@ -130,7 +131,7 @@ function CreateAnnotationDiff({ args, result }: { args: Record<string, any>; res
 
 function UpdateAnnotationDiff({ args, preState }: { args: Record<string, any>; preState: any }) {
   if (!preState || typeof preState !== 'object') {
-    return <div className="diff-display">Annotation updated</div>;
+    return <div className="diff-display">{getString('diff-annotation-updated')}</div>;
   }
 
   const fields = ['color', 'comment', 'text'] as const;
@@ -145,7 +146,7 @@ function UpdateAnnotationDiff({ args, preState }: { args: Record<string, any>; p
   }
 
   if (changes.length === 0) {
-    return <div className="diff-display">No field changes detected</div>;
+    return <div className="diff-display">{getString('diff-no-changes')}</div>;
   }
 
   return (
@@ -180,14 +181,14 @@ function DeleteAnnotationDiff({ preState }: { preState: any }) {
   if (items.length === 0) {
     return (
       <div className="diff-display diff-card-deleted">
-        <div className="diff-card-label">- Annotation Deleted</div>
+        <div className="diff-card-label">{getString('diff-annotation-deleted')}</div>
       </div>
     );
   }
 
   return (
     <div className="diff-display diff-card-deleted">
-      <div className="diff-card-label">- {items.length} Annotation(s) Deleted</div>
+      <div className="diff-card-label">{getString('diff-annotations-deleted', { args: { count: items.length } })}</div>
       {items.map((item) => (
         <div key={item.id} className="diff-deleted-item">
           {item.text && <div className="diff-annotation-text">{escapeHtml(truncate(item.text, 100))}</div>}
