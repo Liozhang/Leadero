@@ -152,6 +152,8 @@ chat-input-attach-zotero-item = 附加 Zotero 条目
 chat-input-clear = 清空
 chat-input-send = 发送 (Enter)
 quote-page-label = 第 {$page} 页
+collection-chip-label = 文献集
+collection-chip-items-count = { $count } 篇文献
 
 # Progress Bar
 progress-working = AI 正在工作...

@@ -159,6 +159,8 @@ chat-input-attach-zotero-item = Attach Zotero item
 chat-input-clear = Clear
 chat-input-send = Send (Enter)
 quote-page-label = p.{$page}
+collection-chip-label = Collection
+collection-chip-items-count = { $count } items
 
 # Progress Bar
 progress-working = AI is working...

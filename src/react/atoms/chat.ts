@@ -78,6 +78,14 @@ export interface ZoteroSelectionItem {
 }
 export const zoteroSelectionAtom = atom<ZoteroSelectionItem[]>([]);
 
+/** Auto-synced Zotero collection context from the main thread */
+export interface ZoteroCollectionContext {
+  id: number;
+  name: string;
+  itemCount: number;
+}
+export const zoteroCollectionAtom = atom<ZoteroCollectionContext | null>(null);
+
 /** Streaming content (growing text, cleared when execution ends) */
 export const streamingContentAtom = atom<string>('');
 

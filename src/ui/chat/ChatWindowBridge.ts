@@ -115,6 +115,8 @@ export class ChatWindowBridge {
 
     // Monitor Zotero item selection changes — push to React via progress channel
     this.startSelectionMonitor();
+    // Monitor Zotero collection tree selection — push collection context to React
+    this.startCollectionMonitor();
   }
 
   /** Set iframe window reference (called after iframe loads) */
@@ -193,6 +195,41 @@ export class ChatWindowBridge {
         try { itemsView.onSelect.removeListener(onSelect); } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge removeListener error: " + e); }
       });
     } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge itemsView setup error: " + e); }
+  }
+
+  /**
+   * Monitor Zotero collection tree selection and push collection context to React.
+   * When a collection is selected, sends collection metadata (name, id, item count).
+   */
+  private startCollectionMonitor(): void {
+    try {
+      const zp = (Zotero as any).getActiveZoteroPane?.();
+      if (!zp) return;
+
+      const notifyCollection = () => {
+        try {
+          const col = zp.getSelectedCollection?.();
+          if (!col) return;
+          this.notify('progress', {
+            type: 'zotero_collection_changed',
+            sessionId: this.sessionId,
+            collection: {
+              id: col.id,
+              name: col.name,
+              itemCount: col.getChildItems?.()?.length ?? 0,
+            },
+          });
+        } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge collection selection error: " + e); }
+      };
+
+      // Primary: listen on collectionsView.onSelect
+      if (zp.collectionsView?.onSelect) {
+        zp.collectionsView.onSelect.addListener(notifyCollection);
+        this.destroyCallbacks.push(() => {
+          try { zp.collectionsView?.onSelect.removeListener(notifyCollection); } catch { /* cleanup */ }
+        });
+      }
+    } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge collection monitor setup error: " + e); }
   }
 
   destroy(): void {
@@ -440,6 +477,7 @@ export class ChatWindowBridge {
             'chat-action-regenerate', 'chat-action-save-as-note',
             'chat-action-edit', 'chat-action-stop', 'chat-action-undo', 'chat-action-send-steering', 'chat-action-send', 'chat-action-quote',
             'quote-page-label',
+            'collection-chip-label', 'collection-chip-items-count',
             // === Chat Message Actions ===
             'chat-msg-action-save', 'chat-msg-action-cancel', 'chat-msg-action-copy',
             'chat-msg-action-edit', 'chat-msg-action-regenerate', 'chat-msg-action-delete',

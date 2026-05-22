@@ -12,6 +12,7 @@ import {
   isExecutingAtom,
   progressStepsAtom,
   zoteroSelectionAtom,
+  zoteroCollectionAtom,
   addToastAtom,
   activeSessionIdAtom,
   streamingContentAtom,
@@ -344,6 +345,14 @@ export function useProgressEvents(sessionId: string) {
             const newItems = selectionItems.filter((i: any) => !existingIds.has(i.id));
             return newItems.length > 0 ? [...prev, ...newItems] : prev;
           });
+        }
+        break;
+      }
+
+      case 'zotero_collection_changed': {
+        const collectionData = detail?.collection ?? info?.collection;
+        if (collectionData) {
+          store.set(zoteroCollectionAtom, collectionData);
         }
         break;
       }
