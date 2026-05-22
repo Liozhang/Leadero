@@ -6,7 +6,7 @@ allowed-tools: [get-item, get-pdf-text, translate-text, create-note]
 when_to_use: When the user wants to both translate and summarize a paper or item
 arguments:
   - name: itemKey
-    description: Zotero item key of the paper
+    description: Zotero item ID of the paper (numeric)
     required: true
   - name: targetLanguage
     description: Target language code (e.g. zh-CN, en, ja)

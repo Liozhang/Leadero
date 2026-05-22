@@ -14,10 +14,10 @@ import { getPref } from "../../utils/prefs";
 // Fix #7: Reduced from ~150 tokens to ~30 tokens. Detailed dimensions moved to
 // memory tool descriptions where they're only consumed on tool calls.
 // Fix #8: Removed "periodically" that contradicted MEMORY_TOOLS_REMINDER.
-const ADAPTIVE_RESPONSE = `Adapt response format and detail level based on the user's stated preferences (language, citation style, output format). Respect explicit preferences the user has expressed. Do not silently judge or evaluate the user.`;
+const ADAPTIVE_RESPONSE = `Always respond in the same language the user uses. If the user writes in Chinese, respond in Chinese. If in English, respond in English. Adapt response format and detail level based on the user's stated preferences (language, citation style, output format). Respect explicit preferences the user has expressed. Do not silently judge or evaluate the user.`;
 
-// Fix #9: Removed "above" spatial reference — recent-sessions is in dynamic zone below.
-const MEMORY_TOOLS_REMINDER = `You have memory tools to retrieve detailed user facts, profile observations, and past session summaries. Call them ONLY when the user's message explicitly requires personal context — such as asking about their profile, requesting personalized recommendations, or continuing past work. Simple greetings and general questions do not need memory lookups. Recent session context is provided elsewhere in this prompt.`;
+// Reduced from full paragraph to single sentence — detailed guidance lives in individual tool descriptions.
+const MEMORY_TOOLS_REMINDER = `Use memory tools only when the user's request requires personal context.`;
 
 // Output efficiency: when to use tools, brevity, and output focus.
 const OUTPUT_EFFICIENCY = `For general knowledge questions, greetings, clarifications, and conceptual explanations, respond directly without calling any tools. Only use tools when the user's request requires accessing their Zotero library, memory, or external data.
@@ -100,9 +100,13 @@ class ContextBuilder {
     const rulesContext = await MemoryManager.buildRulesContext();
     const recentSessions = await memoryPrefetcher.fetchRecentSessionsBlock();
     const experienceBlocks = await memoryPrefetcher.fetchExperienceBlock();
+    memoryPrefetcher.clearCache(); // Clear cache after both blocks are built
     const profileSummary = await ProfileManager.buildProfileSummary();
-    const skillSummary = this.buildSkillSummary();
+    const { summary: skillSummary, skillIds } = this.buildSkillSummary();
     const skillContext = skillManager.toSkillContext();
+
+    // Only include security constraint when code execution tools are available
+    const shouldIncludeSecurity = skillIds.has("execute-code");
 
     const citationFormat = `## Citation Format
 When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
@@ -116,7 +120,7 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
       OUTPUT_EFFICIENCY,
       `## Action Carefulness\n${ACTION_CAREFULNESS}`,
       `## Faithful Reporting\n${FAITHFUL_REPORTING}`,
-      SECURITY_CONSTRAINT ? `## Security\n${SECURITY_CONSTRAINT}` : "",
+      shouldIncludeSecurity ? `## Security\n${SECURITY_CONSTRAINT}` : "",
       rulesContext,
     ].filter(s => s && s.trim());
 
@@ -176,7 +180,7 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
       if (trimmed.length < dialogMessages.length && options.sessionSummary) {
         messages.push({
           role: "user",
-          content: `[Session Summary — earlier conversation was truncated]\n${options.sessionSummary}`,
+          content: `<session-summary>\nEarlier conversation was truncated. Summary of previous context:\n${options.sessionSummary}\n</session-summary>`,
         });
       }
 
@@ -188,14 +192,16 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
     return { messages, systemBlocks };
   }
 
-  private buildSkillSummary(): string {
+  private buildSkillSummary(): { summary: string; skillIds: Set<string> } {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     const skills = skillManager.listSkills().filter((s) => {
       if (disabled.includes(s.id)) return false;
       return true;
     });
 
-    if (skills.length === 0) return "No tools available.";
+    const skillIds = new Set(skills.map(s => s.id));
+
+    if (skills.length === 0) return { summary: "No tools available.", skillIds };
 
     const grouped = new Map<string, typeof skills>();
     for (const skill of skills) {
@@ -206,11 +212,10 @@ NEVER use this format for concepts, topics, or non-numeric values. For example, 
 
     const lines = [`You have ${skills.length} tools available (see tool definitions for parameters):`];
     for (const [category, catSkills] of grouped) {
-      const ids = catSkills.map((s) => s.id).join(", ");
-      lines.push(`- **${category}**: ${ids}`);
+      lines.push(`- **${category}**: ${catSkills.length} tools`);
     }
 
-    return lines.join("\n");
+    return { summary: lines.join("\n"), skillIds };
   }
 
 }

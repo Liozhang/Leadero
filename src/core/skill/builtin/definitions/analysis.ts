@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
       {
         id: "suggest-tags",
         name: "Suggest Tags",
-        description: "Suggest relevant tags for an item based on keyword extraction and similar items' existing tags. Zero-cost, no AI required. Use before modify-tags to preview tag candidates. Prefers suggest-tags over AI-generated tags when speed or cost matters. Requires the item to have a title or abstract for keyword mode; similar mode finds tags from related items in the library.",
+        description: "Suggest tags for a Zotero item using keyword extraction from its metadata or by finding tags already used on similar items. Zero-cost (no AI needed). Use before modify-tags to preview candidates. Keyword mode extracts terms from title/abstract; similar mode finds tags from related items in the library.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to suggest tags for", required: true },

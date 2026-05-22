@@ -6,7 +6,7 @@ allowed-tools: [get-item, discover-related-papers, generate-research-suggestions
 when_to_use: When the user wants to find related papers, discover new research, expand their reading list, or find papers similar to one they are reading
 arguments:
   - name: itemKey
-    description: Zotero item key of the seed paper to discover related work for
+    description: Zotero item ID of the seed paper to discover related work for (numeric)
     required: true
   - name: maxResults
     description: Maximum number of recommended papers to return (default 15)
