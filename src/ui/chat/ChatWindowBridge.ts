@@ -424,10 +424,17 @@ export class ChatWindowBridge {
             'chat-thinking-label', 'chat-msg-role-error', 'chat-status-generating',
             'chat-status-ready', 'chat-status-thinking', 'chat-status-executing', 'chat-status-approving', 'chat-status-error',
             'chat-quote-block', 'chat-tool-calls-label', 'chat-tool-calls-summary',
+            'chat-tool-count',
             'chat-tool-args', 'chat-tool-result',
             'chat-font-decrease', 'chat-font-increase',
             'chat-error-clear-messages', 'chat-error-create-session',
             'chat-error-edit-message', 'chat-error-save-note', 'chat-error-delete-session',
+            'chat-error-load-messages', 'chat-error-load-sessions',
+            'chat-error-rename-session', 'chat-error-toggle-pin',
+            'chat-error-generic', 'chat-error-auth', 'chat-error-forbidden',
+            'chat-error-rate-limit', 'chat-error-server', 'chat-error-unavailable',
+            'chat-error-token-limit', 'chat-error-network', 'chat-error-cancelled',
+            'chat-error-with-detail',
             // === Chat Actions ===
             'chat-action-copy-markdown', 'chat-action-view-source',
             'chat-action-regenerate', 'chat-action-save-as-note',
@@ -569,6 +576,10 @@ export class ChatWindowBridge {
             'review-card-importing',
             // === Diff Preview ===
             'diff-accept', 'diff-reject',
+            'diff-before', 'diff-after', 'diff-appended', 'diff-heading', 'diff-empty',
+            'diff-chars-count', 'diff-chars-delta', 'diff-insert-position',
+            'diff-new-annotation', 'diff-annotation-deleted', 'diff-annotations-deleted',
+            'diff-annotation-updated', 'diff-no-changes',
             // === Note Edit ===
             'note-edit-btn', 'note-edit-instruction-placeholder', 'note-edit-generating',
             'note-edit-accept', 'note-edit-reject', 'note-edit-no-text',
@@ -587,6 +598,9 @@ export class ChatWindowBridge {
             'setup-wizard-testing', 'setup-wizard-test-success', 'setup-wizard-test-failed',
             'setup-wizard-enter-key', 'setup-wizard-model',
             'setup-wizard-test', 'setup-wizard-save', 'setup-wizard-skip',
+            'setup-wizard-progress', 'setup-wizard-step-provider',
+            'setup-wizard-step-apikey', 'setup-wizard-step-model',
+            'setup-wizard-save-failed', 'setup-wizard-test-unavailable',
             // === Slash Menu Commands ===
             'slash-research', 'slash-research-desc',
             'slash-find', 'slash-find-desc',

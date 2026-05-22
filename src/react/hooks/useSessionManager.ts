@@ -13,6 +13,7 @@ import {
   isExecutingAtom,
   inputTextAtom,
   progressStepsAtom,
+  addToastAtom,
 } from '../atoms/chat';
 import { executionStateAtom, statusBarAtom } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
@@ -32,7 +33,7 @@ import { useClipboard } from './useClipboard';
 import { sendToBackend, onBackendEvent } from '../utils/bridge';
 import { createSession } from '../utils/sessionHelpers';
 import { getStore } from '../store';
-import { getString } from '../utils/locale';
+import { getString, friendlyErrorMessage } from '../utils/locale';
 
 import type { ChatMessage, SendOptions } from '../../types/chat';
 
@@ -147,7 +148,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       try {
         const msgs = await api.chat.getMessages(activeSession);
         if (!cancelled) setMessages(msgs);
-      } catch {} finally {
+      } catch {
+        if (!cancelled) getStore().set(addToastAtom, { message: getString('chat-error-load-messages'), severity: 'error' });
+      } finally {
         if (!cancelled) setLoadingMessages(false);
       }
     }
@@ -161,7 +164,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       try {
         const list = await api.chat.listSessions();
         setSessions(list);
-      } catch {}
+      } catch {
+        getStore().set(addToastAtom, { message: getString('chat-error-load-sessions'), severity: 'error' });
+      }
     }
     load();
   }, [api, setSessions]);
@@ -189,7 +194,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         ]);
         getStore().set(soulsAtom, soulList);
         getStore().set(agentsAtom, agentList);
-      } catch {}
+      } catch {
+        // Souls/agents loading failure is non-critical, no toast needed
+      }
     }
     load();
   }, [api]);
@@ -234,7 +241,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   useEffect(() => {
     const unsub = onBackendEvent('progress', (detail: any) => {
       if (detail.type === 'error' && detail.info?.message) {
-        setErrorMessage(detail.info.message);
+        setErrorMessage(friendlyErrorMessage(detail.info.message));
       } else {
         setErrorMessage('');
       }
@@ -440,7 +447,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       if (getStore().get(activeSessionIdAtom) === id) {
         setMessages(msgs);
       }
-    } catch {}
+    } catch {
+      // Session load failure handled by loadSession event
+    }
   }
 
   async function handleDeleteSession(id: string) {
@@ -454,7 +463,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     try {
       await api.chat.updateSessionTitle(id, title);
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)));
-    } catch {}
+    } catch {
+      getStore().set(addToastAtom, { message: getString('chat-error-rename-session'), severity: 'error' });
+    }
   }
 
   async function handleTogglePin(id: string) {
@@ -463,7 +474,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       if (pinned !== undefined) {
         setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned } : s)));
       }
-    } catch {}
+    } catch {
+      getStore().set(addToastAtom, { message: getString('chat-error-toggle-pin'), severity: 'error' });
+    }
   }
 
   async function handleSearch(query: string) {

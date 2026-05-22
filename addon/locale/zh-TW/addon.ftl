@@ -657,6 +657,12 @@ setup-wizard-test-success = 連線成功！
 setup-wizard-no-model = 尚未分配模型。請先選擇模型並儲存。
 setup-wizard-test-failed = 連線失敗：{ $error }
 setup-wizard-configured = AI 提供商設定成功！
+setup-wizard-progress = 第 { $current } 步，共 { $total } 步
+setup-wizard-step-provider = 1. 選擇提供商
+setup-wizard-step-apikey = 2. API 金鑰
+setup-wizard-step-model = 3. 模型與測試
+setup-wizard-save-failed = 儲存失敗，請重試。
+setup-wizard-test-unavailable = 無法透過橋接進行測試
 
 prompt-rss-review-name = RSS 订阅回顾
 prompt-rss-review-desc = 快速浏览所有 RSS/Atom 订阅的最新内容，生成结构化摘要。
@@ -818,6 +824,19 @@ review-card-importing = 正在匯入
 # Diff Preview
 diff-accept = 接受修改
 diff-reject = 拒絕
+diff-before = 修改前
+diff-after = 修改後
+diff-appended = 已附加內容
+diff-heading = 標題
+diff-empty = 空
+diff-chars-count = { $count } 字元
+diff-chars-delta = { $count } 字元（{ $delta }）
+diff-insert-position = 插入到 { $position } · { $count } 字元
+diff-new-annotation = + 新標註
+diff-annotation-deleted = - 標註已刪除
+diff-annotations-deleted = - 已刪除 { $count } 個標註
+diff-annotation-updated = 標註已更新
+diff-no-changes = 未偵測到欄位變更
 
 # Note Edit Section
 note-edit-section-head = AI 編輯
@@ -877,6 +896,8 @@ arg-badge-fields = { $count} 個欄位
 
 # Token Usage
 token-usage-format = { $input } 入 / { $output } 出
+
+chat-tool-count = { $success }/{ $total } 個工具
 
 # Tool Labels
 tool-label-search-library = 搜尋文獻庫
@@ -1204,6 +1225,20 @@ chat-error-create-session = 建立會話失敗
 chat-error-edit-message = 編輯訊息失敗
 chat-error-save-note = 儲存筆記失敗
 chat-error-delete-session = 刪除會話失敗
+chat-error-load-messages = 載入訊息失敗
+chat-error-load-sessions = 載入對話列表失敗
+chat-error-rename-session = 重新命名對話失敗
+chat-error-toggle-pin = 切換置頂失敗
+chat-error-generic = 發生意外錯誤，請重試。
+chat-error-auth = API 金鑰無效，請在設定中檢查您的金鑰。
+chat-error-forbidden = 存取被拒絕，您的 API 金鑰沒有執行此操作的權限。
+chat-error-rate-limit = API 請求頻率已達上限，請稍後重試。
+chat-error-server = AI 伺服器錯誤，請稍後重試。
+chat-error-unavailable = AI 服務暫時無法使用，請稍後重試。
+chat-error-token-limit = 請求過長，請嘗試縮短訊息或開始新對話。
+chat-error-network = 網路錯誤，請檢查網路連線。
+chat-error-cancelled = 請求已取消。
+chat-error-with-detail = 錯誤：{ $error }
 
 # Markdown Renderer
 markdown-untitled = 無標題

@@ -805,6 +805,12 @@ setup-wizard-test-success = 连接成功！
 setup-wizard-no-model = 未分配模型。请先选择模型并保存。
 setup-wizard-test-failed = 连接失败：{ $error }
 setup-wizard-configured = AI 提供商配置成功！
+setup-wizard-progress = 第 { $current } 步，共 { $total } 步
+setup-wizard-step-provider = 1. 选择提供商
+setup-wizard-step-apikey = 2. API 密钥
+setup-wizard-step-model = 3. 模型与测试
+setup-wizard-save-failed = 保存失败，请重试。
+setup-wizard-test-unavailable = 无法通过桥接进行测试
 
 # Font Scale
 chat-font-decrease = 减小字体
@@ -842,6 +848,19 @@ review-card-importing = 正在导入
 # Diff Preview
 diff-accept = 接受修改
 diff-reject = 拒绝
+diff-before = 修改前
+diff-after = 修改后
+diff-appended = 追加内容
+diff-heading = 标题
+diff-empty = 空
+diff-chars-count = { $count } 字符
+diff-chars-delta = { $count } 字符（{ $delta }）
+diff-insert-position = 插入到 { $position } · { $count } 字符
+diff-new-annotation = + 新标注
+diff-annotation-deleted = - 标注已删除
+diff-annotations-deleted = - 已删除 { $count } 个标注
+diff-annotation-updated = 标注已更新
+diff-no-changes = 未检测到字段变更
 
 # Note Edit Section
 note-edit-section-head = AI 编辑
@@ -901,6 +920,8 @@ arg-badge-fields = { $count } 个字段
 
 # Token Usage
 token-usage-format = { $input } 入 / { $output } 出
+
+chat-tool-count = { $success }/{ $total } 个工具
 
 # Tool Labels
 tool-label-search-library = 搜索文献库
@@ -1238,6 +1259,20 @@ chat-error-create-session = 创建会话失败
 chat-error-edit-message = 编辑消息失败
 chat-error-save-note = 保存笔记失败
 chat-error-delete-session = 删除会话失败
+chat-error-load-messages = 加载消息失败
+chat-error-load-sessions = 加载对话列表失败
+chat-error-rename-session = 重命名对话失败
+chat-error-toggle-pin = 切换置顶失败
+chat-error-generic = 发生意外错误，请重试。
+chat-error-auth = API 密钥无效，请在设置中检查您的密钥。
+chat-error-forbidden = 访问被拒绝，您的 API 密钥没有执行此操作的权限。
+chat-error-rate-limit = API 请求频率已达上限，请稍后重试。
+chat-error-server = AI 服务器错误，请稍后重试。
+chat-error-unavailable = AI 服务暂时不可用，请稍后重试。
+chat-error-token-limit = 请求过长，请尝试缩短消息或开始新对话。
+chat-error-network = 网络错误，请检查网络连接。
+chat-error-cancelled = 请求已取消。
+chat-error-with-detail = 错误：{ $error }
 
 # Markdown Renderer
 markdown-untitled = 无标题

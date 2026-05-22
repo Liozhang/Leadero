@@ -920,17 +920,19 @@ const COLLAPSE_HEIGHT = 400;
  * Wraps children and auto-collapses when rendered height exceeds COLLAPSE_HEIGHT.
  * Shows a gradient fade + "展开全文" toggle. One-time measurement on mount.
  */
-function CollapsibleBlock({ children }: { children: React.ReactNode }) {
+function CollapsibleBlock({ children, streaming }: { children: React.ReactNode; streaming?: boolean }) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [needsCollapse, setNeedsCollapse] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
+    // Skip height measurement during streaming to avoid layout thrashing
+    if (streaming) return;
     const el = innerRef.current;
     if (el && el.scrollHeight > COLLAPSE_HEIGHT) {
       setNeedsCollapse(true);
     }
-  }, [children]);
+  }, [children, streaming]);
 
   if (!needsCollapse) return <>{children}</>;
 
@@ -1041,5 +1043,5 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
     </ReactMarkdown>
   );
 
-  return <CollapsibleBlock><div ref={containerRef}>{markdown}</div></CollapsibleBlock>;
+  return <CollapsibleBlock streaming={streaming}><div ref={containerRef}>{markdown}</div></CollapsibleBlock>;
 });

@@ -72,7 +72,7 @@ export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
         await api.config.testApiKey(selectedProviderId, apiKey);
         setStatus({ text: getString('setup-wizard-test-success'), cls: 'status-success' });
       } else {
-        setStatus({ text: 'Test not available via bridge', cls: 'status-error' });
+        setStatus({ text: getString('setup-wizard-test-unavailable'), cls: 'status-error' });
       }
     } catch (e: any) {
       setStatus({
@@ -101,37 +101,47 @@ export function SetupWizard({ onComplete, onSkip }: SetupWizardProps) {
       }
       onComplete();
     } catch {
-      setStatus({ text: 'Save failed', cls: 'status-error' });
+      setStatus({ text: getString('setup-wizard-save-failed'), cls: 'status-error' });
     }
   }
 
   return (
-    <div className="setup-wizard" id="setup-wizard-card">
-      <div className="setup-wizard-header">{getString('setup-wizard-header')}</div>
+    <div className="setup-wizard" id="setup-wizard-card" role="dialog" aria-label={getString('setup-wizard-header')}>
+      <div className="setup-wizard-header">
+        <span>{getString('setup-wizard-header')}</span>
+        <span className="setup-wizard-progress">{getString('setup-wizard-progress', { args: { current: 1, total: 3 } })}</span>
+      </div>
       <div className="setup-wizard-desc">{getString('setup-wizard-desc')}</div>
 
-      <div className="setup-wizard-providers">
+      <div className="setup-wizard-section-label">{getString('setup-wizard-step-provider')}</div>
+      <div className="setup-wizard-providers" role="radiogroup" aria-label={getString('setup-wizard-step-provider')}>
         {providers.map((p) => (
           <div
             key={p.id}
             className={`setup-wizard-provider${p.id === selectedProviderId ? ' selected' : ''}`}
+            role="radio"
+            aria-checked={p.id === selectedProviderId}
+            tabIndex={0}
             onClick={() => setSelectedProviderId(p.id)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedProviderId(p.id); } }}
           >
             {p.name}
           </div>
         ))}
       </div>
 
+      <div className="setup-wizard-section-label">{getString('setup-wizard-step-apikey')}</div>
       <input
         type="password"
         className="setup-wizard-input"
-        placeholder={getString('setup-wizard-enter-key', {
+        aria-label={getString('setup-wizard-enter-key', {
           args: { provider: providers.find((p) => p.id === selectedProviderId)?.name || 'provider' },
         })}
         value={apiKey}
         onChange={(e) => setApiKey(e.target.value)}
       />
 
+      <div className="setup-wizard-section-label">{getString('setup-wizard-step-model')}</div>
       <div className="setup-wizard-model-row">
         <span className="setup-wizard-model-label">{getString('setup-wizard-model')}</span>
         <select

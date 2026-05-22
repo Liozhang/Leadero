@@ -110,7 +110,11 @@ const HomePage: React.FC<HomePageProps> = ({
             <div
               key={card.labelKey}
               className="leadero-action-card"
+              role="button"
+              tabIndex={0}
+              aria-label={getString(card.labelKey)}
               onClick={() => handleActionClick(getPrompt(card))}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleActionClick(getPrompt(card)); } }}
             >
               {card.icon}
               <span>{getString(card.labelKey)}</span>

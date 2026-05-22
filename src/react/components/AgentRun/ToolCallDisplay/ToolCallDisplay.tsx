@@ -8,6 +8,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { ChevronDownIcon } from '../../../utils/icons';
 import { ICON } from '../../../utils/tokens';
 import { toolExpandedAtom } from '../../../atoms/messageUIState';
+import { getString } from '../../../utils/locale';
 import { ToolCallItem, type ToolCall } from './ToolCallItem';
 
 interface ToolCallDisplayProps {
@@ -28,14 +29,19 @@ export const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({ messageId, too
     <div className="tool-call-display">
       <div
         className="tool-call-display-header"
+        role="button"
+        tabIndex={0}
+        aria-expanded={isExpanded}
+        aria-label={getString('chat-tool-calls-label', { args: { count: toolCalls.length } })}
         onClick={() => setToolExpanded((prev) => ({ ...prev, [messageId]: !isExpanded }))}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setToolExpanded((prev) => ({ ...prev, [messageId]: !isExpanded })); } }}
       >
         <ChevronDownIcon
           size={ICON.sm}
           className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
         />
         <span className="tool-call-display-label">
-          {successCount}/{toolCalls.length} tools
+          {getString('chat-tool-count', { args: { success: successCount, total: toolCalls.length } })}
         </span>
       </div>
       {isExpanded && (

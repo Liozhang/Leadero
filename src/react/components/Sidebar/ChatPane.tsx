@@ -115,7 +115,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
                 switch (action) {
                   case 'copy': sm.handleCopyMessage(messageId); break;
                   case 'quote': sm.handleQuoteMessage(messageId); break;
-                  case 'edit': break;
                   case 'regenerate': sm.handleRegenerateMessage(messageId); break;
                   case 'saveAsNote': sm.handleSaveAsNote(messageId); break;
                   case 'toggleSource': break;
