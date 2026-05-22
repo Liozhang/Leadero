@@ -5,7 +5,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
-import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom } from '../../atoms/chat';
+import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, type ZoteroCollectionContext } from '../../atoms/chat';
 import { pendingQuotesAtom } from '../../atoms/reader';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
@@ -14,6 +14,7 @@ import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { AttachmentPreview } from './AttachmentPreview';
 import { QuoteChip } from './QuoteBadges';
+import { CollectionChip } from './CollectionChip';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
 import { useSlashMenu } from '../../hooks/useSlashMenu';
@@ -50,6 +51,8 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const sessionId = useAtomValue(activeSessionIdAtom);
   const slashMenu = useSlashMenu(textareaRef);
   const setZoteroSelection = useSetAtom(zoteroSelectionAtom);
+  const zoteroCollection = useAtomValue(zoteroCollectionAtom);
+  const [activeCollection, setActiveCollection] = useState<ZoteroCollectionContext | null>(null);
 
   // Clear quotes and attachments on session switch
   const prevSessionRef = useRef(sessionId);
@@ -57,6 +60,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     if (prevSessionRef.current !== sessionId) {
       setQuotes([]);
       setPendingQuotes([]);
+      setActiveCollection(null);
       prevSessionRef.current = sessionId;
     }
   }, [sessionId]);
@@ -94,6 +98,13 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
       return unique.length > 0 ? [...prev, ...unique] : prev;
     });
   });
+
+  // Sync collection context from atom to local state
+  useEffect(() => {
+    if (zoteroCollection) {
+      setActiveCollection(zoteroCollection);
+    }
+  }, [zoteroCollection]);
 
   // Pre-reserve image slots to prevent over-limit from async FileReader
   const imageSlotsUsed = useRef(0);
@@ -249,6 +260,14 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         name: q.title ? `${q.title} p.${q.page}` : `p.${q.page}`,
       });
     }
+    if (activeCollection) {
+      attachments.push({
+        type: 'zotero-collection' as const,
+        content: String(activeCollection.id),
+        name: activeCollection.name,
+        itemCount: activeCollection.itemCount,
+      });
+    }
 
     // If no user text but has quotes, generate a default message
     const finalContent = trimmed || quotes.map((q) => q.text).join('\n\n');
@@ -266,6 +285,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     setQuotes([]);
     setNewQuoteIds(new Set());
     setPendingQuotes([]);
+    setActiveCollection(null);
     // add() already resets index internally, but keep for clarity
     resetIndex();
 
@@ -448,7 +468,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
     };
   }, [handleDropZoteroItems]);
 
-  const totalAttachments = quotes.length + images.length + zoteroItems.length + files.length;
+  const totalAttachments = quotes.length + images.length + zoteroItems.length + files.length + (activeCollection ? 1 : 0);
   const hasAttachments = totalAttachments > 0;
   const canSend = (text.trim() || quotes.length > 0) && !imagesLoading;
 
@@ -457,6 +477,13 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
       {/* Attachments — outside the input container */}
       {hasAttachments && (
         <div className="attachment-preview-area">
+          {activeCollection && (
+            <CollectionChip
+              name={activeCollection.name}
+              itemCount={activeCollection.itemCount}
+              onRemove={() => setActiveCollection(null)}
+            />
+          )}
           {quotes.map((q) => (
             <QuoteChip key={q.id} quote={q} isNew={newQuoteIds.has(q.id)} onRemove={(id) => { handleRemoveQuote(id); setNewQuoteIds((prev) => { const next = new Set(prev); next.delete(id); return next; }); }} onNavigate={(quote) => {
               if (!quote.itemId) return;

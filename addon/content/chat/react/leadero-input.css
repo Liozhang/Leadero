@@ -314,6 +314,17 @@
 .leadero-root .attachment-chip:hover .attachment-remove { opacity: 1; }
 .leadero-root .item-chip .attachment-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ==================== CollectionChip ==================== */
+.leadero-root .attachment-chip.collection-chip {
+  background-color: rgba(59, 130, 246, 0.06);
+  border: 1px solid rgba(59, 130, 246, 0.15);
+  border-left: 2px solid var(--accent-blue, #2ea8e5);
+  max-width: min(280px, 100%);
+}
+.leadero-root .collection-chip-icon { color: var(--accent-blue, #2ea8e5); flex-shrink: 0; display: flex; align-items: center; }
+.leadero-root .collection-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--fill-primary, #1a1a1a); }
+.leadero-root .collection-chip-count { flex-shrink: 0; font-size: var(--text-2xs); color: var(--fill-tertiary, #999999); }
+
 @keyframes leadero-attachment-in {
   from { opacity: 0; transform: scale(0.85); }
   to { opacity: 1; transform: scale(1); }

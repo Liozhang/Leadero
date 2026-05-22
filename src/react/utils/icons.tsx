@@ -77,6 +77,7 @@ export const UndoIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M3 7v
 export const ShieldIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></Svg>;
 export const ShieldCheckIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></Svg>;
 export const CheckCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></Svg>;
+export const FolderIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></Svg>;
 export const ImportIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></Svg>;
 export const FileDownIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></Svg>;
 export const FlaskIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M9 3h6"/><path d="M10 9V3h4v6l5 8.5a2 2 0 0 1-1.7 3H6.7a2 2 0 0 1-1.7-3Z"/></Svg>;
@@ -150,6 +151,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   broom: BroomIconSvg,
   playCircle: PlayCircleIconSvg,
   trashCan: TrashCanIconSvg,
+  folder: FolderIconSvg,
 };
 
 // --- Public API (backward-compatible with existing consumers) ---
@@ -231,3 +233,4 @@ export function FileUpIcon(p: ConvenienceProps) { return <Icon name="fileUp" {..
 export function BroomIcon(p: ConvenienceProps) { return <Icon name="broom" {...p} />; }
 export function PlayCircleIcon(p: ConvenienceProps) { return <Icon name="playCircle" {...p} />; }
 export function TrashCanIcon(p: ConvenienceProps) { return <Icon name="trashCan" {...p} />; }
+export function FolderIcon(p: ConvenienceProps) { return <Icon name="folder" {...p} />; }
