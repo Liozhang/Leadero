@@ -181,7 +181,7 @@ async function onStartup() {
       analyzeOnNew: getPref("autoAnalyze.new") || false,
       analyzeOnTagChange: getPref("autoAnalyze.tagChange") || false,
       analyzeOnAnnotation: getPref("autoAnalyze.annotation") || false,
-      delay: getPref("autoAnalyze.delay") || 2000,
+      delay: getPref("autoAnalyze.delay") ?? 2000,
       autoScan: getPref("autoScan.enabled") as boolean,
       autoScanCreateNote: getPref("autoScan.createNote") as boolean,
       autoMinerU: getPref("pdfParser.mineru.autoWatch") as boolean,
@@ -191,8 +191,8 @@ async function onStartup() {
       retractionCheckOnNew: getPref("autoActions.retractionCheck") as boolean,
       annotationTagSync: getPref("autoActions.annotationTagSync") as boolean,
       duplicateCheckOnNew: getPref("autoActions.duplicateCheck") as boolean,
-      delay: getPref("autoActions.delay") as number || 3000,
-      retractionTagName: getPref("autoActions.retractionTagName") as string || "retracted",
+      delay: getPref("autoActions.delay") as number ?? 3000,
+      retractionTagName: getPref("autoActions.retractionTagName") as string ?? "retracted",
     });
 
     // 6.6 Initialize additional Zotero 8 APIs

@@ -335,8 +335,9 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
           routedTemperature = agent.temperature;
         }
       }
-    } catch {
+    } catch (e) {
       // Routing failure is non-critical — fall through with default behavior
+      Zotero.debug("[Leadero] Agent routing failed: " + e);
     }
 
     // Set agent-specific permissions for this execution
