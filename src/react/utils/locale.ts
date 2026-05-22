@@ -95,6 +95,16 @@ export function formatRelativeTime(timestamp: number): string {
 }
 
 /**
+ * Get localized soul/agent name. Tries 'soul-name-<id>' locale key first,
+ * falls back to the original English name.
+ */
+export function getSoulName(soulId: string, fallback: string): string {
+  const localized = getString(`soul-name-${soulId}`);
+  // getString returns the key itself when not found — check if it was resolved
+  return localized === `soul-name-${soulId}` ? fallback : localized;
+}
+
+/**
  * Convert raw API error messages into user-friendly localized messages.
  * Maps common HTTP status codes and error patterns to readable strings.
  */

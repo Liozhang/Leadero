@@ -1321,3 +1321,25 @@ slash-export-desc = Export conversation
 slash-group-shortcuts = Shortcuts
 slash-group-commands = Commands
 slash-group-other = Other
+
+# ── Soul / Agent Names ──
+soul-name-default = Leadero Assistant
+soul-name-academic = Academic Researcher
+soul-name-creative = Creative Thinker
+soul-name-reader-copilot = Reader Copilot
+soul-name-synthesis-agent = Cross-Paper Analyst
+soul-name-digest-agent = Annotation Synthesizer
+soul-name-user-memory = User Memory
+soul-name-peer-reviewer = Peer Reviewer
+soul-name-writing-coach = Writing Coach
+soul-name-devils-advocate = Devil's Advocate
+soul-name-research-advisor = Research Advisor
+soul-name-rebuttal-strategist = Rebuttal Strategist
+soul-name-lab-senior = Lab Senior
+soul-name-literature-scout = Literature Scout
+soul-name-grant-writer = Grant Writer
+soul-name-methodology-consultant = Methodology Consultant
+soul-name-presentation-crafter = Presentation Crafter
+soul-name-translation-bridge = Translation Bridge
+soul-name-daily-companion = Daily Companion
+soul-name-organization-master = Organization Master

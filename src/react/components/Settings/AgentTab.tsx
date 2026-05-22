@@ -9,7 +9,7 @@ import React, { useState, useEffect } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { agentsAtom, bindingsAtom, soulsAtom } from '../../atoms/sidebar';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
-import { getString } from '../../utils/locale';
+import { getString, getSoulName } from '../../utils/locale';
 import type { AgentInfo, BindingInfo } from '../../atoms/sidebar';
 
 /** Translate route match rules to natural language. */
@@ -111,7 +111,7 @@ export function AgentTab() {
           onClick={() => setSelectedId(agent.id)}
         >
           <div className="settings-soul-name">
-            {agent.name}
+            {getSoulName(agent.soulId || agent.id, agent.name)}
             {agent.default && (
               <span style={{ marginLeft: 6, fontSize: 'var(--text-xs)', opacity: 0.6 }}>
                 {getString('settings-agents-default')}

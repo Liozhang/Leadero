@@ -14,7 +14,7 @@ import { inputTextAtom } from '../../atoms/chat';
 import { ChevronDownIcon, ChevronRightIcon, SettingsIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { runningInIframe } from '../../utils/bridge';
-import { getString } from '../../utils/locale';
+import { getString, getSoulName } from '../../utils/locale';
 import { getStore } from '../../store';
 import type { SkillInfo, PromptTemplate, AgentInfo } from '../../atoms/sidebar';
 
@@ -124,7 +124,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     ? agents.find((a) => a.id === selectedAgentId)
     : null;
   const triggerLabel = selectedAgent
-    ? selectedAgent.name
+    ? getSoulName(selectedAgent.soulId || selectedAgent.id, selectedAgent.name)
     : getString('toolbar-agent-auto');
 
   const hasSkills = skills.length > 0;
@@ -172,7 +172,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                       onClick={() => handleAgentSelect(agent)}
                       title={agent.description || agent.id}
                     >
-                      {agent.name}
+                      {getSoulName(agent.soulId || agent.id, agent.name)}
                       {agent.default ? ` (${getString('toolbar-agent-default')})` : ''}
                     </div>
                   ))}

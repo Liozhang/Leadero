@@ -1309,3 +1309,25 @@ slash-export-desc = 导出对话
 slash-group-shortcuts = 快捷操作
 slash-group-commands = 命令
 slash-group-other = 其他
+
+# ── Soul / Agent 名称 ──
+soul-name-default = Leadero 助手
+soul-name-academic = 学术研究员
+soul-name-creative = 创意思辨者
+soul-name-reader-copilot = 阅读副驾驶
+soul-name-synthesis-agent = 跨论文分析师
+soul-name-digest-agent = 批注合成器
+soul-name-user-memory = 用户记忆
+soul-name-peer-reviewer = 同行评审员
+soul-name-writing-coach = 写作教练
+soul-name-devils-advocate = 魔鬼代言人
+soul-name-research-advisor = 研究顾问
+soul-name-rebuttal-strategist = 答辩策略师
+soul-name-lab-senior = 资深实验导师
+soul-name-literature-scout = 文献侦察兵
+soul-name-grant-writer = 基金撰写师
+soul-name-methodology-consultant = 方法论顾问
+soul-name-presentation-crafter = 演示文稿工坊
+soul-name-translation-bridge = 翻译桥梁
+soul-name-daily-companion = 日常科研伙伴
+soul-name-organization-master = 文献管理大师
