@@ -505,7 +505,9 @@ export class ChatWindowBridge {
             'header-new', 'header-search', 'header-back', 'header-close',
             // === Sidebar ===
             'sidebar-soul-label', 'sidebar-agent-label', 'sidebar-export-chat', 'sidebar-import-history',
-            'sidebar-jump-placeholder', 'menuitem-leadero-label',
+            'sidebar-jump-placeholder', 'sidebar-jump-not-found',
+            'sidebar-error-switch-soul', 'sidebar-error-export', 'sidebar-error-import',
+            'menuitem-leadero-label',
             // === Settings ===
             'settings-title', 'settings-tab-ai', 'settings-tab-agents',
             'settings-tab-chat', 'settings-tab-about', 'settings-version',
@@ -521,7 +523,9 @@ export class ChatWindowBridge {
             'settings-feature-image-gen-desc', 'settings-feature-image-edit-desc',
             'settings-default', 'settings-default-hint', 'settings-ai-desc', 'settings-chat-title', 'settings-chat-streaming',
             'settings-chat-temperature', 'settings-chat-max-iterations',
-            'settings-loading', 'settings-load-error',
+            'settings-loading', 'settings-load-error', 'settings-load-error-agents', 'settings-load-error-prefs',
+            'settings-save-error', 'settings-save-error-agent', 'settings-save-error-prefs',
+            'settings-retry', 'settings-open-prefs-error',
             'settings-agents-title', 'settings-agents-desc',
             'settings-no-agents', 'settings-agents-default', 'settings-agents-set-default',
             'settings-agents-routes', 'settings-agents-tools',

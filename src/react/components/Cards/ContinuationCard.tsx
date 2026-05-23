@@ -3,7 +3,7 @@
  * 2 buttons: Continue (green), Stop & Summarize (red).
  */
 
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { PlayCircleIcon, StopIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
@@ -14,6 +14,14 @@ export interface ContinuationCardProps {
 }
 
 export function ContinuationCard({ iterations, onDecision }: ContinuationCardProps) {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleDecision = useCallback((shouldContinue: boolean) => {
+    if (submitting) return;
+    setSubmitting(true);
+    onDecision(shouldContinue);
+  }, [submitting, onDecision]);
+
   return (
     <div className="approval-card" id="continuation-card-active">
       <div className="approval-card-header">{getString('continuation-card-title')}</div>
@@ -21,11 +29,12 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
       <div className="approval-card-actions">
         <div
           role="button"
-          tabIndex={0}
-          className="approval-btn approval-btn-session"
-          onClick={() => onDecision(true)}
+          tabIndex={submitting ? -1 : 0}
+          className={`approval-btn approval-btn-session${submitting ? ' disabled' : ''}`}
+          style={submitting ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+          onClick={() => handleDecision(true)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onDecision(true);
+            if (e.key === 'Enter') handleDecision(true);
           }}
         >
           <PlayCircleIcon size={ICON.base} />
@@ -33,11 +42,12 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
         </div>
         <div
           role="button"
-          tabIndex={0}
-          className="approval-btn approval-btn-block"
-          onClick={() => onDecision(false)}
+          tabIndex={submitting ? -1 : 0}
+          className={`approval-btn approval-btn-block${submitting ? ' disabled' : ''}`}
+          style={submitting ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+          onClick={() => handleDecision(false)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onDecision(false);
+            if (e.key === 'Enter') handleDecision(false);
           }}
         >
           <StopIcon size={ICON.base} />
