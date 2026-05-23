@@ -6,11 +6,21 @@ import { getPref } from "../../utils/prefs";
 import SkillManager from "../skill/SkillManager";
 
 const INSTALLED_TABLE = "leadero_installed_skills";
+const SCHEMA_VERSION = 1;
+const SCHEMA_PREF_KEY = "extensions.zotero.leadero.installedSkillsSchemaVersion";
 
 export async function initialize(): Promise<void> {
-  await (Zotero as any).DB.queryAsync(
-    "CREATE TABLE IF NOT EXISTS " + INSTALLED_TABLE + " (skill_key TEXT PRIMARY KEY, version TEXT NOT NULL, installed_at INTEGER NOT NULL, source_url TEXT)"
-  );
+  const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+
+  if (currentVersion < SCHEMA_VERSION) {
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        "CREATE TABLE IF NOT EXISTS " + INSTALLED_TABLE + " (skill_key TEXT PRIMARY KEY, version TEXT NOT NULL, installed_at INTEGER NOT NULL, source_url TEXT)"
+      );
+    });
+
+    Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+  }
 }
 
 export async function install(entry: SkillRegistryEntry): Promise<SkillInstallResult> {

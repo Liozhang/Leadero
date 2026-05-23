@@ -9,101 +9,110 @@ import type { ExperienceEntry, ExperienceQuery, ErrorType } from "../../types/ex
 
 const GLOBAL_SOUL_ID = "__global__";
 
+const SCHEMA_VERSION = 1;
+const SCHEMA_PREF_KEY = "extensions.zotero.leadero.experienceSchemaVersion";
+
 class ExperienceStore {
   private initialized = false;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    await Zotero.DB.executeTransaction(async () => {
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS experience_log (
-          id              TEXT PRIMARY KEY,
-          session_id      TEXT NOT NULL,
-          soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
-          tool_id         TEXT NOT NULL,
-          input_summary   TEXT,
-          success         INTEGER NOT NULL DEFAULT 1,
-          error_type      TEXT,
-          error_detail    TEXT,
-          duration_ms     INTEGER,
-          tokens_used     INTEGER DEFAULT 0,
-          result_size     INTEGER DEFAULT 0,
-          created_at      INTEGER NOT NULL
-        )
-      `);
+    const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
 
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_exp_tool
-        ON experience_log (tool_id)
-      `);
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_exp_success
-        ON experience_log (success)
-      `);
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_exp_session
-        ON experience_log (session_id)
-      `);
+    if (currentVersion < SCHEMA_VERSION) {
+      await Zotero.DB.executeTransaction(async () => {
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS experience_log (
+            id              TEXT PRIMARY KEY,
+            session_id      TEXT NOT NULL,
+            soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+            tool_id         TEXT NOT NULL,
+            input_summary   TEXT,
+            success         INTEGER NOT NULL DEFAULT 1,
+            error_type      TEXT,
+            error_detail    TEXT,
+            duration_ms     INTEGER,
+            tokens_used     INTEGER DEFAULT 0,
+            result_size     INTEGER DEFAULT 0,
+            created_at      INTEGER NOT NULL
+          )
+        `);
 
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS skill_metrics (
-          tool_id         TEXT PRIMARY KEY,
-          total_calls     INTEGER DEFAULT 0,
-          success_count   INTEGER DEFAULT 0,
-          fail_count      INTEGER DEFAULT 0,
-          avg_duration_ms REAL DEFAULT 0,
-          avg_result_size INTEGER DEFAULT 0,
-          total_tokens    INTEGER DEFAULT 0,
-          last_called_at  INTEGER,
-          last_error_at   INTEGER,
-          dominant_error  TEXT,
-          error_patterns  TEXT,
-          context_profile TEXT,
-          updated_at      INTEGER NOT NULL
-        )
-      `);
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_exp_tool
+          ON experience_log (tool_id)
+        `);
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_exp_success
+          ON experience_log (success)
+        `);
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_exp_session
+          ON experience_log (session_id)
+        `);
 
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS reflections (
-          id              TEXT PRIMARY KEY,
-          session_id      TEXT NOT NULL,
-          soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
-          trigger_type    TEXT NOT NULL,
-          confidence      REAL,
-          satisfaction    REAL,
-          issues          TEXT,
-          improvements    TEXT,
-          outcome_summary TEXT,
-          created_at      INTEGER NOT NULL
-        )
-      `);
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_reflections_session
-        ON reflections (session_id)
-      `);
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS skill_metrics (
+            tool_id         TEXT PRIMARY KEY,
+            total_calls     INTEGER DEFAULT 0,
+            success_count   INTEGER DEFAULT 0,
+            fail_count      INTEGER DEFAULT 0,
+            avg_duration_ms REAL DEFAULT 0,
+            avg_result_size INTEGER DEFAULT 0,
+            total_tokens    INTEGER DEFAULT 0,
+            last_called_at  INTEGER,
+            last_error_at   INTEGER,
+            dominant_error  TEXT,
+            error_patterns  TEXT,
+            context_profile TEXT,
+            updated_at      INTEGER NOT NULL
+          )
+        `);
 
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS session_strategies (
-          id               TEXT PRIMARY KEY,
-          soul_id          TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
-          strategy_key     TEXT NOT NULL,
-          pattern_desc     TEXT NOT NULL,
-          success_rate     REAL DEFAULT 0,
-          sample_count     INTEGER DEFAULT 0,
-          recommended_tools TEXT,
-          avoided_tools    TEXT,
-          context_hints    TEXT,
-          last_used_at     INTEGER,
-          created_at       INTEGER NOT NULL,
-          updated_at       INTEGER NOT NULL
-        )
-      `);
-      await Zotero.DB.queryAsync(`
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
-        ON session_strategies (soul_id, strategy_key)
-      `);
-    });
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS reflections (
+            id              TEXT PRIMARY KEY,
+            session_id      TEXT NOT NULL,
+            soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+            trigger_type    TEXT NOT NULL,
+            confidence      REAL,
+            satisfaction    REAL,
+            issues          TEXT,
+            improvements    TEXT,
+            outcome_summary TEXT,
+            created_at      INTEGER NOT NULL
+          )
+        `);
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_reflections_session
+          ON reflections (session_id)
+        `);
+
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS session_strategies (
+            id               TEXT PRIMARY KEY,
+            soul_id          TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+            strategy_key     TEXT NOT NULL,
+            pattern_desc     TEXT NOT NULL,
+            success_rate     REAL DEFAULT 0,
+            sample_count     INTEGER DEFAULT 0,
+            recommended_tools TEXT,
+            avoided_tools    TEXT,
+            context_hints    TEXT,
+            last_used_at     INTEGER,
+            created_at       INTEGER NOT NULL,
+            updated_at       INTEGER NOT NULL
+          )
+        `);
+        await Zotero.DB.queryAsync(`
+          CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
+          ON session_strategies (soul_id, strategy_key)
+        `);
+      });
+
+      Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+    }
 
     this.initialized = true;
   }
