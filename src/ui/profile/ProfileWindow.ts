@@ -79,11 +79,6 @@ export class ProfileWindow {
     });
     actions.appendChild(refreshBtn);
 
-    const closeBtn = this.createButton(getString("profile-btn-close"), "", () => {
-      this.win.close();
-    });
-    actions.appendChild(closeBtn);
-
     header.appendChild(title);
     header.appendChild(actions);
     root.appendChild(header);
@@ -224,8 +219,6 @@ export class ProfileWindow {
     title.textContent = getString("profile-title");
     const actions = doc.createElement("div");
     actions.className = "profile-header-actions";
-    const closeBtn = this.createButton(getString("profile-btn-close"), "", () => { this.win.close(); });
-    actions.appendChild(closeBtn);
     header.appendChild(title);
     header.appendChild(actions);
     root.appendChild(header);

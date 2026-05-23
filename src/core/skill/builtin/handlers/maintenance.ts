@@ -307,14 +307,18 @@ const handlers = {
       const currentYear = new Date().getFullYear();
       const yearSql = `
         SELECT
-          CAST(substr(i.date, 1, 4) AS INTEGER) as year,
+          CAST(substr(idv.value, 1, 4) AS INTEGER) as year,
           COUNT(*) as count
         FROM items i
+        JOIN itemData id ON i.itemID = id.itemID
+        JOIN fields f ON id.fieldID = f.fieldID
+        JOIN itemDataValues idv ON id.valueID = idv.valueID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
           AND i.deleted = 0
-          AND substr(i.date, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'
-          AND CAST(substr(i.date, 1, 4) AS INTEGER) >= ?
+          AND f.fieldName = 'date'
+          AND substr(idv.value, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'
+          AND CAST(substr(idv.value, 1, 4) AS INTEGER) >= ?
         GROUP BY year
         ORDER BY year DESC
       `;
