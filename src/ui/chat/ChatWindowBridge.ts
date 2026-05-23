@@ -464,6 +464,8 @@ export class ChatWindowBridge {
             'chat-tool-count',
             'chat-tool-args', 'chat-tool-result',
             'chat-font-decrease', 'chat-font-increase',
+            'chat-search-placeholder', 'chat-search-no-results',
+            'chat-search-prev', 'chat-search-next', 'chat-search-close',
             'chat-error-clear-messages', 'chat-error-create-session',
             'chat-error-edit-message', 'chat-error-save-note', 'chat-error-delete-session',
             'chat-error-load-messages', 'chat-error-load-sessions',
@@ -478,6 +480,8 @@ export class ChatWindowBridge {
             'chat-action-edit', 'chat-action-stop', 'chat-action-undo', 'chat-action-send-steering', 'chat-action-send', 'chat-action-quote',
             'quote-page-label',
             'collection-chip-label', 'collection-chip-items-count',
+            // === Model Quick Switch ===
+            'model-switch-label', 'model-switch-success', 'model-switch-error', 'model-switch-loading',
             // === Chat Message Actions ===
             'chat-msg-action-save', 'chat-msg-action-cancel', 'chat-msg-action-copy',
             'chat-msg-action-edit', 'chat-msg-action-regenerate', 'chat-msg-action-delete',
@@ -500,9 +504,16 @@ export class ChatWindowBridge {
             'chat-sidebar-action-pin', 'chat-sidebar-action-unpin',
             'chat-sidebar-action-delete', 'chat-sidebar-action-save',
             'chat-sidebar-action-cancel',
+            // === Session Batch ===
+            'session-batch-select', 'session-batch-cancel',
+            'session-batch-select-all', 'session-batch-deselect-all',
+            'session-batch-delete', 'session-batch-delete-confirm',
+            'session-batch-delete-progress', 'session-batch-delete-success',
+            'session-batch-delete-partial',
             // === Header ===
             'header-chat-history', 'header-history', 'header-new-session',
             'header-new', 'header-search', 'header-back', 'header-close',
+            'header-export-chat', 'export-success', 'export-error', 'export-filename',
             // === Sidebar ===
             'sidebar-soul-label', 'sidebar-agent-label', 'sidebar-export-chat', 'sidebar-import-history',
             'sidebar-jump-placeholder', 'sidebar-jump-not-found',
@@ -615,7 +626,8 @@ export class ChatWindowBridge {
             // === Review Card ===
             'review-card-title', 'review-card-select-all', 'review-card-deselect-all',
             'review-card-import', 'review-card-save-note', 'review-card-cancel',
-            'review-card-importing',
+            'review-card-importing', 'review-card-import-failed',
+            'review-card-import-summary', 'review-card-import-failed-items',
             // === Diff Preview ===
             'diff-accept', 'diff-reject',
             'diff-before', 'diff-after', 'diff-appended', 'diff-heading', 'diff-empty',
@@ -630,7 +642,11 @@ export class ChatWindowBridge {
             // === Progress Bar ===
             'progress-working', 'progress-hide', 'progress-failed', 'progress-error-prefix',
             // === Undo ===
-            'undo-toast-message', 'undo-action-label',
+            'undo-toast-message', 'undo-action-label', 'undo-failed',
+            // === Input Errors ===
+            'chat-error-load-image', 'chat-error-file-too-large', 'chat-error-drop-items',
+            // === Header ===
+            'header-creating',
             // === Time (relative) ===
             'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
             // === Home ===

@@ -155,6 +155,12 @@ quote-page-label = 第 {$page} 頁
 collection-chip-label = 文獻集
 collection-chip-items-count = { $count } 篇文獻
 
+# Model Quick Switch
+model-switch-label = 模型: { $name }
+model-switch-success = 已切換到 { $name }
+model-switch-error = 切換模型失敗
+model-switch-loading = 載入模型中...
+
 # Progress Bar
 progress-working = AI 正在工作...
 progress-hide = 隐藏
@@ -799,6 +805,10 @@ undo-toast-message = 寫入操作已完成
 undo-action-label = 撤銷
 undo-success = 撤銷成功
 undo-failed = 撤銷失敗
+chat-error-load-image = 圖片載入失敗
+chat-error-file-too-large = 檔案過大（上限 { $size }）
+chat-error-drop-items = 載入 Zotero 項目失敗
+header-creating = 建立中...
 
 # Citation Jump Navigation
 citation-not-found = 無法找到引用的論文或PDF頁面
@@ -822,6 +832,9 @@ review-card-import = 匯入選取
 review-card-save-note = 儲存為筆記
 review-card-cancel = 取消
 review-card-importing = 正在匯入
+review-card-import-summary = 已匯入 { $success}/{ $total } 項
+review-card-import-failed = 匯入失敗
+review-card-import-failed-items = { $count } 項匯入失敗
 
 # Diff Preview
 diff-accept = 接受修改
@@ -1000,6 +1013,10 @@ header-back = 返回
 header-close = 關閉
 header-agent-mode = 智慧體模式
 header-chat-mode = 聊天模式
+header-export-chat = 匯出對話
+export-success = 對話匯出成功
+export-error = 匯出對話失敗
+export-filename = leadero-chat-{ $date }.md
 
 # Sidebar
 sidebar-soul-label = 智慧體：
@@ -1089,6 +1106,13 @@ drop-text = 拖放文字檔案到此處
 drop-zotero-items = 拖放 Zotero 項目到此處
 drop-files = 拖放檔案到此處
 drop-item-count = { $count } 項
+
+# In-Conversation Search
+chat-search-placeholder = 在對話中搜尋...
+chat-search-no-results = 無結果
+chat-search-prev = 上一個匹配
+chat-search-next = 下一個匹配
+chat-search-close = 關閉搜尋
 
 # Search
 search-back-to-chat = 返回聊天
@@ -1230,6 +1254,17 @@ tool-result-image-not-found = 圖片未找到（可能已從快取過期）
 chat-cleared = 對話已清空
 chat-help-text = 輸入 / 查看命令。在 Zotero 閱讀器中選取文字以提供上下文。
 chat-sidebar-group-pinned = 已置頂
+
+# 會話批量操作
+session-batch-select = 選擇
+session-batch-cancel = 取消
+session-batch-select-all = 全選
+session-batch-deselect-all = 取消全選
+session-batch-delete = 刪除 ({ $count })
+session-batch-delete-confirm = 確定刪除 { $count } 個會話？
+session-batch-delete-progress = 正在刪除 { $current }/{ $total }...
+session-batch-delete-success = 已刪除 { $count } 個會話
+session-batch-delete-partial = 已刪除 { $success}/{ $total } 個會話（{ $failed } 個失敗）
 research-submit-answers = 提交回答
 
 # Chat Errors
