@@ -57,13 +57,19 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const [activeCollection, setActiveCollection] = useState<ZoteroCollectionContext | null>(null);
   const [undoing, setUndoing] = useState(false);
 
-  // Clear quotes and attachments on session switch
+  // Clear all attachments on session switch
   const prevSessionRef = useRef(sessionId);
   useEffect(() => {
     if (prevSessionRef.current !== sessionId) {
       setQuotes([]);
       setPendingQuotes([]);
       setActiveCollection(null);
+      setZoteroItems([]);
+      setImages([]);
+      imageSlotsUsed.current = 0;
+      pendingImageCount.current = 0;
+      setImagesLoading(false);
+      setFiles([]);
       prevSessionRef.current = sessionId;
     }
   }, [sessionId]);
