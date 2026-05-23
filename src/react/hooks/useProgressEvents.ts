@@ -29,6 +29,12 @@ import { ProgressStep } from '../atoms/chat';
 export function useProgressEvents(sessionId: string) {
   const store = getStore();
 
+  // Use a ref for sessionId so the subscription never re-subscribes on
+  // session changes.  This eliminates the gap window where events are lost
+  // during un-subscribe / re-subscribe (Issue #2).
+  const sessionIdRef = useRef(sessionId);
+  sessionIdRef.current = sessionId;
+
   const handleProgress = useCallback((event: any) => {
     // BridgeTransport delivers { type, info, sessionId, error, ... } directly
     // CustomEvent delivers { type, info } in event.detail
@@ -38,8 +44,12 @@ export function useProgressEvents(sessionId: string) {
     // Filter by sessionId (ignore events from other sessions).
     // All events from ChatWindowBridge carry sessionId; events without
     // sessionId are let through for backward compatibility only.
+    // Issue #1: Always allow execution_end and error events through so
+    // the UI never gets permanently stuck in executing state.
     const eventSessionId = detail?.sessionId;
-    if (eventSessionId != null && eventSessionId !== '' && eventSessionId !== sessionId) return;
+    const currentSessionId = sessionIdRef.current;
+    const isCritical = type === 'execution_end' || type === 'error';
+    if (!isCritical && eventSessionId != null && eventSessionId !== '' && eventSessionId !== currentSessionId) return;
 
     switch (type) {
       case 'execution_start':
@@ -166,7 +176,7 @@ export function useProgressEvents(sessionId: string) {
         // Load final messages FIRST so TimelineView tool cards appear in the
         // same render cycle that removes LiveProgress cards.  This prevents
         // the "disappear → reappear" flash users perceive as duplicate tools.
-        reloadMessages(store, sessionId).then(() => {
+        reloadMessages(store, sessionIdRef.current).then(() => {
           store.set(isExecutingAtom, false);
           store.set(executionStateAtom, 'idle');
           store.set(progressStepsAtom, []);
@@ -206,11 +216,11 @@ export function useProgressEvents(sessionId: string) {
         } else {
           store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
         }
-        reloadMessages(store, sessionId);
+        reloadMessages(store, sessionIdRef.current);
         break;
 
       case 'user_message_added':
-        reloadMessages(store, sessionId);
+        reloadMessages(store, sessionIdRef.current);
         break;
 
       case 'clear_messages':
@@ -339,7 +349,9 @@ export function useProgressEvents(sessionId: string) {
 
       case 'zotero_selection_changed': {
         const selectionItems = info?.items;
-        if (Array.isArray(selectionItems) && selectionItems.length > 0) {
+        if (!Array.isArray(selectionItems) || selectionItems.length === 0) {
+          store.set(zoteroSelectionAtom, []);
+        } else {
           store.set(zoteroSelectionAtom, (prev) => {
             const existingIds = new Set(prev.map((i: any) => i.id));
             const newItems = selectionItems.filter((i: any) => !existingIds.has(i.id));
@@ -359,7 +371,7 @@ export function useProgressEvents(sessionId: string) {
 
       case 'undo_success': {
         store.set(addToastAtom, { message: info?.description || '撤销成功', severity: 'success' });
-        reloadMessages(store, sessionId);
+        reloadMessages(store, sessionIdRef.current);
         break;
       }
 
@@ -370,6 +382,21 @@ export function useProgressEvents(sessionId: string) {
 
       case 'undo_empty': {
         store.set(addToastAtom, { message: '没有可撤销的操作', severity: 'info' });
+        break;
+      }
+
+      case 'session_changed': {
+        // Defensive cleanup: clear all execution/card states when backend switches sessions.
+        // Primary session switching is handled by activeSessionIdAtom in React.
+        store.set(isExecutingAtom, false);
+        store.set(executionStateAtom, 'idle');
+        store.set(progressStepsAtom, []);
+        store.set(toolProgressAtom, new Map());
+        store.set(reviewCardStateAtom, null);
+        store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+        store.set(streamingContentAtom, '');
+        store.set(isStreamingAtom, false);
         break;
       }
 
@@ -384,7 +411,7 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
     }
-  }, [store, sessionId]);
+  }, [store]);
 
   // Token buffer: accumulate tokens in a closure variable and flush to atom
   // at ~150ms intervals. This prevents 30-50 full markdown parses/sec that
