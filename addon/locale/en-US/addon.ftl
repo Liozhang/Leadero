@@ -835,6 +835,10 @@ undo-toast-message = Write operation completed
 undo-action-label = Undo
 undo-success = Undo successful
 undo-failed = Undo failed
+chat-error-load-image = Failed to load image
+chat-error-file-too-large = File is too large (max { $size })
+chat-error-drop-items = Failed to load Zotero items
+header-creating = Creating...
 
 # Citation Jump Navigation
 citation-not-found = Could not find the referenced paper or PDF page
@@ -1102,6 +1106,13 @@ settings-agents-route-command-keyword = Triggered by /{keyword} command
 sidebar-agent-label = Agent:
 settings-loading = Loading...
 settings-load-error = Failed to load model settings.
+settings-load-error-agents = Failed to load agent settings.
+settings-load-error-prefs = Failed to load chat preferences.
+settings-save-error = Failed to save setting.
+settings-save-error-agent = Failed to set default agent.
+settings-save-error-prefs = Failed to save preference.
+settings-retry = Retry
+settings-open-prefs-error = Failed to open Zotero preferences.
 settings-soul-constraints = Constraints
 
 # Action Suggestions
@@ -1173,6 +1184,10 @@ toolbar-default-category = General
 
 # Sidebar
 sidebar-jump-placeholder = Jump to session ID...
+sidebar-jump-not-found = Session not found
+sidebar-error-switch-soul = Failed to switch agent
+sidebar-error-export = Failed to export chat
+sidebar-error-import = Failed to import history
 chat-session-title-prefix = Chat
 
 # Action Suggestions (prompt text)

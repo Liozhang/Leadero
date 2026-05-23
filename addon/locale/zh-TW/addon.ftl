@@ -1066,6 +1066,13 @@ settings-agents-route-command-keyword = 輸入 {keyword} 命令時觸發
 sidebar-agent-label = 智慧體：
 settings-loading = 載入中...
 settings-load-error = 載入模型設定失敗。
+settings-load-error-agents = 載入智慧體設定失敗。
+settings-load-error-prefs = 載入聊天偏好失敗。
+settings-save-error = 儲存設定失敗。
+settings-save-error-agent = 設定預設智慧體失敗。
+settings-save-error-prefs = 儲存偏好失敗。
+settings-retry = 重試
+settings-open-prefs-error = 開啟 Zotero 偏好設定失敗。
 settings-soul-constraints = 約束
 
 # Action Suggestions
@@ -1137,6 +1144,10 @@ toolbar-default-category = 通用
 
 # Sidebar
 sidebar-jump-placeholder = 跳轉到會話 ID...
+sidebar-jump-not-found = 未找到該會話
+sidebar-error-switch-soul = 切換智慧代理人失敗
+sidebar-error-export = 匯出對話失敗
+sidebar-error-import = 匯入歷史記錄失敗
 chat-session-title-prefix = 對話
 
 # Action Suggestions (prompt text)

@@ -1091,6 +1091,12 @@ settings-agents-route-command-keyword = 输入 {keyword} 命令时触发
 sidebar-agent-label = 智能体：
 settings-loading = 加载中...
 settings-load-error = 加载模型设置失败。
+settings-load-error-agents = 加载智能体设置失败。
+settings-load-error-prefs = 加载聊天偏好失败。
+settings-save-error = 保存设置失败。
+settings-save-error-agent = 设置默认智能体失败。
+settings-save-error-prefs = 保存偏好失败。
+settings-retry = 重试
 
 # Action Suggestions
 action-summarize = 摘要
@@ -1161,6 +1167,10 @@ toolbar-default-category = 通用
 
 # Sidebar
 sidebar-jump-placeholder = 跳转到会话 ID...
+sidebar-jump-not-found = 未找到该会话
+sidebar-error-switch-soul = 切换智能体失败
+sidebar-error-export = 导出对话失败
+sidebar-error-import = 导入历史记录失败
 chat-session-title-prefix = 对话
 
 # Action Suggestions (prompt text)

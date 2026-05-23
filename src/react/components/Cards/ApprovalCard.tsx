@@ -4,7 +4,7 @@
  * Auto-resolves as "block" after 5 minutes.
  */
 
-import React, { useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
 import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
@@ -17,6 +17,14 @@ export interface ApprovalCardProps {
 }
 
 export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardProps) {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleDecision = useCallback((decision: ApprovalDecision) => {
+    if (submitting) return;
+    setSubmitting(true);
+    onDecision(decision);
+  }, [submitting, onDecision]);
+
   // 5-minute auto-timeout
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -41,11 +49,12 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
           <div
             key={btn.value}
             role="button"
-            tabIndex={0}
-            className={`approval-btn ${btn.cls}`}
-            onClick={() => onDecision(btn.value)}
+            tabIndex={submitting ? -1 : 0}
+            className={`approval-btn ${btn.cls}${submitting ? ' disabled' : ''}`}
+            style={submitting ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+            onClick={() => handleDecision(btn.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') onDecision(btn.value);
+              if (e.key === 'Enter') handleDecision(btn.value);
             }}
           >
             {btn.icon}
