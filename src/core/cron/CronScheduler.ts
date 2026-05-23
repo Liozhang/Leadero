@@ -59,6 +59,7 @@ class CronScheduler {
   }
 
   async addJob(input: CronJobCreate): Promise<CronJob> {
+    if (!this.initialized) await this.initialize();
     const now = Date.now();
     const job: CronJob = {
       ...input,
@@ -76,6 +77,7 @@ class CronScheduler {
   }
 
   async updateJob(id: string, patch: CronJobPatch): Promise<CronJob | null> {
+    if (!this.initialized) await this.initialize();
     const existing = await CronStore.get(id);
     if (!existing) {
       return null;
@@ -99,14 +101,17 @@ class CronScheduler {
   }
 
   async removeJob(id: string): Promise<void> {
+    if (!this.initialized) await this.initialize();
     await CronStore.remove(id);
   }
 
   async listJobs(): Promise<CronJob[]> {
+    if (!this.initialized) await this.initialize();
     return CronStore.list();
   }
 
   async getJob(id: string): Promise<CronJob | null> {
+    if (!this.initialized) await this.initialize();
     return CronStore.get(id);
   }
 
