@@ -45,3 +45,118 @@
   background-color: var(--fill-quarternary, #cccccc);
 }
 
+/* ==================== In-Conversation Search Bar ==================== */
+
+.leadero-root .leadero-message-search {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--fill-quarternary, #cccccc);
+  background: var(--material-sidepane, #ffffff);
+}
+
+.leadero-root .leadero-message-search-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  position: relative;
+}
+
+.leadero-root .leadero-message-search-icon {
+  color: var(--fill-tertiary, #999999);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.leadero-root .leadero-message-search-input {
+  flex: 1;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: var(--radius-md);
+  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm);
+  outline: none;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.leadero-root .leadero-message-search-input:focus {
+  border-color: var(--accent-blue, #2ea8e5);
+  box-shadow: 0 0 0 2px var(--accent-blue-ring);
+}
+
+.leadero-root .leadero-message-search-count {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary, #666666);
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 0 var(--space-1);
+  min-width: 3em;
+  text-align: center;
+}
+
+.leadero-root .leadero-message-search-no-results {
+  color: var(--fill-tertiary, #999999);
+}
+
+.leadero-root .leadero-message-search-nav {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0;
+}
+
+.leadero-root .leadero-message-search-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--fill-secondary, #666666);
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.leadero-root .leadero-message-search-nav-btn:hover:not(:disabled) {
+  background-color: var(--fill-quinary, #e0e0e0);
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .leadero-message-search-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.leadero-root .leadero-message-search-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--fill-tertiary, #999999);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.leadero-root .leadero-message-search-close:hover {
+  background-color: var(--fill-quinary, #e0e0e0);
+  color: var(--fill-primary, #1a1a1a);
+}
+
+/* ==================== Search Highlight ==================== */
+
+.leadero-root mark.leadero-search-highlight {
+  background-color: var(--accent-yellow, #fff3b0);
+  color: inherit;
+  padding: 1px 0;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--accent-yellow, #fff3b0);
+}
+

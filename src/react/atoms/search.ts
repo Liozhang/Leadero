@@ -1,11 +1,24 @@
 /**
  * Search atoms — Full-text search state, results, history, filters.
+ * Also contains in-conversation search atoms.
  */
 
 import { atom } from 'jotai';
 
-/** Current search query */
+/** Current search query (cross-session message search) */
 export const searchQueryAtom = atom<string>('');
+
+/** In-conversation search: whether the search bar is visible */
+export const inChatSearchActiveAtom = atom<boolean>(false);
+
+/** In-conversation search: current query string (debounced) */
+export const inChatSearchQueryAtom = atom<string>('');
+
+/** In-conversation search: current match index for navigation */
+export const inChatSearchIndexAtom = atom<number>(0);
+
+/** In-conversation search: total match count */
+export const inChatSearchCountAtom = atom<number>(0);
 
 /** Search results */
 export interface SearchResult {
