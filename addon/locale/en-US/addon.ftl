@@ -162,6 +162,12 @@ quote-page-label = p.{$page}
 collection-chip-label = Collection
 collection-chip-items-count = { $count } items
 
+# Model Quick Switch
+model-switch-label = Model: { $name }
+model-switch-success = Switched to { $name }
+model-switch-error = Failed to switch model
+model-switch-loading = Loading models...
+
 # Progress Bar
 progress-working = AI is working...
 progress-hide = Hide
@@ -862,6 +868,9 @@ review-card-import = Import Selected
 review-card-save-note = Save as Note
 review-card-cancel = Cancel
 review-card-importing = Importing
+review-card-import-summary = Imported { $success } of { $total } items
+review-card-import-failed = Import failed
+review-card-import-failed-items = { $count } items failed to import
 
 # Diff Preview
 diff-accept = Accept Changes
@@ -1040,6 +1049,10 @@ header-back = Back
 header-close = Close
 header-agent-mode = Agent Mode
 header-chat-mode = Chat Mode
+header-export-chat = Export conversation
+export-success = Conversation exported successfully
+export-error = Failed to export conversation
+export-filename = leadero-chat-{ $date }.md
 
 # Sidebar
 sidebar-soul-label = Agent:
@@ -1127,6 +1140,13 @@ drop-images = Drop images here
 drop-pdf = Drop PDF files here
 drop-text = Drop text files here
 drop-zotero-items = Drop Zotero items here
+
+# In-Conversation Search
+chat-search-placeholder = Search in conversation...
+chat-search-no-results = No results
+chat-search-prev = Previous match
+chat-search-next = Next match
+chat-search-close = Close search
 drop-files = Drop files here
 drop-item-count = { $count } items
 
@@ -1280,6 +1300,17 @@ tool-result-image-not-found = Image not found (may have expired from cache)
 chat-cleared = Conversation cleared
 chat-help-text = Type / for commands. Select text in Zotero reader for context.
 chat-sidebar-group-pinned = Pinned
+
+# Session Batch Operations
+session-batch-select = Select
+session-batch-cancel = Cancel
+session-batch-select-all = Select All
+session-batch-deselect-all = Deselect All
+session-batch-delete = Delete ({ $count })
+session-batch-delete-confirm = Delete { $count } sessions?
+session-batch-delete-progress = Deleting { $current }/{ $total }...
+session-batch-delete-success = Deleted { $count } sessions
+session-batch-delete-partial = Deleted { $success } of { $total } sessions ({ $failed } failed)
 research-submit-answers = Submit Answers
 
 # Chat Errors

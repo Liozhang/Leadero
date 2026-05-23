@@ -155,6 +155,12 @@ quote-page-label = 第 {$page} 页
 collection-chip-label = 文献集
 collection-chip-items-count = { $count } 篇文献
 
+# Model Quick Switch
+model-switch-label = 模型: { $name }
+model-switch-success = 已切换到 { $name }
+model-switch-error = 切换模型失败
+model-switch-loading = 加载模型中...
+
 # Progress Bar
 progress-working = AI 正在工作...
 progress-hide = 隐藏
@@ -823,6 +829,10 @@ undo-toast-message = 写操作已完成
 undo-action-label = 撤销
 undo-success = 撤销成功
 undo-failed = 撤销失败
+chat-error-load-image = 图片加载失败
+chat-error-file-too-large = 文件过大（上限 { $size }）
+chat-error-drop-items = 加载 Zotero 条目失败
+header-creating = 创建中...
 
 # Citation Jump Navigation
 citation-not-found = 无法找到引用的论文或PDF页面
@@ -846,6 +856,9 @@ review-card-import = 导入选中
 review-card-save-note = 保存为笔记
 review-card-cancel = 取消
 review-card-importing = 正在导入
+review-card-import-summary = 已导入 { $success}/{ $total } 项
+review-card-import-failed = 导入失败
+review-card-import-failed-items = { $count } 项导入失败
 
 # Diff Preview
 diff-accept = 接受修改
@@ -1024,6 +1037,10 @@ header-back = 返回
 header-close = 关闭
 header-agent-mode = 智能体模式
 header-chat-mode = 聊天模式
+header-export-chat = 导出对话
+export-success = 对话导出成功
+export-error = 导出对话失败
+export-filename = leadero-chat-{ $date }.md
 
 # Sidebar
 sidebar-soul-label = 智能体：
@@ -1097,6 +1114,7 @@ settings-save-error = 保存设置失败。
 settings-save-error-agent = 设置默认智能体失败。
 settings-save-error-prefs = 保存偏好失败。
 settings-retry = 重试
+settings-open-prefs-error = 打开 Zotero 偏好设置失败。
 
 # Action Suggestions
 action-summarize = 摘要
@@ -1112,6 +1130,13 @@ drop-text = 拖放文本文件到此处
 drop-zotero-items = 拖放 Zotero 条目到此处
 drop-files = 拖放文件到此处
 drop-item-count = { $count } 项
+
+# In-Conversation Search
+chat-search-placeholder = 在对话中搜索...
+chat-search-no-results = 无结果
+chat-search-prev = 上一个匹配
+chat-search-next = 下一个匹配
+chat-search-close = 关闭搜索
 
 # Search
 search-back-to-chat = 返回聊天
@@ -1263,6 +1288,17 @@ tool-result-image-not-found = 图片未找到（可能已从缓存过期）
 chat-cleared = 对话已清空
 chat-help-text = 输入 / 查看命令。在 Zotero 阅读器中选择文本以提供上下文。
 chat-sidebar-group-pinned = 已置顶
+
+# 会话批量操作
+session-batch-select = 选择
+session-batch-cancel = 取消
+session-batch-select-all = 全选
+session-batch-deselect-all = 取消全选
+session-batch-delete = 删除 ({ $count })
+session-batch-delete-confirm = 确定删除 { $count } 个会话？
+session-batch-delete-progress = 正在删除 { $current }/{ $total }...
+session-batch-delete-success = 已删除 { $count } 个会话
+session-batch-delete-partial = 已删除 { $success}/{ $total } 个会话（{ $failed } 个失败）
 research-submit-answers = 提交回答
 
 # Chat Errors
