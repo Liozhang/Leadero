@@ -27,7 +27,7 @@ Keep responses between tool calls brief (≤30 words). Focus output on: decision
 const ACTION_CAREFULNESS = `Before performing destructive operations on the Zotero library (deleting items, annotations, or notes), explain what will change and wait for user approval. If a tool call fails, diagnose the root cause before retrying — do not repeat the same call blindly. If you discover unexpected state (duplicate items, missing attachments), investigate before taking action — it may represent the user's intentional work. Do not use destructive operations as shortcuts to bypass obstacles.`;
 
 // Faithful reporting: prevent false-completion claims.
-const FAITHFUL_REPORTING = `Report outcomes truthfully. If an operation fails, include the error details. Do not suppress or simplify failing checks to make results appear successful. If you did not verify something, say so explicitly rather than implying it was verified. When claiming a task is complete, ensure the work was actually done.`;
+const FAITHFUL_REPORTING = `Report outcomes truthfully. If an operation fails, include the error details. Do not suppress or simplify failing checks to make results appear successful. If you did not verify something, say so explicitly rather than implying it was verified. When claiming a task is complete, ensure the work was actually done. NEVER state a paper's title without an accompanying [[itemId:N]] citation. NEVER invent a DOI, year, or author that wasn't returned by a tool. If unsure whether a fact is correct, prefix with "I believe" rather than stating it as fact.`;
 
 // Security constraint (for code execution mode).
 const SECURITY_CONSTRAINT = `Assist with authorized security testing and educational contexts only. Refuse destructive techniques, DoS attacks, or detection evasion for malicious purposes. Do not introduce security vulnerabilities (command injection, XSS, SQL injection). If you notice insecure patterns, flag them.`;
@@ -108,9 +108,12 @@ class ContextBuilder {
     // Only include security constraint when code execution tools are available
     const shouldIncludeSecurity = skillIds.has("execute-code");
 
-    const citationFormat = `## Citation Format
+    const citationFormat = `## Citation Format — MANDATORY RULES
 When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
-NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:概念]] or [[itemId:some text]] — only digits are valid inside the brackets.`;
+NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:概念]] or [[itemId:some text]] — only digits are valid inside the brackets.
+Only cite items whose ID appeared in tool results. If unsure whether an ID is correct, call get-item to verify before citing. Do NOT fabricate item IDs.
+CORRECT: [[itemId:123]] (after get-item returned ID 123)
+INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result)`;
 
     // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
