@@ -5,13 +5,14 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
-import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, type ZoteroCollectionContext } from '../../atoms/chat';
+import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, addToastAtom, type ZoteroCollectionContext } from '../../atoms/chat';
 import { pendingQuotesAtom } from '../../atoms/reader';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
+import { Spinner } from '../ui/Spinner';
 import { AttachmentPreview } from './AttachmentPreview';
 import { QuoteChip } from './QuoteBadges';
 import { CollectionChip } from './CollectionChip';
@@ -51,8 +52,10 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const sessionId = useAtomValue(activeSessionIdAtom);
   const slashMenu = useSlashMenu(textareaRef);
   const setZoteroSelection = useSetAtom(zoteroSelectionAtom);
+  const addToast = useSetAtom(addToastAtom);
   const zoteroCollection = useAtomValue(zoteroCollectionAtom);
   const [activeCollection, setActiveCollection] = useState<ZoteroCollectionContext | null>(null);
+  const [undoing, setUndoing] = useState(false);
 
   // Clear quotes and attachments on session switch
   const prevSessionRef = useRef(sessionId);
@@ -137,10 +140,11 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           pendingImageCount.current = 0;
           setImagesLoading(false);
         }
+        addToast({ message: getString('chat-error-load-image'), severity: 'error' });
       };
       reader.readAsDataURL(file);
     });
-  }, []);
+  }, [addToast]);
 
   const handleDropPdfFiles = useCallback((pdfFiles: File[]) => {
     setFiles((prev) => [
@@ -151,18 +155,26 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
 
   const handleDropTextFiles = useCallback((textFiles: File[]) => {
     textFiles.forEach((file) => {
-      if (file.size > MAX_TEXT_FILE_SIZE) return;
+      if (file.size > MAX_TEXT_FILE_SIZE) {
+        addToast({ message: getString('chat-error-file-too-large', { size: `${MAX_TEXT_FILE_SIZE / 1000}KB` }), severity: 'warning' });
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = () => {
         const content = reader.result as string;
         setText((prev) => prev + (prev ? '\n\n' : '') + content);
       };
+      reader.onerror = () => {
+        addToast({ message: getString('chat-error-generic'), severity: 'error' });
+      };
       reader.readAsText(file);
     });
-  }, []);
+  }, [addToast]);
 
+  const [itemsLoading, setItemsLoading] = useState(false);
   const handleDropZoteroItems = useCallback(async (itemIds: number[]) => {
+    setItemsLoading(true);
     try {
       let items: any[] = [];
       if (runningInIframe()) {
@@ -190,10 +202,12 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         const existingIds = new Set(prev.map((i) => i.id));
         return [...prev, ...newItems.filter((i) => !existingIds.has(i.id))];
       });
-    } catch (e) {
-      Zotero.debug('[Leadero] handleDropZoteroItems error: ' + e);
+    } catch {
+      addToast({ message: getString('chat-error-drop-items'), severity: 'error' });
+    } finally {
+      setItemsLoading(false);
     }
-  }, []);
+  }, [addToast]);
 
   const { isDragging, dragType, dragItemCount, handlers: dragHandlers } = useDragDrop({
     onImages: handleDropImages,
@@ -391,6 +405,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           pendingImageCount.current = 0;
           setImagesLoading(false);
         }
+        addToast({ message: getString('chat-error-load-image'), severity: 'error' });
       };
       reader.readAsDataURL(file);
     }
@@ -470,7 +485,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
 
   const totalAttachments = quotes.length + images.length + zoteroItems.length + files.length + (activeCollection ? 1 : 0);
   const hasAttachments = totalAttachments > 0;
-  const canSend = (text.trim() || quotes.length > 0) && !imagesLoading;
+  const canSend = (text.trim() || quotes.length > 0) && !imagesLoading && !itemsLoading;
 
   return (
     <>
@@ -553,15 +568,30 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         <div className="chat-input-float">
           {!isExecuting && sessionId && (
             <div
-              className="attachment-btn"
-              onClick={() => sendToBackend('executeUndo', { sessionId })}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sendToBackend('executeUndo', { sessionId }); } }}
+              className={`attachment-btn${undoing ? ' disabled' : ''}`}
+              onClick={() => {
+                if (undoing) return;
+                setUndoing(true);
+                sendToBackend('executeUndo', { sessionId });
+                // Reset after a short delay to prevent double-clicks;
+                // actual success/failure toast is handled by useProgressEvents
+                setTimeout(() => setUndoing(false), 2000);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (undoing) return;
+                  setUndoing(true);
+                  sendToBackend('executeUndo', { sessionId });
+                  setTimeout(() => setUndoing(false), 2000);
+                }
+              }}
               role="button"
-              tabIndex={0}
+              tabIndex={undoing ? -1 : 0}
               title={getString('chat-action-undo')}
               aria-label={getString('chat-action-undo')}
             >
-              <UndoIcon size={ICON.lg} />
+              {undoing ? <Spinner size={ICON.lg} /> : <UndoIcon size={ICON.lg} />}
             </div>
           )}
           {onAttachItems && (

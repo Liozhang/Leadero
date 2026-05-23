@@ -8,6 +8,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { agentsAtom, bindingsAtom, soulsAtom } from '../../atoms/sidebar';
+import { addToastAtom } from '../../atoms/chat';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { getString, getSoulName } from '../../utils/locale';
 import type { AgentInfo, BindingInfo } from '../../atoms/sidebar';
@@ -43,25 +44,36 @@ export function AgentTab() {
   const setAgents = useSetAtom(agentsAtom);
   const setBindings = useSetAtom(bindingsAtom);
   const setSouls = useSetAtom(soulsAtom);
+  const addToast = useSetAtom(addToastAtom);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [styleExpanded, setStyleExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [settingDefault, setSettingDefault] = useState<string | null>(null);
 
-  useEffect(() => {
+  async function loadData() {
     if (!api) return;
     setLoading(true);
-    Promise.all([
-      api.agent.listAgents(),
-      api.agent.listBindings(),
-      api.soul.list(),
-    ]).then(([agentList, bindingList, soulList]) => {
+    setLoadError(null);
+    try {
+      const [agentList, bindingList, soulList] = await Promise.all([
+        api.agent.listAgents(),
+        api.agent.listBindings(),
+        api.soul.list(),
+      ]);
       setAgents(agentList);
       setBindings(bindingList);
       setSouls(soulList);
       const defaultAgent = agentList.find((a: AgentInfo) => a.default);
       if (defaultAgent) setSelectedId(defaultAgent.id);
-    }).finally(() => setLoading(false));
-  }, [api, setAgents, setBindings, setSouls]);
+    } catch {
+      setLoadError(getString('settings-load-error-agents'));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { loadData(); }, [api, setAgents, setBindings, setSouls]);
 
   // Reset style expansion when selection changes
   useEffect(() => { setStyleExpanded(false); }, [selectedId]);
@@ -72,9 +84,16 @@ export function AgentTab() {
 
   async function handleSetDefault(id: string) {
     if (!api) return;
-    const ok = await api.agent.updateAgent(id, { default: true });
-    if (ok) {
-      setAgents((prev) => prev.map((a) => ({ ...a, default: a.id === id })));
+    setSettingDefault(id);
+    try {
+      const ok = await api.agent.updateAgent(id, { default: true });
+      if (ok) {
+        setAgents((prev) => prev.map((a) => ({ ...a, default: a.id === id })));
+      }
+    } catch {
+      addToast({ message: getString('settings-save-error-agent'), severity: 'error' });
+    } finally {
+      setSettingDefault(null);
     }
   }
 
@@ -82,8 +101,19 @@ export function AgentTab() {
     return (
       <div className="settings-section">
         <div className="font-color-secondary" style={{ padding: '12px 0' }}>
-          {getString('settings-loading') || 'Loading...'}
+          {getString('settings-loading')}
         </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="settings-section">
+        <div className="font-color-secondary" style={{ padding: '12px 0' }}>{loadError}</div>
+        <button className="settings-btn" style={{ marginTop: 8, fontSize: 'var(--text-xs)', padding: '4px 12px' }} onClick={loadData}>
+          {getString('settings-retry')}
+        </button>
       </div>
     );
   }
@@ -138,8 +168,9 @@ export function AgentTab() {
                 className="settings-btn"
                 style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}
                 onClick={() => handleSetDefault(selectedAgent.id)}
+                disabled={settingDefault !== null}
               >
-                {getString('settings-agents-set-default')}
+                {settingDefault === selectedAgent.id ? getString('settings-loading') : getString('settings-agents-set-default')}
               </button>
             </div>
           )}

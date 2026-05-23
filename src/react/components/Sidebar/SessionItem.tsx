@@ -5,7 +5,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatSession } from '../../../types/chat';
-import { CloseIcon, PinIcon } from '../../utils/icons';
+import { CloseIcon, PinIcon, CheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { formatRelativeTime, getString } from '../../utils/locale';
 
@@ -17,6 +17,9 @@ export interface SessionItemProps {
   onPin: (id: string) => void;
   onRename: (id: string, title: string) => void;
   onExport?: (id: string) => void;
+  batchMode?: boolean;
+  selected?: boolean;
+  onBatchSelect?: (id: string) => void;
 }
 
 export function SessionItem({
@@ -26,6 +29,9 @@ export function SessionItem({
   onDelete,
   onPin,
   onRename,
+  batchMode,
+  selected,
+  onBatchSelect,
 }: SessionItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(session.title);
@@ -39,7 +45,12 @@ export function SessionItem({
   }, [isEditing]);
 
   function handleClick() {
-    if (!isEditing) onSelect(session.id);
+    if (isEditing) return;
+    if (batchMode && onBatchSelect) {
+      onBatchSelect(session.id);
+    } else {
+      onSelect(session.id);
+    }
   }
 
   function handleDoubleClick(e: React.MouseEvent) {
@@ -67,10 +78,16 @@ export function SessionItem({
 
   return (
     <div
-      className={`session-item${isActive ? ' active' : ''}${session.pinned ? ' pinned' : ''}`}
+      className={`session-item${isActive ? ' active' : ''}${session.pinned ? ' pinned' : ''}${selected ? ' batch-selected' : ''}`}
       onClick={handleClick}
-      onDoubleClick={handleDoubleClick}
+      onDoubleClick={batchMode ? undefined : handleDoubleClick}
     >
+      {batchMode && (
+        <span className={`batch-checkbox${selected ? ' checked' : ''}`} onClick={(e) => { e.stopPropagation(); onBatchSelect?.(session.id); }}>
+          {selected && <CheckIcon size={12} />}
+        </span>
+      )}
+
       {session.pinned && (
         <span className="session-pin-icon">
           <PinIcon size={ICON.xs} />

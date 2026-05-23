@@ -3,7 +3,9 @@
  */
 
 import React, { useState } from 'react';
+import { useSetAtom } from 'jotai';
 import type { ArticleResult } from '../../atoms/agent';
+import { addToastAtom } from '../../atoms/chat';
 import { getString } from '../../utils/locale';
 import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
@@ -19,6 +21,8 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState('');
+  const [failedItems, setFailedItems] = useState<string[]>([]);
+  const addToast = useSetAtom(addToastAtom);
 
   function toggleSelect(index: number) {
     setSelected((prev) => {
@@ -41,16 +45,30 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
     const items = Array.from(selected).map((i) => articles[i]);
     if (items.length === 0) return;
     setImporting(true);
+    setFailedItems([]);
+    const failed: string[] = [];
     for (let i = 0; i < items.length; i++) {
       setImportProgress(`${getString('review-card-importing')} ${i + 1}/${items.length}`);
       try {
         await onImport([items[i]]);
       } catch {
-        // continue with next
+        failed.push(items[i].title || getString('fallback-untitled'));
       }
     }
+    setFailedItems(failed);
     setImporting(false);
-    setImportProgress('');
+    if (failed.length === items.length) {
+      setImportProgress(getString('review-card-import-failed'));
+      addToast({ message: getString('review-card-import-failed'), severity: 'error' });
+    } else {
+      const successCount = items.length - failed.length;
+      setImportProgress(getString('review-card-import-summary', { args: { success: successCount, total: items.length } }));
+      if (failed.length > 0) {
+        addToast({ message: getString('review-card-import-summary', { args: { success: successCount, total: items.length } }), severity: 'warning' });
+      } else {
+        addToast({ message: getString('review-card-import-summary', { args: { success: successCount, total: items.length } }), severity: 'success' });
+      }
+    }
   }
 
   function handleSaveAsNote() {
@@ -114,11 +132,17 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
           className={`review-btn review-btn-import${importing ? ' importing' : ''}`}
           role="button"
           tabIndex={0}
-          onClick={handleImport}
+          style={importing ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+          onClick={importing ? undefined : handleImport}
         >
           <ImportIcon size={ICON.base} />
-          {importing ? importProgress : getString('review-card-import')}
+          {importing ? importProgress : (importProgress || getString('review-card-import'))}
         </div>
+        {failedItems.length > 0 && !importing && (
+          <div className="review-card-failed-notice">
+            {getString('review-card-import-failed-items', { args: { count: failedItems.length } })}
+          </div>
+        )}
         <div
           className="review-btn review-btn-note"
           role="button"

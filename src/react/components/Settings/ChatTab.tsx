@@ -3,6 +3,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useSetAtom } from 'jotai';
+import { addToastAtom } from '../../atoms/chat';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { getString } from '../../utils/locale';
 
@@ -22,22 +24,61 @@ const PREFS: PrefSetting[] = [
 
 export function ChatTab() {
   const api = useLeaderoAPI();
+  const addToast = useSetAtom(addToastAtom);
   const [values, setValues] = useState<Record<string, any>>({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function load() {
+  async function load() {
+    setLoading(true);
+    setLoadError(null);
+    try {
       const map: Record<string, any> = {};
       for (const p of PREFS) {
         map[p.key] = await api.prefs.get(p.key) ?? p.default;
       }
       setValues(map);
+    } catch {
+      setLoadError(getString('settings-load-error-prefs'));
+    } finally {
+      setLoading(false);
     }
-    load();
-  }, [api]);
+  }
 
-  function handleChange(key: string, value: any) {
-    api.prefs.setDynamic(key, value);
-    setValues((prev) => ({ ...prev, [key]: value }));
+  useEffect(() => { load(); }, [api]);
+
+  async function handleChange(key: string, value: any) {
+    const prev = values[key];
+    setValues((v) => ({ ...v, [key]: value }));
+    try {
+      await api.prefs.setDynamic(key, value);
+    } catch {
+      setValues((v) => ({ ...v, [key]: prev }));
+      addToast({ message: getString('settings-save-error-prefs'), severity: 'error' });
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="settings-section">
+        <div className="settings-section-title">{getString('settings-chat-title')}</div>
+        <div className="font-color-secondary" style={{ padding: '12px 0' }}>
+          {getString('settings-loading')}
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="settings-section">
+        <div className="settings-section-title">{getString('settings-chat-title')}</div>
+        <div className="font-color-secondary" style={{ padding: '12px 0' }}>{loadError}</div>
+        <button className="settings-btn" style={{ marginTop: 8, fontSize: 'var(--text-xs)', padding: '4px 12px' }} onClick={load}>
+          {getString('settings-retry')}
+        </button>
+      </div>
+    );
   }
 
   return (

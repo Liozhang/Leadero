@@ -18,12 +18,62 @@ export interface SessionListProps {
   activeSessionId: string;
   groupBy: SessionGroupBy;
   filterQuery: string;
+  loading?: boolean;
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
   onPin: (id: string) => void;
   onRename: (id: string, title: string) => void;
   onExport?: (id: string) => void;
   soulMap?: Map<string, string>;
+  /** ID of session currently being deleted (dim it) */
+  deletingId?: string | null;
+  /** ID of session currently being pinned/unpinned */
+  pinningId?: string | null;
+  /** ID of session currently being renamed (show saving indicator) */
+  renamingId?: string | null;
+  /** Whether batch mode is active */
+  batchMode?: boolean;
+  /** Set of selected session IDs in batch mode */
+  selectedIds?: Set<string>;
+  /** Callback when a session is toggled in batch mode */
+  onBatchSelect?: (id: string) => void;
+}
+
+/** Skeleton row shown during initial load */
+function SkeletonRow({ index }: { index: number }) {
+  return (
+    <div
+      className="session-item"
+      style={{ opacity: 0.4, pointerEvents: 'none' }}
+    >
+      <span
+        className="session-title"
+        style={{
+          width: `${60 + (index % 3) * 15}%`,
+          background: 'var(--fill-quaternary, #e0e0e0)',
+          borderRadius: '3px',
+          color: 'transparent',
+          display: 'inline-block',
+          height: '14px',
+        }}
+      >
+        loading
+      </span>
+      <span
+        className="session-meta"
+        style={{
+          width: '40px',
+          background: 'var(--fill-quinary, #f0f0f0)',
+          borderRadius: '3px',
+          color: 'transparent',
+          display: 'inline-block',
+          height: '10px',
+        }}
+      >
+        ...
+      </span>
+    </div>
+  );
 }
 
 function groupSessions(
@@ -89,12 +139,19 @@ export function SessionList({
   activeSessionId,
   groupBy,
   filterQuery,
+  loading,
   onSelect,
   onDelete,
   onPin,
   onRename,
   onExport,
   soulMap,
+  deletingId,
+  pinningId,
+  renamingId,
+  batchMode,
+  selectedIds,
+  onBatchSelect,
 }: SessionListProps) {
   // Filter sessions
   const filtered = useMemo(() => {
@@ -111,6 +168,17 @@ export function SessionList({
     () => groupSessions(filtered, groupBy, soulMap),
     [filtered, groupBy, soulMap],
   );
+
+  // Show skeleton rows during initial load
+  if (loading) {
+    return (
+      <div className="sidebar-sessions">
+        {Array.from({ length: 6 }, (_, i) => (
+          <SkeletonRow key={i} index={i} />
+        ))}
+      </div>
+    );
+  }
 
   if (filtered.length === 0) {
     return (
@@ -130,18 +198,40 @@ export function SessionList({
       {groups.map((group, gi) => (
         <React.Fragment key={gi}>
           {group.label && <SessionGroupHeader label={group.label} />}
-          {group.sessions.map((session) => (
-            <SessionItem
-              key={session.id}
-              session={session}
-              isActive={session.id === activeSessionId}
-              onSelect={onSelect}
-              onDelete={onDelete}
-              onPin={onPin}
-              onRename={onRename}
-              onExport={onExport}
-            />
-          ))}
+          {group.sessions.map((session) => {
+            const isDeleting = deletingId === session.id;
+            const isPinning = pinningId === session.id;
+            const isRenaming = renamingId === session.id;
+            return (
+              <div
+                key={session.id}
+                style={isDeleting ? { opacity: 0.4, pointerEvents: 'none' } : undefined}
+              >
+                <SessionItem
+                  session={session}
+                  isActive={session.id === activeSessionId}
+                  onSelect={onSelect}
+                  onDelete={onDelete}
+                  onPin={onPin}
+                  onRename={onRename}
+                  onExport={onExport}
+                  batchMode={batchMode}
+                  selected={selectedIds?.has(session.id)}
+                  onBatchSelect={onBatchSelect}
+                />
+                {isPinning && (
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)', padding: '0 8px 2px', marginTop: -2 }}>
+                    ...
+                  </div>
+                )}
+                {isRenaming && (
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)', padding: '0 8px 2px', marginTop: -2 }}>
+                    ...
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </React.Fragment>
       ))}
     </div>

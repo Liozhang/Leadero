@@ -7,6 +7,7 @@ import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { PlayCircleIcon, StopIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
+import { Spinner } from '../ui/Spinner';
 
 export interface ContinuationCardProps {
   iterations: number;
@@ -15,9 +16,11 @@ export interface ContinuationCardProps {
 
 export function ContinuationCard({ iterations, onDecision }: ContinuationCardProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [clickedContinue, setClickedContinue] = useState<boolean | null>(null);
 
   const handleDecision = useCallback((shouldContinue: boolean) => {
     if (submitting) return;
+    setClickedContinue(shouldContinue);
     setSubmitting(true);
     onDecision(shouldContinue);
   }, [submitting, onDecision]);
@@ -37,7 +40,7 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
             if (e.key === 'Enter') handleDecision(true);
           }}
         >
-          <PlayCircleIcon size={ICON.base} />
+          {submitting && clickedContinue === true ? <Spinner size={ICON.base} /> : <PlayCircleIcon size={ICON.base} />}
           {getString('continuation-card-continue')}
         </div>
         <div
@@ -50,7 +53,7 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
             if (e.key === 'Enter') handleDecision(false);
           }}
         >
-          <StopIcon size={ICON.base} />
+          {submitting && clickedContinue === false ? <Spinner size={ICON.base} /> : <StopIcon size={ICON.base} />}
           {getString('continuation-card-stop')}
         </div>
       </div>

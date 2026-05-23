@@ -9,6 +9,7 @@ import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
 import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
+import { Spinner } from '../ui/Spinner';
 
 export interface ApprovalCardProps {
   skillId: string;
@@ -18,9 +19,11 @@ export interface ApprovalCardProps {
 
 export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [clickedBtn, setClickedBtn] = useState<ApprovalDecision | null>(null);
 
   const handleDecision = useCallback((decision: ApprovalDecision) => {
     if (submitting) return;
+    setClickedBtn(decision);
     setSubmitting(true);
     onDecision(decision);
   }, [submitting, onDecision]);
@@ -57,7 +60,7 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
               if (e.key === 'Enter') handleDecision(btn.value);
             }}
           >
-            {btn.icon}
+            {submitting && clickedBtn === btn.value ? <Spinner size={ICON.base} /> : btn.icon}
             {btn.label}
           </div>
         ))}
