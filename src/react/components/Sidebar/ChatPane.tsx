@@ -33,6 +33,7 @@ import { SearchResults } from '../Search/SearchResults';
 import { MessageList } from '../MessageList/MessageList';
 import { ChatInput } from '../Input/ChatInput';
 import { Toolbar } from '../Input/Toolbar';
+import { ModelQuickSwitch } from '../Input/ModelQuickSwitch';
 import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 
@@ -125,7 +126,10 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
 
             {/* Unified input area (toolbar + input) */}
             <div className="leadero-input-area">
-              <Toolbar onSendMessage={sm.handleSend} />
+              <div className="leadero-toolbar-row">
+                <Toolbar onSendMessage={sm.handleSend} />
+                <ModelQuickSwitch />
+              </div>
               <ChatInput
                 onSend={sm.handleSend}
                 onCancel={sm.handleCancel}

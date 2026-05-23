@@ -163,6 +163,51 @@
 .leadero-root .toolbar-icon-btn:hover { color: var(--fill-primary, #1a1a1a); background-color: var(--fill-senary, #f5f5f5); }
 .leadero-root .toolbar-icon-btn.active { color: var(--accent-blue, #2ea8e5); background-color: var(--accent-blue-bg); }
 
+/* ==================== Toolbar Row (toolbar + model switch) ==================== */
+.leadero-root .leadero-toolbar-row {
+  display: flex; align-items: center; gap: var(--space-1); padding: 0 0 var(--space-1-5);
+  flex-shrink: 0;
+}
+
+/* ==================== ModelQuickSwitch ==================== */
+.leadero-root .model-quick-switch { position: relative; margin-left: auto; }
+.leadero-root .model-quick-switch-btn {
+  display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent; border-radius: var(--radius-md);
+  background: transparent; color: var(--fill-tertiary, #999999); font-size: var(--text-2xs);
+  cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+  max-width: 160px;
+}
+.leadero-root .model-quick-switch-btn:hover { color: var(--fill-secondary, #666666); background-color: var(--fill-senary, #f5f5f5); border-color: var(--fill-quinary, #e0e0e0); }
+.leadero-root .model-quick-switch-btn.switching { opacity: 0.5; pointer-events: none; }
+.leadero-root .model-quick-switch-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.leadero-root .model-quick-switch-btn .expanded { transform: rotate(180deg); }
+.leadero-root .model-quick-switch-dropdown {
+  position: absolute; bottom: calc(100% + 4px); right: 0; z-index: 100; min-width: 200px; max-width: 280px;
+  background: var(--material-sidepane, #ffffff); border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); max-height: 240px; overflow-y: auto;
+  padding: var(--space-1);
+  animation: leadero-fade-in 0.12s ease-out;
+}
+.leadero-root .model-quick-switch-group { /* no extra spacing */ }
+.leadero-root .model-quick-switch-group-label {
+  padding: var(--space-1) var(--space-2); font-size: var(--text-2xs); font-weight: 600;
+  color: var(--fill-tertiary, #999999); text-transform: uppercase; letter-spacing: 0.5px;
+}
+.leadero-root .model-quick-switch-item {
+  display: flex; align-items: center; width: 100%; padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs); color: var(--fill-primary, #1a1a1a); cursor: pointer;
+  border-radius: var(--radius-sm); text-align: left; background: transparent; border: none;
+  transition: background-color var(--transition-fast);
+}
+.leadero-root .model-quick-switch-item:hover { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .model-quick-switch-item.selected { color: var(--accent-blue, #2ea8e5); font-weight: 500; }
+.leadero-root .model-quick-switch-item-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
 /* Custom Instructions chip (inline in input area) */
 .leadero-root .custom-instructions-chip {
   display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-3);
