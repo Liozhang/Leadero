@@ -48,6 +48,8 @@ export interface AgentRunViewProps {
   isRunning?: boolean;
   compact?: boolean;
   onAction: (messageId: string, action: string) => void;
+  /** In-conversation search query for highlighting matches */
+  searchQuery?: string;
 }
 
 /* ==================== TimestampGap ==================== */
@@ -69,12 +71,13 @@ export const AgentRunView = React.memo(function AgentRunView({
   isRunning,
   compact,
   onAction,
+  searchQuery,
 }: AgentRunViewProps) {
   return (
     <div className={`leadero-agent-run${compact ? ' compact' : ''}${isRunning ? ' running' : ''}`}>
       {/* User Request — right-aligned bubble */}
       <div className="leadero-user-row">
-        <UserRequestView message={userMessage} />
+        <UserRequestView message={userMessage} searchQuery={searchQuery} />
         <UserRequestActions message={userMessage} onAction={onAction} />
       </div>
       {/* Error display */}
@@ -93,6 +96,7 @@ export const AgentRunView = React.memo(function AgentRunView({
             message={msg}
             sessionId={sessionId}
             onAction={onAction}
+            searchQuery={searchQuery}
           />
           <ModelResponseActions message={msg} onAction={onAction} />
         </div>
@@ -107,7 +111,7 @@ export const AgentRunView = React.memo(function AgentRunView({
 
 /* ==================== UserRequestView ==================== */
 
-function UserRequestView({ message }: { message: ChatMessage }) {
+function UserRequestView({ message, searchQuery }: { message: ChatMessage; searchQuery?: string }) {
   const attachments = message.metadata?.attachments || [];
   const quoteAtts = attachments.filter((a) => a.type === 'quote');
   const otherAtts = attachments.filter((a) => a.type !== 'quote');
@@ -130,7 +134,7 @@ function UserRequestView({ message }: { message: ChatMessage }) {
           </div>
         )}
         <div className="leadero-user-request-content">
-          <MarkdownRenderer content={message.content} />
+          <MarkdownRenderer content={message.content} searchQuery={searchQuery} />
         </div>
       </div>
     </>
@@ -211,9 +215,10 @@ interface ModelResponseViewProps {
   message: ChatMessage;
   sessionId: string;
   onAction: (messageId: string, action: string) => void;
+  searchQuery?: string;
 }
 
-function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewProps) {
+function ModelResponseView({ message, sessionId, onAction, searchQuery }: ModelResponseViewProps) {
   const showSourceId = useAtomValue(showSourceMessageIdAtom);
   const showSource = showSourceId === message.id;
 
@@ -231,7 +236,7 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
           <TimelineView timeline={timeline} messageId={message.id} />
         </div>
         <div className="leadero-model-response">
-          {renderContent(message, showSource)}
+          {renderContent(message, showSource, searchQuery)}
           {renderTokenFooter(message, sessionId)}
         </div>
       </>
@@ -257,7 +262,7 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
         />
       )}
 
-      {renderContent(message, showSource)}
+      {renderContent(message, showSource, searchQuery)}
 
       {toolCalls && (
         <ToolCallDisplay
@@ -271,7 +276,7 @@ function ModelResponseView({ message, sessionId, onAction }: ModelResponseViewPr
   );
 }
 
-function renderContent(message: ChatMessage, showSource: boolean) {
+function renderContent(message: ChatMessage, showSource: boolean, searchQuery?: string) {
   if (showSource) {
     return (
       <div className="leadero-model-response-content source-mode">
@@ -281,7 +286,7 @@ function renderContent(message: ChatMessage, showSource: boolean) {
   }
   return (
     <div className="leadero-model-response-content">
-      <MarkdownRenderer content={message.content} />
+      <MarkdownRenderer content={message.content} searchQuery={searchQuery} />
     </div>
   );
 }

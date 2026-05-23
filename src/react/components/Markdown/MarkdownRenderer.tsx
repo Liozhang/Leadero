@@ -990,13 +990,26 @@ interface MarkdownRendererProps {
   content: string;
   className?: string;
   streaming?: boolean;
+  /** In-conversation search query — matches are highlighted with <mark> */
+  searchQuery?: string;
 }
 
-export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, className, streaming }: MarkdownRendererProps) {
+/** Wrap search matches in <mark> tags in the raw markdown content */
+function highlightSearchInContent(text: string, query: string): string {
+  if (!query) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark class="leadero-search-highlight">$1</mark>');
+}
+
+export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, className, streaming, searchQuery }: MarkdownRendererProps) {
   const processed = useMemo(() => {
-    const source = streaming ? processPartialContent(content) : content;
-    return preprocessCitations(source);
-  }, [content, streaming]);
+    let source = streaming ? processPartialContent(content) : content;
+    source = preprocessCitations(source);
+    if (searchQuery) {
+      source = highlightSearchInContent(source, searchQuery);
+    }
+    return source;
+  }, [content, streaming, searchQuery]);
   const themeClass = useMarkdownTheme();
   const componentsMap = useMemo(() => getComponents(), []);
   const containerRef = useRef<HTMLDivElement>(null);
