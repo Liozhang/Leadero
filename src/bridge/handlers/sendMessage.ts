@@ -196,6 +196,12 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
           sessionContext = sessionContext || {};
           sessionContext.selectedItems = liveCtx.selectedItemIds;
         }
+      } else {
+        // Standalone mode: clear persisted item context so it only comes from explicit chip attachments
+        if (sessionContext) {
+          delete sessionContext.itemId;
+          delete sessionContext.selectedItems;
+        }
       }
 
       // Collection context in BOTH sidebar and standalone modes
