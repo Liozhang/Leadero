@@ -85,96 +85,121 @@ async function onStartup() {
 
   initLocale();
 
+  // Track whether critical systems (DB, sessions, souls) initialized successfully
+  let criticalInitFailed = false;
+
+  // AppState is initialized automatically on import
+  const initialState = appStateManager.app.getState();
+
+  // === Phase 1: Independent DB + store initialization (parallel) ===
+  const phase1Names = [
+    "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
+    "AICache", "EmbeddingStore", "NoteTemplate", "SyncMonitor", "ChannelManager",
+  ];
+  const phase1Results = await Promise.allSettled([
+    MemoryManager.initialize(),
+    chatHistoryStore.initialize(),
+    SoulManager.initialize(),
+    TaskManager.init(),
+    AICache.initialize(),
+    EmbeddingStore.initialize(),
+    noteTemplate.initialize(),
+    syncMonitor.initialize(),
+    ChannelManager.initialize(),
+  ]);
+  for (const [i, result] of phase1Results.entries()) {
+    if (result.status === "rejected") {
+      Zotero.debug(`[Leadero] Phase 1 service ${phase1Names[i]} failed: ${result.reason}`);
+      // MemoryManager (DB), ChatHistoryStore (sessions), SoulManager (souls) are critical
+      if (i <= 2) criticalInitFailed = true;
+    }
+  }
+
+  // 1.0.1 Background: detect stale facts (fire-and-forget)
+  (async () => {
+    try {
+      const { default: driftDetector } = await import("./core/memory/DriftDetector");
+      const result = await driftDetector.detectDrift();
+      if (result.markedStale > 0) {
+        Zotero.debug(`[Leadero] DriftDetector: ${result.markedStale} facts marked stale`);
+      }
+    } catch (e) { Zotero.debug("[Leadero] DriftDetector startup failed: " + e); }
+  })();
+
+  // 1.1.1 Background: extract missing session summaries (fire-and-forget)
+  (async () => {
+    try {
+      const { default: backgroundExtractor } = await import("./core/memory/BackgroundExtractor");
+      const count = await backgroundExtractor.extractMissingSummaries();
+      if (count > 0) {
+        Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);
+      }
+    } catch (e) { Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e); }
+  })();
+
+  // 2. AI Providers are now dynamically managed via ConfigManager
+  //    No static registration needed — getProviderForFeature() resolves on demand
+
+  // Sync AppState with actual soul (SoulManager may have failed, guard it)
   try {
-    // AppState is initialized automatically on import
-    // Just log the initial state for debugging
-    const initialState = appStateManager.app.getState();
-
-    // === Phase 1: Independent DB + store initialization (parallel) ===
-    await Promise.allSettled([
-      MemoryManager.initialize(),
-      chatHistoryStore.initialize(),
-      SoulManager.initialize(),
-      TaskManager.init(),
-      AICache.initialize(),
-      EmbeddingStore.initialize(),
-      noteTemplate.initialize(),
-      syncMonitor.initialize(),
-      ChannelManager.initialize(),
-    ]);
-
-    // 1.0.1 Background: detect stale facts (fire-and-forget)
-    (async () => {
-      try {
-        const { default: driftDetector } = await import("./core/memory/DriftDetector");
-        const result = await driftDetector.detectDrift();
-        if (result.markedStale > 0) {
-          Zotero.debug(`[Leadero] DriftDetector: ${result.markedStale} facts marked stale`);
-        }
-      } catch (e) { Zotero.debug("[Leadero] DriftDetector startup failed: " + e); }
-    })();
-
-    // 1.1.1 Background: extract missing session summaries (fire-and-forget)
-    (async () => {
-      try {
-        const { default: backgroundExtractor } = await import("./core/memory/BackgroundExtractor");
-        const count = await backgroundExtractor.extractMissingSummaries();
-        if (count > 0) {
-          Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);
-        }
-      } catch (e) { Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e); }
-    })();
-
-    // 2. AI Providers are now dynamically managed via ConfigManager
-    //    No static registration needed — getProviderForFeature() resolves on demand
-
-    // Sync AppState with actual soul
     const activeSoulId = SoulManager.getActiveSoulId();
     appStateManager.setCurrentSoul(activeSoulId);
+  } catch (e) {
+    Zotero.debug("[Leadero] Failed to sync active soul: " + e);
+  }
 
-    // 3.5.1 Initialize HookManager (subscribe to agent events)
-    hookManager.initialize();
+  // 3.5.1 Initialize HookManager (subscribe to agent events)
+  try { hookManager.initialize(); } catch (e) {
+    Zotero.debug("[Leadero] HookManager init failed: " + e);
+  }
 
-    // 3.6. Multi-Agent System (AgentSessionManager)
+  // 3.6. Multi-Agent System (AgentSessionManager)
+  try {
+    await AgentSessionManager.initialize();
+  } catch (e) {
+    Zotero.debug("[Leadero] AgentSessionManager init failed: " + e);
+  }
+
+  // === Phase 2: Systems that depend on Phase 1 ===
+  const phase2Names = ["SkillManager", "PromptTemplateManager"];
+  const phase2Results = await Promise.allSettled([
+    SkillManager.initialize(),
+    promptTemplateManager.initialize(),
+  ]);
+  for (const [i, result] of phase2Results.entries()) {
+    if (result.status === "rejected") {
+      Zotero.debug(`[Leadero] Phase 2 service ${phase2Names[i]} failed: ${result.reason}`);
+    }
+  }
+
+  // 4.0.1 Run provider health checks so API-based search tools become visible
+  try { await providerHealthChecker.runAllTests(); } catch (e) { Zotero.debug("[Leadero] Provider health check failed: " + e); }
+
+  // 4.1 MCP Client — connect to external MCP servers (optional)
+  let mcpManager: MCPManager | null = null;
+  if (getPrefDynamic("mcp.client.enabled")) {
     try {
-      await AgentSessionManager.initialize();
+      await mcpClient.initialize();
+      mcpManager = new MCPManager(mcpClient);
     } catch (e) {
-      // Agent system optional - continue if fails
+      Zotero.debug("[Leadero] MCP client init failed: " + e);
     }
+  }
 
-    // === Phase 2: Systems that depend on Phase 1 ===
-    await Promise.allSettled([
-      SkillManager.initialize(),
-      promptTemplateManager.initialize(),
-    ]);
+  // 4.2 Research system (AutoDeepResearch)
+  try {
+    const ResearchOrchestratorModule = await import("./core/research/ResearchOrchestrator");
+    await ResearchOrchestratorModule.default.getInstance().initialize();
 
-    // 4.0.1 Run provider health checks so API-based search tools become visible
-    try { providerHealthChecker.runAllTests(); } catch (e) { Zotero.debug("[Leadero] Provider health check failed: " + e); }
+    // 4.3 Dictionary manager for segmentation
+    const DictionaryManagerModule = await import("./core/research/DictionaryManager");
+    await DictionaryManagerModule.default.initialize();
+  } catch (e) {
+    Zotero.debug("[Leadero] Research system init failed: " + e);
+  }
 
-    // 4.1 MCP Client — connect to external MCP servers (optional)
-    let mcpManager: MCPManager | null = null;
-    if (getPrefDynamic("mcp.client.enabled")) {
-      try {
-        await mcpClient.initialize();
-        mcpManager = new MCPManager(mcpClient);
-      } catch (e) {
-        Zotero.debug("[Leadero] MCP client init failed: " + e);
-      }
-    }
-
-    // 4.2 Research system (AutoDeepResearch)
-    try {
-      const ResearchOrchestratorModule = await import("./core/research/ResearchOrchestrator");
-      await ResearchOrchestratorModule.default.getInstance().initialize();
-
-      // 4.3 Dictionary manager for segmentation
-      const DictionaryManagerModule = await import("./core/research/DictionaryManager");
-      await DictionaryManagerModule.default.initialize();
-    } catch (e) {
-      Zotero.debug("[Leadero] Research system init failed: " + e);
-    }
-
-    // 6.5 Initialize AI enhancements
+  // 6.5 Initialize AI enhancements
+  try {
     RelationManager; // Initialize relation manager
     FulltextSearch; // Initialize fulltext search
     AutoAnalyzer.updateConfig({
@@ -194,109 +219,112 @@ async function onStartup() {
       delay: getPref("autoActions.delay") as number ?? 3000,
       retractionTagName: getPref("autoActions.retractionTagName") as string ?? "retracted",
     });
+  } catch (e) {
+    Zotero.debug("[Leadero] AI enhancements config failed: " + e);
+  }
 
-    // 6.6 Initialize additional Zotero 8 APIs
+  // 6.6 Initialize additional Zotero 8 APIs
+  try {
     await syncMonitor.initialize(); // Sync data monitor
     pdfRecognizer; // Initialize PDF recognizer
     readerStateManager; // Initialize reader state manager
     attachmentConverter; // Initialize attachment converter
+  } catch (e) {
+    Zotero.debug("[Leadero] Zotero 8 base APIs init failed: " + e);
+  }
 
-    // 6.8 Initialize newly implemented API managers
-    try {
-      fileManager;
+  // 6.8 Initialize newly implemented API managers
+  try {
+    fileManager;
 
-      // Full-text indexing and search
-      if (fulltextManager.initialize) {
-        await fulltextManager.initialize();
-      }
-
-      // Translator framework and URL recognition
-      if (translateManager.initialize) {
-        await translateManager.initialize();
-      }
-
-      // Citation and bibliography generation
-      // CiteManager doesn't have initialize method, just reference it
-      citeManager;
-
-      if (syncManager.initialize) {
-        await syncManager.initialize();
-      }
-
-    } catch (e) {
-      Zotero.debug("[Leadero] Zotero 8 API managers init failed: " + e);
+    // Full-text indexing and search
+    if (fulltextManager.initialize) {
+      await fulltextManager.initialize();
     }
 
-    // 6.9 Initialize P0 utilities (Clipboard + MathRenderer + DiagramRenderer)
-    // These are lazy-loaded on first use, but we pre-load to catch errors early
-    // ClipboardManager: loaded on demand in ChatWindow/ReaderIntegration
-    // MathRenderer: loaded on demand in ChatWindow
-    try {
-      const { MathRenderer } = await import("./core/utils/MathRenderer");
-      const renderer = MathRenderer.getInstance();
-      await renderer.initialize();
-    } catch (e) {
-      Zotero.debug("[Leadero] MathRenderer init failed: " + e);
+    // Translator framework and URL recognition
+    if (translateManager.initialize) {
+      await translateManager.initialize();
     }
 
-    // DiagramRenderer: loaded on demand in ChatWindow (needs iframe HTML document)
+    // Citation and bibliography generation
+    // CiteManager doesn't have initialize method, just reference it
+    citeManager;
 
-    // 6.10 Initialize Agent Router (after SoulManager)
-    try {
-      await agentRouter.initialize();
-    } catch (e) {
-      Zotero.debug("[Leadero] Agent Router init failed: " + e);
-    }
-
-    // 6.11 Initialize Cron Scheduler (after Agent Router)
-    if (getPref("cron.enabled")) {
-      try {
-        await cronScheduler.initialize();
-        cronScheduler.start();
-      } catch (e) {
-        Zotero.debug("[Leadero] Cron Scheduler init failed: " + e);
-      }
-    }
-
-    // 6.12 Initialize SkillHub
-    try {
-      await skillHub.initialize();
-    } catch (e) {
-      Zotero.debug("[Leadero] SkillHub init failed: " + e);
-    }
-
-    // 6.13 Initialize Claude Code integration (if enabled)
-    if (getPref("claudeCode.enabled")) {
-      try {
-        const isAvailable = await ClaudeCodeAdapter.isAvailable();
-        if (isAvailable) {
-          if (getPref("claudeCode.importConfig")) {
-            await ClaudeCodeAdapter.importConfig();
-
-            // Re-configure active provider after importing keys
-            const activeId = AIProviderRegistry.getActiveId();
-            if (activeId) {
-              AIProviderRegistry.setActive(activeId);
-            }
-          }
-
-          if (getPref("claudeCode.importSkills")) {
-            const skillsCount = await ClaudeCodeAdapter.importSkills();
-          }
-
-          if (getPref("claudeCode.importSoul")) {
-            await ClaudeCodeAdapter.importSoul();
-          }
-
-        } else {
-        }
-      } catch (e) {
-        Zotero.debug("[Leadero] Claude Code integration init failed: " + e);
-      }
+    if (syncManager.initialize) {
+      await syncManager.initialize();
     }
 
   } catch (e) {
-    Zotero.debug("[Leadero] Startup subsystems initialization error: " + e);
+    Zotero.debug("[Leadero] Zotero 8 API managers init failed: " + e);
+  }
+
+  // 6.9 Initialize P0 utilities (Clipboard + MathRenderer + DiagramRenderer)
+  // These are lazy-loaded on first use, but we pre-load to catch errors early
+  // ClipboardManager: loaded on demand in ChatWindow/ReaderIntegration
+  // MathRenderer: loaded on demand in ChatWindow
+  try {
+    const { MathRenderer } = await import("./core/utils/MathRenderer");
+    const renderer = MathRenderer.getInstance();
+    await renderer.initialize();
+  } catch (e) {
+    Zotero.debug("[Leadero] MathRenderer init failed: " + e);
+  }
+
+  // DiagramRenderer: loaded on demand in ChatWindow (needs iframe HTML document)
+
+  // 6.10 Initialize Agent Router (after SoulManager)
+  try {
+    await agentRouter.initialize();
+  } catch (e) {
+    Zotero.debug("[Leadero] Agent Router init failed: " + e);
+  }
+
+  // 6.11 Initialize Cron Scheduler (after Agent Router)
+  if (getPref("cron.enabled")) {
+    try {
+      await cronScheduler.initialize();
+      cronScheduler.start();
+    } catch (e) {
+      Zotero.debug("[Leadero] Cron Scheduler init failed: " + e);
+    }
+  }
+
+  // 6.12 Initialize SkillHub
+  try {
+    await skillHub.initialize();
+  } catch (e) {
+    Zotero.debug("[Leadero] SkillHub init failed: " + e);
+  }
+
+  // 6.13 Initialize Claude Code integration (if enabled)
+  if (getPref("claudeCode.enabled")) {
+    try {
+      const isAvailable = await ClaudeCodeAdapter.isAvailable();
+      if (isAvailable) {
+        if (getPref("claudeCode.importConfig")) {
+          await ClaudeCodeAdapter.importConfig();
+
+          // Re-configure active provider after importing keys
+          const activeId = AIProviderRegistry.getActiveId();
+          if (activeId) {
+            AIProviderRegistry.setActive(activeId);
+          }
+        }
+
+        if (getPref("claudeCode.importSkills")) {
+          const skillsCount = await ClaudeCodeAdapter.importSkills();
+        }
+
+        if (getPref("claudeCode.importSoul")) {
+          await ClaudeCodeAdapter.importSoul();
+        }
+
+      } else {
+      }
+    } catch (e) {
+      Zotero.debug("[Leadero] Claude Code integration init failed: " + e);
+    }
   }
 
   registerPrefs();
@@ -315,7 +343,12 @@ async function onStartup() {
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
   );
 
-  _globalThis.addon.data.initialized = true;
+  // Only mark initialized if critical systems (DB, sessions, souls) succeeded
+  if (criticalInitFailed) {
+    Zotero.debug("[Leadero] Startup completed with critical init failures — initialized = false");
+  } else {
+    _globalThis.addon.data.initialized = true;
+  }
 
   // Expose singletons via addon.api for cross-module access (avoid circular imports)
   (_globalThis as any).addon.api.configManager = ConfigManager;
@@ -396,6 +429,8 @@ async function onShutdown(): Promise<void> {
   try { cronScheduler.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try { AgentSessionManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
+  try { agentRouter.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try { skillHub.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 

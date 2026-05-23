@@ -173,7 +173,7 @@ export class ChatWindowBridge {
       if (!zp?.itemsView) return;
       const itemsView = zp.itemsView;
 
-      const onSelect = () => {
+      const notifySelection = () => {
         try {
           const selected = zp.getSelectedItems();
           if (!selected?.length) return;
@@ -185,15 +185,18 @@ export class ChatWindowBridge {
           this.notify('progress', {
             type: 'zotero_selection_changed',
             sessionId: this.sessionId,
-            items,
+            info: { items },
           });
         } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge selection error: " + e); }
       };
 
-      itemsView.onSelect.addListener(onSelect);
+      itemsView.onSelect.addListener(notifySelection);
       this.destroyCallbacks.push(() => {
-        try { itemsView.onSelect.removeListener(onSelect); } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge removeListener error: " + e); }
+        try { itemsView.onSelect.removeListener(notifySelection); } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge removeListener error: " + e); }
       });
+
+      // Emit initial selection state so chips appear for already-selected items
+      notifySelection();
     } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge itemsView setup error: " + e); }
   }
 
@@ -229,6 +232,9 @@ export class ChatWindowBridge {
           try { zp.collectionsView?.onSelect.removeListener(notifyCollection); } catch { /* cleanup */ }
         });
       }
+
+      // Emit initial collection state so chip appears for already-selected collection
+      notifyCollection();
     } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge collection monitor setup error: " + e); }
   }
 
@@ -249,6 +255,8 @@ export class ChatWindowBridge {
       delete (this.win as any).__bridgeTransport;
     }
 
+    // Abort in-flight AI provider calls to stop billing immediately
+    AgentEngine.cancelStream();
     // Clear centralized pending approvals/continuations via AgentEngine
     AgentEngine.clearAllPending();
     this.steeringQueue = [];
