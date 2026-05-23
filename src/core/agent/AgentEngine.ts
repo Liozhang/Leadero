@@ -31,6 +31,9 @@ import { getString } from "../../utils/locale";
 import appStateManager from "../state/AppStateManager";
 import chatHistoryStore from "../memory/ChatHistoryStore";
 import { agentEvents } from "./AgentEventBus";
+import { CitationVerifier } from "../verification/CitationVerifier";
+import { ClaimSourceVerifier } from "../verification/ClaimSourceVerifier";
+import { MetadataVerifier } from "../verification/MetadataVerifier";
 
 // ── Tool result truncation ─────────────────────────────
 
@@ -74,6 +77,7 @@ class AgentEngine {
   private http500RetryCount = 0;
   private static readonly MAX_ERROR_INJECTIONS = 2;
   private static readonly MAX_500_RETRIES = 1;
+  private claimVerifier: ClaimSourceVerifier | null = null;
 
   // ── Centralized approval/continuation state (F5) ──────────────────
   // These Maps are the single source of truth for pending Promise resolvers.
@@ -338,6 +342,51 @@ class AgentEngine {
 
     let userContent = input.message;
 
+    // Build manifest of items seen via tools in earlier conversation rounds
+    {
+      const seenItemIds = new Set<number>();
+      for (const m of messages) {
+        if (m.role !== "tool") continue;
+        const text = m.content || "";
+        // Extract [[itemId:N]] patterns
+        const pattern = /\[\[itemId:(\d+)\]\]/g;
+        let match: RegExpExecArray | null;
+        while ((match = pattern.exec(text)) !== null) {
+          const id = parseInt(match[1], 10);
+          if (!isNaN(id)) seenItemIds.add(id);
+        }
+        // Extract "id":N JSON patterns
+        const jsonIdPattern = /"id"\s*:\s*(\d+)/g;
+        while ((match = jsonIdPattern.exec(text)) !== null) {
+          const id = parseInt(match[1], 10);
+          if (!isNaN(id)) seenItemIds.add(id);
+        }
+      }
+
+      if (seenItemIds.size > 0) {
+        const manifestLines = [`\n\n<items-in-context>`];
+        manifestLines.push(`Items already retrieved this session (use these IDs for citations):`);
+        let addedCount = 0;
+        for (const id of seenItemIds) {
+          if (addedCount >= 15) break; // Budget limit
+          try {
+            const item = Zotero.Items.get(id);
+            if (item) {
+              const title = item.getField('title');
+              const creator = item.getField('firstCreator');
+              const year = (item.getField('date') || '').match(/\d{4}/)?.[0] || '';
+              manifestLines.push(`- [[itemId:${id}]] ${creator} (${year}) "${title}"`);
+              addedCount++;
+            }
+          } catch { /* item may not be loaded */ }
+        }
+        manifestLines.push(`</items-in-context>`);
+        if (addedCount > 0) {
+          userContent += manifestLines.join("\n");
+        }
+      }
+    }
+
     if (input.context) {
       const contextParts: string[] = [];
       if (input.context.itemId) {
@@ -418,6 +467,8 @@ class AgentEngine {
     };
 
     const compactedNotified = new Set<string>();
+
+    this.claimVerifier = new ClaimSourceVerifier();
 
     try {
     let currentIteration = 0;
@@ -684,6 +735,18 @@ class AgentEngine {
             _preState: r._preState,
           });
 
+          // Register tool result for claim verification
+          if (this.claimVerifier && r.success !== false) {
+            this.claimVerifier.registerToolResult(
+              `${currentIteration}_${r.id}`,
+              r.name,
+              typeof r.result === "string" ? r.result : JSON.stringify(r.result),
+            );
+            if (r.arguments?.itemId && typeof r.arguments.itemId === "number") {
+              this.claimVerifier.registerReadItemId(r.arguments.itemId);
+            }
+          }
+
           // Add tool result to conversation
           messages.push({
             role: "tool",
@@ -814,7 +877,7 @@ class AgentEngine {
             this.updateState({ status: "idle" });
 
             return {
-              content: finalContent,
+              content: this.verifyContent(finalContent, actions),
               actions,
               iterations: currentIteration,
               soulId,
@@ -853,7 +916,7 @@ class AgentEngine {
       this.updateState({ status: "idle" });
 
       return {
-        content: finalContent,
+        content: this.verifyContent(finalContent, actions),
         actions,
         thinkingSteps,
         iterations: currentIteration,
@@ -883,10 +946,11 @@ class AgentEngine {
     const lastContent = thinkingSteps.length > 0
       ? thinkingSteps[thinkingSteps.length - 1]
       : "";
+    const rawHardLimitContent = lastContent
+      ? `${lastContent}\n\n${getString("agent-max-iterations-reached")}`
+      : getString("agent-max-iterations-reached");
     return {
-      content: lastContent
-        ? `${lastContent}\n\n${getString("agent-max-iterations-reached")}`
-        : getString("agent-max-iterations-reached"),
+      content: this.verifyContent(rawHardLimitContent, actions),
       actions,
       thinkingSteps,
       iterations: currentIteration,
@@ -899,6 +963,7 @@ class AgentEngine {
       agentSessionManager.setCurrentLeaderId(null);
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
       this.compactionPersistedSummary.clear();
+      this.claimVerifier = null;
 
       // Trigger post-session reflection (fire-and-forget)
       if (input.context?.sessionId && messages.length > 2) {
@@ -1143,6 +1208,30 @@ class AgentEngine {
         role: "user" as const,
         content: `[Paper references from earlier conversation (metadata only, full text was in truncated messages):\n${refs.join("\n")}]`,
       });
+    }
+  }
+
+  /**
+   * Apply post-hoc verification (citation, claim-source, metadata) to AI output.
+   * Verification failure must not break output — returns original content on error.
+   */
+  private verifyContent(content: string, actions: AgentAction[]): string {
+    if (!content || actions.length === 0) return content;
+    try {
+      let verified = content;
+      // V1: Citation verification
+      const citationResult = CitationVerifier.verify(verified, actions);
+      verified = citationResult.annotatedContent;
+      // V2: Claim-source verification
+      if (this.claimVerifier) {
+        const claimResult = this.claimVerifier.verify(verified);
+        verified = claimResult.annotatedContent;
+      }
+      // V3: Metadata verification (informational — does not modify content)
+      MetadataVerifier.verify(verified);
+      return verified;
+    } catch {
+      return content;
     }
   }
 
