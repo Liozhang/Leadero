@@ -4,6 +4,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useSetAtom } from 'jotai';
+import { addToastAtom } from '../../atoms/chat';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
@@ -87,6 +89,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 }
 
 function AboutTab() {
+  const addToast = useSetAtom(addToastAtom);
   return (
     <div className="settings-section">
       <div className="settings-section-title">{getString('menuitem-leadero-label')}</div>
@@ -102,7 +105,9 @@ function AboutTab() {
       <button
         className="settings-btn"
         onClick={() => {
-          try { Zotero.openPreferences('extensions.zotero.leadero'); } catch {}
+          try { Zotero.openPreferences('extensions.zotero.leadero'); } catch {
+            addToast({ message: getString('settings-open-prefs-error'), severity: 'error' });
+          }
         }}
       >
         {getString('settings-open-prefs')}

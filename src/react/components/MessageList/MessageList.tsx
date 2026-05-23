@@ -7,9 +7,10 @@
 
 import React, { useMemo, useCallback, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { messagesAtom, isExecutingAtom, progressStepsAtom } from '../../atoms/chat';
+import { messagesAtom, isExecutingAtom, progressStepsAtom, addToastAtom } from '../../atoms/chat';
 import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE } from '../../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
+import { inChatSearchQueryAtom, inChatSearchCountAtom } from '../../atoms/search';
 import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { LiveProgress } from '../Agent/LiveProgress';
@@ -19,8 +20,11 @@ import { ContinuationCard } from '../Cards/ContinuationCard';
 import { ReviewCard } from '../Cards/ReviewCard';
 import { sendToBackend } from '../../utils/bridge';
 import { ScrollToBottomButton } from './ScrollToBottomButton';
+import { MessageSearch } from './MessageSearch';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
 import { groupMessagesIntoRuns } from '../../utils/messageGrouping';
+import { getString } from '../../utils/locale';
+import { countMatches } from '../../utils/highlight';
 import type { ApprovalDecision } from '../../atoms/agent';
 import type { ArticleResult } from '../../atoms/agent';
 import type { AgentRun } from '../../utils/messageGrouping';
@@ -47,6 +51,7 @@ function OverlayCards({
   const continuationState = useAtomValue(continuationStateAtom);
   const setApprovalState = useSetAtom(setApprovalStateAtom);
   const reviewCard = useAtomValue(reviewCardStateAtom);
+  const addToast = useSetAtom(addToastAtom);
 
   return (
     <>
@@ -56,11 +61,15 @@ function OverlayCards({
           skillId={approvalState.skillId}
           argsSummary={approvalState.argsSummary}
           onDecision={(decision: ApprovalDecision) => {
-            sendToBackend('approval', {
-              approvalId: approvalState.approvalId,
-              decision,
-            });
-            setApprovalState(DEFAULT_APPROVAL_STATE);
+            try {
+              sendToBackend('approval', {
+                approvalId: approvalState.approvalId,
+                decision,
+              });
+              setApprovalState(DEFAULT_APPROVAL_STATE);
+            } catch {
+              addToast({ message: getString('chat-error-generic'), severity: 'error' });
+            }
           }}
         />
       )}
@@ -70,10 +79,14 @@ function OverlayCards({
         <ContinuationCard
           iterations={continuationState.iterations}
           onDecision={(shouldContinue: boolean) => {
-            sendToBackend('continuation', {
-              continuationId: continuationState.continuationId,
-              shouldContinue,
-            });
+            try {
+              sendToBackend('continuation', {
+                continuationId: continuationState.continuationId,
+                shouldContinue,
+              });
+            } catch {
+              addToast({ message: getString('chat-error-generic'), severity: 'error' });
+            }
           }}
         />
       )}
@@ -83,7 +96,11 @@ function OverlayCards({
         <ReviewCard
           articles={reviewCard.articles}
           onImport={async (selected: ArticleResult[]) => {
-            sendToBackend('importArticles', { articles: selected });
+            try {
+              sendToBackend('importArticles', { articles: selected });
+            } catch {
+              addToast({ message: getString('review-card-import-failed'), severity: 'error' });
+            }
           }}
           onSaveAsNote={(selected: ArticleResult[]) => {
             const content = selected
@@ -112,6 +129,8 @@ export function MessageList({
   const progressSteps = useAtomValue(progressStepsAtom);
   const researchState = useAtomValue(researchStateAtom);
   const researchProgress = useAtomValue(researchProgressAtom);
+  const searchQuery = useAtomValue(inChatSearchQueryAtom);
+  const setMatchCount = useSetAtom(inChatSearchCountAtom);
 
   // Stabilize onMessageAction via ref so AgentRunView's React.memo stays valid.
   // Parent re-renders create new function refs; we capture the latest in a ref
@@ -137,8 +156,19 @@ export function MessageList({
     isExecuting,
   );
 
+  // Compute total match count across all messages for in-conversation search
+  useMemo(() => {
+    if (!searchQuery) { setMatchCount(0); return; }
+    let total = 0;
+    for (const msg of messages) {
+      total += countMatches(msg.content, searchQuery);
+    }
+    setMatchCount(total);
+  }, [messages, searchQuery, setMatchCount]);
+
   return (
     <div className="leadero-thread-container">
+      <MessageSearch />
       <div ref={containerRef} className="leadero-thread-view">
           {runs.map((run, index) => {
             // Standalone system/error message
@@ -147,7 +177,7 @@ export function MessageList({
             if (!run.userMessage && run.assistantMessages.length > 0) {
               return (
                 <div key={run.id} className="leadero-system-message">
-                  <MarkdownRenderer content={run.assistantMessages[0].content} />
+                  <MarkdownRenderer content={run.assistantMessages[0].content} searchQuery={searchQuery} />
                 </div>
               );
             }
@@ -155,7 +185,7 @@ export function MessageList({
             if (run.userMessage && (run.userMessage.role === 'system' || run.userMessage.role === 'error')) {
               return (
                 <div key={run.id} className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}`}>
-                  <MarkdownRenderer content={run.userMessage.content} />
+                  <MarkdownRenderer content={run.userMessage.content} searchQuery={searchQuery} />
                 </div>
               );
             }
@@ -173,6 +203,7 @@ export function MessageList({
                   isRunning={index === runs.length - 1 && isExecuting}
                   compact={run.compact}
                   onAction={stableOnAction}
+                  searchQuery={searchQuery}
                 />
               </React.Fragment>
             );
