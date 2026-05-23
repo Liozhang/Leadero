@@ -8,17 +8,27 @@ import type { CronJob, CronJobState } from "./types";
 import { getNextRun } from "./CronParser";
 
 const TABLE_NAME = "leadero_cron";
+const SCHEMA_VERSION = 1;
+const SCHEMA_PREF_KEY = "extensions.zotero.leadero.cronSchemaVersion";
 
 export async function initialize(): Promise<void> {
-  await (Zotero.DB as any).queryAsync(
-    `CREATE TABLE IF NOT EXISTS ${TABLE_NAME} (
-      id TEXT PRIMARY KEY,
-      data TEXT NOT NULL,
-      enabled INTEGER NOT NULL DEFAULT 1,
-      next_run INTEGER,
-      updated_at INTEGER NOT NULL
-    )`,
-  );
+  const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+
+  if (currentVersion < SCHEMA_VERSION) {
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `CREATE TABLE IF NOT EXISTS ${TABLE_NAME} (
+          id TEXT PRIMARY KEY,
+          data TEXT NOT NULL,
+          enabled INTEGER NOT NULL DEFAULT 1,
+          next_run INTEGER,
+          updated_at INTEGER NOT NULL
+        )`,
+      );
+    });
+
+    Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+  }
 }
 
 export async function list(): Promise<CronJob[]> {

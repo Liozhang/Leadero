@@ -6,6 +6,8 @@
  */
 
 const LINKS_TABLE = "leadero_note_links";
+const SCHEMA_VERSION = 1;
+const SCHEMA_PREF_KEY = "extensions.zotero.leadero.noteLinksSchemaVersion";
 
 export interface NoteLink {
   fromNoteId: number;
@@ -22,17 +24,27 @@ class NoteLinker {
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
-    await (Zotero as any).DB.queryAsync(
-      "CREATE TABLE IF NOT EXISTS " + LINKS_TABLE + " (" +
-        "from_note_id INTEGER NOT NULL," +
-        "to_note_id INTEGER NOT NULL," +
-        "from_item_id INTEGER NOT NULL," +
-        "to_item_id INTEGER NOT NULL," +
-        "similarity REAL NOT NULL," +
-        "shared_concepts TEXT," +
-        "created_at INTEGER NOT NULL," +
-        "PRIMARY KEY (from_note_id, to_note_id))"
-    );
+
+    const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+
+    if (currentVersion < SCHEMA_VERSION) {
+      await Zotero.DB.executeTransaction(async () => {
+        await Zotero.DB.queryAsync(
+          "CREATE TABLE IF NOT EXISTS " + LINKS_TABLE + " (" +
+            "from_note_id INTEGER NOT NULL," +
+            "to_note_id INTEGER NOT NULL," +
+            "from_item_id INTEGER NOT NULL," +
+            "to_item_id INTEGER NOT NULL," +
+            "similarity REAL NOT NULL," +
+            "shared_concepts TEXT," +
+            "created_at INTEGER NOT NULL," +
+            "PRIMARY KEY (from_note_id, to_note_id))"
+        );
+      });
+
+      Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+    }
+
     this.initialized = true;
   }
 

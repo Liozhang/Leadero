@@ -3,24 +3,34 @@ import type { AgentConfig, RouteBinding } from "./types";
 
 const AGENTS_TABLE = "leadero_agents";
 const ROUTES_TABLE = "leadero_routes";
+const SCHEMA_VERSION = 1;
+const SCHEMA_PREF_KEY = "extensions.zotero.leadero.agentsSchemaVersion";
 
 export async function initialize(): Promise<void> {
-  await (Zotero.DB as any).queryAsync(
-    `CREATE TABLE IF NOT EXISTS ${AGENTS_TABLE} (
-      id TEXT PRIMARY KEY,
-      data TEXT NOT NULL,
-      is_default INTEGER DEFAULT 0,
-      updated_at INTEGER NOT NULL
-    )`,
-  );
-  await (Zotero.DB as any).queryAsync(
-    `CREATE TABLE IF NOT EXISTS ${ROUTES_TABLE} (
-      id TEXT PRIMARY KEY,
-      data TEXT NOT NULL,
-      priority INTEGER DEFAULT 0,
-      updated_at INTEGER NOT NULL
-    )`,
-  );
+  const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+
+  if (currentVersion < SCHEMA_VERSION) {
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `CREATE TABLE IF NOT EXISTS ${AGENTS_TABLE} (
+          id TEXT PRIMARY KEY,
+          data TEXT NOT NULL,
+          is_default INTEGER DEFAULT 0,
+          updated_at INTEGER NOT NULL
+        )`,
+      );
+      await Zotero.DB.queryAsync(
+        `CREATE TABLE IF NOT EXISTS ${ROUTES_TABLE} (
+          id TEXT PRIMARY KEY,
+          data TEXT NOT NULL,
+          priority INTEGER DEFAULT 0,
+          updated_at INTEGER NOT NULL
+        )`,
+      );
+    });
+
+    Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+  }
 }
 
 // ==================== Agent CRUD ====================
