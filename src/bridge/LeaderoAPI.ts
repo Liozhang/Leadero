@@ -22,6 +22,7 @@ import type { FluentMessageId } from '../../typings/i10n';
 import { getString } from '../utils/locale';
 import { getCachedImage } from '../core/skill/builtin/atomic/image-generator';
 import { exportToFile, FileFilters } from '../utils/filePicker';
+import noteVersionStore from '../core/notes/NoteVersionStore';
 
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
@@ -300,7 +301,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
     },
     locale: {
-      getString: (key: string, args?: Record<string, unknown>) => getString(key as FluentMessageId, args ? { args } : undefined),
+      getString: (key: string, args?: Record<string, unknown>) => {
+        if (args) return getString(key as FluentMessageId, { args });
+        return getString(key as FluentMessageId);
+      },
       formatRelativeTime: (ts: number) => formatRelativeTime(ts),
     },
     progress: {
@@ -350,5 +354,19 @@ export function buildLeaderoAPI(): LeaderoAPI {
         (window as any).Zotero?.launchURL?.(`file://${tmpPath}`);
       },
     },
+    note: {
+      listVersions: async (noteId: number, limit?: number) => {
+        await noteVersionStore.initialize();
+        return noteVersionStore.listVersions(noteId, limit);
+      },
+      getVersion: async (versionId: number) => {
+        await noteVersionStore.initialize();
+        return noteVersionStore.getVersion(versionId);
+      },
+      restoreVersion: async (versionId: number) => {
+        await noteVersionStore.initialize();
+        return noteVersionStore.restoreVersion(versionId);
+      },
+    } as any,
   };
 }

@@ -886,6 +886,17 @@ note-edit-generating = AI 正在改写...
 note-edit-accept = 接受修改
 note-edit-reject = 拒绝
 note-edit-no-text = 没有可编辑的文本
+note-version-title = 笔记版本
+note-version-empty = 没有已保存的版本
+note-version-restore = 恢复
+note-version-restoring = 正在恢复...
+note-version-restored = 版本已恢复
+note-version-restore-failed = 恢复版本失败
+note-version-source-ai = AI 编辑
+note-version-source-restore = 已恢复
+note-version-close = 关闭
+note-version-preview = 预览
+note-version-loading = 正在加载版本...
 
 # Quick Actions (LLM-free)
 menuitem-quick-actions = 快捷操作
@@ -1357,6 +1368,13 @@ slash-export-desc = 导出对话
 slash-group-shortcuts = 快捷操作
 slash-group-commands = 命令
 slash-group-other = 其他
+
+# ── 命令建议（空状态） ──
+cmd-suggest-research = /research
+cmd-suggest-summarize = /summarize
+cmd-suggest-translate = /translate
+cmd-suggest-help = /help
+cmd-slash-hint = 输入 / 查看更多命令
 
 # ── Soul / Agent 名称 ──
 soul-name-default = Leadero 助手

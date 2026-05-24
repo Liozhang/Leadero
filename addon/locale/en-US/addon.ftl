@@ -898,6 +898,17 @@ note-edit-generating = AI is rewriting...
 note-edit-accept = Accept Changes
 note-edit-reject = Reject
 note-edit-no-text = No text to edit
+note-version-title = Note Versions
+note-version-empty = No saved versions
+note-version-restore = Restore
+note-version-restoring = Restoring...
+note-version-restored = Version restored
+note-version-restore-failed = Failed to restore version
+note-version-source-ai = AI Edit
+note-version-source-restore = Restored
+note-version-close = Close
+note-version-preview = Preview
+note-version-loading = Loading versions...
 
 # Quick Actions (LLM-free)
 menuitem-quick-actions = Quick Actions
@@ -1369,6 +1380,13 @@ slash-export-desc = Export conversation
 slash-group-shortcuts = Shortcuts
 slash-group-commands = Commands
 slash-group-other = Other
+
+# ── Command Suggestions (empty state) ──
+cmd-suggest-research = /research
+cmd-suggest-summarize = /summarize
+cmd-suggest-translate = /translate
+cmd-suggest-help = /help
+cmd-slash-hint = Type / to see more commands
 
 # ── Soul / Agent Names ──
 soul-name-default = Leadero Assistant

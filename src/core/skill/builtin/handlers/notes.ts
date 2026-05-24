@@ -8,6 +8,7 @@ import {
   extractSections,
   sanitizeNoteHtml,
 } from "./noteHtmlUtils";
+import noteVersionStore from "../../../notes/NoteVersionStore";
 
 const handlers = {
 
@@ -28,13 +29,25 @@ const handlers = {
     return { id: note.id, success: true };
   },
 
-  async updateNote(args: { noteId: number; content: string }): Promise<any> {
+  async updateNote(args: { noteId: number; content: string }, context?: any): Promise<any> {
     const note = await Zotero.Items.getAsync(args.noteId);
     if (!note) {
       throw new Error(`Note ${args.noteId} not found`);
     }
     if (!note.isNote()) {
       throw new Error(`Item ${args.noteId} is not a note`);
+    }
+
+    // Save version before modifying
+    const currentContent = note.getNote() || "";
+    if (currentContent) {
+      await noteVersionStore.saveVersion(
+        args.noteId,
+        currentContent,
+        "ai",
+        "update-note",
+        context?.sessionId,
+      );
     }
 
     note.setNote(args.content);
@@ -66,7 +79,7 @@ const handlers = {
     };
   },
 
-  async appendToNote(args: { noteId: number; content: string }): Promise<any> {
+  async appendToNote(args: { noteId: number; content: string }, context?: any): Promise<any> {
     const note = await Zotero.Items.getAsync(args.noteId);
     if (!note) {
       throw new Error(`Note ${args.noteId} not found`);
@@ -75,7 +88,18 @@ const handlers = {
       throw new Error(`Item ${args.noteId} is not a note`);
     }
 
+    // Save version before modifying
     const currentContent = note.getNote() || "";
+    if (currentContent) {
+      await noteVersionStore.saveVersion(
+        args.noteId,
+        currentContent,
+        "ai",
+        "append-to-note",
+        context?.sessionId,
+      );
+    }
+
     note.setNote(currentContent + "\n\n" + args.content);
     await note.saveTx();
 
@@ -98,7 +122,7 @@ const handlers = {
     replace: string;
     replaceFormat?: "text" | "html";
     occurrence?: "first" | "all";
-  }): Promise<any> {
+  }, context?: any): Promise<any> {
     const note = await Zotero.Items.getAsync(args.noteId);
     if (!note) {
       throw new Error(`Note ${args.noteId} not found`);
@@ -111,6 +135,15 @@ const handlers = {
     if (!html || !args.search) {
       return { success: false, error: "Search text not found", replacements: 0, newLength: html.length };
     }
+
+    // Save version before modifying
+    await noteVersionStore.saveVersion(
+      args.noteId,
+      html,
+      "ai",
+      "replace-in-note",
+      context?.sessionId,
+    );
 
     const format = args.replaceFormat || "text";
     const occurrence = args.occurrence || "first";
@@ -218,7 +251,7 @@ const handlers = {
     afterHeading: string;
     content: string;
     position?: "after" | "before" | "replace-section";
-  }): Promise<any> {
+  }, context?: any): Promise<any> {
     const note = await Zotero.Items.getAsync(args.noteId);
     if (!note) {
       throw new Error(`Note ${args.noteId} not found`);
@@ -228,6 +261,18 @@ const handlers = {
     }
 
     const html = note.getNote() || "";
+
+    // Save version before modifying
+    if (html) {
+      await noteVersionStore.saveVersion(
+        args.noteId,
+        html,
+        "ai",
+        "insert-at-heading",
+        context?.sessionId,
+      );
+    }
+
     const { doc, contentRoot } = parseNoteHtml(html);
     const sections = extractSections(contentRoot);
 
@@ -244,7 +289,7 @@ const handlers = {
     // Parse the insertion content into DOM nodes
     const tempDiv = doc.createElement("div");
     tempDiv.innerHTML = safeContent;
-    const insertNodes = Array.from(tempDiv.childNodes);
+    const insertNodes = Array.from(tempDiv.childNodes).filter((n): n is Node => n !== null);
 
     if (position === "replace-section") {
       // Delete all sibling nodes between this heading and the next same/higher-level heading

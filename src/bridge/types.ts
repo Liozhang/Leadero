@@ -99,6 +99,17 @@ export interface LeaderoAPI {
     saveToFile(content: string, filename: string): Promise<boolean>;
     openInSystem(content: string, ext: string): Promise<void>;
   };
+  note: {
+    listVersions(noteId: number, limit?: number): Promise<Array<{
+      id: number; noteId: number; content: string; source: string;
+      toolName: string | null; sessionId: string | null; createdAt: number;
+    }>>;
+    getVersion(versionId: number): Promise<{
+      id: number; noteId: number; content: string; source: string;
+      toolName: string | null; sessionId: string | null; createdAt: number;
+    } | null>;
+    restoreVersion(versionId: number): Promise<boolean>;
+  };
 }
 
 /** Events dispatched by React → Main bundle */
