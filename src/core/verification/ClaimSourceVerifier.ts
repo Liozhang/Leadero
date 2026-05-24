@@ -22,14 +22,17 @@ const READING_TOOLS = new Set([
   "visit-webpage",
 ]);
 
-/** Max characters to cache per tool result. */
-const MAX_CACHED_CHARS = 2000;
+/** Max characters to cache per tool result (8000 ≈ 1–2 pages, enough for a full abstract or PDF section). */
+const MAX_CACHED_CHARS = 8000;
 
-/** Context window around a citation (chars). */
-const CONTEXT_RADIUS = 150;
+/** Context window around a citation in chars (300 ≈ 2–3 sentences each side). */
+const CONTEXT_RADIUS = 300;
 
-/** Minimum Jaccard similarity to consider a claim verified. */
-const SIMILARITY_THRESHOLD = 0.05;
+/**
+ * Minimum Jaccard similarity to consider a claim verified.
+ * 0.25 requires meaningful lexical overlap; the old 0.05 was a near-pass-through.
+ */
+const SIMILARITY_THRESHOLD = 0.25;
 
 /**
  * Verifies that claims near citations in AI output actually overlap with
