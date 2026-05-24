@@ -130,6 +130,7 @@ const HomePage: React.FC<HomePageProps> = ({
           onSend={onSendMessage}
           onCancel={onCancel}
           onAttachItems={onAttachItems}
+          conversationLength={0}
         />
       </div>
     </div>

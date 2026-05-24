@@ -91,3 +91,9 @@ export const streamingContentAtom = atom<string>('');
 
 /** Whether streaming output is active */
 export const isStreamingAtom = atom<boolean>(false);
+
+/** Whether the first-use slash command hint has been shown (persisted in localStorage) */
+export const hasSeenSlashHintAtom = atom<boolean>(
+  typeof localStorage !== 'undefined' && localStorage.getItem('leadero-slash-hint-seen') === '1',
+);
+

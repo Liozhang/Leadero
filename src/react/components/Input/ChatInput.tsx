@@ -5,7 +5,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
-import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, addToastAtom, type ZoteroCollectionContext } from '../../atoms/chat';
+import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, addToastAtom, hasSeenSlashHintAtom, type ZoteroCollectionContext } from '../../atoms/chat';
 import { pendingQuotesAtom } from '../../atoms/reader';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
@@ -24,6 +24,7 @@ import { getString } from '../../utils/locale';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { SendOptions } from '../../../types/chat';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
+import { CommandSuggestions } from './CommandSuggestions';
 
 export interface ChatInputProps {
   onSend: (content: string, options?: SendOptions) => void;
@@ -33,12 +34,14 @@ export interface ChatInputProps {
   onAttachItems?: () => void;
   /** Sidebar location context */
   location?: 'library' | 'reader';
+  /** Number of messages in current conversation — used to show empty-state suggestions */
+  conversationLength?: number;
 }
 
 const MAX_IMAGES = 4;
 const MAX_TEXT_FILE_SIZE = 100_000; // 100KB limit for dropped text files
 
-export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }: ChatInputProps) {
+export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, conversationLength = 0 }: ChatInputProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [zoteroItems, setZoteroItems] = useState<ZoteroItemAttachment[]>([]);
@@ -56,6 +59,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const zoteroCollection = useAtomValue(zoteroCollectionAtom);
   const [activeCollection, setActiveCollection] = useState<ZoteroCollectionContext | null>(null);
   const [undoing, setUndoing] = useState(false);
+  const [hasSeenSlashHint, setHasSeenSlashHint] = useAtom(hasSeenSlashHintAtom);
 
   // Clear all attachments on session switch
   const prevSessionRef = useRef(sessionId);
@@ -493,6 +497,28 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
   const hasAttachments = totalAttachments > 0;
   const canSend = (text.trim() || quotes.length > 0) && !imagesLoading && !itemsLoading;
 
+  const isEmptyConversation = !text && conversationLength === 0 && !isExecuting;
+
+  // Show command suggestions when input is empty and conversation is new
+  const showSuggestions = isEmptyConversation && !hasAttachments;
+
+  // First-use hint: show once, then persist
+  const showSlashHint = isEmptyConversation && !hasSeenSlashHint && !hasAttachments;
+  const dismissSlashHint = useCallback(() => {
+    setHasSeenSlashHint(true);
+    try { localStorage.setItem('leadero-slash-hint-seen', '1'); } catch { /* storage unavailable */ }
+  }, [setHasSeenSlashHint]);
+
+  function handleSuggestionSelect(prompt: string) {
+    if (prompt.startsWith('/') && !prompt.endsWith(' ')) {
+      // Self-contained command — send immediately
+      onSend(prompt);
+    } else {
+      setText(prompt);
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    }
+  }
+
   return (
     <>
       {/* Attachments — outside the input container */}
@@ -524,6 +550,10 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           )}
         </div>
       )}
+      {/* Command suggestions — empty state */}
+      {showSuggestions && (
+        <CommandSuggestions onSelect={handleSuggestionSelect} />
+      )}
       <div
         className="chat-input-container"
         {...dragHandlers}
@@ -545,6 +575,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
           onChange={(e) => {
             setText(e.target.value);
             slashMenu.handleChange(e.target.value, e.target.selectionStart);
+            if (e.target.value && !hasSeenSlashHint) dismissSlashHint();
           }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
@@ -656,6 +687,12 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location }
         </div>
         </div>
       </div>
+      {/* First-use slash hint — shows once, auto-dismisses */}
+      {showSlashHint && (
+        <div className="cmd-slash-hint" onClick={dismissSlashHint}>
+          <span className="cmd-slash-hint-text">{getString('cmd-slash-hint')}</span>
+        </div>
+      )}
     </>
   );
 }
