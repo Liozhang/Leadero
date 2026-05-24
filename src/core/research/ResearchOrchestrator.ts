@@ -520,6 +520,7 @@ class ResearchOrchestrator {
       currentPhaseIndex,
       currentSubIndex,
       evidenceEntries: evidenceStore.getEntries(),
+      evidenceSerialized: evidenceStore.serialize(),
       allActions: allActions.length > 200 ? allActions.slice(-200) : allActions,
       learnings,
     };
@@ -742,7 +743,7 @@ class ResearchOrchestrator {
       );
 
       // Persist pipeline queries as synthetic actions for graph rebuild on resume
-      allActions.push({
+      allActions?.push({
         toolCallId: "deep-search-pipeline",
         toolName: "deep-search-pipeline",
         arguments: { queriesByRound: metadata.queriesByRound, discoveredQueries: metadata.discoveredQueries },
@@ -1489,6 +1490,11 @@ class ResearchOrchestrator {
     await researchGraphTracker.setSeedTerms(config.question);
 
     const evidenceStore = new EvidenceStore(sessionId, collectionId);
+    // Restore full state: deserialize first (entries + archived keys), then hydrate as fallback
+    if (phaseState.evidenceSerialized) {
+      evidenceStore.deserialize(phaseState.evidenceSerialized);
+    }
+    // hydrateFromEntries covers legacy saves that lack evidenceSerialized
     evidenceStore.hydrateFromEntries(phaseState.evidenceEntries);
 
     let phase1Content = phaseState.phase1Content;

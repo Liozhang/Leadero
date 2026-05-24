@@ -99,8 +99,12 @@ export class AIMetadataExtractor {
 
     try {
       const selectedSchema = schema === 'full' ? ZoteroMetadataSchema : QuickMetadataSchema;
+      const provider = this.provider;
+      if (!provider) {
+        return { success: false, error: 'AI provider not configured' };
+      }
 
-      const result = await this.provider.generateObject(
+      const result = await provider.generateObject!(
         {
           messages: [
             {
@@ -148,7 +152,12 @@ export class AIMetadataExtractor {
     }
 
     try {
-      const result = await this.provider.generateObject(
+      const provider = this.provider;
+      if (!provider) {
+        return { success: false, error: 'AI provider not configured' };
+      }
+
+      const result = await provider.generateObject!(
         {
           messages: [
             {
@@ -249,7 +258,10 @@ export class AIMetadataExtractor {
 
       // Use TagSuggestionSchema (would need to be defined in ZoteroMetadataSchema)
       // For now, use simple text extraction
-      const result = await this.provider.generateObject(
+      const provider = this.provider;
+      if (!provider) return [];
+
+      const result = await provider.generateObject!(
         {
           messages: [
             {
@@ -298,6 +310,7 @@ export class AIMetadataExtractor {
 
     const title = item.getDisplayName();
     const results: Array<{ candidateID: number; similarity: number; reason: string }> = [];
+    const provider = this.provider;
 
     for (const candidateID of candidateIDs) {
       const candidate = Zotero.Items.get(candidateID);
@@ -306,7 +319,8 @@ export class AIMetadataExtractor {
       const candidateTitle = candidate.getDisplayName();
 
       try {
-        const result = await this.provider.generateObject(
+        if (!provider) continue;
+        const result = await provider.generateObject!(
           {
             messages: [
               {

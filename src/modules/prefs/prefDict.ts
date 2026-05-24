@@ -1,5 +1,5 @@
 import { getString } from "../../utils/locale";
-import { showFeedback, createXUL } from "./prefUtils";
+import { showFeedback, createXUL, NULL_WIN } from "./prefUtils";
 
 // ==================== Dictionary Manager ====================
 
@@ -30,9 +30,9 @@ function bindDictEvents(doc: Document) {
         // Ask for name
         const nameInput = { value: "" };
         const ok = Services.prompt.prompt(
-          null, "Leadero",
+          NULL_WIN, "Leadero",
           getString("pref-dict-import-name-prompt") || "Enter dictionary name",
-          nameInput, null, null,
+          nameInput, null as any, null as any,
         );
         if (!ok || !nameInput.value.trim()) return;
 
@@ -41,11 +41,11 @@ function bindDictEvents(doc: Document) {
         const fileName = pathStr.split(/[\\/]/).pop() || "dictionary.txt";
         await dm.importDictionary(pathStr, fileName, nameInput.value.trim(), "zh");
         renderDictList(doc);
-        Services.prompt.alert(null, "Leadero",
+        Services.prompt.alert(NULL_WIN, "Leadero",
           getString("pref-dict-import-success", { args: { name: nameInput.value.trim(), count: "?" } })
           || `Dictionary "${nameInput.value.trim()}" imported`);
       } catch (err: any) {
-        Services.prompt.alert(null, "Leadero",
+        Services.prompt.alert(NULL_WIN, "Leadero",
           getString("pref-dict-import-failed", { args: { error: err.message } }) || `Import failed: ${err.message}`);
       }
     });
@@ -174,7 +174,7 @@ export async function renderDictList(doc: Document) {
         } catch (err: any) {
           downloadBtn.textContent = getString("pref-dict-download") || "Download";
           downloadBtn.style.pointerEvents = "";
-          Services.prompt.alert(null, "Leadero",
+          Services.prompt.alert(NULL_WIN, "Leadero",
             getString("pref-dict-download-failed", { args: { error: err.message } }) || `Download failed: ${err.message}`);
         }
       });
@@ -185,7 +185,7 @@ export async function renderDictList(doc: Document) {
       deleteBtn.style.cssText = "color: var(--color-danger, #dc3545); cursor: pointer; font-size: 12px;";
       deleteBtn.addEventListener("click", async (e: Event) => {
         e.stopPropagation();
-        const confirmed = Services.prompt.confirm(null, "Leadero",
+        const confirmed = Services.prompt.confirm(NULL_WIN, "Leadero",
           getString("pref-dict-delete-confirm", { args: { name: dict.name } }) || `Delete "${dict.name}"?`);
         if (confirmed) {
           await dm.deleteDictionary(dict.id);

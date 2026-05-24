@@ -228,7 +228,7 @@ class AgentSessionStore {
       ]
     );
 
-    return this.getSession(id)!;
+    return (await this.getSession(id))!;
   }
 
   /**

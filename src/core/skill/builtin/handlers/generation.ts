@@ -20,7 +20,7 @@ const handlers = {
       provider = AIProviderRegistry.getProviderForFeature("image-gen");
     }
     if (!provider) {
-      provider = AIProviderRegistry.getActive();
+      provider = AIProviderRegistry.getActive() ?? null;
     }
     if (!provider) {
       return {
@@ -95,7 +95,7 @@ const handlers = {
     // Falls back to getActive() only if no image-gen model is assigned.
     let provider = AIProviderRegistry.getProviderForFeature("image-gen");
     if (!provider) {
-      provider = AIProviderRegistry.getActive();
+      provider = AIProviderRegistry.getActive() ?? null;
     }
     if (!provider) {
       return {

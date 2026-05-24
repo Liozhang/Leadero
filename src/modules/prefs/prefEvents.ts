@@ -3,7 +3,7 @@ import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/pr
 import SkillManager from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
-import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter } from "./prefUtils";
+import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter, NULL_WIN } from "./prefUtils";
 import { renderSoulList, showSoulDetail, switchToSoulEdit, handleSoulConfirm, handleSoulCancel } from "./prefSoul";
 import { updateSkillsList } from "./prefSkills";
 import { updatePromptsList } from "./prefPrompts";
@@ -56,7 +56,7 @@ export function bindPrefEvents() {
         await SoulManager.addCustomSoul(soul);
         renderSoulList(doc);
       } catch (e) {
-        Services.prompt.alert(null, "Leadero", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
       Zotero.debug("[Leadero] Soul import file error: " + e);
@@ -82,7 +82,7 @@ export function bindButtonEvents() {
         setPref("skills.customDir", dirPath as string);
       }
     } catch (e) {
-      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to select directory");
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "Failed to select directory");
     }
   });
 
@@ -229,7 +229,7 @@ export function bindButtonEvents() {
 
       const customDir = getPref("skills.customDir") as string;
       if (!customDir) {
-        Services.prompt.alert(null, "Leadero", getString("prefs-skills-dir-required"));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-skills-dir-required"));
         return;
       }
 
@@ -245,10 +245,10 @@ export function bindButtonEvents() {
         await SkillManager.reload();
         updateSkillsList(doc);
       } catch (e) {
-        Services.prompt.alert(null, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
-      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to open file picker");
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "Failed to open file picker");
     }
   });
 
@@ -273,7 +273,7 @@ export function bindButtonEvents() {
       await promptTemplateManager.reload();
       updatePromptsList(doc);
     } catch (e) {
-      Services.prompt.alert(null, "Leadero", (e as Error).message || "Failed to select directory");
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "Failed to select directory");
     }
   });
 
@@ -289,7 +289,7 @@ export function bindButtonEvents() {
   const resetShortcutsBtn = doc.getElementById(`${PREFIX}-shortcuts-reset`);
   resetShortcutsBtn?.addEventListener("click", () => {
     const confirmed = Services.prompt.confirm(
-      null,
+      NULL_WIN,
       "Leadero",
       getString("prefs-shortcuts-reset-confirm"),
     );
@@ -307,23 +307,23 @@ export function bindButtonEvents() {
       const shortcutId = shortcutsList.selectedItem.value;
       const input = { value: "" };
       const ok = Services.prompt.prompt(
-        null,
+        NULL_WIN,
         "Leadero",
         getString("prefs-shortcut-enter"),
         input,
-        null,
-        null,
+        null as any,
+        null as any,
       );
       if (ok && input.value) {
         const success = shortcutManager.updateKey(shortcutId, input.value);
         if (success) {
           updateShortcutsUI(doc);
         } else {
-          Services.prompt.alert(null, "Leadero", getString("prefs-shortcut-update-failed"));
+          Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-shortcut-update-failed"));
         }
       }
     } else {
-      Services.prompt.alert(null, "Leadero", getString("prefs-shortcut-select-required"));
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-shortcut-select-required"));
     }
   });
 }

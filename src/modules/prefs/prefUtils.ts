@@ -2,6 +2,9 @@ import { config } from "../../../package.json";
 
 export const PREFIX = `zotero-prefpane-${config.addonRef}`;
 
+/** Null window proxy — Zotero's Services.prompt expects mozIDOMWindowProxy but accepts null. */
+export const NULL_WIN = null as any;
+
 // Local logger for preferences window context (isolated JS context)
 function logError(...args: any[]) {
   Zotero.debug(`[Leadero Prefs ERROR] ${args.map(String).join(" ")}`, 1);

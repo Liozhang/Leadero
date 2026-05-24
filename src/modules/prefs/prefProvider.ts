@@ -4,7 +4,7 @@ import type { ProviderConfig, ModelConfig, AdapterType, AuthMode } from "../../t
 import { generateProviderId, generateModelId, ADAPTER_NAMES, PRESET_PROVIDERS } from "../../types/provider";
 import * as CopilotAuth from "../../core/auth/CopilotAuth";
 import * as CodexAuth from "../../core/auth/CodexAuth";
-import { logError, showFeedback, showConnectionResultGeneric, clearTestStatus, createXUL } from "./prefUtils";
+import { logError, showFeedback, showConnectionResultGeneric, clearTestStatus, createXUL, NULL_WIN } from "./prefUtils";
 
 // ==================== AI Provider / Model / Feature ====================
 
@@ -86,12 +86,12 @@ async function handleCopilotLogin(doc: Document) {
       Zotero.launchURL(device.verification_uri);
     } catch (_) {
       // Browser launch failed — show URL for manual copy
-      Services.prompt.alert(null, "GitHub Copilot",
+      Services.prompt.alert(NULL_WIN, "GitHub Copilot",
         `Could not open browser. Please visit: ${device.verification_uri}`);
     }
 
     const ok = Services.prompt.confirm(
-      null, "GitHub Copilot",
+      NULL_WIN, "GitHub Copilot",
       getString("pref-copilot-device-code", { args: {
         code: device.user_code,
       }}),
@@ -123,7 +123,7 @@ async function handleCopilotLogin(doc: Document) {
 }
 
 function handleCopilotLogout(doc: Document) {
-  const confirmed = Services.prompt.confirm(null, "GitHub Copilot",
+  const confirmed = Services.prompt.confirm(NULL_WIN, "GitHub Copilot",
     getString("pref-copilot-logout-confirm"));
   if (!confirmed) return;
   CopilotAuth.clearStoredGithubToken();
@@ -145,12 +145,12 @@ async function handleCodexLogin(doc: Document) {
     try {
       Zotero.launchURL(device.verification_uri);
     } catch (_) {
-      Services.prompt.alert(null, "Codex (ChatGPT)",
+      Services.prompt.alert(NULL_WIN, "Codex (ChatGPT)",
         `Could not open browser. Please visit: ${device.verification_uri}`);
     }
 
     const ok = Services.prompt.confirm(
-      null, "Codex (ChatGPT)",
+      NULL_WIN, "Codex (ChatGPT)",
       getString("pref-codex-device-code", { args: {
         code: device.user_code,
       }}),
@@ -179,7 +179,7 @@ async function handleCodexLogin(doc: Document) {
 }
 
 function handleCodexLogout(doc: Document) {
-  const confirmed = Services.prompt.confirm(null, "Codex (ChatGPT)",
+  const confirmed = Services.prompt.confirm(NULL_WIN, "Codex (ChatGPT)",
     getString("pref-codex-logout-confirm"));
   if (!confirmed) return;
   CodexAuth.clearStoredTokens();
@@ -1179,7 +1179,7 @@ function handleDeleteModel(doc: Document, modelId: string) {
   if (!model) return;
 
   const confirmed = Services.prompt.confirm(
-    null,
+    NULL_WIN,
     "Leadero",
     getString("pref-model-delete-confirm"),
   );

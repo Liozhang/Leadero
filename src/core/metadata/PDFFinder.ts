@@ -97,7 +97,7 @@ class PDFFinder {
       );
       if (resp.status !== 200) return null;
 
-      const data = JSON.parse(resp.responseText);
+      const data = JSON.parse(resp.responseText ?? "");
       const pdfUrl = data.best_oa_location?.url_for_pdf;
       if (pdfUrl) return { url: pdfUrl, source: "Unpaywall" };
       return null;
@@ -125,7 +125,7 @@ class PDFFinder {
       );
       if (resp.status !== 200) return null;
 
-      const data = JSON.parse(resp.responseText);
+      const data = JSON.parse(resp.responseText ?? "");
       const pdfUrl = data.best_oa_location?.pdf_url;
       if (pdfUrl) return { url: pdfUrl, source: "OpenAlex" };
       return null;
@@ -164,7 +164,7 @@ class PDFFinder {
 
         if (resp.status !== 200) return null;
 
-        const data = JSON.parse(resp.responseText);
+        const data = JSON.parse(resp.responseText ?? "");
         const pdfUrl = data.openAccessPdf?.url;
         if (pdfUrl) return { url: pdfUrl, source: "Semantic Scholar" };
         return null;
@@ -217,7 +217,7 @@ class PDFFinder {
 
       if (resp.status !== 200) return null;
 
-      const data = JSON.parse(resp.responseText);
+      const data = JSON.parse(resp.responseText ?? "");
       const papers = data.collection || [];
       if (papers.length === 0) return null;
 
@@ -407,7 +407,7 @@ class PDFFinder {
     // Derive arXiv ID from DOI or options
     let resolvedArxivId = arxivId;
     if (!resolvedArxivId && doi) {
-      resolvedArxivId = this.extractArxivIdFromDoi(doi);
+      resolvedArxivId = this.extractArxivIdFromDoi(doi) ?? undefined;
     }
 
     // Check cache

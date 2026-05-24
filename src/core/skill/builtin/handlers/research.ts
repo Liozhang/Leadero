@@ -78,7 +78,7 @@ const handlers = {
         if (resp.status >= 400) {
           return { error: `Search failed: ${resp.status}` };
         }
-        const data = JSON.parse(resp.responseText);
+        const data = JSON.parse(resp.responseText ?? "");
         if (!data.data || data.data.length === 0) {
           return { error: "Paper not found on Semantic Scholar" };
         }
@@ -102,7 +102,7 @@ const handlers = {
           },
         } as any);
         if (refResp.status < 400) {
-          const refData = JSON.parse(refResp.responseText);
+          const refData = JSON.parse(refResp.responseText ?? "");
           result.references = (refData.data || []).map((r: any) => ({
             title: r.citedPaper?.title || "",
             authors: (r.citedPaper?.authors || []).map((a: any) => a.name).join(", "),
@@ -123,7 +123,7 @@ const handlers = {
           },
         } as any);
         if (citeResp.status < 400) {
-          const citeData = JSON.parse(citeResp.responseText);
+          const citeData = JSON.parse(citeResp.responseText ?? "");
           result.citations = (citeData.data || []).map((r: any) => ({
             title: r.citingPaper?.title || "",
             authors: (r.citingPaper?.authors || []).map((a: any) => a.name).join(", "),
@@ -381,7 +381,7 @@ const handlers = {
         doi: item.getField("DOI") || "",
         tags: item.getTags().map((t: any) => t.tag),
       };
-    }).filter(Boolean);
+    }).filter((p): p is NonNullable<typeof p> => p !== null);
 
     // Extract common themes from tags
     const tagCounts: Record<string, number> = {};
@@ -439,7 +439,7 @@ const handlers = {
         tags: item.getTags().map((t: any) => t.tag),
         year: (item.getField("date") || "").slice(0, 4),
       };
-    }).filter(Boolean);
+    }).filter((p): p is NonNullable<typeof p> => p !== null);
 
     // Analyze tag/method coverage
     const tagCounts: Record<string, number> = {};

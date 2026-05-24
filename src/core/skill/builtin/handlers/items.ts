@@ -248,7 +248,7 @@ const handlers = {
       if (provider && rawText.length > 3000) {
         try {
           const { z } = await import("zod");
-          const extracted = await provider.generateObject(
+          const extracted = await provider.generateObject!(
             {
               messages: [{
                 role: "user" as const,

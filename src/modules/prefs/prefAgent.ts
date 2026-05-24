@@ -2,7 +2,7 @@ import SoulManager from "../../core/soul/SoulManager";
 import SkillManager from "../../core/skill/SkillManager";
 import * as AgentStore from "../../core/routing/AgentStore";
 import type { AgentConfig } from "../../core/routing/types";
-import { createXUL } from "./prefUtils";
+import { createXUL, NULL_WIN } from "./prefUtils";
 
 // ==================== Agent Configuration Panel ====================
 
@@ -238,7 +238,7 @@ async function handleAgentConfirm(doc: Document) {
   const soulId = soulSelect?.value;
 
   if (!name || !soulId) {
-    Services.prompt.alert(null, "Leadero", "请填写 Agent 名称并选择 Soul 人格。");
+    Services.prompt.alert(NULL_WIN, "Leadero", "请填写 Agent 名称并选择 Soul 人格。");
     return;
   }
 
@@ -296,7 +296,7 @@ async function handleDeleteAgent(doc: Document, agentId: string) {
   if (!agent) return;
 
   const confirmed = Services.prompt.confirm(
-    null,
+    NULL_WIN,
     "Leadero",
     `确定要删除 Agent "${agent.name}" 吗？`,
   );

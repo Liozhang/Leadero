@@ -160,7 +160,7 @@ class TaskManager {
         result.success++;
       } catch (e: any) {
         result.failed++;
-        result.errors.push({
+        result.errors!.push({
           taskId: "unknown",
           error: e.message || String(e),
         });
@@ -183,7 +183,7 @@ class TaskManager {
         result.success++;
       } catch (e: any) {
         result.failed++;
-        result.errors.push({
+        result.errors!.push({
           taskId: id,
           error: e.message || String(e),
         });
@@ -206,7 +206,7 @@ class TaskManager {
         result.success++;
       } catch (e: any) {
         result.failed++;
-        result.errors.push({
+        result.errors!.push({
           taskId: id,
           error: e.message || String(e),
         });
