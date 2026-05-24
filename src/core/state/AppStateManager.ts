@@ -15,12 +15,28 @@ import type { AppState, AIState, ChatState, UIState, ProgressState, ConfigState 
 import { defaultState } from "./AppState";
 
 // ============================================================================
+// Service Registry
+// ============================================================================
+
+type ServiceStatus = "healthy" | "degraded" | "failed";
+
+/** Services whose failure should block plugin initialization */
+const CRITICAL_SERVICES = new Set([
+  "MemoryManager",
+  "ChatHistoryStore",
+  "SoulManager",
+]);
+
+// ============================================================================
 // ============================================================================
 
 class AppStateManager {
   private static instance: AppStateManager | null = null;
 
   readonly app: Store<AppState>;
+
+  /** Service name → current status */
+  private serviceStatuses = new Map<string, ServiceStatus>();
 
   private constructor() {
     // Create the main store with persistence
@@ -258,6 +274,54 @@ class AppStateManager {
   }
 
   // ========================================================================
+  // Service Registry
+  // ========================================================================
+
+  /**
+   * Register a service with "healthy" status by default.
+   * Call during startup before initialization begins.
+   */
+  registerService(name: string): void {
+    if (!this.serviceStatuses.has(name)) {
+      this.serviceStatuses.set(name, "healthy");
+    }
+  }
+
+  /** Update the status of a named service. */
+  setServiceStatus(name: string, status: ServiceStatus): void {
+    this.serviceStatuses.set(name, status);
+  }
+
+  /** Get the current status, or undefined if never registered. */
+  getServiceStatus(name: string): ServiceStatus | undefined {
+    return this.serviceStatuses.get(name);
+  }
+
+  /** Return all services currently in "failed" state. */
+  getFailedServices(): string[] {
+    const failed: string[] = [];
+    for (const [name, status] of this.serviceStatuses) {
+      if (status === "failed") failed.push(name);
+    }
+    return failed;
+  }
+
+  /** True when every CRITICAL service is NOT "failed". */
+  isCriticalReady(): boolean {
+    for (const name of CRITICAL_SERVICES) {
+      if (this.serviceStatuses.get(name) === "failed") return false;
+    }
+    return true;
+  }
+
+  /** Check whether a specific service is available for use. */
+  isServiceReady(name: string): boolean {
+    const status = this.serviceStatuses.get(name);
+    return status === "healthy" || status === "degraded";
+  }
+
+  // ========================================================================
+  // General
   // ========================================================================
 
   reset(): void {
@@ -330,4 +394,4 @@ class AppStateManager {
 // ============================================================================
 
 export default AppStateManager.getInstance();
-export type { AppState, AIState, ChatState, UIState, ProgressState, ConfigState };
+export type { AppState, AIState, ChatState, UIState, ProgressState, ConfigState, ServiceStatus };

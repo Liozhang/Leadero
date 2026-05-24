@@ -85,8 +85,18 @@ async function onStartup() {
 
   initLocale();
 
-  // Track whether critical systems (DB, sessions, souls) initialized successfully
-  let criticalInitFailed = false;
+  // Register all services with AppStateManager for health tracking
+  const allServices = [
+    "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
+    "AICache", "EmbeddingStore", "NoteTemplate", "SyncMonitor", "ChannelManager",
+    "SkillManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
+    "ProviderHealthChecker", "MCPClient", "ResearchOrchestrator", "DictionaryManager",
+    "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
+    "AgentRouter", "CronScheduler", "SkillHub", "ClaudeCodeAdapter",
+  ];
+  for (const svc of allServices) {
+    appStateManager.registerService(svc);
+  }
 
   // AppState is initialized automatically on import
   const initialState = appStateManager.app.getState();
@@ -109,9 +119,9 @@ async function onStartup() {
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
-      Zotero.debug(`[Leadero] Phase 1 service ${phase1Names[i]} failed: ${result.reason}`);
-      // MemoryManager (DB), ChatHistoryStore (sessions), SoulManager (souls) are critical
-      if (i <= 2) criticalInitFailed = true;
+      const svcName = phase1Names[i];
+      Zotero.debug(`[Leadero] Phase 1 service ${svcName} failed: ${result.reason}`);
+      appStateManager.setServiceStatus(svcName, "failed");
     }
   }
 
@@ -146,11 +156,13 @@ async function onStartup() {
     appStateManager.setCurrentSoul(activeSoulId);
   } catch (e) {
     Zotero.debug("[Leadero] Failed to sync active soul: " + e);
+    appStateManager.setServiceStatus("SoulManager", "failed");
   }
 
   // 3.5.1 Initialize HookManager (subscribe to agent events)
   try { hookManager.initialize(); } catch (e) {
     Zotero.debug("[Leadero] HookManager init failed: " + e);
+    appStateManager.setServiceStatus("HookManager", "failed");
   }
 
   // 3.6. Multi-Agent System (AgentSessionManager)
@@ -158,6 +170,7 @@ async function onStartup() {
     await AgentSessionManager.initialize();
   } catch (e) {
     Zotero.debug("[Leadero] AgentSessionManager init failed: " + e);
+    appStateManager.setServiceStatus("AgentSessionManager", "failed");
   }
 
   // === Phase 2: Systems that depend on Phase 1 ===
@@ -168,12 +181,17 @@ async function onStartup() {
   ]);
   for (const [i, result] of phase2Results.entries()) {
     if (result.status === "rejected") {
-      Zotero.debug(`[Leadero] Phase 2 service ${phase2Names[i]} failed: ${result.reason}`);
+      const svcName = phase2Names[i];
+      Zotero.debug(`[Leadero] Phase 2 service ${svcName} failed: ${result.reason}`);
+      appStateManager.setServiceStatus(svcName, "failed");
     }
   }
 
   // 4.0.1 Run provider health checks so API-based search tools become visible
-  try { await providerHealthChecker.runAllTests(); } catch (e) { Zotero.debug("[Leadero] Provider health check failed: " + e); }
+  try { await providerHealthChecker.runAllTests(); } catch (e) {
+    Zotero.debug("[Leadero] Provider health check failed: " + e);
+    appStateManager.setServiceStatus("ProviderHealthChecker", "failed");
+  }
 
   // 4.1 MCP Client — connect to external MCP servers (optional)
   let mcpManager: MCPManager | null = null;
@@ -183,6 +201,7 @@ async function onStartup() {
       mcpManager = new MCPManager(mcpClient);
     } catch (e) {
       Zotero.debug("[Leadero] MCP client init failed: " + e);
+      appStateManager.setServiceStatus("MCPClient", "failed");
     }
   }
 
@@ -196,6 +215,8 @@ async function onStartup() {
     await DictionaryManagerModule.default.initialize();
   } catch (e) {
     Zotero.debug("[Leadero] Research system init failed: " + e);
+    appStateManager.setServiceStatus("ResearchOrchestrator", "failed");
+    appStateManager.setServiceStatus("DictionaryManager", "failed");
   }
 
   // 6.5 Initialize AI enhancements
@@ -221,6 +242,7 @@ async function onStartup() {
     });
   } catch (e) {
     Zotero.debug("[Leadero] AI enhancements config failed: " + e);
+    appStateManager.setServiceStatus("AIEnhancements", "failed");
   }
 
   // 6.6 Initialize additional Zotero 8 APIs
@@ -231,6 +253,7 @@ async function onStartup() {
     attachmentConverter; // Initialize attachment converter
   } catch (e) {
     Zotero.debug("[Leadero] Zotero 8 base APIs init failed: " + e);
+    appStateManager.setServiceStatus("Zotero8BaseAPIs", "failed");
   }
 
   // 6.8 Initialize newly implemented API managers
@@ -257,6 +280,7 @@ async function onStartup() {
 
   } catch (e) {
     Zotero.debug("[Leadero] Zotero 8 API managers init failed: " + e);
+    appStateManager.setServiceStatus("Zotero8APIManagers", "failed");
   }
 
   // 6.9 Initialize P0 utilities (Clipboard + MathRenderer + DiagramRenderer)
@@ -269,6 +293,7 @@ async function onStartup() {
     await renderer.initialize();
   } catch (e) {
     Zotero.debug("[Leadero] MathRenderer init failed: " + e);
+    appStateManager.setServiceStatus("MathRenderer", "failed");
   }
 
   // DiagramRenderer: loaded on demand in ChatWindow (needs iframe HTML document)
@@ -278,6 +303,7 @@ async function onStartup() {
     await agentRouter.initialize();
   } catch (e) {
     Zotero.debug("[Leadero] Agent Router init failed: " + e);
+    appStateManager.setServiceStatus("AgentRouter", "failed");
   }
 
   // 6.11 Initialize Cron Scheduler (after Agent Router)
@@ -287,6 +313,7 @@ async function onStartup() {
       cronScheduler.start();
     } catch (e) {
       Zotero.debug("[Leadero] Cron Scheduler init failed: " + e);
+      appStateManager.setServiceStatus("CronScheduler", "failed");
     }
   }
 
@@ -295,6 +322,7 @@ async function onStartup() {
     await skillHub.initialize();
   } catch (e) {
     Zotero.debug("[Leadero] SkillHub init failed: " + e);
+    appStateManager.setServiceStatus("SkillHub", "failed");
   }
 
   // 6.13 Initialize Claude Code integration (if enabled)
@@ -324,6 +352,7 @@ async function onStartup() {
       }
     } catch (e) {
       Zotero.debug("[Leadero] Claude Code integration init failed: " + e);
+      appStateManager.setServiceStatus("ClaudeCodeAdapter", "failed");
     }
   }
 
@@ -344,10 +373,24 @@ async function onStartup() {
   );
 
   // Only mark initialized if critical systems (DB, sessions, souls) succeeded
-  if (criticalInitFailed) {
-    Zotero.debug("[Leadero] Startup completed with critical init failures — initialized = false");
+  if (!appStateManager.isCriticalReady()) {
+    const failed = appStateManager.getFailedServices();
+    Zotero.debug(`[Leadero] Startup completed with critical init failures: ${failed.join(", ")} — initialized = false`);
+    // Show error notification to the user via progressWindow
+    try {
+      const pwId = progressWindowManager.create({ title: "Leadero" });
+      progressWindowManager.addLines(pwId, [
+        { type: "error", text: `Critical services failed: ${failed.join(", ")}` },
+        { type: "default", text: "Plugin functionality may be limited. Please restart Zotero." },
+      ]);
+    } catch (_) { /* progressWindow may not be available during early startup */ }
   } else {
     _globalThis.addon.data.initialized = true;
+    // Report non-critical degraded services (if any)
+    const failedNonCritical = appStateManager.getFailedServices();
+    if (failedNonCritical.length > 0) {
+      Zotero.debug(`[Leadero] Non-critical services failed: ${failedNonCritical.join(", ")}`);
+    }
   }
 
   // Expose singletons via addon.api for cross-module access (avoid circular imports)
@@ -503,7 +546,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "exportChatHistory":
       try {
         const { saveFile } = await import("./utils/filePicker");
-        const exported = await chatHistoryStore.exportAllSessions(undefined, "json");
+        const exported = await chatHistoryStore.exportAllSessions("", "json");
         const filePath = await saveFile({
           title: "Export Chat History",
           defaultName: `leadero-chat-export-${new Date().toISOString().slice(0, 10)}.json`,
@@ -589,7 +632,7 @@ function preloadReactBundle(win: Window): void {
     }
   };
 
-  win.document.documentElement.appendChild(script);
+  win.document.documentElement!.appendChild(script);
 }
 
 // Export hooks object for addon
