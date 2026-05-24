@@ -2,8 +2,10 @@
  * Code execution engine for Leadero.
  *
  * Supports multiple languages via nsIProcess (SpiderMonkey XPCOM).
- * JavaScript runs in a Cu.Sandbox (evalInSandbox) with restricted APIs;
- * other languages spawn external processes via runwAsync + observer pattern.
+ * JavaScript execution strategy:
+ *   1. Prefer Node.js subprocess — can be killed on timeout / infinite loops.
+ *   2. Fallback: Cu.Sandbox with null principal (no file/network/XPCOM access).
+ * Other languages spawn external processes via runwAsync + observer pattern.
  */
 
 import { getPref } from "../../utils/prefs";
@@ -160,35 +162,115 @@ export class CodeExecutor {
     }
   }
 
-  // ── JavaScript via evalInSandbox with timeout protection ──
+  // ── JavaScript execution ──
 
+  /**
+   * Execute JavaScript with security hardening.
+   *
+   * Strategy: prefer Node.js subprocess (can be killed on timeout / infinite loop),
+   * fall back to Cu.Sandbox with null principal (no file/network/XPCOM access).
+   */
   private async executeJavaScript(code: string, inputArgs?: Record<string, any>, timeout?: number): Promise<ExecutionResult> {
     const timeoutMs = timeout || (getPref("security.codeExec.timeout") as number) || 10000;
 
+    // Try Node.js first — external process can be killed on timeout / infinite loop
+    const nodeResult = await this.executeJavaScriptViaNode(code, inputArgs, timeoutMs);
+    if (nodeResult !== null) return nodeResult;
+
+    // Fallback: sandbox execution (cannot interrupt infinite loops)
+    return this.executeJavaScriptInSandbox(code, inputArgs, timeoutMs);
+  }
+
+  /**
+   * Execute JS via a Node.js subprocess.
+   * Returns null if node is not available on the system.
+   */
+  private async executeJavaScriptViaNode(
+    code: string, inputArgs: Record<string, any> | undefined, timeoutMs: number,
+  ): Promise<ExecutionResult | null> {
+    const nodeExe = this.resolveExecutable("node");
+    if (!nodeExe) return null;
+
+    // Build a self-contained Node.js script that:
+    //   1. Defines __args__
+    //   2. Evaluates user code
+    //   3. Prints the result to stdout (JSON-encoded)
+    const argsJson = JSON.stringify(inputArgs || {});
+    const nodeScript = `
+"use strict";
+const __args__ = JSON.parse(${JSON.stringify(argsJson)});
+const __code__ = ${JSON.stringify(code)};
+let __result__;
+try {
+  __result__ = eval(__code__);
+} catch (__syncErr__) {
+  if (__syncErr__) {
+    process.stderr.write(String(__syncErr__));
+    process.exit(1);
+  }
+}
+Promise.resolve(__result__).then(function(v) {
+  if (v !== undefined) process.stdout.write(String(v));
+  process.exit(0);
+}, function(__asyncErr__) {
+  process.stderr.write(String(__asyncErr__));
+  process.exit(1);
+});
+`;
+
+    const tempPath = this.writeTempFile(nodeScript, "js");
+    const stdoutPath = this.createEmptyTempFile("js-stdout");
+    const stderrPath = this.createEmptyTempFile("js-stderr");
+
+    try {
+      const result = await this.runProcess(
+        nodeExe, [tempPath], timeoutMs, undefined,
+        stdoutPath, stderrPath, "javascript",
+      );
+      return result;
+    } finally {
+      this.cleanupTempFile(tempPath);
+      this.cleanupTempFile(stdoutPath);
+      this.cleanupTempFile(stderrPath);
+    }
+  }
+
+  /**
+   * Execute JS in a Cu.Sandbox with null principal — no XPCOM, file system,
+   * or network access. Safe globals are explicitly injected.
+   *
+   * WARNING: synchronous infinite loops (while(true){}) will freeze the main
+   * thread and cannot be interrupted. The Node.js path above is preferred.
+   */
+  private async executeJavaScriptInSandbox(
+    code: string, inputArgs: Record<string, any> | undefined, timeoutMs: number,
+  ): Promise<ExecutionResult> {
     try {
       const Cu = Components.utils as any;
       const Services = (globalThis as any).Services as any;
 
-      // Obtain system principal for sandbox creation
-      const systemPrincipal = Services.scriptSecurityManager
-        .getSystemPrincipal();
+      // Use null principal — no file system, network, or XPCOM access
+      const nullPrincipal = Services.scriptSecurityManager
+        .createNullPrincipal(Services.scriptSecurityManager
+          .getSystemPrincipal().originAttributes || {});
 
-      // Create a proper sandbox with restricted APIs (Zotero/SpiderMonkey pattern)
-      const sandbox = Cu.Sandbox(systemPrincipal, {
+      // Sandbox with only safe computation globals.
+      // Intentionally EXCLUDED: XMLHttpRequest, Blob, URL, crypto (network/FS side-channels)
+      const sandbox = Cu.Sandbox(nullPrincipal, {
         wantComponents: false,
         wantGlobalProperties: [
-          "Blob", "crypto", "JSON", "Map", "Math", "Promise",
-          "Proxy", "Set", "TextDecoder", "TextEncoder", "URL",
-          "URLSearchParams", "XMLHttpRequest", "atob", "btoa",
+          "JSON", "Map", "Math", "Promise",
+          "Proxy", "Set", "TextDecoder", "TextEncoder", "URLSearchParams",
+          "atob", "btoa",
           "clearInterval", "clearTimeout", "parseInt", "parseFloat",
           "setInterval", "setTimeout", "structuredClone",
           "Array", "Boolean", "Date", "Error", "EvalError",
           "Float32Array", "Float64Array", "Int8Array", "Int16Array",
-          "Int32Array", "Map", "Number", "Object", "RangeError",
-          "ReferenceError", "RegExp", "Set", "String", "SyntaxError",
+          "Int32Array", "Number", "Object", "RangeError",
+          "ReferenceError", "RegExp", "String", "SyntaxError",
           "TypeError", "URIError", "Uint8Array", "Uint16Array",
           "Uint32Array", "ArrayBuffer", "DataView",
-          "Infinity", "NaN", "isNaN", "isFinite", "encodeURI",
+          "isNaN", "isFinite", "encodeURI",
           "decodeURI", "encodeURIComponent", "decodeURIComponent",
         ],
         sandboxName: "leadero://sandbox",
