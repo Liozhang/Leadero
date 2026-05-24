@@ -35,6 +35,9 @@ import { CitationVerifier } from "../verification/CitationVerifier";
 import { ClaimSourceVerifier } from "../verification/ClaimSourceVerifier";
 import { MetadataVerifier } from "../verification/MetadataVerifier";
 
+import { AgentApprovalManager } from "./AgentApprovalManager";
+import { AgentStateMachine } from "./AgentStateMachine";
+
 // ── Tool result truncation ─────────────────────────────
 
 const TOOL_RESULT_LIMIT = 8000;
@@ -58,12 +61,10 @@ class AgentEngine {
   private static readonly MAX_EMERGENCY_COMPACTS = 2;
   private static readonly MAX_SUMMARIZE_FAILURES = 3;
 
-  private state: AgentState = {
-    status: "idle",
-    currentIteration: 0,
-  };
+  // ── Extracted sub-modules ──────────────────────────────
+  private readonly stateMachine = new AgentStateMachine();
+  private readonly approvalManager = new AgentApprovalManager();
 
-  private onStateChange?: (state: AgentState) => void;
   private cancelToken: { aborted: boolean } | null = null;
   private cancelExecution: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
@@ -79,61 +80,43 @@ class AgentEngine {
   private static readonly MAX_500_RETRIES = 1;
   private claimVerifier: ClaimSourceVerifier | null = null;
 
-  // ── Centralized approval/continuation state (F5) ──────────────────
-  // These Maps are the single source of truth for pending Promise resolvers.
-  // Bridges no longer store their own Maps — they call resolveApproval /
-  // resolveContinuation on the AgentEngine singleton, so approval can be
-  // resolved from any window (sidebar or chat window).
-  private pendingApprovals = new Map<string, { resolve: (decision: string) => void }>();
-  private pendingContinuations = new Map<string, { resolve: (shouldContinue: boolean) => void }>();
+  // ── Public API delegates (kept for backward compatibility) ───────
 
-  /** Store a pending approval resolver. Called by the wrapped callback inside execute(). */
+  /** Store a pending approval resolver. Delegates to AgentApprovalManager. */
   requestApproval(id: string, resolve: (decision: string) => void): void {
-    this.pendingApprovals.set(id, { resolve });
+    this.approvalManager.requestApproval(id, resolve);
   }
 
-  /** Resolve a pending approval by ID. Called by any bridge's handleApproval handler. */
+  /** Resolve a pending approval by ID. Delegates to AgentApprovalManager. */
   resolveApproval(id: string, decision: string): void {
-    const pending = this.pendingApprovals.get(id);
-    if (pending) {
-      this.pendingApprovals.delete(id);
-      pending.resolve(decision);
-    }
+    this.approvalManager.resolveApproval(id, decision);
   }
 
-  /** Store a pending continuation resolver. */
+  /** Store a pending continuation resolver. Delegates to AgentApprovalManager. */
   requestContinuation(id: string, resolve: (shouldContinue: boolean) => void): void {
-    this.pendingContinuations.set(id, { resolve });
+    this.approvalManager.requestContinuation(id, resolve);
   }
 
-  /** Resolve a pending continuation by ID. */
+  /** Resolve a pending continuation by ID. Delegates to AgentApprovalManager. */
   resolveContinuation(id: string, shouldContinue: boolean): void {
-    const pending = this.pendingContinuations.get(id);
-    if (pending) {
-      this.pendingContinuations.delete(id);
-      pending.resolve(shouldContinue);
-    }
+    this.approvalManager.resolveContinuation(id, shouldContinue);
   }
 
-  /** Block all pending approvals and reject all continuations. Called on cancel/destroy. */
+  /** Block all pending approvals and reject all continuations. Delegates to AgentApprovalManager. */
   clearAllPending(): void {
-    for (const [, { resolve }] of this.pendingApprovals) resolve('block');
-    this.pendingApprovals.clear();
-    for (const [, { resolve }] of this.pendingContinuations) resolve(false);
-    this.pendingContinuations.clear();
+    this.approvalManager.clearAll();
   }
 
   setStateChangeCallback(callback: (state: AgentState) => void): void {
-    this.onStateChange = callback;
+    this.stateMachine.setCallback(callback);
   }
 
   private updateState(partial: Partial<AgentState>): void {
-    this.state = { ...this.state, ...partial };
-    this.onStateChange?.(this.state);
+    this.stateMachine.update(partial);
   }
 
   getState(): AgentState {
-    return { ...this.state };
+    return this.stateMachine.getState();
   }
 
   async execute(input: AgentInput): Promise<AgentOutput> {
@@ -158,7 +141,7 @@ class AgentEngine {
       ? (skillId: string, argsSummary: string) => {
           const approvalId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           return new Promise<"block" | "allow_once" | "allow_session">((resolve) => {
-            this.pendingApprovals.set(approvalId, { resolve: resolve as (d: string) => void });
+            this.approvalManager.requestApproval(approvalId, resolve as (d: string) => void);
             input.onToolApproval!(skillId, argsSummary, approvalId);
           });
         }
@@ -167,7 +150,7 @@ class AgentEngine {
       ? (iterations: number) => {
           const continuationId = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           return new Promise<boolean>((resolve) => {
-            this.pendingContinuations.set(continuationId, { resolve });
+            this.approvalManager.requestContinuation(continuationId, resolve);
             input.onContinuation!(iterations, continuationId);
           });
         }
@@ -244,7 +227,7 @@ class AgentEngine {
       // Always reset status to idle — if executeInternal throws after setting
       // "executing", the status would otherwise remain stuck, breaking the
       // 3s safety net in handleCancelExecution and session switching.
-      this.updateState({ status: "idle" });
+      this.stateMachine.reset();
       releaseLock();
       this.executionLock = null;
     }
@@ -704,7 +687,7 @@ class AgentEngine {
             const toolsSnapshot = [
               ...completedTools,
               // Remaining pending tools (those not yet completed)
-              ...response.toolCalls.slice(completedSoFar).map(tc => ({
+              ...(response.toolCalls ?? []).slice(completedSoFar).map(tc => ({
                 name: tc.function.name,
                 arguments: tc.function.arguments,
               })),
@@ -1097,7 +1080,7 @@ class AgentEngine {
     const summary = await this.summarizeConversation(question, oldMessages);
     if (summary) {
       // F2: Build compact boundary for emergency compress
-      const boundaryMeta = this.buildCompactBoundary(oldMessages, "emergency_compress", this.state.currentIteration);
+      const boundaryMeta = this.buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
 
       const compacted = [
         systemMsg,
@@ -1119,7 +1102,7 @@ class AgentEngine {
     }
 
     // F2: Build compact boundary for hard truncation fallback
-    const fallbackBoundary = this.buildCompactBoundary(oldMessages, "emergency_compress", this.state.currentIteration);
+    const fallbackBoundary = this.buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
 
     // Fallback: hard truncation — keep only recent messages (better than failing)
     const fallback = [
@@ -1566,7 +1549,7 @@ class AgentEngine {
         summary: z.string().max(500),
       });
       const result = await RequestQueue.enqueue(() =>
-        provider.generateObject(
+        provider.generateObject!(
           { messages: [{ role: "user" as const, content: `Compress this research conversation into a structured summary.\n\nRules:\n- Preserve all key findings, paper references ([[itemId:N]]), and pending tasks\n- Discard verbose tool outputs, repeated attempts, and resolved errors\n- The currentState should capture what the agent was actively working on\n- Keep total output concise\n\nQuestion: ${question}\n\nConversation:\n${historyStr}` }] },
           schema,
         ),
