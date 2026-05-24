@@ -1,4 +1,5 @@
-import type { ParsedSoul, SoulFrontmatter } from "../../types/soul";
+import type { ParsedSoul, SoulFrontmatter, SoulConfig } from "../../types/soul";
+import { sanitizeSoulField } from "../security/InputSanitizer";
 
 /**
  * Lightweight YAML frontmatter parser for SOUL.md files.
@@ -69,16 +70,3 @@ export function soulFromParsed(
     updatedAt: Date.now(),
   };
 }
-
-/** Strip injection patterns from soul content fields. */
-function sanitizeSoulField(text: string): string {
-  if (!text) return text;
-  // Strip common prompt injection patterns
-  return text
-    .replace(/ignore\s+(all\s+)?previous\s+instructions/gi, "")
-    .replace(/you\s+are\s+now\s+/gi, "")
-    .replace(/disregard\s+all/gi, "")
-    .replace(/forget\s+all\s+instructions/gi, "");
-}
-
-import type { SoulConfig } from "../../types/soul";

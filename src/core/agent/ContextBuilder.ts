@@ -5,6 +5,7 @@ import skillManager from "../skill/SkillManager";
 import { SkillManager } from "../skill/SkillManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import memoryPrefetcher from "./MemoryPrefetcher";
+import { sanitizeExternalContent } from "../security/InputSanitizer";
 
 import type { AIMessage } from "../../types/ai";
 import type { AgentMode } from "../../types/agent";
@@ -115,6 +116,14 @@ Only cite items whose ID appeared in tool results. If unsure whether an ID is co
 CORRECT: [[itemId:123]] (after get-item returned ID 123)
 INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result)`;
 
+    // Wrap user-originating content in <user-context> boundary tags and sanitize
+    const wrapUserContext = (source: string, content: string): string => {
+      if (!content || !content.trim()) return "";
+      const sanitized = sanitizeExternalContent(content);
+      if (!sanitized.trim()) return "";
+      return `<user-context source="${source}">\n${sanitized}\n</user-context>`;
+    };
+
     // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
       soulPrompt,
@@ -124,20 +133,20 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       `## Action Carefulness\n${ACTION_CAREFULNESS}`,
       `## Faithful Reporting\n${FAITHFUL_REPORTING}`,
       shouldIncludeSecurity ? `## Security\n${SECURITY_CONSTRAINT}` : "",
-      rulesContext,
+      rulesContext ? wrapUserContext("rules", rulesContext) : "",
     ].filter(s => s && s.trim());
 
     // Dynamic block: content that may change per-request or per-session
     const dynamicParts = [
       `Current date: ${new Date().toISOString().split("T")[0]}`,
       citationFormat,
-      profileSummary,
-      recentSessions,
-      experienceBlocks,
+      profileSummary ? wrapUserContext("profile", profileSummary) : "",
+      recentSessions ? wrapUserContext("memory", recentSessions) : "",
+      experienceBlocks ? wrapUserContext("experience", experienceBlocks) : "",
       skillSummary ? `## Tools\n${skillSummary}\n\n${TOOL_STRATEGY}` : "",
       // Fix #14, #18: trim skillContext and note potential mode restrictions
       skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
-      customInstructions ? `## Additional Instructions\n${customInstructions}` : "",
+      customInstructions ? wrapUserContext("instructions", customInstructions) : "",
     ].filter(s => s && s.trim());
 
     return {
@@ -181,9 +190,10 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       // When history is truncated and a session summary is available, inject it
       // as context before the trimmed history so the AI retains session continuity.
       if (trimmed.length < dialogMessages.length && options.sessionSummary) {
+        const sanitizedSummary = sanitizeExternalContent(options.sessionSummary);
         messages.push({
           role: "user",
-          content: `<session-summary>\nEarlier conversation was truncated. Summary of previous context:\n${options.sessionSummary}\n</session-summary>`,
+          content: `<user-context source="session-summary">\nEarlier conversation was truncated. Summary of previous context:\n${sanitizedSummary}\n</user-context>`,
         });
       }
 
