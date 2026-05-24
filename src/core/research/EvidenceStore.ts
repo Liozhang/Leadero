@@ -41,6 +41,59 @@ export class EvidenceStore {
   }
 
   /**
+   * Serialize the store's full state for fine-grained checkpointing.
+   * Returns a JSON string containing entries and archived dedup keys.
+   * The archived set includes keys that may not have an entry yet
+   * (e.g. pending saves whose entry was pushed but noteId is still 0).
+   */
+  serialize(): string {
+    try {
+      return JSON.stringify({
+        entries: this.entries,
+        archivedKeys: [...this.archived],
+      });
+    } catch {
+      return JSON.stringify({ entries: [], archivedKeys: [] });
+    }
+  }
+
+  /**
+   * Deserialize and restore full store state from a previously serialized string.
+   * Merges with current state: archived keys are unioned, entries are deduplicated
+   * by noteId+type to avoid duplicates from overlapping hydrateFromEntries calls.
+   * Returns true on success, false on parse failure (state left unchanged).
+   */
+  deserialize(data: string): boolean {
+    try {
+      const parsed = JSON.parse(data);
+      if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.archivedKeys)) {
+        return false;
+      }
+
+      // Merge entries: deduplicate by a composite key of noteId+type+source
+      const existingKeys = new Set(
+        this.entries.map(e => `${e.noteId}:${e.type}:${e.source}`),
+      );
+      for (const entry of parsed.entries as EvidenceEntry[]) {
+        const key = `${entry.noteId}:${entry.type}:${entry.source}`;
+        if (!existingKeys.has(key)) {
+          this.entries.push(entry);
+          existingKeys.add(key);
+        }
+      }
+
+      // Merge archived keys (union to preserve dedup state)
+      for (const key of parsed.archivedKeys as string[]) {
+        this.archived.add(key);
+      }
+
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Archive a tool result to a Zotero note if applicable.
    * Synchronous — triggers async note saving internally (fire-and-forget).
    * Never throws.
