@@ -151,6 +151,8 @@ export interface ResearchPhaseState {
   currentPhaseIndex: number;
   currentSubIndex: number;
   evidenceEntries: EvidenceEntry[];
+  /** Serialized EvidenceStore state (entries + archived dedup keys) for fine-grained checkpointing */
+  evidenceSerialized?: string;
   allActions: AgentAction[];
   learnings?: LearningsEntry[];
 }
