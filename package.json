@@ -27,7 +27,7 @@
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
     "test": "mocha",
-    "test:unit": "mocha tests/unit/*.test.ts"
+    "test:unit": "mocha tests/unit/**/*.test.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.0.4",
