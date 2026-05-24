@@ -1,5 +1,6 @@
 # Mocha configuration for ESM modules
-spec: tests/unit/*.test.ts
+spec:
+  - "tests/unit/**/*.test.ts"
 require: tests/setup.ts
 reporter: spec
 timeout: 10000
