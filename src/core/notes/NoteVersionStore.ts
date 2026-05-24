@@ -1,0 +1,193 @@
+/**
+ * NoteVersionStore — Persist note content snapshots before AI modifications.
+ *
+ * Stores pre-modification versions of Zotero notes so users can restore
+ * previous content. Follows the project's schema migration pattern
+ * (SCHEMA_VERSION pref + PRAGMA table_info for upgrades).
+ *
+ * Singleton export at bottom of file.
+ */
+
+export interface NoteVersion {
+  id: number;
+  noteId: number;
+  content: string;
+  source: string;
+  toolName: string | null;
+  sessionId: string | null;
+  createdAt: number;
+}
+
+const TABLE = "leadero_note_versions";
+const SCHEMA_VERSION = 1;
+const SCHEMA_PREF_KEY = "extensions.zotero.leadero.noteVersionsSchemaVersion";
+const DEFAULT_MAX_VERSIONS = 20;
+
+class NoteVersionStore {
+  private initialized = false;
+
+  async initialize(): Promise<void> {
+    if (this.initialized) return;
+
+    const currentVersion =
+      (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS ${TABLE} (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          note_id INTEGER NOT NULL,
+          content TEXT NOT NULL,
+          source TEXT DEFAULT 'ai',
+          tool_name TEXT,
+          session_id TEXT,
+          created_at INTEGER NOT NULL
+        )
+      `);
+
+      await Zotero.DB.queryAsync(`
+        CREATE INDEX IF NOT EXISTS idx_note_versions_note
+        ON ${TABLE} (note_id, created_at DESC)
+      `);
+    });
+
+    Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+    this.initialized = true;
+  }
+
+  /**
+   * Save a version snapshot of the note's current content.
+   * Call BEFORE applying the modification.
+   */
+  async saveVersion(
+    noteId: number,
+    content: string,
+    source: string,
+    toolName?: string,
+    sessionId?: string,
+  ): Promise<void> {
+    await this.initialize();
+
+    const now = Date.now();
+    await Zotero.DB.queryAsync(
+      `INSERT INTO ${TABLE} (note_id, content, source, tool_name, session_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [noteId, content, source, toolName ?? null, sessionId ?? null, now],
+    );
+
+    // Cleanup old versions (fire-and-forget, non-blocking)
+    this.cleanupOldVersions(noteId).catch(() => {
+      /* cleanup failure should not affect the save operation */
+    });
+  }
+
+  /**
+   * List versions for a note, most recent first.
+   */
+  async listVersions(
+    noteId: number,
+    limit: number = 20,
+  ): Promise<NoteVersion[]> {
+    await this.initialize();
+
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT id, note_id, content, source, tool_name, session_id, created_at
+       FROM ${TABLE}
+       WHERE note_id = ?
+       ORDER BY created_at DESC
+       LIMIT ?`,
+      [noteId, limit],
+    )) as Array<any>;
+
+    return rows.map(this.rowToVersion);
+  }
+
+  /**
+   * Get a specific version by ID.
+   */
+  async getVersion(versionId: number): Promise<NoteVersion | null> {
+    await this.initialize();
+
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT id, note_id, content, source, tool_name, session_id, created_at
+       FROM ${TABLE}
+       WHERE id = ?`,
+      [versionId],
+    )) as Array<any>;
+
+    if (!rows || rows.length === 0) return null;
+    return this.rowToVersion(rows[0]);
+  }
+
+  /**
+   * Restore a note to a previously saved version.
+   * Returns true on success, false if version or note not found.
+   */
+  async restoreVersion(versionId: number): Promise<boolean> {
+    await this.initialize();
+
+    const version = await this.getVersion(versionId);
+    if (!version) return false;
+
+    const note = await Zotero.Items.getAsync(version.noteId);
+    if (!note || !note.isNote()) return false;
+
+    // Save current content as a version before restoring (so user can undo the restore)
+    const currentContent = note.getNote() || "";
+    if (currentContent) {
+      await this.saveVersion(
+        version.noteId,
+        currentContent,
+        "restore",
+        undefined,
+        undefined,
+      );
+    }
+
+    note.setNote(version.content);
+    await note.saveTx();
+    return true;
+  }
+
+  /**
+   * Cleanup: keep at most maxVersions per note (FIFO — delete oldest).
+   */
+  async cleanupOldVersions(
+    noteId: number,
+    maxVersions: number = DEFAULT_MAX_VERSIONS,
+  ): Promise<void> {
+    await this.initialize();
+
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT id FROM ${TABLE}
+       WHERE note_id = ?
+       ORDER BY created_at DESC
+       LIMIT -1 OFFSET ?`,
+      [noteId, maxVersions],
+    )) as Array<any>;
+
+    if (!rows || rows.length === 0) return;
+
+    const ids = rows.map((r: any) => r.id);
+    // Batch delete with IN clause (safe: max batch size = 20 at a time)
+    const placeholders = ids.map(() => "?").join(",");
+    await Zotero.DB.queryAsync(
+      `DELETE FROM ${TABLE} WHERE id IN (${placeholders})`,
+      ids,
+    );
+  }
+
+  private rowToVersion(row: any): NoteVersion {
+    return {
+      id: row.id,
+      noteId: row.note_id,
+      content: row.content,
+      source: row.source,
+      toolName: row.tool_name,
+      sessionId: row.session_id,
+      createdAt: row.created_at,
+    };
+  }
+}
+
+export default new NoteVersionStore();

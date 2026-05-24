@@ -62,7 +62,8 @@ export function parseNoteHtml(html: string): ParsedNote {
  */
 export function serializeNoteHtml(doc: Document): string {
   const serializer = new XMLSerializer();
-  const raw = serializer.serializeToString(doc.body);
+  const body = doc.body!;
+  const raw = serializer.serializeToString(body);
   // Remove <body ...> opening tag and </body> closing tag
   return raw.replace(/^<body[^>]*>/, "").replace(/<\/body>$/, "");
 }
@@ -74,7 +75,7 @@ export function serializeNoteHtml(doc: Document): string {
  */
 export function collectTextNodes(root: Element): Text[] {
   const nodes: Text[] = [];
-  const walker = root.ownerDocument.createTreeWalker(
+  const walker = root.ownerDocument!.createTreeWalker(
     root,
     NodeFilter.SHOW_TEXT,
     null,

@@ -142,6 +142,11 @@ function createIframeAPI(): LeaderoAPI {
       saveToFile: (content: string, filename: string) => request('image.saveToFile', { content, filename }),
       openInSystem: (content: string, ext: string) => request('image.openInSystem', { content, ext }),
     } as any,
+    note: {
+      listVersions: (noteId: number, limit?: number) => request('note.listVersions', { noteId, limit }),
+      getVersion: (versionId: number) => request('note.getVersion', { versionId }),
+      restoreVersion: (versionId: number) => request('note.restoreVersion', { versionId }),
+    } as any,
   };
 }
 

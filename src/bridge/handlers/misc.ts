@@ -5,6 +5,7 @@
  */
 
 import undoStore from '../../core/agent/UndoStore';
+import noteVersionStore from '../../core/notes/NoteVersionStore';
 import type { BridgeContext } from './BridgeContext';
 
 /** Handle switchSoul action */
@@ -200,4 +201,38 @@ export async function handleExecuteUndo(ctx: BridgeContext, payload: any): Promi
       info: { message: err.message || 'Unknown error' },
     });
   }
+}
+
+/** Handle listNoteVersions action — return version list for a note */
+export async function handleListNoteVersions(_ctx: BridgeContext, payload: any): Promise<any> {
+  const { noteId, limit } = payload || {};
+  if (!noteId) throw new Error('noteId is required');
+
+  const versions = await noteVersionStore.listVersions(noteId, limit || 20);
+  return versions.map(v => ({
+    id: v.id,
+    noteId: v.noteId,
+    source: v.source,
+    toolName: v.toolName,
+    sessionId: v.sessionId,
+    createdAt: v.createdAt,
+    contentPreview: (v.content || '').slice(0, 200),
+  }));
+}
+
+/** Handle restoreNoteVersion action — restore a note to a specific version */
+export async function handleRestoreNoteVersion(ctx: BridgeContext, payload: any): Promise<any> {
+  const { versionId } = payload || {};
+  if (!versionId) throw new Error('versionId is required');
+
+  const success = await noteVersionStore.restoreVersion(versionId);
+  if (!success) throw new Error('Version not found or note not available');
+
+  ctx.notify('progress', {
+    type: 'note_version_restored',
+    sessionId: ctx.getState().sessionId,
+    info: { versionId },
+  });
+
+  return { success: true };
 }
