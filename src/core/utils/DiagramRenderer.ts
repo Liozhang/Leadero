@@ -134,7 +134,7 @@ export class DiagramRenderer {
           script.src = url;
           script.onload = () => resolve();
           script.onerror = () => reject(new Error(`Failed to load: ${url}`));
-          (doc.head || doc.documentElement).appendChild(script);
+          (doc.head || doc.documentElement!).appendChild(script);
         });
 
         // Verify mermaid is available and initialize it

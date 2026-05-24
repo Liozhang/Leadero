@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import { writeClipboard } from "../../core/utils/ClipboardManager";
-import { PREFIX, createXUL } from "./prefUtils";
+import { PREFIX, createXUL, NULL_WIN } from "./prefUtils";
 
 export function updatePromptsList(doc: Document) {
   const promptsList = doc.getElementById(`${PREFIX}-prompts-list`);
@@ -65,7 +65,7 @@ export function updatePromptsList(doc: Document) {
           await promptTemplateManager.reload();
           updatePromptsList(doc);
         } catch (error: any) {
-          Services.prompt.alert(null, "Leadero", getString("prefs-refresh-templates-failed", { args: { error: error.message } }));
+          Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-refresh-templates-failed", { args: { error: error.message } }));
         }
       });
 
@@ -88,16 +88,16 @@ export async function handlePromptEdit(templateId: string): Promise<void> {
   const template = templates.find(t => t.id === templateId);
 
   if (!template?.filePath) {
-    Services.prompt.alert(null, "Leadero", getString("prefs-cannot-edit-builtin"));
+    Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-cannot-edit-builtin"));
     return;
   }
 
   // Copy file path to clipboard using ClipboardManager (handles Zotero/XPCOM/Web APIs)
   const success = await writeClipboard(template.filePath);
   if (!success) {
-    Services.prompt.alert(null, "Leadero", getString("prefs-copy-path-failed", { args: { path: template.filePath } }));
+    Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-copy-path-failed", { args: { path: template.filePath } }));
     return;
   }
 
-  Services.prompt.alert(null, "Leadero", getString("prefs-path-copied", { args: { path: template.filePath } }));
+  Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-path-copied", { args: { path: template.filePath } }));
 }

@@ -4,12 +4,14 @@
 
 import cronScheduler from "../core/cron/CronScheduler";
 
+const NULL_WIN = null as any;
+
 export async function openCronManagerDialog(): Promise<void> {
   const jobs = await cronScheduler.listJobs();
 
   if (jobs.length === 0) {
     Services.prompt.alert(
-      null,
+      NULL_WIN,
       "Leadero — Cron 定时任务",
       "当前没有定时任务。\n\n可通过聊天让 Agent 创建定时任务（例如：每天早上9点帮我总结昨天添加的论文）。",
     );
@@ -28,5 +30,5 @@ export async function openCronManagerDialog(): Promise<void> {
   });
 
   const message = `当前有 ${jobs.length} 个定时任务：\n\n${lines.join("\n\n")}`;
-  Services.prompt.alert(null, "Leadero — Cron 定时任务", message);
+  Services.prompt.alert(NULL_WIN, "Leadero — Cron 定时任务", message);
 }

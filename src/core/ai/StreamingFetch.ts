@@ -263,8 +263,9 @@ export async function streamChatCompletion(params: {
 					return;
 				}
 
-				const newText = xhr.responseText.substring(lastPosition);
-				lastPosition = xhr.responseText.length;
+				const responseText = xhr.responseText ?? "";
+				const newText = responseText.substring(lastPosition);
+				lastPosition = responseText.length;
 				lineBuffer += newText;
 
 				const lines = lineBuffer.split("\n");
@@ -294,18 +295,19 @@ export async function streamChatCompletion(params: {
 						} else {
 							// Try to extract a meaningful error message
 							let errorMsg = `HTTP ${status}`;
+							const errText = xhr.responseText ?? "";
 							try {
-								const errBody = JSON.parse(xhr.responseText);
+								const errBody = JSON.parse(errText);
 								if (errBody.error?.message) {
 									errorMsg = errBody.error.message;
 								} else if (typeof errBody.message === "string") {
 									errorMsg = errBody.message;
 								} else {
-									errorMsg += ": " + xhr.responseText.slice(0, 200);
+									errorMsg += ": " + errText.slice(0, 200);
 								}
 							} catch {
-								if (xhr.responseText) {
-									errorMsg += ": " + xhr.responseText.slice(0, 200);
+								if (errText) {
+									errorMsg += ": " + errText.slice(0, 200);
 								}
 							}
 							reject(new Error(errorMsg));

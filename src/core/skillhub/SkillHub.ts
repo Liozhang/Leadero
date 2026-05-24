@@ -38,9 +38,9 @@ class SkillHub {
     return registry.filter((entry) => {
       const textMatch =
         entry.name.toLowerCase().includes(q) ||
-        entry.description.toLowerCase().includes(q) ||
+        (entry.description ?? "").toLowerCase().includes(q) ||
         entry.skillKey.toLowerCase().includes(q) ||
-        entry.author.toLowerCase().includes(q);
+        (entry.author ?? "").toLowerCase().includes(q);
 
       const tagMatch =
         !opts?.tags?.length ||
@@ -64,7 +64,7 @@ class SkillHub {
   async listFeatured(limit: number = 10): Promise<SkillRegistryEntry[]> {
     const registry = await this.fetchRegistry();
     return registry
-      .sort((a, b) => b.downloads - a.downloads || b.rating - a.rating)
+      .sort((a, b) => (b.downloads ?? 0) - (a.downloads ?? 0) || b.rating - a.rating)
       .slice(0, limit);
   }
 
@@ -156,7 +156,7 @@ class SkillHub {
         return this.cachedRegistry || [];
       }
 
-      const index: LeaderoSkillIndex = JSON.parse(response.responseText);
+      const index: LeaderoSkillIndex = JSON.parse(response.responseText ?? "{}");
 
       if (!index.version || !Array.isArray(index.skills)) {
         return this.cachedRegistry || [];

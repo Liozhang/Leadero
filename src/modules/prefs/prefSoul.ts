@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import SoulManager from "../../core/soul/SoulManager";
 import { parseSoulMarkdown, soulFromParsed } from "../../core/soul/SoulParser";
-import { PREFIX, createXUL } from "./prefUtils";
+import { PREFIX, createXUL, NULL_WIN } from "./prefUtils";
 
 let soulFormIsNew = false;
 
@@ -70,7 +70,7 @@ export function renderSoulList(doc: Document) {
       deleteSpan.addEventListener("click", (e: Event) => {
         e.stopPropagation();
         const msg = getString("pref-soul-delete-confirm") || "Delete this custom Soul?";
-        const ok = Services.prompt.confirm(null, "Leadero", msg);
+        const ok = Services.prompt.confirm(NULL_WIN, "Leadero", msg);
         if (!ok) return;
         SoulManager.removeCustomSoul(soul.id).then(() => {
           const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
@@ -199,7 +199,7 @@ export function handleSoulConfirm(doc: Document) {
   if (soulFormIsNew) {
     const name = nameInput?.value?.trim();
     if (!name) {
-      Services.prompt.alert(null, "Leadero", getString("pref-soul-fields-required") || "Name is required");
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-soul-fields-required") || "Name is required");
       return;
     }
 

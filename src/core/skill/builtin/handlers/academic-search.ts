@@ -57,7 +57,7 @@ const handlers = {
       return { error: `Semantic Scholar API error: ${response.status}`, total: 0, articles: [] };
     }
 
-    const data = JSON.parse(response.responseText);
+    const data = JSON.parse(response.responseText ?? "");
     const papers = data.data || [];
 
     const articles = papers.map((paper: any) => ({
@@ -121,7 +121,7 @@ const handlers = {
       return { error: `CrossRef API error: ${response.status}`, total: 0, articles: [] };
     }
 
-    const data = JSON.parse(response.responseText);
+    const data = JSON.parse(response.responseText ?? "");
     const items = data.message?.items || [];
 
     const articles = items.map((item: any) => ({
@@ -192,7 +192,7 @@ const handlers = {
             timeout: 15000,
             errorDelayMax: 0,
           } as any);
-          const cxData = JSON.parse(cxResp.responseText);
+          const cxData = JSON.parse(cxResp.responseText ?? "");
           const cxItems = cxData.message?.items || [];
           if (cxItems.length === 0 || !cxItems[0].DOI) {
             results.push({ identifier: id, success: false, error: `No DOI found for title: "${id}"` });
@@ -294,7 +294,7 @@ const handlers = {
         return { error: `OpenAlex API error: ${response.status}`, total: 0, articles: [], source: "openalex" };
       }
 
-      const data = JSON.parse(response.responseText);
+      const data = JSON.parse(response.responseText ?? "");
       const results = data.results || [];
 
       const articles = results.map((work: any) => {
@@ -435,7 +435,7 @@ const handlers = {
         return { error: `bioRxiv search error: ${response.status}`, total: 0, articles: [], source: "biorxiv" };
       }
 
-      const data = JSON.parse(response.responseText);
+      const data = JSON.parse(response.responseText ?? "");
       const results = data.results || [];
 
       const articles = results.map((work: any) => {
@@ -530,7 +530,7 @@ const handlers = {
           return { error: `CORE API error: ${response.status}`, total: 0, articles: [], source: "core" };
         }
 
-        const data = JSON.parse(response.responseText);
+        const data = JSON.parse(response.responseText ?? "");
         const results = data.results || [];
 
         const articles = results.map((item: any) => {
@@ -588,7 +588,7 @@ const handlers = {
         return { error: `Europe PMC API error: ${response.status}`, total: 0, articles: [], source: "europe-pmc" };
       }
 
-      const data = JSON.parse(response.responseText);
+      const data = JSON.parse(response.responseText ?? "");
       const resultList = data.resultList?.result || [];
 
       const articles = resultList.map((item: any) => {
@@ -662,7 +662,7 @@ const handlers = {
         return { error: `Dimensions API error: ${resp.status}`, total: 0, articles: [], source: "dimensions" };
       }
 
-      const data = JSON.parse(resp.responseText);
+      const data = JSON.parse(resp.responseText ?? "");
       const docs = data.documents || [];
 
       const articles = docs.map((doc: any) => ({
@@ -710,7 +710,7 @@ const handlers = {
         return { error: `PubMed ESearch error: ${searchResp.status}`, total: 0, articles: [], source: "pubmed" };
       }
 
-      const searchData = JSON.parse(searchResp.responseText);
+      const searchData = JSON.parse(searchResp.responseText ?? "");
       const idList: string[] = searchData.esearchresult?.idlist || [];
       if (idList.length === 0) {
         return { total: 0, returned: 0, source: "pubmed", articles: [] };
@@ -735,7 +735,7 @@ const handlers = {
         return { error: `PubMed ESummary error: ${summaryResp.status}`, total: 0, articles: [], source: "pubmed" };
       }
 
-      const summaryData = JSON.parse(summaryResp.responseText);
+      const summaryData = JSON.parse(summaryResp.responseText ?? "");
       const result = summaryData.result || {};
 
       // Step 3: EFetch - get abstracts (ESummary doesn't include them)
@@ -940,7 +940,7 @@ const handlers = {
         return { error: `GitHub API error: ${response.status}`, total: 0, source: "github", articles: [] };
       }
 
-      const data = JSON.parse(response.responseText);
+      const data = JSON.parse(response.responseText ?? "");
       const items = data.items || [];
 
       const articles = items.map((repo: any) => ({

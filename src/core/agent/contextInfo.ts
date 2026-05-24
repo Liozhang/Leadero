@@ -40,7 +40,7 @@ export async function buildContextInfo(
   soulId: string,
 ): Promise<ContextInfo> {
   const active = AIProviderRegistry.getActive();
-  const contextWindow = active?.getContextWindow() || 128000;
+  const contextWindow = active?.getContextWindow?.() || 128000;
   const modelId = active ? (active as any).modelId || '' : '';
   const providerId = active ? (active as any).providerId || '' : '';
 

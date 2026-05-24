@@ -96,7 +96,7 @@ class WebSearchProvider {
       return { error: `SerpAPI error: ${resp.status}`, returned: 0, source: "serpapi", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const organic = data.organic_results || [];
 
     return {
@@ -134,7 +134,7 @@ class WebSearchProvider {
       return { error: `Brave Search error: ${resp.status}`, returned: 0, source: "brave", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const web = data.web?.results || [];
 
     return {
@@ -173,7 +173,7 @@ class WebSearchProvider {
       return { error: `Tavily error: ${resp.status}`, returned: 0, source: "tavily", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const tavilyResults = data.results || [];
 
     return {
@@ -211,7 +211,7 @@ class WebSearchProvider {
       return { error: `Google Custom Search error: ${resp.status}`, returned: 0, source: "google", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const items = data.items || [];
 
     return {
@@ -251,7 +251,7 @@ class WebSearchProvider {
       return { error: `Serper.dev error: ${resp.status}`, returned: 0, source: "serper", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const organic = data.organic_results || [];
 
     return {
@@ -298,7 +298,7 @@ class WebSearchProvider {
       return { error: `Perplexity error: ${resp.status}`, returned: 0, source: "perplexity", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const choice = data.choices?.[0];
     const aiAnswer = choice?.message?.content || "";
     const citations: Array<{ url?: string; title?: string }> = choice?.citations || [];
@@ -354,7 +354,7 @@ class WebSearchProvider {
       return { error: `Exa.ai error: ${resp.status}`, returned: 0, source: "exa", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const exaResults = data.results || [];
 
     return {
@@ -392,7 +392,7 @@ class WebSearchProvider {
       return { error: `Bing Search error: ${resp.status}`, returned: 0, source: "bing", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const items = data.webPages?.value || [];
 
     return {
@@ -434,7 +434,7 @@ class WebSearchProvider {
 
     let data: any;
     try {
-      data = JSON.parse(resp.responseText);
+      data = JSON.parse(resp.responseText ?? "");
     } catch {
       return { error: "SearXNG returned invalid JSON.", returned: 0, source: "searxng", results: [] as WebSearchResult[] };
     }
@@ -468,7 +468,7 @@ class WebSearchProvider {
       return { error: `Wikipedia error: ${resp.status}`, returned: 0, source: "wikipedia", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const items = data.query?.search || [];
 
     return {
@@ -500,7 +500,7 @@ class WebSearchProvider {
       return { error: `archive.org error: ${resp.status}`, returned: 0, source: "archive", results: [] as WebSearchResult[] };
     }
 
-    const data = JSON.parse(resp.responseText);
+    const data = JSON.parse(resp.responseText ?? "");
     const docs = data.response?.docs || [];
 
     return {

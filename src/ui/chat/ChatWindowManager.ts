@@ -202,7 +202,7 @@ class ChatWindowManager {
 
       // Restore windows (but don't auto-open them, just save the states)
       for (const state of states) {
-        const managedWindow = new ManagedChatWindow(state.windowId, state.sessionId, state.soulId);
+        const managedWindow = new ManagedChatWindow(state.windowId, state.sessionId, state.soulId || "default");
         managedWindow.state = state;
         this.windows.set(state.windowId, managedWindow);
       }

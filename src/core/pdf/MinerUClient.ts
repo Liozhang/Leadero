@@ -203,7 +203,7 @@ function submitAsyncTask(
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
-          const data = JSON.parse(xhr.responseText);
+          const data = JSON.parse(xhr.responseText ?? "");
           resolve({ task_id: data.task_id });
         } catch {
           reject(new Error("Invalid response from MinerU server"));

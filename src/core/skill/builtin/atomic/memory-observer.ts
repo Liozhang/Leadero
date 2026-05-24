@@ -61,7 +61,7 @@ export async function rememberFact(
     return { id: "", rejected: "Ephemeral data (counts, current state, quantitative snapshots) should not be memorized — look it up live instead." };
   }
 
-  const expiresAt = ttl ? (Date.now() + parseTTL(ttl)) : undefined;
+  const expiresAt = ttl ? (Date.now() + (parseTTL(ttl) ?? 0)) : undefined;
   const validCategory = category as MemoryCategory || undefined;
 
   // Check for existing fact with same key
