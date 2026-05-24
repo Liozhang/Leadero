@@ -16,7 +16,8 @@
 import React, { useRef } from 'react';
 import { researchStateAtom } from '../../atoms/research';
 import { searchMatchIndexAtom } from '../../atoms/search';
-import { useSetAtom } from 'jotai';
+import { messagesAtom } from '../../atoms/chat';
+import { useSetAtom, useAtomValue } from 'jotai';
 import { useProgressEvents } from '../../hooks/useProgressEvents';
 import { useSessionManager } from '../../hooks/useSessionManager';
 import { useResearchWorkflow } from '../../hooks/useResearchWorkflow';
@@ -72,6 +73,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
   // Subscribe to progress events
   useProgressEvents(sm?.activeSession ?? '');
 
+  const messages = useAtomValue(messagesAtom);
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
 
   // Don't render until API is ready
@@ -136,6 +138,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
                 onSteer={sm.handleSteer}
                 onAttachItems={sm.handleAttachItems}
                 location={location}
+                conversationLength={messages.length}
               />
             </div>
           </>

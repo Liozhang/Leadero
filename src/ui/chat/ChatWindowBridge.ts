@@ -31,8 +31,8 @@ export class ChatWindowBridge {
   private _isSidebarMode = false;
   /** Whether running in PDF reader sidebar mode (true) or standalone window (false). */
   get isSidebarMode(): boolean { return this._isSidebarMode; }
-  private sessionId: string;
-  private soulId: string;
+  private sessionId!: string;
+  private soulId!: string;
   private destroyCallbacks: Array<() => void> = [];
   private transport: BridgeTransport | null = null;
   private steeringQueue: string[] = [];
@@ -155,7 +155,7 @@ export class ChatWindowBridge {
     if (data.type === 'leadero-notify' && data.event) {
       const payload = restoreUndefined(data.payload);
       setTimeout(() => {
-        this.handleRequest(null, data.event, payload).catch(() => {
+        this.handleRequest(null as any, data.event, payload).catch(() => {
           // Fire-and-forget: no response needed, swallow errors
         });
       }, 0);
@@ -274,7 +274,7 @@ export class ChatWindowBridge {
   /** Register all request handlers on the transport */
   private registerHandlers(): void {
     for (const [method, handler] of Object.entries(this.actionHandlers)) {
-      this.transport.on(method, handler);
+      this.transport?.on(method, handler);
     }
   }
 
@@ -452,6 +452,16 @@ export class ChatWindowBridge {
         // research.*
         case 'research.listPausedSessions':
           result = await api.research.listPausedSessions();
+          break;
+        // note.*
+        case 'note.listVersions':
+          result = await api.note.listVersions(payload?.noteId, payload?.limit);
+          break;
+        case 'note.getVersion':
+          result = await api.note.getVersion(payload?.versionId);
+          break;
+        case 'note.restoreVersion':
+          result = await api.note.restoreVersion(payload?.versionId);
           break;
         // locale.*
         case 'locale.getAll': {
@@ -645,6 +655,11 @@ export class ChatWindowBridge {
             // === Note Edit ===
             'note-edit-btn', 'note-edit-instruction-placeholder', 'note-edit-generating',
             'note-edit-accept', 'note-edit-reject', 'note-edit-no-text',
+            // === Note Versions ===
+            'note-version-title', 'note-version-empty', 'note-version-restore',
+            'note-version-restoring', 'note-version-restored', 'note-version-restore-failed',
+            'note-version-source-ai', 'note-version-source-restore',
+            'note-version-close', 'note-version-preview', 'note-version-loading',
             // === Citation ===
             'citation-not-found',
             // === Progress Bar ===
@@ -673,12 +688,17 @@ export class ChatWindowBridge {
             'slash-import', 'slash-import-desc',
             'slash-find-pdf', 'slash-find-pdf-desc',
             'slash-bibtex', 'slash-bibtex-desc',
+            'slash-summarize', 'slash-summarize-desc',
             'slash-translate', 'slash-translate-desc',
             'slash-help', 'slash-help-desc',
             'slash-clear', 'slash-clear-desc',
             'slash-undo', 'slash-undo-desc',
             'slash-new-thread', 'slash-new-thread-desc',
             'slash-export', 'slash-export-desc',
+            // === Command Suggestions (empty state) ===
+            'cmd-suggest-research', 'cmd-suggest-summarize',
+            'cmd-suggest-translate', 'cmd-suggest-help',
+            'cmd-slash-hint',
             // === Slash Menu Groups ===
             'slash-group-shortcuts', 'slash-group-commands', 'slash-group-other',
             // === Soul Names ===
