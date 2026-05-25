@@ -20,6 +20,7 @@ const handlers = {
     itemIds?: number[];
     collectionId?: number;
     skipProcessed?: boolean;
+    forceReindex?: boolean;
   }): Promise<{
     success: boolean;
     processedItems: number;
@@ -66,11 +67,12 @@ const handlers = {
       let totalNewRelations = 0;
       let totalTokensUsed = 0;
       const errors: string[] = [];
+      const conceptIdsPerItem: number[][] = [];
 
       for (const itemId of itemIds) {
         try {
-          // Skip already-processed items if requested
-          if (args.skipProcessed) {
+          // Skip already-processed items if requested (unless forceReindex)
+          if (args.skipProcessed && !args.forceReindex) {
             const alreadyProcessed = await academicBrainStore.isProcessed(itemId, 'paper');
             if (alreadyProcessed) continue;
           }
@@ -88,6 +90,7 @@ const handlers = {
 
           // Store extracted concepts
           let newConcepts = 0;
+          const itemConceptIds: number[] = [];
           for (const concept of result.concepts) {
             const id = await academicBrainStore.storeKnowledge({
               concept: concept.concept,
@@ -98,7 +101,10 @@ const handlers = {
               keywords: concept.keywords,
               metadata: { sourceType: 'paper', sourceItemId: itemId },
             });
-            if (id > 0) newConcepts++;
+            if (id > 0) {
+              newConcepts++;
+              itemConceptIds.push(id);
+            }
           }
           totalNewConcepts += newConcepts;
 
@@ -109,6 +115,11 @@ const handlers = {
           // Log processing
           await academicBrainStore.logProcessing(itemId, 'paper', newConcepts, storedRelations, result.tokensUsed, 'success');
 
+          // Collect concept IDs for relation inference after the loop
+          if (itemConceptIds.length >= 2) {
+            conceptIdsPerItem.push(itemConceptIds);
+          }
+
           processedItems++;
           totalTokensUsed += result.tokensUsed;
         } catch (e: any) {
@@ -118,6 +129,16 @@ const handlers = {
           } catch {
             // Logging failure should not interrupt the loop
           }
+        }
+      }
+
+      // Infer additional relations between concepts (same as BrainTriggers.processItemCore)
+      for (const conceptIds of conceptIdsPerItem) {
+        try {
+          const inferred = await relationBuilder.inferRelations(conceptIds);
+          totalNewRelations += inferred;
+        } catch {
+          // Non-critical: relation inference failure should not affect the result
         }
       }
 
@@ -408,15 +429,18 @@ const handlers = {
       const depth = args.depth || 'standard';
       if (depth === 'standard' || depth === 'comprehensive' || args.includeRelated) {
         const relations = await academicBrainStore.getRelationsForConcept(match.id);
-        result.related = relations.map((r) => {
+        const relatedWithNames = await Promise.all(relations.map(async (r) => {
           const isSource = r.sourceId === match.id;
+          const relatedId = isSource ? r.targetId : r.sourceId;
+          const relatedConcept = await academicBrainStore.getKnowledge(relatedId);
           return {
-            concept: String(isSource ? r.targetId : r.sourceId),
+            concept: relatedConcept?.concept || `ID:${relatedId}`,
             relationType: r.relationType,
             strength: r.strength,
             description: r.description,
           };
-        });
+        }));
+        result.related = relatedWithNames;
       }
 
       return result;

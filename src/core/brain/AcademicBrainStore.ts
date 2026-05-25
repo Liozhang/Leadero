@@ -388,6 +388,97 @@ class AcademicBrainStore {
     }
   }
 
+  // ─── Batch Queries ──────────────────────────────────────────────
+
+  /**
+   * Batch-check which item IDs have been successfully processed.
+   * Respects BATCH_SIZE=900 SQLite variable limit.
+   */
+  async getProcessedItemIds(itemIds: number[]): Promise<Set<number>> {
+    const result = new Set<number>();
+    if (itemIds.length === 0) return result;
+
+    try {
+      for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
+        const batch = itemIds.slice(i, i + BATCH_SIZE);
+        const placeholders = batch.map(() => '?').join(',');
+        const rows = await Zotero.DB.queryAsync(
+          `SELECT DISTINCT item_id FROM leadero_knowledge_processing_log WHERE status = 'success' AND item_id IN (${placeholders})`,
+          batch,
+        );
+        for (const row of rows || []) {
+          result.add(row.item_id as number);
+        }
+      }
+    } catch {
+      // Best-effort: return what we found
+    }
+
+    return result;
+  }
+
+  /**
+   * Get extraction stats for a specific collection.
+   */
+  async getCollectionStats(collectionId: number): Promise<{ total: number; processed: number; unprocessed: number }> {
+    try {
+      const collection = await Zotero.Collections.getAsync(collectionId);
+      if (!collection) return { total: 0, processed: 0, unprocessed: 0 };
+
+      const childItems = collection.getChildItems();
+      // Only count regular items (papers), skip attachments/annotations/notes
+      const paperIds = childItems
+        .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+        .map((item: any) => item.id);
+
+      const processedIds = await this.getProcessedItemIds(paperIds);
+
+      return {
+        total: paperIds.length,
+        processed: processedIds.size,
+        unprocessed: paperIds.length - processedIds.size,
+      };
+    } catch {
+      return { total: 0, processed: 0, unprocessed: 0 };
+    }
+  }
+
+  /**
+   * Get all collection item IDs for a given collection, filtering to papers only.
+   */
+  async getCollectionPaperIds(collectionId: number): Promise<number[]> {
+    try {
+      const collection = await Zotero.Collections.getAsync(collectionId);
+      if (!collection) return [];
+      return collection.getChildItems()
+        .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+        .map((item: any) => item.id);
+    } catch {
+      return [];
+    }
+  }
+
+  async getAllLibraryPaperIds(): Promise<number[]> {
+    try {
+      // Use Zotero API to get all top-level (non-attachment/annotation/note) item IDs
+      const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID)
+        .catch((): null => null);
+      if (items) {
+        return items
+          .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+          .map((item: any) => item.id);
+      }
+      // Fallback: SQL query excluding common non-paper type IDs
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT itemID FROM items WHERE libraryID = ? AND itemTypeID NOT IN (14, 1, 42)`,
+        [Zotero.Libraries.userLibraryID],
+      );
+      return (rows || []).map((r: any) => r.itemID);
+    } catch {
+      return [];
+    }
+  }
+
   // ─── Statistics ───────────────────────────────────────────────────
 
   async getStats(): Promise<BrainStats> {
@@ -402,7 +493,10 @@ class AcademicBrainStore {
             `SELECT COUNT(DISTINCT item_id) as count FROM leadero_knowledge_processing_log WHERE status = 'success'`,
           ),
           Zotero.DB.queryAsync(
-            `SELECT COUNT(*) as count FROM items WHERE libraryID = ? AND itemTypeID != 14`,
+            `SELECT COUNT(*) as count FROM items WHERE libraryID = ?
+             AND itemTypeID NOT IN (
+               SELECT itemTypeID FROM itemTypes WHERE typeName IN ('attachment', 'annotation', 'note')
+             )`,
             [Zotero.Libraries.userLibraryID],
           ),
           Zotero.DB.queryAsync(
@@ -519,7 +613,8 @@ class AcademicBrainStore {
         .join('\n');
       return header + body;
     } catch (e) {
-      return '[]';
+      // Return empty CSV header on error instead of JSON '[]'
+      return 'id,concept,description,level,domain,confidence,keywords,createdAt\n';
     }
   }
 
@@ -527,9 +622,12 @@ class AcademicBrainStore {
 
   async cleanupOrphans(olderThanDays: number = 30): Promise<number> {
     try {
+      // Only delete concepts that are old, have no relations, AND have low confidence
+      // (high-confidence concepts without relations are still valuable knowledge)
       const result = await Zotero.DB.queryAsync(
         `DELETE FROM leadero_academic_knowledge
          WHERE id NOT IN (SELECT DISTINCT source_id FROM leadero_knowledge_relations UNION SELECT DISTINCT target_id FROM leadero_knowledge_relations)
+         AND confidence < 0.3
          AND created_at < ?`,
         [Date.now() - olderThanDays * 24 * 60 * 60 * 1000],
       );

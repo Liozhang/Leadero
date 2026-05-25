@@ -256,6 +256,9 @@ class ShortcutManager {
         key: ev.key.toLowerCase()
       };
 
+      // Respect other plugins: if someone already handled this key in capture phase, skip
+      if (ev.defaultPrevented) return;
+
       // Check each registered shortcut
       for (const shortcut of this.shortcuts.values()) {
         if (!shortcut.enabled) continue;
@@ -269,6 +272,7 @@ class ShortcutManager {
         const targetKey = this.parseKeyCombo(shortcut.currentKey);
         if (this.keysMatch(currentKey, targetKey)) {
           ev.preventDefault();
+          ev.stopPropagation(); // Prevent capture-phase handlers in other plugins from also acting
           const result = shortcut.action();
           if (result && typeof result.catch === 'function') {
             result.catch((e: any) => logError(`Shortcut error: ${shortcut.id}`, e));

@@ -426,8 +426,9 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 
   registerCollectionMenu(win);
 
-  // Register CSS globally via nsIStyleSheetService (like beaver)
-  loadGlobalStylesheet();
+  // NOTE: CSS is loaded per-window via registerStyleSheet(win) above.
+  // Removed global AUTHOR_SHEET registration to prevent CSS leaking into
+  // other plugins' documents and Zotero's native UI.
 
   // Pre-load React bundle in main window (shared by chat windows, like beaver)
   preloadReactBundle(win);
