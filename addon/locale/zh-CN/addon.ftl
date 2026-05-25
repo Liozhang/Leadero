@@ -1492,3 +1492,4 @@ brain-extraction-processed-count = 篇已处理
 brain-extraction-unprocessed-count = 未处理
 brain-extraction-failed-count = 篇失败
 brain-extraction-new-concepts = 个新概念
+brain-extraction-not-enabled = 学术脑未启用。请先在 Zotero 设置 → Leadero → 学术脑中启用。
