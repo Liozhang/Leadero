@@ -93,7 +93,10 @@ export const streamingContentAtom = atom<string>('');
 export const isStreamingAtom = atom<boolean>(false);
 
 /** Whether the first-use slash command hint has been shown (persisted in localStorage) */
+function safeReadLS(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
 export const hasSeenSlashHintAtom = atom<boolean>(
-  typeof localStorage !== 'undefined' && localStorage.getItem('leadero-slash-hint-seen') === '1',
+  safeReadLS('leadero-slash-hint-seen') === '1',
 );
 

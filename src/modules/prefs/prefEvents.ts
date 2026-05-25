@@ -177,7 +177,7 @@ export function bindButtonEvents() {
     testBtn?.addEventListener("click", async () => {
       const url = mineruUrl?.value?.trim() || "";
       if (!url) {
-        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, "请填写服务地址");
+        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, getString("pref-mineru-url-required"));
         return;
       }
 
@@ -187,12 +187,12 @@ export function bindButtonEvents() {
         const result = await checkHealth(url);
         if (result.healthy) {
           const ver = result.version ? ` (v${result.version})` : "";
-          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, true, `连接成功${ver}`);
+          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, true, getString("pref-mineru-connected", { args: { version: ver } }));
         } else {
-          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, result.error || "服务不健康");
+          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, result.error || getString("pref-mineru-unhealthy"));
         }
       } catch (e: any) {
-        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, (e as Error).message || "连接失败");
+        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, (e as Error).message || getString("pref-mineru-connect-failed"));
       }
     });
   }

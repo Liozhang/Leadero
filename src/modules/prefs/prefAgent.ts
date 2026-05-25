@@ -2,6 +2,7 @@ import SoulManager from "../../core/soul/SoulManager";
 import SkillManager from "../../core/skill/SkillManager";
 import * as AgentStore from "../../core/routing/AgentStore";
 import type { AgentConfig } from "../../core/routing/types";
+import { getString } from "../../utils/locale";
 import { createXUL, NULL_WIN } from "./prefUtils";
 
 // ==================== Agent Configuration Panel ====================
@@ -172,7 +173,7 @@ function showAgentDetail(doc: Document, agentId?: string) {
     agentFormIsNew = true;
     currentAgentId = null;
     detail.style.display = "";
-    confirmBtn.textContent = "确认添加";
+    confirmBtn.textContent = getString("pref-agent-confirm-add");
     if (cancelBtn) cancelBtn.style.display = "";
 
     // Clear fields
@@ -194,7 +195,7 @@ function showAgentDetail(doc: Document, agentId?: string) {
   agentFormIsNew = false;
   currentAgentId = agentId;
   detail.style.display = "";
-  confirmBtn.textContent = "保存";
+  confirmBtn.textContent = getString("pref-agent-save");
   if (cancelBtn) cancelBtn.style.display = "";
 
   AgentStore.getAgent(agentId).then(agent => {
@@ -238,7 +239,7 @@ async function handleAgentConfirm(doc: Document) {
   const soulId = soulSelect?.value;
 
   if (!name || !soulId) {
-    Services.prompt.alert(NULL_WIN, "Leadero", "请填写 Agent 名称并选择 Soul 人格。");
+    Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-agent-name-soul-required"));
     return;
   }
 
@@ -298,7 +299,7 @@ async function handleDeleteAgent(doc: Document, agentId: string) {
   const confirmed = Services.prompt.confirm(
     NULL_WIN,
     "Leadero",
-    `确定要删除 Agent "${agent.name}" 吗？`,
+    getString("pref-agent-delete-confirm", { args: { name: agent.name } }),
   );
   if (!confirmed) return;
 

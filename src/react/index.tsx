@@ -15,7 +15,7 @@ import leaderoTokensCss from '../../addon/content/chat/react/leadero-tokens.css'
 import leaderoLayoutCss from '../../addon/content/chat/react/leadero-layout.css';
 import leaderoHeaderCss from '../../addon/content/chat/react/leadero-header.css';
 import leaderoHomepageCss from '../../addon/content/chat/react/leadero-homepage.css';
-import leaderoSettingsCss from '../../addon/content/chat/react/leadero-settings.css';
+
 import leaderoThreadCss from '../../addon/content/chat/react/leadero-thread.css';
 import leaderoAgentCss from '../../addon/content/chat/react/leadero-agent.css';
 import leaderoTimelineCss from '../../addon/content/chat/react/leadero-timeline.css';
@@ -40,7 +40,7 @@ function injectStyles(...sheets: string[]) {
 try {
   injectStyles(
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
-    leaderoSettingsCss, leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
+    leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
     leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
     leaderoUtilitiesCss,
     markdownCss, githubCss, katexBundledCss,
