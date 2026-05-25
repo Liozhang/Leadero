@@ -62,6 +62,7 @@ export type FluentMessageId =
   | 'brain-extraction-mode-unprocessed'
   | 'brain-extraction-new-concepts'
   | 'brain-extraction-no-items'
+  | 'brain-extraction-not-enabled'
   | 'brain-extraction-processed-count'
   | 'brain-extraction-progress'
   | 'brain-extraction-running'

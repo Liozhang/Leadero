@@ -1504,3 +1504,4 @@ brain-extraction-processed-count = processed
 brain-extraction-unprocessed-count = unprocessed
 brain-extraction-failed-count = failed
 brain-extraction-new-concepts = new concepts
+brain-extraction-not-enabled = Academic Brain is not enabled. Please enable it in Zotero Settings → Leadero → Academic Brain.

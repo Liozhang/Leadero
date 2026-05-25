@@ -83,6 +83,18 @@
   margin-top: var(--space-3);
 }
 
+.brain-nav-extraction-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-2xs, 10px);
+  color: var(--accent-blue, #2ea8e5);
+  padding: var(--space-1) var(--space-3);
+  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  border-radius: var(--radius-md, 6px);
+  margin-top: var(--space-2);
+}
+
 /* ── Content Area ── */
 .brain-content {
   flex: 1;
