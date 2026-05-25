@@ -11,6 +11,7 @@
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
+import { getPref } from '../../utils/prefs';
 
 /** All locale keys used by Brain Dashboard React UI */
 const BRAIN_LOCALE_KEYS: string[] = [
@@ -53,6 +54,7 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-extraction-running', 'brain-extraction-cancel',
   'brain-extraction-processed-count', 'brain-extraction-unprocessed-count',
   'brain-extraction-failed-count', 'brain-extraction-new-concepts',
+  'brain-extraction-not-enabled',
 ];
 
 export class BrainWindowBridge {
@@ -189,6 +191,12 @@ export class BrainWindowBridge {
           break;
         }
         case 'brain.startExtraction': {
+          // Check brain.enabled first — return clear error if disabled
+          if (!getPref('brain.enabled')) {
+            error = 'brain.notEnabled';
+            break;
+          }
+
           // Fire-and-forget: start extraction in background, push progress via notify
           const { default: brainTriggers } = await import('../../core/brain/BrainTriggers');
 

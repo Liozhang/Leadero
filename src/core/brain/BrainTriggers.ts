@@ -150,7 +150,7 @@ class BrainTriggers {
   }
 
   private async processQueue(): Promise<void> {
-    if (this.isProcessing) return;
+    if (this.isProcessing || this.extracting) return;
 
     const batchLimit = getPref('brain.batchLimit') || 5;
 
@@ -158,6 +158,7 @@ class BrainTriggers {
 
     try {
       while (this.processingQueue.length > 0) {
+        if (this.extracting) break; // yield to UI-driven extraction
         const batch = this.processingQueue.splice(0, batchLimit);
 
         // Process sequentially to respect rate limits
@@ -288,6 +289,11 @@ class BrainTriggers {
     },
   ): Promise<{ processed: number; failed: number; newConcepts: number }> {
     if (!getPref('brain.enabled')) {
+      return { processed: 0, failed: 0, newConcepts: 0 };
+    }
+
+    // Wait for any automatic queue processing to finish before starting batch extraction
+    if (this.isProcessing) {
       return { processed: 0, failed: 0, newConcepts: 0 };
     }
 
