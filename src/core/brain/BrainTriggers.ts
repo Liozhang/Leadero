@@ -18,6 +18,8 @@ class BrainTriggers {
   private processingQueue: number[] = [];
   private isProcessing: boolean = false;
   private timers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  private cancelled: boolean = false;
+  private extracting: boolean = false;
 
   // ─── Lifecycle ────────────────────────────────────────────────────
 
@@ -173,56 +175,54 @@ class BrainTriggers {
   /**
    * Process a single Zotero item for concept extraction.
    * Public API: can also be called manually from brain skill handlers.
+   * Respects brain.enabled AND brain.manualOnly guards.
    */
   async processItem(itemId: number): Promise<void> {
-    // Guard: brain must be enabled and not in manual-only mode
     if (!getPref('brain.enabled')) return;
     if (getPref('brain.manualOnly')) return;
+    await this.processItemCore(itemId);
+  }
 
+  /**
+   * Core extraction logic shared by processItem() and extractItems().
+   * No guard checks — callers are responsible for gating.
+   */
+  private async processItemCore(itemId: number): Promise<{ concepts: number; success: boolean }> {
     try {
       const item = await Zotero.Items.getAsync(itemId);
-      if (!item) return;
+      if (!item) return { concepts: 0, success: false };
 
-      // Determine source type
       const sourceType = this.determineSourceType(item);
-      if (!sourceType) return; // Unsupported item type
+      if (!sourceType) return { concepts: 0, success: false };
 
-      // Skip if already successfully processed
       const { default: brainStore } = await import('./AcademicBrainStore');
-      if (await brainStore.isProcessed(itemId, sourceType)) return;
+      if (await brainStore.isProcessed(itemId, sourceType)) return { concepts: 0, success: true };
 
-      // Skip if item belongs to an excluded collection or has an excluded tag
-      if (this.isExcluded(item)) return;
+      if (this.isExcluded(item)) return { concepts: 0, success: false };
 
-      // Dynamic import for heavy modules
       const { default: conceptExtractor } = await import('./ConceptExtractor');
 
-      // Extract concepts based on source type
       let result: { concepts: ExtractedConcept[]; relations: ExtractedRelation[]; tokensUsed: number };
 
       switch (sourceType) {
         case 'paper':
           result = await conceptExtractor.extractFromPaper(itemId);
           break;
-        case 'annotation': {
-          // For annotation triggers on the parent item, re-extract from paper
+        case 'annotation':
           result = await conceptExtractor.extractFromPaper(itemId);
           break;
-        }
         case 'note':
           result = await conceptExtractor.extractFromNote(itemId);
           break;
         default:
-          return;
+          return { concepts: 0, success: false };
       }
 
       if (!result || (result.concepts.length === 0 && result.relations.length === 0)) {
-        // Log empty extraction as success to avoid reprocessing
         await brainStore.logProcessing(itemId, sourceType, 0, 0, result?.tokensUsed ?? 0, 'success');
-        return;
+        return { concepts: 0, success: true };
       }
 
-      // Store extracted concepts and collect their IDs
       const conceptIds: number[] = [];
       for (const concept of result.concepts) {
         const id = await brainStore.storeKnowledge({
@@ -236,20 +236,17 @@ class BrainTriggers {
         if (id > 0) conceptIds.push(id);
       }
 
-      // Store direct relations from extraction
       let relationsStored = 0;
       if (result.relations.length > 0) {
         const { default: relationBuilder } = await import('./RelationBuilder');
         relationsStored = await relationBuilder.storeExtractedRelations(result.relations);
       }
 
-      // Infer additional relations between newly stored concepts
       if (conceptIds.length >= 2) {
         const { default: relationBuilder } = await import('./RelationBuilder');
         relationsStored += await relationBuilder.inferRelations(conceptIds);
       }
 
-      // Log successful processing
       await brainStore.logProcessing(
         itemId,
         sourceType,
@@ -258,23 +255,89 @@ class BrainTriggers {
         result.tokensUsed,
         'success',
       );
+
+      return { concepts: result.concepts.length, success: true };
     } catch (e) {
-      // Log failure to prevent infinite retry on persistent errors
       try {
         const { default: brainStore } = await import('./AcademicBrainStore');
         await brainStore.logProcessing(
           itemId,
-          'paper', // best-effort source type for error logging
+          'paper',
           0,
           0,
           0,
           'failed',
           e instanceof Error ? e.message : String(e),
         );
-      } catch {
-        // Even logging failed — nothing more we can do
-      }
+      } catch { /* logging failed */ }
+      return { concepts: 0, success: false };
     }
+  }
+
+  // ─── Batch Extraction (UI-driven) ────────────────────────────────
+
+  /**
+   * Extract concepts from multiple items. Called from Brain Dashboard UI.
+   * Only checks brain.enabled (bypasses manualOnly — user explicitly requested).
+   */
+  async extractItems(
+    itemIds: number[],
+    options?: {
+      skipProcessed?: boolean;
+      onProgress?: (done: number, total: number) => void;
+    },
+  ): Promise<{ processed: number; failed: number; newConcepts: number }> {
+    if (!getPref('brain.enabled')) {
+      return { processed: 0, failed: 0, newConcepts: 0 };
+    }
+
+    this.cancelled = false;
+    this.extracting = true;
+
+    const total = itemIds.length;
+    let done = 0;
+    let processed = 0;
+    let failed = 0;
+    let newConcepts = 0;
+
+    try {
+      // Optionally filter out already-processed items
+      let candidateIds = itemIds;
+      if (options?.skipProcessed) {
+        const { default: brainStore } = await import('./AcademicBrainStore');
+        const processedSet = await brainStore.getProcessedItemIds(itemIds);
+        candidateIds = itemIds.filter(id => !processedSet.has(id));
+      }
+
+      for (const itemId of candidateIds) {
+        if (this.cancelled) break;
+
+        const result = await this.processItemCore(itemId);
+        done++;
+
+        if (result.success) {
+          processed++;
+          newConcepts += result.concepts;
+        } else {
+          failed++;
+        }
+
+        options?.onProgress?.(done, candidateIds.length);
+      }
+    } finally {
+      this.extracting = false;
+    }
+
+    return { processed, failed, newConcepts };
+  }
+
+  /**
+   * Cancel an ongoing batch extraction.
+   */
+  cancelExtraction(): boolean {
+    if (!this.extracting) return false;
+    this.cancelled = true;
+    return true;
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────

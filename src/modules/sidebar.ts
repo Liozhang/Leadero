@@ -135,7 +135,21 @@ export function unregisterSidebar(win: Window): void {
   sidebarState.delete(win);
 }
 
-// ==================== Internal Helpers ====================
+/** Track original display values per container for safe restore */
+const savedDisplayValues = new Map<string, Map<string, string>>();
+
+/** Known Zotero-native child IDs in #zotero-item-pane (never touch other plugins) */
+const NATIVE_ITEM_PANE_CHILDREN = new Set([
+  'zotero-view-item',
+  'zotero-item-pane-content',
+  'zotero-view-item-note-wrapper',
+]);
+
+/** Known Zotero-native child IDs in #zotero-context-pane */
+const NATIVE_CONTEXT_PANE_CHILDREN = new Set([
+  'zotero-context-pane-inner',
+  'zotero-context-pane-content',
+]);
 
 /** Create a XUL vbox with an XHTML div mount point inside */
 function createMountPane(doc: Document, paneId: string, rootId: string): HTMLElement {
@@ -249,30 +263,51 @@ function togglePane(
   }
 }
 
-/** Hide all native children of a container except the Leadero pane */
+/** Hide only known Zotero-native children of a container, saving their original display values */
 function hideNativeChildren(win: Window, containerId: string, paneId: string): void {
   const container = win.document.getElementById(containerId);
   if (!container) return;
+
+  const nativeIds = containerId === 'zotero-item-pane'
+    ? NATIVE_ITEM_PANE_CHILDREN
+    : NATIVE_CONTEXT_PANE_CHILDREN;
+
+  // Save original display values for restore
+  const saved = new Map<string, string>();
+
   const children = container.children;
   for (let i = 0; i < children.length; i++) {
     const child = children[i] as HTMLElement;
-    if (child.id !== paneId) {
-      child.style.display = 'none';
-    }
+    // Skip our own pane, and skip elements that belong to other plugins
+    if (child.id === paneId) continue;
+    if (!nativeIds.has(child.id)) continue;
+
+    // Save computed display before hiding
+    const computedDisplay = (win as any).getComputedStyle(child).display;
+    saved.set(child.id, child.style.display || computedDisplay);
+    child.style.display = 'none';
   }
+
+  savedDisplayValues.set(containerId, saved);
 }
 
-/** Restore display of all native children of a container */
+/** Restore display of only the Zotero-native children that were hidden, using saved values */
 function restoreNativeChildren(win: Window, containerId: string, paneId: string): void {
   const container = win.document.getElementById(containerId);
   if (!container) return;
-  const children = container.children;
-  for (let i = 0; i < children.length; i++) {
-    const child = children[i] as HTMLElement;
-    if (child.id !== paneId) {
-      child.style.display = '';
+
+  const saved = savedDisplayValues.get(containerId);
+  if (!saved) return;
+
+  for (const [childId, originalDisplay] of saved.entries()) {
+    const child = win.document.getElementById(childId) as HTMLElement | null;
+    if (child) {
+      // Restore the original display value (e.g., "flex", "-moz-box") instead of ""
+      child.style.display = originalDisplay;
     }
   }
+
+  savedDisplayValues.delete(containerId);
 }
 
 /** Restore Zotero item pane collapsed state */
