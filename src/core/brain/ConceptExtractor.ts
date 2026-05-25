@@ -14,6 +14,7 @@
  * @module core/brain/ConceptExtractor
  */
 
+import { getPref } from "../../utils/prefs";
 import type {
   ExtractResult,
   ExtractedConcept,
@@ -221,16 +222,33 @@ class ConceptExtractor {
       const braceMatch = jsonStr.match(/\{[\s\S]*\}/);
       if (!braceMatch) return { concepts: [], relations: [] };
 
-      const parsed = JSON.parse(braceMatch[0]);
+      // Find the first valid JSON object by shrinking from the outermost match
+      let parsed: any = null;
+      const fullText = braceMatch[0];
+      for (let end = fullText.length; end > 0; end--) {
+        if (fullText[end - 1] !== '}') continue;
+        try {
+          parsed = JSON.parse(fullText.slice(0, end));
+          break;
+        } catch { /* shorten and retry */ }
+      }
+      if (!parsed) return { concepts: [], relations: [] };
+
+      // Read user-configured thresholds from preferences
+      const minConfidence = (getPref('brain.confidenceThreshold') as number) || 0.5;
+      const minAbstraction = (getPref('brain.abstractionLevel') as string) || 'L3';
+      const levelOrder: Record<string, number> = { L1: 1, L2: 2, L3: 3, L4: 4, L5: 5 };
+      const minLevelNum = levelOrder[minAbstraction] ?? 3;
 
       // Validate and filter concepts
       const concepts: ExtractedConcept[] = (parsed.concepts || [])
         .filter((c: any) => {
           if (!c.concept || !c.description) return false;
-          // Filter L1 (implementation details) by default
-          if (c.level === 'L1') return false;
-          // Validate level
-          if (!['L2', 'L3', 'L4', 'L5'].includes(c.level)) return false;
+          // Filter by user-configured minimum abstraction level
+          const conceptLevelNum = levelOrder[c.level] ?? 0;
+          if (conceptLevelNum < minLevelNum) return false;
+          // Validate level is a recognized BrainLevel
+          if (!['L1', 'L2', 'L3', 'L4', 'L5'].includes(c.level)) return false;
           return true;
         })
         .map((c: any) => ({
@@ -238,7 +256,7 @@ class ConceptExtractor {
           description: String(c.description).slice(0, 500),
           level: c.level as BrainLevel,
           domain: String(c.domain || 'general').slice(0, 100),
-          confidence: Math.min(1, Math.max(0, Number(c.confidence) || 0.7)),
+          confidence: Math.min(1, Math.max(0, Number(c.confidence) || minConfidence)),
           keywords: Array.isArray(c.keywords)
             ? c.keywords.slice(0, 10).map(String)
             : [],

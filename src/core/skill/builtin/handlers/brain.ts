@@ -583,7 +583,7 @@ const handlers = {
         );
         if (lowConfidence.length > stats.totalKnowledge * 0.4) {
           gaps.push({
-            type: "weak_relation",
+            type: "low_confidence",
             description: `${lowConfidence.length} out of ${stats.totalKnowledge} concepts have confidence below ${confidenceThreshold}%`,
             suggestedAction: "Re-extract concepts from the source papers to improve confidence scores, or review and manually curate low-confidence entries",
           });
