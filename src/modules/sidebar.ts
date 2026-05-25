@@ -1,7 +1,6 @@
 /**
  * Sidebar module — Mounts React sidebar in Zotero's item pane and context pane.
  *
- * Uses the same pattern as beaver-zotero:
  * - Library view: mounts a vbox into #zotero-item-pane
  * - Reader view: mounts a vbox into #zotero-context-pane
  * - When opened: hides Zotero's native content, shows Leadero sidebar

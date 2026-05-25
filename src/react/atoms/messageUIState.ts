@@ -1,7 +1,6 @@
 /**
  * Global UI state for message components (thinking/tool expansion, etc.)
  *
- * Mirrors beaver-zotero's messageUIState.ts pattern:
  * - BooleanMap atoms for expand/collapse state (keyed by message/tool ID)
  * - Centralized reset when switching sessions
  * - State persists across re-renders but clears on session change

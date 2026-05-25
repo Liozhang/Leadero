@@ -1,6 +1,5 @@
 /**
  * ChatInput — Full input with textarea, attachments, drag-drop, history, keyboard shortcuts.
- * Matches beaver-zotero's InputArea pattern with DragDropWrapper integration.
  */
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';

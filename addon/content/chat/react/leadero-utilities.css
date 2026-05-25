@@ -88,7 +88,7 @@
   100% { background-color: transparent; }
 }
 
-/* ==================== RunStatusIndicator (beaver pattern) ==================== */
+/* ==================== RunStatusIndicator ==================== */
 .leadero-root .run-status-indicator {
   display: flex;
   flex-direction: column;
@@ -140,7 +140,7 @@
   50% { opacity: 0; }
 }
 
-/* ==================== RunErrorDisplay (beaver pattern) ==================== */
+/* ==================== RunErrorDisplay ==================== */
 .leadero-root .run-error-display {
   border-radius: var(--radius-md);
   border: 1px solid rgba(255, 0, 0, 0.15);
@@ -281,7 +281,7 @@
 }
 .leadero-root .review-btn-cancel:hover { color: var(--fill-secondary, #666666); }
 
-/* ==================== Dialog System (beaver pattern) ==================== */
+/* ==================== Dialog System ==================== */
 .leadero-root .dialog-overlay {
   position: absolute;
   inset: 0;

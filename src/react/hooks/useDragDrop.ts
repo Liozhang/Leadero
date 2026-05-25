@@ -1,6 +1,5 @@
 /**
  * useDragDrop — Hook for drag-and-drop handling on chat input.
- * Matches beaver-zotero's DragDropWrapper pattern:
  * - Detects Zotero item drags (application/x-moz-item-id, text/x-moz-url)
  * - Detects file drags (images, PDFs, text files)
  * - Visual overlay feedback via state

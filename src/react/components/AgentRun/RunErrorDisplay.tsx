@@ -1,6 +1,5 @@
 /**
  * RunErrorDisplay — Collapsible error card with retry button.
- * Matches beaver-zotero's RunErrorDisplay pattern (simplified for Leadero's data model).
  */
 
 import React from 'react';

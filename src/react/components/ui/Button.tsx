@@ -1,5 +1,5 @@
 /**
- * Button — Multi-variant button (beaver-zotero pattern).
+ * Button — Multi-variant button.
  * Variants: solid, surface, outline, subtle, ghost, surface-light, ghost-secondary, ghost-tertiary, error
  */
 

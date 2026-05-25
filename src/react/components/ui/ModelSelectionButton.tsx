@@ -1,6 +1,5 @@
 /**
  * ModelSelectionButton — Inline model switcher in the header/input area.
- * Matches beaver-zotero's ModelSelectionButton pattern:
  * - Shows current model name
  * - Dropdown with available models
  */

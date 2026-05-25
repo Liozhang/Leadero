@@ -331,4 +331,3 @@ XUL 窗口 (Zotero Native)
 | 重构分析 | `docs/REFACTORING_ANALYSIS.md` | 技术债务审计 (注意：部分信息已过时) |
 | 模块分析 | `docs/FULL_MODULE_ANALYSIS.md` | 逐模块评估 |
 | 命令模式设计 | `docs/COMMAND_MODE_DESIGN.md` | 命令模式详细设计 (完整版参考) |
-| 架构比较 | `docs/BEAVER_ARCHITECTURE_COMPARISON.md` | 与 Beaver 竞品对比 |

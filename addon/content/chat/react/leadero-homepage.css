@@ -61,7 +61,7 @@
   background-color: var(--fill-senary, #f5f5f5);
 }
 
-/* ==================== HomePage (beaver: vertically centered with spacers) ==================== */
+/* ==================== HomePage (vertically centered with spacers) ==================== */
 .leadero-root .leadero-homepage {
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@
 }
 /* Standalone window: unified with sidebar — no card-on-gray */
 
-/* Scrollable area — beaver: .display-flex.flex-col.flex-1.overflow-y-auto.scrollbar.px-3.pt-4.gap-4 */
+/* Scrollable area */
 .leadero-root .leadero-homepage-scroll {
   display: flex;
   flex-direction: column;
@@ -87,7 +87,7 @@
   min-height: 0;
 }
 
-/* Fixed footer — beaver: .flex-none.px-25 */
+/* Fixed footer */
 .leadero-root .leadero-homepage-footer {
   flex-shrink: 0;
   padding: 0 var(--space-3) var(--space-3);

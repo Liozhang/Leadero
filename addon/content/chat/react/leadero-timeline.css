@@ -461,7 +461,7 @@
   justify-content: center;
 }
 
-/* ==================== Pending Actions Bar (beaver pattern) ==================== */
+/* ==================== Pending Actions Bar ==================== */
 .leadero-root .leadero-pending-actions-bar {
   margin: calc(-1 * var(--space-2-5, 10px)) calc(-1 * var(--space-2-5, 10px)) var(--space-2-5, 10px) calc(-1 * var(--space-2-5, 10px));
   padding: var(--space-2) var(--space-3);

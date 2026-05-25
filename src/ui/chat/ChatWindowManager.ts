@@ -281,7 +281,7 @@ class ChatWindowManager {
       throw new Error("No Zotero window found");
     }
 
-    // openDialog — exact beaver pattern (no window.arguments, beaver doesn't use them)
+    // openDialog — no window.arguments needed
     const chatWin = mainWindow.openDialog(
       "chrome://leadero/content/chat/chatWindow.xhtml",
       "leadero-chat-window",
