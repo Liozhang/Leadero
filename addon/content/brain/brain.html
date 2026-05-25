@@ -10,18 +10,22 @@
   <script async src="chrome://leadero/content/scripts/mermaid-standalone.js"></script>
   <script>
     var _mermaidInitDone = false;
+    var _mermaidAttempts = 0;
     function _initMermaid() {
-      if (_mermaidInitDone) return;
-      if (typeof mermaid === 'undefined') return;
+      if (_mermaidInitDone) return true;
+      if (typeof mermaid === 'undefined') return false;
       _mermaidInitDone = true;
       try {
-        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' });
       } catch(e) {}
+      return true;
     }
     _initMermaid();
     var _mermaidTimer = setInterval(function() {
-      if (_initMermaid()) clearInterval(_mermaidTimer);
-      if (typeof mermaid !== 'undefined') clearInterval(_mermaidTimer);
+      _mermaidAttempts++;
+      if (_initMermaid() || _mermaidAttempts > 50) {
+        clearInterval(_mermaidTimer);
+      }
     }, 200);
   </script>
   <script src="chrome://leadero/content/reactBundle.js"></script>

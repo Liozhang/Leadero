@@ -1,7 +1,7 @@
 /**
  * BrainWindowBridge - Communication bridge for Brain Dashboard iframe
  *
- * Simplified version of ChatWindowBridge, handles brain API routing only.
+ * Simplified version of ChatWindowBridge, handles brain API + locale routing.
  * Protocol matches PostMessageBridge expectations:
  *   request:  { type: 'leadero-req', id, method, payload }
  *   response: { type: 'leadero-res', id, payload }   (payload wraps result/error)
@@ -9,6 +9,51 @@
  *
  * @module ui/brain/BrainWindowBridge
  */
+
+import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
+
+/** All locale keys used by Brain Dashboard React UI */
+const BRAIN_LOCALE_KEYS: string[] = [
+  // Navigation
+  'brain-nav-overview', 'brain-nav-concepts', 'brain-nav-network', 'brain-nav-content', 'brain-nav-digest',
+  // Stats footer
+  'brain-stats-concepts', 'brain-stats-relations', 'brain-stats-domains',
+  // Overview
+  'brain-loading', 'brain-overview-title', 'brain-overview-desc',
+  'brain-stat-total', 'brain-stat-recent-new', 'brain-stat-relations', 'brain-stat-domains-count',
+  'brain-stat-processed', 'brain-stat-total-items', 'brain-stat-abstract',
+  'brain-progress-label', 'brain-recent-extractions', 'brain-no-extractions', 'brain-browse-all',
+  // Level names
+  'brain-level-L1', 'brain-level-L2', 'brain-level-L3', 'brain-level-L4', 'brain-level-L5',
+  // Concept Browser
+  'brain-concepts-title', 'brain-concepts-desc', 'brain-search-placeholder', 'brain-all-domains',
+  'brain-no-concepts', 'brain-no-concepts-desc', 'brain-confidence', 'brain-source', 'brain-ignore',
+  'brain-ignore-title', 'brain-ignore-confirm', 'brain-ignore-exclude-future',
+  'brain-cancel', 'brain-confirm-remove',
+  // Network Graph
+  'brain-network-title', 'brain-network-desc', 'brain-seed-label', 'brain-seed-selected',
+  'brain-generating', 'brain-generate-graph', 'brain-network-empty-title', 'brain-network-empty-desc',
+  // Content Manager
+  'brain-content-title', 'brain-content-desc', 'brain-select-all',
+  'brain-delete-selected', 'brain-export', 'brain-total-count',
+  'brain-col-concept', 'brain-col-domain', 'brain-col-level',
+  // Pagination
+  'brain-prev-page', 'brain-next-page',
+  // Digest
+  'brain-digest-title', 'brain-digest-desc', 'brain-digest-opt-weekly',
+  'brain-digest-opt-domain', 'brain-digest-opt-map',
+  'brain-generate-digest', 'brain-digest-empty-title', 'brain-digest-empty-desc',
+  'brain-digest-weekly-title', 'brain-digest-overview', 'brain-digest-summary',
+  'brain-digest-overview-title',
+  // Extraction Panel
+  'brain-extraction-title', 'brain-extraction-start', 'brain-extraction-stop',
+  'brain-extraction-mode-all', 'brain-extraction-mode-collection',
+  'brain-extraction-mode-unprocessed', 'brain-extraction-progress',
+  'brain-extraction-complete', 'brain-extraction-no-items',
+  'brain-extraction-running', 'brain-extraction-cancel',
+  'brain-extraction-processed-count', 'brain-extraction-unprocessed-count',
+  'brain-extraction-failed-count', 'brain-extraction-new-concepts',
+];
 
 export class BrainWindowBridge {
   private win: Window | null = null;
@@ -122,6 +167,88 @@ export class BrainWindowBridge {
           result = await store.getTopConcepts(payload?.limit || 20);
           break;
         }
+        case 'brain.getCollections': {
+          const cols = await (Zotero as any).Collections.getByLibrary(
+            (Zotero as any).Libraries.userLibraryID,
+          );
+          result = (cols || []).map((c: any) => ({
+            id: c.id,
+            name: c.name,
+            itemCount: c.getChildItems?.()?.length ?? 0,
+            parentId: c.parentID ?? null,
+          }));
+          break;
+        }
+        case 'brain.getCollectionStats': {
+          if (!payload?.collectionId) {
+            error = 'collectionId is required';
+            break;
+          }
+          const { default: storeCS } = await import('../../core/brain/AcademicBrainStore');
+          result = await storeCS.getCollectionStats(payload.collectionId);
+          break;
+        }
+        case 'brain.startExtraction': {
+          // Fire-and-forget: start extraction in background, push progress via notify
+          const { default: brainTriggers } = await import('../../core/brain/BrainTriggers');
+
+          // Resolve item IDs
+          let itemIds: number[] = payload?.itemIds || [];
+          if (payload?.collectionId) {
+            const { default: storeSE } = await import('../../core/brain/AcademicBrainStore');
+            const colIds = await storeSE.getCollectionPaperIds(payload.collectionId);
+            itemIds = itemIds.length > 0 ? [...new Set([...itemIds, ...colIds])] : colIds;
+          } else if (itemIds.length === 0) {
+            // No collectionId and no itemIds — resolve all library paper IDs
+            const { default: storeSE } = await import('../../core/brain/AcademicBrainStore');
+            itemIds = await storeSE.getAllLibraryPaperIds();
+          }
+          if (itemIds.length === 0) {
+            result = { jobStarted: false, totalItems: 0 };
+            break;
+          }
+
+          const totalItems = itemIds.length;
+
+          // Launch in background
+          setTimeout(() => {
+            brainTriggers.extractItems(itemIds, {
+              skipProcessed: payload?.skipProcessed !== false,
+              onProgress: (done: number, total: number) => {
+                this.sendNotifyToIframe('brain.extractionProgress', { done, total });
+              },
+            }).then((res) => {
+              this.sendNotifyToIframe('brain.extractionComplete', res);
+            }).catch(() => {
+              this.sendNotifyToIframe('brain.extractionComplete', {
+                processed: 0, failed: 0, newConcepts: 0,
+              });
+            });
+          }, 0);
+
+          result = { jobStarted: true, totalItems };
+          break;
+        }
+        case 'brain.cancelExtraction': {
+          const { default: brainTriggers2 } = await import('../../core/brain/BrainTriggers');
+          result = { success: brainTriggers2.cancelExtraction() };
+          break;
+        }
+        case 'locale.getString': {
+          const api = buildLeaderoAPI();
+          result = api.locale.getString(payload?.key, payload?.args);
+          break;
+        }
+        case 'locale.getAll': {
+          const api2 = buildLeaderoAPI();
+          const localeMap: Record<string, string> = {};
+          for (const key of BRAIN_LOCALE_KEYS) {
+            try { localeMap[key] = api2.locale.getString(key); }
+            catch { localeMap[key] = key; }
+          }
+          result = localeMap;
+          break;
+        }
         default:
           error = `Unknown brain method: ${method}`;
       }
@@ -160,6 +287,24 @@ export class BrainWindowBridge {
 
   private handleNotify(_event: string, _payload: any): void {
     // Fire-and-forget notifications from Brain Dashboard
+  }
+
+  /**
+   * Push a notification to the Brain iframe via postMessage.
+   * React subscribes via bridge.on('brain.extractionProgress', handler).
+   */
+  private sendNotifyToIframe(event: string, payload: any): void {
+    if (this.destroyed) return;
+    try {
+      const target = this.iframeWindow;
+      if (!target || (target as any).closed) return;
+      target.postMessage(
+        { type: 'leadero-notify', event, payload },
+        '*',
+      );
+    } catch {
+      // Window may have closed
+    }
   }
 
   destroy(): void {
