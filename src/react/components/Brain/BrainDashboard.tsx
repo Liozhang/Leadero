@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { PostMessageBridge } from '../../bridge/PostMessageBridge';
+import { getString } from '../../utils/locale';
 
 type ViewType = 'overview' | 'concepts' | 'network' | 'content' | 'digest';
 
@@ -24,13 +25,58 @@ async function brainRequest<T = any>(method: string, payload?: any): Promise<T |
   return null;
 }
 
-const NAV_ITEMS: { id: ViewType; icon: string; label: string }[] = [
-  { id: 'overview', icon: '📊', label: '概览' },
-  { id: 'concepts', icon: '💡', label: '概念浏览' },
-  { id: 'network', icon: '🔗', label: '知识图谱' },
-  { id: 'content', icon: '📁', label: '内容管理' },
-  { id: 'digest', icon: '📝', label: '学术摘要' },
+/* ── Inline SVG icons (Lucide 16px, XUL-safe) ── */
+const BarChartIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+    <line x1="12" x2="12" y1="20" y2="10" /><line x1="18" x2="18" y1="20" y2="4" /><line x1="6" x2="6" y1="20" y2="16" />
+  </svg>
+);
+
+const LightbulbIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+    <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" />
+  </svg>
+);
+
+const ShareNetworkIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+    <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /><line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+  </svg>
+);
+
+const FolderCogIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+    <path d="M10 20H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H20a2 2 0 0 1 2 2v2" /><circle cx="17" cy="17" r="3" /><path d="m20.5 20.5-1-1" />
+  </svg>
+);
+
+const ClipboardListIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+    <rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
+  </svg>
+);
+
+const CheckSmallIcon = () => (
+  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+);
+
+const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
+  { id: 'overview', icon: BarChartIcon, labelKey: 'brain-nav-overview' },
+  { id: 'concepts', icon: LightbulbIcon, labelKey: 'brain-nav-concepts' },
+  { id: 'network', icon: ShareNetworkIcon, labelKey: 'brain-nav-network' },
+  { id: 'content', icon: FolderCogIcon, labelKey: 'brain-nav-content' },
+  { id: 'digest', icon: ClipboardListIcon, labelKey: 'brain-nav-digest' },
 ];
+
+const LEVEL_NAMES: Record<string, string> = {
+  L1: getString('brain-level-L1'),
+  L2: getString('brain-level-L2'),
+  L3: getString('brain-level-L3'),
+  L4: getString('brain-level-L4'),
+  L5: getString('brain-level-L5'),
+};
 
 export function BrainDashboard(): React.ReactElement {
   const [view, setView] = useState<ViewType>('overview');
@@ -55,14 +101,14 @@ export function BrainDashboard(): React.ReactElement {
             className={`brain-nav-item ${view === item.id ? 'active' : ''}`}
             onClick={() => setView(item.id)}
           >
-            <span>{item.icon}</span>
-            <span>{item.label}</span>
+            <item.icon />
+            <span>{getString(item.labelKey)}</span>
           </button>
         ))}
         <div className="brain-nav-spacer" />
         {stats && (
           <div className="brain-nav-stats">
-            {stats.totalKnowledge} 概念 · {stats.totalRelations} 关系 · {Object.keys(stats.byDomain).length} 领域
+            {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')} · {Object.keys(stats.byDomain).length} {getString('brain-stats-domains')}
           </div>
         )}
       </nav>
@@ -71,11 +117,11 @@ export function BrainDashboard(): React.ReactElement {
         {loading ? (
           <div className="brain-empty">
             <div className="brain-spinner" />
-            <div style={{ marginTop: 12 }}>加载中...</div>
+            <div style={{ marginTop: 'var(--space-3)' }}>{getString('brain-loading')}</div>
           </div>
         ) : (
           <>
-            {view === 'overview' && <BrainOverview stats={stats} onNavigate={setView} />}
+            {view === 'overview' && <BrainOverview stats={stats} onNavigate={setView} onRefresh={fetchStats} />}
             {view === 'concepts' && <BrainConceptBrowser />}
             {view === 'network' && <BrainNetworkGraph />}
             {view === 'content' && <BrainContentManager onRefresh={fetchStats} />}
@@ -88,9 +134,10 @@ export function BrainDashboard(): React.ReactElement {
 }
 
 /* ── Overview ── */
-function BrainOverview({ stats, onNavigate }: {
+function BrainOverview({ stats, onNavigate, onRefresh }: {
   stats: BrainStats | null;
   onNavigate: (v: ViewType) => void;
+  onRefresh: () => void;
 }): React.ReactElement {
   const s = stats ?? { totalKnowledge: 0, totalRelations: 0, processedItems: 0, totalLibraryItems: 0, recentNew: 0, byDomain: {}, byLevel: {} };
   const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0) + (s.byLevel?.L5 || 0);
@@ -100,37 +147,37 @@ function BrainOverview({ stats, onNavigate }: {
   return (
     <>
       <div className="brain-content-header">
-        <h2>学术脑概览</h2>
-        <p>从你的文库中自动提取的可迁移学术知识</p>
+        <h2>{getString('brain-overview-title')}</h2>
+        <p>{getString('brain-overview-desc')}</p>
       </div>
 
       <div className="brain-stats-grid">
-        <div className="brain-stat-card">
-          <span className="stat-label">总概念</span>
+        <div className="brain-stat-card primary">
+          <span className="stat-label">{getString('brain-stat-total')}</span>
           <span className="stat-value">{s.totalKnowledge}</span>
-          <span className="stat-sub">最近新增 {s.recentNew} 个</span>
+          <span className="stat-sub">{getString('brain-stat-recent-new', { count: s.recentNew })}</span>
         </div>
         <div className="brain-stat-card">
-          <span className="stat-label">知识关系</span>
+          <span className="stat-label">{getString('brain-stat-relations')}</span>
           <span className="stat-value">{s.totalRelations}</span>
-          <span className="stat-sub">连接 {domainCount} 个领域</span>
+          <span className="stat-sub">{getString('brain-stat-domains-count', { count: domainCount })}</span>
         </div>
         <div className="brain-stat-card">
-          <span className="stat-label">已处理文献</span>
+          <span className="stat-label">{getString('brain-stat-processed')}</span>
           <span className="stat-value">{s.processedItems}</span>
-          <span className="stat-sub">共 {s.totalLibraryItems} 篇</span>
+          <span className="stat-sub">{getString('brain-stat-total-items', { count: s.totalLibraryItems })}</span>
         </div>
         <div className="brain-stat-card">
-          <span className="stat-label">高抽象知识</span>
+          <span className="stat-label">{getString('brain-stat-abstract')}</span>
           <span className="stat-value">{l3plus}</span>
-          <span className="stat-sub">L3+ 占比 {pct}%</span>
+          <span className="stat-sub">L3+ {pct}%</span>
         </div>
       </div>
 
       <div className="brain-progress-section">
         <div className="brain-progress-label">
-          <span>知识层级分布</span>
-          <span>L3+ 占比 {pct}%</span>
+          <span>{getString('brain-progress-label')}</span>
+          <span>L3+ {pct}%</span>
         </div>
         <div className="brain-progress-bar">
           <div className="brain-progress-fill" style={{ width: `${pct}%` }} />
@@ -138,13 +185,15 @@ function BrainOverview({ stats, onNavigate }: {
       </div>
 
       <div className="brain-activity-section">
-        <h3>最近提取</h3>
+        <h3>{getString('brain-recent-extractions')}</h3>
         <BrainRecentActivity />
       </div>
 
-      <div style={{ marginTop: 24 }}>
+      <ExtractionPanel stats={s} onRefresh={fetchStats} />
+
+      <div className="brain-cta-area">
         <button className="brain-btn brain-btn-primary" onClick={() => onNavigate('concepts')}>
-          浏览所有概念
+          {getString('brain-browse-all')}
         </button>
       </div>
     </>
@@ -166,7 +215,7 @@ function BrainRecentActivity(): React.ReactElement {
   }, []);
 
   if (concepts.length === 0) {
-    return <div className="brain-empty-desc">暂无知识提取记录</div>;
+    return <div className="brain-empty-desc">{getString('brain-no-extractions')}</div>;
   }
 
   return (
@@ -219,9 +268,6 @@ function BrainConceptBrowser(): React.ReactElement {
   useEffect(() => { search(query, domain, page); }, [query, domain, page, search]);
 
   const totalPages = Math.ceil(total / pageSize);
-  const LEVEL_NAMES: Record<string, string> = {
-    L1: '实现细节', L2: '具体方法', L3: '方法论', L4: '理论框架', L5: '元范式',
-  };
 
   const handleExclude = async (addToExclusion: boolean) => {
     if (!excludeTarget) return;
@@ -238,14 +284,14 @@ function BrainConceptBrowser(): React.ReactElement {
   return (
     <>
       <div className="brain-content-header">
-        <h2>概念浏览</h2>
-        <p>搜索和浏览已提取的学术概念</p>
+        <h2>{getString('brain-concepts-title')}</h2>
+        <p>{getString('brain-concepts-desc')}</p>
       </div>
 
       <div className="brain-search-bar">
         <input
           className="brain-search-input"
-          placeholder="搜索概念..."
+          placeholder={getString('brain-search-placeholder')}
           value={query}
           onChange={e => { setQuery(e.target.value); setPage(1); }}
         />
@@ -254,16 +300,15 @@ function BrainConceptBrowser(): React.ReactElement {
           value={domain}
           onChange={e => { setDomain(e.target.value); setPage(1); }}
         >
-          <option value="">全部领域</option>
+          <option value="">{getString('brain-all-domains')}</option>
           {domains.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
       </div>
 
       {items.length === 0 ? (
         <div className="brain-empty">
-          <div className="brain-empty-icon">💡</div>
-          <div className="brain-empty-title">暂无概念</div>
-          <div className="brain-empty-desc">在对话中使用"提取论文知识"或让 Agent 自动学习来积累学术概念</div>
+          <div className="brain-empty-title">{getString('brain-no-concepts')}</div>
+          <div className="brain-empty-desc">{getString('brain-no-concepts-desc')}</div>
         </div>
       ) : (
         <div className="brain-concept-grid">
@@ -280,11 +325,11 @@ function BrainConceptBrowser(): React.ReactElement {
                 {c.domain && <span className="brain-concept-domain">{c.domain}</span>}
                 {c.confidence != null && (
                   <span className="brain-concept-confidence">
-                    置信度 {(c.confidence * 100).toFixed(0)}%
+                    {getString('brain-confidence')} {(c.confidence * 100).toFixed(0)}%
                   </span>
                 )}
                 {c.sourceTitle && (
-                  <span className="brain-concept-source">来源: {c.sourceTitle}</span>
+                  <span className="brain-concept-source">{getString('brain-source')}: {c.sourceTitle}</span>
                 )}
               </div>
               <div className="brain-concept-actions">
@@ -292,7 +337,7 @@ function BrainConceptBrowser(): React.ReactElement {
                   className="brain-btn brain-btn-danger"
                   onClick={() => setExcludeTarget(c)}
                 >
-                  不关注
+                  {getString('brain-ignore')}
                 </button>
               </div>
             </div>
@@ -302,23 +347,23 @@ function BrainConceptBrowser(): React.ReactElement {
 
       {totalPages > 1 && (
         <div className="brain-pagination">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>上一页</button>
+          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</button>
           <span className="brain-pagination-info">{page} / {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>下一页</button>
+          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</button>
         </div>
       )}
 
       {excludeTarget && (
         <div className="brain-dialog-overlay" onClick={() => setExcludeTarget(null)}>
           <div className="brain-dialog" onClick={e => e.stopPropagation()}>
-            <h3>不关注此概念</h3>
-            <p>确定要移除「{excludeTarget.concept}」吗？移除后可重新通过论文提取。</p>
+            <h3>{getString('brain-ignore-title')}</h3>
+            <p>{getString('brain-ignore-confirm', { concept: excludeTarget.concept })}</p>
             <label className="brain-checkbox-label">
               <input type="checkbox" id="brain-exclude-add" defaultChecked />
-              同时加入排除列表，避免未来自动提取
+              {getString('brain-ignore-exclude-future')}
             </label>
             <div className="brain-dialog-actions">
-              <button className="brain-btn" onClick={() => setExcludeTarget(null)}>取消</button>
+              <button className="brain-btn" onClick={() => setExcludeTarget(null)}>{getString('brain-cancel')}</button>
               <button
                 className="brain-btn brain-btn-danger"
                 onClick={() => {
@@ -326,7 +371,7 @@ function BrainConceptBrowser(): React.ReactElement {
                   handleExclude(el?.checked ?? false);
                 }}
               >
-                确认移除
+                {getString('brain-confirm-remove')}
               </button>
             </div>
           </div>
@@ -363,7 +408,6 @@ function BrainNetworkGraph(): React.ReactElement {
         maxNodes: 25,
       });
       if (result?.nodes && result.nodes.length > 0) {
-        // Convert { nodes, edges } to Mermaid graph LR syntax
         const nodeMap = new Map<number, string>();
         const lines: string[] = ['graph LR'];
         for (const n of result.nodes) {
@@ -401,21 +445,25 @@ function BrainNetworkGraph(): React.ReactElement {
   return (
     <>
       <div className="brain-content-header">
-        <h2>知识图谱</h2>
-        <p>可视化概念之间的关系网络</p>
+        <h2>{getString('brain-network-title')}</h2>
+        <p>{getString('brain-network-desc')}</p>
       </div>
 
-      <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 13, color: 'var(--fill-secondary, #666)', marginBottom: 8 }}>
-          选择种子概念（留空则使用 Top 5）：
+      <div style={{ marginBottom: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
+          <span className="brain-section-label">{getString('brain-seed-label')}</span>
+          {selectedSeeds.length > 0 && (
+            <span className="brain-seed-count">{getString('brain-seed-selected', { count: selectedSeeds.length })}</span>
+          )}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div className="brain-chip-row">
           {topConcepts.map((c: any) => (
             <button
               key={c.concept}
-              className={`brain-btn ${selectedSeeds.includes(c.concept) ? 'brain-btn-primary' : ''}`}
+              className={`brain-seed-chip ${selectedSeeds.includes(c.concept) ? 'selected' : ''}`}
               onClick={() => toggleSeed(c.concept)}
             >
+              <CheckSmallIcon />
               {c.concept}
             </button>
           ))}
@@ -424,7 +472,7 @@ function BrainNetworkGraph(): React.ReactElement {
 
       <div className="brain-graph-toolbar">
         <button className="brain-btn brain-btn-primary" onClick={buildGraph} disabled={loading}>
-          {loading ? '生成中...' : '生成图谱'}
+          {loading ? getString('brain-generating') : getString('brain-generate-graph')}
         </button>
       </div>
 
@@ -434,9 +482,8 @@ function BrainNetworkGraph(): React.ReactElement {
         </div>
       ) : (
         <div className="brain-empty">
-          <div className="brain-empty-icon">🔗</div>
-          <div className="brain-empty-title">选择概念并生成图谱</div>
-          <div className="brain-empty-desc">图谱将展示概念之间的关系、延伸和依赖</div>
+          <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
+          <div className="brain-empty-desc">{getString('brain-network-empty-desc')}</div>
         </div>
       )}
     </>
@@ -539,8 +586,8 @@ function BrainContentManager({ onRefresh }: { onRefresh: () => void }): React.Re
   return (
     <>
       <div className="brain-content-header">
-        <h2>内容管理</h2>
-        <p>管理和导出你的学术知识库</p>
+        <h2>{getString('brain-content-title')}</h2>
+        <p>{getString('brain-content-desc')}</p>
       </div>
 
       <div className="brain-cm-toolbar">
@@ -550,16 +597,23 @@ function BrainContentManager({ onRefresh }: { onRefresh: () => void }): React.Re
             checked={selected.size === items.length && items.length > 0}
             onChange={toggleAll}
           />
-          全选
+          {getString('brain-select-all')}
         </label>
         <button className="brain-btn brain-btn-danger" onClick={deleteSelected} disabled={selected.size === 0}>
-          删除选中 ({selected.size})
+          {getString('brain-delete-selected', { count: selected.size })}
         </button>
         <button className="brain-btn" onClick={exportSelected}>
-          导出 {selected.size > 0 ? `(${selected.size})` : '(全部)'}
+          {getString('brain-export', { count: selected.size })}
         </button>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 12, color: 'var(--fill-tertiary, #999)' }}>共 {total} 条</span>
+        <span className="brain-total-count">{getString('brain-total-count', { count: total })}</span>
+      </div>
+
+      <div className="brain-cm-header">
+        <span className="cmh-check" />
+        <span className="cmh-name">{getString('brain-col-concept')}</span>
+        <span className="cmh-domain">{getString('brain-col-domain')}</span>
+        <span className="cmh-level">{getString('brain-col-level')}</span>
       </div>
 
       <div className="brain-cm-list">
@@ -584,9 +638,9 @@ function BrainContentManager({ onRefresh }: { onRefresh: () => void }): React.Re
 
       {totalPages > 1 && (
         <div className="brain-pagination">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>上一页</button>
+          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</button>
           <span className="brain-pagination-info">{page} / {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>下一页</button>
+          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</button>
         </div>
       )}
     </>
@@ -603,7 +657,6 @@ function BrainDigestView(): React.ReactElement {
     setLoading(true);
     setContent('');
     try {
-      // Use search to get recent concepts, then format as digest
       const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
         query: '',
         filters: {},
@@ -621,21 +674,18 @@ function BrainDigestView(): React.ReactElement {
 
         let text = '';
         if (digestType === 'weekly') {
-          text += `# 学术知识周报\n\n`;
-          text += `## 概览\n共 ${result.total} 个概念，本次展示 ${items.length} 个。\n\n`;
+          text += `# ${getString('brain-digest-weekly-title')}\n\n`;
+          text += `## ${getString('brain-digest-overview')}\n${getString('brain-digest-summary', { total: result.total, shown: items.length })}\n\n`;
         } else {
-          text += `# 学术知识总览\n\n`;
+          text += `# ${getString('brain-digest-overview-title')}\n\n`;
         }
 
         for (const [level, concepts] of Object.entries(byLevel)) {
-          const LEVEL_NAMES: Record<string, string> = {
-            L2: '具体方法', L3: '方法论', L4: '理论框架', L5: '元范式',
-          };
           text += `## ${LEVEL_NAMES[level] || level} (${concepts.length})\n\n`;
           for (const c of concepts) {
             text += `### ${c.concept}\n`;
             if (c.description) text += `${c.description}\n`;
-            if (c.domain) text += `领域: ${c.domain}\n`;
+            if (c.domain) text += `${getString('brain-col-domain')}: ${c.domain}\n`;
             text += '\n';
           }
         }
@@ -646,16 +696,16 @@ function BrainDigestView(): React.ReactElement {
   };
 
   const DIGEST_OPTIONS = [
-    { id: 'weekly', label: '周报' },
-    { id: 'domain_overview', label: '领域总览' },
-    { id: 'concept_map', label: '概念地图' },
+    { id: 'weekly', labelKey: 'brain-digest-opt-weekly' },
+    { id: 'domain_overview', labelKey: 'brain-digest-opt-domain' },
+    { id: 'concept_map', labelKey: 'brain-digest-opt-map' },
   ];
 
   return (
     <>
       <div className="brain-content-header">
-        <h2>学术摘要</h2>
-        <p>生成你学术知识库的综述报告</p>
+        <h2>{getString('brain-digest-title')}</h2>
+        <p>{getString('brain-digest-desc')}</p>
       </div>
 
       <div className="brain-digest-options">
@@ -665,25 +715,235 @@ function BrainDigestView(): React.ReactElement {
             className={`brain-btn ${digestType === opt.id ? 'brain-btn-primary' : ''}`}
             onClick={() => setDigestType(opt.id)}
           >
-            {opt.label}
+            {getString(opt.labelKey)}
           </button>
         ))}
         <button className="brain-btn brain-btn-primary" onClick={generate} disabled={loading}>
-          {loading ? '生成中...' : '生成摘要'}
+          {loading ? getString('brain-generating') : getString('brain-generate-digest')}
         </button>
       </div>
 
       {loading ? (
         <div className="brain-digest-loading"><div className="brain-spinner" /></div>
       ) : content ? (
-        <div className="brain-digest-content">{content}</div>
+        <div className="brain-digest-content" style={{ whiteSpace: 'pre-wrap' }}>{content}</div>
       ) : (
         <div className="brain-empty">
-          <div className="brain-empty-icon">📝</div>
-          <div className="brain-empty-title">选择类型并生成摘要</div>
-          <div className="brain-empty-desc">基于你积累的学术概念自动生成综述</div>
+          <div className="brain-empty-title">{getString('brain-digest-empty-title')}</div>
+          <div className="brain-empty-desc">{getString('brain-digest-empty-desc')}</div>
         </div>
       )}
     </>
+  );
+}
+
+/* ── Extraction Panel ── */
+
+type ExtractionMode = 'all' | 'collections' | 'unprocessed';
+
+const PlayIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 4 }}>
+    <polygon points="5 3 19 12 5 21 5 3" />
+  </svg>
+);
+
+const StopCircleIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 4 }}>
+    <circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" />
+  </svg>
+);
+
+function ExtractionPanel({ stats, onRefresh }: {
+  stats: BrainStats;
+  onRefresh: () => void;
+}): React.ReactElement {
+  const [mode, setMode] = useState<ExtractionMode>('all');
+  const [collections, setCollections] = useState<Array<{
+    id: number; name: string; itemCount: number; parentId: number | null;
+    unprocessed?: number;
+  }>>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [status, setStatus] = useState<'idle' | 'running' | 'complete'>('idle');
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [result, setResult] = useState<{ processed: number; failed: number; newConcepts: number } | null>(null);
+
+  // Load collections on mount
+  useEffect(() => {
+    (async () => {
+      const cols = await brainRequest<Array<{
+        id: number; name: string; itemCount: number; parentId: number | null;
+      }>>('brain.getCollections');
+      if (!cols) return;
+
+      // Fetch stats for each collection in parallel
+      const enriched = await Promise.all(
+        cols.map(async (c) => {
+          const cs = await brainRequest<{ total: number; processed: number; unprocessed: number }>(
+            'brain.getCollectionStats', { collectionId: c.id },
+          );
+          return { ...c, unprocessed: cs?.unprocessed ?? 0 };
+        }),
+      );
+      setCollections(enriched.filter(c => c.itemCount > 0));
+    })();
+  }, []);
+
+  // Subscribe to extraction progress notifications
+  useEffect(() => {
+    const unsubProgress = bridge().on('brain.extractionProgress', (payload: any) => {
+      setProgress({ done: payload.done, total: payload.total });
+    });
+
+    const unsubComplete = bridge().on('brain.extractionComplete', (payload: any) => {
+      setStatus('complete');
+      setResult(payload);
+      onRefresh();
+    });
+
+    return () => { unsubProgress(); unsubComplete(); };
+  }, [onRefresh]);
+
+  const toggleCollection = (id: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const handleStart = async () => {
+    setStatus('running');
+    setProgress({ done: 0, total: 0 });
+    setResult(null);
+
+    if (mode === 'collections') {
+      if (selectedIds.size === 0) { setStatus('idle'); return; }
+      // Start extraction per selected collection
+      for (const colId of selectedIds) {
+        await brainRequest('brain.startExtraction', {
+          collectionId: colId,
+          skipProcessed: true,
+        });
+      }
+    } else if (mode === 'unprocessed') {
+      await brainRequest('brain.startExtraction', { skipProcessed: true });
+    } else {
+      await brainRequest('brain.startExtraction', { skipProcessed: false });
+    }
+  };
+
+  const handleCancel = async () => {
+    await brainRequest('brain.cancelExtraction');
+  };
+
+  const unprocessedCount = stats.totalLibraryItems - stats.processedItems;
+
+  const isRunning = status === 'running';
+
+  return (
+    <div className="brain-extraction-panel">
+      <div className="brain-extraction-header">
+        <h3>{getString('brain-extraction-title')}</h3>
+        {isRunning ? (
+          <button className="brain-btn brain-btn-danger" onClick={handleCancel}>
+            <StopCircleIcon />
+            {getString('brain-extraction-stop')}
+          </button>
+        ) : (
+          <button
+            className="brain-btn brain-btn-primary"
+            onClick={handleStart}
+            disabled={mode === 'collections' && selectedIds.size === 0}
+          >
+            <PlayIcon />
+            {getString('brain-extraction-start')}
+          </button>
+        )}
+      </div>
+
+      <div className="brain-extraction-modes">
+        <label className={`brain-extraction-mode ${mode === 'all' ? 'active' : ''}`}>
+          <input
+            type="radio" name="extraction-mode" value="all"
+            checked={mode === 'all'} onChange={() => setMode('all')}
+            disabled={isRunning}
+          />
+          <span className="brain-radio-label">
+            {getString('brain-extraction-mode-all')}
+            <span className="brain-extraction-count">
+              {stats.processedItems}/{stats.totalLibraryItems}
+            </span>
+          </span>
+        </label>
+
+        <label className={`brain-extraction-mode ${mode === 'unprocessed' ? 'active' : ''}`}>
+          <input
+            type="radio" name="extraction-mode" value="unprocessed"
+            checked={mode === 'unprocessed'} onChange={() => setMode('unprocessed')}
+            disabled={isRunning}
+          />
+          <span className="brain-radio-label">
+            {getString('brain-extraction-mode-unprocessed')}
+            <span className="brain-extraction-count">{unprocessedCount}</span>
+          </span>
+        </label>
+
+        <label className={`brain-extraction-mode ${mode === 'collections' ? 'active' : ''}`}>
+          <input
+            type="radio" name="extraction-mode" value="collections"
+            checked={mode === 'collections'} onChange={() => setMode('collections')}
+            disabled={isRunning}
+          />
+          <span className="brain-radio-label">
+            {getString('brain-extraction-mode-collection')}
+          </span>
+        </label>
+      </div>
+
+      {mode === 'collections' && (
+        <div className="brain-extraction-collections">
+          {collections.length === 0 ? (
+            <div className="brain-extraction-empty">{getString('brain-extraction-no-items')}</div>
+          ) : (
+            collections.map(c => (
+              <label key={c.id} className={`brain-extraction-collection-item ${selectedIds.has(c.id) ? 'selected' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(c.id)}
+                  onChange={() => toggleCollection(c.id)}
+                  disabled={isRunning}
+                />
+                <span className="brain-collection-name">{c.name}</span>
+                <span className="brain-collection-stats">
+                  {c.itemCount} · {c.unprocessed ?? '?'} {getString('brain-extraction-unprocessed-count')}
+                </span>
+              </label>
+            ))
+          )}
+        </div>
+      )}
+
+      {(isRunning || status === 'complete') && (
+        <div className="brain-extraction-progress">
+          <div className="brain-extraction-progress-bar">
+            <div
+              className="brain-extraction-progress-fill"
+              style={{ width: progress.total > 0 ? `${(progress.done / progress.total) * 100}%` : '0%' }}
+            />
+          </div>
+          <div className="brain-extraction-progress-text">
+            {isRunning
+              ? `${progress.done}/${progress.total} — ${getString('brain-extraction-running')}`
+              : result
+                ? getString('brain-extraction-complete') +
+                  ` (${result.processed} ${getString('brain-extraction-processed-count')}` +
+                  (result.failed > 0 ? `, ${result.failed} ${getString('brain-extraction-failed-count')}` : '') +
+                  `, ${result.newConcepts} ${getString('brain-extraction-new-concepts')})`
+                : getString('brain-extraction-complete')
+            }
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

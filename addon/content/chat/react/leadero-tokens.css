@@ -18,7 +18,8 @@
 
 /* ==================== Token Layer ==================== */
 /* Tag colors — only used variants (theme-independent) */
-:root {
+/* Scoped to .leadero-root to prevent leaking CSS vars to Zotero UI and other plugins */
+.leadero-root {
   --tag-blue-primary: #2ea8e5;
   --tag-blue-secondary: #2ea8e58c;
   --tag-red-primary: #ff6666e5;
