@@ -22,7 +22,10 @@ class RelationBuilder {
 
     for (const rel of relations) {
       try {
-        // Look up source and target concept IDs
+        // NOTE: ExtractedRelation does not carry domain information, so we cannot
+        // filter by domain here. If two domains share a concept name, LIMIT 1 may
+        // return the wrong one. A future improvement would be to include domain in
+        // the ExtractedRelation type so we can add `AND domain = ?` to the query.
         const sourceRows = await Zotero.DB.queryAsync(
           `SELECT id FROM leadero_academic_knowledge WHERE concept = ? LIMIT 1`,
           [rel.sourceConcept],
@@ -109,11 +112,21 @@ Only include relations that are well-established in the academic literature.`,
             ? rawContent.map((c: any) => c.text || '').join('')
             : '';
 
-      // Parse and store
+      // Parse and store — extract the first balanced JSON object
       const jsonMatch = content.match(/\{[\s\S]*\}/);
       if (!jsonMatch) return 0;
 
-      const parsed = JSON.parse(jsonMatch[0]);
+      // Find the first valid JSON object by scanning for balanced braces
+      let parsed: any = null;
+      const fullText = jsonMatch[0];
+      for (let end = fullText.length; end > 0; end--) {
+        if (fullText[end - 1] !== '}') continue;
+        try {
+          parsed = JSON.parse(fullText.slice(0, end));
+          break;
+        } catch { /* shorten and retry */ }
+      }
+      if (!parsed) return 0;
       let stored = 0;
 
       for (const rel of parsed.relations || []) {
@@ -158,9 +171,10 @@ Only include relations that are well-established in the academic literature.`,
     // Resolve seed concept names to IDs
     const seedIds: number[] = [];
     for (const concept of seedConcepts) {
+      const escaped = concept.replace(/[%_]/g, '\\$&');
       const rows = await Zotero.DB.queryAsync(
-        `SELECT id FROM leadero_academic_knowledge WHERE concept LIKE ? LIMIT 1`,
-        [`%${concept}%`],
+        `SELECT id FROM leadero_academic_knowledge WHERE concept LIKE ? ESCAPE '\\' LIMIT 1`,
+        [`%${escaped}%`],
       );
       if (rows?.[0]?.id) seedIds.push(rows[0].id);
     }

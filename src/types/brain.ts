@@ -108,7 +108,7 @@ export interface BrainNetworkGraph {
 
 /** Knowledge gap detection result */
 export interface BrainGap {
-  type: 'missing_concept' | 'weak_relation' | 'unprocessed_paper';
+  type: 'missing_concept' | 'weak_relation' | 'low_confidence' | 'unprocessed_paper';
   description: string;
   suggestedAction: string;
   relevantItemIds?: number[];
