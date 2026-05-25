@@ -189,7 +189,7 @@ function BrainOverview({ stats, onNavigate, onRefresh }: {
         <BrainRecentActivity />
       </div>
 
-      <ExtractionPanel stats={s} onRefresh={fetchStats} />
+      <ExtractionPanel stats={s} onRefresh={onRefresh} />
 
       <div className="brain-cta-area">
         <button className="brain-btn brain-btn-primary" onClick={() => onNavigate('concepts')}>

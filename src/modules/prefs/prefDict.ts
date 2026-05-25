@@ -1,13 +1,15 @@
+import { config } from "../../../package.json";
 import { getString } from "../../utils/locale";
 import { showFeedback, createXUL, NULL_WIN } from "./prefUtils";
 
 // ==================== Dictionary Manager ====================
 
-const DICT_LIST_ID = "zotero-prefpane-__addonRef__-dict-list";
-const DICT_STATS_ID = "zotero-prefpane-__addonRef__-dict-stats";
-const DICT_CUSTOM_ID = "zotero-prefpane-__addonRef__-dict-custom-words";
-const DICT_SAVE_CUSTOM_ID = "zotero-prefpane-__addonRef__-dict-save-custom";
-const DICT_IMPORT_ID = "zotero-prefpane-__addonRef__-dict-import";
+const _P = `zotero-prefpane-${config.addonRef}`;
+const DICT_LIST_ID = `${_P}-dict-list`;
+const DICT_STATS_ID = `${_P}-dict-stats`;
+const DICT_CUSTOM_ID = `${_P}-dict-custom-words`;
+const DICT_SAVE_CUSTOM_ID = `${_P}-dict-save-custom`;
+const DICT_IMPORT_ID = `${_P}-dict-import`;
 
 function getDictManager() {
   return import("../../core/research/DictionaryManager").then(m => m.default);
