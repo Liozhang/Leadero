@@ -146,7 +146,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
 
   // Reject if agent is already executing (prevents queue buildup)
   if (agentEngine.getState().status === "executing") {
-    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: 'Agent is busy. Please wait for the current task to finish.' });
+    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: `Agent is busy in another session. Please wait for the current task to finish.` });
     return;
   }
 
@@ -293,8 +293,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     }
 
     // --- Agent routing ---
-    // Resolve which agent should handle this message.
-    // Priority: 1) User-selected agentId from toolbar  2) Auto-routing by context
+    // Only use user-selected agent from toolbar. No auto-routing.
     let routedAllowedTools: string[] | undefined;
     let routedAutoApprove: string[] | undefined;
     let routedAlwaysConfirm: string[] | undefined;
@@ -302,48 +301,31 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     let routedTemperature: number | undefined;
 
     try {
-      let agent: any = null;
-
-      // 1. User explicitly selected an agent via toolbar
+      // User explicitly selected an agent via toolbar → apply its config
+      // No agentId → default agent (all tools, no restrictions)
       if (agentId) {
-        agent = agentRouter.getAgent(agentId);
-      }
-
-      // 2. Auto-route by context if no explicit selection
-      if (!agent) {
-        let routingContext: "library" | "reader" | "chat" | "command" | "collection";
-        if (sessionContext?.collectionId) {
-          routingContext = "collection";
-        } else if (sessionContext?.itemId) {
-          routingContext = "reader";
-        } else {
-          routingContext = "chat";
-        }
-
-        const route = agentRouter.resolve({ context: routingContext, command: enrichedContent });
-        agent = route.agent;
-      }
-
-      if (agent) {
-        if (agent.skills && agent.skills.length > 0) {
-          routedAllowedTools = agent.skills;
-        }
-        if (agent.permissions?.autoApprove) {
-          routedAutoApprove = agent.permissions.autoApprove;
-        }
-        if (agent.permissions?.alwaysConfirm) {
-          routedAlwaysConfirm = agent.permissions.alwaysConfirm;
-        }
-        if (agent.soulId && agent.soulId !== ctx.getState().soulId) {
-          routedSoulId = agent.soulId;
-        }
-        if (agent.temperature !== undefined) {
-          routedTemperature = agent.temperature;
+        const agent = agentRouter.getAgent(agentId);
+        if (agent) {
+          if (agent.skills && agent.skills.length > 0) {
+            routedAllowedTools = agent.skills;
+          }
+          if (agent.permissions?.autoApprove) {
+            routedAutoApprove = agent.permissions.autoApprove;
+          }
+          if (agent.permissions?.alwaysConfirm) {
+            routedAlwaysConfirm = agent.permissions.alwaysConfirm;
+          }
+          if (agent.soulId && agent.soulId !== ctx.getState().soulId) {
+            routedSoulId = agent.soulId;
+          }
+          if (agent.temperature !== undefined) {
+            routedTemperature = agent.temperature;
+          }
         }
       }
     } catch (e) {
-      // Routing failure is non-critical — fall through with default behavior
-      Zotero.debug("[Leadero] Agent routing failed: " + e);
+      // Agent lookup failure is non-critical — fall through with default behavior
+      Zotero.debug("[Leadero] Agent lookup failed: " + e);
     }
 
     // Set agent-specific permissions for this execution
@@ -433,7 +415,41 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
       .filter((m: any) => m.role === 'user' || m.role === 'assistant')
       .map((m: any) => ({ role: m.role, content: m.content }));
 
-    const result = await executeAgent(ctx, sessionId, userContent, history);
+    // Resolve session context with same mode-aware logic as sendMessage
+    let sessionContext: any = undefined;
+    try {
+      const session = await api.session.getSession(sessionId);
+      if (session?.context) sessionContext = session.context;
+    } catch { /* session may not exist */ }
+
+    try {
+      const { resolve: resolveContext } = await import("../../core/context/CurrentContextResolver");
+      const liveCtx = resolveContext();
+
+      if (ctx.isSidebarMode()) {
+        if (!sessionContext?.itemId && liveCtx.primaryItemId) {
+          sessionContext = sessionContext || {};
+          sessionContext.itemId = liveCtx.primaryItemId;
+        }
+        if (!sessionContext?.selectedItems?.length && liveCtx.selectedItemIds.length > 0) {
+          sessionContext = sessionContext || {};
+          sessionContext.selectedItems = liveCtx.selectedItemIds;
+        }
+      } else {
+        if (sessionContext) {
+          delete sessionContext.itemId;
+          delete sessionContext.selectedItems;
+        }
+      }
+
+      // Collection context in BOTH modes (same as sendMessage)
+      if (!sessionContext?.collectionId && liveCtx.collection) {
+        sessionContext = sessionContext || {};
+        sessionContext.collectionId = liveCtx.collection.id;
+      }
+    } catch { /* context resolution is best-effort */ }
+
+    const result = await executeAgent(ctx, sessionId, userContent, history, sessionContext);
 
     if (result?.content) {
       const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);

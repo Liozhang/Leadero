@@ -39,8 +39,8 @@
 .leadero-root .overflow-y-auto, .leadero-root.overflow-y-auto { overflow-y: auto; }
 .leadero-root .overflow-hidden, .leadero-root.overflow-hidden { overflow: hidden; }
 
-/* Background (used) */
-.leadero-root .bg-sidepane { background-color: var(--leadero-window-bg, #e8e8e8); }
+/* Background (used) — unified with root material-sidepane */
+.leadero-root .bg-sidepane { background-color: var(--material-sidepane, #ffffff); }
 
 /* Font color (used) */
 .leadero-root .font-color-primary { color: var(--fill-primary, #1a1a1a); }
@@ -96,9 +96,9 @@
   font-size: var(--text-base);
 }
 
-/* Standalone window: gray background for card-style layout */
+/* Standalone window: same background as sidebar */
 .leadero-root .leadero-chat-root[data-window] {
-  background-color: var(--leadero-window-bg, #e8e8e8);
+  background-color: var(--material-sidepane, #ffffff);
 }
 
 .leadero-root .leadero-content {

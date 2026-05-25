@@ -154,14 +154,7 @@
   overflow: hidden;
   min-width: 0;
 }
-/* Standalone window: keep bubble for focused reading */
-.leadero-root .leadero-chat-root[data-window] .leadero-assistant-row .leadero-model-response {
-  max-width: var(--bubble-max-width);
-  border: 1px solid var(--bubble-border);
-  border-radius: var(--radius-lg);
-  background: var(--bubble-bg);
-  padding: var(--space-2-5, 10px) var(--space-3);
-}
+/* Standalone window: unified with sidebar — no bubble */
 .leadero-root .leadero-assistant-row.compact {
   margin-top: -2px;
 }

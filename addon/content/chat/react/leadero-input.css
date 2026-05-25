@@ -79,10 +79,9 @@
   position: relative;
   z-index: 10;
 }
-/* Standalone window: card-on-gray with shadow */
+/* Standalone window: unified with sidebar */
 .leadero-root .leadero-chat-root[data-window] .leadero-input-area {
-  border: none;
-  box-shadow: var(--shadow-md);
+  /* uses base .leadero-input-area styles — no override needed */
 }
 
 /* ==================== Toolbar (integrated into input area) ==================== */

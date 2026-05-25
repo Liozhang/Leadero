@@ -122,6 +122,17 @@ export class ChatWindowBridge {
   /** Set iframe window reference (called after iframe loads) */
   setIframeWindow(iframeWin: Window): void {
     this.iframeWin = iframeWin;
+    // iframe mode means this is a standalone chat window, not a sidebar
+    this._isSidebarMode = false;
+    // Standalone window should not receive Zotero main window selection/collection pushes
+    this.stopSelectionAndCollectionMonitors();
+    // Signal ChatWindowManager that iframe is ready (for initialPrompt dispatch)
+    if (this.win) {
+      try {
+        const evt = new (this.win as any).CustomEvent("leadero-iframe-ready");
+        this.win.dispatchEvent(evt);
+      } catch { /* non-critical */ }
+    }
   }
 
   /**
@@ -236,6 +247,14 @@ export class ChatWindowBridge {
       // Emit initial collection state so chip appears for already-selected collection
       notifyCollection();
     } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge collection monitor setup error: " + e); }
+  }
+
+  /** Stop selection and collection monitors when switching to standalone window mode */
+  private stopSelectionAndCollectionMonitors(): void {
+    for (const cb of this.destroyCallbacks) {
+      try { cb(); } catch { /* cleanup */ }
+    }
+    this.destroyCallbacks.length = 0;
   }
 
   destroy(): void {

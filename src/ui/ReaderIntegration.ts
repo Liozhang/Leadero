@@ -249,9 +249,10 @@ class ReaderIntegrationManager {
         detail: { action, text, itemId },
       }));
     } catch {
-      // Fallback to standalone chat window if sidebar routing fails
+      // Fallback to standalone chat window if sidebar routing fails.
+      // Do NOT pass itemId in context — standalone window should not bind to a specific item.
+      // The selectedText is already included in the initialPrompt below.
       chatWindowManager.openChat({
-        context: itemId ? { itemId, selectedText: text } : undefined,
         initialPrompt: action === 'explain'
           ? `Please explain this text in the context of this paper: "${text}"`
           : action === 'summarize'
