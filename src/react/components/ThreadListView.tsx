@@ -1,5 +1,5 @@
 /**
- * ThreadListView — Session list overlay (exact beaver-zotero pattern).
+ * ThreadListView — Session list overlay.
  * Renders as an overlay with backdrop + slide-in panel from the right.
  * Features: search with debounce, date grouping, inline rename, delete.
  */

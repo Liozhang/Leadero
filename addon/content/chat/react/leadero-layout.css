@@ -4,7 +4,7 @@
  */
 
 
-/* ==================== Layout Utilities (beaver-compatible) ==================== */
+/* ==================== Layout Utilities ==================== */
 /* CRITICAL: Strip XUL's native styling from HTML form elements.
  * Without this, XUL chrome overrides button/input/textarea appearance. */
 .leadero-root button,
@@ -115,7 +115,7 @@
   animation: leadero-fade-in 0.15s ease;
 }
 
-/* Shimmer text (beaver pattern) */
+/* Shimmer text */
 .leadero-root .shimmer-text {
   background: linear-gradient(90deg,
     var(--fill-tertiary, #999999) 30%,
@@ -130,7 +130,7 @@
   animation-fill-mode: forwards;
 }
 
-/* Scroll down button (beaver pattern) */
+/* Scroll down button */
 .leadero-root .leadero-scroll-down {
   position: absolute;
   bottom: var(--space-3);

@@ -91,7 +91,7 @@ function mountElement(container: HTMLElement, element: React.ReactNode, label: s
 
 /**
  * Mount React chat window (legacy — XUL window mode).
- * Same pattern as beaver-zotero: createRoot on html:div in XUL window.
+ * createRoot on html:div in XUL window.
  */
 export function renderChatWindow(
   container: HTMLElement,

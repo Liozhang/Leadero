@@ -1,7 +1,6 @@
 /**
  * Sidebar — Unified entry point for all Leadero UI contexts.
  *
- * Matches beaver-zotero's Sidebar pattern:
  * - library: Session list in Zotero's main sidebar
  * - reader: Session list in Zotero's reader sidebar
  * - isWindow: Full chat UI in standalone window

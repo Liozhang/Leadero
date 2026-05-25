@@ -1,6 +1,5 @@
 /**
  * ScrollToBottomButton — Floating button to scroll messages to bottom.
- * Matches beaver-zotero's ScrollDownButton pattern:
  * Atom-based visibility, positioned inside content area,
  * shows unread count badge, smooth scroll on click.
  */

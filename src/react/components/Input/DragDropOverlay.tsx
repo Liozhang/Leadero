@@ -1,6 +1,5 @@
 /**
  * DragDropOverlay — Visual overlay shown when dragging items over the chat input.
- * Matches beaver-zotero's DragDropWrapper pattern:
  * - Semi-transparent backdrop with animated dashed border
  * - Icon + text based on drag type
  * - Pulse animation during drag

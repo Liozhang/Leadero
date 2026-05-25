@@ -2,7 +2,6 @@
  * Hook that listens for PDF text selection changes in the Zotero reader
  * and dispatches structured quote data (text + metadata) for QuoteBadges UI.
  *
- * Based on beaver-zotero's useReaderTabSelection approach.
  * Listens directly to PDF iframe's 'selectionchange' DOM event.
  *
  * Writes to both a Jotai atom (buffer for when ChatInput is not mounted)

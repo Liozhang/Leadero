@@ -3,7 +3,7 @@
  * Header bar, button variants (solid/surface/outline/ghost/subtle), icon buttons, tooltips.
  */
 
-/* ==================== Button Variants (matching beaver) ==================== */
+/* ==================== Button Variants ==================== */
 /* All buttons share: border-radius: 0.25rem, transition: all 0.2s ease-in-out, font-size: var(--text-sm) */
 .leadero-root .variant-solid {
   cursor: pointer;
@@ -139,7 +139,7 @@
 }
 .leadero-root .variant-ghost-tertiary:hover { color: var(--fill-secondary, #666666); }
 
-/* Button: Thread menu (beaver) */
+/* Button: Thread menu */
 .leadero-root .variant-thread-menu {
   cursor: pointer;
   border: 0 solid transparent;
@@ -158,7 +158,7 @@
 /* Error variant button hover */
 .leadero-root .variant-error:hover { background-color: var(--tag-red-quarternary); }
 
-/* ==================== Button Sub-rules (beaver pattern) ==================== */
+/* ==================== Button Sub-rules ==================== */
 /* Loading state */
 .leadero-root .variant-solid.loading,
 .leadero-root .variant-surface.loading,
@@ -203,7 +203,7 @@
 .leadero-root .disabled-but-styled { cursor: not-allowed; pointer-events: none; }
 .leadero-root .variant-outline.disabled-but-styled:hover { background-color: transparent; }
 
-/* Icon button (beaver pattern) */
+/* Icon button */
 .leadero-root .icon-only {
   display: inline-flex;
   align-items: center;
@@ -248,7 +248,7 @@
 
 .leadero-root .loading { opacity: 0.6; pointer-events: none; }
 
-/* ==================== Tooltip (beaver pattern) ==================== */
+/* ==================== Tooltip ==================== */
 .leadero-root .leadero-tooltip-wrapper {
   position: relative;
   display: inline-flex;

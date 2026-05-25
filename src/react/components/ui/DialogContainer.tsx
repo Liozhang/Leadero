@@ -1,6 +1,5 @@
 /**
  * DialogContainer — Modal dialog overlay.
- * Matches beaver-zotero's DialogContainer pattern:
  * - Full-screen backdrop + centered content
  * - ESC key dismissal
  * - Manages dialog visibility via atom

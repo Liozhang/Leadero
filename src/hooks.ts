@@ -430,7 +430,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   // Removed global AUTHOR_SHEET registration to prevent CSS leaking into
   // other plugins' documents and Zotero's native UI.
 
-  // Pre-load React bundle in main window (shared by chat windows, like beaver)
+  // Pre-load React bundle in main window (shared by chat windows)
   preloadReactBundle(win);
 
   await chatWindowManager.initialize();
@@ -633,9 +633,9 @@ async function onShortcuts(type: string) {
 
 // ==================== Data Export/Import Helpers ====================
 
-// ==================== Global CSS & React Bundle Loading (beaver pattern) ====================
+// ==================== Global CSS & React Bundle Loading ====================
 
-/** Register leadero.css globally via nsIStyleSheetService (AUTHOR_SHEET, like beaver) */
+/** Register leadero.css globally via nsIStyleSheetService (AUTHOR_SHEET) */
 function loadGlobalStylesheet(): void {
   try {
     const sss = Components.classes['@mozilla.org/content/style-sheet-service;1']
@@ -651,7 +651,7 @@ function loadGlobalStylesheet(): void {
   } catch (e) { Zotero.debug("[Leadero] Global stylesheet registration failed: " + e); }
 }
 
-/** Pre-load React bundle in the main window (shared by all chat windows, like beaver) */
+/** Pre-load React bundle in the main window (shared by all chat windows) */
 function preloadReactBundle(win: Window): void {
   if ((win as any).LeaderoReact) return; // already loaded
   const script = win.document.createElement('script');
