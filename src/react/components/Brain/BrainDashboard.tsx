@@ -16,12 +16,14 @@ interface BrainStats {
 
 const bridge = (): PostMessageBridge => (window as any).__bridge;
 
-/** Unwrap bridge response: { success, data } → data, or null on failure */
+/** Unwrap bridge response: { success, data } → data, or null on failure.
+ *  Throws with error string if bridge returns an explicit error. */
 async function brainRequest<T = any>(method: string, payload?: any): Promise<T | null> {
-  try {
-    const res = await bridge().request<{ success?: boolean; data?: T; error?: string }>(method, payload);
-    if (res?.success && res.data != null) return res.data;
-  } catch { /* ignore */ }
+  const b = (window as any).__bridge;
+  if (!b) return null;
+  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload);
+  if (res?.success && res.data != null) return res.data;
+  if (res?.error) throw new Error(res.error);
   return null;
 }
 
@@ -83,13 +85,35 @@ export function BrainDashboard(): React.ReactElement {
   const [stats, setStats] = useState<BrainStats | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Lifted extraction state — survives tab switches
+  const [extractionStatus, setExtractionStatus] = useState<'idle' | 'running' | 'complete'>('idle');
+  const [extractionProgress, setExtractionProgress] = useState({ done: 0, total: 0 });
+  const [extractionResult, setExtractionResult] = useState<{ processed: number; failed: number; newConcepts: number } | null>(null);
+
   const fetchStats = useCallback(async () => {
-    const result = await brainRequest<BrainStats>('brain.getStats');
-    if (result) setStats(result);
+    try {
+      const result = await brainRequest<BrainStats>('brain.getStats');
+      if (result) setStats(result);
+    } catch { /* bridge error */ }
     setLoading(false);
   }, []);
 
   useEffect(() => { fetchStats(); }, [fetchStats]);
+
+  // Subscribe to extraction progress at dashboard level (survives tab switches)
+  useEffect(() => {
+    const unsubProgress = bridge().on('brain.extractionProgress', (payload: any) => {
+      setExtractionProgress({ done: payload.done, total: payload.total });
+    });
+
+    const unsubComplete = bridge().on('brain.extractionComplete', (payload: any) => {
+      setExtractionStatus('complete');
+      setExtractionResult(payload);
+      fetchStats();
+    });
+
+    return () => { unsubProgress(); unsubComplete(); };
+  }, [fetchStats]);
 
   return (
     <div className="brain-dashboard">
@@ -111,6 +135,12 @@ export function BrainDashboard(): React.ReactElement {
             {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')} · {Object.keys(stats.byDomain).length} {getString('brain-stats-domains')}
           </div>
         )}
+        {extractionStatus === 'running' && (
+          <div className="brain-nav-extraction-badge">
+            <div className="brain-spinner" style={{ width: 12, height: 12, borderWidth: 2 }} />
+            {extractionProgress.done}/{extractionProgress.total}
+          </div>
+        )}
       </nav>
 
       <main className="brain-content">
@@ -121,7 +151,19 @@ export function BrainDashboard(): React.ReactElement {
           </div>
         ) : (
           <>
-            {view === 'overview' && <BrainOverview stats={stats} onNavigate={setView} onRefresh={fetchStats} />}
+            {view === 'overview' && (
+              <BrainOverview
+                stats={stats}
+                onNavigate={setView}
+                onRefresh={fetchStats}
+                extractionStatus={extractionStatus}
+                extractionProgress={extractionProgress}
+                extractionResult={extractionResult}
+                onSetExtractionStatus={setExtractionStatus}
+                onSetExtractionProgress={setExtractionProgress}
+                onSetExtractionResult={setExtractionResult}
+              />
+            )}
             {view === 'concepts' && <BrainConceptBrowser />}
             {view === 'network' && <BrainNetworkGraph />}
             {view === 'content' && <BrainContentManager onRefresh={fetchStats} />}
@@ -134,10 +176,16 @@ export function BrainDashboard(): React.ReactElement {
 }
 
 /* ── Overview ── */
-function BrainOverview({ stats, onNavigate, onRefresh }: {
+function BrainOverview({ stats, onNavigate, onRefresh, extractionStatus, extractionProgress, extractionResult, onSetExtractionStatus, onSetExtractionProgress, onSetExtractionResult }: {
   stats: BrainStats | null;
   onNavigate: (v: ViewType) => void;
   onRefresh: () => void;
+  extractionStatus: 'idle' | 'running' | 'complete';
+  extractionProgress: { done: number; total: number };
+  extractionResult: { processed: number; failed: number; newConcepts: number } | null;
+  onSetExtractionStatus: (s: 'idle' | 'running' | 'complete') => void;
+  onSetExtractionProgress: (p: { done: number; total: number }) => void;
+  onSetExtractionResult: (r: { processed: number; failed: number; newConcepts: number } | null) => void;
 }): React.ReactElement {
   const s = stats ?? { totalKnowledge: 0, totalRelations: 0, processedItems: 0, totalLibraryItems: 0, recentNew: 0, byDomain: {}, byLevel: {} };
   const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0) + (s.byLevel?.L5 || 0);
@@ -189,7 +237,16 @@ function BrainOverview({ stats, onNavigate, onRefresh }: {
         <BrainRecentActivity />
       </div>
 
-      <ExtractionPanel stats={s} onRefresh={onRefresh} />
+      <ExtractionPanel
+        stats={s}
+        onRefresh={onRefresh}
+        status={extractionStatus}
+        progress={extractionProgress}
+        result={extractionResult}
+        onSetStatus={onSetExtractionStatus}
+        onSetProgress={onSetExtractionProgress}
+        onSetResult={onSetExtractionResult}
+      />
 
       <div className="brain-cta-area">
         <button className="brain-btn brain-btn-primary" onClick={() => onNavigate('concepts')}>
@@ -204,13 +261,15 @@ function BrainRecentActivity(): React.ReactElement {
   const [concepts, setConcepts] = useState<any[]>([]);
   useEffect(() => {
     (async () => {
-      const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
-        query: '',
-        filters: {},
-        page: 1,
-        pageSize: 8,
-      });
-      if (result?.items) setConcepts(result.items);
+      try {
+        const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
+          query: '',
+          filters: {},
+          page: 1,
+          pageSize: 8,
+        });
+        if (result?.items) setConcepts(result.items);
+      } catch { /* silent */ }
     })();
   }, []);
 
@@ -246,22 +305,26 @@ function BrainConceptBrowser(): React.ReactElement {
   const pageSize = 12;
 
   const search = useCallback(async (q: string, d: string, p: number) => {
-    const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
-      query: q,
-      filters: d ? { domain: d } : {},
-      page: p,
-      pageSize,
-    });
-    if (result) {
-      setItems(result.items || []);
-      setTotal(result.total || 0);
-    }
+    try {
+      const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
+        query: q,
+        filters: d ? { domain: d } : {},
+        page: p,
+        pageSize,
+      });
+      if (result) {
+        setItems(result.items || []);
+        setTotal(result.total || 0);
+      }
+    } catch { /* silent */ }
   }, []);
 
   useEffect(() => {
     (async () => {
-      const d = await brainRequest<any[]>('brain.getAllDomains');
-      if (Array.isArray(d)) setDomains(d.map((x: any) => x.domain || x));
+      try {
+        const d = await brainRequest<any[]>('brain.getAllDomains');
+        if (Array.isArray(d)) setDomains(d.map((x: any) => x.domain || x));
+      } catch { /* silent */ }
     })();
   }, []);
 
@@ -271,14 +334,16 @@ function BrainConceptBrowser(): React.ReactElement {
 
   const handleExclude = async (addToExclusion: boolean) => {
     if (!excludeTarget) return;
-    const res = await brainRequest<{ success: boolean }>('brain.excludeConcept', {
-      conceptId: excludeTarget.id,
-      addToExclusion,
-    });
-    if (res) {
-      setExcludeTarget(null);
-      search(query, domain, page);
-    }
+    try {
+      const res = await brainRequest<{ success: boolean }>('brain.excludeConcept', {
+        conceptId: excludeTarget.id,
+        addToExclusion,
+      });
+      if (res) {
+        setExcludeTarget(null);
+        search(query, domain, page);
+      }
+    } catch { /* silent */ }
   };
 
   return (
@@ -390,8 +455,10 @@ function BrainNetworkGraph(): React.ReactElement {
 
   useEffect(() => {
     (async () => {
-      const result = await brainRequest<any[]>('brain.getTopConcepts', { limit: 15 });
-      if (Array.isArray(result)) setTopConcepts(result);
+      try {
+        const result = await brainRequest<any[]>('brain.getTopConcepts', { limit: 15 });
+        if (Array.isArray(result)) setTopConcepts(result);
+      } catch { /* silent */ }
     })();
   }, []);
 
@@ -523,16 +590,18 @@ function BrainContentManager({ onRefresh }: { onRefresh: () => void }): React.Re
   const pageSize = 20;
 
   const load = useCallback(async (p: number) => {
-    const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
-      query: '',
-      filters: {},
-      page: p,
-      pageSize,
-    });
-    if (result) {
-      setItems(result.items || []);
-      setTotal(result.total || 0);
-    }
+    try {
+      const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
+        query: '',
+        filters: {},
+        page: p,
+        pageSize,
+      });
+      if (result) {
+        setItems(result.items || []);
+        setTotal(result.total || 0);
+      }
+    } catch { /* silent */ }
   }, []);
 
   useEffect(() => { load(page); }, [page, load]);
@@ -555,30 +624,34 @@ function BrainContentManager({ onRefresh }: { onRefresh: () => void }): React.Re
 
   const deleteSelected = async () => {
     if (selected.size === 0) return;
-    const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
-    if (res) {
-      setSelected(new Set());
-      load(page);
-      onRefresh();
-    }
+    try {
+      const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
+      if (res) {
+        setSelected(new Set());
+        load(page);
+        onRefresh();
+      }
+    } catch { /* silent */ }
   };
 
   const exportSelected = async () => {
-    const ids = selected.size > 0 ? Array.from(selected) : undefined;
-    const result = await brainRequest<any>('brain.exportKnowledge', {
-      ids,
-      format: 'json',
-    });
-    if (result) {
-      const dataStr = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `brain-export-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+    try {
+      const ids = selected.size > 0 ? Array.from(selected) : undefined;
+      const result = await brainRequest<any>('brain.exportKnowledge', {
+        ids,
+        format: 'json',
+      });
+      if (result) {
+        const dataStr = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `brain-export-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch { /* silent */ }
   };
 
   const totalPages = Math.ceil(total / pageSize);
@@ -753,9 +826,15 @@ const StopCircleIcon = () => (
   </svg>
 );
 
-function ExtractionPanel({ stats, onRefresh }: {
+function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStatus, onSetProgress, onSetResult }: {
   stats: BrainStats;
   onRefresh: () => void;
+  status: 'idle' | 'running' | 'complete';
+  progress: { done: number; total: number };
+  result: { processed: number; failed: number; newConcepts: number } | null;
+  onSetStatus: (s: 'idle' | 'running' | 'complete') => void;
+  onSetProgress: (p: { done: number; total: number }) => void;
+  onSetResult: (r: { processed: number; failed: number; newConcepts: number } | null) => void;
 }): React.ReactElement {
   const [mode, setMode] = useState<ExtractionMode>('all');
   const [collections, setCollections] = useState<Array<{
@@ -763,45 +842,29 @@ function ExtractionPanel({ stats, onRefresh }: {
     unprocessed?: number;
   }>>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [status, setStatus] = useState<'idle' | 'running' | 'complete'>('idle');
-  const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [result, setResult] = useState<{ processed: number; failed: number; newConcepts: number } | null>(null);
 
   // Load collections on mount
   useEffect(() => {
     (async () => {
-      const cols = await brainRequest<Array<{
-        id: number; name: string; itemCount: number; parentId: number | null;
-      }>>('brain.getCollections');
-      if (!cols) return;
+      try {
+        const cols = await brainRequest<Array<{
+          id: number; name: string; itemCount: number; parentId: number | null;
+        }>>('brain.getCollections');
+        if (!cols) return;
 
-      // Fetch stats for each collection in parallel
-      const enriched = await Promise.all(
-        cols.map(async (c) => {
-          const cs = await brainRequest<{ total: number; processed: number; unprocessed: number }>(
-            'brain.getCollectionStats', { collectionId: c.id },
-          );
-          return { ...c, unprocessed: cs?.unprocessed ?? 0 };
-        }),
-      );
-      setCollections(enriched.filter(c => c.itemCount > 0));
+        // Fetch stats for each collection in parallel
+        const enriched = await Promise.all(
+          cols.map(async (c) => {
+            const cs = await brainRequest<{ total: number; processed: number; unprocessed: number }>(
+              'brain.getCollectionStats', { collectionId: c.id },
+            );
+            return { ...c, unprocessed: cs?.unprocessed ?? 0 };
+          }),
+        );
+        setCollections(enriched.filter(c => c.itemCount > 0));
+      } catch { /* silent */ }
     })();
   }, []);
-
-  // Subscribe to extraction progress notifications
-  useEffect(() => {
-    const unsubProgress = bridge().on('brain.extractionProgress', (payload: any) => {
-      setProgress({ done: payload.done, total: payload.total });
-    });
-
-    const unsubComplete = bridge().on('brain.extractionComplete', (payload: any) => {
-      setStatus('complete');
-      setResult(payload);
-      onRefresh();
-    });
-
-    return () => { unsubProgress(); unsubComplete(); };
-  }, [onRefresh]);
 
   const toggleCollection = (id: number) => {
     setSelectedIds(prev => {
@@ -812,28 +875,34 @@ function ExtractionPanel({ stats, onRefresh }: {
   };
 
   const handleStart = async () => {
-    setStatus('running');
-    setProgress({ done: 0, total: 0 });
-    setResult(null);
+    onSetProgress({ done: 0, total: 0 });
+    onSetResult(null);
 
-    if (mode === 'collections') {
-      if (selectedIds.size === 0) { setStatus('idle'); return; }
-      // Start extraction per selected collection
-      for (const colId of selectedIds) {
-        await brainRequest('brain.startExtraction', {
-          collectionId: colId,
-          skipProcessed: true,
-        });
+    try {
+      if (mode === 'collections') {
+        if (selectedIds.size === 0) { onSetStatus('idle'); return; }
+        for (const colId of selectedIds) {
+          await brainRequest('brain.startExtraction', {
+            collectionId: colId,
+            skipProcessed: true,
+          });
+        }
+      } else if (mode === 'unprocessed') {
+        await brainRequest('brain.startExtraction', { skipProcessed: true });
+      } else {
+        await brainRequest('brain.startExtraction', { skipProcessed: false });
       }
-    } else if (mode === 'unprocessed') {
-      await brainRequest('brain.startExtraction', { skipProcessed: true });
-    } else {
-      await brainRequest('brain.startExtraction', { skipProcessed: false });
+      onSetStatus('running');
+    } catch (e: any) {
+      onSetStatus('idle');
+      if (e?.message === 'brain.notEnabled') {
+        alert(getString('brain-extraction-not-enabled'));
+      }
     }
   };
 
   const handleCancel = async () => {
-    await brainRequest('brain.cancelExtraction');
+    try { await brainRequest('brain.cancelExtraction'); } catch { /* silent */ }
   };
 
   const unprocessedCount = stats.totalLibraryItems - stats.processedItems;
