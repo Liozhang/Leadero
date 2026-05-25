@@ -1,5 +1,6 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
 import { openHubPlaceholder } from "../modules/hubPlaceholder";
+import brainWindowManager from "../ui/brain/BrainWindowManager";
 
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -37,6 +38,10 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
 
   openHub: async (_ctx: ShortcutContext) => {
     openHubPlaceholder();
+  },
+
+  openBrain: async (_ctx: ShortcutContext) => {
+    await brainWindowManager.openBrain();
   },
 
   openCronManager: async (_ctx: ShortcutContext) => {

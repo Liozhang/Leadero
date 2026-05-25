@@ -306,6 +306,27 @@ pref-dict-not-installed = Not installed
 
 pref-category-automation = Automation & Advanced
 pref-category-automation-desc = Automation features, semantic search, and advanced options
+pref-category-brain = Academic Brain
+pref-category-brain-desc = AI-driven academic knowledge extraction and management
+pref-brain-title = Academic Brain Settings
+pref-brain-token-warning = ⚠️ The Academic Brain feature consumes significant AI tokens. Ensure sufficient token budget before enabling.
+pref-brain-token-accepted = I understand the token consumption risk
+pref-brain-enabled = Enable Academic Brain
+pref-brain-manual-only = Manual trigger only (no auto-learning)
+pref-brain-sources = Knowledge Sources
+pref-brain-source-papers = Paper full text
+pref-brain-source-annotations = Annotations & highlights
+pref-brain-source-notes = User notes
+pref-brain-batch-limit = Batch extraction limit
+pref-brain-confidence = Minimum confidence
+pref-brain-abstraction = Minimum abstraction level
+pref-brain-exclusions = Exclusion rules
+pref-brain-exclusions-desc = Exclude specific concepts (one per line). These concepts will not be auto-extracted.
+pref-brain-management = Knowledge Management
+pref-brain-open-dashboard = Open Brain Dashboard
+pref-brain-export = Export Knowledge
+pref-brain-clear = Clear All Knowledge
+pref-brain-auto-cleanup = Auto cleanup orphaned knowledge
 pref-category-system = System & Maintenance
 pref-category-system-desc = Shortcuts, data management, and about
 

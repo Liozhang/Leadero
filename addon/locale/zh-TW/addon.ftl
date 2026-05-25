@@ -879,6 +879,7 @@ menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 檢查撤回
 menuitem-find-pdf = 尋找 PDF
 tools-library-health-check = 庫健康檢查
+tools-open-brain = 學術腦
 
 # Collapsible
 markdown-expand-full = 展開全文

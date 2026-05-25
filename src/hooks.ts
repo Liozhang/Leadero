@@ -105,7 +105,10 @@ async function onStartup() {
   const phase1Names = [
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate", "SyncMonitor", "ChannelManager",
+    "BrainSchema", "AcademicBrainStore",
   ];
+  const brainSchema = (await import("./core/brain/schema")).default;
+  const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -116,6 +119,8 @@ async function onStartup() {
     noteTemplate.initialize(),
     syncMonitor.initialize(),
     ChannelManager.initialize(),
+    brainSchema.initialize(),
+    academicBrainStore.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
@@ -145,6 +150,14 @@ async function onStartup() {
         Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);
       }
     } catch (e) { Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e); }
+  })();
+
+  // 1.1.2 Background: initialize Brain triggers (fire-and-forget)
+  (async () => {
+    try {
+      const { default: brainTriggers } = await import("./core/brain/BrainTriggers");
+      await brainTriggers.initialize();
+    } catch (e) { Zotero.debug("[Leadero] BrainTriggers startup failed: " + e); }
   })();
 
   // 2. AI Providers are now dynamically managed via ConfigManager
@@ -573,6 +586,34 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         // Ignore cache clear errors
       }
       break;
+
+    case "openBrainDashboard": {
+      const { default: brainWindowManager } = await import("./ui/brain/BrainWindowManager");
+      await brainWindowManager.openBrain();
+      break;
+    }
+
+    case "brainExportKnowledge": {
+      const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
+      const { saveFile } = await import("./utils/filePicker");
+      const exported = await brainStore.exportKnowledge(undefined, 'json');
+      const filePath = await saveFile({
+        title: "Export Brain Knowledge",
+        defaultName: `leadero-brain-export-${new Date().toISOString().slice(0, 10)}.json`,
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (filePath) {
+        const output = Zotero.File.pathToFile(filePath as string);
+        await Zotero.File.putContentsAsync(output, JSON.stringify(exported, null, 2));
+      }
+      break;
+    }
+
+    case "brainClearKnowledge": {
+      const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
+      await brainStore.clearAll();
+      break;
+    }
 
     default:
       // Unknown preference event - ignore

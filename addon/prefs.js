@@ -240,6 +240,22 @@ pref("shortcuts.item.semanticSearch", "");
 pref("shortcuts.item.importArticle", "");
 pref("shortcuts.item.suggestTags", "");
 
+// Academic Brain settings
+pref("brain.enabled", false);
+pref("brain.tokenWarningAccepted", false);
+pref("brain.manualOnly", true);
+pref("brain.source.papers", true);
+pref("brain.source.annotations", true);
+pref("brain.source.notes", true);
+pref("brain.batchLimit", 5);
+pref("brain.confidenceThreshold", 0.5);
+pref("brain.abstractionLevel", "L3");
+pref("brain.excludedTags", "");
+pref("brain.excludedCollections", "");
+pref("brain.autoCleanup", false);
+pref("brain.cleanupInterval", 7);
+pref("brain.schemaVersion", 0);
+
 // Auto Actions (LLM-free)
 pref("autoActions.retractionCheck", false);
 pref("autoActions.annotationTagSync", false);

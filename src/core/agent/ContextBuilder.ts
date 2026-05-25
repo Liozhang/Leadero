@@ -1,10 +1,8 @@
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
-import ProfileManager from "../memory/ProfileManager";
 import skillManager from "../skill/SkillManager";
 import { SkillManager } from "../skill/SkillManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
-import memoryPrefetcher from "./MemoryPrefetcher";
 import { sanitizeExternalContent } from "../security/InputSanitizer";
 
 import type { AIMessage } from "../../types/ai";
@@ -99,10 +97,6 @@ class ContextBuilder {
   private async buildPromptBlocks(soulId?: string, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
     const soulPrompt = SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
-    const recentSessions = await memoryPrefetcher.fetchRecentSessionsBlock();
-    const experienceBlocks = await memoryPrefetcher.fetchExperienceBlock();
-    memoryPrefetcher.clearCache(); // Clear cache after both blocks are built
-    const profileSummary = await ProfileManager.buildProfileSummary();
     const { summary: skillSummary, skillIds } = this.buildSkillSummary();
     const skillContext = skillManager.toSkillContext();
 
@@ -133,19 +127,19 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       `## Action Carefulness\n${ACTION_CAREFULNESS}`,
       `## Faithful Reporting\n${FAITHFUL_REPORTING}`,
       shouldIncludeSecurity ? `## Security\n${SECURITY_CONSTRAINT}` : "",
+      citationFormat,
+      TOOL_STRATEGY,
       rulesContext ? wrapUserContext("rules", rulesContext) : "",
+      skillSummary ? `## Tools\n${skillSummary}` : "",
+      skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
     ].filter(s => s && s.trim());
 
-    // Dynamic block: content that may change per-request or per-session
+    // Dynamic block: content that changes per-request or per-day
+    // Note: recentSessions, experienceBlocks, profileSummary are NOT auto-injected.
+    // They are available on-demand via memory tools (get-memory, get-profile, etc.)
+    // so the agent only fetches personal context when the user's request requires it.
     const dynamicParts = [
       `Current date: ${new Date().toISOString().split("T")[0]}`,
-      citationFormat,
-      profileSummary ? wrapUserContext("profile", profileSummary) : "",
-      recentSessions ? wrapUserContext("memory", recentSessions) : "",
-      experienceBlocks ? wrapUserContext("experience", experienceBlocks) : "",
-      skillSummary ? `## Tools\n${skillSummary}\n\n${TOOL_STRATEGY}` : "",
-      // Fix #14, #18: trim skillContext and note potential mode restrictions
-      skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
       customInstructions ? wrapUserContext("instructions", customInstructions) : "",
     ].filter(s => s && s.trim());
 

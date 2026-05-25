@@ -292,6 +292,27 @@ pref-dict-not-installed = 未安裝
 
 pref-category-automation = 自動化與進階
 pref-category-automation-desc = 自動分析、語意搜尋和進階選項
+pref-category-brain = 學術腦
+pref-category-brain-desc = AI 驅動的學術知識提取與管理
+pref-brain-title = 學術腦設定
+pref-brain-token-warning = ⚠️ 學術腦功能將消耗大量 AI tokens。啟用前請確認您的 token 預算充足。
+pref-brain-token-accepted = 我已了解 token 消耗風險
+pref-brain-enabled = 啟用學術腦
+pref-brain-manual-only = 僅手動觸發（不自動學習）
+pref-brain-sources = 知識來源
+pref-brain-source-papers = 論文全文
+pref-brain-source-annotations = 批註與重點標註
+pref-brain-source-notes = 使用者筆記
+pref-brain-batch-limit = 單次提取上限
+pref-brain-confidence = 最低置信度
+pref-brain-abstraction = 最低抽象層級
+pref-brain-exclusions = 排除規則
+pref-brain-exclusions-desc = 排除特定概念（每行一個），這些概念不會被自動提取。
+pref-brain-management = 知識管理
+pref-brain-open-dashboard = 打開學術腦面板
+pref-brain-export = 匯出知識
+pref-brain-clear = 清空所有知識
+pref-brain-auto-cleanup = 自動清理孤立知識
 pref-category-system = 系統與維護
 pref-category-system-desc = 快捷鍵、資料管理和關於
 

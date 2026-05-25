@@ -1,0 +1,144 @@
+/**
+ * Type definitions for Academic Brain
+ * @module types/brain
+ */
+
+/** Knowledge abstraction levels (1=detail → 5=meta-paradigm) */
+export type BrainLevel = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
+
+/** Source type for knowledge extraction */
+export type BrainSourceType = 'paper' | 'annotation' | 'note' | 'conversation';
+
+/** Relation types between concepts */
+export type BrainRelationType =
+  | 'related_to'
+  | 'extends'
+  | 'contradicts'
+  | 'uses'
+  | 'alternative_to'
+  | 'prerequisite';
+
+/** Academic knowledge entry */
+export interface BrainKnowledge {
+  id: number;
+  concept: string;
+  description: string;
+  level: BrainLevel;
+  domain: string | null;
+  confidence: number;
+  keywords: string[] | null;
+  metadata: Record<string, any> | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Relation between two knowledge entries */
+export interface BrainRelation {
+  id: number;
+  sourceId: number;
+  targetId: number;
+  relationType: BrainRelationType;
+  strength: number;
+  description: string | null;
+  createdAt: number;
+}
+
+/** Processing log entry */
+export interface BrainProcessingLog {
+  id: number;
+  itemId: number | null;
+  sourceType: BrainSourceType;
+  conceptsExtracted: number;
+  relationsExtracted: number;
+  tokensUsed: number;
+  status: 'success' | 'partial' | 'failed';
+  errorMessage: string | null;
+  processedAt: number;
+}
+
+/** Aggregate statistics for the Brain Dashboard */
+export interface BrainStats {
+  totalKnowledge: number;
+  totalRelations: number;
+  processedItems: number;
+  totalLibraryItems: number;
+  recentNew: number; // new in last 7 days
+  byDomain: Record<string, number>;
+  byLevel: Record<BrainLevel, number>;
+}
+
+/** Search filters for knowledge queries */
+export interface BrainSearchFilters {
+  level?: BrainLevel;
+  domain?: string;
+  sourceType?: BrainSourceType;
+  minConfidence?: number;
+  dateFrom?: number;
+  dateTo?: number;
+}
+
+/** Paginated search result */
+export interface BrainSearchResult {
+  items: BrainKnowledge[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** Network graph data */
+export interface BrainNetworkNode {
+  id: number;
+  label: string;
+  level: BrainLevel;
+  domain: string | null;
+  confidence: number;
+}
+
+export interface BrainNetworkEdge {
+  source: number;
+  target: number;
+  type: BrainRelationType;
+  strength: number;
+}
+
+export interface BrainNetworkGraph {
+  nodes: BrainNetworkNode[];
+  edges: BrainNetworkEdge[];
+}
+
+/** Knowledge gap detection result */
+export interface BrainGap {
+  type: 'missing_concept' | 'weak_relation' | 'unprocessed_paper';
+  description: string;
+  suggestedAction: string;
+  relevantItemIds?: number[];
+}
+
+/** Extracted concept from AI extraction */
+export interface ExtractedConcept {
+  concept: string;
+  description: string;
+  level: BrainLevel;
+  domain: string;
+  confidence: number;
+  keywords: string[];
+}
+
+/** Extracted relation from AI extraction */
+export interface ExtractedRelation {
+  sourceConcept: string;
+  targetConcept: string;
+  relationType: BrainRelationType;
+  strength: number;
+  description?: string;
+}
+
+/** Result from concept extraction */
+export interface ExtractResult {
+  concepts: ExtractedConcept[];
+  relations: ExtractedRelation[];
+  tokensUsed: number;
+}
+
+/** Digest types */
+export type BrainDigestType = 'weekly' | 'domain_overview' | 'concept_map' | 'reading_guide';

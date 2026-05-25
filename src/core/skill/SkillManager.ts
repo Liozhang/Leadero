@@ -363,6 +363,9 @@ export class SkillManager {
     "save-rule", "delete-rule", "record-knowledge",
     // ── RSS writes ──
     "rss-subscribe", "rss-update-feed",
+    // ── Brain writes ──
+    "brain-extract-concepts", "brain-extract-from-conversation",
+    "brain-forget-concept", "brain-generate-digest",
   ]);
 
   /** Categories excluded from chat (read-only) mode to reduce tool definition overhead. */
@@ -414,6 +417,10 @@ export class SkillManager {
     "translate-and-summarize", "deep-literature-review",
     "citation-chain-analysis", "batch-annotate",
     "paper-gap-analysis", "auto-tagging", "draft-peer-review",
+    // ── Brain ──
+    "brain-extract-concepts", "brain-search-concepts",
+    "brain-explain-concept", "brain-find-gaps",
+    "brain-generate-digest", "brain-get-network",
   ]);
 
   /**
