@@ -1225,6 +1225,9 @@ class AgentEngine {
     // Client errors — never retry
     if ([400, 401, 403, 404, 422].includes(statusCode)) return false;
 
+    // Configuration errors — never retry
+    if (e.code === 'API_KEY_MISSING' || msg.includes("not configured")) return false;
+
     // Context/token limit exceeded — retrying won't help
     if (
       msg.includes("context_length_exceeded") ||

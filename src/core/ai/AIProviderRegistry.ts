@@ -342,7 +342,9 @@ class UnifiedAIProvider implements IAIProvider {
     }
 
     if (!this.apiKey && this.currentAuthMode === "api_key") {
-      throw new Error(`${this.name} API key not configured`);
+      const e = new Error(`${this.name} API key not configured. Please add an API key in Zotero Preferences → Leadero → AI Models.`);
+      (e as any).code = 'API_KEY_MISSING';
+      throw e;
     }
 
     try {
@@ -664,7 +666,9 @@ class UnifiedAIProvider implements IAIProvider {
     }
 
     if (!this.apiKey && this.currentAuthMode === "api_key") {
-      throw new Error(`${this.name} API key not configured`);
+      const e = new Error(`${this.name} API key not configured. Please add an API key in Zotero Preferences → Leadero → AI Models.`);
+      (e as any).code = 'API_KEY_MISSING';
+      throw e;
     }
 
     // For providers that don't support structured outputs (most OpenAI-compatible providers),
@@ -839,7 +843,9 @@ class UnifiedAIProvider implements IAIProvider {
     imageParams?: import("../../types/provider").ImageGenParams;
   }): Promise<{ url?: string; base64?: string; revisedPrompt?: string }> {
     if (!this.apiKey) {
-      throw new Error(`${this.name} API key not configured`);
+      const e = new Error(`${this.name} API key not configured. Please add an API key in Zotero Preferences → Leadero → AI Models.`);
+      (e as any).code = 'API_KEY_MISSING';
+      throw e;
     }
 
     const isStepFun = this.baseUrl.includes("stepfun");
@@ -925,7 +931,9 @@ class UnifiedAIProvider implements IAIProvider {
     model?: string;
   }): Promise<{ url?: string; base64?: string }> {
     if (!this.apiKey) {
-      throw new Error(`${this.name} API key not configured`);
+      const e = new Error(`${this.name} API key not configured. Please add an API key in Zotero Preferences → Leadero → AI Models.`);
+      (e as any).code = 'API_KEY_MISSING';
+      throw e;
     }
 
     const isStepFun = this.baseUrl.includes("stepfun");

@@ -456,3 +456,21 @@ pref-translate-target = 目標語言
 pref-translate-model = 翻譯模型
 pref-translate-maxchars = 最大字元數
 pref-translate-show-original = 翻譯時顯示原文
+
+# ========== Agent 操作 ==========
+pref-agent-confirm-add = 確認添加
+pref-agent-save = 儲存
+pref-agent-name-soul-required = 請填寫 Agent 名稱並選擇 Soul 人格。
+pref-agent-delete-confirm = 確定要刪除 Agent "{ $name }" 嗎？
+
+# ========== MinerU 測試 ==========
+pref-mineru-url-required = 請填寫服務地址
+pref-mineru-connected = 連線成功{ $version }
+pref-mineru-unhealthy = 服務不健康
+pref-mineru-connect-failed = 連線失敗
+
+# ========== 溫度說明 ==========
+pref-global-temp-hint = 當模型和 Agent 未指定溫度時使用此預設值
+
+# ========== 安全說明 ==========
+pref-security-note = API 密鑰存儲在本地 Zotero 設定檔中。請確保 Zotero 資料目錄的存取權限受系統保護。

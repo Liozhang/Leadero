@@ -41,16 +41,17 @@ pref("ai.glmcoding.apiKey", "");
 pref("ai.glmcoding.model", "glm-coding");
 pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/coding/paas/v4");
 
-// Feature-based provider selection
-pref("ai.selection.chat", "openai");
-pref("ai.selection.agent", "glmcoding");
-pref("ai.selection.vision", "openai");
-pref("ai.selection.metadata", "claude");
-pref("ai.selection.embedding", "openai");
+// Feature-based provider selection (empty = not configured, user must choose)
+pref("ai.selection.chat", "");
+pref("ai.selection.agent", "");
+pref("ai.selection.vision", "");
+pref("ai.selection.metadata", "");
+pref("ai.selection.embedding", "");
 
 // Common settings
 pref("ai.temperature", 0.7);
 pref("ai.toolConcurrency", 3);
+pref("ai.maxIterations", 100);
 
 // Context management
 pref("ai.model.maxContext", 128000);

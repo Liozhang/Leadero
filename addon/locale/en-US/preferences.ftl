@@ -461,3 +461,21 @@ prefs-column-features = Features
 
 # ========== Channels Description ==========
 pref-channels-desc = Communication channels bring AI capabilities into instant messaging tools. WeCom, DingTalk, and LINE require an external relay server.
+
+# ========== Agent Actions ==========
+pref-agent-confirm-add = Add
+pref-agent-save = Save
+pref-agent-name-soul-required = Please fill in the Agent name and select a Soul personality.
+pref-agent-delete-confirm = Are you sure you want to delete Agent "{ $name }"?
+
+# ========== MinerU Test ==========
+pref-mineru-url-required = Please enter the server URL
+pref-mineru-connected = Connected{ $version }
+pref-mineru-unhealthy = Service unhealthy
+pref-mineru-connect-failed = Connection failed
+
+# ========== Temperature Hint ==========
+pref-global-temp-hint = Used as fallback when model and Agent do not specify a temperature
+
+# ========== Security Note ==========
+pref-security-note = API keys are stored locally in the Zotero profile. Ensure your Zotero data directory is protected by system access controls.

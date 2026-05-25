@@ -47,6 +47,7 @@ declare namespace _ZoteroTypes {
       "ai.selection.embedding": string;
       "ai.temperature": number;
       "ai.toolConcurrency": number;
+      "ai.maxIterations": number;
       "ai.model.maxContext": number;
       "soul.active": string;
       "channel.chat.enabled": boolean;

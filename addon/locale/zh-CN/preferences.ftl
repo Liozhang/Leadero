@@ -461,3 +461,21 @@ prefs-column-features = 功能
 
 # ========== 渠道描述 ==========
 pref-channels-desc = 通讯渠道可将 AI 能力接入即时通讯工具。企业微信、钉钉和 LINE 需要外部中继服务器。
+
+# ========== Agent 操作 ==========
+pref-agent-confirm-add = 确认添加
+pref-agent-save = 保存
+pref-agent-name-soul-required = 请填写 Agent 名称并选择 Soul 人格。
+pref-agent-delete-confirm = 确定要删除 Agent "{ $name }" 吗？
+
+# ========== MinerU 测试 ==========
+pref-mineru-url-required = 请填写服务地址
+pref-mineru-connected = 连接成功{ $version }
+pref-mineru-unhealthy = 服务不健康
+pref-mineru-connect-failed = 连接失败
+
+# ========== 温度说明 ==========
+pref-global-temp-hint = 当模型和 Agent 未指定温度时使用此默认值
+
+# ========== 安全说明 ==========
+pref-security-note = API 密钥存储在本地 Zotero 配置文件中。请确保 Zotero 数据目录的访问权限受系统保护。
