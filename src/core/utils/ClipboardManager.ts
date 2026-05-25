@@ -7,10 +7,6 @@
  * 3. 所有方法异步，统一错误处理
  * 4. 符合内存泄漏防护：单例模式 + destroy 清理
  *
- * 参考实现:
- * - zotero-gpt: src/modules/Meet/Zotero.ts (getClipboardText)
- * - zotero-plugin-toolkit: dist/helpers/clipboard.js (ClipboardHelper)
- *
  * 生命周期:
  * - initialize(): 在 onStartup() 中调用一次
  * - destroy(): 在 onShutdown() 中调用
