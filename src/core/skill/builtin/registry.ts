@@ -33,6 +33,7 @@ import diagnosticsHandlers from "./handlers/diagnostics";
 import chatHistoryHandlers from "./handlers/chat-history";
 import cronHandlers from "./handlers/cron";
 import maintenanceHandlers from "./handlers/maintenance";
+import brainHandlers from "./handlers/brain";
 
 // External skill modules (already split before this refactoring)
 import feedSkills from "./feedSkills";
@@ -92,6 +93,16 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   "rank-items-by-relevance": "embedding",
   "search-annotations": "embedding",
   "rss-score-relevance": "embedding",
+
+  // Brain: academic knowledge extraction (use strongest model)
+  "brain-extract-concepts": "agent",
+  "brain-search-concepts": "agent",
+  "brain-get-network": "agent",
+  "brain-extract-from-conversation": "agent",
+  "brain-explain-concept": "agent",
+  "brain-forget-concept": "agent",
+  "brain-find-gaps": "agent",
+  "brain-generate-digest": "agent",
 };
 
 // ── Aggregate all handler modules into one flat object ───────────
@@ -118,6 +129,7 @@ export const executeSkill = {
   ...chatHistoryHandlers,
   ...cronHandlers,
   ...maintenanceHandlers,
+  ...brainHandlers,
 
   // ── Feed / Duplicate / Retraction forwarding ────────────────────
 

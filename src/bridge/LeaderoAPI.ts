@@ -368,5 +368,56 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return noteVersionStore.restoreVersion(versionId);
       },
     } as any,
+    brain: {
+      getStats: async () => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        return store.getStats();
+      },
+      searchKnowledge: async (query: string, filters: Record<string, any>, page: number, pageSize: number) => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        return store.searchKnowledge(query, filters, page, pageSize);
+      },
+      getConcept: async (id: number) => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        return store.getKnowledge(id);
+      },
+      deleteKnowledge: async (ids: number[]) => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        await store.deleteKnowledge(ids);
+        return { success: true };
+      },
+      excludeConcept: async (conceptId: number, addToExclusion?: boolean) => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        const concept = await store.getKnowledge(conceptId);
+        if (concept) {
+          await store.deleteKnowledge([concept.id]);
+          if (addToExclusion) {
+            const existing = getPrefDynamic('brain.excludedTags') as string || '';
+            const tags = existing ? existing.split('\n') : [];
+            if (!tags.includes(concept.concept)) {
+              tags.push(concept.concept);
+              setPrefDynamic('brain.excludedTags', tags.join('\n'));
+            }
+          }
+        }
+        return { success: true };
+      },
+      getNetwork: async (seedConcepts: string[], depth?: number, maxNodes?: number) => {
+        const { default: relationBuilder } = await import('../core/brain/RelationBuilder');
+        return relationBuilder.expandNetwork(seedConcepts, depth || 2, maxNodes || 30);
+      },
+      exportKnowledge: async (ids?: number[], format?: string) => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        return store.exportKnowledge(ids, (format || 'json') as 'json' | 'csv');
+      },
+      getAllDomains: async () => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        return store.getAllDomains();
+      },
+      getTopConcepts: async (limit?: number) => {
+        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        return store.getTopConcepts(limit || 20);
+      },
+    },
   };
 }

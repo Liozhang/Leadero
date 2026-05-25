@@ -6,6 +6,7 @@ import { Sidebar } from './components/Sidebar/Sidebar';
 import { ChatPane } from './components/Sidebar/ChatPane';
 import { GlobeSpinner } from './components/ui/GlobeSpinner';
 import { PostMessageBridge } from '../bridge/PostMessageBridge';
+import { BrainDashboard } from './components/Brain/BrainDashboard';
 import { initLocaleCache } from './utils/locale';
 
 /* Bundle CSS as raw strings via webpack asset/source.
@@ -24,6 +25,7 @@ import leaderoInputCss from '../../addon/content/chat/react/leadero-input.css';
 import leaderoSidebarCss from '../../addon/content/chat/react/leadero-sidebar.css';
 import leaderoCardsCss from '../../addon/content/chat/react/leadero-cards.css';
 import leaderoUtilitiesCss from '../../addon/content/chat/react/leadero-utilities.css';
+import leaderoBrainCss from '../../addon/content/chat/react/leadero-brain.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 import katexBundledCss from '../../addon/content/css/katex-bundled.css';
@@ -42,7 +44,7 @@ try {
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
     leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
-    leaderoUtilitiesCss,
+    leaderoUtilitiesCss, leaderoBrainCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }
@@ -66,6 +68,11 @@ function unmountFromElement(container: HTMLElement): void {
  */
 function mountElement(container: HTMLElement, element: React.ReactNode, label: string): void {
   unmountFromElement(container);
+
+  // Ensure CSS scope class is present so all .leadero-root selectors work
+  if (!container.classList.contains('leadero-root')) {
+    container.classList.add('leadero-root');
+  }
 
   const store = getStore();
   const wrapped = <Provider store={store}>{element}</Provider>;
@@ -137,6 +144,21 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
 
     // Phase 2: Full ChatPane when init message arrives from parent
     window.addEventListener('message', function onInit(e: MessageEvent) {
+      // Brain Dashboard init
+      if (e.data?.type === 'leadero-brain-init') {
+        window.removeEventListener('message', onInit);
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        initLocaleCache().then(() => {
+          root.render(
+            <Provider store={store}>
+              <BrainDashboard />
+            </Provider>
+          );
+        });
+        return;
+      }
+      // Chat init
       if (e.data?.type === 'leadero-init') {
         window.removeEventListener('message', onInit);
         const bridge = new PostMessageBridge();

@@ -1,0 +1,673 @@
+/** brain skill handlers — academic knowledge extraction, search, and management. */
+
+import { getPrefDynamic } from "../../../../utils/prefs";
+
+/**
+ * Check if the Academic Brain feature is enabled via preferences.
+ * AI-consuming operations (extraction, network expansion, gap analysis)
+ * require brain.enabled to be true. Pure read operations (search, explain)
+ * work regardless to allow querying existing knowledge.
+ */
+function isBrainEnabled(): boolean {
+  return !!getPrefDynamic("brain.enabled");
+}
+
+const handlers = {
+
+  // ── MVP: Extract concepts from papers ──────────────────────────
+
+  async brainExtractConcepts(args: {
+    itemIds?: number[];
+    collectionId?: number;
+    skipProcessed?: boolean;
+  }): Promise<{
+    success: boolean;
+    processedItems: number;
+    newConcepts: number;
+    newRelations: number;
+    tokensUsed: number;
+    errors?: string[];
+    disabled?: boolean;
+  }> {
+    if (!isBrainEnabled()) {
+      return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, disabled: true };
+    }
+
+    // Resolve item IDs
+    let itemIds = args.itemIds || [];
+    if (args.collectionId) {
+      try {
+        const collection = await Zotero.Collections.getAsync(args.collectionId);
+        if (!collection) {
+          return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: [`Collection ${args.collectionId} not found`] };
+        }
+        const childIds = collection.getChildItems().map((item: any) => item.id || item);
+        itemIds = [...itemIds, ...childIds];
+      } catch (e: any) {
+        return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: [`Failed to load collection: ${e.message || String(e)}`] };
+      }
+    }
+
+    // Deduplicate
+    itemIds = [...new Set(itemIds)];
+    if (itemIds.length === 0) {
+      return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: ["No item IDs provided"] };
+    }
+
+    try {
+      const { default: conceptExtractor } = await import("../../../brain/ConceptExtractor");
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
+      const { default: relationBuilder } = await import("../../../brain/RelationBuilder");
+
+      await academicBrainStore.initialize();
+
+      let processedItems = 0;
+      let totalNewConcepts = 0;
+      let totalNewRelations = 0;
+      let totalTokensUsed = 0;
+      const errors: string[] = [];
+
+      for (const itemId of itemIds) {
+        try {
+          // Skip already-processed items if requested
+          if (args.skipProcessed) {
+            const alreadyProcessed = await academicBrainStore.isProcessed(itemId, 'paper');
+            if (alreadyProcessed) continue;
+          }
+
+          // Extract concepts from paper
+          const result = await conceptExtractor.extractFromPaper(itemId);
+
+          if (result.concepts.length === 0) {
+            // Still log the processing to avoid reprocessing empty items
+            await academicBrainStore.logProcessing(itemId, 'paper', 0, 0, result.tokensUsed, 'success');
+            processedItems++;
+            totalTokensUsed += result.tokensUsed;
+            continue;
+          }
+
+          // Store extracted concepts
+          let newConcepts = 0;
+          for (const concept of result.concepts) {
+            const id = await academicBrainStore.storeKnowledge({
+              concept: concept.concept,
+              description: concept.description,
+              level: concept.level,
+              domain: concept.domain,
+              confidence: concept.confidence,
+              keywords: concept.keywords,
+              metadata: { sourceType: 'paper', sourceItemId: itemId },
+            });
+            if (id > 0) newConcepts++;
+          }
+          totalNewConcepts += newConcepts;
+
+          // Store extracted relations
+          const storedRelations = await relationBuilder.storeExtractedRelations(result.relations);
+          totalNewRelations += storedRelations;
+
+          // Log processing
+          await academicBrainStore.logProcessing(itemId, 'paper', newConcepts, storedRelations, result.tokensUsed, 'success');
+
+          processedItems++;
+          totalTokensUsed += result.tokensUsed;
+        } catch (e: any) {
+          errors.push(`Item ${itemId}: ${e.message || String(e)}`);
+          try {
+            await academicBrainStore.logProcessing(itemId, 'paper', 0, 0, 0, 'failed', e.message || String(e));
+          } catch {
+            // Logging failure should not interrupt the loop
+          }
+        }
+      }
+
+      return {
+        success: processedItems > 0,
+        processedItems,
+        newConcepts: totalNewConcepts,
+        newRelations: totalNewRelations,
+        tokensUsed: totalTokensUsed,
+        errors: errors.length > 0 ? errors : undefined,
+      };
+    } catch (e: any) {
+      return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: [e.message || String(e)] };
+    }
+  },
+
+  // ── MVP: Search concepts ───────────────────────────────────────
+
+  async brainSearchConcepts(args: {
+    query: string;
+    filters?: {
+      level?: string;
+      domain?: string;
+      sourceType?: string;
+      minConfidence?: number;
+      dateFrom?: number;
+      dateTo?: number;
+    };
+    page?: number;
+    pageSize?: number;
+  }): Promise<{
+    success: boolean;
+    results: {
+      items: Array<{
+        id: number;
+        concept: string;
+        description: string;
+        level: string;
+        domain: string | null;
+        confidence: number;
+        keywords: string[] | null;
+        createdAt: number;
+        updatedAt: number;
+      }>;
+      total: number;
+      page: number;
+      pageSize: number;
+    };
+    error?: string;
+  }> {
+    if (!args.query || !args.query.trim()) {
+      return { success: false, results: { items: [], total: 0, page: 1, pageSize: 20 } };
+    }
+
+    try {
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
+      await academicBrainStore.initialize();
+
+      const page = args.page || 1;
+      const pageSize = Math.min(args.pageSize || 20, 100);
+      const filters = args.filters || {};
+
+      const result = await academicBrainStore.searchKnowledge(
+        args.query,
+        filters as any,
+        page,
+        pageSize,
+      );
+
+      return {
+        success: true,
+        results: {
+          items: result.items.map((item) => ({
+            id: item.id,
+            concept: item.concept,
+            description: item.description,
+            level: item.level,
+            domain: item.domain,
+            confidence: item.confidence,
+            keywords: item.keywords,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+          })),
+          total: result.total,
+          page: result.page,
+          pageSize: result.pageSize,
+        },
+      };
+    } catch (e: any) {
+      return { success: false, results: { items: [], total: 0, page: 1, pageSize: 20 }, error: e.message || String(e) };
+    }
+  },
+
+  // ── Get concept network ────────────────────────────────────────
+
+  async brainGetNetwork(args: {
+    seedConcepts: string[];
+    depth?: number;
+    maxNodes?: number;
+  }): Promise<{
+    success: boolean;
+    nodes: Array<{ id: number; label: string; level: string; domain: string | null; confidence: number }>;
+    edges: Array<{ source: number; target: number; type: string; strength: number }>;
+    error?: string;
+    disabled?: boolean;
+  }> {
+    if (!isBrainEnabled()) {
+      return { success: false, nodes: [], edges: [], disabled: true };
+    }
+
+    if (!args.seedConcepts || args.seedConcepts.length === 0) {
+      return { success: false, nodes: [], edges: [] };
+    }
+
+    try {
+      const { default: relationBuilder } = await import("../../../brain/RelationBuilder");
+      const graph = await relationBuilder.expandNetwork(
+        args.seedConcepts,
+        args.depth || 2,
+        args.maxNodes || 30,
+      );
+
+      return {
+        success: true,
+        nodes: graph.nodes.map((n) => ({
+          id: n.id,
+          label: n.label,
+          level: n.level,
+          domain: n.domain,
+          confidence: n.confidence,
+        })),
+        edges: graph.edges.map((e) => ({
+          source: e.source,
+          target: e.target,
+          type: e.type,
+          strength: e.strength,
+        })),
+      };
+    } catch (e: any) {
+      return { success: false, nodes: [], edges: [], error: e.message || String(e) };
+    }
+  },
+
+  // ── Extract from conversation ──────────────────────────────────
+
+  async brainExtractFromConversation(args: {
+    context: string;
+    focus?: string;
+  }): Promise<{
+    success: boolean;
+    concepts: Array<{
+      concept: string;
+      description: string;
+      level: string;
+      domain: string;
+      confidence: number;
+      keywords: string[];
+    }>;
+    relations: Array<{
+      sourceConcept: string;
+      targetConcept: string;
+      relationType: string;
+      strength: number;
+      description?: string;
+    }>;
+    tokensUsed: number;
+    error?: string;
+    disabled?: boolean;
+  }> {
+    if (!isBrainEnabled()) {
+      return { success: false, concepts: [], relations: [], tokensUsed: 0, disabled: true };
+    }
+
+    if (!args.context || args.context.trim().length < 50) {
+      return { success: false, concepts: [], relations: [], tokensUsed: 0, error: "Context text is too short for meaningful extraction (minimum 50 characters)" };
+    }
+
+    try {
+      const { default: conceptExtractor } = await import("../../../brain/ConceptExtractor");
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
+      const { default: relationBuilder } = await import("../../../brain/RelationBuilder");
+
+      await academicBrainStore.initialize();
+
+      const result = await conceptExtractor.extractFromConversation(
+        args.context,
+        args.focus,
+      );
+
+      // Store extracted concepts
+      for (const concept of result.concepts) {
+        await academicBrainStore.storeKnowledge({
+          concept: concept.concept,
+          description: concept.description,
+          level: concept.level,
+          domain: concept.domain,
+          confidence: concept.confidence,
+          keywords: concept.keywords,
+          metadata: { sourceType: 'conversation' },
+        });
+      }
+
+      // Store relations
+      await relationBuilder.storeExtractedRelations(result.relations);
+
+      // Log processing
+      await academicBrainStore.logProcessing(
+        null,
+        'conversation',
+        result.concepts.length,
+        result.relations.length,
+        result.tokensUsed,
+        'success',
+      );
+
+      return {
+        success: true,
+        concepts: result.concepts,
+        relations: result.relations,
+        tokensUsed: result.tokensUsed,
+      };
+    } catch (e: any) {
+      return { success: false, concepts: [], relations: [], tokensUsed: 0, error: e.message || String(e) };
+    }
+  },
+
+  // ── Explain a concept ──────────────────────────────────────────
+
+  async brainExplainConcept(args: {
+    concept: string;
+    depth?: string;
+    includeRelated?: boolean;
+  }): Promise<{
+    success: boolean;
+    concept?: {
+      id: number;
+      concept: string;
+      description: string;
+      level: string;
+      domain: string | null;
+      confidence: number;
+      keywords: string[] | null;
+    };
+    related?: Array<{
+      concept: string;
+      relationType: string;
+      strength: number;
+      description: string | null;
+    }>;
+    error?: string;
+  }> {
+    if (!args.concept || !args.concept.trim()) {
+      return { success: false, error: "Concept name is required" };
+    }
+
+    try {
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
+      await academicBrainStore.initialize();
+
+      // Search for the concept
+      const searchResult = await academicBrainStore.searchKnowledge(
+        args.concept,
+        {},
+        1,
+        1,
+      );
+
+      if (searchResult.items.length === 0) {
+        return { success: false, error: `Concept "${args.concept}" not found in the knowledge base` };
+      }
+
+      const match = searchResult.items[0];
+
+      const result: any = {
+        success: true,
+        concept: {
+          id: match.id,
+          concept: match.concept,
+          description: match.description,
+          level: match.level,
+          domain: match.domain,
+          confidence: match.confidence,
+          keywords: match.keywords,
+        },
+      };
+
+      // Fetch related concepts for standard/comprehensive depth
+      const depth = args.depth || 'standard';
+      if (depth === 'standard' || depth === 'comprehensive' || args.includeRelated) {
+        const relations = await academicBrainStore.getRelationsForConcept(match.id);
+        result.related = relations.map((r) => {
+          const isSource = r.sourceId === match.id;
+          return {
+            concept: String(isSource ? r.targetId : r.sourceId),
+            relationType: r.relationType,
+            strength: r.strength,
+            description: r.description,
+          };
+        });
+      }
+
+      return result;
+    } catch (e: any) {
+      return { success: false, error: e.message || String(e) };
+    }
+  },
+
+  // ── Forget (delete) a concept ──────────────────────────────────
+
+  async brainForgetConcept(args: {
+    conceptId?: number;
+    conceptIds?: number[];
+    addToExclusionList?: boolean;
+  }): Promise<{
+    success: boolean;
+    deletedCount: number;
+    error?: string;
+    disabled?: boolean;
+  }> {
+    if (!isBrainEnabled()) {
+      return { success: false, deletedCount: 0, disabled: true };
+    }
+
+    // Accept both single conceptId and array conceptIds
+    const ids: number[] = [];
+    if (args.conceptId != null) ids.push(args.conceptId);
+    if (args.conceptIds?.length) ids.push(...args.conceptIds);
+    const uniqueIds = [...new Set(ids)];
+
+    if (uniqueIds.length === 0) {
+      return { success: false, deletedCount: 0, error: "No concept IDs provided" };
+    }
+
+    try {
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
+      const { getPrefDynamic, setPrefDynamic } = await import("../../../../utils/prefs");
+      await academicBrainStore.initialize();
+
+      // Optionally add to exclusion list before deleting
+      if (args.addToExclusionList !== false) {
+        for (const id of uniqueIds) {
+          try {
+            const concept = await academicBrainStore.getKnowledge(id);
+            if (concept?.concept) {
+              const existing = getPrefDynamic('brain.excludedTags') as string || '';
+              const tags = existing ? existing.split('\n') : [];
+              if (!tags.includes(concept.concept)) {
+                tags.push(concept.concept);
+                setPrefDynamic('brain.excludedTags', tags.join('\n'));
+              }
+            }
+          } catch { /* continue even if exclusion fails */ }
+        }
+      }
+
+      await academicBrainStore.deleteKnowledge(uniqueIds);
+
+      return { success: true, deletedCount: uniqueIds.length };
+    } catch (e: any) {
+      return { success: false, deletedCount: 0, error: e.message || String(e) };
+    }
+  },
+
+  // ── Find knowledge gaps ────────────────────────────────────────
+
+  async brainFindGaps(args?: {
+    domain?: string;
+    minConfidence?: number;
+  }): Promise<{
+    success: boolean;
+    gaps: Array<{
+      type: string;
+      description: string;
+      suggestedAction: string;
+    }>;
+    stats?: {
+      totalKnowledge: number;
+      totalRelations: number;
+      processedItems: number;
+      totalLibraryItems: number;
+    };
+    error?: string;
+    disabled?: boolean;
+  }> {
+    if (!isBrainEnabled()) {
+      return { success: false, gaps: [], disabled: true };
+    }
+
+    try {
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
+      await academicBrainStore.initialize();
+
+      const stats = await academicBrainStore.getStats();
+      const gaps: Array<{ type: string; description: string; suggestedAction: string }> = [];
+
+      // Gap: unprocessed papers
+      if (stats.totalLibraryItems > 0 && stats.processedItems < stats.totalLibraryItems * 0.3) {
+        const unprocessed = stats.totalLibraryItems - stats.processedItems;
+        gaps.push({
+          type: "unprocessed_paper",
+          description: `${unprocessed} papers in your library have not been processed for knowledge extraction (${Math.round(stats.processedItems / stats.totalLibraryItems * 100)}% coverage)`,
+          suggestedAction: "Run brain-extract-concepts on your most important collections to build a comprehensive knowledge base",
+        });
+      }
+
+      // Gap: sparse relations
+      if (stats.totalKnowledge > 5 && stats.totalRelations < stats.totalKnowledge * 0.3) {
+        gaps.push({
+          type: "weak_relation",
+          description: `Only ${stats.totalRelations} relations between ${stats.totalKnowledge} concepts — the knowledge graph is sparse`,
+          suggestedAction: "Use brain-get-network to explore concepts and brain-extract-concepts with skipProcessed=false to infer additional relations",
+        });
+      }
+
+      // Gap: domain coverage
+      const domainCount = Object.keys(stats.byDomain).length;
+      if (domainCount > 0 && args?.domain) {
+        const domainItems = stats.byDomain[args.domain] || 0;
+        if (domainItems === 0) {
+          gaps.push({
+            type: "missing_concept",
+            description: `No concepts found for domain "${args.domain}"`,
+            suggestedAction: `Process papers in the "${args.domain}" domain using brain-extract-concepts`,
+          });
+        }
+      }
+
+      // Gap: low confidence concepts
+      const confidenceThreshold = args?.minConfidence ?? 50;
+      if (stats.totalKnowledge > 10) {
+        const searchResult = await academicBrainStore.searchKnowledge(
+          "",
+          { minConfidence: 0, level: undefined },
+          1,
+          100,
+        );
+        const lowConfidence = searchResult.items.filter(
+          (item) => item.confidence * 100 < confidenceThreshold,
+        );
+        if (lowConfidence.length > stats.totalKnowledge * 0.4) {
+          gaps.push({
+            type: "weak_relation",
+            description: `${lowConfidence.length} out of ${stats.totalKnowledge} concepts have confidence below ${confidenceThreshold}%`,
+            suggestedAction: "Re-extract concepts from the source papers to improve confidence scores, or review and manually curate low-confidence entries",
+          });
+        }
+      }
+
+      return {
+        success: true,
+        gaps,
+        stats: {
+          totalKnowledge: stats.totalKnowledge,
+          totalRelations: stats.totalRelations,
+          processedItems: stats.processedItems,
+          totalLibraryItems: stats.totalLibraryItems,
+        },
+      };
+    } catch (e: any) {
+      return { success: false, gaps: [], error: e.message || String(e) };
+    }
+  },
+
+  // ── Generate digest ────────────────────────────────────────────
+
+  async brainGenerateDigest(args?: {
+    type?: string;
+    domain?: string;
+  }): Promise<{
+    success: boolean;
+    digest?: string;
+    stats?: {
+      totalKnowledge: number;
+      totalRelations: number;
+      processedItems: number;
+      recentNew: number;
+    };
+    topDomains?: Array<{ domain: string; count: number }>;
+    error?: string;
+    disabled?: boolean;
+  }> {
+    if (!isBrainEnabled()) {
+      return { success: false, disabled: true };
+    }
+
+    try {
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
+      await academicBrainStore.initialize();
+
+      const stats = await academicBrainStore.getStats();
+
+      if (stats.totalKnowledge === 0) {
+        return { success: false, error: "Knowledge base is empty. Extract concepts from your papers first." };
+      }
+
+      const topDomains = Object.entries(stats.byDomain)
+        .map(([domain, count]) => ({ domain, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+
+      const topConcepts = await academicBrainStore.getTopConcepts(10);
+
+      const digestType = args?.type || "domain_overview";
+      const digestLines: string[] = [
+        `# Academic Brain Digest (${digestType})`,
+        "",
+        `Total concepts: ${stats.totalKnowledge} | Relations: ${stats.totalRelations} | Processed items: ${stats.processedItems} | New this week: ${stats.recentNew}`,
+        "",
+        "## Top Domains",
+        ...topDomains.map((d) => `- ${d.domain}: ${d.count} concepts`),
+        "",
+        "## Top Concepts",
+        ...topConcepts.slice(0, 10).map((c) => `- **${c.concept}** (${c.level}, confidence: ${Math.round(c.confidence * 100)}%): ${c.description}`),
+        "",
+        `## Knowledge by Level`,
+        ...Object.entries(stats.byLevel)
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([level, count]) => `- ${level}: ${count} concepts`),
+      ];
+
+      if (args?.domain && stats.byDomain[args.domain]) {
+        const domainResult = await academicBrainStore.searchKnowledge(
+          "",
+          { domain: args.domain },
+          1,
+          20,
+        );
+        digestLines.push(
+          "",
+          `## Domain Focus: ${args.domain} (${domainResult.total} concepts)`,
+          ...domainResult.items.map((c) => `- **${c.concept}** (${c.level}): ${c.description}`),
+        );
+      }
+
+      return {
+        success: true,
+        digest: digestLines.join("\n"),
+        stats: {
+          totalKnowledge: stats.totalKnowledge,
+          totalRelations: stats.totalRelations,
+          processedItems: stats.processedItems,
+          recentNew: stats.recentNew,
+        },
+        topDomains,
+      };
+    } catch (e: any) {
+      return { success: false, error: e.message || String(e) };
+    }
+  },
+
+};
+
+export default handlers;

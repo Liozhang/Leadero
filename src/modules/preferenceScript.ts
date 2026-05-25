@@ -61,4 +61,23 @@ async function updatePrefsUI() {
   updateSkillsList(doc);
   updatePromptsList(doc);
   renderDictList(doc);
+  initBrainUI(doc);
+}
+
+function initBrainUI(doc: Document): void {
+  const enabledCheckbox = doc.getElementById("zotero-prefpane-__addonRef__-brain-enabled") as HTMLInputElement;
+  const tokenAcceptedCheckbox = doc.getElementById("zotero-prefpane-__addonRef__-brain-token-accepted") as HTMLInputElement;
+  if (!enabledCheckbox || !tokenAcceptedCheckbox) return;
+
+  const updateEnabledState = () => {
+    const accepted = tokenAcceptedCheckbox.checked;
+    enabledCheckbox.disabled = !accepted;
+    if (!accepted) {
+      enabledCheckbox.checked = false;
+      (enabledCheckbox as any).doCommand();
+    }
+  };
+
+  tokenAcceptedCheckbox.addEventListener("command", updateEnabledState);
+  updateEnabledState();
 }

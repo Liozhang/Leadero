@@ -1,0 +1,580 @@
+/**
+ * AcademicBrainStore - CRUD operations for the Academic Brain knowledge base
+ *
+ * Manages academic knowledge entries, concept relations, and processing logs.
+ * Reuses EmbeddingStore for vector storage (negative IDs distinguish from Zotero items).
+ *
+ * @module core/brain/AcademicBrainStore
+ */
+
+import type {
+  BrainKnowledge,
+  BrainRelation,
+  BrainSearchFilters,
+  BrainSearchResult,
+  BrainStats,
+  BrainNetworkGraph,
+  BrainNetworkNode,
+  BrainNetworkEdge,
+  BrainProcessingLog,
+  BrainSourceType,
+  BrainLevel,
+} from '../../types/brain';
+
+const BATCH_SIZE = 900; // SQLite variable limit safety
+
+class AcademicBrainStore {
+  private initialized = false;
+
+  async initialize(): Promise<void> {
+    if (this.initialized) return;
+    // Schema is initialized by brain/schema.ts in hooks.ts Phase 1
+    this.initialized = true;
+  }
+
+  // ─── Knowledge CRUD ──────────────────────────────────────────────
+
+  async storeKnowledge(entry: {
+    concept: string;
+    description: string;
+    level: BrainLevel;
+    domain?: string | null;
+    confidence: number;
+    keywords?: string[] | null;
+    metadata?: Record<string, any> | null;
+  }): Promise<number> {
+    const now = Date.now();
+    const keywordsJson = entry.keywords ? JSON.stringify(entry.keywords) : null;
+    const metadataJson = entry.metadata ? JSON.stringify(entry.metadata) : null;
+
+    try {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_academic_knowledge (concept, description, level, domain, confidence, keywords, metadata, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(concept, domain) DO UPDATE SET
+           description = excluded.description,
+           level = excluded.level,
+           confidence = MAX(leadero_academic_knowledge.confidence, excluded.confidence),
+           keywords = excluded.keywords,
+           metadata = excluded.metadata,
+           updated_at = excluded.updated_at`,
+        [
+          entry.concept,
+          entry.description,
+          entry.level,
+          entry.domain ?? null,
+          entry.confidence,
+          keywordsJson,
+          metadataJson,
+          now,
+          now,
+        ],
+      );
+
+      // Get the ID
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT id FROM leadero_academic_knowledge WHERE concept = ? AND domain IS ?`,
+        [entry.concept, entry.domain ?? null],
+      );
+      return rows?.[0]?.id ?? 0;
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.storeKnowledge failed: ${e}`);
+      return 0;
+    }
+  }
+
+  async getKnowledge(id: number): Promise<BrainKnowledge | null> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_academic_knowledge WHERE id = ?`,
+        [id],
+      );
+      return rows?.[0] ? this.rowToKnowledge(rows[0]) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async searchKnowledge(
+    query: string,
+    filters: BrainSearchFilters,
+    page: number = 1,
+    pageSize: number = 20,
+  ): Promise<BrainSearchResult> {
+    try {
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      // Text search on concept and description
+      if (query.trim()) {
+        conditions.push(`(concept LIKE ? OR description LIKE ? OR keywords LIKE ?)`);
+        const likeQuery = `%${query}%`;
+        params.push(likeQuery, likeQuery, likeQuery);
+      }
+
+      // Filters
+      if (filters.level) {
+        conditions.push(`level = ?`);
+        params.push(filters.level);
+      }
+      if (filters.domain) {
+        conditions.push(`domain = ?`);
+        params.push(filters.domain);
+      }
+      if (filters.minConfidence != null) {
+        conditions.push(`confidence >= ?`);
+        params.push(filters.minConfidence / 100);
+      }
+      if (filters.dateFrom) {
+        conditions.push(`created_at >= ?`);
+        params.push(filters.dateFrom);
+      }
+      if (filters.dateTo) {
+        conditions.push(`created_at <= ?`);
+        params.push(filters.dateTo);
+      }
+
+      const whereClause =
+        conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+      // Count
+      const countRows = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) as total FROM leadero_academic_knowledge ${whereClause}`,
+        params,
+      );
+      const total = countRows?.[0]?.total ?? 0;
+
+      // Paginated query
+      const offset = (page - 1) * pageSize;
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_academic_knowledge ${whereClause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`,
+        [...params, pageSize, offset],
+      );
+
+      return {
+        items: (rows || []).map((r: any) => this.rowToKnowledge(r)),
+        total,
+        page,
+        pageSize,
+      };
+    } catch (e) {
+      return { items: [], total: 0, page, pageSize };
+    }
+  }
+
+  async deleteKnowledge(ids: number[]): Promise<void> {
+    if (ids.length === 0) return;
+
+    try {
+      // Delete in batches to respect SQLite variable limit
+      for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+        const batch = ids.slice(i, i + BATCH_SIZE);
+        const placeholders = batch.map(() => '?').join(',');
+
+        // Delete relations first (cascade should handle this, but be explicit)
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_knowledge_relations WHERE source_id IN (${placeholders}) OR target_id IN (${placeholders})`,
+          [...batch, ...batch],
+        );
+
+        // Delete knowledge
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_academic_knowledge WHERE id IN (${placeholders})`,
+          batch,
+        );
+
+        // Delete embeddings (negative IDs)
+        const embeddingStore = (await import('../search/EmbeddingStore')).default;
+        for (const id of batch) {
+          await embeddingStore.deleteEmbedding(-id, '*');
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.deleteKnowledge failed: ${e}`);
+    }
+  }
+
+  // ─── Relations ───────────────────────────────────────────────────
+
+  async storeRelation(
+    sourceId: number,
+    targetId: number,
+    relationType: string,
+    strength: number = 0.5,
+    description?: string,
+  ): Promise<void> {
+    const now = Date.now();
+    try {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_knowledge_relations (source_id, target_id, relation_type, strength, description, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(source_id, target_id, relation_type) DO UPDATE SET
+           strength = MAX(leadero_knowledge_relations.strength, excluded.strength),
+           description = COALESCE(excluded.description, leadero_knowledge_relations.description)`,
+        [sourceId, targetId, relationType, strength, description ?? null, now],
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.storeRelation failed: ${e}`);
+    }
+  }
+
+  async getRelationsForConcept(id: number): Promise<BrainRelation[]> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT r.* FROM leadero_knowledge_relations r
+         WHERE r.source_id = ? OR r.target_id = ?
+         ORDER BY r.strength DESC`,
+        [id, id],
+      );
+      return (rows || []).map((r: any) => this.rowToRelation(r));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // ─── Network Graph ───────────────────────────────────────────────
+
+  async getNetworkGraph(
+    seedIds: number[],
+    depth: number = 2,
+    maxNodes: number = 30,
+  ): Promise<BrainNetworkGraph> {
+    const visitedIds = new Set<number>();
+    const currentFrontier = new Set(seedIds);
+    const nodes: BrainNetworkNode[] = [];
+    const edges: BrainNetworkEdge[] = [];
+
+    try {
+      for (let d = 0; d < depth; d++) {
+        if (visitedIds.size >= maxNodes) break;
+        if (currentFrontier.size === 0) break;
+
+        const frontierIds = Array.from(currentFrontier).filter(
+          (id) => !visitedIds.has(id),
+        );
+        if (frontierIds.length === 0) break;
+
+        // Fetch knowledge entries for frontier
+        for (const id of frontierIds) {
+          if (visitedIds.size >= maxNodes) break;
+          visitedIds.add(id);
+          const knowledge = await this.getKnowledge(id);
+          if (knowledge) {
+            nodes.push({
+              id: knowledge.id,
+              label: knowledge.concept,
+              level: knowledge.level,
+              domain: knowledge.domain,
+              confidence: knowledge.confidence,
+            });
+          }
+        }
+
+        // Fetch relations for frontier
+        const idBatches = this.chunkArray(frontierIds, BATCH_SIZE);
+        const nextFrontier = new Set<number>();
+
+        for (const batch of idBatches) {
+          const placeholders = batch.map(() => '?').join(',');
+          const rows = await Zotero.DB.queryAsync(
+            `SELECT * FROM leadero_knowledge_relations
+             WHERE source_id IN (${placeholders}) OR target_id IN (${placeholders})`,
+            [...batch, ...batch],
+          );
+
+          for (const row of rows || []) {
+            edges.push({
+              source: row.source_id,
+              target: row.target_id,
+              type: row.relation_type,
+              strength: row.strength,
+            });
+
+            // Add unvisited neighbors to next frontier
+            if (!visitedIds.has(row.source_id)) nextFrontier.add(row.source_id);
+            if (!visitedIds.has(row.target_id)) nextFrontier.add(row.target_id);
+          }
+        }
+
+        currentFrontier.clear();
+        for (const id of nextFrontier) {
+          if (visitedIds.size + currentFrontier.size < maxNodes) {
+            currentFrontier.add(id);
+          }
+        }
+      }
+
+      // Fill in any remaining nodes from edges
+      for (const edge of edges) {
+        if (!visitedIds.has(edge.source)) {
+          visitedIds.add(edge.source);
+          const k = await this.getKnowledge(edge.source);
+          if (k)
+            nodes.push({
+              id: k.id,
+              label: k.concept,
+              level: k.level,
+              domain: k.domain,
+              confidence: k.confidence,
+            });
+        }
+        if (!visitedIds.has(edge.target)) {
+          visitedIds.add(edge.target);
+          const k = await this.getKnowledge(edge.target);
+          if (k)
+            nodes.push({
+              id: k.id,
+              label: k.concept,
+              level: k.level,
+              domain: k.domain,
+              confidence: k.confidence,
+            });
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.getNetworkGraph failed: ${e}`);
+    }
+
+    return { nodes, edges };
+  }
+
+  // ─── Processing Log ──────────────────────────────────────────────
+
+  async logProcessing(
+    itemId: number | null,
+    sourceType: BrainSourceType,
+    conceptsExtracted: number,
+    relationsExtracted: number,
+    tokensUsed: number,
+    status: 'success' | 'partial' | 'failed' = 'success',
+    errorMessage?: string,
+  ): Promise<void> {
+    try {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_knowledge_processing_log (item_id, source_type, concepts_extracted, relations_extracted, tokens_used, status, error_message, processed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(item_id, source_type) DO UPDATE SET
+           concepts_extracted = excluded.concepts_extracted,
+           relations_extracted = excluded.relations_extracted,
+           tokens_used = excluded.tokens_used,
+           status = excluded.status,
+           error_message = excluded.error_message,
+           processed_at = excluded.processed_at`,
+        [
+          itemId,
+          sourceType,
+          conceptsExtracted,
+          relationsExtracted,
+          tokensUsed,
+          status,
+          errorMessage ?? null,
+          Date.now(),
+        ],
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.logProcessing failed: ${e}`);
+    }
+  }
+
+  async isProcessed(itemId: number, sourceType: string): Promise<boolean> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT id FROM leadero_knowledge_processing_log WHERE item_id = ? AND source_type = ? AND status = 'success'`,
+        [itemId, sourceType],
+      );
+      return (rows?.length ?? 0) > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ─── Statistics ───────────────────────────────────────────────────
+
+  async getStats(): Promise<BrainStats> {
+    try {
+      const [knowledgeRows, relationRows, processedRows, libraryRows, recentRows] =
+        await Promise.all([
+          Zotero.DB.queryAsync(
+            `SELECT domain, level, COUNT(*) as count FROM leadero_academic_knowledge GROUP BY domain, level`,
+          ),
+          Zotero.DB.queryAsync(`SELECT COUNT(*) as count FROM leadero_knowledge_relations`),
+          Zotero.DB.queryAsync(
+            `SELECT COUNT(DISTINCT item_id) as count FROM leadero_knowledge_processing_log WHERE status = 'success'`,
+          ),
+          Zotero.DB.queryAsync(
+            `SELECT COUNT(*) as count FROM items WHERE libraryID = ? AND itemTypeID != 14`,
+            [Zotero.Libraries.userLibraryID],
+          ),
+          Zotero.DB.queryAsync(
+            `SELECT COUNT(*) as count FROM leadero_academic_knowledge WHERE created_at > ?`,
+            [Date.now() - 7 * 24 * 60 * 60 * 1000],
+          ),
+        ]);
+
+      const byDomain: Record<string, number> = {};
+      const byLevel = {} as Record<BrainLevel, number>;
+      let totalKnowledge = 0;
+
+      for (const row of knowledgeRows || []) {
+        const domain = row.domain || 'general';
+        byDomain[domain] = (byDomain[domain] || 0) + row.count;
+        const lv = row.level as BrainLevel;
+        byLevel[lv] = (byLevel[lv] || 0) + row.count;
+        totalKnowledge += row.count;
+      }
+
+      return {
+        totalKnowledge,
+        totalRelations: relationRows?.[0]?.count ?? 0,
+        processedItems: processedRows?.[0]?.count ?? 0,
+        totalLibraryItems: libraryRows?.[0]?.count ?? 0,
+        recentNew: recentRows?.[0]?.count ?? 0,
+        byDomain,
+        byLevel,
+      };
+    } catch (e) {
+      return {
+        totalKnowledge: 0,
+        totalRelations: 0,
+        processedItems: 0,
+        totalLibraryItems: 0,
+        recentNew: 0,
+        byDomain: {},
+        byLevel: {} as Record<BrainLevel, number>,
+      };
+    }
+  }
+
+  async getAllDomains(): Promise<string[]> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT DISTINCT domain FROM leadero_academic_knowledge WHERE domain IS NOT NULL ORDER BY domain`,
+      );
+      return (rows || []).map((r: any) => r.domain);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async getTopConcepts(limit: number = 20): Promise<BrainKnowledge[]> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT k.* FROM leadero_academic_knowledge k
+         ORDER BY k.confidence DESC, k.updated_at DESC
+         LIMIT ?`,
+        [limit],
+      );
+      return (rows || []).map((r: any) => this.rowToKnowledge(r));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // ─── Bulk Operations ─────────────────────────────────────────────
+
+  async clearAll(): Promise<void> {
+    try {
+      await Zotero.DB.queryAsync(`DELETE FROM leadero_knowledge_relations`);
+      await Zotero.DB.queryAsync(`DELETE FROM leadero_academic_knowledge`);
+      await Zotero.DB.queryAsync(`DELETE FROM leadero_knowledge_processing_log`);
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.clearAll failed: ${e}`);
+    }
+  }
+
+  async exportKnowledge(
+    ids?: number[],
+    format: 'json' | 'csv' = 'json',
+  ): Promise<string> {
+    try {
+      let rows: any[];
+      if (ids && ids.length > 0) {
+        const placeholders = ids.map(() => '?').join(',');
+        rows = await Zotero.DB.queryAsync(
+          `SELECT * FROM leadero_academic_knowledge WHERE id IN (${placeholders})`,
+          ids,
+        );
+      } else {
+        rows = await Zotero.DB.queryAsync(
+          `SELECT * FROM leadero_academic_knowledge ORDER BY domain, concept`,
+        );
+      }
+
+      if (format === 'json') {
+        return JSON.stringify(
+          (rows || []).map((r: any) => this.rowToKnowledge(r)),
+          null,
+          2,
+        );
+      }
+
+      // CSV format
+      const items = (rows || []).map((r: any) => this.rowToKnowledge(r));
+      const header = 'id,concept,description,level,domain,confidence,keywords,createdAt\n';
+      const body = items
+        .map(
+          (i) =>
+            `${i.id},"${i.concept.replace(/"/g, '""')}","${i.description.replace(/"/g, '""')}",${i.level},"${i.domain || ''}",${i.confidence},"${(i.keywords || []).join(';')}",${i.createdAt}`,
+        )
+        .join('\n');
+      return header + body;
+    } catch (e) {
+      return '[]';
+    }
+  }
+
+  // ─── Cleanup ─────────────────────────────────────────────────────
+
+  async cleanupOrphans(olderThanDays: number = 30): Promise<number> {
+    try {
+      const result = await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_academic_knowledge
+         WHERE id NOT IN (SELECT DISTINCT source_id FROM leadero_knowledge_relations UNION SELECT DISTINCT target_id FROM leadero_knowledge_relations)
+         AND created_at < ?`,
+        [Date.now() - olderThanDays * 24 * 60 * 60 * 1000],
+      );
+      return (result as any)?.changes ?? 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  // ─── Helpers ──────────────────────────────────────────────────────
+
+  private rowToKnowledge(row: any): BrainKnowledge {
+    return {
+      id: row.id,
+      concept: row.concept,
+      description: row.description,
+      level: row.level as BrainLevel,
+      domain: row.domain,
+      confidence: row.confidence,
+      keywords: row.keywords ? JSON.parse(row.keywords) : null,
+      metadata: row.metadata ? JSON.parse(row.metadata) : null,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  }
+
+  private rowToRelation(row: any): BrainRelation {
+    return {
+      id: row.id,
+      sourceId: row.source_id,
+      targetId: row.target_id,
+      relationType: row.relation_type,
+      strength: row.strength,
+      description: row.description,
+      createdAt: row.created_at,
+    };
+  }
+
+  private chunkArray<T>(arr: T[], size: number): T[][] {
+    const chunks: T[][] = [];
+    for (let i = 0; i < arr.length; i += size) {
+      chunks.push(arr.slice(i, i + size));
+    }
+    return chunks;
+  }
+}
+
+export default new AcademicBrainStore();

@@ -895,6 +895,123 @@
     </html:div>
   </html:div>
 
+  <!-- ========== Category: 学术脑 ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header cat-automation"
+         data-action="toggle-category" data-category="brain">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-brain">学术脑</html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-brain-desc">AI 驱动的学术知识提取与管理</html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="brain">
+
+    <!-- ==================== Brain Settings ==================== -->
+    <groupbox aria-label="Brain">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-brain-title">学术脑设置</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-brain-token-warning" id="leadero-brain-token-warning" style="color: #b45309; font-weight: 500;">
+        ⚠️ 学术脑功能将消耗大量 AI tokens。启用前请确认您的 token 预算充足。
+      </description>
+
+      <checkbox id="zotero-prefpane-__addonRef__-brain-token-accepted"
+        preference="brain.tokenWarningAccepted" native="true"
+        data-l10n-id="pref-brain-token-accepted"
+        label="我已了解 token 消耗风险" />
+
+      <separator class="thin" />
+
+      <checkbox id="zotero-prefpane-__addonRef__-brain-enabled"
+        preference="brain.enabled" native="true"
+        data-l10n-id="pref-brain-enabled"
+        label="启用学术脑" />
+
+      <checkbox id="zotero-prefpane-__addonRef__-brain-manual-only"
+        preference="brain.manualOnly" native="true"
+        data-l10n-id="pref-brain-manual-only"
+        label="仅手动触发（不自动学习）" />
+
+      <separator class="thin" />
+
+      <label class="section-label" data-l10n-id="pref-brain-sources">知识来源</label>
+
+      <checkbox id="zotero-prefpane-__addonRef__-brain-source-papers"
+        preference="brain.source.papers" native="true"
+        data-l10n-id="pref-brain-source-papers"
+        label="论文全文" />
+
+      <checkbox id="zotero-prefpane-__addonRef__-brain-source-annotations"
+        preference="brain.source.annotations" native="true"
+        data-l10n-id="pref-brain-source-annotations"
+        label="批注与高亮" />
+
+      <checkbox id="zotero-prefpane-__addonRef__-brain-source-notes"
+        preference="brain.source.notes" native="true"
+        data-l10n-id="pref-brain-source-notes"
+        label="用户笔记" />
+
+      <separator class="thin" />
+
+      <html:div class="form-grid">
+        <label data-l10n-id="pref-brain-batch-limit">单次提取上限</label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-brain-batch-limit"
+          preference="brain.batchLimit" min="1" max="20" step="1" value="5"
+          style="width: 80px;" />
+
+        <label data-l10n-id="pref-brain-confidence">最低置信度</label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-brain-confidence"
+          preference="brain.confidenceThreshold" min="0" max="1" step="0.1" value="0.5"
+          style="width: 80px;" />
+
+        <label data-l10n-id="pref-brain-abstraction">最低抽象层级</label>
+        <menulist id="zotero-prefpane-__addonRef__-brain-abstraction"
+          preference="brain.abstractionLevel" native="true">
+          <menupopup>
+            <menuitem label="L2 — 具体方法" value="L2" />
+            <menuitem label="L3 — 方法论 (推荐)" value="L3" />
+            <menuitem label="L4 — 理论框架" value="L4" />
+            <menuitem label="L5 — 元范式" value="L5" />
+          </menupopup>
+        </menulist>
+      </html:div>
+
+      <separator class="thin" />
+
+      <label class="section-label" data-l10n-id="pref-brain-exclusions">排除规则</label>
+      <description class="pref-description" data-l10n-id="pref-brain-exclusions-desc">
+        排除特定概念（每行一个），这些概念不会被自动提取。
+      </description>
+      <html:textarea
+        id="zotero-prefpane-__addonRef__-brain-excluded-tags"
+        preference="brain.excludedTags"
+        rows="3"
+        style="width: 100%; font-size: 12px;"
+        placeholder="每行一个概念，如：&#10;实验参数&#10;配置选项" />
+
+    </groupbox>
+
+    <!-- ==================== Brain Management ==================== -->
+    <groupbox aria-label="Brain Management">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-brain-management">知识管理</html:h2></label>
+
+      <hbox pack="end" style="gap: 10px;">
+        <html:div class="pref-action-link" data-l10n-id="pref-brain-open-dashboard"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('openBrainDashboard', { window })"></html:div>
+        <html:div class="pref-action-link" data-l10n-id="pref-brain-export"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainExportKnowledge', { window })"></html:div>
+        <html:div class="pref-action-link" data-l10n-id="pref-brain-clear"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainClearKnowledge', { window })"></html:div>
+      </hbox>
+
+      <checkbox id="zotero-prefpane-__addonRef__-brain-auto-cleanup"
+        preference="brain.autoCleanup" native="true"
+        data-l10n-id="pref-brain-auto-cleanup"
+        label="自动清理孤立知识" />
+    </groupbox>
+
+    </html:div>
+  </html:div>
+
   <!-- ========== Category: 自动化与高级 ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header cat-automation"

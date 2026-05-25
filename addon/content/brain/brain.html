@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Leadero Academic Brain</title>
+  <style>html,body{margin:0;padding:0;overflow:hidden;}</style>
+</head>
+<body style="background:#ffffff;">
+  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#ffffff;"></div>
+  <script async src="chrome://leadero/content/scripts/mermaid-standalone.js"></script>
+  <script>
+    var _mermaidInitDone = false;
+    function _initMermaid() {
+      if (_mermaidInitDone) return;
+      if (typeof mermaid === 'undefined') return;
+      _mermaidInitDone = true;
+      try {
+        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+      } catch(e) {}
+    }
+    _initMermaid();
+    var _mermaidTimer = setInterval(function() {
+      if (_initMermaid()) clearInterval(_mermaidTimer);
+      if (typeof mermaid !== 'undefined') clearInterval(_mermaidTimer);
+    }, 200);
+  </script>
+  <script src="chrome://leadero/content/reactBundle.js"></script>
+  <script>
+    if (window.parent !== window.self) {
+      window.parent.postMessage({ type: 'leadero-brain-ready' }, '*');
+    }
+    if (typeof LeaderoReact === 'undefined') {
+      document.getElementById('root').innerHTML =
+        '<div style="padding:20px;color:#dc2626;font-family:sans-serif;">' +
+        'reactBundle.js failed to execute.</div>';
+    }
+  </script>
+</body>
+</html>

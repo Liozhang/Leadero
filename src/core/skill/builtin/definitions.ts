@@ -22,6 +22,7 @@ import feedsDefs from "./definitions/feeds";
 import skillsDefs from "./definitions/skills";
 import chatHistoryDefs from "./definitions/chat-history";
 import cronDefs from "./definitions/cron";
+import brainDefs from "./definitions/brain";
 
 export const builtinToolDefinitions: SkillConfig[] = [
   ...searchDefs,
@@ -41,4 +42,5 @@ export const builtinToolDefinitions: SkillConfig[] = [
   ...skillsDefs,
   ...chatHistoryDefs,
   ...cronDefs,
+  ...brainDefs,
 ];

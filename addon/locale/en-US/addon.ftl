@@ -915,6 +915,7 @@ menuitem-quick-actions = Quick Actions
 menuitem-check-retraction = Check Retraction
 menuitem-find-pdf = Find PDF
 tools-library-health-check = Library Health Check
+tools-open-brain = Academic Brain
 
 # Collapsible
 markdown-expand-full = Expand full text

@@ -110,6 +110,17 @@ export interface LeaderoAPI {
     } | null>;
     restoreVersion(versionId: number): Promise<boolean>;
   };
+  brain: {
+    getStats(): Promise<any>;
+    searchKnowledge(query: string, filters: Record<string, any>, page: number, pageSize: number): Promise<any>;
+    getConcept(id: number): Promise<any>;
+    deleteKnowledge(ids: number[]): Promise<{ success: boolean }>;
+    excludeConcept(conceptId: number, addToExclusion?: boolean): Promise<{ success: boolean }>;
+    getNetwork(seedConcepts: string[], depth?: number, maxNodes?: number): Promise<any>;
+    exportKnowledge(ids?: number[], format?: string): Promise<any>;
+    getAllDomains(): Promise<any[]>;
+    getTopConcepts(limit?: number): Promise<any[]>;
+  };
 }
 
 /** Events dispatched by React → Main bundle */
