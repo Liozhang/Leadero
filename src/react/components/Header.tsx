@@ -11,7 +11,6 @@ import React, { useCallback, useEffect } from 'react';
 import { CloseIcon, ClockIcon, PlusIcon, SearchIcon, ArrowLeftIcon, FileDownIcon } from '../utils/icons';
 import { ICON } from '../utils/tokens';
 import { getString } from '../utils/locale';
-import { ModelSelectionButton } from './ui/ModelSelectionButton';
 import { Spinner } from './ui/Spinner';
 import { messagesAtom, activeSessionIdAtom, addToastAtom } from '../atoms/chat';
 import { exportToMarkdown, downloadMarkdown } from '../utils/exportChat';
@@ -131,7 +130,6 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
             <FileDownIcon size={ICON.lg} />
           </div>
         )}
-        <ModelSelectionButton compact />
       </div>
     </div>
   );

@@ -13,14 +13,7 @@
   background-color: transparent;
   border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
 }
-/* Standalone window: restore card-on-gray */
-.leadero-root .leadero-chat-root[data-window] .leadero-header {
-  margin: var(--space-2) var(--space-2) 0;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  background-color: var(--material-sidepane, #ffffff);
-  border-bottom: none;
-}
+/* Standalone window: unified with sidebar — no card-on-gray */
 
 .leadero-root .leadero-header-left {
   flex: 1;
@@ -76,13 +69,7 @@
   min-height: 0;
   background-color: transparent;
 }
-/* Standalone window: restore card-on-gray */
-.leadero-root .leadero-chat-root[data-window] .leadero-homepage {
-  margin: var(--space-1-5) var(--space-2);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  background-color: var(--material-sidepane, #ffffff);
-}
+/* Standalone window: unified with sidebar — no card-on-gray */
 
 /* Scrollable area — beaver: .display-flex.flex-col.flex-1.overflow-y-auto.scrollbar.px-3.pt-4.gap-4 */
 .leadero-root .leadero-homepage-scroll {

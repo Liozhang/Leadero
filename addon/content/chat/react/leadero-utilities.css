@@ -870,14 +870,31 @@
   white-space: nowrap;
 }
 
-/* ==================== Dark Mode (standalone / non-Zotero contexts) ==================== */
-/* In Zotero 8, CSS variables auto-adapt via :root. This block handles
- * standalone windows or when Zotero variables aren't injected. */
+/* ==================== CSS Variable Fallbacks (standalone / non-Zotero contexts) ==================== */
+/* In Zotero 8, CSS variables auto-adapt via :root. These blocks handle
+ * standalone windows or when Zotero variables aren't injected (e.g. iframe). */
+
+/* Light mode fallback — always applied when Zotero vars are missing */
+.leadero-root:not([style*="--fill-primary"]) {
+  --fill-primary: #1a1a1a;
+  --fill-secondary: #666666;
+  --fill-tertiary: #999999;
+  --fill-quarternary: #cccccc;
+  --fill-quinary: #e0e0e0;
+  --fill-senary: #f5f5f5;
+  --material-sidepane: #ffffff;
+  --material-mix-quarternary: rgba(0, 0, 0, 0.06);
+  --accent-blue: #2ea8e5;
+  --accent-red: #e5534b;
+  --accent-green: #22c55e;
+  --accent-yellow: #f59e0b;
+  --color-accent: #2ea8e5;
+}
+
 @media (prefers-color-scheme: dark) {
   .leadero-root {
     --color-scrollbar: rgba(255, 255, 255, 0.3);
     --color-scrollbar-background: transparent;
-    --leadero-window-bg: #1a1a2a;
     /* --bubble-bg and --bubble-border now derived via color-mix() from Zotero vars */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
     --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -885,7 +902,7 @@
     --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
   }
 
-  /* Fallback when Zotero CSS variables are not available */
+  /* Dark mode override when Zotero CSS variables are not available */
   .leadero-root:not([style*="--fill-primary"]) {
     --fill-primary: #e8e8e8;
     --fill-secondary: #b0b0b0;

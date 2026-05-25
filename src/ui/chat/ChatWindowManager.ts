@@ -84,7 +84,13 @@ class ChatWindowManager {
     if (!finalSessionId) {
       // Generate ID in memory — session is created in DB lazily on first message
       finalSessionId = `session_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-      pendingContext = context;
+      // Standalone window should not carry item-specific context (itemId, selectedItems);
+      // those belong to sidebar/reader mode. Only pass generic context fields.
+      if (context) {
+        const ctx = context as Record<string, any>;
+        const { itemId, selectedItems, selectedText, ...generic } = ctx;
+        pendingContext = Object.keys(generic).length > 0 ? generic : undefined;
+      }
     }
 
     // Check if window already exists for this session
@@ -110,14 +116,42 @@ class ChatWindowManager {
 
       this.activeWindowId = windowId;
 
-      // If initialPrompt provided, dispatch event for React to handle
+      // If initialPrompt provided, dispatch event for React to handle.
+      // Wait for iframe to be fully initialized so setIframeWindow() has been
+      // called and _isSidebarMode is correct before sending.
       if (initialPrompt && managedWindow.nativeWindow) {
-        setTimeout(() => {
-          const evt = new (managedWindow.nativeWindow as any).CustomEvent("leadero:sendMessage", {
-            detail: { content: initialPrompt, sessionId: finalSessionId },
-          });
-          managedWindow.nativeWindow!.dispatchEvent(evt);
-        }, 500);
+        const chatWin = managedWindow.nativeWindow;
+        let dispatched = false;
+        const dispatchPrompt = () => {
+          if (dispatched) return;
+          dispatched = true;
+          try {
+            const evt = new (chatWin as any).CustomEvent("leadero:sendMessage", {
+              detail: { content: initialPrompt, sessionId: finalSessionId },
+            });
+            chatWin.dispatchEvent(evt);
+          } catch (e) { Zotero.debug("[Leadero] initialPrompt dispatch error: " + e); }
+        };
+
+        // If iframe bridge is already ready, dispatch immediately
+        if ((chatWin as any).__chatBridge?.iframeWin) {
+          dispatchPrompt();
+        } else {
+          // Otherwise wait for the bridge to signal iframe readiness
+          let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+          const onReady = () => {
+            chatWin.removeEventListener("leadero-iframe-ready", onReady);
+            if (safetyTimer) clearTimeout(safetyTimer);
+            // Small delay to let React mount and subscribe to events
+            setTimeout(dispatchPrompt, 200);
+          };
+          chatWin.addEventListener("leadero-iframe-ready", onReady);
+          // Safety timeout: dispatch anyway after 3s to avoid hanging
+          safetyTimer = setTimeout(() => {
+            chatWin.removeEventListener("leadero-iframe-ready", onReady);
+            dispatchPrompt();
+          }, 3000);
+        }
       }
 
       return managedWindow.chatWindow;
