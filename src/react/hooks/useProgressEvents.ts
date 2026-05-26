@@ -21,7 +21,7 @@ import {
 import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom } from '../atoms/agent';
 import type { ToolBadge } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
-import { sessionsAtom } from '../atoms/sidebar';
+import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
 import type { ResearchProgressSummary } from '../atoms/research';
 import type { ChatMessage } from '../../types/chat';
 import { ProgressStep } from '../atoms/chat';
@@ -223,6 +223,10 @@ export function useProgressEvents(sessionId: string) {
         reloadMessages(store, sessionIdRef.current);
         break;
 
+      case 'messages_updated':
+        reloadMessages(store, sessionIdRef.current);
+        break;
+
       case 'clear_messages':
         store.set(messagesAtom, []);
         break;
@@ -408,6 +412,11 @@ export function useProgressEvents(sessionId: string) {
             prev.map((s: any) => s.id === updatedSid ? { ...s, title: updatedTitle } : s)
           );
         }
+        break;
+      }
+
+      case 'toggle_sidebar': {
+        store.set(sidebarVisibleAtom, (prev: boolean) => !prev);
         break;
       }
     }
