@@ -77,6 +77,9 @@ class TaskStore {
       const Zotero = (globalThis as any).Zotero;
       const dbPath = this.getDbPath();
 
+      // Enable FK enforcement (SQLite disables it by default)
+      await Zotero.DB.queryAsync("PRAGMA foreign_keys = ON", [], { db: dbPath });
+
       // Check if tasks table exists in the external database
       const result = await Zotero.DB.queryAsync(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='tasks'",
@@ -184,12 +187,24 @@ class TaskStore {
     );
 
     if (options.tags && options.tags.length > 0) {
-      for (const tag of options.tags) {
+      try {
+        // Batch insert all tags in a single query for efficiency
+        const placeholders = options.tags.map(() => "(?, ?)").join(", ");
+        const flatValues = options.tags.flatMap(tag => [id, tag]);
         await Zotero.DB.queryAsync(
-          "INSERT INTO task_tags (task_id, tag) VALUES (?, ?)",
-          [id, tag],
+          `INSERT INTO task_tags (task_id, tag) VALUES ${placeholders}`,
+          flatValues,
           { db: dbPath }
         );
+      } catch (tagErr) {
+        // Rollback: delete the task if tag insertion fails
+        // (Zotero.DB.queryAsync with {db:path} doesn't support transactions on external SQLite)
+        await Zotero.DB.queryAsync(
+          "DELETE FROM tasks WHERE id = ?",
+          [id],
+          { db: dbPath }
+        );
+        throw tagErr;
       }
     }
 
@@ -289,15 +304,18 @@ class TaskStore {
     }
 
     if (options.tags !== undefined) {
+      // Delete old tags, then batch-insert new ones
       await Zotero.DB.queryAsync(
         "DELETE FROM task_tags WHERE task_id = ?",
         [id],
         { db: dbPath }
       );
-      for (const tag of options.tags) {
+      if (options.tags.length > 0) {
+        const placeholders = options.tags.map(() => "(?, ?)").join(", ");
+        const flatValues = options.tags.flatMap(tag => [id, tag]);
         await Zotero.DB.queryAsync(
-          "INSERT INTO task_tags (task_id, tag) VALUES (?, ?)",
-          [id, tag],
+          `INSERT INTO task_tags (task_id, tag) VALUES ${placeholders}`,
+          flatValues,
           { db: dbPath }
         );
       }
@@ -312,6 +330,7 @@ class TaskStore {
     const Zotero = (globalThis as any).Zotero;
     const dbPath = this.getDbPath();
 
+    await Zotero.DB.queryAsync("PRAGMA foreign_keys = ON", [], { db: dbPath });
     await Zotero.DB.queryAsync(
       "DELETE FROM tasks WHERE id = ?",
       [id],
@@ -367,8 +386,12 @@ class TaskStore {
       values.push(filter.dueAfter);
     }
     if (filter.searchQuery) {
-      conditions.push("(title LIKE ? OR description LIKE ?)");
-      const searchTerm = `%${filter.searchQuery}%`;
+      conditions.push("(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')");
+      const escaped = filter.searchQuery
+        .replace(/\\/g, '\\\\')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
+      const searchTerm = `%${escaped}%`;
       values.push(searchTerm, searchTerm);
     }
     if (!filter.includeCompleted) {
@@ -454,8 +477,12 @@ class TaskStore {
       values.push(filter.dueAfter);
     }
     if (filter.searchQuery) {
-      conditions.push("(title LIKE ? OR description LIKE ?)");
-      const searchTerm = `%${filter.searchQuery}%`;
+      conditions.push("(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')");
+      const escaped = filter.searchQuery
+        .replace(/\\/g, '\\\\')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
+      const searchTerm = `%${escaped}%`;
       values.push(searchTerm, searchTerm);
     }
     if (!filter.includeCompleted) {
