@@ -145,7 +145,21 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
   const activeSid = sid || state.sessionId;
 
   // Reject if agent is already executing (prevents queue buildup)
+  // But save the user message to DB first so input is not lost
   if (agentEngine.getState().status === "executing") {
+    try {
+      if (activeSid !== state.sessionId) {
+        ctx.setState({ sessionId: activeSid });
+        const session = await api.session.getSession(activeSid).catch((): null => null);
+        ctx.setState({ sessionPersisted: !!session });
+        PermissionManager.clearSessionCache();
+      }
+      await ctx.ensureSessionPersisted();
+      await api.chat.addMessage(activeSid, ctx.getState().soulId, 'user', content, {
+        attachments: attachments?.length ? attachments : undefined,
+      });
+      ctx.notify('progress', { type: 'user_message_added', sessionId: activeSid });
+    } catch { /* best-effort save */ }
     ctx.notify('progress', { type: 'error', sessionId: activeSid, error: `Agent is busy in another session. Please wait for the current task to finish.` });
     return;
   }
