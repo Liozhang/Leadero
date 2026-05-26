@@ -70,7 +70,9 @@ class AcademicBrainStore {
             : !entry.level ? old.level
             : (parseInt(old.level.slice(1)) >= parseInt(entry.level.slice(1)) ? old.level : entry.level);
           const newConf = Math.max(old.confidence ?? 0, entry.confidence);
-          const newKeywords = (entry.keywords?.length ?? 0) > ((old.keywords ? JSON.parse(old.keywords as string).length : 0))
+          let oldKeywordCount = 0;
+          try { oldKeywordCount = old.keywords ? JSON.parse(old.keywords as string).length : 0; } catch { /* corrupted JSON — treat as empty */ }
+          const newKeywords = (entry.keywords?.length ?? 0) > oldKeywordCount
             ? keywordsJson : old.keywords;
 
           await Zotero.DB.queryAsync(
@@ -482,8 +484,10 @@ class AcademicBrainStore {
   async getAllLibraryPaperIds(): Promise<number[]> {
     try {
       // Use lightweight SQL query first — avoids loading all item objects into memory.
+      // Zotero 7 itemTypes: 14=attachment, 1=note, 42=annotation
+      const EXCLUDED_ITEM_TYPE_IDS = [14, 1, 42];
       const rows = await Zotero.DB.queryAsync(
-        `SELECT itemID FROM items WHERE libraryID = ? AND itemTypeID NOT IN (14, 1, 42)`,
+        `SELECT itemID FROM items WHERE libraryID = ? AND itemTypeID NOT IN (${EXCLUDED_ITEM_TYPE_IDS.join(",")})`,
         [Zotero.Libraries.userLibraryID],
       );
       if (rows && rows.length > 0) {

@@ -46,13 +46,13 @@
 
       <!-- Global settings (always visible) -->
       <html:div class="form-grid" style="margin-top: 8px;">
-        <label data-l10n-id="pref-tool-concurrency-label">工具并发数</label>
+        <html:label data-l10n-id="pref-tool-concurrency-label">工具并发数</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-ai-tool-concurrency"
           preference="ai.toolConcurrency" min="1" max="10" step="1" value="3"
           style="width: 120px;" />
 
-        <label data-l10n-id="pref-max-iterations-label">最大迭代次数</label>
+        <html:label data-l10n-id="pref-max-iterations-label">最大迭代次数</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-ai-max-iterations"
           preference="ai.maxIterations" min="1" max="200" step="1" value="100"
@@ -74,7 +74,7 @@
           <label><html:h3 data-l10n-id="pref-provider-section">供应商与连接</html:h3></label>
           <html:div class="form-grid">
             <!-- 1. Protocol (adapter) — first field -->
-            <label data-l10n-id="pref-provider-adapter-label">接口协议</label>
+            <html:label data-l10n-id="pref-provider-adapter-label">接口协议</html:label>
             <menulist id="leadero-provider-adapter" native="true">
               <menupopup>
                 <menuitem label="OpenAI Compatible" value="openai" />
@@ -84,7 +84,7 @@
             </menulist>
 
             <!-- 2. Provider — filtered by adapter, includes presets + custom -->
-            <label data-l10n-id="pref-model-provider-label">供应商</label>
+            <html:label data-l10n-id="pref-model-provider-label">供应商</html:label>
             <menulist id="leadero-model-provider" native="true">
               <menupopup>
                 <!-- Dynamically populated with preset providers filtered by adapter + "Custom..." -->
@@ -92,19 +92,19 @@
             </menulist>
 
             <!-- 3. Base URL — auto-filled for presets (locked), editable for custom -->
-            <label data-l10n-id="pref-provider-baseurl-label">Base URL</label>
+            <html:label data-l10n-id="pref-provider-baseurl-label">Base URL</html:label>
             <hbox align="center" style="gap: 4px;">
               <html:input type="text" id="leadero-provider-baseurl" style="flex: 1;" />
               <html:span id="leadero-baseurl-lock" style="display: none; color: var(--fill-secondary); font-size: 11px;"></html:span>
             </hbox>
 
-            <label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</label>
+            <html:label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</html:label>
             <html:input type="password" id="leadero-provider-apikey" />
 
             <!-- Auth section for OAuth providers (Copilot, Codex) -->
             <html:div id="leadero-provider-auth-section" class="full-width" style="display: none;">
               <html:div style="display: flex; align-items: flex-start; gap: 12px;">
-                <label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: 2px;">认证状态</label>
+                <html:label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: 2px;">认证状态</html:label>
                 <html:div class="auth-section" style="flex: 1;">
                   <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
                   <hbox align="center" style="gap: 10px; margin-top: 4px;">
@@ -123,38 +123,29 @@
         <html:div class="pref-detail-section-model">
           <label><html:h3 data-l10n-id="pref-detail-section-model">模型参数</html:h3></label>
           <html:div class="form-grid">
-            <label data-l10n-id="pref-model-id-label">模型 ID</label>
+            <html:label data-l10n-id="pref-model-id-label">模型 ID</html:label>
             <html:input type="text" id="leadero-model-modelid" list="leadero-model-recommended-list" style="flex: 1;" />
             <html:datalist id="leadero-model-recommended-list" />
 
-            <label data-l10n-id="pref-model-temperature-label">温度</label>
-            <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
+            <html:label data-l10n-id="pref-model-temperature-label">温度</html:label>
+            <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 120px;" />
 
-            <label data-l10n-id="pref-model-contextwindow-label">上下文窗口</label>
-            <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" list="leadero-context-values" style="width: 120px;" />
-            <html:datalist id="leadero-context-values">
-              <html:option value="4096" />
-              <html:option value="8192" />
-              <html:option value="32768" />
-              <html:option value="65536" />
-              <html:option value="128000" />
-              <html:option value="200000" />
-              <html:option value="1048576" />
-            </html:datalist>
+            <html:label data-l10n-id="pref-model-contextwindow-label">上下文窗口</html:label>
+            <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
 
-            <label data-l10n-id="pref-model-maxoutput-label">最大输出上下文</label>
+            <html:label data-l10n-id="pref-model-maxoutput-label">最大输出上下文</html:label>
             <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" style="width: 120px;" />
 
-            <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
+            <html:label class="pref-checkbox-label" data-l10n-id="pref-model-thinking-enabled">启用深度思考</html:label>
             <html:input type="checkbox" id="leadero-model-thinking" />
 
-            <label data-l10n-id="pref-model-vision">视觉支持</label>
+            <html:label class="pref-checkbox-label" data-l10n-id="pref-model-vision">视觉支持</html:label>
             <html:input type="checkbox" id="leadero-model-vision" />
 
-            <label data-l10n-id="pref-model-image-gen">支持文生图</label>
+            <html:label class="pref-checkbox-label" data-l10n-id="pref-model-image-gen">支持文生图</html:label>
             <html:input type="checkbox" id="leadero-model-image-gen" />
 
-            <label data-l10n-id="pref-model-image-edit">图片编辑支持</label>
+            <html:label class="pref-checkbox-label" data-l10n-id="pref-model-image-edit">图片编辑支持</html:label>
             <html:input type="checkbox" id="leadero-model-image-edit" />
           </html:div>
 
@@ -162,11 +153,11 @@
           <html:div id="leadero-image-params-section" style="display: none; margin-top: 6px; padding: 6px; border: 1px solid #ddd; border-radius: 4px;">
             <html:div style="font-weight: bold; margin-bottom: 4px;" data-l10n-id="pref-image-params-title">图片参数</html:div>
             <html:div class="form-grid">
-              <label data-l10n-id="pref-image-size-label">默认分辨率</label>
+              <html:label data-l10n-id="pref-image-size-label">默认分辨率</html:label>
               <html:input type="text" id="leadero-image-size" placeholder="1024x1024" style="width: 120px;" />
 
-              <label data-l10n-id="pref-image-quality-label">质量</label>
-              <menulist id="leadero-image-quality" style="width: 120px;">
+              <html:label data-l10n-id="pref-image-quality-label">质量</html:label>
+              <menulist id="leadero-image-quality" native="true" style="width: 120px;">
                 <menupopup>
                   <menuitem label="" value="" />
                   <menuitem label="standard" value="standard" />
@@ -174,8 +165,8 @@
                 </menupopup>
               </menulist>
 
-              <label data-l10n-id="pref-image-style-label">风格</label>
-              <menulist id="leadero-image-style" style="width: 120px;">
+              <html:label data-l10n-id="pref-image-style-label">风格</html:label>
+              <menulist id="leadero-image-style" native="true" style="width: 120px;">
                 <menupopup>
                   <menuitem label="" value="" />
                   <menuitem label="vivid" value="vivid" />
@@ -183,8 +174,8 @@
                 </menupopup>
               </menulist>
 
-              <label data-l10n-id="pref-image-format-label">格式</label>
-              <menulist id="leadero-image-format" style="width: 120px;">
+              <html:label data-l10n-id="pref-image-format-label">格式</html:label>
+              <menulist id="leadero-image-format" native="true" style="width: 120px;">
                 <menupopup>
                   <menuitem label="" value="" />
                   <menuitem label="png" value="png" />
@@ -193,10 +184,10 @@
                 </menupopup>
               </menulist>
 
-              <label data-l10n-id="pref-image-steps-label">步数 (Steps)</label>
+              <html:label data-l10n-id="pref-image-steps-label">步数 (Steps)</html:label>
               <html:input type="number" id="leadero-image-steps" min="1" max="100" placeholder="auto" style="width: 80px;" />
 
-              <label data-l10n-id="pref-image-guidance-label">引导强度 (CFG)</label>
+              <html:label data-l10n-id="pref-image-guidance-label">引导强度 (CFG)</html:label>
               <html:input type="number" id="leadero-image-guidance" min="1" max="20" step="0.5" placeholder="auto" style="width: 80px;" />
             </html:div>
           </html:div>
@@ -208,37 +199,37 @@
           <description class="pref-description" data-l10n-id="pref-detail-features-desc">勾选将此模型分配给对应功能</description>
           <html:div class="feature-list">
             <html:div class="feature-row">
-              <label class="feature-name" data-l10n-id="pref-ai-feature-translation-label">快速翻译 (Translate)</label>
+              <html:label class="feature-name" for="leadero-feature-translation" data-l10n-id="pref-ai-feature-translation-label">快速翻译 (Translate)</html:label>
               <html:input type="checkbox" id="leadero-feature-translation" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-translation-desc">选中文本快速翻译</html:span>
             </html:div>
             <html:div class="feature-row">
-              <label class="feature-name" data-l10n-id="pref-ai-feature-chat-label">聊天 (Chat)</label>
+              <html:label class="feature-name" for="leadero-feature-chat" data-l10n-id="pref-ai-feature-chat-label">聊天 (Chat)</html:label>
               <html:input type="checkbox" id="leadero-feature-chat" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-chat-desc">对话与通用文本任务</html:span>
             </html:div>
             <html:div class="feature-row">
-              <label class="feature-name" data-l10n-id="pref-ai-feature-agent-label">智能体 (Agent)</label>
+              <html:label class="feature-name" for="leadero-feature-agent" data-l10n-id="pref-ai-feature-agent-label">智能体 (Agent)</html:label>
               <html:input type="checkbox" id="leadero-feature-agent" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-agent-desc">规划与编程任务</html:span>
             </html:div>
             <html:div class="feature-row">
-              <label class="feature-name" data-l10n-id="pref-ai-feature-vision-label">视觉 (Vision)</label>
+              <html:label class="feature-name" for="leadero-feature-vision" data-l10n-id="pref-ai-feature-vision-label">视觉 (Vision)</html:label>
               <html:input type="checkbox" id="leadero-feature-vision" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc">图像分析</html:span>
             </html:div>
             <html:div class="feature-row">
-              <label class="feature-name" data-l10n-id="pref-ai-feature-embedding-label">嵌入 (Embedding)</label>
+              <html:label class="feature-name" for="leadero-feature-embedding" data-l10n-id="pref-ai-feature-embedding-label">嵌入 (Embedding)</html:label>
               <html:input type="checkbox" id="leadero-feature-embedding" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc">语义搜索</html:span>
             </html:div>
             <html:div class="feature-row">
-              <label class="feature-name" data-l10n-id="pref-ai-feature-image-gen-label">文生图 (Image Gen)</label>
+              <html:label class="feature-name" for="leadero-feature-image-gen" data-l10n-id="pref-ai-feature-image-gen-label">文生图 (Image Gen)</html:label>
               <html:input type="checkbox" id="leadero-feature-image-gen" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-gen-desc">文本生成图片</html:span>
             </html:div>
             <html:div class="feature-row">
-              <label class="feature-name" data-l10n-id="pref-ai-feature-image-edit-label">图片编辑 (Image Edit)</label>
+              <html:label class="feature-name" for="leadero-feature-image-edit" data-l10n-id="pref-ai-feature-image-edit-label">图片编辑 (Image Edit)</html:label>
               <html:input type="checkbox" id="leadero-feature-image-edit" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-edit-desc">图片编辑修改</html:span>
             </html:div>
@@ -318,7 +309,7 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-translation">翻译与剪贴板</html:h2></label>
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-translate-target">翻译目标语言</label>
+        <html:label data-l10n-id="pref-translate-target">翻译目标语言</html:label>
         <html:input type="text"
           id="zotero-prefpane-__addonRef__-translate-target"
           preference="translate.defaultTarget"
@@ -338,7 +329,7 @@
           <html:option value="ar" />
         </html:datalist>
 
-        <label data-l10n-id="pref-translate-maxchars">最大字符数</label>
+        <html:label data-l10n-id="pref-translate-maxchars">最大字符数</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-translate-maxchars"
           preference="translate.maxChars" min="100" max="50000" step="100" value="10000"
@@ -405,20 +396,20 @@
             <!-- Edit mode: form fields -->
             <html:div id="zotero-prefpane-__addonRef__-soul-edit" style="display: none;">
               <html:div class="form-grid" style="align-items: start;">
-                <label data-l10n-id="pref-soul-name-label">名称</label>
+                <html:label data-l10n-id="pref-soul-name-label">名称</html:label>
                 <html:input type="text" id="zotero-prefpane-__addonRef__-soul-name" />
 
-                <label data-l10n-id="pref-soul-style-label">风格与习惯</label>
+                <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
                   rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;"
                   placeholder="思维方式、性格、做事风格、语言习惯"></html:textarea>
 
-                <label data-l10n-id="pref-soul-boundary-label">知识与权限边界</label>
+                <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
                   rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;"
                   placeholder="擅长的领域、知识范围、不允许做的事"></html:textarea>
 
-                <label data-l10n-id="pref-soul-system-prompt-label">系统提示词</label>
+                <html:label data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
                   rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;" />
               </html:div>
@@ -467,17 +458,17 @@
           <html:div class="modal-body">
 
         <html:div class="form-grid">
-          <label data-l10n-id="pref-agent-name-label">名称</label>
+          <html:label data-l10n-id="pref-agent-name-label">名称</html:label>
           <html:input type="text" id="leadero-agent-name" data-l10n-id="pref-agent-name-placeholder" placeholder="Agent 名称" />
 
-          <label data-l10n-id="pref-agent-soul-label">Soul 人格</label>
+          <html:label data-l10n-id="pref-agent-soul-label">Soul 人格</html:label>
           <menulist id="leadero-agent-soul" native="true">
             <menupopup>
               <!-- Dynamically populated from SoulManager -->
             </menupopup>
           </menulist>
 
-          <label data-l10n-id="pref-agent-description-label">描述</label>
+          <html:label data-l10n-id="pref-agent-description-label">描述</html:label>
           <html:input type="text" id="leadero-agent-description" data-l10n-id="pref-agent-description-placeholder" placeholder="可选：简要描述此 Agent 的用途" />
         </html:div>
 
@@ -489,11 +480,14 @@
         </html:div>
 
         <html:div class="form-grid" style="margin-top: 6px;">
-          <label data-l10n-id="pref-model-temperature-label">温度</label>
+          <html:label data-l10n-id="pref-model-temperature-label">温度</html:label>
           <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
 
-          <label data-l10n-id="pref-agent-default-label">默认 Agent</label>
-          <checkbox id="leadero-agent-default" native="true" data-l10n-id="pref-agent-default-checkbox" label="设为默认" />
+          <html:label data-l10n-id="pref-agent-default-label">默认 Agent</html:label>
+          <html:label style="display: flex; align-items: center; gap: 4px;">
+            <html:input type="checkbox" id="leadero-agent-default" />
+            <html:span data-l10n-id="pref-agent-default-checkbox">设为默认</html:span>
+          </html:label>
         </html:div>
 
           </html:div>
@@ -512,7 +506,7 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-skills">技能管理</html:h2></label>
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-skills-custom-dir">自定义技能目录</label>
+        <html:label data-l10n-id="pref-skills-custom-dir">自定义技能目录</html:label>
         <hbox>
           <html:input type="text"
             id="zotero-prefpane-__addonRef__-skills-custom-dir"
@@ -553,7 +547,7 @@
       </description>
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-prompts-custom-dir-label">自定义模板目录</label>
+        <html:label data-l10n-id="pref-prompts-custom-dir-label">自定义模板目录</html:label>
         <hbox>
           <html:input type="text"
             id="zotero-prefpane-__addonRef__-prompts-custom-dir"
@@ -602,7 +596,7 @@
       </description>
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-scihub-mirrors-label">镜像列表</label>
+        <html:label data-l10n-id="pref-scihub-mirrors-label">镜像列表</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-scihub-mirrors"
           preference="scihub.mirrors"
@@ -634,14 +628,14 @@
       </description>
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-discovery-blacklist-domains-label">排除域名</label>
+        <html:label data-l10n-id="pref-discovery-blacklist-domains-label">排除域名</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-discovery-blacklist-domains"
           rows="3"
           style="flex: 1; font-size: 12px;"
           placeholder="如：mdpi.com, hindawi.com（每行一个）" />
 
-        <label data-l10n-id="pref-discovery-blacklist-journals-label">排除期刊</label>
+        <html:label data-l10n-id="pref-discovery-blacklist-journals-label">排除期刊</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-discovery-blacklist-journals"
           rows="3"
@@ -658,25 +652,25 @@
       </description>
 
       <html:div class="form-grid">
-        <label data-l10n-id="prefs-pdf-analysis-enable">启用高级分析</label>
+        <html:label data-l10n-id="prefs-pdf-analysis-enable">启用高级分析</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" />
 
-        <label data-l10n-id="prefs-pdf-analysis-columns">检测多栏布局</label>
+        <html:label data-l10n-id="prefs-pdf-analysis-columns">检测多栏布局</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" />
 
-        <label data-l10n-id="prefs-pdf-analysis-tables">检测表格结构</label>
+        <html:label data-l10n-id="prefs-pdf-analysis-tables">检测表格结构</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" />
 
-        <label data-l10n-id="prefs-pdf-analysis-formulas">检测数学公式</label>
+        <html:label data-l10n-id="prefs-pdf-analysis-formulas">检测数学公式</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" />
 
-        <label data-l10n-id="prefs-pdf-analysis-charts">检测矢量图表</label>
+        <html:label data-l10n-id="prefs-pdf-analysis-charts">检测矢量图表</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" />
 
-        <label data-l10n-id="prefs-pdf-analysis-header-footer">过滤页眉/页脚/页码</label>
+        <html:label data-l10n-id="prefs-pdf-analysis-header-footer">过滤页眉/页脚/页码</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" />
 
-        <label data-l10n-id="prefs-pdf-analysis-citations">识别引用标记</label>
+        <html:label data-l10n-id="prefs-pdf-analysis-citations">识别引用标记</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" />
       </html:div>
     </groupbox>
@@ -689,18 +683,18 @@
       </description>
 
       <html:div class="form-grid">
-        <label data-l10n-id="prefs-mineru-enable">启用 MinerU</label>
+        <html:label data-l10n-id="prefs-mineru-enable">启用 MinerU</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-enabled" />
 
-        <label data-l10n-id="prefs-mineru-server">服务地址</label>
+        <html:label data-l10n-id="prefs-mineru-server">服务地址</html:label>
         <html:input type="text" id="zotero-prefpane-__addonRef__-mineru-server-url"
           placeholder="http://127.0.0.1:8000" />
 
-        <label data-l10n-id="prefs-mineru-api-key">API 密钥</label>
+        <html:label data-l10n-id="prefs-mineru-api-key">API 密钥</html:label>
         <html:input type="password" id="zotero-prefpane-__addonRef__-mineru-api-key"
           placeholder="云 API 密钥（本地部署可留空）" />
 
-        <label data-l10n-id="prefs-mineru-engine">解析引擎</label>
+        <html:label data-l10n-id="prefs-mineru-engine">解析引擎</html:label>
         <menulist id="zotero-prefpane-__addonRef__-mineru-backend" native="true">
           <menupopup>
             <menuitem label="自动 (hybrid-auto-engine)" value="hybrid-auto-engine" data-l10n-id="prefs-mineru-engine-auto" />
@@ -709,7 +703,7 @@
           </menupopup>
         </menulist>
 
-        <label data-l10n-id="prefs-mineru-parse-mode">解析方式</label>
+        <html:label data-l10n-id="prefs-mineru-parse-mode">解析方式</html:label>
         <menulist id="zotero-prefpane-__addonRef__-mineru-parse-method" native="true">
           <menupopup>
             <menuitem label="自动" value="auto" data-l10n-id="prefs-mineru-parse-auto" />
@@ -718,7 +712,7 @@
           </menupopup>
         </menulist>
 
-        <label data-l10n-id="prefs-mineru-language">文档语言</label>
+        <html:label data-l10n-id="prefs-mineru-language">文档语言</html:label>
         <menulist id="zotero-prefpane-__addonRef__-mineru-lang" native="true">
           <menupopup>
             <menuitem label="中文" value="ch" data-l10n-id="prefs-mineru-lang-zh" />
@@ -728,16 +722,16 @@
           </menupopup>
         </menulist>
 
-        <label data-l10n-id="prefs-mineru-formula">公式识别</label>
+        <html:label data-l10n-id="prefs-mineru-formula">公式识别</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
 
-        <label data-l10n-id="prefs-mineru-table">表格识别</label>
+        <html:label data-l10n-id="prefs-mineru-table">表格识别</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
 
-        <label data-l10n-id="prefs-mineru-images">提取图片</label>
+        <html:label data-l10n-id="prefs-mineru-images">提取图片</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
 
-        <label data-l10n-id="prefs-mineru-timeout">超时 (秒)</label>
+        <html:label data-l10n-id="prefs-mineru-timeout">超时 (秒)</html:label>
         <html:input type="number" id="zotero-prefpane-__addonRef__-mineru-timeout" min="30" max="600" />
       </html:div>
 
@@ -758,7 +752,7 @@
       </description>
 
       <html:div class="form-grid">
-        <label data-l10n-id="prefs-custom-pdf-json-label">自定义源 (JSON)</label>
+        <html:label data-l10n-id="prefs-custom-pdf-json-label">自定义源 (JSON)</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-pdffinder-custom-sources"
           rows="3"
@@ -776,7 +770,7 @@
 
       <label class="section-label" data-l10n-id="pref-api-keys-web-search">网页搜索</label>
       <html:div class="form-grid">
-        <label data-l10n-id="pref-search-default-provider">默认搜索引擎</label>
+        <html:label data-l10n-id="pref-search-default-provider">默认搜索引擎</html:label>
         <menulist id="zotero-prefpane-__addonRef__-search-web-provider"
           preference="search.web.defaultProvider" native="true">
           <menupopup>
@@ -795,52 +789,52 @@
           </menupopup>
         </menulist>
 
-        <label data-l10n-id="pref-api-key-serpapi">SerpAPI Key</label>
+        <html:label data-l10n-id="pref-api-key-serpapi">SerpAPI Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-serpapi"
           placeholder="https://serpapi.com" />
 
-        <label data-l10n-id="pref-api-key-brave">Brave Search Key</label>
+        <html:label data-l10n-id="pref-api-key-brave">Brave Search Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-brave"
           placeholder="https://brave.com/search/api/" />
 
-        <label data-l10n-id="pref-api-key-tavily">Tavily Key</label>
+        <html:label data-l10n-id="pref-api-key-tavily">Tavily Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-tavily"
           placeholder="https://tavily.com" />
 
-        <label data-l10n-id="pref-api-key-google">Google API Key</label>
+        <html:label data-l10n-id="pref-api-key-google">Google API Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-google"
           placeholder="Google Cloud API Key" />
 
-        <label data-l10n-id="pref-api-key-google-cx">Google Custom Search ID (cx)</label>
+        <html:label data-l10n-id="pref-api-key-google-cx">Google Custom Search ID (cx)</html:label>
         <html:input type="text"
           id="zotero-prefpane-__addonRef__-search-web-google-cx"
           placeholder="Search Engine ID" />
 
-        <label data-l10n-id="pref-api-key-serper">Serper.dev Key</label>
+        <html:label data-l10n-id="pref-api-key-serper">Serper.dev Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-serper"
           placeholder="https://serper.dev（免费 2500 次/月）" />
 
-        <label data-l10n-id="pref-api-key-perplexity">Perplexity Key</label>
+        <html:label data-l10n-id="pref-api-key-perplexity">Perplexity Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-perplexity"
           placeholder="https://perplexity.ai（按 token 计费）" />
 
-        <label data-l10n-id="pref-api-key-exa">Exa.ai Key</label>
+        <html:label data-l10n-id="pref-api-key-exa">Exa.ai Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-exa"
           placeholder="https://exa.ai" />
 
-        <label data-l10n-id="pref-api-key-bing">Bing Search Key</label>
+        <html:label data-l10n-id="pref-api-key-bing">Bing Search Key</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-search-web-bing"
           placeholder="https://www.microsoft.com/en-us/bing/apis/bing-web-search-api" />
 
-        <label data-l10n-id="pref-api-key-searxng">SearXNG 实例地址</label>
+        <html:label data-l10n-id="pref-api-key-searxng">SearXNG 实例地址</html:label>
         <html:input type="text"
           id="zotero-prefpane-__addonRef__-search-web-searxng"
           placeholder="https://searx.example.com" />
@@ -848,33 +842,33 @@
 
       <label class="section-label" data-l10n-id="pref-api-keys-academic-search">学术搜索</label>
       <html:div class="form-grid">
-        <label data-l10n-id="pref-api-key-core">CORE API Key（可选）</label>
+        <html:label data-l10n-id="pref-api-key-core">CORE API Key（可选）</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-apis-core-apiKey"
           placeholder="免费注册: https://core.ac.uk/services/api"
           style="flex: 1;" />
 
-        <label data-l10n-id="pref-api-key-semanticscholar">Semantic Scholar API Key（可选）</label>
+        <html:label data-l10n-id="pref-api-key-semanticscholar">Semantic Scholar API Key（可选）</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-apis-semanticscholar-apiKey"
           placeholder="提高速率限制: 100->1000/5min" />
 
-        <label data-l10n-id="pref-api-key-openalex">OpenAlex Email（可选）</label>
+        <html:label data-l10n-id="pref-api-key-openalex">OpenAlex Email（可选）</html:label>
         <html:input type="text"
           id="zotero-prefpane-__addonRef__-apis-openalex-apiKey"
           placeholder="填 email 进入 polite pool" />
 
-        <label data-l10n-id="pref-api-key-dimensions">Dimensions API Key（可选）</label>
+        <html:label data-l10n-id="pref-api-key-dimensions">Dimensions API Key（可选）</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-apis-dimensions-apiKey"
           placeholder="https://app.dimensions.ai" />
 
-        <label data-l10n-id="pref-api-key-pubmed">PubMed API Key（可选）</label>
+        <html:label data-l10n-id="pref-api-key-pubmed">PubMed API Key（可选）</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-apis-pubmed-apiKey"
           placeholder="提高速率: 3->10 req/sec" />
 
-        <label data-l10n-id="pref-api-key-github">GitHub Token（可选）</label>
+        <html:label data-l10n-id="pref-api-key-github">GitHub Token（可选）</html:label>
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-apis-github-token"
           placeholder="提高速率: 10→30 req/min" />
@@ -1009,19 +1003,19 @@
       <separator class="thin" />
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-brain-batch-limit">单次提取上限</label>
+        <html:label data-l10n-id="pref-brain-batch-limit">单次提取上限</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-brain-batch-limit"
           preference="brain.batchLimit" min="1" max="20" step="1" value="5"
           style="width: 80px;" />
 
-        <label data-l10n-id="pref-brain-confidence">最低置信度</label>
+        <html:label data-l10n-id="pref-brain-confidence">最低置信度</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-brain-confidence"
           preference="brain.confidenceThreshold" min="0" max="1" step="0.1" value="0.5"
           style="width: 80px;" />
 
-        <label data-l10n-id="pref-brain-abstraction">最低抽象层级</label>
+        <html:label data-l10n-id="pref-brain-abstraction">最低抽象层级</html:label>
         <menulist id="zotero-prefpane-__addonRef__-brain-abstraction"
           preference="brain.abstractionLevel" native="true">
           <menupopup>
@@ -1093,7 +1087,7 @@
         label="启用 MCP 客户端" />
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-mcp-servers">服务器配置 (JSON)</label>
+        <html:label data-l10n-id="pref-mcp-servers">服务器配置 (JSON)</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-mcp-client-servers"
           preference="mcp.client.servers"
@@ -1101,7 +1095,7 @@
           style="flex: 1; font-family: monospace; font-size: 11px;"
           placeholder='[{"name":"filesystem","transport":"stdio","command":"npx","args":["-y","@anthropic/mcp-server-filesystem","/path"]}]' />
 
-        <label data-l10n-id="pref-mcp-relay-url">Relay URL</label>
+        <html:label data-l10n-id="pref-mcp-relay-url">Relay URL</html:label>
         <html:input type="text"
           id="zotero-prefpane-__addonRef__-mcp-client-relay-url"
           preference="mcp.client.relayUrl"
@@ -1128,7 +1122,7 @@
         label="添加标注时分析" />
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-auto-delay">分析延迟 (ms)</label>
+        <html:label data-l10n-id="pref-auto-delay">分析延迟 (ms)</html:label>
         <html:input type="number"
           preference="autoAnalyze.delay" min="500" max="10000" step="500" value="2000"
           style="width: 100px;" />
@@ -1189,13 +1183,13 @@
           label="启用代码执行" style="margin: 6px 0;" />
 
         <html:div class="form-grid">
-          <label data-l10n-id="pref-code-exec-timeout">执行超时（毫秒）</label>
+          <html:label data-l10n-id="pref-code-exec-timeout">执行超时（毫秒）</html:label>
           <html:input type="number"
             id="zotero-prefpane-__addonRef__-code-exec-timeout"
             preference="security.codeExec.timeout" min="10000" max="3600000" step="10000" value="300000"
             style="width: 100px;" />
 
-          <label data-l10n-id="pref-code-exec-max-output">最大输出长度</label>
+          <html:label data-l10n-id="pref-code-exec-max-output">最大输出长度</html:label>
           <html:input type="number"
             id="zotero-prefpane-__addonRef__-code-exec-max-output"
             preference="security.codeExec.maxOutputLength" min="1000" max="1000000" step="1000" value="100000"
@@ -1206,7 +1200,7 @@
       <separator class="thin" />
 
       <html:div class="form-grid">
-        <label data-l10n-id="pref-timeout-label">请求超时（毫秒）</label>
+        <html:label data-l10n-id="pref-timeout-label">请求超时（毫秒）</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-timeout"
           preference="advanced.timeout" min="5000" max="120000" step="1000" value="30000"

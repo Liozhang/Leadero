@@ -1330,7 +1330,7 @@ class AgentEngine {
               id: tc.id,
               name: tc.name,
               arguments: {},
-              result: `Permission denied: User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
+              result: `[permission_denied] User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
               success: false,
             };
             let parsedArgs;
@@ -1349,7 +1349,7 @@ class AgentEngine {
               id: tc.id,
               name: tc.name,
               arguments: {},
-              result: "Cancelled: previous operation was blocked by user",
+              result: "[permission_denied] Cancelled: previous operation was blocked by user",
               success: false,
             };
             onToolComplete?.(globalIdx, {
@@ -1382,10 +1382,15 @@ class AgentEngine {
               id: tc.id,
               name: tc.name,
               arguments: parsedArgs,
-              result: truncateToolResult(
-                typeof result.data === "string" ? result.data : JSON.stringify(result.data),
-                tc.name,
-              ),
+              result: result.success
+                ? truncateToolResult(
+                    typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+                    tc.name,
+                  )
+                : truncateToolResult(
+                    result.error || `Tool "${tc.name}" failed with no error message`,
+                    tc.name,
+                  ),
               success: result.success,
               _preState: result._preState,
             };
@@ -1404,7 +1409,7 @@ class AgentEngine {
               id: tc.id,
               name: tc.name,
               arguments: {},
-              result: `Error: ${this.extractErrorMessage(e)}`,
+              result: `[execution_failed] Error: ${this.extractErrorMessage(e)}`,
               success: false,
             };
             onToolComplete?.(globalIdx, {
@@ -1553,7 +1558,46 @@ class AgentEngine {
       });
       const result = await RequestQueue.enqueue(() =>
         provider.generateObject!(
-          { messages: [{ role: "user" as const, content: `Compress this research conversation into a structured summary.\n\nRules:\n- Preserve all key findings, paper references ([[itemId:N]]), and pending tasks\n- Discard verbose tool outputs, repeated attempts, and resolved errors\n- The currentState should capture what the agent was actively working on\n- Keep total output concise\n\nQuestion: ${question}\n\nConversation:\n${historyStr}` }] },
+          { messages: [{ role: "user" as const, content: [
+            "Compress this research conversation into a structured summary following the template below.",
+            "",
+            "## Goal",
+            "- [single-sentence task summary]",
+            "",
+            "## Constraints & Preferences",
+            "- [user constraints, preferences, specs, or \"(none)\"]",
+            "",
+            "## Progress",
+            "### Done",
+            "- [completed work or \"(none)\"]",
+            "### In Progress",
+            "- [current work or \"(none)\"]",
+            "### Blocked",
+            "- [blockers or \"(none)\"]",
+            "",
+            "## Key Decisions",
+            "- [decision and why, or \"(none)\"]",
+            "",
+            "## Next Steps",
+            "- [ordered next actions or \"(none)\"]",
+            "",
+            "## Critical Context",
+            "- [important technical facts, errors, open questions, or \"(none)\"]",
+            "",
+            "## Relevant Files",
+            "- [file or directory path: why it matters, or \"(none)\"]",
+            "",
+            "Rules:",
+            "- Preserve all key findings, paper references ([[itemId:N]]), and pending tasks",
+            "- Discard verbose tool outputs, repeated attempts, and resolved errors",
+            "- Keep total output concise",
+            "- Map this template structure to the JSON fields: Goal+Constraints→analysis, Done+Blocked+InProgress→currentState, KeyDecisions→keyFindings, NextSteps→pendingTasks, CriticalContext→summary, RelevantFiles→sourcesVisited",
+            "",
+            "Question: " + question,
+            "",
+            "Conversation:",
+            historyStr,
+          ].join("\n") }] },
           schema,
         ),
       );

@@ -32,45 +32,56 @@ import {
 
 // ── Parameter validation ──────────────────────────────
 
+import type { ToolErrorType } from "../../types/skill";
+
 function validateToolArgs(
   params: SkillParameter[],
   args: Record<string, any>,
-): { valid: boolean; error?: string } {
+): { valid: boolean; error?: string; errorType?: ToolErrorType } {
   for (const p of params) {
     const val = args[p.name];
 
     if (p.required && (val === undefined || val === null || val === "")) {
-      return { valid: false, error: `Missing required parameter: "${p.name}" (${p.description})` };
+      return { valid: false, error: `Missing required parameter: "${p.name}" (${p.description})`, errorType: "invalid_arguments" };
     }
     if (val === undefined || val === null) continue;
 
     if (p.type === "number" && typeof val !== "number") {
-      return { valid: false, error: `Parameter "${p.name}" must be a number, got ${typeof val}: ${JSON.stringify(val)}` };
+      return { valid: false, error: `Parameter "${p.name}" must be a number, got ${typeof val}: ${JSON.stringify(val)}`, errorType: "invalid_arguments" };
     }
     if (p.type === "boolean" && typeof val !== "boolean") {
-      return { valid: false, error: `Parameter "${p.name}" must be a boolean, got ${typeof val}` };
+      return { valid: false, error: `Parameter "${p.name}" must be a boolean, got ${typeof val}`, errorType: "invalid_arguments" };
     }
     if (p.type === "string" && typeof val !== "string") {
-      return { valid: false, error: `Parameter "${p.name}" must be a string, got ${typeof val}` };
+      return { valid: false, error: `Parameter "${p.name}" must be a string, got ${typeof val}`, errorType: "invalid_arguments" };
     }
     if (p.type === "array" && !Array.isArray(val)) {
-      return { valid: false, error: `Parameter "${p.name}" must be an array, got ${typeof val}` };
+      return { valid: false, error: `Parameter "${p.name}" must be an array, got ${typeof val}`, errorType: "invalid_arguments" };
     }
 
     if (p.enum && p.enum.length > 0 && !p.enum.includes(val)) {
-      return { valid: false, error: `Parameter "${p.name}" must be one of [${p.enum.join(", ")}], got "${val}"` };
+      return { valid: false, error: `Parameter "${p.name}" must be one of [${p.enum.join(", ")}], got "${val}"`, errorType: "invalid_arguments" };
     }
 
     if (p.type === "number") {
       if (p.minimum !== undefined && val < p.minimum) {
-        return { valid: false, error: `Parameter "${p.name}" must be >= ${p.minimum}, got ${val}` };
+        return { valid: false, error: `Parameter "${p.name}" must be >= ${p.minimum}, got ${val}`, errorType: "invalid_arguments" };
       }
       if (p.maximum !== undefined && val > p.maximum) {
-        return { valid: false, error: `Parameter "${p.name}" must be <= ${p.maximum}, got ${val}` };
+        return { valid: false, error: `Parameter "${p.name}" must be <= ${p.maximum}, got ${val}`, errorType: "invalid_arguments" };
       }
     }
   }
   return { valid: true };
+}
+
+/**
+ * Prefix an error message with [errorType], avoiding double-prefix.
+ * Handlers may already return bracketed prefixes; this ensures consistency.
+ */
+function tagError(msg: string, type: ToolErrorType): string {
+  if (msg.startsWith("[")) return msg; // already tagged
+  return `[${type}] ${msg}`;
 }
 
 export class SkillManager {
@@ -604,7 +615,8 @@ export class SkillManager {
       return {
         success: false,
         data: null,
-        error: `Unknown skill: ${toolName}`,
+        error: tagError("Unknown skill: " + toolName, "unknown_skill"),
+        _errorType: "unknown_skill",
       };
     }
 
@@ -635,7 +647,13 @@ export class SkillManager {
       // Validate parameters before dispatching handler
       const validation = validateToolArgs(skill.parameters, args);
       if (!validation.valid) {
-        return { success: false, data: null, error: validation.error };
+        const errorType = validation.errorType || "invalid_arguments";
+        return {
+          success: false,
+          data: null,
+          error: tagError(validation.error!, errorType),
+          _errorType: errorType,
+        };
       }
 
       if (skill.handler && (executeSkill as any)[skill.handler]) {
@@ -664,7 +682,19 @@ export class SkillManager {
           // Detect error-shaped handler returns (some handlers return { success: false, error })
           const isErrorResult = result && typeof result === "object" && result.success === false && result.error;
           const executionResult: SkillExecutionResult = isErrorResult
-            ? { success: false, data: null, error: result.error }
+            ? (() => {
+              const errMsg = typeof result.error === "string" ? result.error : JSON.stringify(result.error);
+              // Classify: "not found" / "does not exist" → not_found, else execution_failed
+              const errorType: ToolErrorType = /not found|does not exist/i.test(errMsg)
+                ? "not_found"
+                : "execution_failed";
+              return {
+                success: false as const,
+                data: null as any,
+                error: tagError(errMsg, errorType),
+                _errorType: errorType,
+              };
+            })()
             : {
               success: true,
               data: result,
@@ -709,7 +739,8 @@ export class SkillManager {
         return {
           success: result.success,
           data: result.data,
-          error: result.error,
+          error: result.error ? tagError(result.error, "execution_failed") : undefined,
+          _errorType: result.error ? "execution_failed" : undefined,
         };
       }
 
@@ -726,7 +757,8 @@ export class SkillManager {
         const executionResult: SkillExecutionResult = {
           success: result.success,
           data: result,
-          error: result.success ? undefined : result.stderr,
+          error: result.success ? undefined : tagError(result.stderr || "unknown error", "execution_failed"),
+          _errorType: result.success ? undefined : "execution_failed",
         };
         return executionResult;
       }
@@ -734,13 +766,19 @@ export class SkillManager {
       return {
         success: false,
         data: null,
-        error: `No handler for skill: ${skill.id}`,
+        error: tagError("No handler for skill: " + skill.id, "unknown_skill"),
+        _errorType: "unknown_skill",
       };
     } catch (e: any) {
+      const errMsg = e.message || String(e);
+      const errorType: ToolErrorType = /not found|does not exist/i.test(errMsg)
+        ? "not_found"
+        : "execution_failed";
       return {
         success: false,
         data: null,
-        error: `Execution error: ${e.message || String(e)}`,
+        error: tagError("Execution error: " + errMsg, errorType),
+        _errorType: errorType,
       };
     }
   }

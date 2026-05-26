@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
 
@@ -897,6 +897,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
     unprocessed?: number;
   }>>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const prevStatusRef = useRef<string>(status);
 
   const loadCollections = useCallback(async () => {
     try {
@@ -920,11 +921,12 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
   // Load collections on mount
   useEffect(() => { loadCollections(); }, [loadCollections]);
 
-  // Refresh collection stats after extraction completes
+  // Refresh collection stats when extraction transitions to 'complete'
   useEffect(() => {
-    if (status === 'complete') {
+    if (status === 'complete' && prevStatusRef.current !== 'complete') {
       loadCollections();
     }
+    prevStatusRef.current = status;
   }, [status, loadCollections]);
 
   const toggleCollection = (id: number) => {

@@ -118,14 +118,6 @@ richlistitem[selected] > div .list-row-delete:active {
 .pref-category:first-child .pref-category-header {
   margin-top: 0;
 }
-.pref-category-header {
-  cursor: pointer;
-  user-select: none;
-  justify-content: space-between;
-}
-.pref-category-header:hover {
-  background-color: var(--material-mix-quinary);
-}
 .pref-category-chevron {
   font-size: 10px;
   color: var(--fill-secondary, #666666);
@@ -153,7 +145,8 @@ select[disabled] {
   pointer-events: none;
 }
 /* HTML checkbox + label pair: gray out label when input is disabled */
-input[type="checkbox"][disabled] + label {
+input[type="checkbox"][disabled] + label,
+input[type="checkbox"][disabled] + html\:label {
   opacity: 0.5;
   pointer-events: none;
 }
@@ -172,6 +165,12 @@ input[type="checkbox"][disabled] + label {
   border-left: 4px solid var(--color-accent, #2196f3);
   background-color: var(--material-background);
   border-radius: 0 4px 4px 0;
+  cursor: pointer;
+  user-select: none;
+  justify-content: space-between;
+}
+.pref-category-header:hover {
+  background-color: var(--material-mix-quinary);
 }
 .pref-category-title {
   font-size: 16px;
@@ -263,8 +262,17 @@ groupbox + groupbox > label > html|h2 {
   grid-column: 1 / -1;
 }
 
-.form-grid > label {
+.form-grid > label,
+.form-grid > html\:label {
   justify-self: end;
+  text-align: right;
+}
+
+/* Checkbox-paired labels: left-align so text stays near the checkbox */
+.form-grid > label.pref-checkbox-label,
+.form-grid > html\:label.pref-checkbox-label {
+  justify-self: start;
+  text-align: left;
 }
 
 .form-grid > menulist,
