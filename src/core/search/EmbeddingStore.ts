@@ -113,6 +113,7 @@ class EmbeddingStore {
       }
       return null;
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getEmbedding failed for item ${itemId}: ${e}`);
       return null;
     }
   }
@@ -144,6 +145,7 @@ class EmbeddingStore {
         searchText: row.search_text ?? undefined,
       }));
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getEmbeddingsForItems failed: ${e}`);
       return [];
     }
   }
@@ -172,6 +174,7 @@ class EmbeddingStore {
         searchText: row.search_text ?? undefined,
       }));
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getAllEmbeddings failed: ${e}`);
       return [];
     }
   }
@@ -187,6 +190,7 @@ class EmbeddingStore {
       );
       return rows?.[0]?.count || 0;
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getEmbeddingCount failed: ${e}`);
       return 0;
     }
   }
@@ -199,6 +203,7 @@ class EmbeddingStore {
       );
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.deleteEmbedding failed for item ${itemId}: ${e}`);
+      throw e;
     }
   }
 
@@ -214,6 +219,7 @@ class EmbeddingStore {
       }
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.clearAll failed: ${e}`);
+      throw e;
     }
   }
 
@@ -233,6 +239,7 @@ class EmbeddingStore {
 
       return { total, byModel };
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getStats failed: ${e}`);
       return { total: 0, byModel: {} };
     }
   }
@@ -249,6 +256,7 @@ class EmbeddingStore {
       );
       return rows?.[0]?.count || 0;
     } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getUnembeddedItemCount failed: ${e}`);
       return 0;
     }
   }
@@ -289,8 +297,9 @@ class EmbeddingStore {
             );
           } catch (e) {
             errors++;
-            // Log but continue - don't let one failure stop the whole rebuild
+            // Log the first few errors, then stay silent to avoid spam
             if (errors <= 3) {
+              Zotero.debug(`[Leadero] EmbeddingStore.rebuildIndex item error #${errors}: ${e}`);
             }
           }
         }

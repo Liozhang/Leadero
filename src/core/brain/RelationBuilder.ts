@@ -171,7 +171,10 @@ Only include relations that are well-established in the academic literature.`,
     // Resolve seed concept names to IDs
     const seedIds: number[] = [];
     for (const concept of seedConcepts) {
-      const escaped = concept.replace(/[%_]/g, '\\$&');
+      const escaped = concept
+        .replace(/\\/g, '\\\\')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
       const rows = await Zotero.DB.queryAsync(
         `SELECT id FROM leadero_academic_knowledge WHERE concept LIKE ? ESCAPE '\\' LIMIT 1`,
         [`%${escaped}%`],

@@ -128,7 +128,10 @@ class AcademicBrainStore {
       // Text search on concept and description
       if (query.trim()) {
         conditions.push(`(concept LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR keywords LIKE ? ESCAPE '\\')`);
-        const escaped = query.replace(/[%_]/g, '\\$&');
+        const escaped = query
+          .replace(/\\/g, '\\\\')
+          .replace(/%/g, '\\%')
+          .replace(/_/g, '\\_');
         const likeQuery = `%${escaped}%`;
         params.push(likeQuery, likeQuery, likeQuery);
       }
@@ -192,7 +195,7 @@ class AcademicBrainStore {
         const batch = ids.slice(i, i + BATCH_SIZE);
         const placeholders = batch.map(() => '?').join(',');
 
-        // Delete relations first (cascade should handle this, but be explicit)
+        // Delete relations first
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_knowledge_relations WHERE source_id IN (${placeholders}) OR target_id IN (${placeholders})`,
           [...batch, ...batch],
@@ -203,12 +206,6 @@ class AcademicBrainStore {
           `DELETE FROM leadero_academic_knowledge WHERE id IN (${placeholders})`,
           batch,
         );
-
-        // Delete embeddings (negative IDs)
-        const embeddingStore = (await import('../search/EmbeddingStore')).default;
-        for (const id of batch) {
-          await embeddingStore.deleteEmbedding(-id, '*');
-        }
       }
     } catch (e) {
       Zotero.debug(`[Leadero] AcademicBrainStore.deleteKnowledge failed: ${e}`);
