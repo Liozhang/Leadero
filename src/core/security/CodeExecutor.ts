@@ -193,16 +193,48 @@ export class CodeExecutor {
 
     // Build a self-contained Node.js script that:
     //   1. Defines __args__
-    //   2. Evaluates user code
+    //   2. Evaluates user code inside a vm sandbox (no fs/net/child_process)
     //   3. Prints the result to stdout (JSON-encoded)
     const argsJson = JSON.stringify(inputArgs || {});
     const nodeScript = `
 "use strict";
+const vm = require('vm');
 const __args__ = JSON.parse(${JSON.stringify(argsJson)});
 const __code__ = ${JSON.stringify(code)};
+const __timeout__ = ${timeoutMs};
+
+// Sandbox with only safe computation globals — no require, process, fs, net
+const sandbox = vm.createContext({
+  __args__,
+  JSON, Math, Date, String, Number, Boolean, Array, Object,
+  Map, Set, WeakMap, WeakSet, Promise, RegExp, Error, TypeError,
+  RangeError, ReferenceError, SyntaxError, URIError, EvalError,
+  parseInt, parseFloat, isNaN, isFinite,
+  encodeURI, decodeURI, encodeURIComponent, decodeURIComponent,
+  ArrayBuffer, DataView,
+  Uint8Array, Uint16Array, Uint32Array,
+  Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array,
+  TextEncoder, TextDecoder,
+  setTimeout, clearTimeout, setInterval, clearInterval,
+  structuredClone,
+  console: { log() {}, error() {}, warn() {}, info() {}, debug() {} },
+});
+
+const wrappedCode =
+  '(function(__args__) { ' +
+  'const __deadline__ = Date.now() + __timeout__; ' +
+  'const __checkTimeout__ = function() { if (Date.now() > __deadline__) throw new Error("Execution timeout (" + __timeout__ + "ms)"); }; ' +
+  'void __checkTimeout__; ' +
+  __code__ +
+  '})(sandbox.__args__)';
+
 let __result__;
 try {
-  __result__ = eval(__code__);
+  __result__ = vm.runInContext(wrappedCode, sandbox, {
+    timeout: __timeout__,
+    displayErrors: true,
+  });
 } catch (__syncErr__) {
   if (__syncErr__) {
     process.stderr.write(String(__syncErr__));
