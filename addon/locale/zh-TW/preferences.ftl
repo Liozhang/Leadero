@@ -161,6 +161,13 @@ pref-provider-empty-hint = 請點擊「編輯供應商」填寫 API Key 和 Base
 pref-preset-provider-placeholder = -- 快速新增預設供應商 --
 pref-preset-provider-added = 已新增 { $name }，請設定 API Key
 
+# 供應商下拉分組標籤
+pref-provider-international = 國際
+pref-provider-china = 國內
+pref-provider-local = 本地
+pref-provider-custom = 自訂
+pref-provider-custom-new = + 自訂供應商...
+
 pref-ai-advanced-section = AI 進階設定
 
 pref-feature-badge-chat = Chat
@@ -204,6 +211,8 @@ pref-max-iterations-label = 最大迭代次數
 pref-model-thinking-enabled = 啟用深度思考
 pref-model-thinking-model-label = 思考模型
 pref-model-image-gen = 支援文生圖
+pref-model-vision = 視覺支援
+pref-model-image-edit = 圖片編輯支援
 pref-model-add-confirm = 確認新增
 pref-model-cancel = 取消
 pref-model-save = 儲存

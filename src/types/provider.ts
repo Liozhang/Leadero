@@ -73,6 +73,10 @@ export interface ModelConfig {
   supportsImageGen?: boolean;
   /** Default image generation parameters */
   imageParams?: ImageGenParams;
+  /** Whether this model supports vision/image input */
+  supportsVision?: boolean;
+  /** Whether this model supports image editing */
+  supportsImageEdit?: boolean;
 }
 
 /** Preset providers (pre-populated on first use) */

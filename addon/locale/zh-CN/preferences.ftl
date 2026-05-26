@@ -173,6 +173,13 @@ pref-provider-empty-hint = 请点击"编辑供应商"填写 API Key 和 Base URL
 pref-preset-provider-placeholder = -- 快速添加预设供应商 --
 pref-preset-provider-added = 已添加 { $name }，请配置 API Key
 
+# 供应商下拉分组标签
+pref-provider-international = 国际
+pref-provider-china = 国内
+pref-provider-local = 本地
+pref-provider-custom = 自定义
+pref-provider-custom-new = + 自定义供应商...
+
 # AI 高级设置
 pref-ai-advanced-section = AI 高级设置
 
@@ -218,6 +225,8 @@ pref-max-iterations-label = 最大迭代次数
 pref-model-thinking-enabled = 启用深度思考
 pref-model-thinking-model-label = 思考模型
 pref-model-image-gen = 支持文生图
+pref-model-vision = 视觉支持
+pref-model-image-edit = 图片编辑支持
 pref-model-add-confirm = 确认添加
 pref-model-cancel = 取消
 pref-model-save = 保存

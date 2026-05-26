@@ -173,6 +173,13 @@ pref-provider-empty-hint = Click "Edit Provider" to configure API Key and Base U
 pref-preset-provider-placeholder = -- Quick add preset provider --
 pref-preset-provider-added = Added { $name }. Please configure the API Key.
 
+# Provider dropdown group labels
+pref-provider-international = International
+pref-provider-china = China
+pref-provider-local = Local
+pref-provider-custom = Custom
+pref-provider-custom-new = + Custom Provider...
+
 # AI Advanced Settings
 pref-ai-advanced-section = AI Advanced Settings
 
@@ -218,6 +225,8 @@ pref-max-iterations-label = Max Iterations
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
 pref-model-image-gen = Supports Image Generation
+pref-model-vision = Vision Support
+pref-model-image-edit = Image Edit Support
 pref-model-add-confirm = Confirm Add
 pref-model-cancel = Cancel
 pref-model-save = Save
