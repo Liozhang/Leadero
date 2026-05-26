@@ -254,6 +254,7 @@ pref("brain.excludedTags", "");
 pref("brain.excludedCollections", "");
 pref("brain.autoCleanup", false);
 pref("brain.cleanupInterval", 7);
+pref("brain.inferRelations", false);
 pref("brain.schemaVersion", 0);
 
 // Auto Actions (LLM-free)

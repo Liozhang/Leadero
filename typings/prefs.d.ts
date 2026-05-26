@@ -190,6 +190,7 @@ declare namespace _ZoteroTypes {
       "brain.excludedCollections": string;
       "brain.autoCleanup": boolean;
       "brain.cleanupInterval": number;
+      "brain.inferRelations": boolean;
       "brain.schemaVersion": number;
       "autoActions.retractionCheck": boolean;
       "autoActions.annotationTagSync": boolean;

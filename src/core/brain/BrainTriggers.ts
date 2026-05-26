@@ -250,7 +250,7 @@ class BrainTriggers {
         relationsStored = await relationBuilder.storeExtractedRelations(result.relations);
       }
 
-      if (conceptIds.length >= 2) {
+      if (conceptIds.length >= 2 && getPref('brain.inferRelations')) {
         const { default: relationBuilder } = await import('./RelationBuilder');
         relationsStored += await relationBuilder.inferRelations(conceptIds);
       }
@@ -355,8 +355,11 @@ class BrainTriggers {
         done++;
 
         if (result.success) {
-          processed++;
-          newConcepts += result.concepts;
+          if (result.concepts > 0) {
+            processed++;
+            newConcepts += result.concepts;
+          }
+          // concepts === 0 means 'partial' — logged but will be retried on next extraction
         } else {
           failed++;
         }
