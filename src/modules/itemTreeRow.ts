@@ -22,6 +22,7 @@ export function registerCustomRow(): void {
       pluginID: addon.data.config.addonID,
       typeName: "ai-status-row",
       dataKey: "leadero-ai-status-row",
+      enabledTreeIDs: ["main"],
 
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
         const aiData = getItemAIData(item.id);
@@ -148,6 +149,7 @@ export function registerCustomRow(): void {
       pluginID: addon.data.config.addonID,
       typeName: "reading-progress-row",
       dataKey: "leadero-reading-row",
+      enabledTreeIDs: ["main"],
 
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
         const progress = getReadingProgress(item.id);
@@ -203,6 +205,7 @@ export function registerCustomRow(): void {
       pluginID: addon.data.config.addonID,
       typeName: "related-items-row",
       dataKey: "leadero-related-row",
+      enabledTreeIDs: ["main"],
 
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
         const relatedItems = (item as any).getRelatedItems?.() || [];
