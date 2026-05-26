@@ -358,6 +358,28 @@ class ChatHistoryStore {
     undoStore.clear(id);
 
     await Zotero.DB.executeTransaction(async () => {
+      // Delete from related tables that reference this session
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_agent_permissions WHERE leader_session_id = ?",
+        [id]
+      );
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_agent_sessions WHERE leader_session_id = ?",
+        [id]
+      );
+      await Zotero.DB.queryAsync(
+        "DELETE FROM experience_log WHERE session_id = ?",
+        [id]
+      );
+      await Zotero.DB.queryAsync(
+        "DELETE FROM reflections WHERE session_id = ?",
+        [id]
+      );
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_memory WHERE tier = 'summary' AND key = ?",
+        [id]
+      );
+
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_chat_messages WHERE session_id = ?",
         [id]
@@ -916,6 +938,43 @@ class ChatHistoryStore {
 
   async clearSoulHistory(soulId: string): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
+      // Collect session IDs before deleting sessions (needed for related tables)
+      const sessionRows = (await Zotero.DB.queryAsync(
+        "SELECT id FROM leadero_chat_sessions WHERE soul_id = ?",
+        [soulId]
+      )) as Array<{ id: string }>;
+      const sessionIds = (sessionRows || []).map(r => r.id);
+
+      if (sessionIds.length > 0) {
+        // Batch delete from related tables in chunks of 999 (SQLite variable limit)
+        const BATCH_SIZE = 999;
+        for (let i = 0; i < sessionIds.length; i += BATCH_SIZE) {
+          const batch = sessionIds.slice(i, i + BATCH_SIZE);
+          const placeholders = batch.map(() => "?").join(",");
+
+          await Zotero.DB.queryAsync(
+            `DELETE FROM leadero_agent_permissions WHERE leader_session_id IN (${placeholders})`,
+            batch
+          );
+          await Zotero.DB.queryAsync(
+            `DELETE FROM leadero_agent_sessions WHERE leader_session_id IN (${placeholders})`,
+            batch
+          );
+          await Zotero.DB.queryAsync(
+            `DELETE FROM experience_log WHERE session_id IN (${placeholders}) AND soul_id = ?`,
+            [...batch, soulId]
+          );
+          await Zotero.DB.queryAsync(
+            `DELETE FROM reflections WHERE session_id IN (${placeholders}) AND soul_id = ?`,
+            [...batch, soulId]
+          );
+          await Zotero.DB.queryAsync(
+            `DELETE FROM leadero_memory WHERE tier = 'summary' AND key IN (${placeholders})`,
+            batch
+          );
+        }
+      }
+
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_chat_messages WHERE soul_id = ?",
         [soulId]
@@ -929,6 +988,14 @@ class ChatHistoryStore {
 
   async clearAllHistory(): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
+      // Clear related tables that reference chat sessions
+      await Zotero.DB.queryAsync("DELETE FROM leadero_agent_permissions");
+      await Zotero.DB.queryAsync("DELETE FROM leadero_agent_sessions");
+      await Zotero.DB.queryAsync("DELETE FROM experience_log");
+      await Zotero.DB.queryAsync("DELETE FROM reflections");
+      await Zotero.DB.queryAsync("DELETE FROM leadero_memory WHERE tier = 'summary'");
+
+      // Clear primary chat tables
       await Zotero.DB.queryAsync("DELETE FROM leadero_chat_messages");
       await Zotero.DB.queryAsync("DELETE FROM leadero_chat_sessions");
     });
