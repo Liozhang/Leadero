@@ -5,7 +5,7 @@
  * Uses the "agent" feature (strongest model) for high-quality extraction.
  *
  * Abstraction levels:
- *   L1 = Implementation Detail (excluded)
+ *   L1 = Implementation Detail (configurable)
  *   L2 = Specific Method (conditional)
  *   L3 = Methodology (included)
  *   L4 = Theoretical Framework (included)
@@ -24,13 +24,13 @@ import type {
 
 const EXTRACTION_PROMPT = `You are an academic knowledge extraction system. Your task is to extract transferable, public academic knowledge from the given text.
 
-## Abstraction Levels (ONLY extract L3 and above by default)
+## Abstraction Levels
 
 - L5 (Meta-Paradigm): Broad paradigm shifts ("deep learning moved from supervised to self-supervised")
 - L4 (Theoretical Framework): Core architectures/theories ("Transformer's self-attention enables global dependency modeling")
 - L3 (Methodology): General methods/approaches ("two-stage retrieval: recall then rerank")
 - L2 (Specific Method): Only extract if the method appears in 3+ papers or is cross-domain transferable
-- L1 (Implementation Detail): NEVER extract (hyperparameters, API configs, version numbers)
+- L1 (Implementation Detail): Only extract when it represents important domain-specific knowledge (e.g., "ImageNet has 1000 classes", "BERT uses WordPiece tokenization"). Skip trivial specifics like random seeds or hardware configs.
 
 ## Critical Thinking Rules (IMPORTANT)
 
@@ -58,7 +58,7 @@ Return a JSON object with exactly this structure:
     {
       "concept": "short name (2-5 words)",
       "description": "clear 1-2 sentence explanation",
-      "level": "L3" | "L4" | "L5" | "L2",
+      "level": "L3" | "L4" | "L5" | "L2" | "L1",
       "domain": "field name (e.g., NLP, Computer Vision, Machine Learning)",
       "confidence": 0.0-1.0,
       "keywords": ["keyword1", "keyword2"]

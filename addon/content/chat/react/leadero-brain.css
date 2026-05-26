@@ -232,6 +232,7 @@
 }
 
 /* Unified accent-blue depth for activity dots */
+.brain-activity-dot.level-L1 { background: rgba(46, 168, 229, 0.2); }
 .brain-activity-dot.level-L2 { background: rgba(46, 168, 229, 0.4); }
 .brain-activity-dot.level-L3 { background: rgba(46, 168, 229, 0.6); }
 .brain-activity-dot.level-L4 { background: rgba(46, 168, 229, 0.8); }
@@ -346,6 +347,7 @@
 }
 
 /* Unified accent-blue depth for level badges */
+.brain-concept-level.L1 { background: rgba(46, 168, 229, 0.03); color: rgba(46, 168, 229, 0.5); }
 .brain-concept-level.L2 { background: rgba(46, 168, 229, 0.06); color: rgba(46, 168, 229, 0.7); }
 .brain-concept-level.L3 { background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08)); color: var(--accent-blue, #2ea8e5); }
 .brain-concept-level.L4 { background: rgba(46, 168, 229, 0.15); color: #1e8abf; }
