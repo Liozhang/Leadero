@@ -59,8 +59,15 @@
           style="width: 120px;" />
       </html:div>
 
-      <!-- Detail panel (unified form, default hidden) -->
-      <html:div id="leadero-model-detail" style="display: none;">
+      <!-- Modal overlay for model configuration -->
+      <html:div id="leadero-model-detail" class="modal-overlay" style="display: none;">
+        <html:div class="modal-backdrop" id="leadero-modal-backdrop"></html:div>
+        <html:div class="modal-dialog">
+          <html:div class="modal-header">
+            <html:h3 class="modal-title" id="leadero-modal-title" data-l10n-id="pref-model-section">AI 模型配置</html:h3>
+            <html:div class="modal-close" id="leadero-modal-close">&#215;</html:div>
+          </html:div>
+          <html:div class="modal-body">
 
         <!-- Provider &amp; Connection -->
         <html:div class="pref-detail-section-provider">
@@ -237,20 +244,20 @@
             </html:div>
           </html:div>
         </html:div>
-
-        <!-- Action buttons -->
-        <html:div class="full-width" style="margin-top: 8px;">
+          </html:div>
+          <html:div class="modal-footer">
           <hbox align="center" style="gap: 10px;">
             <html:div class="pref-action-link" id="leadero-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</html:div>
             <html:div class="pref-action-link" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
             <html:div class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
           </hbox>
-          <hbox align="center" style="gap: 10px; margin-top: 4px;">
+          <html:div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
             <html:span id="leadero-provider-test-status" class="connection-status"></html:span>
             <html:span id="leadero-provider-test-message" class="connection-message"></html:span>
             <html:span id="leadero-model-test-status" class="connection-status"></html:span>
             <html:span id="leadero-model-test-message" class="connection-message"></html:span>
-          </hbox>
+          </html:div>
+          </html:div>
         </html:div>
       </html:div>
     </groupbox>
