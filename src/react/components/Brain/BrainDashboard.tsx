@@ -898,28 +898,34 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
   }>>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
-  // Load collections on mount
-  useEffect(() => {
-    (async () => {
-      try {
-        const cols = await brainRequest<Array<{
-          id: number; name: string; itemCount: number; parentId: number | null;
-        }>>('brain.getCollections');
-        if (!cols) return;
+  const loadCollections = useCallback(async () => {
+    try {
+      const cols = await brainRequest<Array<{
+        id: number; name: string; itemCount: number; parentId: number | null;
+      }>>('brain.getCollections');
+      if (!cols) return;
 
-        // Fetch stats for each collection in parallel
-        const enriched = await Promise.all(
-          cols.map(async (c) => {
-            const cs = await brainRequest<{ total: number; processed: number; unprocessed: number }>(
-              'brain.getCollectionStats', { collectionId: c.id },
-            );
-            return { ...c, unprocessed: cs?.unprocessed ?? 0 };
-          }),
-        );
-        setCollections(enriched.filter(c => c.itemCount > 0));
-      } catch { /* silent */ }
-    })();
+      const enriched = await Promise.all(
+        cols.map(async (c) => {
+          const cs = await brainRequest<{ total: number; processed: number; unprocessed: number }>(
+            'brain.getCollectionStats', { collectionId: c.id },
+          );
+          return { ...c, unprocessed: cs?.unprocessed ?? 0 };
+        }),
+      );
+      setCollections(enriched.filter(c => c.itemCount > 0));
+    } catch { /* silent */ }
   }, []);
+
+  // Load collections on mount
+  useEffect(() => { loadCollections(); }, [loadCollections]);
+
+  // Refresh collection stats after extraction completes
+  useEffect(() => {
+    if (status === 'complete') {
+      loadCollections();
+    }
+  }, [status, loadCollections]);
 
   const toggleCollection = (id: number) => {
     setSelectedIds(prev => {
