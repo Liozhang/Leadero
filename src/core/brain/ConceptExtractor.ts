@@ -248,6 +248,9 @@ class ConceptExtractor {
       const concepts: ExtractedConcept[] = (parsed.concepts || [])
         .filter((c: any) => {
           if (!c.concept || !c.description) return false;
+          // Filter by user-configured minimum confidence threshold
+          const conceptConf = Number(c.confidence);
+          if (isNaN(conceptConf) || conceptConf < minConfidence) return false;
           // Filter by user-configured minimum abstraction level
           const conceptLevelNum = levelOrder[c.level] ?? 0;
           if (conceptLevelNum < minLevelNum) return false;
