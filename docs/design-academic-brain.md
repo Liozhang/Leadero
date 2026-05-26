@@ -1,7 +1,7 @@
 # Leadero 学术脑 (Academic Brain) 设计方案
 
 > 日期: 2026-05-25
-> 状态: 设计完成，待实现
+> 状态: ✅ 已实现 — `src/core/brain/AcademicBrainStore.ts` + `src/ui/brain/BrainWindowBridge.ts` + `src/core/skill/builtin/handlers/brain.ts`
 
 ## 一、系统定位
 

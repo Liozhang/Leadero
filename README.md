@@ -17,33 +17,44 @@
 - **多 Provider**：OpenAI、Claude、智谱 GLM、Gemini、DeepSeek、Moonshot、Groq、Together、本地模型（Ollama/LM Studio）
 
 ### 🎭 Soul 系统
-- **预设人格（7）**：Default（通用助手）、Academic（学术严谨）、Creative（创意发散）、Digest Agent（文献摘要）、Reader Copilot（阅读助手）、Synthesis Agent（综合分析）、User Memory（用户画像）
+- **预设人格（20）**：Default（通用助手）、Academic（学术严谨）、Creative（创意发散）、Digest Agent（文献摘要）、Reader Copilot（阅读助手）、Synthesis Agent（综合分析）、User Memory（用户画像）、Research Advisor、Lab Senior、Peer Reviewer、Writing Coach、Grant Writer、Devil's Advocate、Methodology Consultant 等
 - **自定义人格**：通过 Markdown 定义，支持 YAML frontmatter 配置
 - **独立记忆**：每个 Soul 拥有独立的长期记忆和对话历史
 - **动态切换**：无缝切换人格，保持上下文连贯性
 
 ### 🛠️ Skill 系统
-- **Markdown 定义**：技能以 Markdown 文件定义，易于扩展
-- **内置技能（100+）**：
+- **TypeScript 定义**：技能以 TypeScript 文件定义，易于扩展和维护
+- **内置技能（68 个）**：覆盖文献管理的全流程操作
   - **搜索与检索**：search-library, search-academic-literature, search-web, get-item, get-notes, get-annotations, get-pdf-text, get-collections
   - **笔记管理**：create-note, update-note, delete-note, append-to-note
-  - **标签管理**：add-tags, remove-tags, set-tags
-  - **收藏夹管理**：create-collection, add-to-collection
-  - **批量操作**：batch-update-tags, batch-normalize, batch-merge-duplicates, batch-rename-attachments
-  - **导出功能**：export-notes (Markdown/JSON/文本), export-bibliography
+  - **标签管理**：modify-tags (add/remove/replace)
+  - **收藏夹管理**：create-collection, add-to-collection, list-collections, remove-from-collection, move-to-collection, delete-collection
+  - **批量操作**：batch-update-item-fields
+  - **导出功能**：export-notes (Markdown/JSON/文本), export-docx, format-citation, generate-bibliography
   - **分析技能**：analyze-paper, summarize-pdf, generate-notes, manage-citations, paper-gap-analysis, deep-literature-review
+  - **PDF 处理**：get-pdf-text, analyze-paper-figures, extract-paper-images, extract-paper-keywords, extract-paper-references, summarize-section
+  - **文献导入**：import-article, download-and-attach-pdf, download-pdf-from-url, attach-web-snapshot
+  - **学术研究**：trace-citation-chain, rank-items-by-relevance, search-annotations, draft-review, find-research-gaps, generate-hypotheses
+  - **RSS 订阅**：rss-subscribe, rss-list-feeds, rss-update-feed, rss-list-items, discover-rss-feeds
+  - **任务管理**：task-create, task-list, task-get, task-update, task-delete, task-stats, task-search
+  - **重复检测**：find-duplicates, merge-duplicates, merge-duplicate-sets
+  - **撤稿检查**：check-retraction, scan-retractions
+  - **记忆系统**：update-profile, get-memory, search-memory, remember, forget, set-rule, remove-rule
+  - **工具类**：translate-text, read-clipboard, generate-image, execute-code, explain-text, visit-webpage
+  - **跨论文分析**：qa-cross-papers, compare-papers, cluster-annotations, synthesize-notes, score-paper
+- **功能说明文档（10 个）**：Markdown 格式的详细技能文档
 
 ### 📚 Memory 系统
 - **双层架构**：
-  - **Facts（长期记忆）**：用户偏好、重要决策、项目信息
-  - **History（短期记忆）**：对话日志，超过 20 条自动整合
+  - **Facts（长期记忆）**：用户偏好、重要决策、项目信息，支持漂移检测与自动过期
+  - **History（短期记忆）**：对话日志，AI 自动生成会话摘要
 - **Per-Soul 隔离**：不同人格的记忆完全隔离
 - **持久化存储**：基于 Zotero.DB，可靠存储
 
-### 🌐 多渠道通讯
+### 🌐 多渠道通讯（10 个渠道）
 - **Chat 面板**：Zotero 内置聊天界面
 - **Telegram**：Bot API 长轮询
-- **企业微信/飞书**：Webhook 集成
+- **企业微信 / 飞书**：Webhook 集成
 - **Discord**：WebSocket Gateway 实时通讯
 - **Slack**：Socket Mode WebSocket
 - **LINE / Matrix / DingTalk**：更多渠道支持
@@ -52,13 +63,6 @@
 - **本地 TCP 服务**：在 localhost 启动 JSON-RPC 2.0 服务
 - **工具桥接**：将 Zotero 工具暴露给外部 MCP 客户端
 - **Claude 集成**：可被 Claude Desktop 等 MCP 客户端调用
-
-### 🎯 命令模式（规划中）
-- **智能意图分析**：结合规则和 LLM，准确理解用户命令
-- **可视化执行计划**：清晰展示操作步骤，支持用户确认
-- **渐进式执行反馈**：实时进度显示，执行状态透明
-- **错误恢复机制**：支持重试、暂停、恢复、取消
-- 详细设计文档：`docs/COMMAND_MODE_DESIGN.md`
 
 ---
 
@@ -79,11 +83,10 @@
    - 或：Zotero → Tools → Add-ons → Install Add-on from File
 
 3. **配置 AI Provider**
-   - 打开 Zotero → Edit → Preferences → Leadero → AI Provider
-   - 选择默认 AI 提供商（OpenAI/Claude/智谱/本地模型等）
-   - 输入对应的 API Key
-   - 配置 Base URL（如使用自定义端点）
-   - 选择模型名称
+   - 打开 Zotero → Edit → Preferences → Leadero
+   - 在 Provider 配置面板中选择 AI 提供商（OpenAI/Claude/智谱/本地模型等）
+   - 点击 Provider 可弹出模态面板配置 API Key、Base URL、模型等
+   - 支持动态添加/删除自定义 Provider 和模型
 
 4. **功能级供应商分配**（新增）
    - 在同一偏好设置面板的 "AI Feature Assignment" 区域
@@ -122,13 +125,11 @@
 
 ### AI 提供商设置
 
-打开 Zotero → Edit → Preferences → Leadero → AI Provider 标签页：
+打开 Zotero → Edit → Preferences → Leadero 标签页：
 
 1. **选择默认 AI 提供商**：OpenAI、Claude (Anthropic)、Zhipu、Gemini、GLM Coding、DeepSeek、Moonshot、Groq、Together、Local (Ollama/LM Studio)
-2. **输入 API Key**：根据所选提供商填写对应的密钥
-3. **配置 Base URL**（可选）：如需使用自定义端点或代理
-4. **设置模型名称**：如 `gpt-4o`、`claude-sonnet-4-20250514`、`glm-4` 等
-5. **调整参数**：Temperature、Max Tokens、流式响应等
+2. **配置 Provider**：点击 Provider 条目弹出模态面板，可设置 API Key、Base URL、模型等
+3. **动态管理**：支持添加/删除自定义 Provider 和模型（ConfigManager 统一管理）
 
 ### 功能级供应商分配（多提供商支持）
 
@@ -178,8 +179,8 @@ leadero/
 │   ├── content/
 │   │   ├── icons/            # 图标资源
 │   │   ├── css/              # 样式文件
-│   │   ├── skills/           # 技能定义
-│   │   ├── souls/            # 人格定义
+│   │   ├── skills/           # 技能功能说明文档
+│   │   ├── souls/            # 人格定义 (20 个)
 │   │   └── prompts/          # 提示词模板
 │   └── locale/               # 本地化 (zh-CN/zh-TW/en-US)
 ├── src/                     # TypeScript 源码
@@ -187,24 +188,26 @@ leadero/
 │   ├── types/                # 类型定义
 │   ├── core/                 # 核心系统
 │   │   ├── agent/            # Agent 引擎 (ReAct 循环)
-│   │   ├── ai/               # AI Provider 集成
-│   │   │   └── providers/    # 各提供商实现
+│   │   ├── ai/               # AI Provider (AIProviderRegistry 统一管理)
+│   │   ├── brain/            # Brain 知识提取
+│   │   ├── context/          # 上下文管理
 │   │   ├── soul/             # Soul 人格系统
 │   │   ├── skill/            # Skill 系统
-│   │   │   └── builtin/      # 内置技能 (100+)
+│   │   │   └── builtin/      # 内置技能 (~50)
 │   │   ├── memory/           # Memory 记忆系统
 │   │   ├── channel/          # 通讯渠道
-│   │   │   └── channels/     # 各渠道实现
-│   │   ├── command/          # 命令模式（规划中）
+│   │   │   └── channels/     # Telegram/WeCom/Feishu/Discord/Slack/LINE/Matrix/DingTalk
+│   │   ├── mcp/              # MCP Server
+│   │   ├── research/         # 研究辅助
 │   │   ├── vision/           # 视觉分析
 │   │   ├── metadata/         # 元数据提取
-│   │   ├── mcp/              # MCP Server
 │   │   ├── reading/          # 阅读调度
-│   │   ├── research/         # 研究辅助 (词典/期刊/综述)
 │   │   └── translate/        # 翻译管理
 │   ├── ui/                   # XUL UI 组件
+│   │   ├── brain/            # Brain 知识面板
 │   │   ├── chat/             # 聊天窗口
-│   │   ├── command/          # 命令输入
+│   │   ├── notification/     # 通知组件
+│   │   ├── profile/          # 用户画像
 │   │   ├── semantic/         # 语义搜索
 │   │   └── shortcuts/        # 快捷键管理
 │   ├── modules/              # Zotero 集成模块
@@ -251,16 +254,14 @@ npm run release
 - **`src/core/`**：核心系统实现
 - **`src/ui/`**：用户界面组件
 - **`src/modules/`**：Zotero 集成模块
-- **`addon/content/skills/`**：内置技能的 handler 注册（由 `SkillManager.registerBuiltinSkills()` 硬编码加载）
-  - 注意：`addon/content/skills/` 下的 markdown 文件（RSS、重复项、撤回等）仅作为功能说明文档，不直接加载为技能定义
-- **`addon/content/souls/`**：预设人格定义（Markdown）
+- **`addon/content/skills/`**：技能功能说明文档（RSS、重复项、撤回、导出等），仅作文档用途
+- **`addon/content/souls/`**：预设人格定义（Markdown，20 个）
 - **`docs/skill-templates/`**：历史预设技能模板参考（已废弃，供创建自定义技能时参考）
 
 ---
 
 ## 📖 文档
 
-- [开发文档](./TESTING_GUIDE.md) - 测试指南
 - [Zotero 8 开发指南](https://www.zotero.org/support/dev/zotero_8_for_developers)
 - [Zotero Plugin Template](https://github.com/windingwind/zotero-plugin-template)
 

@@ -2,6 +2,7 @@
 
 > 基于 `docs/design-academic-brain.md` 设计文档和现有代码库模式分析
 > 日期: 2026-05-25
+> 状态: ✅ 已完成 — 核心模块均已实现（AcademicBrainStore, RelationBuilder, BrainTriggers, handlers/brain.ts, BrainWindowBridge）
 
 ---
 

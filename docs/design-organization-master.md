@@ -1,5 +1,7 @@
 # Organization Master (整理大师) - Agent Design Document
 
+> 状态: ✅ 已实现 — 作为 Soul 预设之一（`organization-master`），集成于 `SoulManager` 和 `AgentRouter`
+
 ## Table of Contents
 
 1. [Problem Analysis](#1-problem-analysis)
