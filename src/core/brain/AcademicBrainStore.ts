@@ -49,52 +49,51 @@ class AcademicBrainStore {
 
     try {
       let id = 0;
+      const domainVal = entry.domain ?? null;
       await Zotero.DB.executeTransaction(async () => {
-        await Zotero.DB.queryAsync(
-          `INSERT INTO leadero_academic_knowledge (concept, description, level, domain, confidence, keywords, metadata, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(concept, domain) DO UPDATE SET
-             description = CASE
-               WHEN LENGTH(COALESCE(EXCLUDED.description, '')) > LENGTH(COALESCE(leadero_academic_knowledge.description, ''))
-               THEN EXCLUDED.description
-               ELSE leadero_academic_knowledge.description
-             END,
-             level = CASE
-               WHEN leadero_academic_knowledge.level IS NULL THEN excluded.level
-               WHEN excluded.level IS NULL THEN leadero_academic_knowledge.level
-               ELSE CASE
-                 WHEN SUBSTR(leadero_academic_knowledge.level, 2) >= SUBSTR(excluded.level, 2)
-                 THEN leadero_academic_knowledge.level
-                 ELSE excluded.level
-               END
-             END,
-             confidence = MAX(leadero_academic_knowledge.confidence, excluded.confidence),
-             keywords = CASE
-               WHEN LENGTH(COALESCE(EXCLUDED.keywords, '')) > LENGTH(COALESCE(leadero_academic_knowledge.keywords, ''))
-               THEN EXCLUDED.keywords
-               ELSE leadero_academic_knowledge.keywords
-             END,
-             metadata = excluded.metadata,
-             updated_at = excluded.updated_at`,
-          [
-            entry.concept,
-            entry.description,
-            entry.level,
-            entry.domain ?? null,
-            entry.confidence,
-            keywordsJson,
-            metadataJson,
-            now,
-            now,
-          ],
+        // Check for existing row with matching concept + domain.
+        // SQLite treats NULLs as distinct in UNIQUE constraints, so
+        // ON CONFLICT alone would allow duplicates when domain IS NULL.
+        // We explicitly check first to prevent this.
+        const existing = await Zotero.DB.queryAsync(
+          `SELECT id, description, level, confidence, keywords FROM leadero_academic_knowledge
+           WHERE concept = ? AND domain IS ?`,
+          [entry.concept, domainVal],
         );
+        const old = existing?.[0] ?? null;
 
-        // Get the ID within the same transaction
-        const rows = await Zotero.DB.queryAsync(
-          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? AND domain IS ?`,
-          [entry.concept, entry.domain ?? null],
-        );
-        id = rows?.[0]?.id ?? 0;
+        if (old) {
+          // Smart merge: preserve better data from either old or new
+          const newDesc = (entry.description?.length ?? 0) > (old.description?.length ?? 0)
+            ? entry.description : old.description;
+          const newLevel = !old.level ? entry.level
+            : !entry.level ? old.level
+            : (parseInt(old.level.slice(1)) >= parseInt(entry.level.slice(1)) ? old.level : entry.level);
+          const newConf = Math.max(old.confidence ?? 0, entry.confidence);
+          const newKeywords = (entry.keywords?.length ?? 0) > ((old.keywords ? JSON.parse(old.keywords as string).length : 0))
+            ? keywordsJson : old.keywords;
+
+          await Zotero.DB.queryAsync(
+            `UPDATE leadero_academic_knowledge
+             SET description = ?, level = ?, confidence = ?, keywords = ?,
+                 metadata = ?, updated_at = ?
+             WHERE id = ?`,
+            [newDesc, newLevel, newConf, newKeywords, metadataJson, now, old.id],
+          );
+          id = old.id;
+        } else {
+          await Zotero.DB.queryAsync(
+            `INSERT INTO leadero_academic_knowledge (concept, description, level, domain, confidence, keywords, metadata, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [entry.concept, entry.description, entry.level, domainVal, entry.confidence, keywordsJson, metadataJson, now, now],
+          );
+          // Get the newly inserted ID
+          const rows = await Zotero.DB.queryAsync(
+            `SELECT id FROM leadero_academic_knowledge WHERE concept = ? AND domain IS ?`,
+            [entry.concept, domainVal],
+          );
+          id = rows?.[0]?.id ?? 0;
+        }
       });
       return id;
     } catch (e) {
@@ -482,7 +481,15 @@ class AcademicBrainStore {
 
   async getAllLibraryPaperIds(): Promise<number[]> {
     try {
-      // Use Zotero API to get all top-level (non-attachment/annotation/note) item IDs
+      // Use lightweight SQL query first — avoids loading all item objects into memory.
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT itemID FROM items WHERE libraryID = ? AND itemTypeID NOT IN (14, 1, 42)`,
+        [Zotero.Libraries.userLibraryID],
+      );
+      if (rows && rows.length > 0) {
+        return rows.map((r: any) => r.itemID);
+      }
+      // Fallback: use Zotero API filtering (full load, but handles edge cases)
       const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID)
         .catch((): null => null);
       if (items) {
@@ -490,12 +497,7 @@ class AcademicBrainStore {
           .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
           .map((item: any) => item.id);
       }
-      // Fallback: SQL query excluding common non-paper type IDs
-      const rows = await Zotero.DB.queryAsync(
-        `SELECT itemID FROM items WHERE libraryID = ? AND itemTypeID NOT IN (14, 1, 42)`,
-        [Zotero.Libraries.userLibraryID],
-      );
-      return (rows || []).map((r: any) => r.itemID);
+      return [];
     } catch {
       return [];
     }
