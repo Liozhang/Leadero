@@ -11,13 +11,16 @@ function createBrainIframe() {
   if (!container) return;
 
   var initialized = false;
+  var initRetries = 0;
+  var MAX_INIT_RETRIES = 100; // 100 × 50ms = 5s max
 
   function initialize() {
     if (initialized) return;
     _bridge = _bridge || window.__brainBridge;
     if (!_bridge) {
-      // Bridge not ready yet — retry shortly (should be set by BrainWindowManager synchronously)
-      setTimeout(initialize, 50);
+      if (++initRetries < MAX_INIT_RETRIES) {
+        setTimeout(initialize, 50);
+      }
       return;
     }
     initialized = true;

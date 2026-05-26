@@ -38,7 +38,7 @@ class RelationBuilder {
         const sourceId = sourceRows?.[0]?.id;
         const targetId = targetRows?.[0]?.id;
 
-        if (sourceId && targetId) {
+        if (sourceId && targetId && sourceId !== targetId) {
           await academicBrainStore.storeRelation(
             sourceId,
             targetId,

@@ -193,7 +193,7 @@ class BrainTriggers {
    * Core extraction logic shared by processItem() and extractItems().
    * No guard checks — callers are responsible for gating.
    */
-  private async processItemCore(itemId: number): Promise<{ concepts: number; success: boolean }> {
+  private async processItemCore(itemId: number, force = false): Promise<{ concepts: number; success: boolean }> {
     try {
       const item = await Zotero.Items.getAsync(itemId);
       if (!item) return { concepts: 0, success: false };
@@ -202,7 +202,7 @@ class BrainTriggers {
       if (!sourceType) return { concepts: 0, success: false };
 
       const { default: brainStore } = await import('./AcademicBrainStore');
-      if (await brainStore.isProcessed(itemId, sourceType)) return { concepts: 0, success: true };
+      if (!force && await brainStore.isProcessed(itemId, sourceType)) return { concepts: 0, success: true };
 
       if (this.isExcluded(item)) return { concepts: 0, success: false };
 
@@ -290,6 +290,7 @@ class BrainTriggers {
     itemIds: number[],
     options?: {
       skipProcessed?: boolean;
+      force?: boolean;
       onProgress?: (done: number, total: number) => void;
     },
   ): Promise<{ processed: number; failed: number; newConcepts: number }> {
@@ -328,7 +329,7 @@ class BrainTriggers {
       for (const itemId of candidateIds) {
         if (this.cancelled) break;
 
-        const result = await this.processItemCore(itemId);
+        const result = await this.processItemCore(itemId, options?.force);
         done++;
 
         if (result.success) {

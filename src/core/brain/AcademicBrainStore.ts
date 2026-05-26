@@ -59,7 +59,15 @@ class AcademicBrainStore {
                THEN EXCLUDED.description
                ELSE leadero_academic_knowledge.description
              END,
-             level = excluded.level,
+             level = CASE
+               WHEN leadero_academic_knowledge.level IS NULL THEN excluded.level
+               WHEN excluded.level IS NULL THEN leadero_academic_knowledge.level
+               ELSE CASE
+                 WHEN SUBSTR(leadero_academic_knowledge.level, 2) >= SUBSTR(excluded.level, 2)
+                 THEN leadero_academic_knowledge.level
+                 ELSE excluded.level
+               END
+             END,
              confidence = MAX(leadero_academic_knowledge.confidence, excluded.confidence),
              keywords = CASE
                WHEN LENGTH(COALESCE(EXCLUDED.keywords, '')) > LENGTH(COALESCE(leadero_academic_knowledge.keywords, ''))

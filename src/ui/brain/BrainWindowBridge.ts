@@ -234,6 +234,7 @@ export class BrainWindowBridge {
           setTimeout(() => {
             brainTriggers.extractItems(itemIds, {
               skipProcessed: payload?.skipProcessed !== false,
+              force: payload?.force === true,
               onProgress: (done: number, total: number) => {
                 this.sendNotifyToIframe('brain.extractionProgress', { done, total });
               },

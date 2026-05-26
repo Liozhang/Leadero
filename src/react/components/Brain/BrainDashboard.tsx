@@ -888,7 +888,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
       } else if (mode === 'unprocessed') {
         await brainRequest('brain.startExtraction', { skipProcessed: true });
       } else {
-        await brainRequest('brain.startExtraction', { skipProcessed: false });
+        await brainRequest('brain.startExtraction', { skipProcessed: false, force: true });
       }
       onSetStatus('running');
     } catch (e: any) {
