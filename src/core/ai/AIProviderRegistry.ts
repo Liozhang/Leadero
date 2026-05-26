@@ -1220,10 +1220,13 @@ class AIProviderRegistry {
    * @param providerId provider ID，null 表示恢复默认
    */
   setActiveProvider(providerId: string | null): void {
-    if (providerId && !this.providers.has(providerId)) {
-      console.warn(`[AIProviderRegistry] Provider not loaded yet: ${providerId}`);
+    if (providerId === null) {
+      this.activeProviderId = null;
+      return;
     }
-    this.activeProviderId = providerId;
+    // Normalize: accept both "gpt-4o" and "model:gpt-4o"
+    const cacheKey = providerId.startsWith("model:") ? providerId : `model:${providerId}`;
+    this.activeProviderId = cacheKey;
   }
 
   /**
@@ -1231,7 +1234,9 @@ class AIProviderRegistry {
    * @param providerId provider ID
    */
   invalidateProvider(providerId: string): void {
-    const provider = this.providers.get(providerId);
+    // Normalize key format to match providers Map
+    const cacheKey = providerId.startsWith("model:") ? providerId : `model:${providerId}`;
+    const provider = this.providers.get(cacheKey);
     if (provider) {
       // 尝试调用 destroy 清理资源
       try {
@@ -1239,11 +1244,11 @@ class AIProviderRegistry {
           (provider as any).destroy();
         }
       } catch {}
-      this.providers.delete(providerId);
+      this.providers.delete(cacheKey);
     }
 
     // 如果清除的是当前活跃 provider，重置
-    if (this.activeProviderId === providerId) {
+    if (this.activeProviderId === cacheKey) {
       this.activeProviderId = null;
     }
   }
