@@ -39,6 +39,19 @@ export function bindPrefEvents() {
     handleSoulCancel(doc);
   });
 
+  // Soul modal close button (×)
+  doc.getElementById(`${PREFIX}-soul-modal-close`)?.addEventListener("click", () => {
+    handleSoulCancel(doc);
+  });
+
+  // Soul modal backdrop click
+  const soulBackdrop = doc.getElementById(`${PREFIX}-soul-backdrop`);
+  if (soulBackdrop) {
+    soulBackdrop.addEventListener("click", () => {
+      handleSoulCancel(doc);
+    });
+  }
+
   // Soul import button
   doc.getElementById(`${PREFIX}-soul-import-btn`)?.addEventListener("click", async () => {
     try {
@@ -60,6 +73,16 @@ export function bindPrefEvents() {
       }
     } catch (e) {
       Zotero.debug("[Leadero] Soul import file error: " + e);
+    }
+  });
+// ESC key to close soul modal
+  doc.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      const soulDetail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
+      if (soulDetail && soulDetail.style.display !== "none") {
+        handleSoulCancel(doc);
+        e.preventDefault();
+      }
     }
   });
 }

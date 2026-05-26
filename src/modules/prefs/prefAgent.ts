@@ -342,4 +342,28 @@ function bindAgentEvents(doc: Document) {
   doc.getElementById("leadero-agent-cancel-btn")?.addEventListener("click", () => {
     hideAgentDetail(doc);
   });
+
+  // Agent modal close button (×)
+  doc.getElementById("leadero-agent-modal-close")?.addEventListener("click", () => {
+    hideAgentDetail(doc);
+  });
+
+  // Agent modal backdrop click
+  const agentBackdrop = doc.getElementById("leadero-agent-backdrop");
+  if (agentBackdrop) {
+    agentBackdrop.addEventListener("click", () => {
+      hideAgentDetail(doc);
+    });
+  }
+
+  // ESC key to close agent modal
+  doc.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      const agentDetail = doc.getElementById("leadero-agent-detail") as HTMLElement | null;
+      if (agentDetail && agentDetail.style.display !== "none") {
+        hideAgentDetail(doc);
+        e.preventDefault();
+      }
+    }
+  });
 }

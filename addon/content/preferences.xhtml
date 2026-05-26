@@ -146,16 +146,16 @@
             <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" style="width: 120px;" />
 
             <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
-            <checkbox id="leadero-model-thinking" native="true" />
+            <html:input type="checkbox" id="leadero-model-thinking" />
 
             <label data-l10n-id="pref-model-vision">视觉支持</label>
-            <checkbox id="leadero-model-vision" native="true" />
+            <html:input type="checkbox" id="leadero-model-vision" />
 
             <label data-l10n-id="pref-model-image-gen">支持文生图</label>
-            <checkbox id="leadero-model-image-gen" native="true" />
+            <html:input type="checkbox" id="leadero-model-image-gen" />
 
             <label data-l10n-id="pref-model-image-edit">图片编辑支持</label>
-            <checkbox id="leadero-model-image-edit" native="true" />
+            <html:input type="checkbox" id="leadero-model-image-edit" />
           </html:div>
 
           <!-- Image generation parameters (shown when image-gen is checked) -->
@@ -209,38 +209,38 @@
           <html:div class="feature-list">
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-translation-label">快速翻译 (Translate)</label>
+              <html:input type="checkbox" id="leadero-feature-translation" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-translation-desc">选中文本快速翻译</html:span>
-              <checkbox id="leadero-feature-translation" native="true" />
             </html:div>
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-chat-label">聊天 (Chat)</label>
+              <html:input type="checkbox" id="leadero-feature-chat" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-chat-desc">对话与通用文本任务</html:span>
-              <checkbox id="leadero-feature-chat" native="true" />
             </html:div>
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-agent-label">智能体 (Agent)</label>
+              <html:input type="checkbox" id="leadero-feature-agent" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-agent-desc">规划与编程任务</html:span>
-              <checkbox id="leadero-feature-agent" native="true" />
             </html:div>
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-vision-label">视觉 (Vision)</label>
+              <html:input type="checkbox" id="leadero-feature-vision" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc">图像分析</html:span>
-              <checkbox id="leadero-feature-vision" native="true" />
             </html:div>
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-embedding-label">嵌入 (Embedding)</label>
+              <html:input type="checkbox" id="leadero-feature-embedding" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc">语义搜索</html:span>
-              <checkbox id="leadero-feature-embedding" native="true" />
             </html:div>
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-image-gen-label">文生图 (Image Gen)</label>
+              <html:input type="checkbox" id="leadero-feature-image-gen" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-gen-desc">文本生成图片</html:span>
-              <checkbox id="leadero-feature-image-gen" native="true" />
             </html:div>
             <html:div class="feature-row">
               <label class="feature-name" data-l10n-id="pref-ai-feature-image-edit-label">图片编辑 (Image Edit)</label>
+              <html:input type="checkbox" id="leadero-feature-image-edit" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-edit-desc">图片编辑修改</html:span>
-              <checkbox id="leadero-feature-image-edit" native="true" />
             </html:div>
           </html:div>
         </html:div>
@@ -371,51 +371,61 @@
         <!-- Dynamically populated -->
       </richlistbox>
 
-      <html:div id="zotero-prefpane-__addonRef__-soul-detail" style="display: none;">
-        <separator class="thin" />
-
-        <!-- View mode: formatted preview -->
-        <html:div id="zotero-prefpane-__addonRef__-soul-view">
-          <hbox style="align-items: center; margin-bottom: 8px;">
-            <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-soul-view-name" />
-            <spacer flex="1" />
-            <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-edit-btn" data-l10n-id="pref-soul-edit" style="display: none;">编辑</html:div>
-          </hbox>
-          <html:div class="pref-soul-view-section">
-            <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-style-label">风格与习惯</html:div>
-            <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-style" />
+      <!-- Soul detail modal -->
+      <html:div id="zotero-prefpane-__addonRef__-soul-detail" class="modal-overlay" style="display: none;">
+        <html:div class="modal-backdrop" id="zotero-prefpane-__addonRef__-soul-backdrop"></html:div>
+        <html:div class="modal-dialog">
+          <html:div class="modal-header">
+            <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-soul-modal-title" data-l10n-id="pref-tab-soul">Soul 人格</html:h3>
+            <html:div class="modal-close" id="zotero-prefpane-__addonRef__-soul-modal-close">&#215;</html:div>
           </html:div>
-          <html:div class="pref-soul-view-section">
-            <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:div>
-            <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-boundary" />
+          <html:div class="modal-body">
+
+            <!-- View mode: formatted preview -->
+            <html:div id="zotero-prefpane-__addonRef__-soul-view">
+              <hbox style="align-items: center; margin-bottom: 8px;">
+                <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-soul-view-name" />
+                <spacer flex="1" />
+                <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-edit-btn" data-l10n-id="pref-soul-edit" style="display: none;">编辑</html:div>
+              </hbox>
+              <html:div class="pref-soul-view-section">
+                <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-style-label">风格与习惯</html:div>
+                <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-style" />
+              </html:div>
+              <html:div class="pref-soul-view-section">
+                <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:div>
+                <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-boundary" />
+              </html:div>
+              <html:div class="pref-soul-view-section">
+                <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:div>
+                <html:pre class="pref-soul-view-prompt" id="zotero-prefpane-__addonRef__-soul-view-prompt" />
+              </html:div>
+            </html:div>
+
+            <!-- Edit mode: form fields -->
+            <html:div id="zotero-prefpane-__addonRef__-soul-edit" style="display: none;">
+              <html:div class="form-grid" style="align-items: start;">
+                <label data-l10n-id="pref-soul-name-label">名称</label>
+                <html:input type="text" id="zotero-prefpane-__addonRef__-soul-name" />
+
+                <label data-l10n-id="pref-soul-style-label">风格与习惯</label>
+                <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
+                  rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;"
+                  placeholder="思维方式、性格、做事风格、语言习惯"></html:textarea>
+
+                <label data-l10n-id="pref-soul-boundary-label">知识与权限边界</label>
+                <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
+                  rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;"
+                  placeholder="擅长的领域、知识范围、不允许做的事"></html:textarea>
+
+                <label data-l10n-id="pref-soul-system-prompt-label">系统提示词</label>
+                <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
+                  rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;" />
+              </html:div>
+            </html:div>
+
           </html:div>
-          <html:div class="pref-soul-view-section">
-            <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:div>
-            <html:pre class="pref-soul-view-prompt" id="zotero-prefpane-__addonRef__-soul-view-prompt" />
-          </html:div>
-        </html:div>
-
-        <!-- Edit mode: form fields -->
-        <html:div id="zotero-prefpane-__addonRef__-soul-edit" style="display: none;">
-          <html:div class="form-grid" style="align-items: start;">
-            <label data-l10n-id="pref-soul-name-label">名称</label>
-            <html:input type="text" id="zotero-prefpane-__addonRef__-soul-name" />
-
-            <label data-l10n-id="pref-soul-style-label">风格与习惯</label>
-            <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
-              rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;"
-              placeholder="思维方式、性格、做事风格、语言习惯"></html:textarea>
-
-            <label data-l10n-id="pref-soul-boundary-label">知识与权限边界</label>
-            <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
-              rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;"
-              placeholder="擅长的领域、知识范围、不允许做的事"></html:textarea>
-
-            <label data-l10n-id="pref-soul-system-prompt-label">系统提示词</label>
-            <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
-              rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;" />
-          </html:div>
-          <html:div class="full-width" style="margin-top: 8px;">
+          <html:div class="modal-footer">
             <hbox align="center" style="gap: 10px;">
               <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-confirm-btn" data-l10n-id="pref-soul-save">保存</html:div>
               <html:div class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
@@ -446,9 +456,16 @@
         <!-- Dynamically populated -->
       </richlistbox>
 
-      <!-- Agent detail form (hidden by default) -->
-      <html:div id="leadero-agent-detail" style="display: none;">
-        <separator class="thin" />
+      <!-- Agent detail modal -->
+      <html:div id="leadero-agent-detail" class="modal-overlay" style="display: none;">
+        <html:div class="modal-backdrop" id="leadero-agent-backdrop"></html:div>
+        <html:div class="modal-dialog">
+          <html:div class="modal-header">
+            <html:h3 class="modal-title" data-l10n-id="pref-agent-section">Agent 配置</html:h3>
+            <html:div class="modal-close" id="leadero-agent-modal-close">&#215;</html:div>
+          </html:div>
+          <html:div class="modal-body">
+
         <html:div class="form-grid">
           <label data-l10n-id="pref-agent-name-label">名称</label>
           <html:input type="text" id="leadero-agent-name" data-l10n-id="pref-agent-name-placeholder" placeholder="Agent 名称" />
@@ -479,11 +496,13 @@
           <checkbox id="leadero-agent-default" native="true" data-l10n-id="pref-agent-default-checkbox" label="设为默认" />
         </html:div>
 
-        <html:div class="full-width" style="margin-top: 8px;">
-          <hbox align="center" style="gap: 10px;">
-            <html:div class="pref-action-link" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm">确认</html:div>
-            <html:div class="pref-action-link" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
-          </hbox>
+          </html:div>
+          <html:div class="modal-footer">
+            <hbox align="center" style="gap: 10px;">
+              <html:div class="pref-action-link" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm">确认</html:div>
+              <html:div class="pref-action-link" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
+            </hbox>
+          </html:div>
         </html:div>
       </html:div>
     </groupbox>

@@ -263,7 +263,7 @@ groupbox + groupbox > label > html|h2 {
   grid-column: 1 / -1;
 }
 
-.form-grid > label:first-child {
+.form-grid > label {
   justify-self: end;
 }
 
@@ -279,8 +279,9 @@ groupbox + groupbox > label > html|h2 {
 }
 .feature-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   padding: 7px 0;
   border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
 }
@@ -289,19 +290,23 @@ groupbox + groupbox > label > html|h2 {
   padding-bottom: 0;
 }
 .feature-name {
+  order: 1;
   font-weight: 600;
   font-size: 13px;
   color: var(--fill-primary, #1a1a1a);
-  white-space: nowrap;
+}
+.feature-row > checkbox,
+.feature-row > html\:input[type="checkbox"] {
+  order: 2;
+  margin-left: auto;
 }
 .feature-desc {
+  order: 3;
+  flex-basis: 100%;
   font-size: 12px;
   color: var(--fill-secondary, #666666);
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.4;
 }
 
 /* ========== Action Links ========== */
