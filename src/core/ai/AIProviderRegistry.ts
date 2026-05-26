@@ -192,14 +192,14 @@ class UnifiedAIProvider implements IAIProvider {
    * Uses priority: 1. config param, 2. prefs, 3. Claude Code settings, 4. env vars
    */
   async configure(config: Record<string, string>): Promise<void> {
-    // Priority 1: Explicit config parameter
-    this.apiKey = config.apiKey || '';
+    // Priority 1: Explicit config parameter — strip non-ASCII to prevent Headers.append ByteString error
+    this.apiKey = (config.apiKey || '').replace(/[^\x20-\x7E]/g, '');
 
     // If not provided, try resolving from ConfigManager
     if (!this.apiKey) {
       const fullConfig = ConfigManager.getModelFullConfig(this.id.replace("model:", ""));
       if (fullConfig) {
-        this.apiKey = fullConfig.provider.apiKey;
+        this.apiKey = (fullConfig.provider.apiKey || '').replace(/[^\x20-\x7E]/g, '');
         this.baseUrl = fullConfig.provider.baseUrl;
       }
     }
@@ -213,7 +213,7 @@ class UnifiedAIProvider implements IAIProvider {
    * Synchronous configure — used by getProviderForModel with explicit values
    */
   configureSync(config: Record<string, string>): void {
-    this.apiKey = config.apiKey || '';
+    this.apiKey = (config.apiKey || '').replace(/[^\x20-\x7E]/g, '');
     this.baseUrl = config.baseUrl || this.baseUrl;
     this.model = config.model || '';
     this.currentAuthMode = config.authMode || "api_key";
