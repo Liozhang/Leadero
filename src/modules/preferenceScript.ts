@@ -22,7 +22,11 @@ export async function registerPrefsScripts(_window: Window) {
     addon.data.prefs.window = _window;
   }
 
-  await updatePrefsUI();
+  try {
+    await updatePrefsUI();
+  } catch (e) {
+    Zotero.debug("[Leadero] updatePrefsUI error: " + e);
+  }
   bindPrefEvents();
   bindButtonEvents();
 
@@ -58,7 +62,11 @@ async function updatePrefsUI() {
 
   initProviderModelUI(doc);
   renderSoulList(doc);
-  await initAgentUI(doc);
+  try {
+    await initAgentUI(doc);
+  } catch (e) {
+    Zotero.debug("[Leadero] initAgentUI error: " + e);
+  }
   updateShortcutsUI(doc);
   // updateMCPUI(doc);
   updateSkillsList(doc);
@@ -126,7 +134,7 @@ function initBrainUI(doc: Document): void {
     enabledCheckbox.disabled = !accepted;
     if (!accepted) {
       enabledCheckbox.checked = false;
-      (enabledCheckbox as any).doCommand();
+      enabledCheckbox.dispatchEvent(new Event("change", { bubbles: true }));
     }
     updateSubSettingsState();
   };
@@ -143,8 +151,8 @@ function initBrainUI(doc: Document): void {
     }
   };
 
-  tokenAcceptedCheckbox.addEventListener("command", updateEnabledState);
-  enabledCheckbox.addEventListener("command", updateSubSettingsState);
+  tokenAcceptedCheckbox.addEventListener("change", updateEnabledState);
+  enabledCheckbox.addEventListener("change", updateSubSettingsState);
   updateEnabledState();
 }
 

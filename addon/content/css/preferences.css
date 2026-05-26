@@ -135,6 +135,28 @@ richlistitem[selected] > div .list-row-delete:active {
 .pref-category-content[collapsed] {
   display: none;
 }
+/* Disabled controls — cascading disable for toggle groups */
+checkbox[disabled],
+checkbox[disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+menulist[disabled],
+menulist[disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+input[disabled],
+textarea[disabled],
+select[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+/* HTML checkbox + label pair: gray out label when input is disabled */
+input[type="checkbox"][disabled] + label {
+  opacity: 0.5;
+  pointer-events: none;
+}
 [hidden] {
   display: none !important;
 }

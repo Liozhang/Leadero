@@ -11,6 +11,8 @@ let agentFormIsNew = false;
 let currentAgentId: string | null = null;
 
 export async function initAgentUI(doc: Document) {
+  // Ensure DB table exists (prefs window may open before main startup completes)
+  await AgentStore.initialize();
   await renderAgentList(doc);
   bindAgentEvents(doc);
 }

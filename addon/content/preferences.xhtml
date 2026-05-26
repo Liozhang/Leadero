@@ -66,14 +66,8 @@
         <html:div class="pref-detail-section-provider">
           <label><html:h3 data-l10n-id="pref-provider-section">供应商与连接</html:h3></label>
           <html:div class="form-grid">
-            <label data-l10n-id="pref-model-provider-label">供应商</label>
-            <menulist id="leadero-model-provider" native="true">
-              <menupopup>
-                <!-- Dynamically populated with provider names -->
-              </menupopup>
-            </menulist>
-
-            <label data-l10n-id="pref-provider-adapter-label">接口格式</label>
+            <!-- 1. Protocol (adapter) — first field -->
+            <label data-l10n-id="pref-provider-adapter-label">接口协议</label>
             <menulist id="leadero-provider-adapter" native="true">
               <menupopup>
                 <menuitem label="OpenAI Compatible" value="openai" />
@@ -82,8 +76,20 @@
               </menupopup>
             </menulist>
 
+            <!-- 2. Provider — filtered by adapter, includes presets + custom -->
+            <label data-l10n-id="pref-model-provider-label">供应商</label>
+            <menulist id="leadero-model-provider" native="true">
+              <menupopup>
+                <!-- Dynamically populated with preset providers filtered by adapter + "Custom..." -->
+              </menupopup>
+            </menulist>
+
+            <!-- 3. Base URL — auto-filled for presets (locked), editable for custom -->
             <label data-l10n-id="pref-provider-baseurl-label">Base URL</label>
-            <html:input type="text" id="leadero-provider-baseurl" />
+            <hbox align="center" style="gap: 4px;">
+              <html:input type="text" id="leadero-provider-baseurl" style="flex: 1;" />
+              <html:span id="leadero-baseurl-lock" style="display: none; color: var(--fill-secondary); font-size: 11px;"></html:span>
+            </hbox>
 
             <label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</label>
             <html:input type="password" id="leadero-provider-apikey" />
@@ -111,20 +117,23 @@
           <label><html:h3 data-l10n-id="pref-detail-section-model">模型参数</html:h3></label>
           <html:div class="form-grid">
             <label data-l10n-id="pref-model-id-label">模型 ID</label>
-            <html:div style="display: flex; gap: 6px; align-items: center;">
-              <html:input type="text" id="leadero-model-modelid" style="flex: 1;" />
-              <menulist id="leadero-model-recommended" style="min-width: 160px;" native="true">
-                <menupopup>
-                  <menuitem label="-- 推荐模型 --" value="" data-l10n-id="pref-model-recommended-placeholder" />
-                </menupopup>
-              </menulist>
-            </html:div>
+            <html:input type="text" id="leadero-model-modelid" list="leadero-model-recommended-list" style="flex: 1;" />
+            <html:datalist id="leadero-model-recommended-list" />
 
             <label data-l10n-id="pref-model-temperature-label">温度</label>
             <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
 
             <label data-l10n-id="pref-model-contextwindow-label">上下文窗口</label>
-            <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
+            <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" list="leadero-context-values" style="width: 120px;" />
+            <html:datalist id="leadero-context-values">
+              <html:option value="4096" />
+              <html:option value="8192" />
+              <html:option value="32768" />
+              <html:option value="65536" />
+              <html:option value="128000" />
+              <html:option value="200000" />
+              <html:option value="1048576" />
+            </html:datalist>
 
             <label data-l10n-id="pref-model-maxoutput-label">最大输出上下文</label>
             <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" style="width: 120px;" />
@@ -132,8 +141,14 @@
             <label data-l10n-id="pref-model-thinking-enabled">启用深度思考</label>
             <checkbox id="leadero-model-thinking" native="true" />
 
+            <label data-l10n-id="pref-model-vision">视觉支持</label>
+            <checkbox id="leadero-model-vision" native="true" />
+
             <label data-l10n-id="pref-model-image-gen">支持文生图</label>
             <checkbox id="leadero-model-image-gen" native="true" />
+
+            <label data-l10n-id="pref-model-image-edit">图片编辑支持</label>
+            <checkbox id="leadero-model-image-edit" native="true" />
           </html:div>
 
           <!-- Image generation parameters (shown when image-gen is checked) -->
@@ -297,19 +312,24 @@
 
       <html:div class="form-grid">
         <label data-l10n-id="pref-translate-target">翻译目标语言</label>
-        <menulist id="zotero-prefpane-__addonRef__-translate-target"
-          preference="translate.defaultTarget" native="true">
-          <menupopup>
-            <menuitem label="中文 (简体)" value="zh-CN" />
-            <menuitem label="中文 (繁体)" value="zh-TW" />
-            <menuitem label="English" value="en" />
-            <menuitem label="日本語" value="ja" />
-            <menuitem label="한국어" value="ko" />
-            <menuitem label="Français" value="fr" />
-            <menuitem label="Deutsch" value="de" />
-            <menuitem label="Español" value="es" />
-          </menupopup>
-        </menulist>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-translate-target"
+          preference="translate.defaultTarget"
+          list="leadero-language-codes" />
+        <html:datalist id="leadero-language-codes">
+          <html:option value="zh-CN" />
+          <html:option value="zh-TW" />
+          <html:option value="en" />
+          <html:option value="ja" />
+          <html:option value="ko" />
+          <html:option value="fr" />
+          <html:option value="de" />
+          <html:option value="es" />
+          <html:option value="pt" />
+          <html:option value="it" />
+          <html:option value="ru" />
+          <html:option value="ar" />
+        </html:datalist>
 
         <label data-l10n-id="pref-translate-maxchars">最大字符数</label>
         <html:input type="number"
@@ -912,41 +932,53 @@
         ⚠️ 学术脑功能将消耗大量 AI tokens。启用前请确认您的 token 预算充足。
       </description>
 
-      <checkbox id="zotero-prefpane-__addonRef__-brain-token-accepted"
-        preference="brain.tokenWarningAccepted" native="true"
-        data-l10n-id="pref-brain-token-accepted"
-        label="我已了解 token 消耗风险" />
+      <html:div style="display: flex; align-items: center; gap: 6px; margin: 4px 0;">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-token-accepted"
+          preference="brain.tokenWarningAccepted" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-token-accepted"
+          data-l10n-id="pref-brain-token-accepted">我已了解 token 消耗风险</html:label>
+      </html:div>
 
       <separator class="thin" />
 
-      <checkbox id="zotero-prefpane-__addonRef__-brain-enabled"
-        preference="brain.enabled" native="true"
-        data-l10n-id="pref-brain-enabled"
-        label="启用学术脑" />
+      <html:div style="display: flex; align-items: center; gap: 6px; margin: 4px 0;">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-enabled"
+          preference="brain.enabled" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-enabled"
+          data-l10n-id="pref-brain-enabled">启用学术脑</html:label>
+      </html:div>
 
-      <checkbox id="zotero-prefpane-__addonRef__-brain-manual-only"
-        preference="brain.manualOnly" native="true"
-        data-l10n-id="pref-brain-manual-only"
-        label="仅手动触发（不自动学习）" />
+      <html:div style="display: flex; align-items: center; gap: 6px; margin: 4px 0;">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-manual-only"
+          preference="brain.manualOnly" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-manual-only"
+          data-l10n-id="pref-brain-manual-only">仅手动触发（不自动学习）</html:label>
+      </html:div>
 
       <separator class="thin" />
 
       <label class="section-label" data-l10n-id="pref-brain-sources">知识来源</label>
 
-      <checkbox id="zotero-prefpane-__addonRef__-brain-source-papers"
-        preference="brain.source.papers" native="true"
-        data-l10n-id="pref-brain-source-papers"
-        label="论文全文" />
+      <html:div style="display: flex; align-items: center; gap: 6px; margin: 4px 0;">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-papers"
+          preference="brain.source.papers" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-source-papers"
+          data-l10n-id="pref-brain-source-papers">论文全文</html:label>
+      </html:div>
 
-      <checkbox id="zotero-prefpane-__addonRef__-brain-source-annotations"
-        preference="brain.source.annotations" native="true"
-        data-l10n-id="pref-brain-source-annotations"
-        label="批注与高亮" />
+      <html:div style="display: flex; align-items: center; gap: 6px; margin: 4px 0;">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-annotations"
+          preference="brain.source.annotations" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-source-annotations"
+          data-l10n-id="pref-brain-source-annotations">批注与高亮</html:label>
+      </html:div>
 
-      <checkbox id="zotero-prefpane-__addonRef__-brain-source-notes"
-        preference="brain.source.notes" native="true"
-        data-l10n-id="pref-brain-source-notes"
-        label="用户笔记" />
+      <html:div style="display: flex; align-items: center; gap: 6px; margin: 4px 0;">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-notes"
+          preference="brain.source.notes" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-source-notes"
+          data-l10n-id="pref-brain-source-notes">用户笔记</html:label>
+      </html:div>
 
       <separator class="thin" />
 
@@ -1004,10 +1036,12 @@
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainClearKnowledge', { window })"></html:div>
       </hbox>
 
-      <checkbox id="zotero-prefpane-__addonRef__-brain-auto-cleanup"
-        preference="brain.autoCleanup" native="true"
-        data-l10n-id="pref-brain-auto-cleanup"
-        label="自动清理孤立知识" />
+      <html:div style="display: flex; align-items: center; gap: 6px; margin: 4px 0;">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-auto-cleanup"
+          preference="brain.autoCleanup" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-auto-cleanup"
+          data-l10n-id="pref-brain-auto-cleanup">自动清理孤立知识</html:label>
+      </html:div>
     </groupbox>
 
     </html:div>
