@@ -225,7 +225,9 @@ class BrainTriggers {
       }
 
       if (!result || (result.concepts.length === 0 && result.relations.length === 0)) {
-        await brainStore.logProcessing(itemId, sourceType, 0, 0, result?.tokensUsed ?? 0, 'success');
+        // Log as 'partial' (not 'success') so isProcessed won't skip on retry.
+        // 'success' would permanently mark the item as done, preventing re-extraction.
+        await brainStore.logProcessing(itemId, sourceType, 0, 0, result?.tokensUsed ?? 0, 'partial');
         return { concepts: 0, success: true };
       }
 
@@ -331,6 +333,13 @@ class BrainTriggers {
     let newConcepts = 0;
 
     try {
+      // Clean up stale processing_log entries: items marked 'success' with 0 concepts
+      // extracted are from previous failed/empty runs and should not block re-extraction.
+      try {
+        const { default: brainStore } = await import('./AcademicBrainStore');
+        await brainStore.cleanupEmptyProcessingLogs(itemIds);
+      } catch { /* best effort */ }
+
       // Optionally filter out already-processed items
       let candidateIds = itemIds;
       if (options?.skipProcessed) {

@@ -504,6 +504,24 @@ class AcademicBrainStore {
     }
   }
 
+  /**
+   * Remove processing_log entries where status='success' but concepts_extracted=0.
+   * These are stale records from previous empty extractions that would block re-extraction.
+   */
+  async cleanupEmptyProcessingLogs(itemIds: number[]): Promise<void> {
+    if (itemIds.length === 0) return;
+    try {
+      for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
+        const batch = itemIds.slice(i, i + BATCH_SIZE);
+        const placeholders = batch.map(() => '?').join(',');
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_knowledge_processing_log WHERE status = 'success' AND concepts_extracted = 0 AND item_id IN (${placeholders})`,
+          batch,
+        );
+      }
+    } catch { /* best effort */ }
+  }
+
   // ─── Statistics ───────────────────────────────────────────────────
 
   async getStats(): Promise<BrainStats> {
