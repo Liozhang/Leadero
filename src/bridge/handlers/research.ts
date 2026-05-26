@@ -33,7 +33,7 @@ export async function handleResearchStart(ctx: BridgeContext, payload: any): Pro
       ctx.setState({ activeResearchSessionId: result.sessionId });
     }
 
-    if (result?.paused) {
+    if (result?.paused || result?.cancelled) {
       const rsid = result.sessionId;
       ctx.setState({ activeResearchSessionId: null });
       ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: rsid } });
@@ -81,9 +81,10 @@ export function handleResearchCancel(ctx: BridgeContext): void {
   if (!api) return;
   const researchSessionId = ctx.getState().activeResearchSessionId;
   api.research.cancel(researchSessionId ?? undefined);
-  // research_paused is emitted by the orchestrator's catch block (cancelled error),
-  // so we don't send it here to avoid duplicates.
-  ctx.setState({ activeResearchSessionId: null });
+  // Do NOT clear activeResearchSessionId here. The orchestrator returns
+  // { cancelled: true } which is handled by handleResearchStart's
+  // result?.cancelled check below, where research_paused is emitted
+  // and activeResearchSessionId is cleared after the orchestrator settles.
 }
 
 /** Handle research action echo (edit/answer/skip) */
@@ -115,6 +116,12 @@ export async function handleResumeResearch(ctx: BridgeContext, payload: any): Pr
     const result = await api.research.resume(researchSessionId, (event: any) => {
       ctx.notify('progress', { type: 'research_progress', sessionId, info: event });
     });
+
+    if (result?.cancelled) {
+      ctx.setState({ activeResearchSessionId: null });
+      ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
+      return;
+    }
 
     if (result?.report?.fullContent) {
       const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';

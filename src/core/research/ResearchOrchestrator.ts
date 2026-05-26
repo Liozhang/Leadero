@@ -1577,7 +1577,8 @@ class ResearchOrchestrator {
       await this.saveSession(sessionId, { status: 'paused', error: error.message, updatedAt: Date.now() });
       failQueue(queueId, getString('research-paused-generic'));
       onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-can-resume') });
-      return { sessionId, report: null, critique: null };
+      const wasCancelled = error.message === 'cancelled';
+      return { sessionId, report: null, critique: null, cancelled: wasCancelled };
     } finally {
       this.cancelTokens.delete(sessionId);
       this.running = false;
