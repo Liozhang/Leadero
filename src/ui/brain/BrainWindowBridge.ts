@@ -56,6 +56,7 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-extraction-failed-count', 'brain-extraction-new-concepts',
   'brain-extraction-not-enabled',
   'brain-extraction-already-running', 'brain-extraction-queue-busy',
+  'brain-extraction-no-agent-model',
 ];
 
 export class BrainWindowBridge {
@@ -206,6 +207,13 @@ export class BrainWindowBridge {
           }
           if (brainTriggers.isAutoProcessing) {
             error = 'brain.queueBusy';
+            break;
+          }
+
+          // Pre-check: ensure AI provider is configured for agent capability
+          const { default: modelRouter } = await import('../../core/ai/ModelRouter');
+          if (!modelRouter.resolve('agent.agent')) {
+            error = 'brain.noAgentModel';
             break;
           }
 

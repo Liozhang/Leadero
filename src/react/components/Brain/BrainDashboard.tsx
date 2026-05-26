@@ -900,6 +900,8 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
         alert(getString('brain-extraction-already-running'));
       } else if (msg === 'brain.queueBusy') {
         alert(getString('brain-extraction-queue-busy'));
+      } else if (msg === 'brain.noAgentModel') {
+        alert(getString('brain-extraction-no-agent-model'));
       }
     }
   };

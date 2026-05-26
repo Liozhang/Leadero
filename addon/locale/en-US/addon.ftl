@@ -1507,3 +1507,4 @@ brain-extraction-new-concepts = new concepts
 brain-extraction-not-enabled = Academic Brain is not enabled. Please enable it in Zotero Settings → Leadero → Academic Brain.
 brain-extraction-already-running = An extraction is already in progress. Please wait for it to finish or cancel it first.
 brain-extraction-queue-busy = Automatic learning is currently processing. Please try again in a moment.
+brain-extraction-no-agent-model = No Agent model configured. Please go to Zotero Settings → Leadero → AI Model and select a model for the "Agent" capability.

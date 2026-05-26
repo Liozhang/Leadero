@@ -1495,3 +1495,4 @@ brain-extraction-new-concepts = 个新概念
 brain-extraction-not-enabled = 学术脑未启用。请先在 Zotero 设置 → Leadero → 学术脑中启用。
 brain-extraction-already-running = 提取正在进行中，请等待完成或先取消。
 brain-extraction-queue-busy = 自动学习正在处理中，请稍后再试。
+brain-extraction-no-agent-model = 未配置 Agent 模型。请先在 Zotero 设置 → Leadero → AI 模型中为"Agent"功能选择一个模型。

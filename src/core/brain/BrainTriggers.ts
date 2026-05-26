@@ -311,6 +311,19 @@ class BrainTriggers {
     this.cancelled = false;
     this.extracting = true;
 
+    // Pre-check: ensure AI provider is available for extraction
+    try {
+      const { default: modelRouter } = await import('../ai/ModelRouter');
+      const provider = modelRouter.resolve('agent.agent');
+      if (!provider) {
+        this.extracting = false;
+        throw new Error('brain.noAgentModel');
+      }
+    } catch (e: any) {
+      this.extracting = false;
+      throw e;
+    }
+
     const total = itemIds.length;
     let done = 0;
     let processed = 0;

@@ -165,7 +165,11 @@ class ConceptExtractor {
     try {
       const { default: modelRouter } = await import('../ai/ModelRouter');
       const provider = modelRouter.resolve('agent.agent');
-      if (!provider) return emptyResult;
+      if (!provider) {
+        Zotero.debug('[Leadero] ConceptExtractor: no AI provider configured for agent capability. ' +
+          'Please configure a model in Settings → Leadero → AI Model → Agent.');
+        throw new Error('brain.noAgentModel');
+      }
 
       // Truncate text to reasonable length
       const truncatedText = text.length > 4000 ? text.slice(0, 4000) + '...' : text;
