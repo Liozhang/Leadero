@@ -24,14 +24,14 @@ class RelationBuilder {
       try {
         // NOTE: ExtractedRelation does not carry domain information, so we cannot
         // filter by domain here. If two domains share a concept name, LIMIT 1 may
-        // return the wrong one. A future improvement would be to include domain in
-        // the ExtractedRelation type so we can add `AND domain = ?` to the query.
+        // return the wrong one. ORDER BY confidence DESC ensures deterministic
+        // selection: the highest-confidence concept wins.
         const sourceRows = await Zotero.DB.queryAsync(
-          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? LIMIT 1`,
+          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? ORDER BY confidence DESC, id ASC LIMIT 1`,
           [rel.sourceConcept],
         );
         const targetRows = await Zotero.DB.queryAsync(
-          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? LIMIT 1`,
+          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? ORDER BY confidence DESC, id ASC LIMIT 1`,
           [rel.targetConcept],
         );
 
@@ -131,11 +131,11 @@ Only include relations that are well-established in the academic literature.`,
 
       for (const rel of parsed.relations || []) {
         const sourceRows = await Zotero.DB.queryAsync(
-          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? LIMIT 1`,
+          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? ORDER BY confidence DESC, id ASC LIMIT 1`,
           [rel.source],
         );
         const targetRows = await Zotero.DB.queryAsync(
-          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? LIMIT 1`,
+          `SELECT id FROM leadero_academic_knowledge WHERE concept = ? ORDER BY confidence DESC, id ASC LIMIT 1`,
           [rel.target],
         );
 
