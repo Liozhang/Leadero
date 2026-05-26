@@ -34,6 +34,7 @@ const BRAIN_LOCALE_KEYS: string[] = [
   // Network Graph
   'brain-network-title', 'brain-network-desc', 'brain-seed-label', 'brain-seed-selected',
   'brain-generating', 'brain-generate-graph', 'brain-network-empty-title', 'brain-network-empty-desc',
+  'brain-network-error',
   // Content Manager
   'brain-content-title', 'brain-content-desc', 'brain-select-all',
   'brain-delete-selected', 'brain-export', 'brain-total-count',
@@ -57,6 +58,7 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-extraction-not-enabled',
   'brain-extraction-already-running', 'brain-extraction-queue-busy',
   'brain-extraction-no-agent-model',
+  'brain-extraction-error',
 ];
 
 export class BrainWindowBridge {

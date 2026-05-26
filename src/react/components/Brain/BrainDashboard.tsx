@@ -450,6 +450,7 @@ function BrainConceptBrowser(): React.ReactElement {
 function BrainNetworkGraph(): React.ReactElement {
   const [mermaidSrc, setMermaidSrc] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
   const [topConcepts, setTopConcepts] = useState<any[]>([]);
   const [selectedSeeds, setSelectedSeeds] = useState<string[]>([]);
 
@@ -465,6 +466,7 @@ function BrainNetworkGraph(): React.ReactElement {
   const buildGraph = async () => {
     if (selectedSeeds.length === 0 && topConcepts.length === 0) return;
     setLoading(true);
+    setError(false);
     try {
       const seeds = selectedSeeds.length > 0
         ? selectedSeeds
@@ -497,7 +499,10 @@ function BrainNetworkGraph(): React.ReactElement {
         }
         setMermaidSrc(lines.join('\n'));
       }
-    } catch { /* ignore */ }
+    } catch {
+      setError(true);
+      setMermaidSrc('');
+    }
     setLoading(false);
   };
 
@@ -546,6 +551,11 @@ function BrainNetworkGraph(): React.ReactElement {
       {mermaidSrc ? (
         <div className="brain-graph-container">
           <MermaidRenderer src={mermaidSrc} />
+        </div>
+      ) : error ? (
+        <div className="brain-empty">
+          <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
+          <div className="brain-empty-desc">{getString('brain-network-error')}</div>
         </div>
       ) : (
         <div className="brain-empty">
@@ -738,27 +748,72 @@ function BrainDigestView(): React.ReactElement {
       });
       if (result?.items) {
         const items = result.items as any[];
-        const byLevel = items.reduce((acc: Record<string, any[]>, c: any) => {
-          const lv = c.level || 'L3';
-          if (!acc[lv]) acc[lv] = [];
-          acc[lv].push(c);
-          return acc;
-        }, {});
-
         let text = '';
+
         if (digestType === 'weekly') {
+          // Weekly: concepts grouped by level, full descriptions
           text += `# ${getString('brain-digest-weekly-title')}\n\n`;
           text += `## ${getString('brain-digest-overview')}\n${getString('brain-digest-summary', { total: result.total, shown: items.length })}\n\n`;
-        } else {
-          text += `# ${getString('brain-digest-overview-title')}\n\n`;
-        }
 
-        for (const [level, concepts] of Object.entries(byLevel)) {
-          text += `## ${LEVEL_NAMES[level] || level} (${concepts.length})\n\n`;
-          for (const c of concepts) {
-            text += `### ${c.concept}\n`;
-            if (c.description) text += `${c.description}\n`;
-            if (c.domain) text += `${getString('brain-col-domain')}: ${c.domain}\n`;
+          const byLevel = items.reduce((acc: Record<string, any[]>, c: any) => {
+            const lv = c.level || 'L3';
+            if (!acc[lv]) acc[lv] = [];
+            acc[lv].push(c);
+            return acc;
+          }, {});
+
+          for (const [level, concepts] of Object.entries(byLevel)) {
+            text += `## ${LEVEL_NAMES[level] || level} (${concepts.length})\n\n`;
+            for (const c of concepts) {
+              text += `### ${c.concept}\n`;
+              if (c.description) text += `${c.description}\n`;
+              if (c.domain) text += `${getString('brain-col-domain')}: ${c.domain}\n`;
+              text += '\n';
+            }
+          }
+        } else if (digestType === 'domain_overview') {
+          // Domain overview: grouped by domain, compact listing
+          text += `# ${getString('brain-digest-overview-title')}\n\n`;
+          text += `## ${getString('brain-digest-overview')}\n${getString('brain-digest-summary', { total: result.total, shown: items.length })}\n\n`;
+
+          const byDomain: Record<string, any[]> = {};
+          for (const c of items) {
+            const d = c.domain || 'general';
+            if (!byDomain[d]) byDomain[d] = [];
+            byDomain[d].push(c);
+          }
+
+          for (const [domain, concepts] of Object.entries(byDomain)) {
+            text += `## ${domain} (${concepts.length})\n\n`;
+            for (const c of concepts) {
+              text += `- **${c.concept}** (${c.level || 'L3'}${c.confidence != null ? `, ${getString('brain-confidence')} ${(c.confidence * 100).toFixed(0)}%` : ''})\n`;
+              if (c.description) text += `  ${c.description}\n`;
+            }
+            text += '\n';
+          }
+        } else {
+          // Concept map: hierarchical by level, sorted by confidence
+          text += `# ${getString('brain-digest-overview-title')}\n\n`;
+
+          const byLevel: Record<string, any[]> = {};
+          for (const c of items) {
+            const lv = c.level || 'L3';
+            if (!byLevel[lv]) byLevel[lv] = [];
+            byLevel[lv].push(c);
+          }
+
+          const levelOrder = ['L1', 'L2', 'L3', 'L4', 'L5'];
+          for (const level of levelOrder) {
+            const concepts = byLevel[level];
+            if (!concepts || concepts.length === 0) continue;
+            text += `## ${LEVEL_NAMES[level] || level} (${concepts.length})\n\n`;
+            const sorted = [...concepts].sort((a, b) => (b.confidence || 0) - (a.confidence || 0));
+            for (const c of sorted) {
+              text += `- **${c.concept}** (${getString('brain-confidence')} ${(c.confidence * 100).toFixed(0)}%)`;
+              if (c.domain) text += ` — ${c.domain}`;
+              text += '\n';
+              if (c.description) text += `  ${c.description}\n`;
+            }
             text += '\n';
           }
         }
@@ -902,6 +957,8 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
         alert(getString('brain-extraction-queue-busy'));
       } else if (msg === 'brain.noAgentModel') {
         alert(getString('brain-extraction-no-agent-model'));
+      } else {
+        alert(getString('brain-extraction-error', { message: msg || String(e) }));
       }
     }
   };
