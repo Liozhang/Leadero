@@ -549,11 +549,15 @@ function showModelDetail(doc: Document, modelId?: string) {
   if (!modelId) {
     // New model mode
     modelFormIsNew = true;
+    providerFormIsNew = true;
     currentSelectedModelId = null;
     detail.style.display = "";
     confirmBtn.textContent = getString("pref-model-add-confirm");
     if (cancelBtn) cancelBtn.style.display = "";
     if (featureCheckboxesEl) featureCheckboxesEl.style.display = "none";
+    // Set modal title
+    const modalTitle = doc.getElementById("leadero-modal-title") as HTMLElement | null;
+    if (modalTitle) modalTitle.textContent = getString("pref-model-add") || "添加模型";
 
     // Clear model fields
     const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
@@ -599,13 +603,17 @@ function showModelDetail(doc: Document, modelId?: string) {
 
   // Edit existing model mode
   modelFormIsNew = false;
+  providerFormIsNew = false;
   currentSelectedModelId = modelId;
   detail.style.display = "";
   confirmBtn.textContent = getString("pref-model-save");
   if (cancelBtn) cancelBtn.style.display = "";
   if (featureCheckboxesEl) featureCheckboxesEl.style.display = "";
-
+  // Set modal title with model name
+  const modalTitle = doc.getElementById("leadero-modal-title") as HTMLElement | null;
   const model = ConfigManager.getModel(modelId);
+  if (modalTitle && model) modalTitle.textContent = model.name || model.modelId;
+
   if (!model) {
     detail.style.display = "none";
     return;
@@ -758,6 +766,7 @@ function bindUnifiedEvents(doc: Document) {
     modelList.addEventListener("select", () => {
       if (modelFormIsNew) {
         modelFormIsNew = false;
+        providerFormIsNew = false;
         const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
         if (cancelBtn) cancelBtn.style.display = "none";
       }
@@ -801,6 +810,30 @@ function bindUnifiedEvents(doc: Document) {
     });
   }
 
+  // Modal close button
+  doc.getElementById("leadero-modal-close")?.addEventListener("click", () => {
+    handleModelCancel(doc);
+  });
+
+  // Modal backdrop click (close on click outside dialog)
+  const backdrop = doc.getElementById("leadero-modal-backdrop");
+  if (backdrop) {
+    backdrop.addEventListener("click", () => {
+      handleModelCancel(doc);
+    });
+  }
+
+  // ESC key to close modal
+  doc.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
+      if (detail && detail.style.display !== "none") {
+        handleModelCancel(doc);
+        e.preventDefault();
+      }
+    }
+  });
+
   // Provider edit toggle
   doc.getElementById("leadero-provider-edit-btn")?.addEventListener("click", () => {
     handleProviderEditToggle(doc);
@@ -808,7 +841,12 @@ function bindUnifiedEvents(doc: Document) {
 
   // Provider test button
   doc.getElementById("leadero-provider-test-btn")?.addEventListener("click", async () => {
-    await testProviderConnection(doc);
+    try {
+      await testProviderConnection(doc);
+    } catch (error: any) {
+      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false,
+        `${getString("pref-test-connection-error")} ${error?.message || String(error)}`);
+    }
   });
 
   // Provider save button (inside edit panel)
@@ -922,6 +960,15 @@ function bindProviderFieldSave(doc: Document, elementId: string, field: keyof Pr
     if (providerFormIsNew) return;
     // Don't save if field is read-only (locked preset)
     if (input.readOnly) return;
+
+    // API key must be ASCII-only — HTTP headers reject non-ASCII bytes
+    if (field === "apiKey" && input.value && /[^\x20-\x7E]/.test(input.value)) {
+      input.style.borderColor = "var(--color-danger, red)";
+      input.title = "API key contains non-ASCII characters which will cause HTTP errors. Please remove them.";
+    } else if (field === "apiKey") {
+      input.style.borderColor = "";
+      input.title = "";
+    }
 
     // Get provider ID from the model form's provider dropdown
     const providerSelect = doc.getElementById("leadero-model-provider") as any;
@@ -1210,6 +1257,7 @@ function readImageParamsFromForm(doc: Document): import("../../types/provider").
 
 function handleModelCancel(doc: Document) {
   modelFormIsNew = false;
+  providerFormIsNew = false;
   currentSelectedModelId = null;
   const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
   if (detail) detail.style.display = "none";
@@ -1389,67 +1437,81 @@ function handleDeleteModel(doc: Document, modelId: string) {
 // ==================== Connection Testing ====================
 
 async function testProviderConnection(doc: Document) {
-  const adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || "openai";
-  const baseUrl = (doc.getElementById("leadero-provider-baseurl") as HTMLInputElement)?.value?.trim();
-  const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim();
+  try {
+    const adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || "openai";
+    const baseUrl = (doc.getElementById("leadero-provider-baseurl") as HTMLInputElement)?.value?.trim();
+    const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim();
 
-  // Determine provider ID from model form dropdown
-  const providerSelect = doc.getElementById("leadero-model-provider") as any;
-  const providerId = providerSelect?.value;
-  const authMode = getProviderAuthMode(providerId);
+    // Determine provider ID from model form dropdown
+    const providerSelect = doc.getElementById("leadero-model-provider") as any;
+    const providerId = providerSelect?.value;
+    const authMode = getProviderAuthMode(providerId);
 
-  if (!baseUrl) {
-    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-fields-required"));
-    return;
-  }
+    if (!baseUrl) {
+      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-fields-required"));
+      return;
+    }
 
-  if (authMode === "api_key" && !apiKey) {
-    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("prefs-apikey-required"));
-    return;
-  }
+    if (authMode === "api_key" && !apiKey) {
+      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("prefs-apikey-required"));
+      return;
+    }
 
-  if (authMode === "copilot_auth") {
-    await testCopilotConnection(doc);
-    return;
-  }
-  if (authMode === "codex_auth") {
-    await testCodexConnection(doc);
-    return;
-  }
+    if (apiKey && /[^\x20-\x7E]/.test(apiKey)) {
+      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false,
+        "API key contains non-ASCII characters. Please remove them.");
+      return;
+    }
 
-  // New provider mode: test with form values directly
-  if (providerFormIsNew) {
-    await testProviderConnectivity(doc, adapter as AdapterType, baseUrl, apiKey,
-      "leadero-provider-test-status", "leadero-provider-test-message");
-    return;
-  }
+    if (authMode === "copilot_auth") {
+      await testCopilotConnection(doc);
+      return;
+    }
+    if (authMode === "codex_auth") {
+      await testCodexConnection(doc);
+      return;
+    }
 
-  // Edit mode: use selected provider
-  if (!providerId) {
-    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-select-required"));
-    return;
-  }
+    // New provider mode: test with form values directly
+    if (providerFormIsNew) {
+      await testProviderConnectivity(doc, adapter as AdapterType, baseUrl, apiKey,
+        "leadero-provider-test-status", "leadero-provider-test-message");
+      return;
+    }
 
-  const provider = ConfigManager.getProvider(providerId);
-  if (!provider) return;
+    // Edit mode: use selected provider
+    if (!providerId) {
+      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-select-required"));
+      return;
+    }
 
-  const models = ConfigManager.getModelsByProvider(providerId);
-  let testSuccess = false;
-  if (models.length > 0) {
-    testSuccess = await testModelConnection(
-      doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
-      "leadero-provider-test-status", "leadero-provider-test-message",
-      models[0].supportsImageGen || false
-    );
-  } else {
-    testSuccess = await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
-      "leadero-provider-test-status", "leadero-provider-test-message");
-  }
+    const provider = ConfigManager.getProvider(providerId);
+    if (!provider) {
+      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-select-required"));
+      return;
+    }
 
-  if (testSuccess) {
-    provider.testedAt = Date.now();
-    ConfigManager.updateProvider(provider);
-    renderUnifiedModelList(doc);
+    const models = ConfigManager.getModelsByProvider(providerId);
+    let testSuccess = false;
+    if (models.length > 0) {
+      testSuccess = await testModelConnection(
+        doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
+        "leadero-provider-test-status", "leadero-provider-test-message",
+        models[0].supportsImageGen || false
+      );
+    } else {
+      testSuccess = await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
+        "leadero-provider-test-status", "leadero-provider-test-message");
+    }
+
+    if (testSuccess) {
+      provider.testedAt = Date.now();
+      ConfigManager.updateProvider(provider);
+      renderUnifiedModelList(doc);
+    }
+  } catch (error: any) {
+    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false,
+      `${getString("pref-test-connection-error")} ${error?.message || String(error)}`);
   }
 }
 
