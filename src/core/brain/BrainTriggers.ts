@@ -21,6 +21,11 @@ class BrainTriggers {
   private cancelled: boolean = false;
   private extracting: boolean = false;
 
+  /** Whether a UI-driven batch extraction is in progress. */
+  get isExtracting(): boolean { return this.extracting; }
+  /** Whether the automatic processing queue is active. */
+  get isAutoProcessing(): boolean { return this.isProcessing; }
+
   // ─── Lifecycle ────────────────────────────────────────────────────
 
   /**
@@ -289,12 +294,17 @@ class BrainTriggers {
     },
   ): Promise<{ processed: number; failed: number; newConcepts: number }> {
     if (!getPref('brain.enabled')) {
-      return { processed: 0, failed: 0, newConcepts: 0 };
+      throw new Error('brain.notEnabled');
     }
 
-    // Wait for any automatic queue processing to finish before starting batch extraction
+    // Prevent concurrent batch extraction (e.g. multiple collections selected)
+    if (this.extracting) {
+      throw new Error('brain.alreadyExtracting');
+    }
+
+    // Prevent conflict with automatic queue processing
     if (this.isProcessing) {
-      return { processed: 0, failed: 0, newConcepts: 0 };
+      throw new Error('brain.queueBusy');
     }
 
     this.cancelled = false;

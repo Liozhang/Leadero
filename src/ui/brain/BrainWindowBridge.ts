@@ -55,6 +55,7 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-extraction-processed-count', 'brain-extraction-unprocessed-count',
   'brain-extraction-failed-count', 'brain-extraction-new-concepts',
   'brain-extraction-not-enabled',
+  'brain-extraction-already-running', 'brain-extraction-queue-busy',
 ];
 
 export class BrainWindowBridge {
@@ -197,17 +198,28 @@ export class BrainWindowBridge {
             break;
           }
 
-          // Fire-and-forget: start extraction in background, push progress via notify
+          // Pre-check: prevent concurrent extraction or queue conflict
           const { default: brainTriggers } = await import('../../core/brain/BrainTriggers');
+          if (brainTriggers.isExtracting) {
+            error = 'brain.alreadyExtracting';
+            break;
+          }
+          if (brainTriggers.isAutoProcessing) {
+            error = 'brain.queueBusy';
+            break;
+          }
 
-          // Resolve item IDs
+          // Resolve item IDs — support array of collectionIds to merge into one batch
           let itemIds: number[] = payload?.itemIds || [];
-          if (payload?.collectionId) {
+          const collectionIds: number[] = payload?.collectionIds || (payload?.collectionId ? [payload.collectionId] : []);
+          if (collectionIds.length > 0) {
             const { default: storeSE } = await import('../../core/brain/AcademicBrainStore');
-            const colIds = await storeSE.getCollectionPaperIds(payload.collectionId);
-            itemIds = itemIds.length > 0 ? [...new Set([...itemIds, ...colIds])] : colIds;
+            for (const cid of collectionIds) {
+              const colIds = await storeSE.getCollectionPaperIds(cid);
+              itemIds = itemIds.length > 0 ? [...new Set([...itemIds, ...colIds])] : colIds;
+            }
           } else if (itemIds.length === 0) {
-            // No collectionId and no itemIds — resolve all library paper IDs
+            // No collectionIds and no itemIds — resolve all library paper IDs
             const { default: storeSE } = await import('../../core/brain/AcademicBrainStore');
             itemIds = await storeSE.getAllLibraryPaperIds();
           }
@@ -227,9 +239,10 @@ export class BrainWindowBridge {
               },
             }).then((res) => {
               this.sendNotifyToIframe('brain.extractionComplete', res);
-            }).catch(() => {
+            }).catch((err: any) => {
               this.sendNotifyToIframe('brain.extractionComplete', {
                 processed: 0, failed: 0, newConcepts: 0,
+                error: err?.message || 'unknown',
               });
             });
           }, 0);

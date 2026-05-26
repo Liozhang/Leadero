@@ -881,12 +881,10 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
     try {
       if (mode === 'collections') {
         if (selectedIds.size === 0) { onSetStatus('idle'); return; }
-        for (const colId of selectedIds) {
-          await brainRequest('brain.startExtraction', {
-            collectionId: colId,
-            skipProcessed: true,
-          });
-        }
+        await brainRequest('brain.startExtraction', {
+          collectionIds: Array.from(selectedIds),
+          skipProcessed: true,
+        });
       } else if (mode === 'unprocessed') {
         await brainRequest('brain.startExtraction', { skipProcessed: true });
       } else {
@@ -895,8 +893,13 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
       onSetStatus('running');
     } catch (e: any) {
       onSetStatus('idle');
-      if (e?.message === 'brain.notEnabled') {
+      const msg = e?.message || '';
+      if (msg === 'brain.notEnabled') {
         alert(getString('brain-extraction-not-enabled'));
+      } else if (msg === 'brain.alreadyExtracting') {
+        alert(getString('brain-extraction-already-running'));
+      } else if (msg === 'brain.queueBusy') {
+        alert(getString('brain-extraction-queue-busy'));
       }
     }
   };

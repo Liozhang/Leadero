@@ -1493,3 +1493,5 @@ brain-extraction-unprocessed-count = 未处理
 brain-extraction-failed-count = 篇失败
 brain-extraction-new-concepts = 个新概念
 brain-extraction-not-enabled = 学术脑未启用。请先在 Zotero 设置 → Leadero → 学术脑中启用。
+brain-extraction-already-running = 提取正在进行中，请等待完成或先取消。
+brain-extraction-queue-busy = 自动学习正在处理中，请稍后再试。
