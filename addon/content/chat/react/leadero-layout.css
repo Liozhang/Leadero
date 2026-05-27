@@ -69,17 +69,38 @@
 }
 
 /* ==================== XUL Reset ==================== */
+/* Specific property resets instead of `all: revert` to avoid nuking
+   styles set by component CSS (.brain-btn, .sidebar-icon-btn, etc.).
+   `all: revert` has specificity 0,1,1 which overrides any 0,1,0 class
+   selector, causing silent style loss on <button>/<input>/<select>. */
 .leadero-root button,
 .leadero-root textarea,
 .leadero-root input,
 .leadero-root select,
 .leadero-root option {
-  all: revert;
   font-family: var(--font-sans);
   font-size: var(--text-base);
   color: var(--fill-primary, #1a1a1a);
   box-sizing: border-box;
   -webkit-text-size-adjust: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Restore native appearance for text inputs and textareas */
+.leadero-root textarea,
+.leadero-root input[type="text"],
+.leadero-root input[type="search"],
+.leadero-root input[type="number"],
+.leadero-root input[type="email"],
+.leadero-root input[type="url"],
+.leadero-root input[type="password"] {
+  appearance: auto;
+  -webkit-appearance: auto;
 }
 
 /* ==================== Root Layout ==================== */
