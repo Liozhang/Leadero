@@ -9,7 +9,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { researchStateAtom } from '../atoms/research';
-import { activeSessionIdAtom, activeSoulIdAtom, messagesAtom } from '../atoms/chat';
+import { activeSessionIdAtom, activeSoulIdAtom, messagesAtom, addToastAtom } from '../atoms/chat';
 import { readerPendingActionAtom, readerItemAtom } from '../atoms/reader';
 import { sidebarChatSessionIdAtom } from '../atoms/sidebar';
 import { useLeaderoAPI } from './useLeaderoAPI';
@@ -133,7 +133,10 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
     try {
       const msg = await api.chat.addMessage(activeSession, activeSoul, 'system', content);
       setMessages((prev) => [...prev, msg]);
-    } catch {}
+    } catch {
+      // DB write failed — show via toast so user still sees the message
+      getStore().set(addToastAtom, { message: content, severity: 'info' });
+    }
   }
 
   // ==================== Handlers ====================

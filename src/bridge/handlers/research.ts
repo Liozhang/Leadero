@@ -139,7 +139,7 @@ export async function handleResumeResearch(ctx: BridgeContext, payload: any): Pr
       ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
       return;
     }
-    ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
+    ctx.notify('progress', { type: 'error', sessionId, error: `Research resume failed: ${err.message}` });
     ctx.setState({ activeResearchSessionId: null });
   }
 }

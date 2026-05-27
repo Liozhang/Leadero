@@ -379,7 +379,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       if (title) {
         ctx.notify('progress', { type: 'session_title_updated', sessionId: activeSid, title });
       }
-    });
+    }).catch(() => {});
 
     ctx.notify('progress', { type: 'execution_end', sessionId: activeSid });
     } finally {
@@ -512,7 +512,9 @@ export async function handleSteeringMessage(ctx: BridgeContext, payload: any): P
   try {
     await ctx.getApi()?.chat.addMessage(state.sessionId, state.soulId, 'user', text);
     ctx.notify('progress', { type: 'user_message_added', sessionId: state.sessionId });
-  } catch { /* DB write failure is non-critical */ }
+  } catch {
+    ctx.notify('progress', { type: 'error', sessionId: state.sessionId, error: 'Failed to save steering message to history' });
+  }
 
   ctx.setState({ steeringQueue: [...state.steeringQueue, text] });
 }
