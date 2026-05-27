@@ -33,7 +33,7 @@ export function registerContextPane(): void {
           const attachments = item.getAttachments ? item.getAttachments() : [];
           const hasPDF = attachments.some((attID: number) => {
             const att = Zotero.Items.get(attID);
-            return att && att.isAttachment() && att.attachmentContentType === "application/pdf";
+            return att && att.isPDFAttachment();
           });
           setEnabled(hasPDF);
         } catch (e) {

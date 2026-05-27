@@ -240,7 +240,7 @@ export class ImageAnalyzer {
       const attachments = item.getAttachments();
       const pdfAttachments = attachments.filter((attID: number) => {
         const att = Zotero.Items.get(attID);
-        return att && att.isAttachment() && att.attachmentContentType === 'application/pdf';
+        return att && att.isPDFAttachment();
       });
 
       if (pdfAttachments.length === 0) return [];

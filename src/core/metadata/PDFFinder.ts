@@ -386,7 +386,7 @@ class PDFFinder {
     const attachments = item.getAttachments();
     for (const attId of attachments) {
       const att = Zotero.Items.get(attId);
-      if (att && att.isAttachment() && att.attachmentContentType === "application/pdf") {
+      if (att && att.isPDFAttachment()) {
         return true;
       }
     }

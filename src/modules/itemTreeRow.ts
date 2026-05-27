@@ -363,7 +363,7 @@ function openPDF(itemID: number): void {
   const attachments = item.getAttachments();
   for (const attID of attachments) {
     const att = Zotero.Items.get(attID);
-    if (att && att.isAttachment() && att.attachmentContentType === "application/pdf") {
+    if (att && att.isPDFAttachment()) {
       Zotero.Reader.open(attID);
       return;
     }

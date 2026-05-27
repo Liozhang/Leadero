@@ -148,7 +148,7 @@ class FulltextManager {
       }
 
       // Check if it's a PDF
-      if (item.attachmentContentType !== "application/pdf") {
+      if (!item.isPDFAttachment?.()) {
         return false;
       }
 

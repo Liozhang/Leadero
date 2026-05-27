@@ -72,7 +72,7 @@ class PDFRecognizer {
     }
 
     // Check if item is a PDF attachment
-    if (!item.isAttachment() || item.attachmentContentType !== "application/pdf") {
+    if (!item.isPDFAttachment?.()) {
       return {
         success: false,
         itemID,
@@ -234,7 +234,7 @@ class PDFRecognizer {
     if (!item) return false;
 
     // Check if it's a PDF attachment
-    if (!item.isAttachment() || item.attachmentContentType !== "application/pdf") {
+    if (!item.isPDFAttachment?.()) {
       return false;
     }
 
@@ -251,7 +251,7 @@ class PDFRecognizer {
     isInProgress: boolean;
   } {
     const item = Zotero.Items.get(itemID);
-    const isPDF = item?.isAttachment() && item.attachmentContentType === "application/pdf";
+    const isPDF = item?.isPDFAttachment?.();
 
     if (!isPDF) {
       return { isPDF: false, isRecognized: false, isInProgress: false };
