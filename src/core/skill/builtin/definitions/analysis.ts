@@ -377,6 +377,48 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      // ── Format Review ──────────────────────────────────────────────
+      {
+        id: "format-review",
+        name: "Format Review",
+        description:
+          "Collect paper structure and formatting specification for AI-driven compliance checking. " +
+          "Returns paper sections, metadata, and spec text with an instruction string. " +
+          "Supports predefined templates (ieee, apa, springer, elsevier, gb-t7714), " +
+          "custom spec text (specSource='custom'), or a Zotero attachment as guide (specSource='attachment', supports PDF/LaTeX/DOCX).",
+        category: "analysis",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID of the paper to review", required: true },
+          {
+            name: "specSource", type: "string", required: false,
+            description: "Format spec source: predefined template name, 'custom', or 'attachment' (PDF/LaTeX/DOCX)",
+            enum: ["ieee", "apa", "springer", "elsevier", "gb-t7714", "custom", "attachment"],
+          },
+          {
+            name: "specText", type: "string", required: false,
+            description: "Custom format specification text (specSource='custom')",
+          },
+          {
+            name: "specPdfItemId", type: "number", required: false,
+            description: "Zotero item ID of the attachment used as format guide (specSource='attachment', supports PDF/LaTeX/DOCX)",
+          },
+        ],
+        handler: "formatReview",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "list-format-templates",
+        name: "List Format Templates",
+        description: "List available predefined formatting templates with IDs, names, and descriptions. Use before format-review.",
+        category: "analysis",
+        parameters: [],
+        handler: "listFormatTemplates",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

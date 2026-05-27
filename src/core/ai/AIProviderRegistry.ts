@@ -163,8 +163,13 @@ class UnifiedAIProvider implements IAIProvider {
   modelContextWindow: number = 128000;
   modelThinkingEnabled: boolean = false;
   modelThinkingModel: string = '';
+  /** Maximum output tokens per response (0 = not configured, use model default). */
+  modelMaxOutputTokens: number = 0;
   /** Whether the provider supports strict JSON schema mode. Default false (safe for most OpenAI-compatible providers). */
   structuredOutputs: boolean = false;
+
+  /** Get the model's configured maximum output tokens (0 = use model default). */
+  getMaxOutputTokens(): number { return this.modelMaxOutputTokens; }
 
   /** Get the model's context window size (for compact/compression threshold). */
   getContextWindow(): number {
@@ -1197,6 +1202,7 @@ class AIProviderRegistry {
         || 0;
       instance.modelThinkingEnabled = model.thinkingEnabled;
       instance.modelThinkingModel = model.thinkingModel;
+      instance.modelMaxOutputTokens = model.maxOutputTokens || 0;
       instance.structuredOutputs = provider.structuredOutputs ?? false;
 
       this.providers.set(cacheKey, instance);

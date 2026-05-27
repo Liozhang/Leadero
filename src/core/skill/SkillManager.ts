@@ -28,6 +28,7 @@ import {
   paperGapAnalysis,
   autoTagging,
   draftPeerReview,
+  formatReview,
 } from "./builtin/skills";
 
 // ── Parameter validation ──────────────────────────────
@@ -103,6 +104,7 @@ export class SkillManager {
     { id: "paper-gap-analysis", content: paperGapAnalysis },
     { id: "auto-tagging", content: autoTagging },
     { id: "draft-peer-review", content: draftPeerReview },
+    { id: "format-review", content: formatReview },
   ];
 
   async initialize(): Promise<void> {
@@ -349,7 +351,7 @@ export class SkillManager {
     "import-article",
     "download-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
     // ── Export ──
-    "export-notes", "export-docx", "export-bibtex",
+    "export-notes", "export-docx", "export-bibtex", "export-formatted-docx",
     // ── Image generation ──
     "generate-image", "edit-image",
     // ── Annotation operations ──
@@ -402,6 +404,7 @@ export class SkillManager {
     "recommend-papers", "recommend-journals", "analyze-journal-fit",
     "recommend-reading-list", "analyze-domain-trends",
     "list-citing-papers", "build-relationship-graph",
+    "list-format-templates",
     // ── Synthesis ──
     "cross-analyze-papers", "draft-review", "find-research-gaps",
     "qa-cross-papers", "cluster-annotations", "synthesize-notes",
@@ -416,7 +419,7 @@ export class SkillManager {
     "auto-annotate-sections",
     // ── Export ──
     "export-notes", "export-docx", "export-bibtex",
-    "format-citation", "generate-bibliography",
+    "export-formatted-docx", "format-citation", "generate-bibliography",
     // ── Maintenance (user-facing) ──
     "check-retraction", "scan-retractions", "find-duplicates",
     "get-library-stats", "library-health-report",
@@ -428,6 +431,7 @@ export class SkillManager {
     "translate-and-summarize", "deep-literature-review",
     "citation-chain-analysis", "batch-annotate",
     "paper-gap-analysis", "auto-tagging", "draft-peer-review",
+    "format-review",
     // ── Brain ──
     "brain-extract-concepts", "brain-search-concepts",
     "brain-explain-concept", "brain-find-gaps",

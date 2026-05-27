@@ -687,6 +687,9 @@ prompt-tag-cleanup-desc = 分析并整理 Zotero 标签系统，识别问题并�
 prompt-writing-assistant-name = 写作助手
 prompt-writing-assistant-desc = 就学术论文的结构、逻辑、语言和引用提供改进建议。
 
+prompt-format-review-name = 格式審查與修正
+prompt-format-review-desc = 對照期刊格式規範審查論文，生成違規報告並輸出格式修正版 DOCX。支援 PDF、LaTeX 和 DOCX 作為格式模板。
+
 # ============================================================
 # Preferences Script - i18n entries
 # ============================================================

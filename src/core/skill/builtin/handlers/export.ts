@@ -22,6 +22,33 @@ const handlers = {
     }
   },
 
+  async exportFormattedDocx(args: { content: string; formatSpec?: string; filename?: string }): Promise<any> {
+    try {
+      const { AcademicDocConverter } = await import("../../../export/AcademicDocConverter");
+      const { exportBinaryToFile } = await import("../../../../utils/filePicker");
+
+      const uint8array = await AcademicDocConverter.convert(
+        args.content,
+        args.formatSpec,
+      );
+      const filePath = await exportBinaryToFile(
+        uint8array,
+        `${args.filename || "formatted-document"}.docx`,
+      );
+
+      if (!filePath) {
+        return { success: false, error: "User cancelled save dialog" };
+      }
+      return {
+        success: true,
+        filePath,
+        formatSpec: args.formatSpec || "default",
+      };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Failed to generate formatted DOCX" };
+    }
+  },
+
   async exportNotes(args: { itemId?: number; format?: "markdown" | "json" }): Promise<any> {
     // Dynamic import to get getNotes from items handler
     const itemsHandlers = (await import("./items")).default;

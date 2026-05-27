@@ -53,6 +53,41 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "export-formatted-docx",
+        name: "Export Formatted DOCX",
+        description:
+          "Convert markdown to a Word document with academic formatting applied. " +
+          "Accepts a formatSpec template ID (ieee, apa, springer, elsevier, gb-t7714) to apply " +
+          "preset fonts, margins, line spacing, and indentation. " +
+          "Use this for format-corrected papers instead of export-docx when a specific style is required.",
+        category: "export",
+        parameters: [
+          {
+            name: "content",
+            type: "string",
+            description: "Markdown content to convert",
+            required: true,
+          },
+          {
+            name: "formatSpec",
+            type: "string",
+            description: "Format preset ID: ieee, apa, springer, elsevier, gb-t7714",
+            required: false,
+            enum: ["ieee", "apa", "springer", "elsevier", "gb-t7714"],
+          },
+          {
+            name: "filename",
+            type: "string",
+            description: "Output filename without extension",
+            required: false,
+          },
+        ],
+        handler: "exportFormattedDocx",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "format-citation",
         name: "Format Citation",
         description: "Format a citation for a single item in a specific citation style (APA, MLA, Chicago, IEEE, GB/T 7714, etc.). Use this when you need an in-text citation or a standalone reference entry for one paper. The style parameter accepts CSL style IDs — common values include 'apa', 'mla', 'chicago-author-date', 'ieee', and 'gb7714-2015-numeric'. For citing multiple items at once, use generate-bibliography instead.",

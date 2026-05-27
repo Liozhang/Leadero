@@ -33,6 +33,7 @@ const BUILTIN_FILES = [
   // Writing
   "writing-assistant.md",
   "polish-article.md",
+  "format-review.md",
   // Workflow
   "new-paper-triage.md",
   "rss-review.md",

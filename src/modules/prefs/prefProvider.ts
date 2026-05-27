@@ -11,6 +11,17 @@ import { logError, showFeedback, showConnectionResultGeneric, clearTestStatus, c
 const ALL_FEATURES = ["translation", "chat", "agent", "vision", "embedding", "image-gen", "image-edit"] as const;
 type FeatureKey = typeof ALL_FEATURES[number];
 
+/** Locale key for each feature's display label */
+const FEATURE_LABEL_KEYS: Record<FeatureKey, string> = {
+  translation: "pref-ai-feature-translation-label",
+  chat: "pref-ai-feature-chat-label",
+  agent: "pref-ai-feature-agent-label",
+  vision: "pref-ai-feature-vision-label",
+  embedding: "pref-ai-feature-embedding-label",
+  "image-gen": "pref-ai-feature-image-gen-label",
+  "image-edit": "pref-ai-feature-image-edit-label",
+};
+
 // ---------- Provider Classification ----------
 
 const CHINA_PROVIDER_IDS = new Set([
@@ -760,6 +771,89 @@ function populateProviderDropdown(doc: Document, menulist: any, selectedProvider
   }
 }
 
+// ==================== Feature Config Modal ====================
+
+const FEATURE_MENULIST_IDS: Record<FeatureKey, string> = {
+  translation: "leadero-feature-select-translation",
+  chat: "leadero-feature-select-chat",
+  agent: "leadero-feature-select-agent",
+  vision: "leadero-feature-select-vision",
+  embedding: "leadero-feature-select-embedding",
+  "image-gen": "leadero-feature-select-image-gen",
+  "image-edit": "leadero-feature-select-image-edit",
+};
+
+function populateFeatureConfigModal(doc: Document) {
+  const grid = doc.getElementById("leadero-feature-config-grid");
+  if (!grid) return;
+
+  // Clear previous content
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+
+  const allModels = ConfigManager.getAllModels();
+
+  for (const feature of ALL_FEATURES) {
+    const fk = feature as FeatureKey;
+    const label = doc.createElement("label") as HTMLElement;
+    label.setAttribute("data-l10n-id", FEATURE_LABEL_KEYS[fk]);
+    // data-l10n-id handles localization; textContent is fallback
+    label.textContent = feature;
+
+    const menulist = createXUL(doc, "menulist") as any;
+    menulist.id = FEATURE_MENULIST_IDS[fk];
+    menulist.setAttribute("native", "true");
+    menulist.setAttribute("style", "width: 220px;");
+
+    const popup = createXUL(doc, "menupopup");
+
+    // Empty option
+    const emptyItem = createXUL(doc, "menuitem");
+    emptyItem.setAttribute("label", getString("pref-feature-select") || "-- Select --");
+    emptyItem.setAttribute("value", "");
+    popup.appendChild(emptyItem);
+
+    // All models
+    for (const model of allModels) {
+      const item = createXUL(doc, "menuitem");
+      item.setAttribute("label", model.modelId);
+      item.setAttribute("value", model.modelId);
+      popup.appendChild(item);
+    }
+
+    menulist.appendChild(popup);
+
+    // Set current value
+    const currentModelId = ConfigManager.getModelForFeature(feature as any);
+    menulist.value = currentModelId || "";
+
+    grid.appendChild(label);
+    grid.appendChild(menulist as unknown as Node);
+  }
+}
+
+function openFeatureConfigModal(doc: Document) {
+  populateFeatureConfigModal(doc);
+  const modal = doc.getElementById("leadero-feature-config-modal") as HTMLElement | null;
+  if (modal) modal.style.display = "";
+}
+
+function closeFeatureConfigModal(doc: Document) {
+  const modal = doc.getElementById("leadero-feature-config-modal") as HTMLElement | null;
+  if (modal) modal.style.display = "none";
+}
+
+function handleFeatureConfigSave(doc: Document) {
+  for (const feature of ALL_FEATURES) {
+    const fk = feature as FeatureKey;
+    const menulist = doc.getElementById(FEATURE_MENULIST_IDS[fk]) as any;
+    if (!menulist) continue;
+    const modelId = menulist.value || "";
+    ConfigManager.setModelForFeature(feature as any, modelId);
+  }
+  closeFeatureConfigModal(doc);
+  renderUnifiedModelList(doc);
+}
+
 // ==================== Unified Event Binding ====================
 
 function bindUnifiedEvents(doc: Document) {
@@ -949,6 +1043,20 @@ function bindUnifiedEvents(doc: Document) {
       }
     });
   }
+
+  // Feature config modal
+  doc.getElementById("leadero-feature-config-btn")?.addEventListener("click", () => {
+    openFeatureConfigModal(doc);
+  });
+  doc.getElementById("leadero-feature-config-close")?.addEventListener("click", () => {
+    closeFeatureConfigModal(doc);
+  });
+  doc.getElementById("leadero-feature-config-backdrop")?.addEventListener("click", () => {
+    closeFeatureConfigModal(doc);
+  });
+  doc.getElementById("leadero-feature-config-save")?.addEventListener("click", () => {
+    handleFeatureConfigSave(doc);
+  });
 
 }
 

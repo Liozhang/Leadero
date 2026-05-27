@@ -110,6 +110,7 @@ export interface IAIProvider {
   generateObject?<T>(request: AIRequest, schema?: ZodType<T>): Promise<{ object: T; usage: AIUsage }>;
   abort?(): void;
   getContextWindow?(): number;
+  getMaxOutputTokens?(): number;
   generateImage?(prompt: string, options?: {
     size?: string;
     model?: string;

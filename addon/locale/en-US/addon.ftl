@@ -608,6 +608,9 @@ prompt-tag-cleanup-desc = Analyze and organize Zotero tag system, identify issue
 prompt-writing-assistant-name = Writing Assistant
 prompt-writing-assistant-desc = Provide improvement suggestions on academic paper structure, logic, language, and citations.
 
+prompt-format-review-name = Format Review & Correction
+prompt-format-review-desc = Review paper against journal formatting specifications, generate violation report and corrected DOCX. Supports PDF, LaTeX, and DOCX as format templates.
+
 # ============================================================
 # Preferences Script - i18n entries
 # ============================================================
