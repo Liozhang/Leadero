@@ -328,7 +328,11 @@ function BrainConceptBrowser(): React.ReactElement {
     })();
   }, []);
 
-  useEffect(() => { search(query, domain, page); }, [query, domain, page, search]);
+  // Debounced search: wait 300ms after last keystroke
+  useEffect(() => {
+    const timer = setTimeout(() => { search(query, domain, page); }, 300);
+    return () => clearTimeout(timer);
+  }, [query, domain, page, search]);
 
   const totalPages = Math.ceil(total / pageSize);
 
@@ -897,6 +901,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
     unprocessed?: number;
   }>>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [extractionError, setExtractionError] = useState('');
   const prevStatusRef = useRef<string>(status);
 
   const loadCollections = useCallback(async () => {
@@ -906,14 +911,14 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
       }>>('brain.getCollections');
       if (!cols) return;
 
-      const enriched = await Promise.all(
-        cols.map(async (c) => {
-          const cs = await brainRequest<{ total: number; processed: number; unprocessed: number }>(
-            'brain.getCollectionStats', { collectionId: c.id },
-          );
-          return { ...c, unprocessed: cs?.unprocessed ?? 0 };
-        }),
+      // Single batch query instead of N+1 individual calls
+      const statsMap = await brainRequest<Record<number, { total: number; processed: number; unprocessed: number }>>(
+        'brain.getBatchCollectionStats', { collections: cols },
       );
+      const enriched = cols.map(c => ({
+        ...c,
+        unprocessed: statsMap?.[c.id]?.unprocessed ?? 0,
+      }));
       setCollections(enriched.filter(c => c.itemCount > 0));
     } catch { /* silent */ }
   }, []);
@@ -940,6 +945,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
   const handleStart = async () => {
     onSetProgress({ done: 0, total: 0 });
     onSetResult(null);
+    setExtractionError('');
 
     try {
       if (mode === 'collections') {
@@ -958,15 +964,15 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
       onSetStatus('idle');
       const msg = e?.message || '';
       if (msg === 'brain.notEnabled') {
-        alert(getString('brain-extraction-not-enabled'));
+        setExtractionError(getString('brain-extraction-not-enabled'));
       } else if (msg === 'brain.alreadyExtracting') {
-        alert(getString('brain-extraction-already-running'));
+        setExtractionError(getString('brain-extraction-already-running'));
       } else if (msg === 'brain.queueBusy') {
-        alert(getString('brain-extraction-queue-busy'));
+        setExtractionError(getString('brain-extraction-queue-busy'));
       } else if (msg === 'brain.noAgentModel') {
-        alert(getString('brain-extraction-no-agent-model'));
+        setExtractionError(getString('brain-extraction-no-agent-model'));
       } else {
-        alert(getString('brain-extraction-error', { message: msg || String(e) }));
+        setExtractionError(getString('brain-extraction-error', { message: msg || String(e) }));
       }
     }
   };
@@ -981,6 +987,11 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
 
   return (
     <div className="brain-extraction-panel">
+      {extractionError && (
+        <div className="brain-error-banner" onClick={() => setExtractionError('')}>
+          {extractionError}
+        </div>
+      )}
       <div className="brain-extraction-header">
         <h3>{getString('brain-extraction-title')}</h3>
         {isRunning ? (

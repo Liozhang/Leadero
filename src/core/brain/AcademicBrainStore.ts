@@ -467,6 +467,52 @@ class AcademicBrainStore {
   }
 
   /**
+   * Batch version: get stats for multiple collections in one pass.
+   * Collects all paper IDs, runs a single getProcessedItemIds call, then distributes results.
+   */
+  async getBatchCollectionStats(
+    collections: Array<{ id: number; name: string; itemCount: number; parentId: number | null }>,
+  ): Promise<Map<number, { total: number; processed: number; unprocessed: number }>> {
+    const result = new Map<number, { total: number; processed: number; unprocessed: number }>();
+    if (collections.length === 0) return result;
+
+    try {
+      // Collect paper IDs per collection
+      const collPaperIds = new Map<number, number[]>();
+      const allPaperIds: number[] = [];
+
+      for (const c of collections) {
+        const zoteroCol = await Zotero.Collections.getAsync(c.id);
+        if (!zoteroCol) { collPaperIds.set(c.id, []); continue; }
+        const childItems = zoteroCol.getChildItems();
+        const paperIds = childItems
+          .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+          .map((item: any) => item.id);
+        collPaperIds.set(c.id, paperIds);
+        allPaperIds.push(...paperIds);
+      }
+
+      // Single batch query for all paper IDs
+      const processedIds = await this.getProcessedItemIds(allPaperIds);
+
+      // Distribute results
+      for (const [colId, paperIds] of collPaperIds) {
+        const total = paperIds.length;
+        let processed = 0;
+        for (const pid of paperIds) { if (processedIds.has(pid)) processed++; }
+        result.set(colId, { total, processed, unprocessed: total - processed });
+      }
+    } catch {
+      // Return empty stats on error
+      for (const c of collections) {
+        result.set(c.id, { total: 0, processed: 0, unprocessed: 0 });
+      }
+    }
+
+    return result;
+  }
+
+  /**
    * Get all collection item IDs for a given collection, filtering to papers only.
    */
   async getCollectionPaperIds(collectionId: number): Promise<number[]> {

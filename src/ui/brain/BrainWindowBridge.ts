@@ -194,6 +194,16 @@ export class BrainWindowBridge {
           result = await storeCS.getCollectionStats(payload.collectionId);
           break;
         }
+        case 'brain.getBatchCollectionStats': {
+          if (!Array.isArray(payload?.collections)) {
+            error = 'collections array is required';
+            break;
+          }
+          const { default: storeBatch } = await import('../../core/brain/AcademicBrainStore');
+          const batchMap = await storeBatch.getBatchCollectionStats(payload.collections);
+          result = Object.fromEntries(batchMap);
+          break;
+        }
         case 'brain.startExtraction': {
           // Check brain.enabled first — return clear error if disabled
           if (!getPref('brain.enabled')) {

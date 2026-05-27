@@ -868,6 +868,22 @@
   padding: var(--space-4);
 }
 
+.brain-error-banner {
+  background: var(--fill-quinary, #fef2f2);
+  color: var(--color-danger, #e5534b);
+  padding: 8px 12px;
+  border-radius: var(--radius-md, 6px);
+  font-size: 13px;
+  margin-bottom: var(--space-3);
+  cursor: pointer;
+  border: 1px solid var(--color-danger, #e5534b);
+  opacity: 0.9;
+  transition: opacity 0.2s;
+}
+.brain-error-banner:hover {
+  opacity: 1;
+}
+
 .brain-extraction-header {
   display: flex;
   align-items: center;
