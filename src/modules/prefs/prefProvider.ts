@@ -34,6 +34,9 @@ let copilotLoginCancelled = { value: false };
 /** Currently selected model ID in the unified list */
 let currentSelectedModelId: string | null = null;
 
+/** Debounce timer for renderUnifiedModelList to avoid flicker on fast typing */
+let renderTimer: ReturnType<typeof setTimeout> | null = null;
+
 // ---------- Auth Section Helpers ----------
 
 function getProviderAuthMode(providerId?: string): AuthMode {
@@ -1011,14 +1014,14 @@ function bindProviderAdapterSave(doc: Document) {
 
 /** Save model fields in real-time when editing existing model */
 function bindModelFieldSave(doc: Document) {
-  const fields: Array<{ elementId: string; key: keyof ModelConfig; parse?: (v: string) => any }> = [
+  const fields: Array<{ elementId: string; key: keyof ModelConfig; parse?: (v: string) => any; fallback?: any }> = [
     { elementId: "leadero-model-modelid", key: "modelId" },
-    { elementId: "leadero-model-temperature", key: "temperature", parse: parseFloat },
-    { elementId: "leadero-model-contextwindow", key: "contextWindow", parse: parseInt },
+    { elementId: "leadero-model-temperature", key: "temperature", parse: parseFloat, fallback: 0.7 },
+    { elementId: "leadero-model-contextwindow", key: "contextWindow", parse: parseInt, fallback: 128000 },
     { elementId: "leadero-model-maxoutput", key: "maxOutputTokens", parse: parseInt },
   ];
 
-  for (const { elementId, key, parse } of fields) {
+  for (const { elementId, key, parse, fallback } of fields) {
     const input = doc.getElementById(elementId) as HTMLInputElement;
     if (!input) continue;
 
@@ -1030,16 +1033,41 @@ function bindModelFieldSave(doc: Document) {
       if (!model) return;
 
       const rawValue = parse ? parse(input.value) : input.value;
-      if (parse && (rawValue === null || isNaN(rawValue))) return;
+      if (parse && (rawValue === null || isNaN(rawValue))) {
+        // Use fallback for required numeric fields, skip for optional ones
+        if (fallback !== undefined) {
+          (model as any)[key] = fallback;
+          ConfigManager.updateModel(model);
+          // Sync input with fallback so UI reflects the actual saved value
+          input.value = String(fallback);
+        }
+        return;
+      }
+      // If modelId is about to change, migrate feature assignments first
+      if (key === "modelId" && typeof rawValue === "string" && rawValue !== (model as any).modelId) {
+        const oldModelId = (model as any).modelId;
+        for (const feature of ALL_FEATURES) {
+          const assigned = ConfigManager.getModelForFeature(feature as any);
+          if (assigned === oldModelId) {
+            ConfigManager.setModelForFeature(feature as any, rawValue);
+          }
+        }
+      }
       (model as any)[key] = rawValue;
       ConfigManager.updateModel(model);
-      renderUnifiedModelList(doc);
-      // Restore selection
-      const modelList = doc.getElementById("leadero-model-list") as any;
-      if (modelList) {
-        const restored = modelList.getElementsByAttribute("value", currentSelectedModelId);
-        if (restored.length) modelList.selectedItem = restored[0];
-      }
+
+      // Debounced list re-render to prevent flicker on fast typing
+      if (renderTimer) clearTimeout(renderTimer);
+      const savedId = currentSelectedModelId;
+      renderTimer = setTimeout(() => {
+        renderUnifiedModelList(doc);
+        // Restore selection using the ID captured at save time
+        const modelList = doc.getElementById("leadero-model-list") as any;
+        if (modelList && savedId) {
+          const restored = modelList.getElementsByAttribute("value", savedId);
+          if (restored.length) modelList.selectedItem = restored[0];
+        }
+      }, 150);
     });
   }
 
@@ -1289,7 +1317,48 @@ async function handleEditModelSave(doc: Document) {
   );
   if (!testSuccess) return;
 
-  // Close detail panel after successful test
+  try {
+    // Explicitly save all form fields to ensure persistence
+    // (real-time save via input events may miss browser autofill or paste-same-value)
+    const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
+    const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
+    const ctxInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+    const maxOutInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
+    const thinkingCb = doc.getElementById("leadero-model-thinking") as any;
+    const visionCb = doc.getElementById("leadero-model-vision") as any;
+    const imageGenCb = doc.getElementById("leadero-model-image-gen") as any;
+    const imageEditCb = doc.getElementById("leadero-model-image-edit") as any;
+
+  if (modelIdInput?.value?.trim()) {
+    const newModelId = modelIdInput.value.trim();
+    // Update feature assignments if modelId changed (feature map uses modelId as key)
+    if (newModelId !== model.modelId) {
+      for (const feature of ALL_FEATURES) {
+        const assigned = ConfigManager.getModelForFeature(feature as any);
+        if (assigned === model.modelId) {
+          ConfigManager.setModelForFeature(feature as any, newModelId);
+        }
+      }
+    }
+    model.modelId = newModelId;
+    // Update display name to reflect the new modelId
+    model.name = `${provider?.name || model.providerId}/${newModelId}`;
+  }
+  model.temperature = parseFloat(tempInput?.value) || 0.7;
+  model.contextWindow = parseInt(ctxInput?.value || "128000") || 128000;
+  const maxOut = parseInt(maxOutInput?.value || "");
+  model.maxOutputTokens = isNaN(maxOut) ? undefined : maxOut;
+  model.thinkingEnabled = !!thinkingCb?.checked;
+  model.supportsVision = !!visionCb?.checked;
+  model.supportsImageGen = !!imageGenCb?.checked;
+  model.supportsImageEdit = !!imageEditCb?.checked;
+  model.imageParams = readImageParamsFromForm(doc);
+    ConfigManager.updateModel(model);
+  } catch {
+    // If explicit save fails, real-time save may have already persisted most fields
+  }
+
+  // Close detail panel after successful test and save
   handleModelCancel(doc);
 }
 
@@ -1382,7 +1451,7 @@ async function handleAddModel(doc: Document) {
     name: `${provider?.name || providerId}/${modelId}`,
     modelId,
     providerId,
-    temperature: parseFloat(tempInput?.value || "0.7") || 0.7,
+    temperature: parseFloat(tempInput?.value) || 0.7,
     contextWindow: parseInt(maxTokensInput?.value || "128000") || 128000,
     maxOutputTokens: parseInt((doc.getElementById("leadero-model-maxoutput") as HTMLInputElement)?.value || "") || undefined,
     thinkingEnabled: thinkingCheckbox?.checked || false,
@@ -1419,6 +1488,14 @@ function handleDeleteModel(doc: Document, modelId: string) {
     getString("pref-model-delete-confirm"),
   );
   if (!confirmed) return;
+
+  // Clean up feature assignments pointing to this model before removing it
+  for (const feature of ALL_FEATURES) {
+    const assigned = ConfigManager.getModelForFeature(feature as any);
+    if (assigned === model.modelId) {
+      ConfigManager.setModelForFeature(feature as any, "");
+    }
+  }
 
   ConfigManager.removeModel(modelId);
 

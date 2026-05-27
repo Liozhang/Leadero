@@ -9,6 +9,7 @@ import { createXUL, NULL_WIN } from "./prefUtils";
 
 let agentFormIsNew = false;
 let currentAgentId: string | null = null;
+let loadSeq = 0;
 
 export async function initAgentUI(doc: Document) {
   // Ensure DB table exists (prefs window may open before main startup completes)
@@ -200,7 +201,11 @@ function showAgentDetail(doc: Document, agentId?: string) {
   confirmBtn.textContent = getString("pref-agent-save");
   if (cancelBtn) cancelBtn.style.display = "";
 
+  const seq = ++loadSeq;
   AgentStore.getAgent(agentId).then(agent => {
+    // Discard stale result if user clicked another agent before this resolved
+    if (seq !== loadSeq) return;
+
     if (!agent) {
       detail.style.display = "none";
       return;
@@ -218,6 +223,9 @@ function showAgentDetail(doc: Document, agentId?: string) {
 
     populateSoulDropdown(doc, agent.soulId);
     populateSkillsList(doc, agent.skills);
+  }).catch(() => {
+    // Agent data failed to load — hide the detail panel
+    detail.style.display = "none";
   });
 }
 
@@ -229,6 +237,21 @@ function hideAgentDetail(doc: Document) {
 }
 
 // ==================== Confirm Agent ====================
+
+async function clearOtherDefaults(excludeId: string) {
+  try {
+    const allAgents = await AgentStore.listAgents();
+    for (const a of allAgents) {
+      if (a.default && a.id !== excludeId) {
+        a.default = false;
+        await AgentStore.saveAgent(a);
+      }
+    }
+  } catch {
+    // Partial failure is acceptable — default resolution will still work
+    // by picking the first default found. Next prefs open will be consistent.
+  }
+}
 
 async function handleAgentConfirm(doc: Document) {
   const nameInput = doc.getElementById("leadero-agent-name") as HTMLInputElement;
@@ -255,12 +278,17 @@ async function handleAgentConfirm(doc: Document) {
       description: descInput?.value?.trim() || undefined,
       soulId,
       skills: skills.length > 0 ? skills : undefined,
-      temperature: parseFloat(tempInput?.value || "0.7") || 0.7,
+      temperature: parseFloat(tempInput?.value) || 0.7,
       default: defaultCb?.checked || false,
     };
 
     await AgentStore.saveAgent(agent);
     currentAgentId = id;
+
+    // Clear other defaults when creating a new default agent
+    if (agent.default) {
+      await clearOtherDefaults(id);
+    }
   } else if (currentAgentId) {
     const existing = await AgentStore.getAgent(currentAgentId);
     if (!existing) return;
@@ -269,19 +297,12 @@ async function handleAgentConfirm(doc: Document) {
     existing.description = descInput?.value?.trim() || undefined;
     existing.soulId = soulId;
     existing.skills = skills.length > 0 ? skills : undefined;
-    existing.temperature = parseFloat(tempInput?.value || "0.7") || 0.7;
+    existing.temperature = parseFloat(tempInput?.value) || 0.7;
 
     // Handle default change
     const isDefault = defaultCb?.checked || false;
     if (isDefault && !existing.default) {
-      // Clear other defaults
-      const allAgents = await AgentStore.listAgents();
-      for (const a of allAgents) {
-        if (a.default && a.id !== existing.id) {
-          a.default = false;
-          await AgentStore.saveAgent(a);
-        }
-      }
+      await clearOtherDefaults(existing.id);
     }
     existing.default = isDefault;
 
