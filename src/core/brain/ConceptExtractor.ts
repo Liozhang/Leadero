@@ -86,63 +86,70 @@ class ConceptExtractor {
     if (!item) return { concepts: [], relations: [], tokensUsed: 0 };
 
     const parts: string[] = [];
+    const diag: string[] = [];
 
-    // 1. Metadata: title + abstract
-    const title = item.getField('title');
-    const abstractNote = item.getField('abstractNote');
-    if (title) parts.push(`Title: ${title}`);
-    if (abstractNote) parts.push(`Abstract: ${abstractNote}`);
+    // Reuse verified atomic handlers from skill system
+    const { default: handlers } = await import('../skill/builtin/handlers/items');
 
-    // 2. PDF full text (from Zotero's full-text cache)
+    // 1. Metadata via getItem handler (title, abstract, DOI, tags, etc.)
     try {
-      const attIds = (item.getAttachments?.() as number[]) || [];
-      for (const attId of attIds) {
-        const att = await Zotero.Items.getAsync(attId);
-        if (!att?.isFileAttachment?.()) continue;
-        // Zotero 7: getTextFromAttachment returns cached full-text string
-        const fullText = await (Zotero.Fulltext as any).getTextFromAttachment?.(attId);
-        if (fullText && typeof fullText === 'string' && fullText.trim().length > 50) {
-          parts.push(`PDF Content: ${fullText.trim().slice(0, 3000)}`);
-          break; // one PDF is enough
+      const meta = await handlers.getItem({ itemId });
+      if (meta.title) { parts.push(`Title: ${meta.title}`); diag.push(`title:${meta.title.length}`); }
+      if (meta.abstractNote) { parts.push(`Abstract: ${meta.abstractNote}`); diag.push(`abstract:${meta.abstractNote.length}`); }
+      if (meta.tags?.length) diag.push(`tags:${meta.tags.length}`);
+    } catch { /* metadata unavailable */ }
+
+    // 2. PDF full text via getPdfText handler (three-layer fallback)
+    try {
+      const pdf = await handlers.getPdfText({ itemId, maxPages: 5 });
+      if (pdf.success && pdf.text?.trim().length > 50) {
+        parts.push(`PDF Content: ${pdf.text.trim().slice(0, 3000)}`);
+        diag.push(`pdf:${pdf.text.length}`);
+      } else if (pdf.error) {
+        diag.push(`pdf:err(${pdf.error})`);
+      }
+    } catch { diag.push('pdf:fail'); }
+
+    // 3. Annotations via getAnnotations handler
+    try {
+      const annResult = await handlers.getAnnotations({ itemId });
+      if (annResult.annotations?.length > 0) {
+        const texts = annResult.annotations
+          .map((a: any) => a.text || a.comment)
+          .filter(Boolean)
+          .slice(0, 15);
+        if (texts.length > 0) {
+          parts.push(`User Annotations: ${texts.join('; ')}`);
+          diag.push(`annotations:${texts.length}/${annResult.total}`);
         }
       }
-    } catch { /* full text unavailable */ }
+    } catch { diag.push('annotations:fail'); }
 
-    // 3. Annotations from PDF attachments (highlights, underlines)
+    // 4. Child notes via getNotes handler
     try {
-      const attIds = (item.getAttachments?.() as number[]) || [];
-      const annotationTexts: string[] = [];
-      for (const attId of attIds.slice(0, 3)) {
-        const att = await Zotero.Items.getAsync(attId);
-        if (!att) continue;
-        const anns = await (att as any).getAnnotations?.() || [];
-        for (const a of anns) {
-          if (a.annotationText) annotationTexts.push(a.annotationText);
-          if (annotationTexts.length >= 15) break;
+      const notesResult = await handlers.getNotes({ itemId });
+      if (Array.isArray(notesResult)) {
+        for (const note of notesResult.slice(0, 5)) {
+          const html = note.note || '';
+          const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          if (plain.length > 20) {
+            parts.push(`Note: ${plain.slice(0, 1200)}`);
+            diag.push(`note:${plain.length}`);
+          }
         }
-        if (annotationTexts.length >= 15) break;
       }
-      if (annotationTexts.length > 0) {
-        parts.push(`User Annotations: ${annotationTexts.join('; ')}`);
-      }
-    } catch { /* annotations unavailable */ }
+    } catch { diag.push('notes:fail'); }
 
-    // 4. Child notes (user-written notes attached to the item)
-    try {
-      const noteIds = (item.getNotes?.() as number[]) || [];
-      for (const noteId of noteIds.slice(0, 5)) {
-        const note = await Zotero.Items.getAsync(noteId);
-        if (!note?.isNote?.()) continue;
-        const html = note.getNote?.() || '';
-        const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        if (plain.length > 20) parts.push(`Note: ${plain.slice(0, 1200)}`);
-      }
-    } catch { /* notes unavailable */ }
-
-    if (parts.length === 0) return { concepts: [], relations: [], tokensUsed: 0 };
+    if (parts.length === 0) {
+      return { concepts: [], relations: [], tokensUsed: 0, _diagnostic: `no content [${diag.join(',')}]` } as ExtractResult & { _diagnostic?: string };
+    }
 
     const text = parts.join('\n\n');
-    return this.extract(text, 'paper');
+    const result = await this.extract(text, 'paper');
+    if (result.concepts.length === 0) {
+      (result as any)._diagnostic = (result as any)._diagnostic || `content=[${diag.join(',')}], textLen=${text.length}`;
+    }
+    return result;
   }
 
   /**
@@ -225,17 +232,27 @@ class ConceptExtractor {
 
       const tokensUsed = result.usage?.totalTokens ?? 0;
 
-      // Parse JSON response
+      // Parse JSON response — check content, then reasoning (thinking models)
       const rawContent: any = result.content;
-      const content =
+      let content =
         typeof rawContent === 'string'
           ? rawContent
           : Array.isArray(rawContent)
             ? rawContent.map((c: any) => c.text || '').join('')
             : '';
 
+      // If text is empty but reasoning exists (thinking models), try reasoning as fallback
       if (!content || content.trim().length === 0) {
-        emptyResult._diagnostic = `AI returned empty response (tokensUsed=${tokensUsed}, textLen=${truncatedText.length})`;
+        const reasoning = (result as any).reasoning;
+        if (reasoning && typeof reasoning === 'string' && reasoning.trim().length > 0) {
+          content = reasoning;
+        }
+      }
+
+      if (!content || content.trim().length === 0) {
+        const finish = (result as any).finishReason || 'unknown';
+        const hasReasoning = !!(result as any).reasoning;
+        emptyResult._diagnostic = `AI returned empty response (tokens=${tokensUsed}, finish=${finish}, hasReasoning=${hasReasoning}, inputLen=${truncatedText.length})`;
         return emptyResult;
       }
 
