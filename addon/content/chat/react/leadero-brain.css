@@ -585,7 +585,15 @@
 }
 
 /* ── Network Graph ── */
-.leadero-root .brain-graph-container {
+.leadero-root .brain-graph-toolbar {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* ── Force Graph ── */
+.leadero-root .brain-force-container {
+  position: relative;
   width: 100%;
   height: 500px;
   background: var(--material-sidepane, #ffffff);
@@ -593,26 +601,80 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
   overflow: hidden;
-  position: relative;
 }
 
-.leadero-root .brain-graph-toolbar {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.leadero-root .brain-graph-mermaid {
-  width: 100%;
-  height: 100%;
+.leadero-root .brain-force-toolbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 2px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-.leadero-root .brain-graph-mermaid svg {
-  max-width: 100%;
-  max-height: 100%;
+.leadero-root .brain-force-btn {
+  min-width: 28px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fill-secondary, #57606a);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.6;
+  text-align: center;
+  transition: background 0.12s;
+}
+
+.leadero-root .brain-force-btn:hover {
+  background: var(--fill-quinary, #eaeef2);
+}
+
+.leadero-root .brain-force-info {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--fill-tertiary, #999999);
+  white-space: nowrap;
+}
+
+.leadero-root .brain-force-svg {
+  display: block;
+  cursor: grab;
+}
+
+.leadero-root .brain-force-svg:active {
+  cursor: grabbing;
+}
+
+.leadero-root .brain-force-tooltip {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  max-width: 260px;
+}
+
+.leadero-root .brain-force-tooltip-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fill-primary, #1a1a1a);
+  margin-bottom: 2px;
+}
+
+.leadero-root .brain-force-tooltip-meta {
+  font-size: 11px;
+  color: var(--fill-tertiary, #999999);
 }
 
 /* ── Exclusion Dialog ── */

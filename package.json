@@ -40,6 +40,7 @@
     "@pdf2md/core": "^0.2.0",
     "ai": "^3.4.32",
     "babel-loader": "^10.1.1",
+    "d3-force": "^3.0.0",
     "docx": "^9.6.1",
     "jotai": "^2.19.1",
     "katex": "^0.16.9",
@@ -62,6 +63,7 @@
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",
     "@types/chai": "^5.2.2",
+    "@types/d3-force": "^3.0.10",
     "@types/katex": "^0.16.8",
     "@types/mocha": "^10.0.10",
     "@types/node": "^24.0.13",

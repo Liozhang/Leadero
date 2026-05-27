@@ -116,6 +116,26 @@ class AcademicBrainStore {
     }
   }
 
+  async getKnowledgeBatch(ids: number[]): Promise<Map<number, BrainKnowledge>> {
+    const result = new Map<number, BrainKnowledge>();
+    if (ids.length === 0) return result;
+    try {
+      const batches = this.chunkArray(ids, BATCH_SIZE);
+      for (const batch of batches) {
+        const placeholders = batch.map(() => '?').join(',');
+        const rows = await Zotero.DB.queryAsync(
+          `SELECT * FROM leadero_academic_knowledge WHERE id IN (${placeholders})`,
+          batch,
+        );
+        for (const row of rows || []) {
+          const k = this.rowToKnowledge(row);
+          result.set(k.id, k);
+        }
+      }
+    } catch { /* silent */ }
+    return result;
+  }
+
   async searchKnowledge(
     query: string,
     filters: BrainSearchFilters,
@@ -260,12 +280,14 @@ class AcademicBrainStore {
   ): Promise<BrainNetworkGraph> {
     const visitedIds = new Set<number>();
     const currentFrontier = new Set(seedIds);
-    const nodes: BrainNetworkNode[] = [];
+    const allNodeIds = new Set<number>();
     const edges: BrainNetworkEdge[] = [];
+    const nodes: BrainNetworkNode[] = [];
 
     try {
+      // Phase 1: BFS to collect node IDs and edges (no per-node queries)
       for (let d = 0; d < depth; d++) {
-        if (visitedIds.size >= maxNodes) break;
+        if (allNodeIds.size >= maxNodes) break;
         if (currentFrontier.size === 0) break;
 
         const frontierIds = Array.from(currentFrontier).filter(
@@ -273,23 +295,13 @@ class AcademicBrainStore {
         );
         if (frontierIds.length === 0) break;
 
-        // Fetch knowledge entries for frontier
         for (const id of frontierIds) {
-          if (visitedIds.size >= maxNodes) break;
+          if (allNodeIds.size >= maxNodes) break;
           visitedIds.add(id);
-          const knowledge = await this.getKnowledge(id);
-          if (knowledge) {
-            nodes.push({
-              id: knowledge.id,
-              label: knowledge.concept,
-              level: knowledge.level,
-              domain: knowledge.domain,
-              confidence: knowledge.confidence,
-            });
-          }
+          allNodeIds.add(id);
         }
 
-        // Fetch relations for frontier
+        // Fetch relations for frontier (batched)
         const idBatches = this.chunkArray(frontierIds, BATCH_SIZE);
         const nextFrontier = new Set<number>();
 
@@ -309,45 +321,42 @@ class AcademicBrainStore {
               strength: row.strength,
             });
 
-            // Add unvisited neighbors to next frontier
-            if (!visitedIds.has(row.source_id)) nextFrontier.add(row.source_id);
-            if (!visitedIds.has(row.target_id)) nextFrontier.add(row.target_id);
+            if (!visitedIds.has(row.source_id) && allNodeIds.size + nextFrontier.size < maxNodes) {
+              nextFrontier.add(row.source_id);
+            }
+            if (!visitedIds.has(row.target_id) && allNodeIds.size + nextFrontier.size < maxNodes) {
+              nextFrontier.add(row.target_id);
+            }
           }
         }
 
         currentFrontier.clear();
         for (const id of nextFrontier) {
-          if (visitedIds.size + currentFrontier.size < maxNodes) {
-            currentFrontier.add(id);
-          }
+          currentFrontier.add(id);
         }
       }
 
-      // Fill in any remaining nodes from edges
+      // Add any edge endpoints that weren't in BFS
       for (const edge of edges) {
-        if (!visitedIds.has(edge.source)) {
-          visitedIds.add(edge.source);
-          const k = await this.getKnowledge(edge.source);
-          if (k)
-            nodes.push({
-              id: k.id,
-              label: k.concept,
-              level: k.level,
-              domain: k.domain,
-              confidence: k.confidence,
-            });
-        }
-        if (!visitedIds.has(edge.target)) {
-          visitedIds.add(edge.target);
-          const k = await this.getKnowledge(edge.target);
-          if (k)
-            nodes.push({
-              id: k.id,
-              label: k.concept,
-              level: k.level,
-              domain: k.domain,
-              confidence: k.confidence,
-            });
+        if (!allNodeIds.has(edge.source)) allNodeIds.add(edge.source);
+        if (!allNodeIds.has(edge.target)) allNodeIds.add(edge.target);
+      }
+
+      // Phase 2: Batch fetch all knowledge entries (1-2 queries instead of ~60)
+      const knowledgeMap = await this.getKnowledgeBatch(Array.from(allNodeIds));
+
+      // Phase 3: Assemble nodes
+      const nodes: BrainNetworkNode[] = [];
+      for (const id of allNodeIds) {
+        const k = knowledgeMap.get(id);
+        if (k) {
+          nodes.push({
+            id: k.id,
+            label: k.concept,
+            level: k.level,
+            domain: k.domain,
+            confidence: k.confidence,
+          });
         }
       }
     } catch (e) {

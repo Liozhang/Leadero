@@ -145,9 +145,11 @@ class ConceptExtractor {
     }
 
     const text = parts.join('\n\n');
+    const contentInfo = `[${diag.join(',')}], textLen=${text.length}`;
     const result = await this.extract(text, 'paper');
     if (result.concepts.length === 0) {
-      (result as any)._diagnostic = (result as any)._diagnostic || `content=[${diag.join(',')}], textLen=${text.length}`;
+      const existing = (result as any)._diagnostic || '';
+      (result as any)._diagnostic = existing ? `${existing} | content=${contentInfo}` : `content=${contentInfo}`;
     }
     return result;
   }
@@ -227,7 +229,7 @@ class ConceptExtractor {
           },
         ],
         temperature: 0.1,
-        maxTokens: 2000,
+        maxTokens: 4096,
       });
 
       const tokensUsed = result.usage?.totalTokens ?? 0;

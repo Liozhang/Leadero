@@ -171,14 +171,22 @@ Only include relations that are well-established in the academic literature.`,
     // Resolve seed concept names to IDs
     const seedIds: number[] = [];
     for (const concept of seedConcepts) {
-      const escaped = concept
-        .replace(/\\/g, '\\\\')
-        .replace(/%/g, '\\%')
-        .replace(/_/g, '\\_');
-      const rows = await Zotero.DB.queryAsync(
-        `SELECT id FROM leadero_academic_knowledge WHERE concept LIKE ? ESCAPE '\\' LIMIT 1`,
-        [`%${escaped}%`],
+      // Try exact match first (uses index)
+      let rows = await Zotero.DB.queryAsync(
+        `SELECT id FROM leadero_academic_knowledge WHERE concept = ? LIMIT 1`,
+        [concept],
       );
+      // Fallback to prefix match (index-friendly)
+      if (!rows?.[0]?.id) {
+        const escaped = concept
+          .replace(/\\/g, '\\\\')
+          .replace(/%/g, '\\%')
+          .replace(/_/g, '\\_');
+        rows = await Zotero.DB.queryAsync(
+          `SELECT id FROM leadero_academic_knowledge WHERE concept LIKE ? ESCAPE '\\' ORDER BY confidence DESC, id ASC LIMIT 1`,
+          [`${escaped}%`],
+        );
+      }
       if (rows?.[0]?.id) seedIds.push(rows[0].id);
     }
 

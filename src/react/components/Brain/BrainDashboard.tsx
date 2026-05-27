@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
+import ForceGraph from './ForceGraph';
 
 type ViewType = 'overview' | 'concepts' | 'network' | 'content' | 'digest';
 
@@ -452,7 +453,7 @@ function BrainConceptBrowser(): React.ReactElement {
 
 /* ── Network Graph ── */
 function BrainNetworkGraph(): React.ReactElement {
-  const [mermaidSrc, setMermaidSrc] = useState('');
+  const [graphData, setGraphData] = useState<{ nodes: any[]; edges: any[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [topConcepts, setTopConcepts] = useState<any[]>([]);
@@ -481,31 +482,19 @@ function BrainNetworkGraph(): React.ReactElement {
         maxNodes: 25,
       });
       if (result?.nodes && result.nodes.length > 0) {
-        const nodeMap = new Map<number, string>();
-        const lines: string[] = ['graph LR'];
-        for (const n of result.nodes) {
-          const safeId = `N${n.id}`;
-          nodeMap.set(n.id, safeId);
-          const label = (n.label || '').replace(/[[\]"]/g, '').slice(0, 30);
-          lines.push(`  ${safeId}["${label}"]`);
-        }
-        const edgeStyles: Record<string, string> = {
-          related_to: '---', extends: '-->', contradicts: '-.->', uses: '==>',
-          alternative_to: '-.->', prerequisite: '-->',
-        };
-        for (const e of result.edges) {
-          const src = nodeMap.get(e.source);
-          const tgt = nodeMap.get(e.target);
-          if (src && tgt) {
-            const arrow = edgeStyles[e.type] || '---';
-            lines.push(`  ${src} ${arrow} ${tgt}`);
-          }
-        }
-        setMermaidSrc(lines.join('\n'));
+        // Deduplicate edges by (source, target) pair
+        const seen = new Set<string>();
+        const deduped = result.edges.filter((e: any) => {
+          const key = [e.source, e.target].sort().join('-');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setGraphData({ nodes: result.nodes, edges: deduped });
       }
     } catch {
       setError(true);
-      setMermaidSrc('');
+      setGraphData(null);
     }
     setLoading(false);
   };
@@ -552,10 +541,8 @@ function BrainNetworkGraph(): React.ReactElement {
         </button>
       </div>
 
-      {mermaidSrc ? (
-        <div className="brain-graph-container">
-          <MermaidRenderer src={mermaidSrc} />
-        </div>
+      {graphData ? (
+        <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
       ) : error ? (
         <div className="brain-empty">
           <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
@@ -568,30 +555,6 @@ function BrainNetworkGraph(): React.ReactElement {
         </div>
       )}
     </>
-  );
-}
-
-function MermaidRenderer({ src }: { src: string }): React.ReactElement {
-  const [svg, setSvg] = useState<string>('');
-
-  useEffect(() => {
-    (async () => {
-      try {
-        if (typeof (window as any).mermaid !== 'undefined') {
-          const { svg: rendered } = await (window as any).mermaid.render(
-            `brain-graph-${Date.now()}`, src,
-          );
-          setSvg(rendered);
-        }
-      } catch {
-        const escaped = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        setSvg(`<pre style="padding:20px;color:#666;font-size:12px;">${escaped}</pre>`);
-      }
-    })();
-  }, [src]);
-
-  return (
-    <div className="brain-graph-mermaid" dangerouslySetInnerHTML={{ __html: svg }} />
   );
 }
 
