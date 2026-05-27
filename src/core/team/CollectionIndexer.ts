@@ -88,18 +88,13 @@ class CollectionIndexer {
             const attachment = Zotero.Items.get(attachmentId);
             if (!attachment || !attachment.isAttachment()) continue;
 
-            const contentType = (attachment as any).attachmentContentType;
-            if (contentType !== "application/pdf") continue;
+            if (!attachment.isPDFAttachment()) continue;
 
             // Get annotations for this attachment
-            const s = new Zotero.Search();
-            s.addCondition("itemType", "is", "annotation");
-            s.addCondition("parentItemID", "is", String(attachmentId));
-            const annotationIds = await s.search();
+            const annotations = attachment.getAnnotations();
 
-            for (const annId of annotationIds) {
+            for (const annotation of annotations) {
               try {
-                const annotation = Zotero.Items.get(annId);
                 if (!annotation) continue;
 
                 const annotationText =
@@ -108,6 +103,7 @@ class CollectionIndexer {
                   "";
                 if (!annotationText.trim()) continue;
 
+                const annId = annotation.id;
                 // Use composite key for annotation embeddings
                 const embedId = `ann_${annId}`;
                 const existing = await EmbeddingStore.getEmbedding(
@@ -192,21 +188,17 @@ class CollectionIndexer {
         const attachmentIds = item.getAttachments();
         for (const attachmentId of attachmentIds) {
           const attachment = Zotero.Items.get(attachmentId);
-          if (!attachment || !attachment.isAttachment()) continue;
-          if ((attachment as any).attachmentContentType !== "application/pdf") continue;
+          if (!attachment || !attachment.isPDFAttachment()) continue;
 
-          const s = new Zotero.Search();
-          s.addCondition("itemType", "is", "annotation");
-          s.addCondition("parentItemID", "is", String(attachmentId));
-          const annotationIds = await s.search();
+          const annotations = attachment.getAnnotations();
 
-          for (const annId of annotationIds) {
+          for (const annotation of annotations) {
+            const annId = annotation.id;
             const embedding = await EmbeddingStore.getEmbedding(
               annId,
               EMBEDDING_MODEL,
             );
             if (embedding) {
-              const annotation = Zotero.Items.get(annId);
               const text =
                 (annotation as any)?.annotationText ||
                 annotation?.getField("text") ||

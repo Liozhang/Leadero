@@ -113,15 +113,8 @@ export async function handleNavigateToPdf(_ctx: BridgeContext, payload: any): Pr
     if (!item) return;
 
     // Find first PDF attachment
-    const attachments = item.getAttachments?.() || [];
-    let pdfAttId: number | null = null;
-    for (const attID of attachments) {
-      const att = Zotero.Items.get(attID);
-      if (att && att.isPDFAttachment?.()) {
-        pdfAttId = attID;
-        break;
-      }
-    }
+    const { getFirstPdfAttachment } = await import("../../core/pdf/PdfTextProvider");
+    const pdfAttId = getFirstPdfAttachment(itemId);
     if (!pdfAttId) return;
 
     // Resolve page index from label string

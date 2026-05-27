@@ -204,11 +204,8 @@ export class AIMetadataExtractor {
       };
     }
 
-    const attachments = item.getAttachments();
-    const pdfAttachment = attachments.find((attID: number) => {
-      const att = Zotero.Items.get(attID);
-      return att && att.isAttachment() && att.attachmentContentType === 'application/pdf';
-    });
+    const { getFirstPdfAttachment } = await import('../pdf/PdfTextProvider');
+    const pdfAttachment = getFirstPdfAttachment(itemID);
 
     if (!pdfAttachment) {
       return {
@@ -217,8 +214,10 @@ export class AIMetadataExtractor {
       };
     }
 
-    // Get full-text content if available
-    const fullText = await Zotero.Fulltext.getItemText(pdfAttachment);
+    // Get full-text content via verified PdfTextProvider (3-layer fallback)
+    const { getPdfFullText } = await import('../pdf/PdfTextProvider');
+    const pdfResult = await getPdfFullText(pdfAttachment, 3);
+    const fullText = pdfResult?.text;
     if (!fullText || fullText.length < 100) {
       return {
         success: false,

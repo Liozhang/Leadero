@@ -335,18 +335,13 @@ Respond in JSON format:
 
   private async hasUsablePDF(item: Zotero.Item): Promise<boolean> {
     try {
-      const attIDs: number[] = item.getAttachments?.() || [];
-      for (const attID of attIDs) {
-        const att = Zotero.Items.get(attID);
-        if (!att || !att.isAttachment()) continue;
-        const sql = "SELECT content FROM fulltextItems WHERE itemID = ?";
-        const rows = await (Zotero.DB as any).queryAsync(sql, [attID]) as Array<{ content: string }>;
-        if (rows && rows.length > 0 && rows[0].content && rows[0].content.length > 100) {
-          return true;
-        }
-      }
+      const { getFirstPdfAttachment, getPdfFullText } = await import('./pdf/PdfTextProvider');
+      const attId = getFirstPdfAttachment(item.id);
+      if (!attId) return false;
+      const result = await getPdfFullText(attId, 3);
+      return !!result && result.text.length > 100;
     } catch {
-      // DB query may fail during shutdown
+      // PDF text unavailable
     }
     return false;
   }
@@ -404,15 +399,9 @@ Respond in JSON format:
       const enabled = getPref("pdfParser.mineru.enabled") as boolean;
       if (!enabled) return;
 
-      const attIDs: number[] = item.getAttachments?.() || [];
-      let pdfAttachment: Zotero.Item | null = null;
-      for (const attID of attIDs) {
-        const att = Zotero.Items.get(attID);
-        if (att && att.isPDFAttachment()) {
-          pdfAttachment = att;
-          break;
-        }
-      }
+      const { getFirstPdfAttachment } = await import('./pdf/PdfTextProvider');
+      const pdfAttId = getFirstPdfAttachment(item.id);
+      const pdfAttachment = pdfAttId ? Zotero.Items.get(pdfAttId) : null;
 
       if (!pdfAttachment) {
         if (attempt < MAX_ATTEMPTS) {

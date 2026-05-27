@@ -626,11 +626,11 @@ const handlers = {
       }).slice(0, 200);
     }
 
-    // Full-text search
-    const Fulltext = (Zotero as any).Fulltext;
+    // Full-text search via Zotero's built-in indexer
+    const Fulltext = (Zotero as any).FullText || (Zotero as any).Fulltext;
     const passages: any[] = [];
 
-    if (Fulltext && Fulltext.findTextInItems && attachmentIds.length > 0) {
+    if (Fulltext?.findTextInItems && attachmentIds.length > 0) {
       const items = attachmentIds.map((id: number) => Zotero.Items.get(id)).filter(Boolean);
       try {
         const matches = await Fulltext.findTextInItems(items, args.question, "phrase");

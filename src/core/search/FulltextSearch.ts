@@ -166,13 +166,8 @@ class FulltextSearch {
     query: string,
     options: FulltextSearchOptions = {}
   ): Promise<FulltextResult[]> {
-    const Fulltext = (Zotero as any).Fulltext;
-    if (!Fulltext) {
-      return [];
-    }
-
     try {
-      const text = await Fulltext.getItemContent(itemID);
+      const text = await this.getItemContent(itemID);
       if (!text) {
         return [];
       }
@@ -205,28 +200,21 @@ class FulltextSearch {
   }
 
   async getItemContent(itemID: number): Promise<string | null> {
-    const Fulltext = (Zotero as any).Fulltext;
-    if (!Fulltext) {
-      return null;
-    }
-
     try {
-      const content = await Fulltext.getItemContent(itemID);
-      return content || null;
+      const { getFirstPdfAttachment, getPdfFullText } = await import('../pdf/PdfTextProvider');
+      const attId = getFirstPdfAttachment(itemID);
+      if (!attId) return null;
+      const result = await getPdfFullText(attId, null);
+      return result?.text || null;
     } catch (e) {
       return null;
     }
   }
 
   async hasContent(itemID: number): Promise<boolean> {
-    const Fulltext = (Zotero as any).Fulltext;
-    if (!Fulltext) {
-      return false;
-    }
-
     try {
-      const hasContent = await Fulltext.getItemContent(itemID);
-      return !!hasContent;
+      const content = await this.getItemContent(itemID);
+      return !!content;
     } catch (e) {
       return false;
     }
