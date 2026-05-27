@@ -287,16 +287,16 @@ constraints: Maintain clarity even while being creative
       // Generic SELECT for sessions (must come after COUNT(*) and MIN/MAX)
       if (sql.includes("SELECT") && sql.includes("leadero_chat_sessions")) {
         let results = Array.from(db.sessions.values());
-        // Handle WHERE soul_id = ?
-        if (sql.includes("WHERE soul_id = ?") && params?.length > 0) {
+        // Handle WHERE soul_id = ? (with or without table alias like "s.")
+        if (sql.includes("soul_id = ?") && params?.length > 0) {
           results = results.filter((s: any) => s.soul_id === params[0]);
         }
-        // Handle WHERE id = ?
-        if (sql.includes("WHERE id = ?") && params?.length > 0) {
+        // Handle WHERE id = ? (only for getSession — skip if soul_id already matched)
+        else if (sql.includes("s.id = ?") && params?.length > 0) {
           results = results.filter((s: any) => s.id === params[0]);
         }
-        // Handle ORDER BY pinned DESC, updated_at DESC
-        if (sql.includes("ORDER BY pinned DESC, updated_at DESC")) {
+        // Handle ORDER BY pinned DESC, updated_at DESC (with or without table alias)
+        if (sql.includes("pinned DESC") && sql.includes("updated_at DESC")) {
           results.sort((a: any, b: any) => {
             if (a.pinned !== b.pinned) return b.pinned - a.pinned;
             return b.updated_at - a.updated_at;
@@ -623,7 +623,51 @@ constraints: Maintain clarity even while being creative
       return { promise, resolve, reject };
     },
   },
-  getMainWindows: (): any[] => [],
+  getMainWindows: (): any[] => {
+    // Return a mock window with event listener support (needed by ShortcutManager)
+    const win = {
+      document: { addEventListener: () => {}, removeEventListener: () => {}, createElement: () => ({}) },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      close: () => {},
+      focus: () => {},
+    };
+    return [win];
+  },
+  getMainWindow: (): any => {
+    // Return a mock main window (needed by ChatWindowManager.openIndependentWindow)
+    // openDialog must return a window-like object with full event + document support
+    const createMockChatWin = () => ({
+      closed: false,
+      close: () => {},
+      focus: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true,
+      CustomEvent: class { detail: any; constructor(type: string, opts?: any) { this.detail = opts?.detail; } },
+      document: {
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        createElement: () => ({ style: {}, appendChild: () => {}, innerHTML: '', setAttribute: () => {} }),
+        getElementById: () => null,
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        body: { appendChild: () => {}, innerHTML: '' },
+        readyState: 'complete',
+      },
+      location: { href: '' },
+      __chatBridge: null,
+    });
+    return {
+      openDialog: () => createMockChatWin(),
+      document: { addEventListener: () => {}, removeEventListener: () => {}, createElement: () => ({}) },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      close: () => {},
+      focus: () => {},
+    };
+  },
+  debug: (..._args: any[]) => {},
   isMac: false,
 };
 

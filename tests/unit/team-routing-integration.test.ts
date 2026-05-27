@@ -302,22 +302,27 @@ describe("Soul Markdown Files", () => {
 });
 
 // ============================================================
-// 4. Skill Markdown File Validation
+// 4. Skill Registration Validation
 // ============================================================
-describe("Skill Markdown Files", () => {
-  const skillDir = path.join(PROJECT_ROOT, "addon", "content", "skills");
+import { executeSkill } from "../../src/core/skill/builtin/registry";
+import readerDefs from "../../src/core/skill/builtin/definitions/reader";
+import synthesisDefs from "../../src/core/skill/builtin/definitions/synthesis";
+import searchDefs from "../../src/core/skill/builtin/definitions/search";
+import analysisDefs from "../../src/core/skill/builtin/definitions/analysis";
 
-  const teamSkills = [
+describe("Skill Registration", () => {
+  // Aggregate all skill definitions from code — the canonical source of truth
+  const allDefs = [...readerDefs, ...synthesisDefs, ...searchDefs, ...analysisDefs];
+  const defById = new Map(allDefs.map(d => [d.id, d]));
+
+  // Skills that MUST have both a definition and a handler
+  const requiredSkills = [
     "explain-text",
     "summarize-section",
     "qa-cross-papers",
     "compare-papers",
     "cluster-annotations",
     "synthesize-notes",
-  ];
-
-  // Also check existing skills
-  const existingSkills = [
     "search-library",
     "summarize-pdf",
     "generate-notes",
@@ -325,43 +330,35 @@ describe("Skill Markdown Files", () => {
     "analyze-paper",
   ];
 
-  for (const skillId of [...teamSkills, ...existingSkills]) {
+  for (const skillId of requiredSkills) {
     describe(`skill: ${skillId}`, () => {
-      const filepath = path.join(skillDir, `${skillId}.md`);
-
-      it("should exist", () => {
-        expect(fs.existsSync(filepath), `Skill file missing: ${filepath}`).to.be.true;
+      it("should have a definition with id, name, and description", () => {
+        const def = defById.get(skillId);
+        expect(def, `Skill ${skillId}: not found in any definition file`).to.exist;
+        expect(def!.id).to.equal(skillId);
+        expect(def!.name, `Skill ${skillId}: missing name`).to.have.length.greaterThan(0);
+        expect(def!.description, `Skill ${skillId}: missing description`).to.have.length.greaterThan(0);
       });
 
-      it("should have YAML frontmatter with required fields", () => {
-        const content = fs.readFileSync(filepath, "utf-8");
-        expect(content.startsWith("---"), `Skill ${skillId}: missing frontmatter delimiter`).to.be.true;
-
-        const endIdx = content.indexOf("---", 3);
-        expect(endIdx, `Skill ${skillId}: missing closing frontmatter delimiter`).to.be.greaterThan(0);
-
-        const frontmatter = content.slice(3, endIdx);
-        expect(frontmatter, `Skill ${skillId}: empty frontmatter`).to.have.length.greaterThan(0);
-
-        expect(frontmatter, `Skill ${skillId}: missing id field`).to.include("id:");
-        expect(frontmatter, `Skill ${skillId}: missing name field`).to.include("name:");
-        expect(frontmatter, `Skill ${skillId}: missing description field`).to.include("description:");
+      it("should have a registered handler in executeSkill", () => {
+        const def = defById.get(skillId);
+        if (!def) return; // definition test already catches this
+        const handlerName = def.handler;
+        expect(
+          typeof (executeSkill as any)[handlerName],
+          `Skill ${skillId}: handler "${handlerName}" not found in executeSkill`,
+        ).to.equal("function");
       });
 
-      it("should have a usage description body", () => {
-        const content = fs.readFileSync(filepath, "utf-8");
-        const endIdx = content.indexOf("---", 3);
-        const body = content.slice(endIdx + 3).trim();
-        expect(body.length, `Skill ${skillId}: empty body`).to.be.greaterThan(0);
-      });
-
-      it("skill id should match filename", () => {
-        const content = fs.readFileSync(filepath, "utf-8");
-        const frontmatterEnd = content.indexOf("---", 3);
-        const frontmatter = content.slice(3, frontmatterEnd);
-        const idMatch = frontmatter.match(/id:\s*(.+)/);
-        expect(idMatch, `Skill ${skillId}: could not parse id from frontmatter`).to.not.be.null;
-        expect(idMatch![1].trim()).to.equal(skillId);
+      it("should have valid parameter definitions", () => {
+        const def = defById.get(skillId);
+        if (!def) return;
+        if (def.parameters) {
+          for (const param of def.parameters) {
+            expect(param.name, `Skill ${skillId}: parameter missing name`).to.have.length.greaterThan(0);
+            expect(param.type, `Skill ${skillId}: parameter "${param.name}" missing type`).to.have.length.greaterThan(0);
+          }
+        }
       });
     });
   }

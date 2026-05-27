@@ -13,37 +13,38 @@ function setupZoteroMock(): void {
     imported: [],
   }));
 
-  (globalThis as any).Zotero = {
-    PathUtils: {
-      join: (...parts: string[]) => parts.join("/"),
+  // Patch only the properties we need — do NOT replace the entire Zotero object.
+  // Replacing it breaks other test files that depend on setup.ts's global mock.
+  const z = (globalThis as any).Zotero;
+  z.PathUtils = {
+    join: (...parts: string[]) => parts.join("/"),
+  };
+  z.DataDirectory = { dir: "/tmp/test-leadero" };
+  z.Prefs = {
+    get: (key: string) => {
+      const shortKey = key.replace("extensions.leadero.", "");
+      return mockPrefs.get(shortKey);
     },
-    DataDirectory: { dir: "/tmp/test-leadero" },
-    Prefs: {
-      get: (key: string) => {
-        const shortKey = key.replace("extensions.leadero.", "");
-        return mockPrefs.get(shortKey);
-      },
-      set: (key: string, value: any) => {
-        const shortKey = key.replace("extensions.leadero.", "");
-        mockPrefs.set(shortKey, value);
-      },
-      clear: () => {},
+    set: (key: string, value: any) => {
+      const shortKey = key.replace("extensions.leadero.", "");
+      mockPrefs.set(shortKey, value);
     },
-    File: {
-      exists: (path: string) => mockFiles.has(path),
-      pathToFile: (path: string) => ({
-        exists: () => mockFiles.has(path),
-        create: () => { mockDirCreated.push(path); },
-        remove: () => { mockFiles.delete(path); },
-      }),
-      getContentsAsync: async (path: string) => mockFiles.get(path) || "",
-      putContentsAsync: async (path: string, content: string) => {
-        mockFiles.set(path, content);
-      },
+    clear: () => {},
+  };
+  z.File = {
+    exists: (path: string) => mockFiles.has(path),
+    pathToFile: (path: string) => ({
+      exists: () => mockFiles.has(path),
+      create: () => { mockDirCreated.push(path); },
+      remove: () => { mockFiles.delete(path); },
+    }),
+    getContentsAsync: async (path: string) => mockFiles.get(path) || "",
+    putContentsAsync: async (path: string, content: string) => {
+      mockFiles.set(path, content);
     },
-    HTTP: {
-      request: async () => ({ status: 200, responseText: "" }),
-    },
+  };
+  z.HTTP = {
+    request: async () => ({ status: 200, responseText: "" }),
   };
 }
 

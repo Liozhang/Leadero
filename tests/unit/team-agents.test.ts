@@ -719,14 +719,16 @@ describe("Agent Team Features", () => {
         throw new Error("API key invalid");
       };
 
-      const result = await executeSkill.crossPaperQA({
-        question: "test",
-        collectionId: 1,
-      });
+      try {
+        const result = await executeSkill.crossPaperQA({
+          question: "test",
+          collectionId: 1,
+        });
 
-      expect(result.error).to.include("Failed to embed");
-
-      (EmbeddingsManager as any).embedText = origEmbed;
+        expect(result.error).to.include("Failed to embed");
+      } finally {
+        (EmbeddingsManager as any).embedText = origEmbed;
+      }
     });
   });
 
@@ -850,20 +852,22 @@ describe("Agent Team Features", () => {
         throw new Error("Embedding service unavailable");
       };
 
-      const result = await executeSkill.clusterAnnotations({
-        itemIds: [1],
-      });
+      try {
+        const result = await executeSkill.clusterAnnotations({
+          itemIds: [1],
+        });
 
-      expect(result).to.exist;
-      expect(result.totalAnnotations).to.equal(1);
-      // Should have error or empty clusters
-      if (result.error) {
-        expect(result.error).to.include("Failed to generate embeddings");
-      } else {
-        expect(result.clusters).to.deep.equal([]);
+        expect(result).to.exist;
+        expect(result.totalAnnotations).to.equal(1);
+        // Should have error or empty clusters
+        if (result.error) {
+          expect(result.error).to.include("Failed to generate embeddings");
+        } else {
+          expect(result.clusters).to.deep.equal([]);
+        }
+      } finally {
+        (EmbeddingsManager as any).embedText = origEmbed;
       }
-
-      (EmbeddingsManager as any).embedText = origEmbed;
     });
   });
 
