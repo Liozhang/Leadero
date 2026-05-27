@@ -254,7 +254,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   function handleSystemMessage(content: string) {
     api.chat.addMessage(activeSession, activeSoul, 'system', content).then((msg) => {
       setMessages((prev) => [...prev, msg]);
-    });
+    }).catch(() => { /* system message best-effort */ });
   }
 
   function handleContextInfo() {

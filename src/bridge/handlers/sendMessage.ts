@@ -391,7 +391,9 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       ctx.notify('progress', { type: 'execution_end', sessionId: activeSid });
       return;
     }
-    await api.chat.addMessage(activeSid, ctx.getState().soulId, 'error', `Error: ${err.message}`);
+    // Error event MUST fire regardless of whether addMessage succeeds,
+    // otherwise the UI stays stuck in executing state.
+    try { await api.chat.addMessage(activeSid, ctx.getState().soulId, 'error', `Error: ${err.message}`); } catch { /* best-effort */ }
     ctx.notify('progress', { type: 'error', sessionId: activeSid, error: err.message });
   }
 }
@@ -485,6 +487,9 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
       return;
     }
     ctx.notify('progress', { type: 'error', sessionId, error: err.message });
+  } finally {
+    // Always clear agent-specific permissions after execution
+    PermissionManager.clearAgentPermissions();
   }
 }
 

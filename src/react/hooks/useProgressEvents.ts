@@ -173,29 +173,30 @@ export function useProgressEvents(sessionId: string) {
       }
 
       case 'execution_end': {
-        // Load final messages FIRST so TimelineView tool cards appear in the
-        // same render cycle that removes LiveProgress cards.  This prevents
-        // the "disappear → reappear" flash users perceive as duplicate tools.
-        reloadMessages(store, sessionIdRef.current).then(() => {
-          store.set(isExecutingAtom, false);
-          store.set(executionStateAtom, 'idle');
-          store.set(progressStepsAtom, []);
-          store.set(toolProgressAtom, new Map());
-          store.set(reviewCardStateAtom, null);
-          store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
-          store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
-          store.set(streamingContentAtom, '');
-          store.set(isStreamingAtom, false);
-          // execution_end fires after every agent step, so only clear when
-          // research was actually in 'executing' phase (not during mid-step ends).
-          const endResearch = store.get(researchStateAtom);
-          if (endResearch?.phase === 'executing') {
-            store.set(researchStateAtom, null);
-            store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
-          } else if (!endResearch) {
-            store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
-          }
-        });
+        // Reset UI state IMMEDIATELY so the user never sees a stuck spinner,
+        // even if reloadMessages fails (e.g. bridge destroyed mid-request).
+        store.set(isExecutingAtom, false);
+        store.set(executionStateAtom, 'idle');
+        store.set(progressStepsAtom, []);
+        store.set(toolProgressAtom, new Map());
+        store.set(reviewCardStateAtom, null);
+        store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+        store.set(streamingContentAtom, '');
+        store.set(isStreamingAtom, false);
+        // execution_end fires after every agent step, so only clear when
+        // research was actually in 'executing' phase (not during mid-step ends).
+        const endResearch = store.get(researchStateAtom);
+        if (endResearch?.phase === 'executing') {
+          store.set(researchStateAtom, null);
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+        } else if (!endResearch) {
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+        }
+        // Reload messages in the background — TimelineView tool cards will
+        // appear on the next render cycle, which is still fast enough to
+        // avoid the "disappear → reappear" flash.
+        reloadMessages(store, sessionIdRef.current);
         break;
       }
 
@@ -356,11 +357,8 @@ export function useProgressEvents(sessionId: string) {
         if (!Array.isArray(selectionItems) || selectionItems.length === 0) {
           store.set(zoteroSelectionAtom, []);
         } else {
-          store.set(zoteroSelectionAtom, (prev) => {
-            const existingIds = new Set(prev.map((i: any) => i.id));
-            const newItems = selectionItems.filter((i: any) => !existingIds.has(i.id));
-            return newItems.length > 0 ? [...prev, ...newItems] : prev;
-          });
+          // Replace with current selection (not append) so deselected items disappear
+          store.set(zoteroSelectionAtom, selectionItems);
         }
         break;
       }
