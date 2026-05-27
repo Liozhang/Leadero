@@ -88,7 +88,7 @@ export function BrainDashboard(): React.ReactElement {
   // Lifted extraction state — survives tab switches
   const [extractionStatus, setExtractionStatus] = useState<'idle' | 'running' | 'complete'>('idle');
   const [extractionProgress, setExtractionProgress] = useState({ done: 0, total: 0 });
-  const [extractionResult, setExtractionResult] = useState<{ processed: number; failed: number; newConcepts: number } | null>(null);
+  const [extractionResult, setExtractionResult] = useState<{ processed: number; failed: number; newConcepts: number; partial?: number; failReasons?: string[] } | null>(null);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -182,10 +182,10 @@ function BrainOverview({ stats, onNavigate, onRefresh, extractionStatus, extract
   onRefresh: () => void;
   extractionStatus: 'idle' | 'running' | 'complete';
   extractionProgress: { done: number; total: number };
-  extractionResult: { processed: number; failed: number; newConcepts: number } | null;
+  extractionResult: { processed: number; failed: number; newConcepts: number; partial?: number; failReasons?: string[] } | null;
   onSetExtractionStatus: (s: 'idle' | 'running' | 'complete') => void;
   onSetExtractionProgress: (p: { done: number; total: number }) => void;
-  onSetExtractionResult: (r: { processed: number; failed: number; newConcepts: number } | null) => void;
+  onSetExtractionResult: (r: { processed: number; failed: number; newConcepts: number; partial?: number; failReasons?: string[] } | null) => void;
 }): React.ReactElement {
   const s = stats ?? { totalKnowledge: 0, totalRelations: 0, processedItems: 0, totalLibraryItems: 0, recentNew: 0, byDomain: {}, byLevel: {} };
   const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0) + (s.byLevel?.L5 || 0);
@@ -890,7 +890,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
   onRefresh: () => void;
   status: 'idle' | 'running' | 'complete';
   progress: { done: number; total: number };
-  result: { processed: number; failed: number; newConcepts: number } | null;
+  result: { processed: number; failed: number; newConcepts: number; partial?: number; failReasons?: string[] } | null;
   onSetStatus: (s: 'idle' | 'running' | 'complete') => void;
   onSetProgress: (p: { done: number; total: number }) => void;
   onSetResult: (r: { processed: number; failed: number; newConcepts: number } | null) => void;
@@ -946,6 +946,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
     onSetProgress({ done: 0, total: 0 });
     onSetResult(null);
     setExtractionError('');
+    onSetStatus('running');
 
     try {
       if (mode === 'collections') {
@@ -959,7 +960,6 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
       } else {
         await brainRequest('brain.startExtraction', { skipProcessed: false, force: true });
       }
-      onSetStatus('running');
     } catch (e: any) {
       onSetStatus('idle');
       const msg = e?.message || '';
@@ -1088,10 +1088,16 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
                 ? getString('brain-extraction-complete') +
                   ` (${result.processed} ${getString('brain-extraction-processed-count')}` +
                   (result.failed > 0 ? `, ${result.failed} ${getString('brain-extraction-failed-count')}` : '') +
+                  (result.partial ? `, ${result.partial} partial` : '') +
                   `, ${result.newConcepts} ${getString('brain-extraction-new-concepts')})`
                 : getString('brain-extraction-complete')
             }
           </div>
+          {status === 'complete' && result?.failReasons && result.failReasons.length > 0 && (
+            <div style={{ marginTop: 6, padding: '6px 8px', background: 'var(--material-background)', borderRadius: 4, fontSize: 11, fontFamily: 'monospace', color: '#d32f2f', maxHeight: 120, overflowY: 'auto' }}>
+              {result.failReasons.map((r, i) => <div key={i}>{r}</div>)}
+            </div>
+          )}
         </div>
       )}
     </div>

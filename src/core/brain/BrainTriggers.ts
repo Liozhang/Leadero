@@ -193,26 +193,23 @@ class BrainTriggers {
    * Core extraction logic shared by processItem() and extractItems().
    * No guard checks — callers are responsible for gating.
    */
-  private async processItemCore(itemId: number, force = false): Promise<{ concepts: number; success: boolean }> {
+  private async processItemCore(itemId: number, force = false): Promise<{ concepts: number; success: boolean; failReason?: string }> {
     try {
       const item = await Zotero.Items.getAsync(itemId);
       if (!item) {
-        Zotero.debug(`[Leadero] processItemCore(${itemId}): getAsync returned ${item}`);
-        return { concepts: 0, success: false };
+        return { concepts: 0, success: false, failReason: `getAsync(${itemId}) returned ${item}` };
       }
 
       const sourceType = this.determineSourceType(item);
       if (!sourceType) {
-        Zotero.debug(`[Leadero] processItemCore(${itemId}): determineSourceType returned null (itemType=${(item as any).itemTypeID})`);
-        return { concepts: 0, success: false };
+        return { concepts: 0, success: false, failReason: `sourceType=null (itemType=${(item as any).itemTypeID})` };
       }
 
       const { default: brainStore } = await import('./AcademicBrainStore');
       if (!force && await brainStore.isProcessed(itemId, sourceType)) return { concepts: 0, success: true };
 
       if (this.isExcluded(item)) {
-        Zotero.debug(`[Leadero] processItemCore(${itemId}): item excluded by collection/tag filter`);
-        return { concepts: 0, success: false };
+        return { concepts: 0, success: false, failReason: 'excluded by collection/tag filter' };
       }
 
       const { default: conceptExtractor } = await import('./ConceptExtractor');
@@ -230,14 +227,15 @@ class BrainTriggers {
           result = await conceptExtractor.extractFromNote(itemId);
           break;
         default:
-          return { concepts: 0, success: false };
+          return { concepts: 0, success: false, failReason: `unknown sourceType: ${sourceType}` };
       }
 
       if (!result || (result.concepts.length === 0 && result.relations.length === 0)) {
         // Log as 'partial' (not 'success') so isProcessed won't skip on retry.
         // 'success' would permanently mark the item as done, preventing re-extraction.
         await brainStore.logProcessing(itemId, sourceType, 0, 0, result?.tokensUsed ?? 0, 'partial');
-        return { concepts: 0, success: true };
+        const diag = (result as any)?._diagnostic;
+        return { concepts: 0, success: true, failReason: diag ? `partial: ${diag}` : undefined };
       }
 
       const conceptIds: number[] = [];
@@ -275,6 +273,7 @@ class BrainTriggers {
 
       return { concepts: result.concepts.length, success: true };
     } catch (e) {
+      const errMsg = e instanceof Error ? e.message : String(e);
       try {
         const { default: brainStore } = await import('./AcademicBrainStore');
         await brainStore.logProcessing(
@@ -284,10 +283,10 @@ class BrainTriggers {
           0,
           0,
           'failed',
-          e instanceof Error ? e.message : String(e),
+          errMsg,
         );
       } catch { /* logging failed */ }
-      return { concepts: 0, success: false };
+      return { concepts: 0, success: false, failReason: `exception: ${errMsg}` };
     }
   }
 
@@ -304,7 +303,7 @@ class BrainTriggers {
       force?: boolean;
       onProgress?: (done: number, total: number) => void;
     },
-  ): Promise<{ processed: number; failed: number; newConcepts: number }> {
+  ): Promise<{ processed: number; failed: number; newConcepts: number; partial?: number; failReasons?: string[] }> {
     if (!getPref('brain.enabled')) {
       throw new Error('brain.notEnabled');
     }
@@ -341,6 +340,7 @@ class BrainTriggers {
     let failed = 0;
     let newConcepts = 0;
     let partial = 0;
+    const failReasons: string[] = [];
 
     try {
       // Clean up stale processing_log entries: items marked 'success' with 0 concepts
@@ -356,8 +356,10 @@ class BrainTriggers {
         const { default: brainStore } = await import('./AcademicBrainStore');
         const processedSet = await brainStore.getProcessedItemIds(itemIds);
         candidateIds = itemIds.filter(id => !processedSet.has(id));
-        Zotero.debug(`[Leadero] extractItems: ${itemIds.length} total, ${processedSet.size} already processed, ${candidateIds.length} candidates`);
       }
+
+      // Send initial progress so UI shows correct total immediately
+      options?.onProgress?.(0, candidateIds.length);
 
       for (const itemId of candidateIds) {
         if (this.cancelled) break;
@@ -371,19 +373,20 @@ class BrainTriggers {
             newConcepts += result.concepts;
           } else {
             partial++;
+            if (result.failReason) failReasons.push(`#${itemId}: ${result.failReason}`);
           }
         } else {
           failed++;
+          if (result.failReason) failReasons.push(`#${itemId}: ${result.failReason}`);
         }
 
         options?.onProgress?.(done, candidateIds.length);
       }
-      Zotero.debug(`[Leadero] extractItems done: ${done} total, ${processed} processed, ${partial} partial (no concepts), ${failed} failed, ${newConcepts} new concepts`);
     } finally {
       this.extracting = false;
     }
 
-    return { processed, failed, newConcepts };
+    return { processed, failed, newConcepts, partial, failReasons: failReasons.slice(0, 10) };
   }
 
   /**

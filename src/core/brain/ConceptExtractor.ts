@@ -77,31 +77,67 @@ Return a JSON object with exactly this structure:
 
 class ConceptExtractor {
   /**
-   * Extract concepts from a Zotero paper item
+   * Extract concepts from a Zotero paper item.
+   * Gathers content from all available sources: metadata, PDF text,
+   * annotations, and child notes.
    */
   async extractFromPaper(itemId: number): Promise<ExtractResult> {
     const item = await Zotero.Items.getAsync(itemId);
     if (!item) return { concepts: [], relations: [], tokensUsed: 0 };
 
-    // Gather text content
     const parts: string[] = [];
+
+    // 1. Metadata: title + abstract
     const title = item.getField('title');
     const abstractNote = item.getField('abstractNote');
     if (title) parts.push(`Title: ${title}`);
     if (abstractNote) parts.push(`Abstract: ${abstractNote}`);
 
-    // Get annotations if available
-    const annotations = await item.getAnnotations?.();
-    if (annotations && annotations.length > 0) {
-      const annotationTexts = annotations
-        .filter((a: any) => a.annotationText)
-        .map((a: any) => a.annotationText)
-        .filter(Boolean)
-        .slice(0, 10); // Limit annotations
+    // 2. PDF full text (from Zotero's full-text cache)
+    try {
+      const attIds = (item.getAttachments?.() as number[]) || [];
+      for (const attId of attIds) {
+        const att = await Zotero.Items.getAsync(attId);
+        if (!att?.isFileAttachment?.()) continue;
+        // Zotero 7: getTextFromAttachment returns cached full-text string
+        const fullText = await (Zotero.Fulltext as any).getTextFromAttachment?.(attId);
+        if (fullText && typeof fullText === 'string' && fullText.trim().length > 50) {
+          parts.push(`PDF Content: ${fullText.trim().slice(0, 3000)}`);
+          break; // one PDF is enough
+        }
+      }
+    } catch { /* full text unavailable */ }
+
+    // 3. Annotations from PDF attachments (highlights, underlines)
+    try {
+      const attIds = (item.getAttachments?.() as number[]) || [];
+      const annotationTexts: string[] = [];
+      for (const attId of attIds.slice(0, 3)) {
+        const att = await Zotero.Items.getAsync(attId);
+        if (!att) continue;
+        const anns = await (att as any).getAnnotations?.() || [];
+        for (const a of anns) {
+          if (a.annotationText) annotationTexts.push(a.annotationText);
+          if (annotationTexts.length >= 15) break;
+        }
+        if (annotationTexts.length >= 15) break;
+      }
       if (annotationTexts.length > 0) {
         parts.push(`User Annotations: ${annotationTexts.join('; ')}`);
       }
-    }
+    } catch { /* annotations unavailable */ }
+
+    // 4. Child notes (user-written notes attached to the item)
+    try {
+      const noteIds = (item.getNotes?.() as number[]) || [];
+      for (const noteId of noteIds.slice(0, 5)) {
+        const note = await Zotero.Items.getAsync(noteId);
+        if (!note?.isNote?.()) continue;
+        const html = note.getNote?.() || '';
+        const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (plain.length > 20) parts.push(`Note: ${plain.slice(0, 1200)}`);
+      }
+    } catch { /* notes unavailable */ }
 
     if (parts.length === 0) return { concepts: [], relations: [], tokensUsed: 0 };
 
@@ -159,8 +195,8 @@ class ConceptExtractor {
   private async extract(
     text: string,
     sourceType: string,
-  ): Promise<ExtractResult> {
-    const emptyResult: ExtractResult = { concepts: [], relations: [], tokensUsed: 0 };
+  ): Promise<ExtractResult & { _diagnostic?: string }> {
+    const emptyResult: ExtractResult & { _diagnostic?: string } = { concepts: [], relations: [], tokensUsed: 0 };
 
     try {
       const { default: modelRouter } = await import('../ai/ModelRouter');
@@ -168,11 +204,12 @@ class ConceptExtractor {
       if (!provider) {
         Zotero.debug('[Leadero] ConceptExtractor: no AI provider configured for agent capability. ' +
           'Please configure a model in Settings → Leadero → AI Model → Agent.');
-        throw new Error('brain.noAgentModel');
+        emptyResult._diagnostic = 'no agent model configured';
+        return emptyResult;
       }
 
-      // Truncate text to reasonable length
-      const truncatedText = text.length > 4000 ? text.slice(0, 4000) + '...' : text;
+      // Truncate text to reasonable length (8K covers title+abstract+PDF+annotations+notes)
+      const truncatedText = text.length > 8000 ? text.slice(0, 8000) + '...' : text;
 
       const result = await provider.execute({
         messages: [
@@ -197,13 +234,23 @@ class ConceptExtractor {
             ? rawContent.map((c: any) => c.text || '').join('')
             : '';
 
+      if (!content || content.trim().length === 0) {
+        emptyResult._diagnostic = `AI returned empty response (tokensUsed=${tokensUsed}, textLen=${truncatedText.length})`;
+        return emptyResult;
+      }
+
       const parsed = this.parseExtractionResult(content);
+      if (parsed.concepts.length === 0 && content.length > 10) {
+        emptyResult._diagnostic = `AI responded but 0 concepts after parsing (responseLen=${content.length}, preview: ${content.slice(0, 150)})`;
+        return emptyResult;
+      }
       return {
         ...parsed,
         tokensUsed,
       };
     } catch (e) {
       Zotero.debug(`[Leadero] ConceptExtractor.extract failed: ${e}`);
+      emptyResult._diagnostic = `AI call failed: ${e instanceof Error ? e.message : String(e)}`;
       return emptyResult;
     }
   }
