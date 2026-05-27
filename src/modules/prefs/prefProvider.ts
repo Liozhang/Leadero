@@ -1613,11 +1613,17 @@ async function testProviderConnectivity(
   try {
     let url: string;
     let headers: Record<string, string> = {};
+    let method: "GET" | "POST" = "GET";
+    let body: string | undefined;
 
     if (adapter === "anthropic") {
-      url = `${baseUrl}/v1/models`;
+      // Anthropic has no /v1/models endpoint — use minimal /v1/messages request
+      url = `${baseUrl}/v1/messages`;
       headers["x-api-key"] = apiKey;
       headers["anthropic-version"] = "2023-06-01";
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1, messages: [{ role: "user", content: "hi" }] });
+      method = "POST";
     } else if (adapter === "google") {
       url = `${baseUrl}/v1beta/models?key=${apiKey}`;
     } else {
@@ -1627,10 +1633,11 @@ async function testProviderConnectivity(
     }
 
     const response = await Zotero.HTTP.request(
-      "GET",
+      method,
       url,
       {
         headers,
+        ...(body ? { body } : {}),
         responseType: "json",
         timeout: 15000,
       }
@@ -1641,6 +1648,8 @@ async function testProviderConnectivity(
       let errorMsg = `HTTP ${response.status}`;
       if (errorData?.error?.message) {
         errorMsg = errorData.error.message;
+      } else if (errorData?.error?.type) {
+        errorMsg = `${errorData.error.type}: ${errorData.error.message || ""}`;
       }
       throw new Error(errorMsg);
     }
