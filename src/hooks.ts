@@ -611,8 +611,18 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     }
 
     case "brainClearKnowledge": {
+      const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
+        || (Zotero as any).getMainWindow();
+      const confirmed = ps?.confirm(
+        ps instanceof Window ? ps : undefined,
+        'Clear All Knowledge',
+        'This will permanently delete all extracted concepts, relations, and processing logs. Are you sure?',
+      );
+      if (!confirmed) break;
+
       const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
       await brainStore.clearAll();
+      ps?.alert('Done', 'All brain knowledge has been cleared.');
       break;
     }
 

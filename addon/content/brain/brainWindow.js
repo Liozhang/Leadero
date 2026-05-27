@@ -5,6 +5,7 @@ var _XHTML = "http://www.w3.org/1999/xhtml";
 
 var _bridge = null;
 var _iframe = null;
+var _initError = null;
 
 function createBrainIframe() {
   var container = document.getElementById("leadero-brain-iframe-container");
@@ -33,6 +34,11 @@ function createBrainIframe() {
       }, "*");
     } catch(ex) {
       initialized = false;
+      _initError = ex.message || String(ex);
+      // Retry after a short delay instead of giving up permanently
+      if (++initRetries < MAX_INIT_RETRIES) {
+        setTimeout(initialize, 100);
+      }
     }
   }
 
@@ -61,9 +67,12 @@ function createBrainIframe() {
     try {
       var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
       if (root) {
+        var detail = _initError ? '<br><br>Error: ' + _initError : '';
+        var noBridge = !_bridge && !window.__brainBridge ? '<br><br>Bridge was never set on the window.' : '';
         root.innerHTML = '<div style="padding:40px;color:#dc2626;font-family:sans-serif;text-align:center;">' +
-          '<b>Brain Dashboard failed to initialize</b><br><br>' +
-          'The bridge could not be established. Please try closing and reopening the window.</div>';
+          '<b>Brain Dashboard failed to initialize</b>' +
+          detail + noBridge +
+          '<br><br>Please try closing and reopening the window.</div>';
       }
     } catch { /* cross-origin or destroyed */ }
   }, 10000);

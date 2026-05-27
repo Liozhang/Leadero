@@ -16,7 +16,7 @@
       if (typeof mermaid === 'undefined') return false;
       _mermaidInitDone = true;
       try {
-        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' });
+        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', htmlLabels: false });
       } catch(e) {}
       return true;
     }
