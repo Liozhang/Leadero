@@ -196,15 +196,24 @@ class BrainTriggers {
   private async processItemCore(itemId: number, force = false): Promise<{ concepts: number; success: boolean }> {
     try {
       const item = await Zotero.Items.getAsync(itemId);
-      if (!item) return { concepts: 0, success: false };
+      if (!item) {
+        Zotero.debug(`[Leadero] processItemCore(${itemId}): getAsync returned ${item}`);
+        return { concepts: 0, success: false };
+      }
 
       const sourceType = this.determineSourceType(item);
-      if (!sourceType) return { concepts: 0, success: false };
+      if (!sourceType) {
+        Zotero.debug(`[Leadero] processItemCore(${itemId}): determineSourceType returned null (itemType=${(item as any).itemTypeID})`);
+        return { concepts: 0, success: false };
+      }
 
       const { default: brainStore } = await import('./AcademicBrainStore');
       if (!force && await brainStore.isProcessed(itemId, sourceType)) return { concepts: 0, success: true };
 
-      if (this.isExcluded(item)) return { concepts: 0, success: false };
+      if (this.isExcluded(item)) {
+        Zotero.debug(`[Leadero] processItemCore(${itemId}): item excluded by collection/tag filter`);
+        return { concepts: 0, success: false };
+      }
 
       const { default: conceptExtractor } = await import('./ConceptExtractor');
 
@@ -331,6 +340,7 @@ class BrainTriggers {
     let processed = 0;
     let failed = 0;
     let newConcepts = 0;
+    let partial = 0;
 
     try {
       // Clean up stale processing_log entries: items marked 'success' with 0 concepts
@@ -346,6 +356,7 @@ class BrainTriggers {
         const { default: brainStore } = await import('./AcademicBrainStore');
         const processedSet = await brainStore.getProcessedItemIds(itemIds);
         candidateIds = itemIds.filter(id => !processedSet.has(id));
+        Zotero.debug(`[Leadero] extractItems: ${itemIds.length} total, ${processedSet.size} already processed, ${candidateIds.length} candidates`);
       }
 
       for (const itemId of candidateIds) {
@@ -358,14 +369,16 @@ class BrainTriggers {
           if (result.concepts > 0) {
             processed++;
             newConcepts += result.concepts;
+          } else {
+            partial++;
           }
-          // concepts === 0 means 'partial' — logged but will be retried on next extraction
         } else {
           failed++;
         }
 
         options?.onProgress?.(done, candidateIds.length);
       }
+      Zotero.debug(`[Leadero] extractItems done: ${done} total, ${processed} processed, ${partial} partial (no concepts), ${failed} failed, ${newConcepts} new concepts`);
     } finally {
       this.extracting = false;
     }

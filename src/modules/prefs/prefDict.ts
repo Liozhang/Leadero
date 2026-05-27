@@ -214,14 +214,11 @@ export async function updateDictStats(doc: Document) {
   const dm = await getDictManager();
   const prefs = dm.getPrefs();
   const enabledCount = prefs.enabled.length;
-  let totalWords = 0;
 
-  for (const id of prefs.enabled) {
-    try {
-      const count = await dm.getWordCount(id);
-      totalWords += count;
-    } catch { /* skip */ }
-  }
+  const counts = await Promise.all(prefs.enabled.map(id =>
+    dm.getWordCount(id).catch(() => 0)
+  ));
+  const totalWords = counts.reduce((a, b) => a + b, 0);
 
   statsEl.textContent = getString("pref-dict-stats", { args: { count: enabledCount, words: totalWords } })
     || `${enabledCount} dictionaries enabled, ${totalWords} words total`;

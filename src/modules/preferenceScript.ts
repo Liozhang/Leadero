@@ -22,11 +22,8 @@ export async function registerPrefsScripts(_window: Window) {
     addon.data.prefs.window = _window;
   }
 
-  try {
-    await updatePrefsUI();
-  } catch (e) {
-    Zotero.debug("[Leadero] updatePrefsUI error: " + e);
-  }
+  await updatePrefsUI();
+
   bindPrefEvents();
   bindButtonEvents();
 
@@ -53,37 +50,32 @@ async function updatePrefsUI() {
     });
   });
 
-  // Initialize SoulManager if not already
-  try {
-    await SoulManager.initialize();
-  } catch (e) {
-    Zotero.debug("[Leadero] SoulManager init error: " + e);
-  }
+  const safeInit = (name: string, fn: () => void | Promise<void>) => {
+    try { const r = fn(); if (r instanceof Promise) r.catch(e => Zotero.debug(`[Leadero] prefs init ${name} failed: ${e}`)); }
+    catch (e) { Zotero.debug(`[Leadero] prefs init ${name} failed: ${e}`); }
+  };
 
-  initProviderModelUI(doc);
-  renderSoulList(doc);
-  try {
-    await initAgentUI(doc);
-  } catch (e) {
-    Zotero.debug("[Leadero] initAgentUI error: " + e);
-  }
-  updateShortcutsUI(doc);
-  // updateMCPUI(doc);
-  updateSkillsList(doc);
-  updatePromptsList(doc);
-  renderDictList(doc);
-  initBrainUI(doc);
+  // Each module initializes independently — one failure doesn't block others
+  safeInit("SoulManager", () => SoulManager.initialize());
+  safeInit("providerModel", () => initProviderModelUI(doc));
+  safeInit("soulList", () => renderSoulList(doc));
+  safeInit("agent", () => initAgentUI(doc));
+  safeInit("shortcuts", () => updateShortcutsUI(doc));
+  safeInit("skills", () => updateSkillsList(doc));
+  safeInit("prompts", () => updatePromptsList(doc));
+  safeInit("dict", () => renderDictList(doc));
+  safeInit("brain", () => initBrainUI(doc));
 
   // Cascading disable: parent toggle off → children disabled
-  initToggleGating(doc, `${P}-pdfAnalysis-enabled`, [
+  safeInit("toggle-pdfAnalysis", () => initToggleGating(doc, `${P}-pdfAnalysis-enabled`, [
     `${P}-pdfAnalysis-columnDetection`,
     `${P}-pdfAnalysis-tableDetection`,
     `${P}-pdfAnalysis-formulaDetection`,
     `${P}-pdfAnalysis-chartDetection`,
     `${P}-pdfAnalysis-headerFooterFilter`,
     `${P}-pdfAnalysis-citationDetection`,
-  ]);
-  initToggleGating(doc, `${P}-mineru-enabled`, [
+  ]));
+  safeInit("toggle-mineru", () => initToggleGating(doc, `${P}-mineru-enabled`, [
     `${P}-mineru-server-url`,
     `${P}-mineru-api-key`,
     `${P}-mineru-backend`,
@@ -93,23 +85,23 @@ async function updatePrefsUI() {
     `${P}-mineru-table`,
     `${P}-mineru-images`,
     `${P}-mineru-timeout`,
-  ]);
-  initToggleGating(doc, `${P}-mcp-client-enabled`, [
+  ]));
+  safeInit("toggle-mcp", () => initToggleGating(doc, `${P}-mcp-client-enabled`, [
     `${P}-mcp-client-servers`,
     `${P}-mcp-client-relay-url`,
-  ]);
-  initToggleGating(doc, `${P}-cc-enabled`, [
+  ]));
+  safeInit("toggle-cc", () => initToggleGating(doc, `${P}-cc-enabled`, [
     `${P}-cc-import-config`,
     `${P}-cc-import-skills`,
     `${P}-cc-import-soul`,
-  ]);
-  initToggleGating(doc, `${P}-code-exec-enabled`, [
+  ]));
+  safeInit("toggle-codeExec", () => initToggleGating(doc, `${P}-code-exec-enabled`, [
     `${P}-code-exec-timeout`,
     `${P}-code-exec-max-output`,
-  ]);
-  initToggleGating(doc, `${P}-channel-telegram-enabled`, [
+  ]));
+  safeInit("toggle-telegram", () => initToggleGating(doc, `${P}-channel-telegram-enabled`, [
     `${P}-channel-telegram-token`,
-  ]);
+  ]));
 }
 
 function initBrainUI(doc: Document): void {

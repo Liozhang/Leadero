@@ -62,6 +62,8 @@ pref-soul-save = Save
 pref-soul-added = Soul added successfully
 pref-soul-saved = Soul saved
 pref-soul-fields-required = Name is required
+pref-soul-delete-failed = Failed to delete soul
+pref-soul-save-failed = Failed to save soul
 
 # Skills
 pref-tab-skills = Skills
@@ -73,6 +75,11 @@ pref-skills-import = Import Skills...
 pref-skills-refresh = Refresh List
 pref-skills-builtin = Builtin
 pref-skills-preset = Preset
+pref-skills-col-type = Type
+pref-prompts-col-source = Source
+pref-shortcuts-col-function = Function
+pref-shortcuts-col-key = Shortcut
+pref-list-col-name = Name
 pref-skills-custom-tag = Custom
 
 # MCP

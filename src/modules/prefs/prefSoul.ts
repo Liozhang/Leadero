@@ -76,6 +76,8 @@ export function renderSoulList(doc: Document) {
           const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
           if (detail) detail.style.display = "none";
           renderSoulList(doc);
+        }).catch(() => {
+          Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-soul-delete-failed") || "Failed to delete soul");
         });
       });
       wrapper.appendChild(deleteSpan);
@@ -221,6 +223,8 @@ export function handleSoulConfirm(doc: Document) {
         if (items.length) soulList.selectedItem = items[0];
       }
       showSoulDetail(doc, newSoul.id);
+    }).catch(() => {
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-soul-save-failed") || "Failed to save soul");
     });
   } else {
     const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
@@ -241,6 +245,8 @@ export function handleSoulConfirm(doc: Document) {
       const restored = (soulList as any).getElementsByAttribute("value", soulId);
       if (restored.length) soulList.selectedItem = restored[0];
       showSoulDetail(doc, soulId);
+    }).catch(() => {
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-soul-save-failed") || "Failed to save soul");
     });
   }
 }

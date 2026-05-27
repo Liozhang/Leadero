@@ -62,6 +62,8 @@ pref-soul-save = 儲存
 pref-soul-added = Soul 新增成功
 pref-soul-saved = Soul 已儲存
 pref-soul-fields-required = 名稱為必填項
+pref-soul-delete-failed = 刪除 Soul 失敗
+pref-soul-save-failed = 儲存 Soul 失敗
 
 # Skills
 pref-tab-skills = 技能管理
@@ -72,7 +74,12 @@ pref-skills-disable-all = 全部禁用
 pref-skills-import = 导入技能...
 pref-skills-refresh = 刷新列表
 pref-skills-builtin = 内置
-pref-skills-preset = 预设
+pref-skills-preset = 預設
+pref-skills-col-type = 類型
+pref-prompts-col-source = 來源
+pref-shortcuts-col-function = 功能
+pref-shortcuts-col-key = 快捷鍵
+pref-list-col-name = 名稱
 pref-skills-custom-tag = 自定义
 
 # MCP
