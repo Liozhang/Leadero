@@ -226,6 +226,37 @@ constraints: Maintain clarity even while being creative
       }
       // COUNT(*) queries (check before generic SELECT)
       if (sql.includes("COUNT(*)")) {
+        // leadero_memory COUNT(*) as cnt (getCount)
+        if (sql.includes("leadero_memory") && sql.includes(" as cnt")) {
+          let results = Array.from(db.memoryEntries.values());
+          if (sql.includes("WHERE soul_id = ?") && sql.includes("AND tier = ?") && params?.length >= 2) {
+            results = results.filter((e: any) => e.soul_id === params[0] && e.tier === params[1]);
+          }
+          if (sql.includes("expires_at IS NULL OR expires_at > ?") && params?.length >= 3) {
+            const now = params[2];
+            results = results.filter((e: any) => e.expires_at == null || e.expires_at > now);
+          }
+          return [{ cnt: results.length }];
+        }
+        // leadero_memory GROUP BY soul_id, tier (getStats)
+        if (sql.includes("leadero_memory") && sql.includes("GROUP BY soul_id, tier")) {
+          const grouped: Record<string, Record<string, number>> = {};
+          for (const entry of db.memoryEntries.values()) {
+            const soulId = (entry as any).soul_id;
+            const tier = (entry as any).tier;
+            if (!grouped[soulId]) {
+              grouped[soulId] = {};
+            }
+            grouped[soulId][tier] = (grouped[soulId][tier] || 0) + 1;
+          }
+          const results = [];
+          for (const [soul_id, tiers] of Object.entries(grouped)) {
+            for (const [tier, count] of Object.entries(tiers)) {
+              results.push({ soul_id, tier, count });
+            }
+          }
+          return results;
+        }
         // GROUP BY soul_id for sessions
         if (sql.includes("leadero_chat_sessions") && sql.includes("GROUP BY soul_id")) {
           const grouped: Record<string, number> = {};
@@ -389,10 +420,24 @@ constraints: Maintain clarity even while being creative
         return [];
       }
       // Handle leadero_memory table operations
+      if (sql.includes("PRAGMA table_info(leadero_memory)")) {
+        // Simulate table with all columns (schema v3)
+        return [
+          { name: "id" }, { name: "soul_id" }, { name: "tier" },
+          { name: "key" }, { name: "content" }, { name: "timestamp" },
+          { name: "updated_at" }, { name: "expires_at" }, { name: "category" },
+        ];
+      }
+      if (sql.includes("ALTER TABLE leadero_memory")) {
+        return [];
+      }
       if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_memory")) {
         return [];
       }
       if (sql.includes("CREATE INDEX IF NOT EXISTS idx_leadero_memory_soul_tier")) {
+        return [];
+      }
+      if (sql.includes("CREATE INDEX IF NOT EXISTS idx_leadero_memory_key")) {
         return [];
       }
       if (sql.includes("INSERT OR REPLACE INTO leadero_memory")) {
@@ -405,6 +450,8 @@ constraints: Maintain clarity even while being creative
           content: params?.[4],
           timestamp: params?.[5] || Date.now(),
           updated_at: params?.[6] || Date.now(),
+          category: params?.[7] ?? null,
+          expires_at: null,
         });
         return [];
       }
@@ -429,6 +476,12 @@ constraints: Maintain clarity even while being creative
               paramIndex++;
             }
           }
+          // Filter out expired entries: AND (expires_at IS NULL OR expires_at > ?)
+          if (sql.includes("expires_at IS NULL OR expires_at > ?")) {
+            const now = params?.[paramIndex];
+            results = results.filter((e: any) => e.expires_at == null || e.expires_at > now);
+            paramIndex++;
+          }
         }
         // Handle WHERE id = ? (separate case, not combined with soul_id)
         else if (sql.includes("WHERE id = ?")) {
@@ -437,8 +490,16 @@ constraints: Maintain clarity even while being creative
           paramIndex++;
         }
 
+        // Handle ORDER BY updated_at DESC
+        if (sql.includes("ORDER BY updated_at DESC")) {
+          results.sort((a: any, b: any) => {
+            const diff = b.updated_at - a.updated_at;
+            if (diff === 0) return b.id.localeCompare(a.id);
+            return diff;
+          });
+        }
         // Handle ORDER BY timestamp DESC
-        if (sql.includes("ORDER BY timestamp DESC")) {
+        else if (sql.includes("ORDER BY timestamp DESC")) {
           results.sort((a: any, b: any) => {
             const timestampDiff = b.timestamp - a.timestamp;
             // If timestamps are equal, sort by ID to ensure consistent ordering
@@ -464,12 +525,15 @@ constraints: Maintain clarity even while being creative
       }
       if (sql.includes("UPDATE leadero_memory SET")) {
         if (sql.includes("WHERE id = ?")) {
-          const id = params?.[3];
+          // SET content=?, key=?, expires_at=?, category=?, updated_at=? WHERE id=?
+          const id = params?.[5];
           const entry = db.memoryEntries.get(id);
           if (entry) {
             (entry as any).content = params?.[0];
             (entry as any).key = params?.[1];
-            (entry as any).updated_at = params?.[2];
+            (entry as any).expires_at = params?.[2];
+            (entry as any).category = params?.[3];
+            (entry as any).updated_at = params?.[4];
           }
         }
         return [];
@@ -486,24 +550,6 @@ constraints: Maintain clarity even while being creative
           }
         }
         return [];
-      }
-      if (sql.includes("SELECT soul_id, tier, COUNT(*) as count FROM leadero_memory GROUP BY soul_id, tier")) {
-        const grouped: Record<string, Record<string, number>> = {};
-        for (const entry of db.memoryEntries.values()) {
-          const soulId = (entry as any).soul_id;
-          const tier = (entry as any).tier;
-          if (!grouped[soulId]) {
-            grouped[soulId] = {};
-          }
-          grouped[soulId][tier] = (grouped[soulId][tier] || 0) + 1;
-        }
-        const results = [];
-        for (const [soul_id, tiers] of Object.entries(grouped)) {
-          for (const [tier, count] of Object.entries(tiers)) {
-            results.push({ soul_id, tier, count });
-          }
-        }
-        return results;
       }
       if (sql.includes("DELETE FROM leadero_memory")) {
         db.memoryEntries.clear();
