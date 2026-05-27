@@ -4,12 +4,16 @@
  * Extracts academic concepts from papers, annotations, notes, and conversations.
  * Uses the "agent" feature (strongest model) for high-quality extraction.
  *
- * Abstraction levels:
- *   L1 = Implementation Detail (configurable)
- *   L2 = Specific Method (conditional)
- *   L3 = Methodology (included)
- *   L4 = Theoretical Framework (included)
- *   L5 = Meta-Paradigm (included)
+ * Content gathering strategy:
+ *   - ALL text sources: metadata, PDF (full text), annotations, notes,
+ *     webpage snapshots, and other text attachments
+ *   - No arbitrary truncation — content is delivered in segments if needed
+ *   - Each segment includes metadata prefix for context
+ *   - Results from multiple segments are merged and deduplicated
+ *
+ * Token budget:
+ *   - Uses model's configured maxOutputTokens (not hardcoded)
+ *   - Respects reasoning model's thinking token overhead
  *
  * @module core/brain/ConceptExtractor
  */
@@ -75,84 +79,410 @@ Return a JSON object with exactly this structure:
   ]
 }`;
 
+// ─── Content Segment Types ──────────────────────────────────────────
+
+interface ContentSegment {
+  source: 'metadata' | 'pdf' | 'annotations' | 'notes' | 'snapshot' | 'attachment';
+  text: string;
+  charCount: number;
+  /** Higher = included first in each segment */
+  priority: number;
+}
+
+// ─── ConceptExtractor ────────────────────────────────────────────────
+
 class ConceptExtractor {
+  // ─── Paper Extraction (entry point) ──────────────────────────────
+
   /**
    * Extract concepts from a Zotero paper item.
-   * Gathers content from all available sources: metadata, PDF text,
-   * annotations, and child notes.
+   * Gathers ALL available content and extracts in one or more AI calls.
    */
   async extractFromPaper(itemId: number): Promise<ExtractResult> {
     const item = await Zotero.Items.getAsync(itemId);
     if (!item) return { concepts: [], relations: [], tokensUsed: 0 };
 
-    const parts: string[] = [];
-    const diag: string[] = [];
+    // 1. Gather all content from all sources
+    const { segments, metadataText, diag } = await this.gatherAllContent(itemId);
 
-    // Reuse verified atomic handlers from skill system
+    if (segments.length === 0) {
+      return { concepts: [], relations: [], tokensUsed: 0, _diagnostic: `no content [${diag.join(',')}]` } as ExtractResult & { _diagnostic?: string };
+    }
+
+    // 2. Resolve token budget from model configuration
+    const { maxOutput, contextWindow } = await this.resolveTokenBudget();
+    const SYSTEM_TOKENS = 600; // EXTRACTION_PROMPT approximate tokens
+    const outputReserve = Math.min(maxOutput, 4096); // reserve for JSON output
+    const inputBudget = contextWindow - SYSTEM_TOKENS - outputReserve;
+    const charsPerToken = 2.5; // conservative estimate
+    const inputBudgetChars = Math.floor(inputBudget * charsPerToken);
+
+    // 3. Calculate total content size
+    const totalContentChars = segments.reduce((sum, s) => sum + s.charCount, 0);
+    const totalWithMetaChars = totalContentChars + metadataText.length;
+
+    // 4. Single call or multi-segment
+    if (totalWithMetaChars <= inputBudgetChars) {
+      // Single call: everything fits
+      const text = [metadataText, ...segments.map(s => s.text)].join('\n\n');
+      const contentInfo = `[${diag.join(',')}], textLen=${text.length}`;
+      const result = await this.extract(text, 'paper');
+      if (result.concepts.length === 0) {
+        const existing = (result as any)._diagnostic || '';
+        (result as any)._diagnostic = existing ? `${existing} | content=${contentInfo}` : `content=${contentInfo}`;
+      }
+      return result;
+    }
+
+    // Multi-segment: split and extract from each
+    const segmentTexts = this.splitIntoSegments(segments, metadataText, inputBudgetChars);
+    return this.extractMultiSegment(segmentTexts, diag);
+  }
+
+  // ─── Content Gathering ───────────────────────────────────────────
+
+  /**
+   * Gather ALL available text content for an item from all sources.
+   * No arbitrary truncation — each source returns its full text.
+   */
+  private async gatherAllContent(itemId: number): Promise<{
+    segments: ContentSegment[];
+    metadataText: string;
+    diag: string[];
+  }> {
+    const segments: ContentSegment[] = [];
+    const diag: string[] = [];
+    let metadataText = '';
+
     const { default: handlers } = await import('../skill/builtin/handlers/items');
 
-    // 1. Metadata via getItem handler (title, abstract, DOI, tags, etc.)
+    // 1. Metadata (priority=10) — title, abstract, tags, DOI
     try {
       const meta = await handlers.getItem({ itemId });
+      const parts: string[] = [];
       if (meta.title) { parts.push(`Title: ${meta.title}`); diag.push(`title:${meta.title.length}`); }
       if (meta.abstractNote) { parts.push(`Abstract: ${meta.abstractNote}`); diag.push(`abstract:${meta.abstractNote.length}`); }
-      if (meta.tags?.length) diag.push(`tags:${meta.tags.length}`);
-    } catch { /* metadata unavailable */ }
+      if (meta.tags?.length) { parts.push(`Tags: ${meta.tags.join(', ')}`); diag.push(`tags:${meta.tags.length}`); }
+      if (meta.DOI) parts.push(`DOI: ${meta.DOI}`);
+      if (meta.date) parts.push(`Date: ${meta.date}`);
+      metadataText = parts.join('\n');
+    } catch { diag.push('metadata:fail'); }
 
-    // 2. PDF full text via getPdfText handler (three-layer fallback)
-    try {
-      const pdf = await handlers.getPdfText({ itemId, maxPages: 5 });
-      if (pdf.success && pdf.text?.trim().length > 50) {
-        parts.push(`PDF Content: ${pdf.text.trim().slice(0, 3000)}`);
-        diag.push(`pdf:${pdf.text.length}`);
-      } else if (pdf.error) {
-        diag.push(`pdf:err(${pdf.error})`);
-      }
-    } catch { diag.push('pdf:fail'); }
-
-    // 3. Annotations via getAnnotations handler
-    try {
-      const annResult = await handlers.getAnnotations({ itemId });
-      if (annResult.annotations?.length > 0) {
-        const texts = annResult.annotations
-          .map((a: any) => a.text || a.comment)
-          .filter(Boolean)
-          .slice(0, 15);
-        if (texts.length > 0) {
-          parts.push(`User Annotations: ${texts.join('; ')}`);
-          diag.push(`annotations:${texts.length}/${annResult.total}`);
-        }
-      }
-    } catch { diag.push('annotations:fail'); }
-
-    // 4. Child notes via getNotes handler
+    // 2. Notes (priority=8) — all child notes, no truncation
     try {
       const notesResult = await handlers.getNotes({ itemId });
       if (Array.isArray(notesResult)) {
-        for (const note of notesResult.slice(0, 5)) {
+        const noteTexts: string[] = [];
+        for (const note of notesResult) {
           const html = note.note || '';
-          const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          const plain = this.stripHtml(html);
           if (plain.length > 20) {
-            parts.push(`Note: ${plain.slice(0, 1200)}`);
-            diag.push(`note:${plain.length}`);
+            noteTexts.push(plain);
           }
+        }
+        if (noteTexts.length > 0) {
+          segments.push({
+            source: 'notes',
+            text: `User Notes:\n${noteTexts.join('\n---\n')}`,
+            charCount: noteTexts.join('').length,
+            priority: 8,
+          });
+          diag.push(`notes:${noteTexts.length}`);
         }
       }
     } catch { diag.push('notes:fail'); }
 
-    if (parts.length === 0) {
-      return { concepts: [], relations: [], tokensUsed: 0, _diagnostic: `no content [${diag.join(',')}]` } as ExtractResult & { _diagnostic?: string };
+    // 3. Annotations (priority=7) — all annotations, no limit
+    try {
+      const annResult = await handlers.getAnnotations({ itemId });
+      if (annResult.annotations?.length > 0) {
+        const annTexts = annResult.annotations
+          .map((a: any) => {
+            const parts: string[] = [];
+            if (a.text) parts.push(a.text);
+            if (a.comment) parts.push(`[comment: ${a.comment}]`);
+            return parts.join(' ');
+          })
+          .filter((t: string) => t.length > 5);
+        if (annTexts.length > 0) {
+          const text = `User Annotations:\n${annTexts.join('\n')}`;
+          segments.push({
+            source: 'annotations',
+            text,
+            charCount: text.length,
+            priority: 7,
+          });
+          diag.push(`annotations:${annTexts.length}/${annResult.total}`);
+        }
+      }
+    } catch { diag.push('annotations:fail'); }
+
+    // 4. PDF full text (priority=5) — all pages, grouped in 5-page chunks
+    try {
+      const { getPdfFullText, getFirstPdfAttachment } = await import('../pdf/PdfTextProvider');
+      const attId = getFirstPdfAttachment(itemId);
+      if (attId) {
+        const pdfResult = await getPdfFullText(attId, null); // null = all pages
+        if (pdfResult?.text && pdfResult.text.trim().length > 50) {
+          const pages = pdfResult.pages || [];
+          if (pages.length > 0) {
+            // Group pages into 5-page chunks
+            const PAGES_PER_CHUNK = 5;
+            for (let i = 0; i < pages.length; i += PAGES_PER_CHUNK) {
+              const chunk = pages.slice(i, i + PAGES_PER_CHUNK);
+              const pageRange = `pp.${chunk[0].pageNumber}-${chunk[chunk.length - 1].pageNumber}`;
+              const text = `PDF Content (${pageRange}):\n${chunk.map((p: any) => p.text).join('\n')}`;
+              segments.push({
+                source: 'pdf',
+                text,
+                charCount: text.length,
+                priority: 5,
+              });
+            }
+          } else {
+            // No page structure — use full text as single segment
+            segments.push({
+              source: 'pdf',
+              text: `PDF Content:\n${pdfResult.text}`,
+              charCount: pdfResult.text.length,
+              priority: 5,
+            });
+          }
+          diag.push(`pdf:${pdfResult.text.length}chars/${pdfResult.totalPages || '?'}pages`);
+        }
+      } else {
+        diag.push('pdf:err(No PDF attachment found)');
+      }
+    } catch { diag.push('pdf:fail'); }
+
+    // 5. Webpage snapshots & other text attachments (priority=4/3) — NEW
+    try {
+      const snapshotSegments = await this.gatherAttachmentContent(itemId);
+      for (const seg of snapshotSegments) {
+        segments.push(seg);
+        diag.push(`${seg.source}:${seg.charCount}`);
+      }
+    } catch { diag.push('attachments:fail'); }
+
+    return { segments, metadataText, diag };
+  }
+
+  /**
+   * Gather content from webpage snapshots and other non-PDF text attachments.
+   */
+  private async gatherAttachmentContent(itemId: number): Promise<ContentSegment[]> {
+    const segments: ContentSegment[] = [];
+    const item = await Zotero.Items.getAsync(itemId);
+    if (!item) return segments;
+
+    const attachmentIds = item.getAttachments();
+    for (const attId of attachmentIds) {
+      try {
+        const att = Zotero.Items.get(attId);
+        if (!att || att.isPDFAttachment()) continue;
+
+        const contentType: string = (att as any).attachmentContentType || '';
+        const isHtml = contentType.includes('html');
+        const isText = contentType.startsWith('text/') || contentType === 'application/xml';
+
+        if (!isHtml && !isText) continue;
+
+        let text: string | null = null;
+
+        // Try reading file directly
+        try {
+          const filePath = await (att as any).getFilePathAsync?.();
+          if (filePath) {
+            text = await this.readTextFile(filePath);
+            if (text && isHtml) {
+              text = this.stripHtml(text);
+            }
+          }
+        } catch { /* file not accessible */ }
+
+        // Fallback: attachmentText getter
+        if (!text || text.trim().length < 50) {
+          try {
+            const attText = await (att as any).attachmentText;
+            if (attText && attText.trim().length > 50) {
+              text = isHtml ? this.stripHtml(attText) : attText;
+            }
+          } catch { /* not indexed */ }
+        }
+
+        if (text && text.trim().length > 50) {
+          const label = isHtml ? 'Web Snapshot' : `Attachment (${contentType})`;
+          segments.push({
+            source: isHtml ? 'snapshot' : 'attachment',
+            text: `[${label}]\n${text.trim()}`,
+            charCount: text.trim().length,
+            priority: isHtml ? 4 : 3,
+          });
+        }
+      } catch { /* skip inaccessible attachment */ }
     }
 
-    const text = parts.join('\n\n');
-    const contentInfo = `[${diag.join(',')}], textLen=${text.length}`;
-    const result = await this.extract(text, 'paper');
-    if (result.concepts.length === 0) {
-      const existing = (result as any)._diagnostic || '';
-      (result as any)._diagnostic = existing ? `${existing} | content=${contentInfo}` : `content=${contentInfo}`;
-    }
-    return result;
+    return segments;
   }
+
+  // ─── Segment Splitting ───────────────────────────────────────────
+
+  /**
+   * Split content segments into text chunks that fit within charBudget.
+   * Each chunk starts with the metadata prefix (title + abstract).
+   */
+  private splitIntoSegments(
+    segments: ContentSegment[],
+    metadataText: string,
+    charBudget: number,
+  ): string[] {
+    // Sort by priority descending (highest priority first)
+    const sorted = [...segments].sort((a, b) => b.priority - a.priority);
+
+    const results: string[] = [];
+    const metaChars = metadataText.length;
+    let currentParts: string[] = [metadataText];
+    let currentChars = metaChars;
+
+    for (const seg of sorted) {
+      // If a single segment exceeds the budget, split it further
+      if (seg.charCount > charBudget - metaChars) {
+        // Finalize current segment first
+        if (currentParts.length > 1) {
+          results.push(currentParts.join('\n\n'));
+          currentParts = [metadataText];
+          currentChars = metaChars;
+        }
+        // Split this large segment into chunks
+        const chunkSize = charBudget - metaChars;
+        for (let i = 0; i < seg.text.length; i += chunkSize) {
+          const chunk = seg.text.slice(i, i + chunkSize);
+          results.push([metadataText, chunk].join('\n\n'));
+        }
+        continue;
+      }
+
+      if (currentChars + seg.charCount > charBudget) {
+        // Current segment is full — finalize and start new one
+        if (currentParts.length > 1) {
+          results.push(currentParts.join('\n\n'));
+        }
+        currentParts = [metadataText];
+        currentChars = metaChars;
+      }
+
+      currentParts.push(seg.text);
+      currentChars += seg.charCount;
+    }
+
+    // Finalize last segment
+    if (currentParts.length > 1) {
+      results.push(currentParts.join('\n\n'));
+    }
+
+    return results;
+  }
+
+  // ─── Multi-Segment Extraction ────────────────────────────────────
+
+  /**
+   * Extract concepts from multiple text segments and merge results.
+   */
+  private async extractMultiSegment(
+    segmentTexts: string[],
+    diag: string[],
+  ): Promise<ExtractResult & { _diagnostic?: string }> {
+    const allConcepts: ExtractedConcept[] = [];
+    const allRelations: ExtractedRelation[] = [];
+    let totalTokens = 0;
+    let segmentErrors = 0;
+
+    for (const text of segmentTexts) {
+      try {
+        const result = await this.extract(text, 'paper');
+        allConcepts.push(...result.concepts);
+        allRelations.push(...result.relations);
+        totalTokens += result.tokensUsed;
+      } catch {
+        segmentErrors++;
+      }
+    }
+
+    if (allConcepts.length === 0) {
+      const contentInfo = `[${diag.join(',')}], segments=${segmentTexts.length}, errors=${segmentErrors}`;
+      return {
+        concepts: [],
+        relations: [],
+        tokensUsed: totalTokens,
+        _diagnostic: `multi-segment extraction: 0 concepts from ${segmentTexts.length} segments (${segmentErrors} failed) | content=${contentInfo}`,
+      } as ExtractResult & { _diagnostic?: string };
+    }
+
+    return this.mergeResults(allConcepts, allRelations, totalTokens);
+  }
+
+  /**
+   * Merge and deduplicate concepts from multiple extraction segments.
+   * Deduplication key: concept name (lowercased) + domain (lowercased).
+   */
+  private mergeResults(
+    concepts: ExtractedConcept[],
+    relations: ExtractedRelation[],
+    totalTokens: number,
+  ): ExtractResult {
+    // Deduplicate concepts by name::domain, keep highest confidence
+    const seen = new Map<string, ExtractedConcept>();
+    for (const c of concepts) {
+      const key = `${c.concept.toLowerCase()}::${(c.domain || 'general').toLowerCase()}`;
+      const existing = seen.get(key);
+      if (!existing || c.confidence > existing.confidence) {
+        seen.set(key, c);
+      }
+    }
+    const mergedConcepts = Array.from(seen.values());
+    const conceptNames = new Set(mergedConcepts.map(c => c.concept));
+
+    // Deduplicate relations — only keep those referencing existing concepts
+    const relSeen = new Map<string, ExtractedRelation>();
+    for (const r of relations) {
+      if (!conceptNames.has(r.sourceConcept) || !conceptNames.has(r.targetConcept)) continue;
+      const key = `${r.sourceConcept}::${r.targetConcept}::${r.relationType}`;
+      const existing = relSeen.get(key);
+      if (!existing || r.strength > existing.strength) {
+        relSeen.set(key, r);
+      }
+    }
+
+    return {
+      concepts: mergedConcepts,
+      relations: Array.from(relSeen.values()),
+      tokensUsed: totalTokens,
+    };
+  }
+
+  // ─── Token Budget ────────────────────────────────────────────────
+
+  /**
+   * Resolve output token budget from model configuration.
+   * Uses user-configured maxOutputTokens, falls back to 8192.
+   */
+  private async resolveTokenBudget(): Promise<{ maxOutput: number; contextWindow: number }> {
+    try {
+      const { default: modelRouter } = await import('../ai/ModelRouter');
+      const provider = modelRouter.resolve('agent.agent');
+      if (provider) {
+        const configured = provider.getMaxOutputTokens?.() || 0;
+        const contextWindow = provider.getContextWindow?.() || 128000;
+        return {
+          maxOutput: configured > 0 ? configured : 8192,
+          contextWindow,
+        };
+      }
+    } catch { /* fallback */ }
+    return { maxOutput: 8192, contextWindow: 128000 };
+  }
+
+  // ─── Other Source Extraction ─────────────────────────────────────
 
   /**
    * Extract concepts from an annotation
@@ -179,8 +509,7 @@ class ConceptExtractor {
     const noteText = note.getNote?.() || '';
     if (!noteText.trim()) return { concepts: [], relations: [], tokensUsed: 0 };
 
-    // Strip HTML tags for plain text
-    const plainText = noteText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const plainText = this.stripHtml(noteText);
     return this.extract(plainText, 'note');
   }
 
@@ -198,8 +527,10 @@ class ConceptExtractor {
     return this.extract(parts.join('\n\n'), 'conversation');
   }
 
+  // ─── Core AI Extraction ──────────────────────────────────────────
+
   /**
-   * Core extraction using AI
+   * Core extraction using AI. No hardcoded maxTokens — uses model config.
    */
   private async extract(
     text: string,
@@ -217,20 +548,25 @@ class ConceptExtractor {
         return emptyResult;
       }
 
-      // Truncate text to reasonable length (8K covers title+abstract+PDF+annotations+notes)
-      const truncatedText = text.length > 8000 ? text.slice(0, 8000) + '...' : text;
-
-      const result = await provider.execute({
+      // Build request — no hardcoded maxTokens, let model config decide
+      const requestParams: any = {
         messages: [
           { role: 'system', content: EXTRACTION_PROMPT },
           {
             role: 'user',
-            content: `Extract academic knowledge from the following ${sourceType}:\n\n${truncatedText}`,
+            content: `Extract academic knowledge from the following ${sourceType}:\n\n${text}`,
           },
         ],
         temperature: 0.1,
-        maxTokens: 4096,
-      });
+      };
+
+      // Only pass maxTokens if the model has a configured value
+      const configuredMax = provider.getMaxOutputTokens?.();
+      if (configuredMax && configuredMax > 0) {
+        requestParams.maxTokens = configuredMax;
+      }
+
+      const result = await provider.execute(requestParams);
 
       const tokensUsed = result.usage?.totalTokens ?? 0;
 
@@ -254,7 +590,7 @@ class ConceptExtractor {
       if (!content || content.trim().length === 0) {
         const finish = (result as any).finishReason || 'unknown';
         const hasReasoning = !!(result as any).reasoning;
-        emptyResult._diagnostic = `AI returned empty response (tokens=${tokensUsed}, finish=${finish}, hasReasoning=${hasReasoning}, inputLen=${truncatedText.length})`;
+        emptyResult._diagnostic = `AI returned empty response (tokens=${tokensUsed}, finish=${finish}, hasReasoning=${hasReasoning}, inputLen=${text.length})`;
         return emptyResult;
       }
 
@@ -273,6 +609,8 @@ class ConceptExtractor {
       return emptyResult;
     }
   }
+
+  // ─── Response Parsing ────────────────────────────────────────────
 
   /**
    * Parse AI response into structured extraction result
@@ -362,6 +700,33 @@ class ConceptExtractor {
       return { concepts, relations };
     } catch (e) {
       return { concepts: [], relations: [] };
+    }
+  }
+
+  // ─── Utility Methods ─────────────────────────────────────────────
+
+  /** Strip HTML tags and decode common entities */
+  private stripHtml(html: string): string {
+    return html
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /** Read a text file via Zotero.File */
+  private async readTextFile(filePath: string): Promise<string | null> {
+    try {
+      const contents = await Zotero.File.getContentsAsync(filePath) as string;
+      // Limit to 500K chars per attachment to prevent memory issues
+      return typeof contents === 'string' ? contents.slice(0, 500000) : null;
+    } catch {
+      return null;
     }
   }
 }

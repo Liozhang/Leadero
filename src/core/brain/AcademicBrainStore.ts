@@ -346,7 +346,7 @@ class AcademicBrainStore {
       const knowledgeMap = await this.getKnowledgeBatch(Array.from(allNodeIds));
 
       // Phase 3: Assemble nodes
-      const nodes: BrainNetworkNode[] = [];
+      nodes.length = 0; // reuse outer declaration
       for (const id of allNodeIds) {
         const k = knowledgeMap.get(id);
         if (k) {

@@ -194,13 +194,14 @@ class BrainTriggers {
    * No guard checks — callers are responsible for gating.
    */
   private async processItemCore(itemId: number, force = false): Promise<{ concepts: number; success: boolean; failReason?: string }> {
+    let sourceType: string | null = null;
     try {
       const item = await Zotero.Items.getAsync(itemId);
       if (!item) {
         return { concepts: 0, success: false, failReason: `getAsync(${itemId}) returned ${item}` };
       }
 
-      const sourceType = this.determineSourceType(item);
+      sourceType = this.determineSourceType(item);
       if (!sourceType) {
         return { concepts: 0, success: false, failReason: `sourceType=null (itemType=${(item as any).itemTypeID})` };
       }
@@ -278,7 +279,7 @@ class BrainTriggers {
         const { default: brainStore } = await import('./AcademicBrainStore');
         await brainStore.logProcessing(
           itemId,
-          'paper',
+          (sourceType as any) || 'paper',
           0,
           0,
           0,
