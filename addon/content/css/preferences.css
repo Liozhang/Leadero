@@ -1,3 +1,6 @@
+/* Namespace declaration for HTML elements in XUL document */
+@namespace html url("http://www.w3.org/1999/xhtml");
+
 /* ========== List Header — matching VirtualizedTable header ========== */
 .list-header {
   display: flex;
@@ -146,7 +149,7 @@ select[disabled] {
 }
 /* HTML checkbox + label pair: gray out label when input is disabled */
 input[type="checkbox"][disabled] + label,
-input[type="checkbox"][disabled] + html\:label {
+input[type="checkbox"][disabled] + [data-l10n-id] {
   opacity: 0.5;
   pointer-events: none;
 }
@@ -199,19 +202,13 @@ input[type="checkbox"][disabled] + html\:label {
 .cat-automation {
   border-left-color: #9c27b0;
 }
+.cat-brain {
+  border-left-color: #795548;
+}
 .cat-system {
   border-left-color: #607d8b;
 }
 
-/* ========== Utility Sizes ========== */
-.pref-w60 { width: 60px; }
-.pref-w80 { width: 80px; }
-.pref-w100 { width: 100px; }
-.pref-w120 { width: 120px; }
-.pref-w180 { width: 180px; }
-.pref-w200 { width: 200px; }
-.pref-w250 { width: 250px; }
-.pref-full-span { grid-column: 1 / -1; margin-top: 10px; }
 /* ========== Groupbox & Sections ========== */
 groupbox {
   margin-bottom: 12px;
@@ -262,21 +259,21 @@ groupbox + groupbox > label > html|h2 {
   grid-column: 1 / -1;
 }
 
+/* Attribute selector avoids XUL/HTML namespace mismatch */
 .form-grid > label,
-.form-grid > html\:label {
+.form-grid > [data-l10n-id]:not(.pref-checkbox-label):not(.full-width):not(input):not(menulist):not(hbox):not(div) {
   justify-self: end;
   text-align: right;
 }
 
 /* Checkbox-paired labels: left-align so text stays near the checkbox */
 .form-grid > label.pref-checkbox-label,
-.form-grid > html\:label.pref-checkbox-label {
+.form-grid > .pref-checkbox-label {
   justify-self: start;
   text-align: left;
 }
 
-.form-grid > menulist,
-.form-grid > html\:input {
+.form-grid > menulist {
   min-width: 0;
 }
 
@@ -304,7 +301,7 @@ groupbox + groupbox > label > html|h2 {
   color: var(--fill-primary, #1a1a1a);
 }
 .feature-row > checkbox,
-.feature-row > html\:input[type="checkbox"] {
+.feature-row > input[type="checkbox"] {
   order: 2;
   margin-left: auto;
 }
@@ -326,28 +323,27 @@ groupbox + groupbox > label > html|h2 {
   border: 1px solid var(--color-accent);
   border-radius: 3px;
   font-size: 12px;
+  /* Accessibility: make divs behave like buttons */
+  display: inline-block;
+  user-select: none;
+  -moz-user-select: none;
+}
+.pref-action-link:focus-visible {
+  outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
+  outline-offset: 1px;
 }
 .pref-action-link:hover {
   background-color: var(--material-mix-quinary);
 }
 
 /* ========== Soul ========== */
-.soul-description {
-  padding: 8px;
-  border: 1px solid var(--fill-quarternary, #cccccc);
-  border-radius: 4px;
-  min-height: 60px;
-  background: var(--material-background);
-  margin-top: 4px;
-  white-space: pre-wrap;
-}
-.soul-description .soul-name {
-  font-weight: 600;
-  font-size: 14px;
-}
-.soul-description .soul-label {
-  font-weight: 600;
-  color: var(--fill-secondary, #666666);
+
+/* ========== Brain Checkbox Row ========== */
+.brain-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
 }
 
 /* ========== Channel ========== */
@@ -494,31 +490,6 @@ groupbox + groupbox > label > html|h2 {
   line-height: 14px;
 }
 
-/* ========== Provider Info (read-only display) ========== */
-.info-value {
-  font-size: 13px;
-  color: var(--fill-primary);
-  padding: 2px 0;
-}
-
-/* ========== Feature Assignment Grid (checkboxes) ========== */
-.feature-assignment-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 4px 12px;
-}
-
-/* ========== Detail Section Label ========== */
-.pref-detail-section {
-  margin-top: 8px;
-}
-.pref-detail-section > .section-label,
-.pref-detail-section > label:first-child {
-  font-weight: 600;
-  margin-bottom: 4px;
-  display: block;
-}
-
 /* ========== Detail Section Cards — unified flat layout ========== */
 .pref-detail-section-model,
 .pref-detail-section-provider,
@@ -543,11 +514,16 @@ groupbox + groupbox > label > html|h2 {
   border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
 }
 
-/* Empty state for provider */
-.pref-provider-empty-hint {
-  padding: 8px 0;
+/* ========== Missing CSS Definitions ========== */
+.pref-subsection {
+  margin-top: 8px;
+  padding-top: 4px;
+}
+.subsection-title {
+  font-weight: 600;
   font-size: 12px;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-secondary, #666666);
+  margin-bottom: 4px;
 }
 
 /* ========== Modal Overlay ========== */
