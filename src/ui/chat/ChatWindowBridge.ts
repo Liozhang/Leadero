@@ -23,6 +23,7 @@ import { BridgeTransport } from '../../bridge/BridgeTransport';
 import { restoreUndefined } from '../../bridge/PostMessageBridge';
 import { buildHandlerMap } from '../../bridge/handlers/index';
 import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
+import { startZoteroMonitors } from '../../bridge/zoteroMonitors';
 
 export class ChatWindowBridge {
   private win: Window | null = null;
@@ -113,10 +114,12 @@ export class ChatWindowBridge {
     // Initialize renderers for React's useRenderers hook (legacy mode)
     await this.initRenderers(win);
 
-    // Monitor Zotero item selection changes — push to React via progress channel
-    this.startSelectionMonitor();
-    // Monitor Zotero collection tree selection — push collection context to React
-    this.startCollectionMonitor();
+    // Monitor Zotero item/collection selection — push chips to React via progress channel
+    startZoteroMonitors({
+      notify: (ch, ev) => this.notify(ch, ev),
+      getSessionId: () => this.sessionId,
+      addCleanup: (fn) => this.destroyCallbacks.push(fn),
+    });
   }
 
   /** Set iframe window reference (called after iframe loads) */
@@ -171,82 +174,6 @@ export class ChatWindowBridge {
         });
       }, 0);
     }
-  }
-
-  /**
-   * Monitor Zotero item selection changes and push selected items to React
-   * via the progress notification channel. This enables automatic attachment
-   * of Zotero items to the chat input without manual drag-drop or button click.
-   */
-  private startSelectionMonitor(): void {
-    try {
-      const zp = (Zotero as any).getActiveZoteroPane?.();
-      if (!zp?.itemsView) return;
-      const itemsView = zp.itemsView;
-
-      const notifySelection = () => {
-        try {
-          const selected = zp.getSelectedItems();
-          if (!selected?.length) return;
-          const items = selected.map((item: any) => ({
-            id: item.id,
-            title: item.getDisplayTitle(),
-            itemType: item.itemType,
-          }));
-          this.notify('progress', {
-            type: 'zotero_selection_changed',
-            sessionId: this.sessionId,
-            info: { items },
-          });
-        } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge selection error: " + e); }
-      };
-
-      itemsView.onSelect.addListener(notifySelection);
-      this.destroyCallbacks.push(() => {
-        try { itemsView.onSelect.removeListener(notifySelection); } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge removeListener error: " + e); }
-      });
-
-      // Emit initial selection state so chips appear for already-selected items
-      notifySelection();
-    } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge itemsView setup error: " + e); }
-  }
-
-  /**
-   * Monitor Zotero collection tree selection and push collection context to React.
-   * When a collection is selected, sends collection metadata (name, id, item count).
-   */
-  private startCollectionMonitor(): void {
-    try {
-      const zp = (Zotero as any).getActiveZoteroPane?.();
-      if (!zp) return;
-
-      const notifyCollection = () => {
-        try {
-          const col = zp.getSelectedCollection?.();
-          if (!col) return;
-          this.notify('progress', {
-            type: 'zotero_collection_changed',
-            sessionId: this.sessionId,
-            collection: {
-              id: col.id,
-              name: col.name,
-              itemCount: col.getChildItems?.()?.length ?? 0,
-            },
-          });
-        } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge collection selection error: " + e); }
-      };
-
-      // Primary: listen on collectionsView.onSelect
-      if (zp.collectionsView?.onSelect) {
-        zp.collectionsView.onSelect.addListener(notifyCollection);
-        this.destroyCallbacks.push(() => {
-          try { zp.collectionsView?.onSelect.removeListener(notifyCollection); } catch { /* cleanup */ }
-        });
-      }
-
-      // Emit initial collection state so chip appears for already-selected collection
-      notifyCollection();
-    } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge collection monitor setup error: " + e); }
   }
 
   /** Stop selection and collection monitors when switching to standalone window mode */

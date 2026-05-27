@@ -11,14 +11,17 @@
  * The bridge is created once per Zotero main window and shared between
  * library and reader sidebar mounts.
  *
- * NOTE: Sidebar state (sessionId, soulId) is managed entirely by React atoms.
- * The bridge handlers read sessionId from payload, not from internal state.
+ * NOTE: Handlers sync sessionId from payload before each operation, but the
+ * bridge maintains a local state copy used by non-request-driven monitors
+ * (Zotero selection/collection pushes).  React atoms are the primary source
+ * of truth — they push sessionId to the bridge via sendToBackend('loadSession').
  */
 
 import { BridgeTransport } from './BridgeTransport';
 import AgentEngine from '../core/agent/AgentEngine';
 import { registerHandlers } from './handlers/index';
 import type { BridgeContext } from './handlers/BridgeContext';
+import { startZoteroMonitors } from './zoteroMonitors';
 
 export function createSidebarBridge(win: Window): BridgeTransport {
   const transport = new BridgeTransport(win);
@@ -83,83 +86,19 @@ export function createSidebarBridge(win: Window): BridgeTransport {
   // --- Zotero selection/collection monitoring (push chips to React) ---
   const cleanupCallbacks: Array<() => void> = [];
 
-  function startSelectionMonitor(): void {
-    try {
-      const zp = (Zotero as any).getActiveZoteroPane?.();
-      if (!zp?.itemsView) return;
-      const itemsView = zp.itemsView;
+  startZoteroMonitors({
+    notify,
+    getSessionId: () => state.sessionId,
+    addCleanup: (fn) => cleanupCallbacks.push(fn),
+  });
 
-      const notifySelection = () => {
-        try {
-          const selected = zp.getSelectedItems();
-          if (!selected?.length) return;
-          const items = selected.map((item: any) => ({
-            id: item.id,
-            title: item.getDisplayTitle(),
-            itemType: item.itemType,
-          }));
-          notify('progress', {
-            type: 'zotero_selection_changed',
-            sessionId: state.sessionId,
-            info: { items },
-          });
-        } catch (e) { Zotero.debug("[Leadero] SidebarBridge selection error: " + e); }
-      };
-
-      itemsView.onSelect.addListener(notifySelection);
-      cleanupCallbacks.push(() => {
-        try { itemsView.onSelect.removeListener(notifySelection); } catch (e) { Zotero.debug("[Leadero] SidebarBridge removeListener error: " + e); }
-      });
-
-      // Emit initial selection state so chips appear for already-selected items
-      notifySelection();
-    } catch (e) { Zotero.debug("[Leadero] SidebarBridge itemsView setup error: " + e); }
-  }
-
-  function startCollectionMonitor(): void {
-    try {
-      const zp = (Zotero as any).getActiveZoteroPane?.();
-      if (!zp) return;
-
-      const notifyCollection = () => {
-        try {
-          const col = zp.getSelectedCollection?.();
-          if (!col) return;
-          notify('progress', {
-            type: 'zotero_collection_changed',
-            sessionId: state.sessionId,
-            info: {
-              collection: {
-                id: col.id,
-                name: col.name,
-                itemCount: col.getChildItems?.()?.length ?? 0,
-              },
-            },
-          });
-        } catch (e) { Zotero.debug("[Leadero] SidebarBridge collection error: " + e); }
-      };
-
-      if (zp.collectionsView?.onSelect) {
-        zp.collectionsView.onSelect.addListener(notifyCollection);
-        cleanupCallbacks.push(() => {
-          try { zp.collectionsView?.onSelect.removeListener(notifyCollection); } catch { /* cleanup */ }
-        });
-      }
-
-      // Emit initial collection state so chip appears for already-selected collection
-      notifyCollection();
-    } catch (e) { Zotero.debug("[Leadero] SidebarBridge collection monitor setup error: " + e); }
-  }
-
-  startSelectionMonitor();
-  startCollectionMonitor();
-
-  // Clean up pending approvals and monitors when the window closes
+  // Clean up pending approvals, monitors, and transport when the window closes
   win.addEventListener('unload', () => {
     // Abort in-flight AI provider calls to stop billing immediately
     AgentEngine.cancelStream();
     AgentEngine.clearAllPending();
     for (const cb of cleanupCallbacks) cb();
+    transport.destroy();
   });
 
   return transport;
