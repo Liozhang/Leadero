@@ -300,16 +300,16 @@ tools-skillhub-update = 更新技能
 tools-skillhub-installed = 已安装
 
 # Menu
-menu-build-qa-index = 构建 Q&A 索引
-menu-ask-collection = 关于收藏夹提问
-menu-synthesize = 综合批注
+menu-build-qa-index = 建構 Q&A 索引
+menu-ask-collection = 關於收藏夾提問
+menu-synthesize = 綜合批註
 menu-compare-papers = 比較論文
 menu-draft-review = 撰寫文獻綜述
 menu-find-gaps = 發現研究空白
 menu-generate-hypotheses = 生成研究假設
-reader-copilot-name = 阅读器助手
-synthesis-agent-name = 跨论文分析师
-digest-agent-name = 批注综合器
+reader-copilot-name = 閱讀器助手
+synthesis-agent-name = 跨論文分析師
+digest-agent-name = 批註綜合器
 
 # Clipboard (P0-1)
 btn-clipboard = 从剪贴板粘贴
@@ -621,8 +621,8 @@ research-paused-quota-detail = 研究已暫停（API配額用盡，切換模型�
 research-paused-generic = 研究已暫停
 research-paused-with-error = 研究已暫停: { $error }
 research-truncated-notice = [內容因長度限制截斷，完整證據已歸檔到 Zotero 筆記，可用 list-item-notes 讀取]
-research-citation-invalid = ⚠️ 引用無效（來源 #{ $noteId } 未找到）
-research-citation-unverified = ⚠️ 引用未驗證（來源 #{ $noteId } 未在寫作階段讀取）
+research-citation-invalid = ⚠️ 引用無效（條目 #{ $id } 未找到）
+research-citation-unverified = ⚠️ 引用未驗證（條目 #{ $id } 未在寫作階段讀取）
 research-citation-low-similarity = ⚠️ 引用可疑（正文與來源內容相似度過低，請核實）
 research-report-title = 研究報告: { $question }
 research-draft-note = 注：以下為各章節獨立草稿拼接而成，未經最終審校。
