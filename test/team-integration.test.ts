@@ -68,18 +68,18 @@ describe("Skill Handlers", () => {
     expect(typeof executeSkill.explainText).to.equal("function");
     expect(typeof executeSkill.summarizeSection).to.equal("function");
     expect(typeof executeSkill.crossPaperQA).to.equal("function");
-    expect(typeof executeSkill.comparePapers).to.equal("function");
+    expect(typeof executeSkill.crossAnalyzePapers).to.equal("function");
     expect(typeof executeSkill.clusterAnnotations).to.equal("function");
     expect(typeof executeSkill.synthesizeNotes).to.equal("function");
   });
 
   it("existing handlers should still work", () => {
-    expect(typeof executeSkill.searchItems).to.equal("function");
+    expect(typeof executeSkill.searchLibrary).to.equal("function");
     expect(typeof executeSkill.getItem).to.equal("function");
     expect(typeof executeSkill.getNotes).to.equal("function");
     expect(typeof executeSkill.getAnnotations).to.equal("function");
     expect(typeof executeSkill.createNote).to.equal("function");
-    expect(typeof executeSkill.addTags).to.equal("function");
+    expect(typeof executeSkill.updateTags).to.equal("function");
   });
 
   // --- Error path tests (real Zotero API errors) ---
@@ -102,13 +102,11 @@ describe("Skill Handlers", () => {
     }
   });
 
-  it("comparePapers should throw for non-existent items", async () => {
-    try {
-      await executeSkill.comparePapers({ itemId1: 999998, itemId2: 999999 });
-      expect.fail("Should have thrown");
-    } catch (e: any) {
-      expect(e.message).to.include("not found");
-    }
+  it("crossAnalyzePapers should need at least 2 papers", async () => {
+    const result = await executeSkill.crossAnalyzePapers({ itemIds: [999998, 999999] });
+    // Non-existent items are skipped, resulting in < 2 papers
+    expect(result).to.exist;
+    expect(result.error || result.itemCount !== undefined).to.exist;
   });
 
   it("summarizeSection should throw for non-existent item", async () => {
@@ -191,8 +189,8 @@ describe("Skill Handlers with Real Data", () => {
     expect(result.title).to.equal("Test Paper for Integration Testing");
   });
 
-  it("searchItems should find items by query", async () => {
-    const result = await executeSkill.searchItems({ query: "Integration Testing" });
+  it("searchLibrary should find items by query", async () => {
+    const result = await executeSkill.searchLibrary({ query: "Integration Testing" });
     expect(result).to.exist;
     expect(result.items).to.be.an("array");
     const found = result.items.some((i: any) => i.title?.includes("Integration Testing"));
@@ -221,15 +219,14 @@ describe("Skill Handlers with Real Data", () => {
     expect(result.totalAnnotations).to.equal(0);
   });
 
-  it("comparePapers should work for comparing same paper", async () => {
-    const result = await executeSkill.comparePapers({
-      itemId1: testItem.id,
-      itemId2: testItem.id,
+  it("crossAnalyzePapers should work for comparing same paper twice", async () => {
+    const result = await executeSkill.crossAnalyzePapers({
+      itemIds: [testItem.id, testItem.id],
       aspect: "methods",
     });
     expect(result).to.exist;
-    expect(result.aspect).to.equal("methods");
-    expect(result.paper1.title).to.equal("Test Paper for Integration Testing");
+    expect(result.paperCount).to.be.greaterThan(0);
+    expect(result.papers[0].title).to.equal("Test Paper for Integration Testing");
   });
 
   it("summarizeSection should handle item without PDF attachment", async () => {

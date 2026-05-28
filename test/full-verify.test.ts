@@ -60,8 +60,8 @@ describe("Full Verify: All Skill Handlers", () => {
 
   describe("Existing handlers (pre-team)", () => {
     const existingSkills = [
-      "searchItems", "getItem", "getNotes", "getAnnotations",
-      "createNote", "addTags",
+      "searchLibrary", "getItem", "getNotes", "getAnnotations",
+      "createNote", "updateTags",
     ];
     for (const name of existingSkills) {
       it(`${name} should be a function`, () => {
@@ -73,7 +73,7 @@ describe("Full Verify: All Skill Handlers", () => {
   describe("Team handlers (6 new)", () => {
     const teamSkills = [
       "explainText", "summarizeSection", "crossPaperQA",
-      "comparePapers", "clusterAnnotations", "synthesizeNotes",
+      "crossAnalyzePapers", "clusterAnnotations", "synthesizeNotes",
     ];
     for (const name of teamSkills) {
       it(`${name} should be a function`, () => {
@@ -144,9 +144,9 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
     expect(col.name).to.equal("Full Verify Test Collection");
   });
 
-  // --- Skill: searchItems ---
-  it("searchItems should find the test item", async () => {
-    const result = await executeSkill.searchItems({ query: "Transformer Architecture" });
+  // --- Skill: searchLibrary ---
+  it("searchLibrary should find the test item", async () => {
+    const result = await executeSkill.searchLibrary({ query: "Transformer Architecture" });
     expect(result).to.exist;
     expect(result.items).to.be.an("array");
     const found = result.items.some((i: any) => i.title?.includes("Transformer"));
@@ -191,10 +191,11 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
     }
   });
 
-  // --- Skill: addTags ---
-  it("addTags should add tags to item", async () => {
-    const result = await executeSkill.addTags({
-      itemId: testItem.id,
+  // --- Skill: updateTags ---
+  it("updateTags should add tags to item", async () => {
+    const result = await executeSkill.updateTags({
+      itemIds: [testItem.id],
+      action: "add",
       tags: ["machine-learning", "transformer"],
     });
     expect(result).to.exist;
@@ -217,17 +218,16 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
     expect(result.abstractNote).to.include("self-attention");
   });
 
-  // --- Skill: comparePapers ---
-  it("comparePapers should compare same item (self-comparison)", async () => {
-    const result = await executeSkill.comparePapers({
-      itemId1: testItem.id,
-      itemId2: testItem.id,
+  // --- Skill: crossAnalyzePapers ---
+  it("crossAnalyzePapers should compare same item twice", async () => {
+    const result = await executeSkill.crossAnalyzePapers({
+      itemIds: [testItem.id, testItem.id],
       aspect: "methodology",
     });
     expect(result).to.exist;
-    expect(result.aspect).to.equal("methodology");
-    expect(result.paper1.title).to.include("Transformer");
-    expect(result.paper2.title).to.include("Transformer");
+    expect(result.paperCount).to.be.greaterThan(0);
+    expect(result.papers[0].title).to.include("Transformer");
+    expect(result.papers[1].title).to.include("Transformer");
   });
 
   // --- Skill: clusterAnnotations ---
@@ -280,35 +280,78 @@ describe("Full Verify: AI Provider", function () {
   this.timeout(60000);
 
   let provider: any;
+  let pingError: string = "";
 
   before(async function () {
     try {
       const homeDir = Services.dirsvc.get("Home", Components.interfaces.nsIFile).path;
       const sep = homeDir.includes("\\") ? "\\" : "/";
-      const settingsPath = homeDir + sep + ".claude" + sep + "settings.json";
-      const content = await Zotero.File.getContentsAsync(settingsPath);
-      const settings = JSON.parse(content as string);
-      const apiKey = settings.env?.ANTHROPIC_AUTH_TOKEN;
-      const baseUrl = settings.env?.ANTHROPIC_BASE_URL;
-      const model = settings.env?.ANTHROPIC_DEFAULT_SONNET_MODEL;
 
-      if (!apiKey || !baseUrl) return;
+      // Try settings files in priority order
+      const candidates = [
+        homeDir + sep + ".claude" + sep + "settings.stepplan.json",
+        homeDir + sep + ".claude" + sep + "settings.json",
+      ];
 
-      const { ClaudeProvider } = await import("../src/core/ai/providers/ClaudeProvider");
-      provider = new ClaudeProvider();
-      provider.configure({ apiKey, baseUrl, model: model || "glm-5.1" });
+      let apiKey: string | undefined;
+      let baseUrl: string | undefined;
+      let model: string | undefined;
+
+      for (const settingsPath of candidates) {
+        try {
+          const content = await Zotero.File.getContentsAsync(settingsPath);
+          const settings = JSON.parse(content as string);
+          apiKey = settings.env?.ANTHROPIC_AUTH_TOKEN;
+          baseUrl = settings.env?.ANTHROPIC_BASE_URL;
+          model = settings.env?.ANTHROPIC_DEFAULT_SONNET_MODEL || settings.model;
+          if (apiKey && baseUrl) break;
+        } catch { /* try next */ }
+      }
+
+      if (!apiKey || !baseUrl) {
+        pingError = "No API key/baseUrl found in settings files";
+        return;
+      }
+
+      // Ensure baseUrl ends with /v1 for OpenAI-compatible providers
+      // (stepfun's step_plan endpoint needs /v1 suffix before /chat/completions)
+      if (baseUrl.includes("/step_plan") && !baseUrl.endsWith("/v1")) {
+        baseUrl = baseUrl.replace(/\/$/, "") + "/v1";
+      }
+
+      const { UnifiedAIProvider } = await import("../src/core/ai/AIProviderRegistry");
+      provider = new UnifiedAIProvider({
+        id: "test-provider",
+        name: "Test Provider",
+        providerType: "openai",
+        models: [],
+        defaultBaseUrl: baseUrl,
+      });
+      provider.configureSync({ apiKey, baseUrl, model: model || "glm-5.1", authMode: "api_key" });
+
+      // Verify provider can actually make a call
+      try {
+        await provider.execute({ messages: [{ role: "user", content: "ping" }], temperature: 0, maxTokens: 5 });
+      } catch (e: any) {
+        pingError = e?.message || String(e);
+        provider = null; // Mark as unavailable
+      }
     } catch {}
   });
 
   it("should call LLM and return a response", async function () {
-    if (!provider) this.skip();
+    if (!provider) {
+      // Output error info and fail with visible message
+      const msg = pingError || "No provider configured";
+      expect.fail("AI Provider unavailable: " + msg);
+    }
     const response = await provider.execute({
       messages: [
         { role: "system", content: "You are a research assistant. Respond in English." },
         { role: "user", content: "What is the Transformer architecture? Reply in 2 sentences." },
       ],
       temperature: 0,
-      maxTokens: 150,
+      maxTokens: 4068,
     });
     expect(response.content).to.be.a("string").and.not.be.empty;
     expect(response.content.toLowerCase()).to.match(/transformer|attention/);
@@ -336,7 +379,7 @@ describe("Full Verify: AI Provider", function () {
         },
       }],
       temperature: 0,
-      maxTokens: 300,
+      maxTokens: 4068,
     });
     // Should either call tool or respond directly
     expect(response.content || response.toolCalls).to.exist;

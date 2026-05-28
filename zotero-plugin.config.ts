@@ -118,5 +118,6 @@ if (typeof Buffer === "undefined") {
 
   test: {
     waitForPlugin: `() => Zotero.${pkg.config.addonInstance}.data.initialized`,
+    mocha: { timeout: 30000 },
   },
 });

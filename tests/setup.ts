@@ -584,8 +584,30 @@ constraints: Maintain clarity even while being creative
     get: (_id: number | number[]) => ({}),
     getAsync: async (_id: number) => ({}),
   },
+  // Mock Zotero.Item constructor for EvidenceStore and other tests
+  Item: class MockItem {
+    itemType: string;
+    parentID?: number;
+    private _note: string = "";
+    private _fields: Record<string, string> = {};
+    private _id: number;
+
+    constructor(type: string) {
+      this.itemType = type;
+      this._id = Math.floor(Math.random() * 100000) + 1;
+    }
+    get id() { return this._id; }
+    setNote(html: string) { this._note = html; }
+    getNote() { return this._note; }
+    getField(name: string) { return this._fields[name] || ""; }
+    setField(name: string, val: string) { this._fields[name] = val; }
+    setCreators(creators: any[]) { /* stored for mock completeness */ }
+    getDisplayTitle() { return this._fields["title"] || ""; }
+    async saveTx() { return this._id; }
+  },
   Collections: {
     getAll: (): any[] => [],
+    get: (_id: number) => null,
   },
   PreferencePanes: {
     register: () => {},
