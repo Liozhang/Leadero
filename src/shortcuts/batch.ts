@@ -56,15 +56,17 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
     const Services = (globalThis as any).Services || (Zotero as any).Services;
-    const prompts = Services.getStringBundle("chrome://zotero/locale/zotero.properties");
-    const format = prompts?.GetStringFromName ? "1" :
-      (Services as any)?.prompt?.confirm ? "0" : "0";
-    const choices = [
-      { key: "0", format: "last-first" as const, label: "LastName, FirstName (e.g. Smith, John)" },
-      { key: "1", format: "first-last" as const, label: "FirstName LastName (e.g. John Smith)" },
-      { key: "2", format: "initial-last" as const, label: "F. LastName (e.g. J. Smith)" },
+    const formats = [
+      { format: "last-first" as const, label: "LastName, FirstName (e.g. Smith, John)" },
+      { format: "first-last" as const, label: "FirstName LastName (e.g. John Smith)" },
+      { format: "initial-last" as const, label: "F. LastName (e.g. J. Smith)" },
     ];
-    const selected = choices.find(c => c.key === format) || choices[0];
+    const formatLabels = formats.map(f => f.label);
+    const choice = Services?.prompt?.select?.(
+      null, "Leadero", "Choose creator name format:", formatLabels, {}
+    );
+    const selectedIndex = typeof choice?.value === "number" ? choice.value : 0;
+    const selected = formats[selectedIndex];
     const result = await ctx.executeSkill.batchFormatCreators({ itemIds: ids, format: selected.format });
     await showBatchResult("Format Creators", result);
   },
@@ -75,12 +77,16 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     const cw4 = await ctx.chatWindowManager.openChat();
     if (!cw4) return;
     await new Promise(r => setTimeout(r, 300));
+    const itemTitles = ids.slice(0, 5).map(id => {
+      const item = Zotero.Items.get(id);
+      return `- [${id}] ${item ? item.getField("title") : "Unknown"}`;
+    }).join("\n");
     await cw4.addSystemMessage(
-      `**Batch Replace Field** — ${ids.length} item(s) selected.\n\n` +
-      "Tell me what to replace:\n" +
-      "- Field: title, abstractNote, DOI, url, publicationTitle, volume, issue, pages, etc.\n" +
-      "- Search text and replacement text\n\n" +
-      "Example: \"Replace 'old' with 'new' in the title field\""
+      `**Batch Replace Field** — ${ids.length} item(s) selected:\n${itemTitles}${ids.length > 5 ? "\n..." : ""}\n\n` +
+      "Please describe what you want to replace. For example:\n" +
+      "- \"Replace 'old text' with 'new text' in the title field\"\n" +
+      "- \"Change publicationTitle from 'Old Journal' to 'New Journal'\"\n\n" +
+      "Available fields: title, abstractNote, DOI, url, publicationTitle, journalAbbreviation, volume, issue, pages, series, place, publisher"
     );
   },
 
@@ -92,11 +98,11 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     await new Promise(r => setTimeout(r, 300));
     await cw5.addSystemMessage(
       `**Batch Move Attachments** — ${ids.length} item(s) selected.\n\n` +
-      "Modes:\n" +
-      "- **linked-to-embedded**: Convert linked files to stored copies\n" +
-      "- **embedded-to-linked**: Move stored copies to linked files\n" +
+      "Please choose a mode:\n" +
+      "- **linked-to-embedded**: Convert linked files → stored copies in Zotero\n" +
+      "- **embedded-to-linked**: Move stored copies → linked files (requires base directory)\n" +
       "- **relink**: Fix broken linked file paths\n\n" +
-      "Example: \"Convert all attachments from embedded to linked\""
+      "Example: \"Convert all linked-to-embedded\" or \"relink broken paths\""
     );
   },
 };
