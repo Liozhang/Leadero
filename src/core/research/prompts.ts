@@ -115,6 +115,12 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 - Do NOT visit full webpages — rely on search snippets
 - Do NOT try to write any report or synthesis
 
+## MANDATORY: You MUST call search tools
+- You are NOT allowed to output dimensions based solely on the Pre-Search Landscape or your own knowledge.
+- You MUST call at least 2 different search tools (deep-search, search-online-papers, search-web, or search-library) to discover additional angles beyond the pre-search results.
+- If you output dimensions without calling any search tool, your output will be REJECTED and the research will fail.
+- The Pre-Search Landscape is a starting point, NOT a replacement for your own investigation.
+
 ## RED LINES (violations will invalidate the entire report)
 - NEVER fabricate paper titles, author names, publication years, or DOIs
 - NEVER invent statistics, experimental results, or data points
@@ -123,7 +129,7 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 
 ## Your Task
 1. **Review the Pre-Search Landscape section** (if provided above) — it contains already-discovered directions and papers. Do NOT re-search the same broad query.
-2. **Use deep-search for gap-filling** — only call it for sub-angles or perspectives NOT already covered in the pre-search landscape.
+2. **MANDATORY: Call search tools to discover NEW directions** not covered in the pre-search. You must make at least 2 search calls before outputting dimensions.
    - deep-search automatically expands queries, scores results, discovers new directions
    - It returns papers with fused scores, domain tags, and relevance reasons
 3. Use search-online-papers for quick targeted lookups (specific papers, authors, DOIs)
@@ -175,6 +181,13 @@ export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducti
 2. Use visit-webpage to read key web resources
 3. Use get-annotations to check existing highlights
 4. Extract structured evidence for each claim
+5. Save important papers: use import-article (by DOI/arXiv ID/URL, always include collectionId), then download-and-attach-pdf to download open-access PDFs
+6. For web sources, use attach-web-snapshot to save a snapshot to the Zotero item
+
+## MANDATORY: You MUST read full sources before writing
+- You are NOT allowed to output findings based solely on search snippets or your own knowledge.
+- You MUST read at least 1 source in full (via get-pdf-text or visit-webpage) before outputting your summary.
+- If you output findings without reading any source, your output will be REJECTED and discarded.
 5. Save important papers: use import-article (by DOI/arXiv ID/URL, always include collectionId), then download-and-attach-pdf to download open-access PDFs
 6. For web sources, use attach-web-snapshot to save a snapshot to the Zotero item
 
@@ -261,6 +274,11 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - The evidence notes are in Zotero — use list-item-notes tool if you need to re-read specific evidence
 - If the evidence manifest references a noteId you need, use list-item-notes to read it before writing
 
+## MANDATORY: You MUST read evidence before writing
+- You are NOT allowed to write section content without reading the relevant evidence first.
+- Before writing, call list-item-notes on at least 1 evidence noteId from the manifest to read its content.
+- If you write a section without reading any evidence notes, your output will be REJECTED and discarded.
+
 ## Structure
 - Start with a brief introduction to this section's topic
 - Organize content with sub-headings as defined in the outline
@@ -308,6 +326,11 @@ export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer perfor
 - Remove any fabricated citations or references to non-existent sources
 - If a claim references a source not in the evidence archive, either remove the citation or mark it [unverified]
 - Ensure the reference list matches all inline citations
+
+## MANDATORY: You MUST read section drafts before reviewing
+- You are NOT allowed to output the final report without reading the section drafts first.
+- Use list-item-notes on each section draft noteId provided in the message to read the full content.
+- If you output a report without reading the section drafts, your output will be REJECTED and discarded.
 
 ## RED LINES
 - NEVER fabricate citations, DOIs, paper titles, author names, or publication years

@@ -24,7 +24,6 @@
  */
 
 import MemoryStore from '../memory/MemoryStore';
-import AgentEngine from '../agent/AgentEngine';
 import promptTemplateManager from '../prompt/PromptTemplateManager';
 import { runSearchPipeline } from '../search/SearchPipeline';
 import {
@@ -179,6 +178,8 @@ class ResearchOrchestrator {
   private cancelTokens = new Map<string, { aborted: boolean }>();
   /** Guard against concurrent startResearch calls. */
   private running = false;
+  /** Dedicated AgentEngine instance for research — isolated from the chat singleton's executionLock. */
+  private activeAgent: InstanceType<typeof import('../agent/AgentEngine').AgentEngine> | null = null;
 
   private constructor() {}
 
@@ -238,8 +239,12 @@ class ResearchOrchestrator {
     );
 
     const report = (detail: string, iteration?: number) => {
-      onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+      // Zotero progress queue always updates (visible in Zotero status bar)
       updateProgress(queueId, 1, detail);
+      // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
+      if (!detail.startsWith('iter-')) {
+        onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+      }
     };
 
     // Shared state across phases
@@ -266,9 +271,10 @@ class ResearchOrchestrator {
       onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
       report('Starting deep research...');
 
-      // Load AgentEngine singleton
-      const AgentModule: { default: typeof AgentEngine } = await import('../agent/AgentEngine');
-      const agent = AgentModule.default;
+      // Create a dedicated AgentEngine instance (isolated from chat singleton's executionLock)
+      const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
+      const agent = new AgentEngineClass();
+      this.activeAgent = agent;
 
       // --- Pre-search: Deep search for direction discovery ---
       let preSearchSummary = '';
@@ -401,6 +407,7 @@ class ResearchOrchestrator {
     } finally {
       this.cancelTokens.delete(sessionId);
       this.running = false;
+      this.activeAgent = null;
     }
   }
 
@@ -422,8 +429,8 @@ class ResearchOrchestrator {
         if (token) token.aborted = true;
       }
     }
-    // Also cancel the singleton AgentEngine's cancelToken
-    AgentEngine.cancelStream();
+    // Cancel the research-dedicated AgentEngine instance
+    this.activeAgent?.cancelStream();
   }
 
   getActiveSessionId(): string | null {
@@ -574,7 +581,7 @@ class ResearchOrchestrator {
       // Research mode is autonomous — auto-approve all write operations.
       // The callback receives approvalId from AgentEngine and immediately resolves it.
       onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
-        AgentEngine.resolveApproval(approvalId, 'allow_session');
+        agent.resolveApproval(approvalId, 'allow_session');
       },
       onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
         report(`iter-${iteration}-${info.status}`, iteration);
@@ -736,6 +743,19 @@ class ResearchOrchestrator {
       // Archive to EvidenceStore (domain-grouped notes)
       evidenceStore.archiveBatchFromPipeline(papers, config.question);
 
+      // Archive full text for high-quality papers                  // spider_article integration
+      evidenceStore.archiveFullTexts(papers);                       // spider_article integration
+
+      // Archive consolidated keywords index                         // spider_article integration
+      evidenceStore.archiveKeywordsIndex({                           // spider_article integration
+        originalQuery: config.question,
+        expandedQueries: metadata.queriesByRound?.[0],
+        enrichedQueriesFromWeb: metadata.enrichedQueriesFromWeb,
+        discoveredQueries: metadata.discoveredQueries,
+        decomposedEventQueries: metadata.decomposedEvents?.flatMap(e => e.queries || []),
+        queriesByRound: metadata.queriesByRound,
+      });                                                            // spider_article integration
+
       // Feed queries to graph tracker
       await researchGraphTracker.feedFromPipeline(
         metadata.queriesByRound,
@@ -787,6 +807,40 @@ class ResearchOrchestrator {
       for (const event of metadata.decomposedEvents.slice(0, 5)) {
         sections.push(`- ${event.title}${event.queries?.length ? ` → ${event.queries.slice(0, 2).join(", ")}` : ""}`);
       }
+    }
+
+    // 2.5 Trend statistics (spider_article integration — rule-based, no LLM call)
+    const tagFreq = new Map<string, number>();
+    const emergingTools: string[] = [];
+    const breakthroughs: string[] = [];
+    for (const p of papers) {
+      for (const tag of (p.tags || [])) {
+        tagFreq.set(tag, (tagFreq.get(tag) || 0) + 1);
+      }
+      if (p.isBreakthrough && p.title) breakthroughs.push(p.title);
+      // Extract potential tool names from tags (uppercase or hyphenated)
+      for (const tag of (p.tags || []).slice(0, 3)) {
+        if (/^[A-Z]/.test(tag) || tag.includes("-")) {
+          if (!emergingTools.includes(tag)) emergingTools.push(tag);
+        }
+      }
+    }
+    const hotTags = [...tagFreq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, c]) => `${t}(${c})`);
+    if (hotTags.length > 0) {
+      sections.push(`**Hot topics:** ${hotTags.join(", ")}`);
+    }
+    if (emergingTools.length > 0) {
+      sections.push(`**Emerging tools/methods:** ${emergingTools.slice(0, 8).join(", ")}`);
+    }
+    if (breakthroughs.length > 0) {
+      sections.push(`**Breakthrough results:**`);
+      for (const t of breakthroughs.slice(0, 3)) sections.push(`- ${t}`);
+    }
+    // Web vs Academic source ratio
+    const webCount = papers.filter((p: any) => p.paperType === "web").length;
+    const academicCount = papers.length - webCount;
+    if (webCount > 0) {
+      sections.push(`**Source composition:** ${academicCount} academic + ${webCount} web`);
     }
 
     // 3. Domain coverage (can be long — put last so truncation affects this first)
@@ -1294,9 +1348,11 @@ class ResearchOrchestrator {
     const citationPattern = /\[\[(\d+)\]\]/g;
     let citationMatch;
     let checkedContent = effectiveContent;
+    let invalidCount = 0;
     while ((citationMatch = citationPattern.exec(effectiveContent)) !== null) {
       const citedNoteId = parseInt(citationMatch[1], 10);
       if (!validNoteIds.has(citedNoteId)) {
+        invalidCount++;
         checkedContent = checkedContent.replace(
           `[[${citedNoteId}]]`,
           getString('research-citation-invalid', { args: { noteId: citedNoteId } }),
@@ -1305,12 +1361,14 @@ class ResearchOrchestrator {
     }
 
     // P1: Unread citation check — flag citations where the agent didn't read the source
+    let unverifiedCount = 0;
     if (readNoteIds.size > 0) {
       const unreadPattern = /\[\[(\d+)\]\]/g;
       let unreadMatch;
       while ((unreadMatch = unreadPattern.exec(checkedContent)) !== null) {
         const citedNoteId = parseInt(unreadMatch[1], 10);
         if (validNoteIds.has(citedNoteId) && !readNoteIds.has(citedNoteId)) {
+          unverifiedCount++;
           checkedContent = checkedContent.replace(
             `[[${citedNoteId}]]`,
             `[[${citedNoteId}]] ${getString('research-citation-unverified', { args: { noteId: citedNoteId } })}`,
@@ -1327,6 +1385,7 @@ class ResearchOrchestrator {
         noteIdToExcerpt.set(e.noteId, e.excerpt);
       }
     }
+    let lowSimCount = 0;
     if (noteIdToExcerpt.size > 0) {
       const r10Pattern = /\[\[(\d+)\]\]/g;
       let r10Match;
@@ -1343,6 +1402,7 @@ class ResearchOrchestrator {
 
         const similarity = this.jaccardSimilarity(claimText, excerpt);
         if (similarity < SIMILARITY_THRESHOLD) {
+          lowSimCount++;
           checkedContent = checkedContent.replace(
             `[[${citedNoteId}]]`,
             `[[${citedNoteId}]] ${getString('research-citation-low-similarity')}`,
@@ -1351,9 +1411,10 @@ class ResearchOrchestrator {
       }
     }
 
-    // Count verified vs invalid citations for confidence
+    // Confidence = fraction of citations with no issues
     const totalCitations = (effectiveContent.match(/\[\[\d+\]\]/g) || []).length;
-    const validCitations = totalCitations - ((checkedContent.match(/CITATION_INVALID/g) || []).length);
+    const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
+    const validCitations = totalCitations - flaggedCount;
 
     return {
       sessionId,
@@ -1547,16 +1608,21 @@ class ResearchOrchestrator {
     );
 
     const report = (detail: string, iteration?: number) => {
-      onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+      // Zotero progress queue always updates (visible in Zotero status bar)
       updateProgress(queueId, 1, detail);
+      // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
+      if (!detail.startsWith('iter-')) {
+        onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+      }
     };
 
     try {
       // Emit sessionId immediately so bridge can capture it for cancel/pause routing
       onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
 
-      const AgentModule: { default: typeof AgentEngine } = await import('../agent/AgentEngine');
-      const agent = AgentModule.default;
+      const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
+      const agent = new AgentEngineClass();
+      this.activeAgent = agent;
 
       // Delegate Phase 2-5 to shared runPhases method
       const result = await this.runPhases(
@@ -1582,6 +1648,7 @@ class ResearchOrchestrator {
     } finally {
       this.cancelTokens.delete(sessionId);
       this.running = false;
+      this.activeAgent = null;
     }
   }
 
