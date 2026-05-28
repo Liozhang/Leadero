@@ -276,6 +276,145 @@ export class EvidenceStore {
     }
   }
 
+  // spider_article integration — archive full texts for high-scoring papers
+  archiveFullTexts(
+    papers: Array<{
+      title: string;
+      url?: string;
+      doi?: string;
+      fusedScore: number;
+      fullText?: string;
+      primaryDomain?: string;
+    }>,
+    scoreThreshold: number = 60,
+  ): void {
+    if (papers.length === 0) return;
+
+    for (const p of papers) {
+      if (!p.fullText || p.fusedScore < scoreThreshold) continue;
+
+      const dedupKey = `fulltext:${p.doi || p.url}`;
+      if (this.archived.has(dedupKey)) continue;
+
+      try {
+        const text = p.fullText;
+        const title = escapeHtml(p.title || "Untitled");
+        const domain = escapeHtml(p.primaryDomain || "Unknown");
+        const score = Math.round(p.fusedScore);
+        const doiLink = p.doi ? `<a href="https://doi.org/${escapeHtml(p.doi)}">DOI</a>` : "";
+        const safeUrl = (p.url && /^https?:\/\//i.test(p.url)) ? p.url : "";
+        const urlLink = safeUrl ? `<a href="${escapeHtml(safeUrl)}">URL</a>` : "";
+
+        const content = `<p><b>Domain:</b> ${domain} | <b>Score:</b> ${score} ${doiLink} ${urlLink}</p><hr/>`
+          + `<div>${escapeHtml(text).replace(/\n/g, "<br/>")}</div>`;
+
+        const html = this.buildNoteHtml(
+          `[全文] ${p.title}`,
+          p.doi || p.url || "unknown",
+          "full-text",
+          content,
+          true,
+        );
+
+        const entry: EvidenceEntry = {
+          noteId: 0,
+          type: "deep-search",
+          source: `fulltext:${p.doi || p.url}`,
+          title: `[全文] ${(p.title || "").slice(0, 80)}`,
+          excerpt: text.slice(0, 200).replace(/\n/g, " ").trim(),
+          confidence: p.fusedScore >= 70 ? "high" : "medium",
+        };
+
+        this.trackSave(entry, this.saveNote(html));
+        this.archived.add(dedupKey);
+      } catch (e) {
+        console.warn(`[EvidenceStore] Failed to archive full text for: ${p.title}`, e);
+      }
+    }
+  }
+
+  // spider_article integration — archive keyword expansion index for query audit trail
+  archiveKeywordsIndex(data: {
+    originalQuery: string;
+    expandedQueries?: string[];
+    enrichedQueriesFromWeb?: string[];
+    discoveredQueries?: string[];
+    decomposedEventQueries?: string[];
+    queriesByRound?: string[][];
+  }): void {
+    const dedupKey = `keywords-index:${data.originalQuery.slice(0, 60)}`;
+    if (this.archived.has(dedupKey)) return;
+
+    const sections: string[] = [];
+    sections.push(`<h2>原始查询</h2><p>${escapeHtml(data.originalQuery)}</p>`);
+
+    if (data.expandedQueries?.length) {
+      sections.push(`<h2>AI 展开词 (${data.expandedQueries.length})</h2><ul>`);
+      for (const q of data.expandedQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
+      sections.push("</ul>");
+    }
+
+    if (data.queriesByRound?.length) {
+      sections.push(`<h2>各轮搜索词</h2>`);
+      for (let i = 0; i < data.queriesByRound.length; i++) {
+        sections.push(`<p><b>Round ${i + 1}:</b> ${data.queriesByRound[i].map(q => escapeHtml(q)).join(", ")}</p>`);
+      }
+    }
+
+    if (data.enrichedQueriesFromWeb?.length) {
+      sections.push(`<h2>Web 搜索发现的新方向 (${data.enrichedQueriesFromWeb.length})</h2><ul>`);
+      for (const q of data.enrichedQueriesFromWeb) sections.push(`<li>${escapeHtml(q)}</li>`);
+      sections.push("</ul>");
+    }
+
+    if (data.discoveredQueries?.length) {
+      sections.push(`<h2>AI 发现的新搜索方向 (${data.discoveredQueries.length})</h2><ul>`);
+      for (const q of data.discoveredQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
+      sections.push("</ul>");
+    }
+
+    if (data.decomposedEventQueries?.length) {
+      sections.push(`<h2>综述分解的子事件查询 (${data.decomposedEventQueries.length})</h2><ul>`);
+      for (const q of data.decomposedEventQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
+      sections.push("</ul>");
+    }
+
+    const allQueries = [
+      ...(data.expandedQueries || []),
+      ...(data.enrichedQueriesFromWeb || []),
+      ...(data.discoveredQueries || []),
+      ...(data.decomposedEventQueries || []),
+      ...(data.queriesByRound?.flat() || []),
+    ].filter(Boolean);
+
+    const uniqueQueries = [...new Set(allQueries.map(q => q.toLowerCase().trim()))];
+    if (uniqueQueries.length > 0) {
+      sections.push(`<h2>去重合并列表 (${uniqueQueries.length} 条)</h2><ol>`);
+      for (const q of uniqueQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
+      sections.push("</ol>");
+    }
+
+    const html = this.buildNoteHtml(
+      `[关键词索引] ${data.originalQuery.slice(0, 60)}`,
+      "keywords-index",
+      "deep-search",
+      sections.join("\n"),
+      true,
+    );
+
+    const entry: EvidenceEntry = {
+      noteId: 0,
+      type: "deep-search",
+      source: `keywords-index:${data.originalQuery.slice(0, 60)}`,
+      title: `[关键词索引] ${data.originalQuery.slice(0, 60)}`,
+      excerpt: uniqueQueries.slice(0, 10).join("; ").slice(0, 200),
+      confidence: "medium",
+    };
+
+    this.trackSave(entry, this.saveNote(html));
+    this.archived.add(dedupKey);
+  }
+
   // --- Private methods ---
 
   /**

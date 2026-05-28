@@ -410,43 +410,103 @@ export async function scoreRelevance(
 // ═══════════════════════════════════════════════════════════════
 
 /** Domain authority scores (ported from spider_article AUTHORITY_SITES) */
-const DOMAIN_AUTHORITY: Record<string, number> = {
+// spider_article integration: Expanded from spider_article AUTHORITY_SITES
+export const DOMAIN_AUTHORITY: Record<string, number> = {
+  // Top academic journals
   "nature.com": 10, "science.org": 10, "cell.com": 10,
   "nejm.org": 10, "lancet.com": 10, "pnas.org": 8,
-  "pubmed.ncbi.nlm.nih.gov": 8, "biorxiv.org": 6,
-  "arxiv.org": 5, "distill.pub": 9,
+  "pubmed.ncbi.nlm.nih.gov": 8,
+  "pmc.ncbi.nlm.nih.gov": 8,           // spider_article integration
+  // Preprints
+  "biorxiv.org": 6,
+  "medrxiv.org": 6,                     // spider_article integration
+  "arxiv.org": 5,
+  // AI/ML deep content
+  "distill.pub": 9,
+  "lilianweng.github.io": 8,
+  "jalammar.github.io": 8,             // spider_article integration
+  "thegradient.pub": 8,                // spider_article integration
+  "paperswithcode.com": 7,             // spider_article integration
+  // Major AI labs
   "deepmind.google": 9, "deepmind.com": 9,
-  "openai.com": 8, "anthropic.com": 8,
-  "evolutionaryscale.ai": 9, "isomorphiclabs.com": 8,
-  "lilianweng.github.io": 8, "github.com": 4,
+  "openai.com": 8,
+  "research.google": 8,                // spider_article integration
+  "ai.meta.com": 7,                    // spider_article integration
+  "blog.google": 7,                    // spider_article integration
+  "anthropic.com": 8,
+  // Biology foundation models
+  "evolutionaryscale.ai": 9,
+  "profluent.ai": 7,                   // spider_article integration
+  "isomorphiclabs.com": 8,
+  // AI medical
+  "thelancet.com/digital-health": 10,  // spider_article integration
+  "npjdigitalmed.org": 9,             // spider_article integration
+  "jamanetwork.com": 8,               // spider_article integration
+  // Agent/tools
+  "langchain.com": 7,                  // spider_article integration
+  "llamaindex.ai": 7,                  // spider_article integration
+  "simonwillison.net": 7,              // spider_article integration
+  // Community/bioinformatics
+  "biostars.org": 7,                   // spider_article integration
+  "bioconductor.org": 8,               // spider_article integration
+  // General
+  "github.com": 4,
   "medium.com": 3,
 };
 
+// spider_article integration: Expanded from spider_article DOMAIN_KEYWORDS
 /** Domain keywords covering 5 research areas (ported from spider_article DOMAIN_KEYWORDS) */
 const DOMAIN_KEYWORDS: string[] = [
   // Bioinformatics
-  "bioinformatics", "genomics", "RNA-seq", "spatial transcriptomics", "single-cell",
-  "single cell", "scRNA-seq", "ATAC-seq", "ChIP-seq", "proteomics",
-  "metabolomics", "microbiome", "genome assembly", "variant calling",
+  "bioinformatics", "genomics", "transcriptomics", "single cell",
+  "rna-seq", "chip-seq", "sequence alignment", "variant calling",
+  "spatial transcriptomics", "multi-omics", "metagenomics",
+  "proteomics", "metabolomics", "microbiome", "genome assembly",
   "phylogenetics", "gene expression", "differential expression",
+  "scRNA-seq", "ATAC-seq", "ChIP-seq",
+  // Bioinformatics (Chinese) — spider_article integration
+  "生物信息", "基因组", "转录组", "单细胞", "测序", "多组学",
   // Biology foundation model
   "foundation model", "protein structure", "AlphaFold", "ESM",
-  "scGPT", "DNABERT", "geneformer", "protein language model",
+  "RoseTTAFold", "scGPT", "scFoundation",              // spider_article integration
+  "GeneCompass", "DNABERT", "HyenaDNA", "Evo",         // spider_article integration
+  "Enformer", "geneformer", "protein language model",
+  "genomic model",                                     // spider_article integration
+  "protein design", "protein generation",              // spider_article integration
   "molecule generation", "drug target", "binding affinity",
+  "biological sequence", "single cell foundation",     // spider_article integration
+  // Biology foundation model (Chinese) — spider_article integration
+  "基础模型", "蛋白质语言模型", "基因组大模型", "蛋白设计",
+  "生物序列", "单细胞基础模型",
   // AI medical
   "medical imaging", "drug discovery", "precision medicine",
   "clinical trial", "diagnosis", "electronic health record",
   "radiology", "pathology", "medical AI", "healthcare AI",
   "pharmacogenomics", "biomarker",
+  "computational pathology", "whole slide image",      // spider_article integration
+  "clinical NLP", "virtual screening",                 // spider_article integration
+  "molecular generation", "digital health",            // spider_article integration
+  // AI medical (Chinese) — spider_article integration
+  "AI医疗", "医学影像", "病理AI", "药物发现", "分子生成",
+  "精准医疗", "辅助诊断", "数字健康", "临床试验",
   // Agent system
   "AI agent", "LLM agent", "multi-agent", "autonomous agent",
   "tool use", "RAG", "retrieval augmented", "chain of thought",
   "function calling", "agentic", "tool-augmented",
+  "tool calling",                                     // spider_article integration
+  "scientific discovery", "lab automation",            // spider_article integration
+  "self-driving lab", "reasoning",                     // spider_article integration
+  // Agent system (Chinese) — spider_article integration
+  "智能体", "多智能体", "自主Agent", "工具调用",
+  "科学发现", "自动化实验室", "推理",
   // AI/ML general
   "machine learning", "deep learning", "transformer", "neural network",
   "large language model", "generative AI", "diffusion model",
   "contrastive learning", "self-supervised", "representation learning",
   "fine-tuning", "pre-training", "prompt engineering",
+  "graph neural network",                              // spider_article integration
+  // AI/ML general (Chinese) — spider_article integration
+  "机器学习", "深度学习", "人工智能", "大模型", "图神经网络",
 ];
 
 /** Content feature detection patterns (ported from spider_article _content_features_score) */
@@ -527,10 +587,73 @@ export async function fetchFullText(url: string): Promise<string | null> {
     let text = (contentEl.textContent || "").replace(/\s+/g, " ").trim();
     if (text.length < 100) return null;
 
-    return text.slice(0, 8000);
+    // spider_article integration: Post-clean content and check for garbage
+    text = postCleanContent(text);
+    if (isGarbageContent(text)) return null;
+
+    // Cap at 50000 chars to prevent memory bloat from huge pages
+    // (spider_article uses same limit via config max_content_length)
+    // Consumers (scoring, AI eval) further truncate internally
+    return text.length > 50_000 ? text.slice(0, 50_000) : text;
   } catch {
     return null;
   }
+}
+
+// spider_article integration: Ported from spider_article extractor.py
+/**
+ * Post-clean extracted text to remove residual noise.
+ * Ported from spider_article's _post_clean_content.
+ */
+function postCleanContent(text: string): string {
+  // Remove CSS rule leakage (.cls-*, {fill:xxx}, @media, etc.)
+  text = text.replace(/\.\w+-\d+\{[^}]*\}/g, "");
+  text = text.replace(/\{[a-z-]+:[^}]*\}/g, "");
+  text = text.replace(/@media[^{]*\{[^}]*\}/g, "");
+  text = text.replace(/\.cls-\d+\{[^}]*\}/g, "");
+
+  // Remove template variable residue
+  text = text.replace(/\{\{[^}]*\}\}/g, "");
+  text = text.replace(/\{\{[^}]*$/gm, "");
+
+  // Remove lines that are pure CSS/JS (only special characters)
+  const lines = text.split(/\n/);
+  const cleanedLines: string[] = [];
+  for (const line of lines) {
+    const stripped = line.trim();
+    if (!stripped) {
+      cleanedLines.push("");
+      continue;
+    }
+    // Filter pure CSS/JS lines
+    if (/^[\.\#\@\{\}\;\:\-\s\(\)\dpxem%]+$/.test(stripped)) {
+      continue;
+    }
+    cleanedLines.push(line);
+  }
+
+  return cleanedLines.join("\n").replace(/\n{4,}/g, "\n\n\n").trim();
+}
+
+// spider_article integration: Ported from spider_article extractor.py
+/**
+ * Detect whether content is garbage (CSS/JS-heavy, template variables).
+ * Ported from spider_article's _is_garbage_content.
+ */
+function isGarbageContent(text: string): boolean {
+  if (text.length < 100) return true;
+
+  // CSS/JS code ratio too high (>30% non-natural-language characters)
+  const codeChars = (text.match(/[{}();:@#.%<>\[\]]/g) || []).length;
+  const totalChars = text.length;
+  if (totalChars > 0 && codeChars / totalChars > 0.3) return true;
+
+  // Pure template variable content
+  const templateCount = (text.match(/\{\{/g) || []).length;
+  const wordCount = text.split(/\s+/).length;
+  if (templateCount > 5 && templateCount > wordCount / 10) return true;
+
+  return false;
 }
 
 /**

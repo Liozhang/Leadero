@@ -12,8 +12,9 @@
 import discoveryEngine from "./DiscoveryEngine";
 import qualityMemory from "./QualityMemory";
 import academicSearchHandlers from "../skill/builtin/handlers/academic-search";
-import { fetchFullText, heuristicScoreSearchResult, fuseScores } from "../skill/builtin/atomic/paper-scorer";
+import { fetchFullText, heuristicScoreSearchResult, fuseScores, DOMAIN_AUTHORITY } from "../skill/builtin/atomic/paper-scorer";
 import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
+import webSearchProvider from "./WebSearchProvider"; // spider_article integration
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 
 // ==================== Types ====================
@@ -60,7 +61,18 @@ export interface FusionPaper {
   relevanceReason: string;
   keyContribution: string;
   queryOrigin: string;
+  /** Full text content (post-cleaned), available when fetchFullText succeeded */  // spider_article integration
+  fullText?: string;                                                                   // spider_article integration
 }
+
+/** Lightweight representation of a web search result before fusion. */  // spider_article integration
+interface WebPaper {                                                      // spider_article integration
+  title: string;                                                         // spider_article integration
+  url: string;                                                           // spider_article integration
+  snippet: string;                                                       // spider_article integration
+  source: string;                                                        // spider_article integration
+  queryOrigin: string;                                                   // spider_article integration
+}                                                                        // spider_article integration
 
 export interface PipelineResult {
   papers: FusionPaper[];
@@ -75,6 +87,8 @@ export interface PipelineResult {
     scoreDistribution: { high: number; medium: number; low: number };
     /** Number of papers where AI evaluation failed (fusedScore capped at heuristicScore*0.6, max 50) */
     aiFallbackCount: number;
+    /** Queries enriched from web search results (Phase A → Phase B bridge) */  // spider_article integration
+    enrichedQueriesFromWeb?: string[];                                          // spider_article integration
   };
 }
 
@@ -118,7 +132,6 @@ class SearchPipeline {
     const initialQueries = [query, ...expandedQueries].slice(0, QUERIES_PER_ROUND + 1);
 
     // 2. Build exclusion operators from quality memory
-    // -site: only valid for web search; academic APIs use post-filter
     const excludedDomains = qualityMemory.getExcludedDomains();
     qualityMemory.prune();
 
@@ -133,10 +146,27 @@ class SearchPipeline {
     let totalFullTextFetched = 0;
     let totalAiFallback = 0;
     let actualRounds = 0;
+    let enrichedQueriesFromWeb: string[] = [];  // spider_article integration: track for metadata
 
-    let currentQueries = initialQueries;
+    // ==================== Phase A: Web Search (spider_article integration) ====================
+    let webPapers: WebPaper[] = [];
+    if (this.config.includeWebSearch) {
+      webPapers = await this.webSearchRound(initialQueries.slice(0, 3));
+      this.checkAbort();
 
-    for (let round = 1; round <= maxRounds; round++) {
+      // Extract enriched queries from web results for Phase B
+      enrichedQueriesFromWeb = this.enrichedQueriesFromWeb(webPapers, query);
+    }
+
+    // ==================== Phase B: Academic Search ====================
+    // Start from round 1 (or skip if Phase A consumed it)
+    const startRound = webPapers.length > 0 ? 1 : 1;
+    const academicRounds = maxRounds;
+    let currentQueries = enrichedQueriesFromWeb.length > 0
+      ? [...initialQueries, ...enrichedQueriesFromWeb].slice(0, QUERIES_PER_ROUND + 1)
+      : initialQueries;
+
+    for (let round = startRound; round <= academicRounds; round++) {
       // Filter out already-used queries
       const freshQueries = currentQueries.filter((q) => !usedQueries.has(q.toLowerCase().trim()));
       if (freshQueries.length === 0) break;
@@ -203,12 +233,19 @@ class SearchPipeline {
         if (ai.aiFailed) roundAiFallback++;
 
         if (fused < this.config.scoreThreshold) {
-          // Record low-quality domain
           this.recordLowQuality(s.article, fused);
           continue;
         }
 
         const article = s.article;
+        // spider_article integration: record high-quality domain
+        if (fused >= 70) {
+          try {
+            const hqDomain = new URL(article.url || article.oaUrl || "").hostname.replace(/^www\./, "");
+            qualityMemory.recordHighQuality(hqDomain, "high_fused_score", fused);
+          } catch { /* skip invalid URLs */ }
+        }
+
         roundPapers.push({
           title: article.title || "",
           authors: article.authors || "",
@@ -227,6 +264,7 @@ class SearchPipeline {
           round,
           searchSources: article.sources || (article.source ? [article.source] : []),
           fullTextAvailable: s.fullText !== null,
+          fullText: s.fullText ?? undefined,  // spider_article integration: persist for EvidenceStore
           paperType: ai.paperType,
           isRoundup: ai.isRoundup,
           isBreakthrough: ai.isBreakthrough,
@@ -255,7 +293,7 @@ class SearchPipeline {
       }
 
       // --- Query discovery (not on last round) ---
-      if (round < maxRounds) {
+      if (round < academicRounds) {
         const highQuality = roundPapers.filter((p) => p.fusedScore >= 70);
         if (highQuality.length > 0) {
           const discovered = await discoveryEngine.discoverNewQueries(highQuality);
@@ -264,11 +302,9 @@ class SearchPipeline {
             allDiscoveredQueries.push(...newQueries);
           }
 
-          // Next round queries: discovered + decomposed sub-queries, deduplicated
           const candidates = deduplicateQueriesJaccard([...newQueries, ...allDiscoveredQueries]);
           currentQueries = candidates.slice(0, QUERIES_PER_ROUND);
         } else {
-          // No high-quality results → use decomposed sub-queries if any
           currentQueries = allDiscoveredQueries.length > 0
             ? allDiscoveredQueries.slice(0, QUERIES_PER_ROUND)
             : [];
@@ -277,13 +313,15 @@ class SearchPipeline {
         currentQueries = [];
       }
 
-      // Stop if no new queries for next round
-      if (currentQueries.length === 0 && round < maxRounds) break;
+      if (currentQueries.length === 0 && round < academicRounds) break;
     }
 
+    // --- Merge web papers into final results ---
+    const mergedPapers = this.mergeAndDeduplicate(allPapers, webPapers);  // spider_article integration
+
     // --- Sort by fused score ---
-    allPapers.sort((a, b) => b.fusedScore - a.fusedScore);
-    const finalPapers = allPapers.slice(0, this.config.maxTotalResults);
+    mergedPapers.sort((a, b) => b.fusedScore - a.fusedScore);
+    const finalPapers = mergedPapers.slice(0, this.config.maxTotalResults);
 
     // --- Score distribution ---
     const high = finalPapers.filter((p) => p.fusedScore >= 70).length;
@@ -302,11 +340,177 @@ class SearchPipeline {
         decomposedEvents: allDecomposedEvents,
         scoreDistribution: { high, medium, low },
         aiFallbackCount: totalAiFallback,
+        enrichedQueriesFromWeb,  // spider_article integration
       },
     };
   }
 
   // ==================== Internal Methods ====================
+
+  // spider_article integration: Phase A — Web search round
+  /**
+   * Execute web search for the initial queries using WebSearchProvider.
+   * Returns lightweight WebPaper results for query enrichment.
+   */
+  private async webSearchRound(queries: string[]): Promise<WebPaper[]> {
+    const results: WebPaper[] = [];
+    const webQueries = queries.slice(0, 3); // Limit to 3 queries for web search
+
+    const searchPromises = webQueries.map((q) =>
+      webSearchProvider.search({ query: q, maxResults: 10 })
+        .then((res) => ({ query: q, results: res }))
+        .catch(() => ({ query: q, results: [] as import("./WebSearchProvider").WebSearchResult[] }))
+    );
+
+    const settled = await Promise.allSettled(searchPromises);
+    for (const r of settled) {
+      if (r.status !== "fulfilled") continue;
+      for (const item of r.value.results.slice(0, 10)) {
+        results.push({
+          title: item.title || "",
+          url: item.url,
+          snippet: item.snippet || "",
+          source: item.source || "web",
+          queryOrigin: r.value.query,
+        });
+      }
+    }
+    return results;
+  }
+
+  // spider_article integration: Phase A → B bridge
+  /**
+   * Extract enriched queries from web search results.
+   * Uses regex to extract tool names, method names, and institution names from titles/snippets.
+   */
+  private enrichedQueriesFromWeb(webPapers: WebPaper[], originalQuery: string): string[] {
+    if (webPapers.length === 0) return [];
+
+    const signals: string[] = [];
+
+    for (const wp of webPapers) {
+      const text = `${wp.title} ${wp.snippet}`;
+
+      // Extract quoted names: "AlphaFold 3", "GPT-4"
+      const quotedMatches = text.match(/"([^"]{2,50})"/g);
+      if (quotedMatches) {
+        for (const m of quotedMatches) {
+          signals.push(m.replace(/"/g, ""));
+        }
+      }
+
+      // Extract CamelCase technical terms
+      const camelMatches = text.match(/\b([A-Z][a-z]+(?:[A-Z][a-z]+)+)\b/g);
+      if (camelMatches) signals.push(...camelMatches);
+
+      // Extract hyphenated technical terms
+      const hyphenMatches = text.match(/\b([A-Z][A-Za-z]*-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b/g);
+      if (hyphenMatches) signals.push(...hyphenMatches);
+    }
+
+    // Combine signals with original query and deduplicate
+    const candidates = signals
+      .filter((s) => s.length >= 2 && s.length <= 60)
+      .map((s) => `${s} ${originalQuery}`);
+
+    return deduplicateQueriesJaccard(candidates).slice(0, 5);
+  }
+
+  // spider_article integration: Merge web + academic results with deduplication
+  /**
+   * Merge Phase B academic papers with Phase A web papers.
+   * Deduplication: DOI → URL → Jaccard title similarity (> 0.8) → keep academic.
+   * Web papers get lightweight heuristic score only (no AI eval).
+   */
+  private mergeAndDeduplicate(academicPapers: FusionPaper[], webPapers: WebPaper[]): FusionPaper[] {
+    const result: FusionPaper[] = [...academicPapers];
+    if (webPapers.length === 0) return result;
+
+    const existingDois = new Set<string>();
+    const existingUrls = new Set<string>();
+    const academicTitleTokens: Set<string>[] = [];
+    for (const p of academicPapers) {
+      if (p.doi) existingDois.add(p.doi.toLowerCase());
+      if (p.url) existingUrls.add(this.normalizeUrl(p.url));
+      academicTitleTokens.push(new Set(p.title.toLowerCase().split(/\s+/)));
+    }
+
+    for (const wp of webPapers) {
+      const normalizedUrl = this.normalizeUrl(wp.url);
+      if (existingUrls.has(normalizedUrl)) continue;
+
+      // Jaccard title dedup: skip if too similar to any academic paper
+      const wpTokens = new Set(wp.title.toLowerCase().split(/\s+/));
+      let isDuplicateTitle = false;
+      for (const academicTokens of academicTitleTokens) {
+        if (academicTokens.size === 0 || wpTokens.size === 0) continue;
+        let intersection = 0;
+        for (const t of wpTokens) { if (academicTokens.has(t)) intersection++; }
+        const union = new Set([...wpTokens, ...academicTokens]).size;
+        if (union > 0 && intersection / union > 0.8) { isDuplicateTitle = true; break; }
+      }
+      if (isDuplicateTitle) continue;
+
+      // Lightweight heuristic scoring
+      const snippetLen = (wp.snippet || "").length;
+      const titleLen = (wp.title || "").length;
+      let heuristicScore = 20;
+      if (snippetLen > 200) heuristicScore += 10;
+      else if (snippetLen > 100) heuristicScore += 5;
+      if (titleLen >= 10 && titleLen <= 200) heuristicScore += 10;
+
+      let authorityBonus = 0;
+      for (const [site, score] of Object.entries(DOMAIN_AUTHORITY)) {
+        if (wp.url.includes(site)) { authorityBonus = score; break; }
+      }
+      heuristicScore = Math.min(heuristicScore + authorityBonus, 60);
+
+      const fusedScore = Math.round(Math.min(heuristicScore * 0.6, 50));
+
+      result.push({
+        title: wp.title,
+        authors: "",
+        year: 0,
+        doi: "",
+        abstract: wp.snippet || "",
+        citationCount: 0,
+        source: wp.source,
+        containerTitle: "",
+        url: wp.url,
+        pdfUrl: undefined,
+        oaUrl: undefined,
+        heuristicScore,
+        aiScore: 0,
+        fusedScore,
+        round: 1,
+        searchSources: [wp.source],
+        fullTextAvailable: false,
+        paperType: "web",
+        isRoundup: false,
+        isBreakthrough: false,
+        frontierScore: 0,
+        primaryDomain: "",
+        tags: [],
+        relevanceReason: "Discovered via web search (Phase A)",
+        keyContribution: "",
+        queryOrigin: wp.queryOrigin,
+      });
+
+      existingUrls.add(normalizedUrl);
+    }
+
+    return result;
+  }
+
+  // spider_article integration: URL normalization for dedup
+  private normalizeUrl(url: string): string {
+    try {
+      const u = new URL(url);
+      return `${u.protocol}//${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`.toLowerCase();
+    } catch {
+      return url.toLowerCase().replace(/\/+$/, "");
+    }
+  }
 
   /**
    * Execute parallel search across all configured sources for given queries.

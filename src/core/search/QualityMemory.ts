@@ -20,6 +20,9 @@ export interface QualityRecord {
 const PREF_KEY = "search.qualityMemory";
 const MAX_RECORDS = 100;
 const PRUNE_AGE_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
+// spider_article integration: Positive feedback storage (separate key)
+const PREF_KEY_HIGH = "search.qualityMemory.high";
+const MAX_RECORDS_HIGH = 100;
 
 class QualityMemory {
   private cache: QualityRecord[] | null = null;
@@ -67,6 +70,71 @@ class QualityMemory {
     this.save(filtered);
   }
 
+  // spider_article integration: Record a high-quality domain
+  /**
+   * Record a high-quality domain for future search boosting.
+   * Complements recordLowQuality — positive feedback to complement negative feedback.
+   */
+  private highQualityCache: QualityRecord[] | null = null;
+
+  private loadHigh(): QualityRecord[] {
+    if (this.highQualityCache) return this.highQualityCache;
+    try {
+      const raw = getPrefDynamic(PREF_KEY_HIGH) as string;
+      this.highQualityCache = raw ? JSON.parse(raw) : [];
+    } catch {
+      this.highQualityCache = [];
+    }
+    return this.highQualityCache!;
+  }
+
+  private saveHigh(records: QualityRecord[]): void {
+    this.highQualityCache = records;
+    setPrefDynamic(PREF_KEY_HIGH, JSON.stringify(records));
+  }
+
+  recordHighQuality(domain: string, reason: string, score: number): void {
+    if (!domain) return;
+    const normalized = domain.toLowerCase().trim();
+    const records = this.loadHigh();
+
+    // Remove existing entry for same domain
+    const filtered = records.filter((r) => r.domain !== normalized);
+    filtered.push({
+      domain: normalized,
+      reason,
+      score,
+      timestamp: Date.now(),
+    });
+
+    // LRU eviction
+    if (filtered.length > MAX_RECORDS_HIGH) {
+      filtered.sort((a, b) => b.timestamp - a.timestamp);
+      filtered.length = MAX_RECORDS_HIGH;
+    }
+
+    this.saveHigh(filtered);
+  }
+
+  // spider_article integration: Get high-quality domain list
+  getHighQualityDomains(): string[] {
+    const records = this.loadHigh();
+    const cutoff = Date.now() - PRUNE_AGE_MS;
+    return records
+      .filter((r) => r.timestamp > cutoff)
+      .map((r) => r.domain);
+  }
+
+  // spider_article integration: Prune high-quality records too
+  pruneHigh(): void {
+    const records = this.loadHigh();
+    const cutoff = Date.now() - PRUNE_AGE_MS;
+    const pruned = records.filter((r) => r.timestamp > cutoff);
+    if (pruned.length < records.length) {
+      this.saveHigh(pruned);
+    }
+  }
+
   /**
    * Get all low-quality domain strings.
    */
@@ -110,6 +178,7 @@ class QualityMemory {
     if (pruned.length < records.length) {
       this.save(pruned);
     }
+    this.pruneHigh(); // spider_article integration
   }
 
   /**
