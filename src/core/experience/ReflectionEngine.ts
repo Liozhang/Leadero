@@ -231,7 +231,7 @@ Respond in JSON:
       const createdAt = Date.now();
 
       await Zotero.DB.queryAsync(
-        `INSERT INTO reflections
+        `INSERT INTO leadero_reflections
           (id, session_id, soul_id, trigger_type, confidence, satisfaction,
            issues, improvements, outcome_summary, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

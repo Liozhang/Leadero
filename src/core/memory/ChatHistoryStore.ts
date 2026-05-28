@@ -365,11 +365,11 @@ class ChatHistoryStore {
         [id]
       );
       await Zotero.DB.queryAsync(
-        "DELETE FROM experience_log WHERE session_id = ?",
+        "DELETE FROM leadero_experience_log WHERE session_id = ?",
         [id]
       );
       await Zotero.DB.queryAsync(
-        "DELETE FROM reflections WHERE session_id = ?",
+        "DELETE FROM leadero_reflections WHERE session_id = ?",
         [id]
       );
       await Zotero.DB.queryAsync(
@@ -958,11 +958,11 @@ class ChatHistoryStore {
             batch
           );
           await Zotero.DB.queryAsync(
-            `DELETE FROM experience_log WHERE session_id IN (${placeholders}) AND soul_id = ?`,
+            `DELETE FROM leadero_experience_log WHERE session_id IN (${placeholders}) AND soul_id = ?`,
             [...batch, soulId]
           );
           await Zotero.DB.queryAsync(
-            `DELETE FROM reflections WHERE session_id IN (${placeholders}) AND soul_id = ?`,
+            `DELETE FROM leadero_reflections WHERE session_id IN (${placeholders}) AND soul_id = ?`,
             [...batch, soulId]
           );
           await Zotero.DB.queryAsync(
@@ -988,8 +988,8 @@ class ChatHistoryStore {
       // Clear related tables that reference chat sessions
       await Zotero.DB.queryAsync("DELETE FROM leadero_agent_permissions");
       await Zotero.DB.queryAsync("DELETE FROM leadero_agent_sessions");
-      await Zotero.DB.queryAsync("DELETE FROM experience_log");
-      await Zotero.DB.queryAsync("DELETE FROM reflections");
+      await Zotero.DB.queryAsync("DELETE FROM leadero_experience_log");
+      await Zotero.DB.queryAsync("DELETE FROM leadero_reflections");
       await Zotero.DB.queryAsync("DELETE FROM leadero_memory WHERE tier = 'summary'");
 
       // Clear primary chat tables

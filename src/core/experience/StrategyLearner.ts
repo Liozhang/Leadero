@@ -169,7 +169,7 @@ class StrategyLearner {
   private async getActiveStrategies(): Promise<SessionStrategy[]> {
     try {
       const rows = (await Zotero.DB.queryAsync(
-        "SELECT * FROM session_strategies WHERE soul_id = ? ORDER BY updated_at DESC LIMIT 10",
+        "SELECT * FROM leadero_session_strategies WHERE soul_id = ? ORDER BY updated_at DESC LIMIT 10",
         [GLOBAL_SOUL_ID],
       )) as Array<any>;
 
@@ -195,7 +195,7 @@ class StrategyLearner {
     for (const s of strategies) {
       try {
         await Zotero.DB.queryAsync(
-          `INSERT OR REPLACE INTO session_strategies
+          `INSERT OR REPLACE INTO leadero_session_strategies
             (id, soul_id, strategy_key, pattern_desc, success_rate, sample_count,
              recommended_tools, avoided_tools, last_used_at,
              created_at, updated_at)

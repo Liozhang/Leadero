@@ -9,7 +9,7 @@ import type { ExperienceEntry, ExperienceQuery, ErrorType } from "../../types/ex
 
 const GLOBAL_SOUL_ID = "__global__";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const SCHEMA_PREF_KEY = "extensions.zotero.leadero.experienceSchemaVersion";
 
 class ExperienceStore {
@@ -22,8 +22,28 @@ class ExperienceStore {
 
     if (currentVersion < SCHEMA_VERSION) {
       await Zotero.DB.executeTransaction(async () => {
+        // v1→v2 migration: rename tables to add leadero_ prefix
+        if (currentVersion >= 1) {
+          const renames: [string, string][] = [
+            ['experience_log', 'leadero_experience_log'],
+            ['skill_metrics', 'leadero_skill_metrics'],
+            ['reflections', 'leadero_reflections'],
+            ['session_strategies', 'leadero_session_strategies'],
+          ];
+          for (const [oldName, newName] of renames) {
+            try {
+              const check: any = await Zotero.DB.queryAsync(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?", [oldName]
+              );
+              if (check?.length) {
+                await Zotero.DB.queryAsync(`ALTER TABLE ${oldName} RENAME TO ${newName}`);
+              }
+            } catch { /* table might not exist on fresh install */ }
+          }
+        }
+
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS experience_log (
+          CREATE TABLE IF NOT EXISTS leadero_experience_log (
             id              TEXT PRIMARY KEY,
             session_id      TEXT NOT NULL,
             soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
@@ -41,19 +61,19 @@ class ExperienceStore {
 
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_exp_tool
-          ON experience_log (tool_id)
+          ON leadero_experience_log (tool_id)
         `);
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_exp_success
-          ON experience_log (success)
+          ON leadero_experience_log (success)
         `);
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_exp_session
-          ON experience_log (session_id)
+          ON leadero_experience_log (session_id)
         `);
 
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS skill_metrics (
+          CREATE TABLE IF NOT EXISTS leadero_skill_metrics (
             tool_id         TEXT PRIMARY KEY,
             total_calls     INTEGER DEFAULT 0,
             success_count   INTEGER DEFAULT 0,
@@ -71,7 +91,7 @@ class ExperienceStore {
         `);
 
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS reflections (
+          CREATE TABLE IF NOT EXISTS leadero_reflections (
             id              TEXT PRIMARY KEY,
             session_id      TEXT NOT NULL,
             soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
@@ -86,11 +106,11 @@ class ExperienceStore {
         `);
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_reflections_session
-          ON reflections (session_id)
+          ON leadero_reflections (session_id)
         `);
 
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS session_strategies (
+          CREATE TABLE IF NOT EXISTS leadero_session_strategies (
             id               TEXT PRIMARY KEY,
             soul_id          TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
             strategy_key     TEXT NOT NULL,
@@ -107,7 +127,7 @@ class ExperienceStore {
         `);
         await Zotero.DB.queryAsync(`
           CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
-          ON session_strategies (soul_id, strategy_key)
+          ON leadero_session_strategies (soul_id, strategy_key)
         `);
       });
 
@@ -126,7 +146,7 @@ class ExperienceStore {
     const createdAt = Date.now();
 
     await Zotero.DB.queryAsync(
-      `INSERT INTO experience_log
+      `INSERT INTO leadero_experience_log
         (id, session_id, soul_id, tool_id, input_summary, success,
          error_type, error_detail, duration_ms, tokens_used, result_size,
          created_at)
@@ -183,7 +203,7 @@ class ExperienceStore {
       params.push(filter.since);
     }
 
-    let sql = "SELECT * FROM experience_log";
+    let sql = "SELECT * FROM leadero_experience_log";
     if (conditions.length > 0) {
       sql += " WHERE " + conditions.join(" AND ");
     }
@@ -218,7 +238,7 @@ class ExperienceStore {
          SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as successes,
          SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as failures,
          AVG(duration_ms) as avg_dur
-       FROM experience_log WHERE tool_id = ?`,
+       FROM leadero_experience_log WHERE tool_id = ?`,
       [toolId],
     )) as Array<any>;
 
@@ -256,7 +276,7 @@ class ExperienceStore {
     if (filter?.success !== undefined) { conditions.push("success = ?"); params.push(filter.success ? 1 : 0); }
     if (filter?.since) { conditions.push("created_at >= ?"); params.push(filter.since); }
 
-    let sql = "SELECT COUNT(*) as cnt FROM experience_log";
+    let sql = "SELECT COUNT(*) as cnt FROM leadero_experience_log";
     if (conditions.length > 0) sql += " WHERE " + conditions.join(" AND ");
 
     const rows = (await Zotero.DB.queryAsync(sql, params)) as Array<any>;
@@ -269,7 +289,7 @@ class ExperienceStore {
     if (!this.initialized) await this.initialize();
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
     const before = await this.count();
-    await Zotero.DB.queryAsync("DELETE FROM experience_log WHERE created_at < ?", [cutoff]);
+    await Zotero.DB.queryAsync("DELETE FROM leadero_experience_log WHERE created_at < ?", [cutoff]);
     const after = await this.count();
     return before - after;
   }

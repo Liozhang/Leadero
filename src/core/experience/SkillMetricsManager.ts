@@ -1,10 +1,10 @@
 /**
- * SkillMetricsManager — Maintains the materialized skill_metrics table.
+ * SkillMetricsManager — Maintains the materialized leadero_skill_metrics table.
  *
  * Uses incremental moving-average updates after each tool call to keep
  * per-skill effectiveness stats current without scanning the full log.
  *
- * The skill_metrics table is a materialized view of experience_log,
+ * The leadero_skill_metrics table is a materialized view of leadero_experience_log,
  * providing O(1) lookups for strategy decisions in the critical path.
  */
 
@@ -44,7 +44,7 @@ class SkillMetricsManager {
     await Zotero.DB.executeTransaction(async () => {
       // Read existing metric INSIDE the transaction — serialized by SQLite lock
       const rows = (await Zotero.DB.queryAsync(
-        "SELECT * FROM skill_metrics WHERE tool_id = ?",
+        "SELECT * FROM leadero_skill_metrics WHERE tool_id = ?",
         [params.toolId],
       )) as Array<any>;
 
@@ -57,7 +57,7 @@ class SkillMetricsManager {
           : "[]";
 
         await Zotero.DB.queryAsync(
-          `INSERT INTO skill_metrics
+          `INSERT INTO leadero_skill_metrics
             (tool_id, total_calls, success_count, fail_count, avg_duration_ms,
              avg_result_size, total_tokens, last_called_at, last_error_at,
              dominant_error, error_patterns, updated_at)
@@ -94,7 +94,7 @@ class SkillMetricsManager {
         const dominantError = this.findDominantError(errorPatterns);
 
         await Zotero.DB.queryAsync(
-          `UPDATE skill_metrics SET
+          `UPDATE leadero_skill_metrics SET
             total_calls = ?, success_count = ?, fail_count = ?,
             avg_duration_ms = ?, avg_result_size = ?, total_tokens = total_tokens + ?,
             last_called_at = ?, last_error_at = ?,
@@ -123,7 +123,7 @@ class SkillMetricsManager {
     if (!this.initialized) await this.initialize();
 
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM skill_metrics WHERE tool_id = ?",
+      "SELECT * FROM leadero_skill_metrics WHERE tool_id = ?",
       [toolId],
     )) as Array<any>;
 
@@ -137,7 +137,7 @@ class SkillMetricsManager {
     if (!this.initialized) await this.initialize();
 
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM skill_metrics ORDER BY total_calls DESC",
+      "SELECT * FROM leadero_skill_metrics ORDER BY total_calls DESC",
     )) as Array<any>;
 
     return (rows || []).map((r) => this.rowToMetric(r));
@@ -208,7 +208,7 @@ class SkillMetricsManager {
     const entries = await experienceStore.query({ limit: 10000 });
 
     // Clear and rebuild
-    await Zotero.DB.queryAsync("DELETE FROM skill_metrics");
+    await Zotero.DB.queryAsync("DELETE FROM leadero_skill_metrics");
 
     for (const entry of entries) {
       await this.recordCall({
