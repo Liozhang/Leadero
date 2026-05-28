@@ -311,6 +311,14 @@ declare namespace Zotero {
       fileContentType?: string;
       fileTitle?: string;
     }): Promise<any>;
+    function importFromSnapshotContent(options: {
+      url: string;
+      snapshotContent: string;
+      parentItemID?: number;
+      title?: string;
+      collections?: number[];
+      saveOptions?: any;
+    }): Promise<any>;
     const LINK_MODE_LINKED_FILE: number;
     const LINK_MODE_IMPORTED_FILE: number;
   }

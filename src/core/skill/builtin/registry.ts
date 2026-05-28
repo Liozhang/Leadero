@@ -34,6 +34,7 @@ import chatHistoryHandlers from "./handlers/chat-history";
 import cronHandlers from "./handlers/cron";
 import maintenanceHandlers from "./handlers/maintenance";
 import brainHandlers from "./handlers/brain";
+import htmlStorageHandlers from "./handlers/html-storage";
 
 // External skill modules (already split before this refactoring)
 import feedSkills from "./feedSkills";
@@ -133,6 +134,7 @@ export const executeSkill = {
   ...cronHandlers,
   ...maintenanceHandlers,
   ...brainHandlers,
+  ...htmlStorageHandlers,
 
   // ── Feed / Duplicate / Retraction forwarding ────────────────────
 
@@ -918,14 +920,18 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             },
           };
         }
-        case "create-note": {
+        case "create-note":
+        case "store-html": {
           const noteId: number = result?.id;
           if (!noteId) return null;
+          const mode = result?.mode || "note";
           return {
-            description: "Create note",
+            description: mode === "snapshot"
+              ? `Store HTML snapshot "${result?.title || ""}"`
+              : "Create note",
             revert: async () => {
-              const note = await Zotero.Items.getAsync(noteId);
-              if (note) { note.deleted = true; await note.saveTx(); }
+              const item = await Zotero.Items.getAsync(noteId);
+              if (item) { item.deleted = true; await item.saveTx(); }
             },
           };
         }
