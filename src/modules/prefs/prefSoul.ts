@@ -252,16 +252,8 @@ export function handleSoulConfirm(doc: Document) {
 }
 
 export function handleSoulCancel(doc: Document) {
-  if (soulFormIsNew) {
-    // New mode cancel → hide detail entirely
-    const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
-    if (detail) detail.style.display = "none";
-    soulFormIsNew = false;
-  } else {
-    // Edit mode cancel → switch back to view for current soul
-    const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
-    const selected = soulList?.selectedItem;
-    const soulId = selected?.getAttribute("value");
-    showSoulDetail(doc, soulId);
-  }
+  // Cancel always closes the modal
+  const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
+  if (detail) detail.style.display = "none";
+  soulFormIsNew = false;
 }

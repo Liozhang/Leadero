@@ -39,16 +39,18 @@ export function bindPrefEvents() {
     handleSoulCancel(doc);
   });
 
-  // Soul modal close button (×)
+  // Soul modal close button (×) — always hide the modal
   doc.getElementById(`${PREFIX}-soul-modal-close`)?.addEventListener("click", () => {
-    handleSoulCancel(doc);
+    const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
+    if (detail) detail.style.display = "none";
   });
 
-  // Soul modal backdrop click
+  // Soul modal backdrop click — always hide the modal
   const soulBackdrop = doc.getElementById(`${PREFIX}-soul-backdrop`);
   if (soulBackdrop) {
     soulBackdrop.addEventListener("click", () => {
-      handleSoulCancel(doc);
+      const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
+      if (detail) detail.style.display = "none";
     });
   }
 
@@ -80,7 +82,7 @@ export function bindPrefEvents() {
     if (e.key === "Escape") {
       const soulDetail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
       if (soulDetail && soulDetail.style.display !== "none") {
-        handleSoulCancel(doc);
+        soulDetail.style.display = "none";
         e.preventDefault();
       }
     }

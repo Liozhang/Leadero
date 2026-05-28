@@ -1058,6 +1058,17 @@ function bindUnifiedEvents(doc: Document) {
     handleFeatureConfigSave(doc);
   });
 
+  // ESC key to close feature config modal
+  doc.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      const modal = doc.getElementById("leadero-feature-config-modal") as HTMLElement | null;
+      if (modal && modal.style.display !== "none") {
+        closeFeatureConfigModal(doc);
+        e.preventDefault();
+      }
+    }
+  });
+
 }
 
 // ==================== Provider Field Save Helpers ====================
