@@ -10,7 +10,6 @@ export const quickActionShortcuts: Record<string, ShortcutHandler> = {
     if (!cw18) return;
     await new Promise(r => setTimeout(r, 500));
     await cw18.addSystemMessage(`**Retraction Check** — checking ${Math.min(ids.length, 20)} item(s)...\n`);
-    await RetractionAdapter.checkItem(ids[0]); // triggers init internally
     const retractionResults: any[] = [];
     for (const id of ids.slice(0, 20)) {
       try {
