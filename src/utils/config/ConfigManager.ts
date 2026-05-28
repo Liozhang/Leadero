@@ -205,8 +205,7 @@ class ConfigManagerClass {
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (modelIdsToRemove.includes(currentModelId)) {
-        const fallback = this.models.length > 0 ? this.models[0].modelId : "";
-        setPrefDynamic(`ai.selection.${feature}`, fallback);
+        setPrefDynamic(`ai.selection.${feature}`, "");
       }
     }
 
@@ -271,8 +270,7 @@ class ConfigManagerClass {
     for (const feature of features) {
       const currentModelId = String(getPrefDynamic(`ai.selection.${feature}`) || "");
       if (removed && (currentModelId === removed.id || currentModelId === removed.modelId)) {
-        const fallback = this.models.length > 0 ? this.models[0].modelId : "";
-        setPrefDynamic(`ai.selection.${feature}`, fallback);
+        setPrefDynamic(`ai.selection.${feature}`, "");
       }
     }
 
@@ -295,6 +293,7 @@ class ConfigManagerClass {
   /** Set the model ID for a feature */
   setModelForFeature(feature: AIFeature, modelId: string): void {
     setPrefDynamic(`ai.selection.${feature}`, modelId);
+    this.invalidateRegistryCache();
   }
 
   // ==================== Unified Config for AIProviderRegistry ====================

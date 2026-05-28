@@ -94,19 +94,15 @@ const CONCEPT_MEMORY_PREFIX = "discovery:concept:";
 // ==================== Engine ====================
 
 class DiscoveryEngine {
-  private provider: IAIProvider | null = null;
+  private constructorProvider?: IAIProvider;
 
   constructor(provider?: IAIProvider) {
-    this.provider = provider ?? null;
+    this.constructorProvider = provider;
   }
 
   private getProvider(): IAIProvider | null {
-    if (this.provider) return this.provider;
-    this.provider =
-      AIProviderRegistry.getProviderForFeature("chat") ||
-      AIProviderRegistry.getActive() ||
-      null;
-    return this.provider;
+    if (this.constructorProvider) return this.constructorProvider;
+    return AIProviderRegistry.getProviderForFeature("chat") || null;
   }
 
   isAvailable(): boolean {

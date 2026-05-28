@@ -1012,6 +1012,8 @@ export type FluentMessageId =
   | 'prompt-cross-paper-compare-name'
   | 'prompt-export-bibliography-desc'
   | 'prompt-export-bibliography-name'
+  | 'prompt-format-review-desc'
+  | 'prompt-format-review-name'
   | 'prompt-generate-notes-desc'
   | 'prompt-generate-notes-name'
   | 'prompt-grandma-explainer-desc'

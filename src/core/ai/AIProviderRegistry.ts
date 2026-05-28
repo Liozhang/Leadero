@@ -785,14 +785,17 @@ class UnifiedAIProvider implements IAIProvider {
     } catch { /* keep current credentials */ }
 
     // Create embedding model (OpenAI-compatible)
+    if (this.providerType !== 'openai' && !embedApiKey) {
+      throw new Error('Embedding requires an API key. Configure an embedding model in Settings.');
+    }
     const embeddingProvider = this.providerType === 'openai' ? createOpenAI({
       apiKey: embedApiKey,
       baseURL: embedBaseUrl || undefined,
       fetch: fetchFn,
     }) : createOpenAI({
-      // Non-OpenAI providers: use resolved credentials or legacy fallback
-      apiKey: embedApiKey || getPref('ai.openai.apiKey') as string,
-      baseURL: embedBaseUrl || getPref('ai.openai.baseUrl') as string || undefined,
+      // Non-OpenAI providers: use resolved embedding credentials from feature-based config
+      apiKey: embedApiKey,
+      baseURL: embedBaseUrl || undefined,
       fetch: fetchFn,
     });
 

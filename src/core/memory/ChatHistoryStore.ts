@@ -269,13 +269,10 @@ class ChatHistoryStore {
       const conversation = parts.join("\n");
 
       // Use chat model for title generation
-      const { default: ConfigManager } = await import("../../utils/config/ConfigManager");
       const { default: AIProviderRegistry } = await import("../ai/AIProviderRegistry");
       const { default: RequestQueue } = await import("../ai/RequestQueue");
 
-      const modelId = ConfigManager.getModelForFeature("chat");
-      AIProviderRegistry.setActiveProvider(modelId || null);
-      const provider = AIProviderRegistry.getActive();
+      const provider = AIProviderRegistry.getProviderForFeature("chat");
       if (!provider) return null;
 
       const response = await RequestQueue.enqueue(() =>

@@ -7,26 +7,6 @@ import chatWindowManager from "../../src/ui/chat/ChatWindowManager";
 import type { ChatWindowOptions } from "../../src/types/chat";
 import testUtils from "../setup";
 
-// Mock ChatWindow class for testing
-class MockChatWindow {
-  id: string;
-  sessionId: string;
-  soulId: string;
-  nativeWindow: any = null;
-  destroyed = false;
-
-  constructor(id: string, sessionId: string, soulId: string) {
-    this.id = id;
-    this.sessionId = sessionId;
-    this.soulId = soulId;
-  }
-
-  destroy() {
-    this.destroyed = true;
-    this.nativeWindow = null;
-  }
-}
-
 describe("ChatWindowManager", () => {
   beforeEach(async () => {
     testUtils.resetStores();
@@ -55,30 +35,39 @@ describe("ChatWindowManager", () => {
     });
 
     it("should open a new chat window with defaults", async () => {
-      const window = await chatWindowManager.openChat();
+      const bridge = await chatWindowManager.openChat();
 
-      expect(window).to.exist;
-      expect(window.id).to.be.a("string");
-      expect(window.sessionId).to.be.a("string");
-      expect(window.soulId).to.be.a("string");
+      // openChat returns ChatWindowBridge (or null), not a plain object
+      expect(bridge).to.exist;
+      // Verify the window was registered via states
+      const states = chatWindowManager.getAllWindowStates();
+      expect(states).to.have.lengthOf(1);
+      expect(states[0].windowId).to.be.a("string");
+      expect(states[0].sessionId).to.be.a("string");
+      expect(states[0].soulId).to.be.a("string");
     });
 
     it("should open a chat window with specific soul", async () => {
       const options: ChatWindowOptions = {
         soulId: "academic",
       };
-      const window = await chatWindowManager.openChat(options);
+      const bridge = await chatWindowManager.openChat(options);
 
-      expect(window.soulId).to.equal("academic");
+      // Verify soul via window state (bridge has no public soulId getter)
+      const states = chatWindowManager.getAllWindowStates();
+      expect(states[0].soulId).to.equal("academic");
     });
 
     it("should open a chat window with specific session", async () => {
       const options: ChatWindowOptions = {
         sessionId: "test-session-123",
       };
-      const window = await chatWindowManager.openChat(options);
+      const bridge = await chatWindowManager.openChat(options);
 
-      expect(window.sessionId).to.equal("test-session-123");
+      // Verify session via findWindowBySession (returns ManagedChatWindow)
+      const found = chatWindowManager.findWindowBySession("test-session-123");
+      expect(found).to.exist;
+      expect(found!.sessionId).to.equal("test-session-123");
     });
 
     it("should open a chat window with context", async () => {
@@ -88,9 +77,9 @@ describe("ChatWindowManager", () => {
           selectedText: "Test selection",
         },
       };
-      const window = await chatWindowManager.openChat(options);
+      const bridge = await chatWindowManager.openChat(options);
 
-      expect(window).to.exist;
+      expect(bridge).to.exist;
     });
 
     it("should return existing window for same session", async () => {
@@ -98,17 +87,19 @@ describe("ChatWindowManager", () => {
         sessionId: "shared-session",
       };
 
-      const window1 = await chatWindowManager.openChat(options);
-      const window2 = await chatWindowManager.openChat(options);
+      const bridge1 = await chatWindowManager.openChat(options);
+      const bridge2 = await chatWindowManager.openChat(options);
 
-      expect(window1?.id).to.equal(window2?.id);
+      // Same session returns the same bridge instance
+      expect(bridge1).to.equal(bridge2);
     });
 
     it("should set active window on open", async () => {
-      const window = await chatWindowManager.openChat();
+      const bridge = await chatWindowManager.openChat();
 
+      // getActiveChat returns ChatWindowBridge, which should be the same instance
       const active = chatWindowManager.getActiveChat();
-      expect(active?.id).to.equal(window.id);
+      expect(active).to.equal(bridge);
     });
   });
 
@@ -119,18 +110,25 @@ describe("ChatWindowManager", () => {
     });
 
     it("should close a chat window", async () => {
-      const window = await chatWindowManager.openChat();
-      chatWindowManager.closeChat(window.id);
+      await chatWindowManager.openChat();
+      // Get window ID from state since openChat returns ChatWindowBridge (no .id)
+      const states = chatWindowManager.getAllWindowStates();
+      const windowId = states[0].windowId;
+
+      chatWindowManager.closeChat(windowId);
 
       const active = chatWindowManager.getActiveChat();
       expect(active).to.be.null;
     });
 
     it("should clear active window ID on close", async () => {
-      const window = await chatWindowManager.openChat();
-      expect(chatWindowManager.getActiveChat()?.id).to.equal(window.id);
+      await chatWindowManager.openChat();
+      expect(chatWindowManager.getActiveChat()).to.exist;
 
-      chatWindowManager.closeChat(window.id);
+      const states = chatWindowManager.getAllWindowStates();
+      const windowId = states[0].windowId;
+
+      chatWindowManager.closeChat(windowId);
       expect(chatWindowManager.getActiveChat()).to.be.null;
     });
 
@@ -161,11 +159,11 @@ describe("ChatWindowManager", () => {
     });
 
     it("should track active window correctly", async () => {
-      const window1 = await chatWindowManager.openChat();
-      expect(chatWindowManager.getActiveChat()?.id).to.equal(window1.id);
+      const bridge1 = await chatWindowManager.openChat();
+      expect(chatWindowManager.getActiveChat()).to.equal(bridge1);
 
-      const window2 = await chatWindowManager.openChat();
-      expect(chatWindowManager.getActiveChat()?.id).to.equal(window2.id);
+      const bridge2 = await chatWindowManager.openChat();
+      expect(chatWindowManager.getActiveChat()).to.equal(bridge2);
     });
   });
 
@@ -176,13 +174,19 @@ describe("ChatWindowManager", () => {
     });
 
     it("should switch session for a window", async () => {
-      const window = await chatWindowManager.openChat();
-      const originalSessionId = window.sessionId;
+      await chatWindowManager.openChat();
+      // Get window ID and session from state
+      const states = chatWindowManager.getAllWindowStates();
+      const windowId = states[0].windowId;
+      const originalSessionId = states[0].sessionId;
 
-      await chatWindowManager.switchSession(window.id, "new-session-id");
+      await chatWindowManager.switchSession(windowId, "new-session-id");
 
-      expect(window.sessionId).to.equal("new-session-id");
-      expect(window.sessionId).to.not.equal(originalSessionId);
+      // Verify the session was updated via findWindowBySession
+      const found = chatWindowManager.findWindowBySession("new-session-id");
+      expect(found).to.exist;
+      expect(found!.sessionId).to.equal("new-session-id");
+      expect(found!.sessionId).to.not.equal(originalSessionId);
     });
 
     it("should handle switching for non-existent window", async () => {
@@ -199,12 +203,16 @@ describe("ChatWindowManager", () => {
     });
 
     it("should focus a window", async () => {
-      const window1 = await chatWindowManager.openChat();
-      const window2 = await chatWindowManager.openChat();
+      const bridge1 = await chatWindowManager.openChat();
+      const bridge2 = await chatWindowManager.openChat();
 
-      chatWindowManager.focusWindow(window1.id);
+      // Get window1 ID from states (bridge has no .id)
+      const states = chatWindowManager.getAllWindowStates();
+      const window1Id = states[0].windowId;
 
-      expect(chatWindowManager.getActiveChat()?.id).to.equal(window1.id);
+      chatWindowManager.focusWindow(window1Id);
+
+      expect(chatWindowManager.getActiveChat()).to.equal(bridge1);
     });
 
     it("should handle focusing non-existent window", () => {
@@ -212,10 +220,16 @@ describe("ChatWindowManager", () => {
     });
 
     it("should handle focusing window without native window", async () => {
-      const window = await chatWindowManager.openChat();
-      window.nativeWindow = null;
+      await chatWindowManager.openChat();
+      const states = chatWindowManager.getAllWindowStates();
+      const windowId = states[0].windowId;
 
-      expect(() => chatWindowManager.focusWindow(window.id)).to.not.throw();
+      // The ManagedChatWindow already has nativeWindow set by openIndependentWindow
+      // Setting it to null simulates a closed/destroyed native window
+      const managedWin = (chatWindowManager as any).windows.get(windowId);
+      managedWin.nativeWindow = null;
+
+      expect(() => chatWindowManager.focusWindow(windowId)).to.not.throw();
     });
   });
 
@@ -226,24 +240,8 @@ describe("ChatWindowManager", () => {
     });
 
     it("should save window states", async () => {
-      const window1 = await chatWindowManager.openChat();
-      const window2 = await chatWindowManager.openChat();
-
-      // Mock state data
-      window1.state = {
-        windowId: window1.id,
-        sessionId: window1.sessionId,
-        soulId: window1.soulId,
-        bounds: { x: 100, y: 100, width: 800, height: 600 },
-        state: "normal",
-      };
-      window2.state = {
-        windowId: window2.id,
-        sessionId: window2.sessionId,
-        soulId: window2.soulId,
-        bounds: { x: 200, y: 200, width: 900, height: 700 },
-        state: "maximized",
-      };
+      await chatWindowManager.openChat();
+      await chatWindowManager.openChat();
 
       expect(() => chatWindowManager.saveWindowState()).to.not.throw();
     });
@@ -272,12 +270,12 @@ describe("ChatWindowManager", () => {
       const options: ChatWindowOptions = {
         sessionId: "test-session-123",
       };
-      const window = await chatWindowManager.openChat(options);
+      await chatWindowManager.openChat(options);
 
       const found = chatWindowManager.findWindowBySession("test-session-123");
 
       expect(found).to.exist;
-      expect(found?.id).to.equal(window.id);
+      expect(found!.sessionId).to.equal("test-session-123");
     });
 
     it("should return null for non-existent session", async () => {
@@ -294,20 +292,25 @@ describe("ChatWindowManager", () => {
     });
 
     it("should create default bounds for new window", async () => {
-      const window = await chatWindowManager.openChat();
+      await chatWindowManager.openChat();
 
-      expect(window.state).to.exist;
-      expect(window.state.bounds).to.exist;
-      expect(window.state.bounds.x).to.be.a("number");
-      expect(window.state.bounds.y).to.be.a("number");
-      expect(window.state.bounds.width).to.be.a("number");
-      expect(window.state.bounds.height).to.be.a("number");
+      // Window state is on ManagedChatWindow, accessible via getAllWindowStates
+      const states = chatWindowManager.getAllWindowStates();
+      expect(states).to.have.lengthOf(1);
+
+      const state = states[0];
+      expect(state.bounds).to.exist;
+      expect(state.bounds.x).to.be.a("number");
+      expect(state.bounds.y).to.be.a("number");
+      expect(state.bounds.width).to.be.a("number");
+      expect(state.bounds.height).to.be.a("number");
     });
 
     it("should have correct default window state", async () => {
-      const window = await chatWindowManager.openChat();
+      await chatWindowManager.openChat();
 
-      expect(window.state.state).to.equal("normal");
+      const states = chatWindowManager.getAllWindowStates();
+      expect(states[0].state).to.equal("normal");
     });
   });
 
@@ -328,13 +331,18 @@ describe("ChatWindowManager", () => {
     });
 
     it("should manage multiple independent windows", async () => {
-      const window1 = await chatWindowManager.openChat({ soulId: "default" });
-      const window2 = await chatWindowManager.openChat({ soulId: "academic" });
-      const window3 = await chatWindowManager.openChat({ soulId: "creative" });
+      await chatWindowManager.openChat({ soulId: "default" });
+      await chatWindowManager.openChat({ soulId: "academic" });
+      await chatWindowManager.openChat({ soulId: "creative" });
 
-      expect(window1.id).to.not.equal(window2.id);
-      expect(window2.id).to.not.equal(window3.id);
-      expect(window1.id).to.not.equal(window3.id);
+      // Each openChat creates a separate window with unique IDs
+      const states = chatWindowManager.getAllWindowStates();
+      expect(states).to.have.lengthOf(3);
+
+      const ids = states.map((s) => s.windowId);
+      expect(ids[0]).to.not.equal(ids[1]);
+      expect(ids[1]).to.not.equal(ids[2]);
+      expect(ids[0]).to.not.equal(ids[2]);
     });
 
     it("should track all open windows", async () => {
@@ -348,10 +356,11 @@ describe("ChatWindowManager", () => {
     });
 
     it("should maintain separate sessions per window", async () => {
-      const w1 = await chatWindowManager.openChat();
-      const w2 = await chatWindowManager.openChat();
+      await chatWindowManager.openChat();
+      await chatWindowManager.openChat();
 
-      expect(w1.sessionId).to.not.equal(w2.sessionId);
+      const states = chatWindowManager.getAllWindowStates();
+      expect(states[0].sessionId).to.not.equal(states[1].sessionId);
     });
   });
 
@@ -365,9 +374,9 @@ describe("ChatWindowManager", () => {
       const options: ChatWindowOptions = {
         showSidebar: true,
       };
-      const window = await chatWindowManager.openChat(options);
+      const bridge = await chatWindowManager.openChat(options);
 
-      expect(window).to.exist;
+      expect(bridge).to.exist;
     });
 
     it("should handle combined options", async () => {
@@ -380,10 +389,13 @@ describe("ChatWindowManager", () => {
           selectedText: "Selected",
         },
       };
-      const window = await chatWindowManager.openChat(options);
+      await chatWindowManager.openChat(options);
 
-      expect(window.soulId).to.equal("academic");
-      expect(window.sessionId).to.equal("test-session");
+      // Verify via findWindowBySession (ManagedChatWindow has sessionId and soulId)
+      const found = chatWindowManager.findWindowBySession("test-session");
+      expect(found).to.exist;
+      expect(found!.soulId).to.equal("academic");
+      expect(found!.sessionId).to.equal("test-session");
     });
   });
 });

@@ -188,7 +188,7 @@ export async function executeClaudeSkill(
 
     // 4. Call AI provider
     const query = typeof args.query === "string" ? args.query : "";
-    const provider = AIProviderRegistry.getActive();
+    const provider = AIProviderRegistry.getProviderForFeature("chat");
     if (!provider) {
       return {
         success: false,

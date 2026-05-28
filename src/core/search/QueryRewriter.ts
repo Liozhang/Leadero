@@ -42,7 +42,7 @@ export async function rewriteQuery(query: string): Promise<string> {
   if (sessionCache.has(key)) return sessionCache.get(key)!;
 
   try {
-    const provider = AIProviderRegistry.getActive();
+    const provider = AIProviderRegistry.getProviderForFeature("chat");
     if (!provider) return query;
 
     const result = await provider.execute({

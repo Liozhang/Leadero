@@ -12,7 +12,6 @@ import { createOpenAI } from '@ai-sdk/openai';
 import AICache from '../cache/AICache';
 import EmbeddingStore from '../search/EmbeddingStore';
 
-import { getPref } from '../../utils/prefs';
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
 import AIProviderRegistry from './AIProviderRegistry';
 import ConfigManager from '../../utils/config/ConfigManager';
@@ -56,12 +55,6 @@ export class EmbeddingsManager {
         }
       }
     } catch { /* ConfigManager may not be ready yet */ }
-
-    // Fallback to legacy prefs if unified routing didn't yield credentials
-    if (!apiKey) {
-      apiKey = getPref('ai.openai.apiKey') as string;
-      baseUrl = getPref('ai.openai.baseUrl') as string;
-    }
 
     if (!apiKey) {
       return;

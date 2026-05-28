@@ -1203,6 +1203,13 @@ function bindModelFieldSave(doc: Document) {
         if (model) {
           model.supportsVision = visionCheckbox.checked;
           ConfigManager.updateModel(model);
+          // Clear vision feature assignment if this model no longer supports it
+          if (!visionCheckbox.checked) {
+            const assigned = ConfigManager.getModelForFeature("vision" as any);
+            if (assigned === model.modelId) {
+              ConfigManager.setModelForFeature("vision" as any, "");
+            }
+          }
         }
       }
     });
@@ -1223,6 +1230,13 @@ function bindModelFieldSave(doc: Document) {
         if (model) {
           model.supportsImageGen = imageGenCheckbox.checked;
           ConfigManager.updateModel(model);
+          // Clear image-gen feature assignment if this model no longer supports it
+          if (!imageGenCheckbox.checked) {
+            const assigned = ConfigManager.getModelForFeature("image-gen" as any);
+            if (assigned === model.modelId) {
+              ConfigManager.setModelForFeature("image-gen" as any, "");
+            }
+          }
         }
       }
     });
@@ -1237,6 +1251,13 @@ function bindModelFieldSave(doc: Document) {
         if (model) {
           model.supportsImageEdit = imageEditCheckbox.checked;
           ConfigManager.updateModel(model);
+          // Clear image-edit feature assignment if this model no longer supports it
+          if (!imageEditCheckbox.checked) {
+            const assigned = ConfigManager.getModelForFeature("image-edit" as any);
+            if (assigned === model.modelId) {
+              ConfigManager.setModelForFeature("image-edit" as any, "");
+            }
+          }
         }
       }
     });
@@ -1462,6 +1483,13 @@ async function handleEditModelSave(doc: Document) {
   model.supportsImageEdit = !!imageEditCb?.checked;
   model.imageParams = readImageParamsFromForm(doc);
     ConfigManager.updateModel(model);
+    // Clear vision feature assignment if this model no longer supports it
+    if (!visionCb?.checked) {
+      const assigned = ConfigManager.getModelForFeature("vision" as any);
+      if (assigned === model.modelId) {
+        ConfigManager.setModelForFeature("vision" as any, "");
+      }
+    }
   } catch {
     // If explicit save fails, real-time save may have already persisted most fields
   }

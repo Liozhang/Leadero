@@ -15,18 +15,16 @@ const handlers = {
     imageSource: string;
     prompt: string;
   }): Promise<any> {
+    // Only use dedicated image-edit or image-gen providers — no fallback.
     let provider = AIProviderRegistry.getProviderForFeature("image-edit");
     if (!provider) {
       provider = AIProviderRegistry.getProviderForFeature("image-gen");
     }
     if (!provider) {
-      provider = AIProviderRegistry.getActive() ?? null;
-    }
-    if (!provider) {
       return {
         success: false,
         error: "not-configured",
-        message: "Image editing model not configured. Set up an image-edit or image-gen model in Preferences.",
+        message: "Image editing is not enabled. Assign a model to the image-edit or image-gen feature in Preferences.",
       };
     }
 
@@ -91,17 +89,14 @@ const handlers = {
     prompt: string;
     size?: string;
   }): Promise<any> {
-    // Use the dedicated image-gen provider, not the chat provider.
-    // Falls back to getActive() only if no image-gen model is assigned.
-    let provider = AIProviderRegistry.getProviderForFeature("image-gen");
-    if (!provider) {
-      provider = AIProviderRegistry.getActive() ?? null;
-    }
+    // Only use the dedicated image-gen provider — no fallback to chat/agent.
+    // If no image-gen feature is assigned, image generation is disabled.
+    const provider = AIProviderRegistry.getProviderForFeature("image-gen");
     if (!provider) {
       return {
         success: false,
         error: "not-configured",
-        message: "Image generation model not configured. Set up an image-gen model in Preferences → AI.",
+        message: "Image generation is not enabled. Assign a model to the image-gen feature in Preferences → AI.",
       };
     }
 

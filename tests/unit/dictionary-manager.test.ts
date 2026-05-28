@@ -50,6 +50,9 @@ function setupZoteroMock(): void {
 
 // ========== Imports ==========
 
+// Save original Zotero.HTTP before any mock overwrites it
+const _origHTTP = (globalThis as any).Zotero?.HTTP;
+
 import * as DictionaryManagerMod from "../../src/core/research/DictionaryManager";
 const dm = DictionaryManagerMod.default;
 const { BUILTIN_CN_WORDS } = DictionaryManagerMod;
@@ -69,6 +72,12 @@ describe("DictionaryManager", () => {
     (dm as any).dictDir = "";
     __resetModuleState();
     researchGraphTracker.reset();
+  });
+
+  afterEach(() => {
+    // Restore original Zotero.HTTP to avoid polluting other test files
+    const z = (globalThis as any).Zotero;
+    if (z && _origHTTP) { z.HTTP = _origHTTP; }
   });
 
   // ==================== 1. parseDictTextContent ====================
@@ -270,6 +279,9 @@ describe("ResearchGraphTracker — Biomedical", () => {
   afterEach(() => {
     __resetModuleState();
     researchGraphTracker.reset();
+    // Restore original Zotero.HTTP to avoid polluting other test files
+    const z = (globalThis as any).Zotero;
+    if (z && _origHTTP) { z.HTTP = _origHTTP; }
   });
 
   // ==================== 5. segmentCJK — Biomedical ====================

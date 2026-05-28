@@ -5,7 +5,7 @@ import type {
   AgentState,
   AgentMode,
 } from "../../types/agent";
-import type { AIMessage, AIResponse, AITool } from "../../types/ai";
+import type { AIMessage, AIResponse, AITool, IAIProvider } from "../../types/ai";
 import type { CompactBoundary } from "../../types/compact";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import ConfigManager from "../../utils/config/ConfigManager";
@@ -68,6 +68,9 @@ class AgentEngine {
   private cancelToken: { aborted: boolean } | null = null;
   private cancelExecution: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
+  /** Reference to the provider currently being used for streaming, so cancelStream()
+   *  can abort the correct one even after execute() restores the previous provider. */
+  private streamingProvider: IAIProvider | null = null;
   private currentApprovalUICallback?: (skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">;
   private currentContinuationCallback?: (iterations: number) => Promise<boolean>;
   private currentSteeringCallback?: AgentInput["onSteering"];
@@ -194,6 +197,17 @@ class AgentEngine {
 
       registry.setActiveProvider(modelId || null);
 
+      // Resolve the provider that will be used for this execution.
+      const provider = registry.getActive();
+      if (!provider) {
+        // modelId was provided but provider couldn't be resolved — explicit misconfiguration.
+        if (modelId) {
+          throw new Error(`Agent model "${modelId}" is configured but no provider could be resolved for it. Check the model settings.`);
+        }
+        // No agent model configured at all — let executeInternal try its own fallback.
+      }
+      this.streamingProvider = provider ?? null;
+
       try {
         const result = await this.executeInternal(input, resetIdleTimer);
 
@@ -217,6 +231,7 @@ class AgentEngine {
     } finally {
       if (idleTimer) clearTimeout(idleTimer);
       this.cancelExecution = null;
+      this.streamingProvider = null;
       this.currentApprovalUICallback = undefined;
       this.currentContinuationCallback = undefined;
       this.currentSteeringCallback = undefined;
@@ -237,9 +252,10 @@ class AgentEngine {
     if (this.cancelToken) {
       this.cancelToken.aborted = true;
     }
-    // Also abort at the provider level
-    const provider = AIProviderRegistry.getActive();
-    provider?.abort?.();
+    // Abort at the provider level using the stored reference, not getActive().
+    // execute() restores the previous provider in finally, so getActive() may
+    // return the wrong provider by the time cancelStream() is called.
+    this.streamingProvider?.abort?.();
   }
 
   /**
