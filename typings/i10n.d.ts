@@ -603,6 +603,8 @@ export type FluentMessageId =
   | 'pref-auto-tag'
   | 'pref-brain-abstraction'
   | 'pref-brain-auto-cleanup'
+  | 'pref-brain-lang-auto'
+  | 'pref-brain-output-language'
   | 'pref-brain-batch-limit'
   | 'pref-brain-clear'
   | 'pref-brain-confidence'

@@ -19,6 +19,7 @@
  */
 
 import { getPref } from "../../utils/prefs";
+import { getPrefDynamic } from "../../utils/prefs";
 import type {
   ExtractResult,
   ExtractedConcept,
@@ -549,9 +550,12 @@ class ConceptExtractor {
       }
 
       // Build request — no hardcoded maxTokens, let model config decide
+      // Resolve output language instruction
+      const langInstruction = this.resolveLanguageInstruction();
+
       const requestParams: any = {
         messages: [
-          { role: 'system', content: EXTRACTION_PROMPT },
+          { role: 'system', content: EXTRACTION_PROMPT + (langInstruction ? '\n\n' + langInstruction : '') },
           {
             role: 'user',
             content: `Extract academic knowledge from the following ${sourceType}:\n\n${text}`,
@@ -608,6 +612,37 @@ class ConceptExtractor {
       emptyResult._diagnostic = `AI call failed: ${e instanceof Error ? e.message : String(e)}`;
       return emptyResult;
     }
+  }
+
+  // ─── Language Resolution ─────────────────────────────────────────
+
+  /**
+   * Resolve output language instruction based on user preference.
+   * - "auto": follow Zotero locale
+   * - specific code (e.g. "zh-CN", "en"): use that language
+   */
+  private resolveLanguageInstruction(): string {
+    const pref = getPrefDynamic('brain.outputLanguage') as string || 'auto';
+    if (pref === 'en') return ''; // English is the default, no instruction needed
+
+    let lang: string;
+    if (pref === 'auto') {
+      const locale = Zotero.locale || 'en-US';
+      if (locale.startsWith('en')) return '';
+      lang = locale;
+    } else {
+      lang = pref;
+    }
+
+    const langNames: Record<string, string> = {
+      'zh': 'Chinese (中文)', 'zh-CN': 'Chinese (中文)', 'zh-TW': 'Chinese (繁體中文)',
+      'ja': 'Japanese (日本語)', 'ko': 'Korean (한국어)',
+      'de': 'German (Deutsch)', 'fr': 'French (Français)',
+      'es': 'Spanish (Español)', 'pt': 'Portuguese (Português)',
+      'ru': 'Russian (Русский)', 'it': 'Italian (Italiano)',
+    };
+    const label = langNames[lang] || langNames[lang.split('-')[0]] || lang;
+    return `## Output Language\n\nOutput ALL concept names, descriptions, keywords, and relation descriptions in ${label}.`;
   }
 
   // ─── Response Parsing ────────────────────────────────────────────

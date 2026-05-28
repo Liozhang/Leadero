@@ -40,7 +40,7 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
     openHubPlaceholder();
   },
 
-  openBrain: async (_ctx: ShortcutContext) => {
+  openBrainDashboard: async (_ctx: ShortcutContext) => {
     await brainWindowManager.openBrain();
   },
 

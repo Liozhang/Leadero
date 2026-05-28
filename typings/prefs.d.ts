@@ -191,6 +191,7 @@ declare namespace _ZoteroTypes {
       "brain.autoCleanup": boolean;
       "brain.cleanupInterval": number;
       "brain.inferRelations": boolean;
+      "brain.outputLanguage": string;
       "brain.schemaVersion": number;
       "autoActions.retractionCheck": boolean;
       "autoActions.annotationTagSync": boolean;
