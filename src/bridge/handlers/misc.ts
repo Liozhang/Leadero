@@ -48,7 +48,7 @@ export async function handleSaveAsNote(ctx: BridgeContext, payload: any): Promis
     ctx.notify('progress', {
       type: 'error',
       sessionId: ctx.getState().sessionId,
-      info: { message: `Save as note failed: ${err.message}` },
+      error: `Save as note failed: ${err.message}`,
     });
   }
 }

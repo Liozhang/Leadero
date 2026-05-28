@@ -61,7 +61,7 @@ export async function handleExportChat(ctx: BridgeContext, payload: any): Promis
     ctx.notify('progress', {
       type: 'error',
       sessionId: ctx.getState().sessionId,
-      info: { message: `Export failed: ${err.message}` },
+      error: `Export failed: ${err.message}`,
     });
   }
 }
@@ -79,7 +79,7 @@ export async function handleEditMessage(ctx: BridgeContext, payload: any): Promi
     ctx.notify('progress', {
       type: 'error',
       sessionId: ctx.getState().sessionId,
-      info: { message: `Edit failed: ${err.message}` },
+      error: `Edit failed: ${err.message}`,
     });
   }
 }
