@@ -984,7 +984,7 @@ function bindUnifiedEvents(doc: Document) {
   for (const feature of ALL_FEATURES) {
     const checkbox = doc.getElementById(`leadero-feature-${feature}`) as any;
     if (checkbox) {
-      checkbox.addEventListener("command", () => {
+      checkbox.addEventListener("change", () => {
         handleFeatureCheckboxChange(doc, feature, checkbox.checked);
       });
     }
@@ -1182,7 +1182,7 @@ function bindModelFieldSave(doc: Document) {
   // Thinking checkbox
   const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
   if (thinkingCheckbox) {
-    thinkingCheckbox.addEventListener("command", () => {
+    thinkingCheckbox.addEventListener("change", () => {
       if (modelFormIsNew) return;
       if (!currentSelectedModelId) return;
 
@@ -1197,7 +1197,7 @@ function bindModelFieldSave(doc: Document) {
   // Vision checkbox
   const visionCheckbox = doc.getElementById("leadero-model-vision") as any;
   if (visionCheckbox) {
-    visionCheckbox.addEventListener("command", () => {
+    visionCheckbox.addEventListener("change", () => {
       if (!modelFormIsNew && currentSelectedModelId) {
         const model = ConfigManager.getModel(currentSelectedModelId);
         if (model) {
@@ -1218,7 +1218,7 @@ function bindModelFieldSave(doc: Document) {
   // Image-gen checkbox: toggle imageParams section visibility
   const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
   if (imageGenCheckbox) {
-    imageGenCheckbox.addEventListener("command", () => {
+    imageGenCheckbox.addEventListener("change", () => {
       const paramsSection = doc.getElementById("leadero-image-params-section") as HTMLElement;
       const imageEditCheckbox = doc.getElementById("leadero-model-image-edit") as any;
       const showParams = imageGenCheckbox.checked || (imageEditCheckbox?.checked || false);
@@ -1245,7 +1245,7 @@ function bindModelFieldSave(doc: Document) {
   // Image-edit checkbox
   const imageEditCheckbox = doc.getElementById("leadero-model-image-edit") as any;
   if (imageEditCheckbox) {
-    imageEditCheckbox.addEventListener("command", () => {
+    imageEditCheckbox.addEventListener("change", () => {
       if (!modelFormIsNew && currentSelectedModelId) {
         const model = ConfigManager.getModel(currentSelectedModelId);
         if (model) {
@@ -1437,6 +1437,10 @@ async function handleEditModelSave(doc: Document) {
 
   const provider = ConfigManager.getProvider(model.providerId);
   if (!provider) return;
+
+  // Read checkbox states from DOM before testing — real-time handlers may not have fired
+  const imageGenCb = doc.getElementById("leadero-model-image-gen") as any;
+  model.supportsImageGen = !!imageGenCb?.checked;
 
   // Always test connection — local LLMs may not need an API key
   const testSuccess = await testModelConnection(
