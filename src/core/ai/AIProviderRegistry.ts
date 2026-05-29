@@ -490,7 +490,7 @@ class UnifiedAIProvider implements IAIProvider {
           promptTokens: result.usage.promptTokens,
           completionTokens: result.usage.completionTokens,
           totalTokens: result.usage.totalTokens,
-          ...this.extractCacheTokens(result),
+          ...this.extractExtendedTokens(result),
         } : undefined,
         finishReason: result.finishReason,
       };
@@ -610,10 +610,21 @@ class UnifiedAIProvider implements IAIProvider {
       function: { name: tc.name, arguments: tc.arguments },
     }));
 
+    // Merge cache tokens from StreamingFetch with reasoning from AI SDK metadata
+    const extended = this.extractExtendedTokens(streamResult as any);
+    const streamUsage: AIUsage = {
+      promptTokens: streamResult.usage.promptTokens,
+      completionTokens: streamResult.usage.completionTokens,
+      totalTokens: streamResult.usage.totalTokens,
+      cacheReadTokens: streamResult.usage.cacheReadTokens || extended.cacheReadTokens || 0,
+      cacheWriteTokens: streamResult.usage.cacheWriteTokens || extended.cacheWriteTokens || 0,
+      reasoningTokens: extended.reasoningTokens,
+    };
+
     return {
       content: streamResult.content,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-      usage: streamResult.usage,
+      usage: streamUsage,
       finishReason: toolCalls.length > 0 ? 'tool_calls' : 'stop',
     };
   }
@@ -706,6 +717,7 @@ class UnifiedAIProvider implements IAIProvider {
           promptTokens: result.usage.promptTokens,
           completionTokens: result.usage.completionTokens,
           totalTokens: result.usage.totalTokens,
+          ...this.extractExtendedTokens(result),
         } : {
           promptTokens: 0,
           completionTokens: 0,
@@ -842,10 +854,6 @@ class UnifiedAIProvider implements IAIProvider {
   }
 
   /**
-   * Extract cache tokens from Vercel AI SDK result (undocumented fields).
-   * Returns { cacheReadTokens, cacheWriteTokens } — both default to 0.
-   */
-  /**
    * Record token usage to persistent store. Fire-and-forget — never blocks or throws.
    */
   private recordTokenUsage(request: AIRequest, usage: AIUsage | undefined): void {
@@ -860,22 +868,26 @@ class UnifiedAIProvider implements IAIProvider {
         totalTokens: usage.totalTokens || 0,
         cacheReadTokens: (usage as any).cacheReadTokens || 0,
         cacheWriteTokens: (usage as any).cacheWriteTokens || 0,
+        reasoningTokens: (usage as any).reasoningTokens || 0,
       });
     } catch { /* non-critical */ }
   }
 
-  /** Extract cache tokens from Vercel AI SDK result (undocumented fields).
-   *  Returns { cacheReadTokens, cacheWriteTokens } — both default to 0.
+  /** Extract extended tokens (cache + reasoning) from AI SDK result.
+   *  Returns { cacheReadTokens, cacheWriteTokens, reasoningTokens } — all default to 0.
    */
-  private extractCacheTokens(result: any): { cacheReadTokens: number; cacheWriteTokens: number } {
+  private extractExtendedTokens(result: any): { cacheReadTokens: number; cacheWriteTokens: number; reasoningTokens: number } {
     try {
       const raw = result?.response?.usage;
-      return {
-        cacheReadTokens: raw?.cache_read_input_tokens || raw?.cached_tokens || 0,
-        cacheWriteTokens: raw?.cache_creation_input_tokens || 0,
-      };
+      const cacheRead = raw?.cache_read_input_tokens || raw?.cached_tokens || 0;
+      const cacheWrite = raw?.cache_creation_input_tokens || 0;
+      // Reasoning tokens: OpenAI o1/o3 via providerMetadata, or raw completion_tokens_details
+      const reasoning = result?.providerMetadata?.openai?.reasoningTokens
+        || raw?.completion_tokens_details?.reasoning_tokens
+        || 0;
+      return { cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, reasoningTokens: reasoning };
     } catch {
-      return { cacheReadTokens: 0, cacheWriteTokens: 0 };
+      return { cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0 };
     }
   }
 

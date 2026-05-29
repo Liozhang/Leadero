@@ -12,6 +12,7 @@ interface SessionUsage {
   outputTokens: number;
   cacheReadTokens: number;
   cacheWriteTokens: number;
+  reasoningTokens: number;
   modelId: string;
 }
 
@@ -54,6 +55,7 @@ class CostTracker {
         outputTokens: 0,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
+        reasoningTokens: 0,
         modelId,
       };
       this.sessions.set(sessionId, session);
@@ -63,6 +65,7 @@ class CostTracker {
     session.outputTokens += usage.completionTokens || 0;
     session.cacheReadTokens += usage.cacheReadTokens || 0;
     session.cacheWriteTokens += usage.cacheWriteTokens || 0;
+    session.reasoningTokens += usage.reasoningTokens || 0;
     if (modelId) session.modelId = modelId;
   }
 

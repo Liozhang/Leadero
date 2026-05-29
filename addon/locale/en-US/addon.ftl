@@ -941,6 +941,54 @@ usage-calls = { $count } calls
 usage-cost = ${ $cost }
 usage-est-suffix = * estimated
 
+# Usage Dashboard — Stat Cards
+usage-input-tokens = Input Tokens
+usage-output-tokens = Output Tokens
+usage-cache-hit = Cache Hit
+usage-thinking = Thinking
+
+# Usage Dashboard — Error & Retry
+usage-load-error = Failed to load usage data
+usage-retry = Retry
+
+# Usage Dashboard — Heatmap
+usage-heatmap-title = Token Usage
+usage-legend-less = Less
+usage-legend-more = More
+
+# Usage Dashboard — Table Headers
+usage-col-name = Name
+usage-col-calls = Calls
+usage-col-input = Input
+usage-col-output = Output
+usage-col-cache = Cache
+usage-col-thinking = Thinking
+usage-col-total = Total
+usage-col-cost = Cost
+
+# Usage Dashboard — Day Labels
+usage-day-mon = Mon
+usage-day-tue = Tue
+usage-day-wed = Wed
+usage-day-thu = Thu
+usage-day-fri = Fri
+usage-day-sat = Sat
+usage-day-sun = Sun
+
+# Usage Dashboard — Month Labels
+usage-month-jan = Jan
+usage-month-feb = Feb
+usage-month-mar = Mar
+usage-month-apr = Apr
+usage-month-may = May
+usage-month-jun = Jun
+usage-month-jul = Jul
+usage-month-aug = Aug
+usage-month-sep = Sep
+usage-month-oct = Oct
+usage-month-nov = Nov
+usage-month-dec = Dec
+
 # Collapsible
 markdown-expand-full = Expand full text
 

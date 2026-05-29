@@ -16,12 +16,26 @@ const USAGE_LOCALE_KEYS: string[] = [
   'usage-title', 'usage-desc',
   // Stats cards
   'usage-total-tokens', 'usage-today-tokens', 'usage-est-cost', 'usage-total-calls',
-  // Breakdown
+  'usage-input-tokens', 'usage-output-tokens', 'usage-cache-hit', 'usage-thinking',
+  // Breakdown tabs & headers
   'usage-by-model', 'usage-by-feature', 'usage-by-soul',
+  'usage-col-name', 'usage-col-calls', 'usage-col-input', 'usage-col-output',
+  'usage-col-cache', 'usage-col-thinking', 'usage-col-total', 'usage-col-cost',
   // Empty state
   'usage-no-data', 'usage-no-data-desc',
+  // Error & retry
+  'usage-load-error', 'usage-retry',
   // Time range
   'usage-7d', 'usage-30d', 'usage-all',
+  // Heatmap
+  'usage-heatmap-title', 'usage-legend-less', 'usage-legend-more',
+  // Day labels
+  'usage-day-mon', 'usage-day-tue', 'usage-day-wed', 'usage-day-thu',
+  'usage-day-fri', 'usage-day-sat', 'usage-day-sun',
+  // Month labels
+  'usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr',
+  'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug',
+  'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec',
   // Formatted values
   'usage-tokens', 'usage-calls', 'usage-cost', 'usage-est-suffix',
 ];

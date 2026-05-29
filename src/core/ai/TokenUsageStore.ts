@@ -8,7 +8,7 @@
  * @module core/ai/TokenUsageStore
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const SCHEMA_PREF_KEY = "extensions.zotero.leadero.tokenUsageSchemaVersion";
 
 /** Flush every N records */
@@ -26,6 +26,7 @@ interface TokenRecord {
   totalTokens: number;
   cacheReadTokens: number;
   cacheWriteTokens: number;
+  reasoningTokens: number;
   isEstimated: boolean;
   sessionId?: string;
   soulId?: string;
@@ -38,9 +39,13 @@ export interface TokenUsageStats {
   todayTokens: number;
   estimatedCost: number;
   costCurrency: string;
-  byModel: Array<{ modelId: string; calls: number; tokens: number; cost: number }>;
-  byFeature: Array<{ feature: string; calls: number; tokens: number }>;
-  bySoul: Array<{ soulId: string; calls: number; tokens: number }>;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalCacheReadTokens: number;
+  totalReasoningTokens: number;
+  byModel: Array<{ modelId: string; calls: number; tokens: number; cost: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
+  byFeature: Array<{ feature: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
+  bySoul: Array<{ soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
 }
 
 export interface HeatmapDay {
@@ -108,6 +113,7 @@ class TokenUsageStore {
           total_tokens      INTEGER NOT NULL DEFAULT 0,
           cache_read_tokens INTEGER DEFAULT 0,
           cache_write_tokens INTEGER DEFAULT 0,
+          reasoning_tokens  INTEGER DEFAULT 0,
           is_estimated      INTEGER DEFAULT 0,
           session_id        TEXT,
           soul_id           TEXT,
@@ -124,6 +130,17 @@ class TokenUsageStore {
       await Zotero.DB.queryAsync(
         "CREATE INDEX IF NOT EXISTS idx_tu_model ON leadero_token_usage(model_id)",
       );
+
+      // v1 -> v2: add reasoning_tokens column
+      if (currentVersion === 1) {
+        try {
+          await Zotero.DB.queryAsync(
+            "ALTER TABLE leadero_token_usage ADD COLUMN reasoning_tokens INTEGER DEFAULT 0"
+          );
+        } catch (e: any) {
+          // Column may already exist — skip
+        }
+      }
 
       Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
     }
@@ -148,6 +165,7 @@ class TokenUsageStore {
     totalTokens: number;
     cacheReadTokens?: number;
     cacheWriteTokens?: number;
+    reasoningTokens?: number;
     isEstimated?: boolean;
     sessionId?: string;
     soulId?: string;
@@ -160,6 +178,7 @@ class TokenUsageStore {
       totalTokens: params.totalTokens || 0,
       cacheReadTokens: params.cacheReadTokens || 0,
       cacheWriteTokens: params.cacheWriteTokens || 0,
+      reasoningTokens: params.reasoningTokens || 0,
       isEstimated: params.isEstimated || false,
       sessionId: params.sessionId,
       soulId: params.soulId,
@@ -184,11 +203,11 @@ class TokenUsageStore {
           await Zotero.DB.queryAsync(
             `INSERT INTO leadero_token_usage
               (feature, model_id, prompt_tokens, completion_tokens, total_tokens,
-               cache_read_tokens, cache_write_tokens, is_estimated, session_id, soul_id, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               cache_read_tokens, cache_write_tokens, reasoning_tokens, is_estimated, session_id, soul_id, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               r.feature, r.modelId, r.promptTokens, r.completionTokens, r.totalTokens,
-              r.cacheReadTokens, r.cacheWriteTokens, r.isEstimated ? 1 : 0,
+              r.cacheReadTokens, r.cacheWriteTokens, r.reasoningTokens, r.isEstimated ? 1 : 0,
               r.sessionId || null, r.soulId || null, r.createdAt,
             ],
           );
@@ -250,7 +269,10 @@ class TokenUsageStore {
 
     // Overall totals
     const totalRow: any = (await Zotero.DB.queryAsync(
-      `SELECT COALESCE(SUM(total_tokens),0) as total, COUNT(*) as cnt FROM leadero_token_usage WHERE ${where}`,
+      `SELECT COALESCE(SUM(total_tokens),0) as total, COUNT(*) as cnt,
+              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
+       FROM leadero_token_usage WHERE ${where}`,
       params,
     ))[0];
 
@@ -266,7 +288,8 @@ class TokenUsageStore {
     // By model
     const modelRows: any[] = await Zotero.DB.queryAsync(
       `SELECT model_id, COUNT(*) as cnt, SUM(total_tokens) as total,
-              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct
+              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
        FROM leadero_token_usage WHERE ${where}
        GROUP BY model_id ORDER BY total DESC`,
       params,
@@ -274,7 +297,9 @@ class TokenUsageStore {
 
     // By feature
     const featureRows: any[] = await Zotero.DB.queryAsync(
-      `SELECT feature, COUNT(*) as cnt, SUM(total_tokens) as total
+      `SELECT feature, COUNT(*) as cnt, SUM(total_tokens) as total,
+              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
        FROM leadero_token_usage WHERE ${where}
        GROUP BY feature ORDER BY total DESC`,
       params,
@@ -282,7 +307,9 @@ class TokenUsageStore {
 
     // By soul
     const soulRows: any[] = await Zotero.DB.queryAsync(
-      `SELECT soul_id, COUNT(*) as cnt, SUM(total_tokens) as total
+      `SELECT soul_id, COUNT(*) as cnt, SUM(total_tokens) as total,
+              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
        FROM leadero_token_usage WHERE ${where} AND soul_id IS NOT NULL
        GROUP BY soul_id ORDER BY total DESC`,
       params,
@@ -305,21 +332,37 @@ class TokenUsageStore {
       todayTokens: todayRow?.total || 0,
       estimatedCost: totalCost,
       costCurrency: dominantCurrency,
+      totalInputTokens: totalRow?.pt || 0,
+      totalOutputTokens: totalRow?.ct || 0,
+      totalCacheReadTokens: totalRow?.crt || 0,
+      totalReasoningTokens: totalRow?.rt || 0,
       byModel: modelRows.map((r: any) => ({
         modelId: r.model_id,
         calls: r.cnt,
         tokens: r.total || 0,
         cost: estimateCost(r.pt || 0, r.ct || 0, r.model_id),
+        inputTokens: r.pt || 0,
+        outputTokens: r.ct || 0,
+        cacheReadTokens: r.crt || 0,
+        reasoningTokens: r.rt || 0,
       })),
       byFeature: featureRows.map((r: any) => ({
         feature: r.feature,
         calls: r.cnt,
         tokens: r.total || 0,
+        inputTokens: r.pt || 0,
+        outputTokens: r.ct || 0,
+        cacheReadTokens: r.crt || 0,
+        reasoningTokens: r.rt || 0,
       })),
       bySoul: soulRows.map((r: any) => ({
         soulId: r.soul_id || "",
         calls: r.cnt,
         tokens: r.total || 0,
+        inputTokens: r.pt || 0,
+        outputTokens: r.ct || 0,
+        cacheReadTokens: r.crt || 0,
+        reasoningTokens: r.rt || 0,
       })),
     };
   }

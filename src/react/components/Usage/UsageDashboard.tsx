@@ -10,19 +10,20 @@ const bridge = (): PostMessageBridge => (window as any).__bridge;
 async function usageRequest<T = any>(method: string, payload?: any): Promise<T | null> {
   const b = (window as any).__bridge;
   if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload);
+  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload, 10000);
   if (res?.success && res.data != null) return res.data;
   if (res?.error) throw new Error(res.error);
   return null;
 }
 
 interface HeatmapDay { date: string; totalTokens: number; count: number; }
-interface ModelEntry { modelId: string; calls: number; tokens: number; cost: number; }
-interface FeatureEntry { feature: string; calls: number; tokens: number; }
-interface SoulEntry { soulId: string; calls: number; tokens: number; }
+interface ModelEntry { modelId: string; calls: number; tokens: number; cost: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
+interface FeatureEntry { feature: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
+interface SoulEntry { soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
 interface UsageStats {
   totalTokens: number; totalCalls: number; todayTokens: number;
   estimatedCost: number; costCurrency: string;
+  totalInputTokens: number; totalOutputTokens: number; totalCacheReadTokens: number; totalReasoningTokens: number;
   byModel: ModelEntry[]; byFeature: FeatureEntry[]; bySoul: SoulEntry[];
 }
 
@@ -60,6 +61,7 @@ export function UsageDashboard(): React.ReactElement {
   const [heatmap, setHeatmap] = useState<HeatmapDay[]>([]);
   const [range, setRange] = useState<RangeType>('30d');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [breakdownView, setBreakdownView] = useState<BreakdownView>('model');
   const [heatmapColor, setHeatmapColor] = useState(() => {
     try {
@@ -69,16 +71,23 @@ export function UsageDashboard(): React.ReactElement {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
+      let payload: any = undefined;
+      if (range === '7d') payload = { from: Date.now() - 7 * 86400000 };
+      else if (range === '30d') payload = { from: Date.now() - 30 * 86400000 };
+
       const [s, h] = await Promise.all([
-        usageRequest<UsageStats>('usage.getStats'),
+        usageRequest<UsageStats>('usage.getStats', payload),
         usageRequest<HeatmapDay[]>('usage.getHeatmap'),
       ]);
       if (s) setStats(s);
       if (h) setHeatmap(h);
-    } catch { /* silent */ }
+    } catch (e: any) {
+      setError(e.message || 'Unknown error');
+    }
     setLoading(false);
-  }, []);
+  }, [range]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -112,6 +121,12 @@ export function UsageDashboard(): React.ReactElement {
 
       {loading ? (
         <div className="usage-empty"><div className="brain-spinner" /></div>
+      ) : error ? (
+        <div className="usage-empty">
+          <div className="usage-empty-title">{getString('usage-load-error')}</div>
+          <div className="usage-empty-desc">{error}</div>
+          <button className="usage-retry-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
+        </div>
       ) : stats && stats.totalCalls > 0 ? (
         <>
           <UsageStatsCards stats={stats} />
@@ -133,12 +148,20 @@ function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
   return (
     <div className="usage-stats-grid">
       <div className="usage-stat-card">
-        <span className="stat-label">{getString('usage-total-tokens')}</span>
-        <span className="stat-value">{formatTokens(stats.totalTokens)}</span>
+        <span className="stat-label">{getString('usage-input-tokens')}</span>
+        <span className="stat-value">{formatTokens(stats.totalInputTokens)}</span>
       </div>
       <div className="usage-stat-card">
-        <span className="stat-label">{getString('usage-today-tokens')}</span>
-        <span className="stat-value">{formatTokens(stats.todayTokens)}</span>
+        <span className="stat-label">{getString('usage-output-tokens')}</span>
+        <span className="stat-value">{formatTokens(stats.totalOutputTokens)}</span>
+      </div>
+      <div className="usage-stat-card">
+        <span className="stat-label">{getString('usage-cache-hit')}</span>
+        <span className="stat-value">{formatTokens(stats.totalCacheReadTokens)}</span>
+      </div>
+      <div className="usage-stat-card">
+        <span className="stat-label">{getString('usage-thinking')}</span>
+        <span className="stat-value">{formatTokens(stats.totalReasoningTokens)}</span>
       </div>
       <div className="usage-stat-card">
         <span className="stat-label">{getString('usage-est-cost')}</span>
@@ -314,16 +337,24 @@ function UsageBreakdown({ stats, view, onViewChange }: {
       </div>
 
       <div className="usage-table-header">
-        <span>{view === 'model' ? 'Model' : view === 'feature' ? 'Feature' : 'Agent'}</span>
-        <span>Calls</span>
-        <span>Tokens</span>
-        <span>Cost</span>
+        <span>{getString('usage-col-name')}</span>
+        <span>{getString('usage-col-calls')}</span>
+        <span>{getString('usage-col-input')}</span>
+        <span>{getString('usage-col-output')}</span>
+        <span>{getString('usage-col-cache')}</span>
+        <span>{getString('usage-col-thinking')}</span>
+        <span>{getString('usage-col-total')}</span>
+        <span>{getString('usage-col-cost')}</span>
       </div>
 
       {rows.map((row: any, i: number) => (
         <div key={i} className="usage-table-row">
           <span>{view === 'feature' ? (FEATURE_LABELS[row.feature] || row.feature) : (row.modelId || row.soulId || '—')}</span>
           <span>{row.calls}</span>
+          <span>{formatTokens(row.inputTokens ?? 0)}</span>
+          <span>{formatTokens(row.outputTokens ?? 0)}</span>
+          <span>{formatTokens(row.cacheReadTokens ?? 0)}</span>
+          <span>{formatTokens(row.reasoningTokens ?? 0)}</span>
           <span>{formatTokens(row.tokens)}</span>
           <span className="cost-cell">
             {row.cost != null ? formatCost(row.cost, stats.costCurrency) : '—'}

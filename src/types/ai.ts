@@ -74,6 +74,7 @@ export interface AIUsage {
   totalTokens: number;
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
+  reasoningTokens?: number;
 }
 
 export interface ProviderCapabilities {

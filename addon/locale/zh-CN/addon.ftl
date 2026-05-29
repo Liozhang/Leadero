@@ -929,6 +929,54 @@ usage-calls = { $count } 次调用
 usage-cost = ¥{ $cost }
 usage-est-suffix = * 估算值
 
+# Usage Dashboard — Stat Cards
+usage-input-tokens = 输入 Token
+usage-output-tokens = 输出 Token
+usage-cache-hit = 缓存命中
+usage-thinking = 思考
+
+# Usage Dashboard — Error & Retry
+usage-load-error = 加载用量数据失败
+usage-retry = 重试
+
+# Usage Dashboard — Heatmap
+usage-heatmap-title = Token 用量
+usage-legend-less = 少
+usage-legend-more = 多
+
+# Usage Dashboard — Table Headers
+usage-col-name = 名称
+usage-col-calls = 调用
+usage-col-input = 输入
+usage-col-output = 输出
+usage-col-cache = 缓存
+usage-col-thinking = 思考
+usage-col-total = 总计
+usage-col-cost = 费用
+
+# Usage Dashboard — Day Labels
+usage-day-mon = 周一
+usage-day-tue = 周二
+usage-day-wed = 周三
+usage-day-thu = 周四
+usage-day-fri = 周五
+usage-day-sat = 周六
+usage-day-sun = 周日
+
+# Usage Dashboard — Month Labels
+usage-month-jan = 1月
+usage-month-feb = 2月
+usage-month-mar = 3月
+usage-month-apr = 4月
+usage-month-may = 5月
+usage-month-jun = 6月
+usage-month-jul = 7月
+usage-month-aug = 8月
+usage-month-sep = 9月
+usage-month-oct = 10月
+usage-month-nov = 11月
+usage-month-dec = 12月
+
 # Collapsible
 markdown-expand-full = 展开全文
 

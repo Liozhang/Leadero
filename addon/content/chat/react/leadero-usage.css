@@ -55,7 +55,7 @@
 /* Stats grid */
 .leadero-root .usage-stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-3, 12px);
   margin-bottom: var(--space-4, 16px);
 }
@@ -224,7 +224,7 @@
 
 .leadero-root .usage-table-header {
   display: grid;
-  grid-template-columns: 2fr 1fr 2fr 1fr;
+  grid-template-columns: 2fr 0.8fr 1fr 1fr 0.8fr 0.8fr 1fr 1fr;
   gap: 8px;
   padding: 6px 8px;
   font-size: 11px;
@@ -234,7 +234,7 @@
 }
 .leadero-root .usage-table-row {
   display: grid;
-  grid-template-columns: 2fr 1fr 2fr 1fr;
+  grid-template-columns: 2fr 0.8fr 1fr 1fr 0.8fr 0.8fr 1fr 1fr;
   gap: 8px;
   padding: 6px 8px;
   font-size: 12px;
@@ -262,4 +262,19 @@
 }
 .leadero-root .usage-empty-desc {
   font-size: 13px;
+}
+
+/* Retry button */
+.leadero-root .usage-retry-btn {
+  margin-top: 12px;
+  padding: 6px 20px;
+  border: 1px solid var(--fill-secondary, #ccc);
+  border-radius: 6px;
+  background: var(--bg-primary, #fff);
+  color: var(--fill-primary, #333);
+  cursor: pointer;
+  font-size: 13px;
+}
+.leadero-root .usage-retry-btn:hover {
+  background: var(--bg-secondary, #f5f5f5);
 }

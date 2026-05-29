@@ -15,6 +15,8 @@ export interface StreamingFetchResult {
 		promptTokens: number;
 		completionTokens: number;
 		totalTokens: number;
+		cacheReadTokens?: number;
+		cacheWriteTokens?: number;
 	};
 }
 
@@ -37,12 +39,14 @@ export async function streamChatCompletion(params: {
 	let accumulated = "";
 	const toolCalls: ToolCallResult[] = [];
 	let usage:
-		| { promptTokens: number; completionTokens: number; totalTokens: number }
+		| { promptTokens: number; completionTokens: number; totalTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number }
 		| undefined;
 
 	// --- Anthropic-specific tracking ---
 	let anthropicInputTokens = 0;
 	let anthropicOutputTokens = 0;
+	let anthropicCacheReadTokens = 0;
+	let anthropicCacheWriteTokens = 0;
 	// Map from content block index to {id, name, partialArguments}
 	const anthropicToolBlocks = new Map<
 		number,
@@ -89,6 +93,8 @@ export async function streamChatCompletion(params: {
 						promptTokens: anthropicInputTokens,
 						completionTokens: anthropicOutputTokens,
 						totalTokens: anthropicInputTokens + anthropicOutputTokens,
+						cacheReadTokens: anthropicCacheReadTokens || undefined,
+						cacheWriteTokens: anthropicCacheWriteTokens || undefined,
 					};
 				}
 			}
@@ -125,6 +131,7 @@ export async function streamChatCompletion(params: {
 					promptTokens: parsed.usage.prompt_tokens ?? 0,
 					completionTokens: parsed.usage.completion_tokens ?? 0,
 					totalTokens: parsed.usage.total_tokens ?? 0,
+					cacheReadTokens: parsed.usage.prompt_tokens_details?.cached_tokens ?? 0,
 				};
 			}
 
@@ -180,6 +187,12 @@ export async function streamChatCompletion(params: {
 				case "message_start": {
 					if (parsed.message?.usage?.input_tokens) {
 						anthropicInputTokens = parsed.message.usage.input_tokens;
+					}
+					if (parsed.message?.usage?.cache_read_input_tokens) {
+						anthropicCacheReadTokens = parsed.message.usage.cache_read_input_tokens;
+					}
+					if (parsed.message?.usage?.cache_creation_input_tokens) {
+						anthropicCacheWriteTokens = parsed.message.usage.cache_creation_input_tokens;
 					}
 					break;
 				}
