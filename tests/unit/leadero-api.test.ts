@@ -323,8 +323,29 @@ function buildTestAPI(): any {
 describe("LeaderoAPI", () => {
   let api: any;
 
+  // Collect all stubs for per-stub resetHistory (sinon.resetHistory() global
+  // is unreliable after another suite calls sinon.restore()).
+  const allStubs = [
+    ...Object.values(chatHistoryStoreMock),
+    ...Object.values(AgentEngineMock),
+    ...Object.values(AgentRouterMock),
+    ResearchOrchestratorMock.getInstance,
+    ...Object.values(SoulManagerMock),
+    ...Object.values(CostTrackerMock),
+    ...Object.values(ProgressTrackerMock),
+    ...Object.values(ConfigManagerMock),
+    ...Object.values(MathRendererMock),
+    ...Object.values(DiagramRendererMock),
+    ...Object.values(markdownMock),
+    ...Object.values(prefsMock),
+    ...Object.values(localeMock),
+    ...Object.values(imageGeneratorMock),
+    ...Object.values(filePickerMock),
+    ...Object.values(noteVersionStoreMock),
+  ].flat();
+
   beforeEach(() => {
-    sinon.resetHistory();
+    allStubs.forEach(s => { if (typeof s?.resetHistory === 'function') s.resetHistory(); });
     // Reset all stubs to default returns
     chatHistoryStoreMock.initialize.resolves();
     chatHistoryStoreMock.listSessions.resolves([]);

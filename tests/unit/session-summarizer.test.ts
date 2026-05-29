@@ -169,10 +169,10 @@ describe("SessionSummarizer", () => {
         researchQuestions: [], papersReferenced: [], keyFindings: [],
         toolsUsed: [], pendingTasks: [], userPreferences: [], errors: [],
       });
+      const fence = String.fromCharCode(96).repeat(3);
+      const fenced = fence + "json\n" + body + "\n" + fence;
       const fp = {
-        execute: sinon.stub().resolves({
-          content: ```json\n" + body + "\n```,
-        }),
+        execute: sinon.stub().resolves({ content: fenced }),
       };
       sinon.stub(AIProviderRegistry, "getProviderForFeature").returns(fp);
       const result = await summarize("Transcript text.");

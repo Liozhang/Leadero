@@ -30,6 +30,7 @@ describe("AgentSessionManager", () => {
 
   afterEach(() => {
     manager.destroy();
+    sinon.restore();
     // @ts-ignore — reset static instance
     AgentSessionManager.instance = undefined;
   });
