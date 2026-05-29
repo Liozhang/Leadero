@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
 
 type RangeType = '7d' | '30d' | 'all';
 type BreakdownView = 'model' | 'feature' | 'soul';
-
-const bridge = (): PostMessageBridge => (window as any).__bridge;
 
 async function usageRequest<T = any>(method: string, payload?: any): Promise<T | null> {
   const b = (window as any).__bridge;
@@ -52,7 +49,7 @@ function formatTokens(n: number): string {
 }
 
 function formatCost(cost: number, currency: string): string {
-  if (currency === 'CNY') return `¥${cost.toFixed(4)}`;
+  if (currency === 'CNY') return `\u00a5${cost.toFixed(4)}`;
   return `$${cost.toFixed(4)}`;
 }
 
@@ -102,43 +99,78 @@ export function UsageDashboard(): React.ReactElement {
 
   return (
     <div className="usage-dashboard" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
-      <div className="usage-header">
-        <h2>{getString('usage-title')}</h2>
-        <p>{getString('usage-desc')}</p>
-      </div>
+      <nav className="usage-nav">
+        <div className="usage-nav-header">Token Usage</div>
 
-      <div className="usage-range-bar">
-        {(['7d', '30d', 'all'] as RangeType[]).map(r => (
-          <button
-            key={r}
-            className={`usage-range-btn ${range === r ? 'active' : ''}`}
-            onClick={() => setRange(r)}
-          >
-            {getString(`usage-${r}`)}
-          </button>
-        ))}
-      </div>
+        <div className="usage-nav-section">{getString('usage-by-model')}</div>
+        <div className="usage-nav-stat">
+          <span>{getString('usage-total-tokens')}</span>
+          <span className="usage-nav-stat-value">{stats ? formatTokens(stats.totalTokens) : '\u2014'}</span>
+        </div>
+        <div className="usage-nav-stat">
+          <span>{getString('usage-total-calls')}</span>
+          <span className="usage-nav-stat-value">{stats ? stats.totalCalls.toLocaleString() : '\u2014'}</span>
+        </div>
 
-      {loading ? (
-        <div className="usage-empty"><div className="brain-spinner" /></div>
-      ) : error ? (
-        <div className="usage-empty">
-          <div className="usage-empty-title">{getString('usage-load-error')}</div>
-          <div className="usage-empty-desc">{error}</div>
-          <button className="usage-retry-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
+        <div className="usage-nav-section">{getString('usage-est-cost')}</div>
+        <div className="usage-nav-stat">
+          <span>{getString('usage-today-tokens')}</span>
+          <span className="usage-nav-stat-value">{stats ? formatTokens(stats.todayTokens) : '\u2014'}</span>
         </div>
-      ) : stats && stats.totalCalls > 0 ? (
-        <>
-          <UsageStatsCards stats={stats} />
-          <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} />
-          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} />
-        </>
-      ) : (
-        <div className="usage-empty">
-          <div className="usage-empty-title">{getString('usage-no-data')}</div>
-          <div className="usage-empty-desc">{getString('usage-no-data-desc')}</div>
+        <div className="usage-nav-stat">
+          <span>{getString('usage-est-cost')}</span>
+          <span className="usage-nav-stat-value">{stats ? formatCost(stats.estimatedCost, stats.costCurrency) : '\u2014'}</span>
         </div>
-      )}
+
+        <div className="usage-nav-spacer" />
+
+        {stats && (
+          <div className="usage-nav-footer">
+            {stats.byModel.length} {getString('usage-by-model')}
+          </div>
+        )}
+      </nav>
+
+      <main className="usage-content">
+        {loading ? (
+          <div className="usage-empty"><div className="brain-spinner" /></div>
+        ) : error ? (
+          <div className="usage-empty">
+            <div className="usage-empty-title">{getString('usage-load-error')}</div>
+            <div className="usage-empty-desc">{error}</div>
+            <button className="brain-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
+          </div>
+        ) : stats && stats.totalCalls > 0 ? (
+          <>
+            <div className="usage-content-header">
+              <h2>{getString('usage-title')}</h2>
+              <p>{getString('usage-desc')}</p>
+            </div>
+
+            <UsageStatsCards stats={stats} />
+
+            <div className="usage-options-bar">
+              {(['7d', '30d', 'all'] as RangeType[]).map(r => (
+                <button
+                  key={r}
+                  className={`brain-btn ${range === r ? 'active' : ''}`}
+                  onClick={() => setRange(r)}
+                >
+                  {getString(`usage-${r}`)}
+                </button>
+              ))}
+            </div>
+
+            <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} />
+            <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} />
+          </>
+        ) : (
+          <div className="usage-empty">
+            <div className="usage-empty-title">{getString('usage-no-data')}</div>
+            <div className="usage-empty-desc">{getString('usage-no-data-desc')}</div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
@@ -147,7 +179,7 @@ export function UsageDashboard(): React.ReactElement {
 function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
   return (
     <div className="usage-stats-grid">
-      <div className="usage-stat-card">
+      <div className="usage-stat-card primary">
         <span className="stat-label">{getString('usage-input-tokens')}</span>
         <span className="stat-value">{formatTokens(stats.totalInputTokens)}</span>
       </div>
@@ -179,21 +211,18 @@ function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
 function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
   data: HeatmapDay[]; color: string; onColorChange: (id: string) => void; activeColorId: string;
 }): React.ReactElement {
-  // Build 53 weeks × 7 days grid
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const todayDow = today.getDay(); // 0=Sun
+  const todayDow = today.getDay();
   const endDate = new Date(today);
   const startDate = new Date(endDate);
   startDate.setDate(startDate.getDate() - (52 * 7 + todayDow + 6));
 
-  // Map date→tokens
   const dayMap = new Map<string, { totalTokens: number; count: number }>();
   for (const d of data) {
     dayMap.set(d.date, { totalTokens: d.totalTokens, count: d.count });
   }
 
-  // Calculate max for level scaling
   let maxTokens = 0;
   for (const d of data) {
     if (d.totalTokens > maxTokens) maxTokens = d.totalTokens;
@@ -208,7 +237,6 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
     return 4;
   };
 
-  // Generate cells
   const cells: Array<{ date: string; level: number; tokens: number; count: number }> = [];
   const current = new Date(startDate);
   while (current <= endDate) {
@@ -226,7 +254,6 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
     current.setDate(current.getDate() + 1);
   }
 
-  // Month labels
   const monthPositions: Array<{ label: string; col: number }> = [];
   let lastMonth = -1;
   for (let i = 0; i < cells.length; i += 7) {
@@ -241,9 +268,7 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
   return (
     <div className="usage-heatmap-section">
       <div className="usage-heatmap-header">
-        <span style={{ fontSize: 13, fontWeight: 600 }}>
-          Token Usage
-        </span>
+        <span>{getString('usage-title')}</span>
         <div className="usage-color-picker">
           {HEATMAP_COLORS.map(c => (
             <button
@@ -261,13 +286,6 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
         <div className="usage-heatmap-months">
           {monthPositions.map((m, i) => (
             <span key={i} style={{ position: 'absolute', left: m.col * 16 }}>
-              {m.label}
-            </span>
-          ))}
-        </div>
-        <div style={{ position: 'relative', height: 16, marginBottom: 4 }}>
-          {monthPositions.map((m, i) => (
-            <span key={i} style={{ position: 'absolute', left: 32 + m.col * 16, fontSize: 10, color: '#999' }}>
               {m.label}
             </span>
           ))}
@@ -322,13 +340,15 @@ function UsageBreakdown({ stats, view, onViewChange }: {
 
   if (!rows || rows.length === 0) return <></>;
 
+  const colLabel = view === 'model' ? 'Model' : view === 'feature' ? 'Feature' : 'Agent';
+
   return (
     <div className="usage-breakdown">
-      <div className="usage-breakdown-tabs">
+      <div className="usage-options-bar">
         {tabs.map(t => (
           <button
             key={t.id}
-            className={`usage-breakdown-tab ${view === t.id ? 'active' : ''}`}
+            className={`brain-btn ${view === t.id ? 'active' : ''}`}
             onClick={() => onViewChange(t.id)}
           >
             {getString(t.labelKey)}
@@ -337,7 +357,7 @@ function UsageBreakdown({ stats, view, onViewChange }: {
       </div>
 
       <div className="usage-table-header">
-        <span>{getString('usage-col-name')}</span>
+        <span>{colLabel}</span>
         <span>{getString('usage-col-calls')}</span>
         <span>{getString('usage-col-input')}</span>
         <span>{getString('usage-col-output')}</span>
@@ -349,7 +369,7 @@ function UsageBreakdown({ stats, view, onViewChange }: {
 
       {rows.map((row: any, i: number) => (
         <div key={i} className="usage-table-row">
-          <span>{view === 'feature' ? (FEATURE_LABELS[row.feature] || row.feature) : (row.modelId || row.soulId || '—')}</span>
+          <span>{view === 'feature' ? (FEATURE_LABELS[row.feature] || row.feature) : (row.modelId || row.soulId || '\u2014')}</span>
           <span>{row.calls}</span>
           <span>{formatTokens(row.inputTokens ?? 0)}</span>
           <span>{formatTokens(row.outputTokens ?? 0)}</span>
@@ -357,7 +377,7 @@ function UsageBreakdown({ stats, view, onViewChange }: {
           <span>{formatTokens(row.reasoningTokens ?? 0)}</span>
           <span>{formatTokens(row.tokens)}</span>
           <span className="cost-cell">
-            {row.cost != null ? formatCost(row.cost, stats.costCurrency) : '—'}
+            {row.cost != null ? formatCost(row.cost, stats.costCurrency) : '\u2014'}
           </span>
         </div>
       ))}
