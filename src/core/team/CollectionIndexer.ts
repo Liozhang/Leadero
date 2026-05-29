@@ -7,6 +7,7 @@
 
 import EmbeddingsManager from "../ai/EmbeddingsManager";
 import EmbeddingStore from "../search/EmbeddingStore";
+import ConfigManager from "../../utils/config/ConfigManager";
 import { cosineSimilarity } from "../../utils/cosineSimilarity";
 
 const EMBEDDING_MODEL = "text-embedding-3-small";
@@ -34,6 +35,12 @@ class CollectionIndexer {
     const collection = await Zotero.Collections.getAsync(collectionId);
     if (!collection) {
       throw new Error(`Collection not found: ${collectionId}`);
+    }
+
+    // Early check: embedding model must be configured
+    const embeddingModelId = ConfigManager.getModelForFeature('embedding');
+    if (!embeddingModelId) {
+      throw new Error("No embedding model configured. Please set an embedding model in AI Settings first.");
     }
 
     const childItems = collection.getChildItems();

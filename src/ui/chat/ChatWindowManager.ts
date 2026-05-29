@@ -116,20 +116,20 @@ class ChatWindowManager {
 
       this.activeWindowId = windowId;
 
-      // If initialPrompt provided, dispatch event for React to handle.
-      // Wait for iframe to be fully initialized so setIframeWindow() has been
-      // called and _isSidebarMode is correct before sending.
+      // If initialPrompt provided, send via bridge after iframe is ready.
+      // Wait for iframe to be fully initialized so the session is persisted
+      // and React has mounted before triggering AI response.
       if (initialPrompt && managedWindow.nativeWindow) {
         const chatWin = managedWindow.nativeWindow;
+        const bridge = managedWindow.chatWindow;
         let dispatched = false;
         const dispatchPrompt = () => {
           if (dispatched) return;
           dispatched = true;
           try {
-            const evt = new (chatWin as any).CustomEvent("leadero:sendMessage", {
-              detail: { content: initialPrompt, sessionId: finalSessionId },
-            });
-            chatWin.dispatchEvent(evt);
+            if (bridge) {
+              bridge.sendInitialPrompt(initialPrompt);
+            }
           } catch (e) { Zotero.debug("[Leadero] initialPrompt dispatch error: " + e); }
         };
 

@@ -744,6 +744,14 @@ export class ChatWindowBridge {
     this.pendingContext = undefined;
   }
 
+  /** Send initial prompt and trigger AI response (used by ChatWindowManager for menu commands) */
+  async sendInitialPrompt(content: string): Promise<void> {
+    const handler = this.actionHandlers['sendMessage'];
+    if (handler) {
+      await handler({ content, sessionId: this.sessionId });
+    }
+  }
+
   /** Add a system message (used by hooks.ts for action results) */
   async addSystemMessage(content: string): Promise<void> {
     const api = (this.win as any).leaderoAPI;

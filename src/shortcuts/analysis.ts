@@ -186,8 +186,8 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
       const title = item ? item.getField("title") : `Item ${id}`;
       try {
         const r = await ctx.executeSkill.recommendJournals({ itemId: id });
-        if (r.journals?.length > 0) {
-          const list = r.journals.slice(0, 5).map((j: any) => `- **${j.name}** (IF: ${j.impactFactor ?? "N/A"}, ${j.matchReason ?? ""})`).join("\n");
+        if (r.libraryJournals?.length > 0) {
+          const list = r.libraryJournals.slice(0, 5).map((j: any) => `- **${j.journal}** (${j.count} papers in library)`).join("\n");
           await cwJ.addSystemMessage(`**${title}**\n${list}`);
         } else {
           await cwJ.addSystemMessage(`**${title}**: No journals found.`);
