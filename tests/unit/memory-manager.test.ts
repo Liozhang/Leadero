@@ -6,20 +6,8 @@
  */
 
 import { expect } from "chai";
-import MemoryManager from "../../src/core/memory/MemoryManager";
+import MemoryManager, { sanitizeForXml } from "../../src/core/memory/MemoryManager";
 import MemoryStore from "../../src/core/memory/MemoryStore";
-
-// ── sanitizeForXml — replicated from MemoryManager.ts (module-scoped, not exported) ──
-
-function sanitizeForXml(text: string): string {
-  let sanitized = text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  // Strip content that looks like XML tag closures (e.g., </user-rules>)
-  sanitized = sanitized.replace(/&lt;\/[\w-]+&gt;/g, "");
-  return sanitized;
-}
 
 describe("MemoryManager", () => {
   beforeEach(async () => {

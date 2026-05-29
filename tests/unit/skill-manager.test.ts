@@ -6,51 +6,8 @@
  */
 
 import { expect } from "chai";
-import { SkillManager } from "../../src/core/skill/SkillManager";
+import { SkillManager, validateToolArgs } from "../../src/core/skill/SkillManager";
 import type { SkillParameter, SkillConfig } from "../../src/types/skill";
-
-// ── validateToolArgs — replicated from SkillManager.ts (module-scoped, not exported) ──
-
-function validateToolArgs(
-  params: SkillParameter[],
-  args: Record<string, any>,
-): { valid: boolean; error?: string; errorType?: string } {
-  for (const p of params) {
-    const val = args[p.name];
-
-    if (p.required && (val === undefined || val === null || val === "")) {
-      return { valid: false, error: `Missing required parameter: "${p.name}" (${p.description})`, errorType: "invalid_arguments" };
-    }
-    if (val === undefined || val === null) continue;
-
-    if (p.type === "number" && typeof val !== "number") {
-      return { valid: false, error: `Parameter "${p.name}" must be a number, got ${typeof val}: ${JSON.stringify(val)}`, errorType: "invalid_arguments" };
-    }
-    if (p.type === "boolean" && typeof val !== "boolean") {
-      return { valid: false, error: `Parameter "${p.name}" must be a boolean, got ${typeof val}`, errorType: "invalid_arguments" };
-    }
-    if (p.type === "string" && typeof val !== "string") {
-      return { valid: false, error: `Parameter "${p.name}" must be a string, got ${typeof val}`, errorType: "invalid_arguments" };
-    }
-    if (p.type === "array" && !Array.isArray(val)) {
-      return { valid: false, error: `Parameter "${p.name}" must be an array, got ${typeof val}`, errorType: "invalid_arguments" };
-    }
-
-    if (p.enum && p.enum.length > 0 && !p.enum.includes(val)) {
-      return { valid: false, error: `Parameter "${p.name}" must be one of [${p.enum.join(", ")}], got "${val}"`, errorType: "invalid_arguments" };
-    }
-
-    if (p.type === "number") {
-      if (p.minimum !== undefined && val < p.minimum) {
-        return { valid: false, error: `Parameter "${p.name}" must be >= ${p.minimum}, got ${val}`, errorType: "invalid_arguments" };
-      }
-      if (p.maximum !== undefined && val > p.maximum) {
-        return { valid: false, error: `Parameter "${p.name}" must be <= ${p.maximum}, got ${val}`, errorType: "invalid_arguments" };
-      }
-    }
-  }
-  return { valid: true };
-}
 
 // ── Fixtures ──
 

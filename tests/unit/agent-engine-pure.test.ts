@@ -15,6 +15,7 @@
 
 import { expect } from "chai";
 import AgentEngineModule, { AgentEngine } from "../../src/core/agent/AgentEngine";
+import { truncateToolResult } from "../../src/core/agent/AgentEngine";
 import { HIGH_VALUE_TOOLS } from "../../src/core/agent/ContextCompactor";
 
 // ─── Access helpers ─────────────────────────────────────────────────
@@ -22,27 +23,6 @@ import { HIGH_VALUE_TOOLS } from "../../src/core/agent/ContextCompactor";
 // Private methods are accessed via (instance as any).
 
 const engine = AgentEngineModule as any;
-
-// Re-implement truncateToolResult logic from module scope since it's not exported.
-// We verify it by importing the module and accessing the function if possible,
-// or re-testing the logic via the class behavior.
-// The function is module-scoped but not exported. We test it indirectly through
-// the class, or replicate the constants and logic for direct testing.
-
-const TOOL_RESULT_LIMIT = 8000;
-const HIGH_VALUE_TOOL_LIMIT = 12000;
-
-function truncateToolResult(result: string, toolName: string): string {
-  const limit = HIGH_VALUE_TOOLS.has(toolName) ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
-  if (result.length <= limit) return result;
-  const head = Math.floor(limit * 0.6);
-  const tail = limit - head;
-  return (
-    result.slice(0, head) +
-    `\n\n... [truncated: ${result.length} chars total, showing first ${head} and last ${tail}] ...\n\n` +
-    result.slice(-tail)
-  );
-}
 
 // ────────────────────────────────────────────────────────────────────
 // Tests
@@ -60,7 +40,7 @@ describe("AgentEngine", () => {
     });
 
     it("should return result unchanged when exactly at limit", () => {
-      const exact = "a".repeat(TOOL_RESULT_LIMIT);
+      const exact = "a".repeat(8000);
       expect(truncateToolResult(exact, "search-web")).to.equal(exact);
     });
 
@@ -99,7 +79,7 @@ describe("AgentEngine", () => {
     });
 
     it("should handle result just over the boundary (8001 chars)", () => {
-      const boundary = "x".repeat(TOOL_RESULT_LIMIT + 1);
+      const boundary = "x".repeat(8001);
       const result = truncateToolResult(boundary, "search-web");
       expect(result).to.include("[truncated:");
     });
@@ -159,6 +139,8 @@ describe("AgentEngine", () => {
       expect(engine.isRecoverableError({ message: "context_length_exceeded" })).to.be.false;
       expect(engine.isRecoverableError({ message: "context window exceeded" })).to.be.false;
       expect(engine.isRecoverableError({ message: "max token limit" })).to.be.false;
+      expect(engine.isRecoverableError({ message: "max_tokens exceeded" })).to.be.false;
+      expect(engine.isRecoverableError({ message: "max token" })).to.be.false;
     });
 
     it("should return true for network errors (timeout, econnreset, etc.)", () => {
