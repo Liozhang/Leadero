@@ -35,7 +35,7 @@ import {
 
 import type { ToolErrorType } from "../../types/skill";
 
-function validateToolArgs(
+export function validateToolArgs(
   params: SkillParameter[],
   args: Record<string, any>,
 ): { valid: boolean; error?: string; errorType?: ToolErrorType } {

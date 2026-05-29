@@ -179,7 +179,7 @@ class MemoryManager {
 }
 
 /** Escape XML metacharacters and strip tag closures that could break XML boundaries. */
-function sanitizeForXml(text: string): string {
+export function sanitizeForXml(text: string): string {
   let sanitized = text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

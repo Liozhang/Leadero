@@ -1242,11 +1242,16 @@ class ResearchOrchestrator {
     if (sections.length > 0) return sections.slice(0, MAX_SECTIONS);
 
     // Strategy 2: Split by **bold** lines (AI may use bold instead of headers)
-    const boldLines = outline.split(/\n/).filter(l => l.trim().startsWith('**') && l.trim().endsWith('**'));
-    if (boldLines.length >= 2) {
-      return boldLines.map(l => {
-        const title = l.trim().replace(/^\*\*|\*\*$/g, '').trim();
-        return { title, content: '' };
+    const lines = outline.split(/\n/);
+    const boldLineIndices = lines
+      .map((l, i) => ({ idx: i, line: l }))
+      .filter(({ line }) => line.trim().startsWith('**') && line.trim().endsWith('**'));
+    if (boldLineIndices.length >= 2) {
+      return boldLineIndices.map(({ idx }, i) => {
+        const title = lines[idx].trim().replace(/^\*\*|\*\*$/g, '').trim();
+        const nextIdx = i + 1 < boldLineIndices.length ? boldLineIndices[i + 1].idx : lines.length;
+        const content = lines.slice(idx + 1, nextIdx).join('\n').trim();
+        return { title, content };
       }).slice(0, MAX_SECTIONS);
     }
 
@@ -1348,12 +1353,14 @@ class ResearchOrchestrator {
         .map(e => e.parentItemId!),
     );
     let checkedContent = effectiveContent;
+    const flaggedItemIds = new Set<number>();
     let invalidCount = 0;
     checkedContent = checkedContent.replace(
       /\[\[itemId:(\d+)\]\]/g,
       (fullMatch, idStr: string) => {
         const citedItemId = parseInt(idStr, 10);
         if (!validItemIds.has(citedItemId)) {
+          flaggedItemIds.add(citedItemId);
           invalidCount++;
           return '';
         }
@@ -1374,8 +1381,10 @@ class ResearchOrchestrator {
         /\[\[itemId:(\d+)\]\]/g,
         (fullMatch, idStr: string) => {
           const citedItemId = parseInt(idStr, 10);
+          if (flaggedItemIds.has(citedItemId)) return '';
           const assocNoteId = itemIdToNoteId.get(citedItemId);
           if (assocNoteId && validItemIds.has(citedItemId) && !readNoteIds.has(assocNoteId)) {
+            flaggedItemIds.add(citedItemId);
             unverifiedCount++;
             return '';
           }
@@ -1398,6 +1407,7 @@ class ResearchOrchestrator {
         /\[\[itemId:(\d+)\]\]/g,
         (fullMatch, idStr: string, offset: number) => {
           const citedItemId = parseInt(idStr, 10);
+          if (flaggedItemIds.has(citedItemId)) return '';
           const excerpt = itemIdToExcerpt.get(citedItemId);
           if (!excerpt) return fullMatch;
 
@@ -1407,6 +1417,7 @@ class ResearchOrchestrator {
 
           const similarity = this.jaccardSimilarity(claimText, excerpt);
           if (similarity < SIMILARITY_THRESHOLD) {
+            flaggedItemIds.add(citedItemId);
             lowSimCount++;
             return '';
           }

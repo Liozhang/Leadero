@@ -44,7 +44,7 @@ const TOOL_RESULT_LIMIT = 8000;
 const HIGH_VALUE_TOOL_LIMIT = 12000;
 const ROUND_TOOL_BUDGET = 30000;
 
-function truncateToolResult(result: string, toolName: string): string {
+export function truncateToolResult(result: string, toolName: string): string {
   const limit = HIGH_VALUE_TOOLS.has(toolName) ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
   if (result.length <= limit) return result;
   const head = Math.floor(limit * 0.6);
@@ -1250,7 +1250,7 @@ class AgentEngine {
     if (
       msg.includes("context_length_exceeded") ||
       msg.includes("context window") ||
-      msg.includes("max.*token") ||
+      /max[_ ]?token/.test(msg) ||
       msg.includes("token limit")
     ) return false;
 
