@@ -32,26 +32,30 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-ignore-title', 'brain-ignore-confirm', 'brain-ignore-exclude-future',
   'brain-cancel', 'brain-confirm-remove',
   // Network Graph
-  'brain-network-title', 'brain-network-desc', 'brain-seed-label', 'brain-seed-selected',
+  'brain-seed-label', 'brain-seed-selected',
   'brain-seed-search-placeholder', 'brain-seed-search-empty',
   'brain-generating', 'brain-generate-graph', 'brain-network-empty-title', 'brain-network-empty-desc',
   'brain-network-error',
   // Content Manager
-  'brain-content-title', 'brain-content-desc', 'brain-select-all',
-  'brain-delete-selected', 'brain-export', 'brain-total-count',
+  'brain-export', 'brain-total-count',
   'brain-col-concept', 'brain-col-domain', 'brain-col-level',
   // Pagination
   'brain-prev-page', 'brain-next-page',
   // Digest
-  'brain-digest-title', 'brain-digest-desc', 'brain-digest-opt-weekly',
-  'brain-digest-opt-domain', 'brain-digest-opt-map',
   'brain-generate-digest', 'brain-digest-empty-title', 'brain-digest-empty-desc',
-  'brain-digest-weekly-title', 'brain-digest-overview', 'brain-digest-summary',
+  'brain-digest-overview', 'brain-digest-summary',
   'brain-digest-overview-title',
   // Insights
   'brain-insights-title', 'brain-insights-desc',
-  'brain-insights-opt-network', 'brain-insights-opt-weekly', 'brain-insights-opt-domain',
+  'brain-insights-opt-network', 'brain-insights-opt-browser',
   'brain-view-card', 'brain-view-table', 'brain-selected-count', 'brain-remove-selected',
+  // Insights — Browser Time Filter
+  'brain-filter-time-all', 'brain-filter-time-7d', 'brain-filter-time-30d',
+  // Insights — Browser Group By
+  'brain-group-by-level', 'brain-group-by-domain',
+  // Concept Detail
+  'brain-detail-keywords', 'brain-detail-created',
+  'brain-detail-relations', 'brain-detail-no-relations',
   // Extraction Panel
   'brain-extraction-title', 'brain-extraction-start', 'brain-extraction-stop',
   'brain-extraction-mode-all', 'brain-extraction-mode-collection',
