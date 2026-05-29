@@ -33,6 +33,7 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-cancel', 'brain-confirm-remove',
   // Network Graph
   'brain-network-title', 'brain-network-desc', 'brain-seed-label', 'brain-seed-selected',
+  'brain-seed-search-placeholder', 'brain-seed-search-empty',
   'brain-generating', 'brain-generate-graph', 'brain-network-empty-title', 'brain-network-empty-desc',
   'brain-network-error',
   // Content Manager

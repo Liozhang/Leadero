@@ -641,6 +641,9 @@ function BrainInsightsTab(): React.ReactElement {
   const [netError, setNetError] = useState(false);
   const [topConcepts, setTopConcepts] = useState<any[]>([]);
   const [selectedSeeds, setSelectedSeeds] = useState<string[]>([]);
+  const [seedQuery, setSeedQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[] | null>(null);
+  const searchReqRef = useRef(0);
 
   // ── Browser state ──
   const [content, setContent] = useState('');
@@ -664,6 +667,26 @@ function BrainInsightsTab(): React.ReactElement {
     })();
   }, []);
 
+  // Debounced seed concept search
+  useEffect(() => {
+    if (!seedQuery.trim()) { setSearchResults(null); return; }
+    const reqId = ++searchReqRef.current;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await brainRequest<{ items: any[] }>('brain.searchKnowledge', {
+          query: seedQuery, page: 1, pageSize: 15,
+        });
+        if (reqId !== searchReqRef.current) return;
+        if (res?.items) {
+          setSearchResults(res.items.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0)));
+        }
+      } catch { /* silent */ }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [seedQuery]);
+
+  const displayConcepts = searchResults ?? topConcepts;
+
   // Load domains when switching to browser mode
   useEffect(() => {
     if (insightMode === 'browser') {
@@ -675,13 +698,13 @@ function BrainInsightsTab(): React.ReactElement {
 
   // ── Network Graph handlers ──
   const buildGraph = async () => {
-    if (selectedSeeds.length === 0 && topConcepts.length === 0) return;
+    if (selectedSeeds.length === 0 && displayConcepts.length === 0) return;
     setNetLoading(true);
     setNetError(false);
     try {
       const seeds = selectedSeeds.length > 0
         ? selectedSeeds
-        : topConcepts.slice(0, 5).map((c: any) => c.concept);
+        : displayConcepts.slice(0, 5).map((c: any) => c.concept);
       const result = await brainRequest<{ nodes: any[]; edges: any[] }>('brain.getNetwork', {
         seedConcepts: seeds,
         depth: 2,
@@ -843,8 +866,15 @@ function BrainInsightsTab(): React.ReactElement {
                 <span className="brain-seed-count">{getString('brain-seed-selected', { count: selectedSeeds.length })}</span>
               )}
             </div>
+            <input
+              className="brain-search-input"
+              style={{ width: '100%', marginBottom: 'var(--space-2, 8px)' }}
+              placeholder={getString('brain-seed-search-placeholder')}
+              value={seedQuery}
+              onChange={e => setSeedQuery(e.target.value)}
+            />
             <div className="brain-chip-row">
-              {topConcepts.map((c: any) => (
+              {displayConcepts.map((c: any) => (
                 <button
                   key={c.concept}
                   className={`brain-seed-chip ${selectedSeeds.includes(c.concept) ? 'selected' : ''}`}
@@ -854,6 +884,9 @@ function BrainInsightsTab(): React.ReactElement {
                   {c.concept}
                 </button>
               ))}
+              {displayConcepts.length === 0 && seedQuery.trim() && (
+                <span className="brain-empty-desc">{getString('brain-seed-search-empty')}</span>
+              )}
             </div>
           </div>
           <div className="brain-graph-toolbar">
