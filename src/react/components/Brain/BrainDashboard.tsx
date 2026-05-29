@@ -2,8 +2,9 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
 import ForceGraph from './ForceGraph';
+import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 
-type ViewType = 'overview' | 'concepts' | 'network' | 'content' | 'digest';
+type ViewType = 'overview' | 'concepts' | 'insights';
 
 interface BrainStats {
   totalKnowledge: number;
@@ -47,15 +48,15 @@ const ShareNetworkIcon = () => (
   </svg>
 );
 
-const FolderCogIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
-    <path d="M10 20H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H20a2 2 0 0 1 2 2v2" /><circle cx="17" cy="17" r="3" /><path d="m20.5 20.5-1-1" />
+const GridViewIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+    <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" />
   </svg>
 );
 
-const ClipboardListIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
-    <rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
+const ListViewIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+    <line x1="8" x2="21" y1="6" y2="6" /><line x1="8" x2="21" y1="12" y2="12" /><line x1="8" x2="21" y1="18" y2="18" /><line x1="3" x2="3.01" y1="6" y2="6" /><line x1="3" x2="3.01" y1="12" y2="12" /><line x1="3" x2="3.01" y1="18" y2="18" />
   </svg>
 );
 
@@ -68,9 +69,7 @@ const CheckSmallIcon = () => (
 const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
   { id: 'overview', icon: BarChartIcon, labelKey: 'brain-nav-overview' },
   { id: 'concepts', icon: LightbulbIcon, labelKey: 'brain-nav-concepts' },
-  { id: 'network', icon: ShareNetworkIcon, labelKey: 'brain-nav-network' },
-  { id: 'content', icon: FolderCogIcon, labelKey: 'brain-nav-content' },
-  { id: 'digest', icon: ClipboardListIcon, labelKey: 'brain-nav-digest' },
+  { id: 'insights', icon: ShareNetworkIcon, labelKey: 'brain-nav-insights' },
 ];
 
 const LEVEL_NAMES: Record<string, string> = {
@@ -165,10 +164,8 @@ export function BrainDashboard(): React.ReactElement {
                 onSetExtractionResult={setExtractionResult}
               />
             )}
-            {view === 'concepts' && <BrainConceptBrowser />}
-            {view === 'network' && <BrainNetworkGraph />}
-            {view === 'content' && <BrainContentManager onRefresh={fetchStats} />}
-            {view === 'digest' && <BrainDigestView />}
+            {view === 'concepts' && <BrainConceptsTab />}
+            {view === 'insights' && <BrainInsightsTab />}
           </>
         )}
       </main>
@@ -294,14 +291,16 @@ function BrainRecentActivity(): React.ReactElement {
   );
 }
 
-/* ── Concept Browser ── */
-function BrainConceptBrowser(): React.ReactElement {
+/* ── Concepts Tab (merged Concept Browser + Content Manager) ── */
+function BrainConceptsTab(): React.ReactElement {
   const [query, setQuery] = useState('');
   const [domain, setDomain] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [items, setItems] = useState<any[]>([]);
   const [domains, setDomains] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [excludeTarget, setExcludeTarget] = useState<any>(null);
   const pageSize = 12;
 
@@ -323,13 +322,12 @@ function BrainConceptBrowser(): React.ReactElement {
   useEffect(() => {
     (async () => {
       try {
-        const d = await brainRequest<any[]>('brain.getAllDomains');
+        const d = await brainRequest<string[]>('brain.getAllDomains');
         if (Array.isArray(d)) setDomains(d.map((x: any) => x.domain || x));
       } catch { /* silent */ }
     })();
   }, []);
 
-  // Debounced search: wait 300ms after last keystroke
   useEffect(() => {
     const timer = setTimeout(() => { search(query, domain, page); }, 300);
     return () => clearTimeout(timer);
@@ -347,6 +345,50 @@ function BrainConceptBrowser(): React.ReactElement {
       if (res) {
         setExcludeTarget(null);
         search(query, domain, page);
+      }
+    } catch { /* silent */ }
+  };
+
+  const toggleSelect = (id: number) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selected.size === items.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(items.map(i => i.id)));
+    }
+  };
+
+  const deleteSelected = async () => {
+    if (selected.size === 0) return;
+    try {
+      const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
+      if (res) {
+        setSelected(new Set());
+        search(query, domain, page);
+      }
+    } catch { /* silent */ }
+  };
+
+  const exportSelected = async () => {
+    try {
+      const ids = selected.size > 0 ? Array.from(selected) : undefined;
+      const result = await brainRequest<any>('brain.exportKnowledge', { ids, format: 'json' });
+      if (result) {
+        const dataStr = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `brain-export-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
       }
     } catch { /* silent */ }
   };
@@ -373,17 +415,55 @@ function BrainConceptBrowser(): React.ReactElement {
           <option value="">{getString('brain-all-domains')}</option>
           {domains.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
+        <div className="brain-view-toggle">
+          <button
+            className={`brain-view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
+            onClick={() => setViewMode('card')}
+            title={getString('brain-view-card')}
+          >
+            <GridViewIcon />
+          </button>
+          <button
+            className={`brain-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title={getString('brain-view-table')}
+          >
+            <ListViewIcon />
+          </button>
+        </div>
       </div>
+
+      {/* Batch actions bar */}
+      {selected.size > 0 && (
+        <div className="brain-cm-toolbar">
+          <label className="brain-checkbox-label">
+            <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
+            {getString('brain-selected-count', { count: selected.size })}
+          </label>
+          <button className="brain-btn brain-btn-danger" onClick={deleteSelected}>
+            {getString('brain-remove-selected')}
+          </button>
+          <button className="brain-btn" onClick={exportSelected}>
+            {getString('brain-export')}
+          </button>
+          <span style={{ flex: 1 }} />
+          <span className="brain-total-count">{getString('brain-total-count', { count: total })}</span>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="brain-empty">
           <div className="brain-empty-title">{getString('brain-no-concepts')}</div>
           <div className="brain-empty-desc">{getString('brain-no-concepts-desc')}</div>
         </div>
-      ) : (
+      ) : viewMode === 'card' ? (
+        /* ── Card View ── */
         <div className="brain-concept-grid">
           {items.map(c => (
-            <div key={c.id} className="brain-concept-card">
+            <div key={c.id} className="brain-concept-card" style={{ position: 'relative' }}>
+              <div style={{ position: 'absolute', top: 8, right: 8 }}>
+                <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
+              </div>
               <div className="brain-concept-header">
                 <span className="brain-concept-name">{c.concept}</span>
                 <span className={`brain-concept-level ${c.level || 'L3'}`}>
@@ -403,16 +483,39 @@ function BrainConceptBrowser(): React.ReactElement {
                 )}
               </div>
               <div className="brain-concept-actions">
-                <button
-                  className="brain-btn brain-btn-danger"
-                  onClick={() => setExcludeTarget(c)}
-                >
+                <button className="brain-btn brain-btn-danger" onClick={() => setExcludeTarget(c)}>
                   {getString('brain-ignore')}
                 </button>
               </div>
             </div>
           ))}
         </div>
+      ) : (
+        /* ── Table View ── */
+        <>
+          <div className="brain-cm-header">
+            <span className="cmh-check">
+              <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
+            </span>
+            <span className="cmh-name">{getString('brain-col-concept')}</span>
+            <span className="cmh-domain">{getString('brain-col-domain')}</span>
+            <span className="cmh-level">{getString('brain-col-level')}</span>
+          </div>
+          <div className="brain-cm-list">
+            {items.map(c => (
+              <div
+                key={c.id}
+                className={`brain-cm-row ${selected.has(c.id) ? 'selected' : ''}`}
+                onClick={() => toggleSelect(c.id)}
+              >
+                <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
+                <span className="cm-name">{c.concept}</span>
+                <span className="cm-domain">{c.domain || '—'}</span>
+                <span className="cm-level">{c.level || 'L3'}</span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {totalPages > 1 && (
@@ -451,14 +554,32 @@ function BrainConceptBrowser(): React.ReactElement {
   );
 }
 
-/* ── Network Graph ── */
-function BrainNetworkGraph(): React.ReactElement {
+/* ── Insights Tab (merged Network Graph + Digest) ── */
+type InsightMode = 'network' | 'weekly' | 'domain';
+
+function BrainInsightsTab(): React.ReactElement {
+  const [insightMode, setInsightMode] = useState<InsightMode>('network');
+
+  // ── Network Graph state ──
   const [graphData, setGraphData] = useState<{ nodes: any[]; edges: any[] } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [netLoading, setNetLoading] = useState(false);
+  const [netError, setNetError] = useState(false);
   const [topConcepts, setTopConcepts] = useState<any[]>([]);
   const [selectedSeeds, setSelectedSeeds] = useState<string[]>([]);
 
+  // ── Digest state ──
+  const [content, setContent] = useState('');
+  const [digestLoading, setDigestLoading] = useState(false);
+  const [digestError, setDigestError] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const digestPageSize = 50;
+  const [selectedDomain, setSelectedDomain] = useState('');
+  const [domains, setDomains] = useState<string[]>([]);
+  const [domainGraphData, setDomainGraphData] = useState<any>(null);
+  const [domainViewMode, setDomainViewMode] = useState<'list' | 'graph'>('list');
+
+  // Load top concepts on mount
   useEffect(() => {
     (async () => {
       try {
@@ -468,10 +589,20 @@ function BrainNetworkGraph(): React.ReactElement {
     })();
   }, []);
 
+  // Load domains when switching to domain mode
+  useEffect(() => {
+    if (insightMode === 'domain') {
+      brainRequest<string[]>('brain.getAllDomains').then(d => {
+        if (d) setDomains(d);
+      });
+    }
+  }, [insightMode]);
+
+  // ── Network Graph handlers ──
   const buildGraph = async () => {
     if (selectedSeeds.length === 0 && topConcepts.length === 0) return;
-    setLoading(true);
-    setError(false);
+    setNetLoading(true);
+    setNetError(false);
     try {
       const seeds = selectedSeeds.length > 0
         ? selectedSeeds
@@ -482,7 +613,6 @@ function BrainNetworkGraph(): React.ReactElement {
         maxNodes: 25,
       });
       if (result?.nodes && result.nodes.length > 0) {
-        // Deduplicate edges by (source, target) pair
         const seen = new Set<string>();
         const deduped = result.edges.filter((e: any) => {
           const key = [e.source, e.target].sort().join('-');
@@ -493,340 +623,294 @@ function BrainNetworkGraph(): React.ReactElement {
         setGraphData({ nodes: result.nodes, edges: deduped });
       }
     } catch {
-      setError(true);
+      setNetError(true);
       setGraphData(null);
     }
-    setLoading(false);
+    setNetLoading(false);
   };
 
   const toggleSeed = (concept: string) => {
     setSelectedSeeds(prev =>
-      prev.includes(concept)
-        ? prev.filter(s => s !== concept)
-        : [...prev, concept]
+      prev.includes(concept) ? prev.filter(s => s !== concept) : [...prev, concept]
     );
   };
 
-  return (
-    <>
-      <div className="brain-content-header">
-        <h2>{getString('brain-network-title')}</h2>
-        <p>{getString('brain-network-desc')}</p>
-      </div>
-
-      <div style={{ marginBottom: 'var(--space-3)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
-          <span className="brain-section-label">{getString('brain-seed-label')}</span>
-          {selectedSeeds.length > 0 && (
-            <span className="brain-seed-count">{getString('brain-seed-selected', { count: selectedSeeds.length })}</span>
-          )}
-        </div>
-        <div className="brain-chip-row">
-          {topConcepts.map((c: any) => (
-            <button
-              key={c.concept}
-              className={`brain-seed-chip ${selectedSeeds.includes(c.concept) ? 'selected' : ''}`}
-              onClick={() => toggleSeed(c.concept)}
-            >
-              <CheckSmallIcon />
-              {c.concept}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="brain-graph-toolbar">
-        <button className="brain-btn brain-btn-primary" onClick={buildGraph} disabled={loading}>
-          {loading ? getString('brain-generating') : getString('brain-generate-graph')}
-        </button>
-      </div>
-
-      {graphData ? (
-        <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
-      ) : error ? (
-        <div className="brain-empty">
-          <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
-          <div className="brain-empty-desc">{getString('brain-network-error')}</div>
-        </div>
-      ) : (
-        <div className="brain-empty">
-          <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
-          <div className="brain-empty-desc">{getString('brain-network-empty-desc')}</div>
-        </div>
-      )}
-    </>
-  );
-}
-
-/* ── Content Manager ── */
-function BrainContentManager({ onRefresh }: { onRefresh: () => void }): React.ReactElement {
-  const [items, setItems] = useState<any[]>([]);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const pageSize = 20;
-
-  const load = useCallback(async (p: number) => {
-    try {
-      const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
-        query: '',
-        filters: {},
-        page: p,
-        pageSize,
-      });
-      if (result) {
-        setItems(result.items || []);
-        setTotal(result.total || 0);
-      }
-    } catch { /* silent */ }
-  }, []);
-
-  useEffect(() => { load(page); }, [page, load]);
-
-  const toggleSelect = (id: number) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleAll = () => {
-    if (selected.size === items.length) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(items.map(i => i.id)));
-    }
-  };
-
-  const deleteSelected = async () => {
-    if (selected.size === 0) return;
-    try {
-      const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
-      if (res) {
-        setSelected(new Set());
-        load(page);
-        onRefresh();
-      }
-    } catch { /* silent */ }
-  };
-
-  const exportSelected = async () => {
-    try {
-      const ids = selected.size > 0 ? Array.from(selected) : undefined;
-      const result = await brainRequest<any>('brain.exportKnowledge', {
-        ids,
-        format: 'json',
-      });
-      if (result) {
-        const dataStr = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `brain-export-${Date.now()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-    } catch { /* silent */ }
-  };
-
-  const totalPages = Math.ceil(total / pageSize);
-
-  return (
-    <>
-      <div className="brain-content-header">
-        <h2>{getString('brain-content-title')}</h2>
-        <p>{getString('brain-content-desc')}</p>
-      </div>
-
-      <div className="brain-cm-toolbar">
-        <label className="brain-checkbox-label">
-          <input
-            type="checkbox"
-            checked={selected.size === items.length && items.length > 0}
-            onChange={toggleAll}
-          />
-          {getString('brain-select-all')}
-        </label>
-        <button className="brain-btn brain-btn-danger" onClick={deleteSelected} disabled={selected.size === 0}>
-          {getString('brain-delete-selected', { count: selected.size })}
-        </button>
-        <button className="brain-btn" onClick={exportSelected}>
-          {getString('brain-export', { count: selected.size })}
-        </button>
-        <span style={{ flex: 1 }} />
-        <span className="brain-total-count">{getString('brain-total-count', { count: total })}</span>
-      </div>
-
-      <div className="brain-cm-header">
-        <span className="cmh-check" />
-        <span className="cmh-name">{getString('brain-col-concept')}</span>
-        <span className="cmh-domain">{getString('brain-col-domain')}</span>
-        <span className="cmh-level">{getString('brain-col-level')}</span>
-      </div>
-
-      <div className="brain-cm-list">
-        {items.map(c => (
-          <div
-            key={c.id}
-            className={`brain-cm-row ${selected.has(c.id) ? 'selected' : ''}`}
-            onClick={() => toggleSelect(c.id)}
-          >
-            <input
-              type="checkbox"
-              checked={selected.has(c.id)}
-              onChange={() => toggleSelect(c.id)}
-              onClick={e => e.stopPropagation()}
-            />
-            <span className="cm-name">{c.concept}</span>
-            <span className="cm-domain">{c.domain || '—'}</span>
-            <span className="cm-level">{c.level || 'L3'}</span>
-          </div>
-        ))}
-      </div>
-
-      {totalPages > 1 && (
-        <div className="brain-pagination">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</button>
-          <span className="brain-pagination-info">{page} / {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</button>
-        </div>
-      )}
-    </>
-  );
-}
-
-/* ── Digest View ── */
-function BrainDigestView(): React.ReactElement {
-  const [digestType, setDigestType] = useState<string>('weekly');
-  const [content, setContent] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const generate = async () => {
-    setLoading(true);
+  // ── Digest generate ──
+  const generateDigest = async (page = 1, type?: string) => {
+    const digestType = type || (insightMode === 'weekly' ? 'weekly' : 'domain_overview');
+    setDigestLoading(true);
     setContent('');
+    setDigestError('');
+    setDomainGraphData(null);
     try {
-      const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
-        query: '',
-        filters: {},
-        page: 1,
-        pageSize: 30,
+      const result = await brainRequest<any>('brain.generateDigest', {
+        type: digestType,
+        domain: insightMode === 'domain' && selectedDomain ? selectedDomain : undefined,
+        page,
+        pageSize: digestPageSize,
       });
-      if (result?.items) {
-        const items = result.items as any[];
-        let text = '';
 
-        if (digestType === 'weekly') {
-          // Weekly: concepts grouped by level, full descriptions
-          text += `# ${getString('brain-digest-weekly-title')}\n\n`;
-          text += `## ${getString('brain-digest-overview')}\n${getString('brain-digest-summary', { total: result.total, shown: items.length })}\n\n`;
+      if (!result) { setDigestError('No response'); return; }
+      if (!result.success) { setDigestError(result.error || 'Unknown error'); return; }
 
-          const byLevel = items.reduce((acc: Record<string, any[]>, c: any) => {
-            const lv = c.level || 'L3';
-            if (!acc[lv]) acc[lv] = [];
-            acc[lv].push(c);
-            return acc;
-          }, {});
+      setCurrentPage(page);
+      setTotalCount(result.total || 0);
+      const concepts = result.concepts || [];
 
-          for (const [level, concepts] of Object.entries(byLevel)) {
-            text += `## ${LEVEL_NAMES[level] || level} (${concepts.length})\n\n`;
-            for (const c of concepts) {
-              text += `### ${c.concept}\n`;
-              if (c.description) text += `${c.description}\n`;
-              if (c.domain) text += `${getString('brain-col-domain')}: ${c.domain}\n`;
-              text += '\n';
-            }
-          }
-        } else if (digestType === 'domain_overview') {
-          // Domain overview: grouped by domain, compact listing
-          text += `# ${getString('brain-digest-overview-title')}\n\n`;
-          text += `## ${getString('brain-digest-overview')}\n${getString('brain-digest-summary', { total: result.total, shown: items.length })}\n\n`;
+      // Domain graph mode
+      if (insightMode === 'domain' && domainViewMode === 'graph') {
+        // Use concept_map type for graph
+        const graphResult = await brainRequest<any>('brain.generateDigest', {
+          type: 'concept_map',
+          domain: selectedDomain || undefined,
+        });
+        if (graphResult?.graph) setDomainGraphData(graphResult.graph);
+      }
 
-          const byDomain: Record<string, any[]> = {};
-          for (const c of items) {
-            const d = c.domain || 'general';
-            if (!byDomain[d]) byDomain[d] = [];
-            byDomain[d].push(c);
-          }
+      const lines: string[] = [];
+      if (digestType === 'weekly') {
+        lines.push(`# ${getString('brain-digest-weekly-title')}\n`);
+      } else {
+        const domainLabel = selectedDomain ? `: ${selectedDomain}` : '';
+        lines.push(`# ${getString('brain-digest-overview-title')}${domainLabel}\n`);
+      }
 
-          for (const [domain, concepts] of Object.entries(byDomain)) {
-            text += `## ${domain} (${concepts.length})\n\n`;
-            for (const c of concepts) {
-              text += `- **${c.concept}** (${c.level || 'L3'}${c.confidence != null ? `, ${getString('brain-confidence')} ${(c.confidence * 100).toFixed(0)}%` : ''})\n`;
-              if (c.description) text += `  ${c.description}\n`;
-            }
-            text += '\n';
-          }
-        } else {
-          // Concept map: hierarchical by level, sorted by confidence
-          text += `# ${getString('brain-digest-overview-title')}\n\n`;
+      const stats = result.stats;
+      if (stats) {
+        lines.push(`## ${getString('brain-digest-overview')}`);
+        lines.push(`${getString('brain-digest-summary', { total: result.total || 0, shown: concepts.length })}\n`);
+      }
 
-          const byLevel: Record<string, any[]> = {};
-          for (const c of items) {
-            const lv = c.level || 'L3';
-            if (!byLevel[lv]) byLevel[lv] = [];
-            byLevel[lv].push(c);
-          }
+      if (result.topDomains && result.topDomains.length > 0) {
+        lines.push(`## ${getString('brain-col-domain')}`);
+        for (const d of result.topDomains.slice(0, 8)) {
+          lines.push(`- ${d.domain}: ${d.count}`);
+        }
+        lines.push('');
+      }
 
-          const levelOrder = ['L1', 'L2', 'L3', 'L4', 'L5'];
-          for (const level of levelOrder) {
-            const concepts = byLevel[level];
-            if (!concepts || concepts.length === 0) continue;
-            text += `## ${LEVEL_NAMES[level] || level} (${concepts.length})\n\n`;
-            const sorted = [...concepts].sort((a, b) => (b.confidence || 0) - (a.confidence || 0));
-            for (const c of sorted) {
-              text += `- **${c.concept}** (${getString('brain-confidence')} ${(c.confidence * 100).toFixed(0)}%)`;
-              if (c.domain) text += ` — ${c.domain}`;
-              text += '\n';
-              if (c.description) text += `  ${c.description}\n`;
-            }
-            text += '\n';
+      if (digestType === 'weekly') {
+        const byLevel: Record<string, any[]> = {};
+        for (const c of concepts) {
+          const lv = c.level || 'L3';
+          if (!byLevel[lv]) byLevel[lv] = [];
+          byLevel[lv].push(c);
+        }
+        for (const level of ['L1', 'L2', 'L3', 'L4', 'L5']) {
+          const lvItems = byLevel[level];
+          if (!lvItems || lvItems.length === 0) continue;
+          lines.push(`## ${LEVEL_NAMES[level] || level} (${lvItems.length})\n`);
+          for (const c of lvItems) {
+            lines.push(`### ${c.concept}`);
+            if (c.description) lines.push(c.description);
+            if (c.domain) lines.push(`${getString('brain-col-domain')}: ${c.domain}`);
+            lines.push('');
           }
         }
-        setContent(text);
+      } else {
+        const byDomain: Record<string, any[]> = {};
+        for (const c of concepts) {
+          const d = c.domain || 'general';
+          if (!byDomain[d]) byDomain[d] = [];
+          byDomain[d].push(c);
+        }
+        for (const [dom, domItems] of Object.entries(byDomain)) {
+          lines.push(`## ${dom} (${domItems.length})\n`);
+          for (const c of domItems) {
+            lines.push(`- **${c.concept}** (${c.level || 'L3'}${c.confidence != null ? `, ${getString('brain-confidence')} ${Math.round(c.confidence * 100)}%` : ''})`);
+            if (c.description) lines.push(`  ${c.description}`);
+          }
+          lines.push('');
+        }
       }
-    } catch { /* ignore */ }
-    setLoading(false);
+
+      setContent(lines.join('\n'));
+    } catch (e: any) {
+      setDigestError(e.message || 'Failed to generate');
+    }
+    setDigestLoading(false);
   };
 
-  const DIGEST_OPTIONS = [
-    { id: 'weekly', labelKey: 'brain-digest-opt-weekly' },
-    { id: 'domain_overview', labelKey: 'brain-digest-opt-domain' },
-    { id: 'concept_map', labelKey: 'brain-digest-opt-map' },
+  const totalDigestPages = Math.ceil(totalCount / digestPageSize);
+
+  const INSIGHT_OPTIONS: { id: InsightMode; labelKey: string }[] = [
+    { id: 'network', labelKey: 'brain-insights-opt-network' },
+    { id: 'weekly', labelKey: 'brain-insights-opt-weekly' },
+    { id: 'domain', labelKey: 'brain-insights-opt-domain' },
   ];
 
   return (
     <>
       <div className="brain-content-header">
-        <h2>{getString('brain-digest-title')}</h2>
-        <p>{getString('brain-digest-desc')}</p>
+        <h2>{getString('brain-insights-title')}</h2>
+        <p>{getString('brain-insights-desc')}</p>
       </div>
 
       <div className="brain-digest-options">
-        {DIGEST_OPTIONS.map(opt => (
+        {INSIGHT_OPTIONS.map(opt => (
           <button
             key={opt.id}
-            className={`brain-btn ${digestType === opt.id ? 'brain-btn-primary' : ''}`}
-            onClick={() => setDigestType(opt.id)}
+            className={`brain-btn ${insightMode === opt.id ? 'brain-btn-primary' : ''}`}
+            onClick={() => { setInsightMode(opt.id); setContent(''); setDomainGraphData(null); setDigestError(''); }}
           >
             {getString(opt.labelKey)}
           </button>
         ))}
-        <button className="brain-btn brain-btn-primary" onClick={generate} disabled={loading}>
-          {loading ? getString('brain-generating') : getString('brain-generate-digest')}
-        </button>
       </div>
 
-      {loading ? (
-        <div className="brain-digest-loading"><div className="brain-spinner" /></div>
-      ) : content ? (
-        <div className="brain-digest-content" style={{ whiteSpace: 'pre-wrap' }}>{content}</div>
-      ) : (
-        <div className="brain-empty">
-          <div className="brain-empty-title">{getString('brain-digest-empty-title')}</div>
-          <div className="brain-empty-desc">{getString('brain-digest-empty-desc')}</div>
-        </div>
+      {/* ── Network Graph Mode ── */}
+      {insightMode === 'network' && (
+        <>
+          <div style={{ marginBottom: 'var(--space-3)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
+              <span className="brain-section-label">{getString('brain-seed-label')}</span>
+              {selectedSeeds.length > 0 && (
+                <span className="brain-seed-count">{getString('brain-seed-selected', { count: selectedSeeds.length })}</span>
+              )}
+            </div>
+            <div className="brain-chip-row">
+              {topConcepts.map((c: any) => (
+                <button
+                  key={c.concept}
+                  className={`brain-seed-chip ${selectedSeeds.includes(c.concept) ? 'selected' : ''}`}
+                  onClick={() => toggleSeed(c.concept)}
+                >
+                  <CheckSmallIcon />
+                  {c.concept}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="brain-graph-toolbar">
+            <button className="brain-btn brain-btn-primary" onClick={buildGraph} disabled={netLoading}>
+              {netLoading ? getString('brain-generating') : getString('brain-generate-graph')}
+            </button>
+          </div>
+          {graphData ? (
+            <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
+          ) : netError ? (
+            <div className="brain-empty">
+              <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
+              <div className="brain-empty-desc">{getString('brain-network-error')}</div>
+            </div>
+          ) : (
+            <div className="brain-empty">
+              <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
+              <div className="brain-empty-desc">{getString('brain-network-empty-desc')}</div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ── Weekly Report Mode ── */}
+      {insightMode === 'weekly' && (
+        <>
+          <div className="brain-graph-toolbar" style={{ marginBottom: 'var(--space-3)' }}>
+            <button className="brain-btn brain-btn-primary" onClick={() => generateDigest(1)} disabled={digestLoading}>
+              {digestLoading ? getString('brain-generating') : getString('brain-generate-digest')}
+            </button>
+          </div>
+          {digestError && (
+            <div style={{ color: 'var(--text-error, #dc3545)', padding: '12px', margin: '8px 0' }}>{digestError}</div>
+          )}
+          {digestLoading ? (
+            <div className="brain-digest-loading"><div className="brain-spinner" /></div>
+          ) : content ? (
+            <>
+              <MarkdownRenderer content={content} className="brain-digest-content" />
+              {totalDigestPages > 1 && (
+                <div className="brain-pagination">
+                  <button className="brain-btn" disabled={currentPage <= 1} onClick={() => generateDigest(currentPage - 1)}>{getString('brain-prev-page')}</button>
+                  <span>{currentPage} / {totalDigestPages}</span>
+                  <button className="brain-btn" disabled={currentPage >= totalDigestPages} onClick={() => generateDigest(currentPage + 1)}>{getString('brain-next-page')}</button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="brain-empty">
+              <div className="brain-empty-title">{getString('brain-digest-empty-title')}</div>
+              <div className="brain-empty-desc">{getString('brain-digest-empty-desc')}</div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ── Domain Report Mode ── */}
+      {insightMode === 'domain' && (
+        <>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
+            {domains.length > 0 && (
+              <select
+                className="brain-filter-select"
+                value={selectedDomain}
+                onChange={e => setSelectedDomain(e.target.value)}
+              >
+                <option value="">{getString('brain-all-domains')}</option>
+                {domains.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            )}
+            <div className="brain-view-toggle">
+              <button
+                className={`brain-view-toggle-btn ${domainViewMode === 'list' ? 'active' : ''}`}
+                onClick={() => setDomainViewMode('list')}
+                title={getString('brain-view-table')}
+              >
+                <ListViewIcon />
+              </button>
+              <button
+                className={`brain-view-toggle-btn ${domainViewMode === 'graph' ? 'active' : ''}`}
+                onClick={() => setDomainViewMode('graph')}
+                title={getString('brain-insights-opt-network')}
+              >
+                <ShareNetworkIcon />
+              </button>
+            </div>
+            <button className="brain-btn brain-btn-primary" onClick={() => generateDigest(1)} disabled={digestLoading}>
+              {digestLoading ? getString('brain-generating') : getString('brain-generate-digest')}
+            </button>
+          </div>
+          {digestError && (
+            <div style={{ color: 'var(--text-error, #dc3545)', padding: '12px', margin: '8px 0' }}>{digestError}</div>
+          )}
+          {digestLoading ? (
+            <div className="brain-digest-loading"><div className="brain-spinner" /></div>
+          ) : content || domainGraphData ? (
+            <>
+              {domainGraphData && (
+                <div style={{ height: '400px', border: '1px solid var(--fill-quinary, #e0e0e0)', borderRadius: '8px', margin: '8px 0' }}>
+                  <ForceGraph
+                    nodes={(domainGraphData.nodes || []).map((n: any) => ({
+                      id: n.id,
+                      label: n.label || n.concept || '',
+                      level: n.level || 'L3',
+                      domain: n.domain || null,
+                      confidence: n.confidence || 0,
+                    }))}
+                    edges={(domainGraphData.edges || []).map((e: any) => ({
+                      source: e.source,
+                      target: e.target,
+                      type: e.type || e.relationType || '',
+                      strength: e.strength || 0.5,
+                    }))}
+                  />
+                </div>
+              )}
+              {content && <MarkdownRenderer content={content} className="brain-digest-content" />}
+              {totalDigestPages > 1 && (
+                <div className="brain-pagination">
+                  <button className="brain-btn" disabled={currentPage <= 1} onClick={() => generateDigest(currentPage - 1)}>{getString('brain-prev-page')}</button>
+                  <span>{currentPage} / {totalDigestPages}</span>
+                  <button className="brain-btn" disabled={currentPage >= totalDigestPages} onClick={() => generateDigest(currentPage + 1)}>{getString('brain-next-page')}</button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="brain-empty">
+              <div className="brain-empty-title">{getString('brain-digest-empty-title')}</div>
+              <div className="brain-empty-desc">{getString('brain-digest-empty-desc')}</div>
+            </div>
+          )}
+        </>
       )}
     </>
   );

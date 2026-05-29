@@ -16,7 +16,7 @@ import { getPref } from '../../utils/prefs';
 /** All locale keys used by Brain Dashboard React UI */
 const BRAIN_LOCALE_KEYS: string[] = [
   // Navigation
-  'brain-nav-overview', 'brain-nav-concepts', 'brain-nav-network', 'brain-nav-content', 'brain-nav-digest',
+  'brain-nav-overview', 'brain-nav-concepts', 'brain-nav-insights',
   // Stats footer
   'brain-stats-concepts', 'brain-stats-relations', 'brain-stats-domains',
   // Overview
@@ -47,6 +47,10 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-generate-digest', 'brain-digest-empty-title', 'brain-digest-empty-desc',
   'brain-digest-weekly-title', 'brain-digest-overview', 'brain-digest-summary',
   'brain-digest-overview-title',
+  // Insights
+  'brain-insights-title', 'brain-insights-desc',
+  'brain-insights-opt-network', 'brain-insights-opt-weekly', 'brain-insights-opt-domain',
+  'brain-view-card', 'brain-view-table', 'brain-selected-count', 'brain-remove-selected',
   // Extraction Panel
   'brain-extraction-title', 'brain-extraction-start', 'brain-extraction-stop',
   'brain-extraction-mode-all', 'brain-extraction-mode-collection',
@@ -171,6 +175,17 @@ export class BrainWindowBridge {
         case 'brain.getTopConcepts': {
           const { default: store } = await import('../../core/brain/AcademicBrainStore');
           result = await store.getTopConcepts(payload?.limit || 20);
+          break;
+        }
+        case 'brain.generateDigest': {
+          const { default: brainHandlers } = await import('../../core/skill/builtin/handlers/brain');
+          result = await brainHandlers.brainGenerateDigest({
+            type: payload?.type,
+            domain: payload?.domain,
+            since: payload?.since,
+            page: payload?.page,
+            pageSize: payload?.pageSize,
+          });
           break;
         }
         case 'brain.getCollections': {

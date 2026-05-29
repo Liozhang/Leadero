@@ -772,8 +772,8 @@ research-paused-quota-detail = 研究已暂停（API配额用尽，切换模型�
 research-paused-generic = 研究已暂停
 research-paused-with-error = 研究已暂停: { $error }
 research-truncated-notice = [内容因长度限制截断，完整证据已归档到 Zotero 笔记，可用 list-item-notes 读取]
-research-citation-invalid = ⚠️ 引用无效（来源 #{ $noteId } 未找到）
-research-citation-unverified = ⚠️ 引用未验证（来源 #{ $noteId } 未在写作阶段读取）
+research-citation-invalid = ⚠️ 引用无效（条目 #{ $id } 未找到）
+research-citation-unverified = ⚠️ 引用未验证（条目 #{ $id } 未在写作阶段读取）
 research-citation-low-similarity = ⚠️ 引用可疑（正文与来源内容相似度过低，请核实）
 research-report-title = 研究报告: { $question }
 research-draft-note = 注：以下为各章节独立草稿拼接而成，未经最终审校。
@@ -1405,9 +1405,7 @@ soul-name-organization-master = 文献管理大师
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概览
 brain-nav-concepts = 概念浏览
-brain-nav-network = 知识图谱
-brain-nav-content = 内容管理
-brain-nav-digest = 学术摘要
+brain-nav-insights = 洞察分析
 brain-stats-concepts = 概念
 brain-stats-relations = 关系
 brain-stats-domains = 领域
@@ -1479,6 +1477,15 @@ brain-digest-weekly-title = 学术知识周报
 brain-digest-overview = 概览
 brain-digest-summary = 共 { $total } 个概念，本次展示 { $shown } 个。
 brain-digest-overview-title = 学术知识总览
+brain-insights-title = 知识洞察
+brain-insights-desc = 可视化知识网络并生成洞察报告
+brain-insights-opt-network = 知识图谱
+brain-insights-opt-weekly = 周报
+brain-insights-opt-domain = 领域报告
+brain-view-card = 卡片
+brain-view-table = 表格
+brain-selected-count = { $count } selected
+brain-remove-selected = 移除选中
 
 # Extraction Panel
 brain-extraction-title = 提取控制

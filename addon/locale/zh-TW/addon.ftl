@@ -1406,9 +1406,7 @@ soul-name-organization-master = 文獻管理大師
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概覽
 brain-nav-concepts = 概念瀏覽
-brain-nav-network = 知識圖譜
-brain-nav-content = 內容管理
-brain-nav-digest = 學術摘要
+brain-nav-insights = 洞察分析
 brain-stats-concepts = 概念
 brain-stats-relations = 關係
 brain-stats-domains = 領域
@@ -1480,6 +1478,15 @@ brain-digest-weekly-title = 學術知識週報
 brain-digest-overview = 概覽
 brain-digest-summary = 共 { $total } 個概念，本次展示 { $shown } 個。
 brain-digest-overview-title = 學術知識總覽
+brain-insights-title = 知識洞察
+brain-insights-desc = 視覺化知識網路並生成洞察報告
+brain-insights-opt-network = 知識圖譜
+brain-insights-opt-weekly = 週報
+brain-insights-opt-domain = 領域報告
+brain-view-card = 卡片
+brain-view-table = 表格
+brain-selected-count = { $count } selected
+brain-remove-selected = 移除選取
 
 # Extraction Panel
 brain-extraction-title = 提取控制

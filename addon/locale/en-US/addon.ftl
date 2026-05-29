@@ -784,8 +784,8 @@ research-paused-quota-detail = Research paused (API quota exhausted, switch mode
 research-paused-generic = Research paused
 research-paused-with-error = Research paused: { $error }
 research-truncated-notice = [Content truncated due to length. Full evidence archived in Zotero notes — use list-item-notes to read]
-research-citation-invalid = ⚠️ Invalid citation (source #{ $noteId } not found)
-research-citation-unverified = ⚠️ Unverified citation (source #{ $noteId } was not read during writing)
+research-citation-invalid = ⚠️ Invalid citation (item #{ $id } not found)
+research-citation-unverified = ⚠️ Unverified citation (item #{ $id } was not read during writing)
 research-citation-low-similarity = ⚠️ Suspicious citation (text-to-source similarity is too low, please verify)
 research-report-title = Research Report: { $question }
 research-draft-note = Note: The following is assembled from individual section drafts without final review.
@@ -1417,9 +1417,7 @@ soul-name-organization-master = Organization Master
 # ── Brain Dashboard UI ──
 brain-nav-overview = Overview
 brain-nav-concepts = Concepts
-brain-nav-network = Knowledge Graph
-brain-nav-content = Content Manager
-brain-nav-digest = Digest
+brain-nav-insights = Insights
 brain-stats-concepts = concepts
 brain-stats-relations = relations
 brain-stats-domains = domains
@@ -1491,6 +1489,15 @@ brain-digest-weekly-title = Academic Knowledge Weekly
 brain-digest-overview = Overview
 brain-digest-summary = { $total } concepts total, { $shown } shown this time.
 brain-digest-overview-title = Academic Knowledge Overview
+brain-insights-title = Knowledge Insights
+brain-insights-desc = Visualize networks and generate insight reports
+brain-insights-opt-network = Network Graph
+brain-insights-opt-weekly = Weekly Report
+brain-insights-opt-domain = Domain Report
+brain-view-card = Card
+brain-view-table = Table
+brain-selected-count = { $count } selected
+brain-remove-selected = Remove Selected
 
 # Extraction Panel
 brain-extraction-title = Extraction Control

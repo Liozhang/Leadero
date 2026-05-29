@@ -610,21 +610,31 @@ const handlers = {
   async brainGenerateDigest(args?: {
     type?: string;
     domain?: string;
+    since?: string;
+    page?: number;
+    pageSize?: number;
   }): Promise<{
     success: boolean;
-    digest?: string;
+    type: string;
     stats?: {
       totalKnowledge: number;
       totalRelations: number;
       processedItems: number;
       recentNew: number;
+      byDomain: Record<string, number>;
+      byLevel: Record<string, number>;
     };
     topDomains?: Array<{ domain: string; count: number }>;
+    concepts?: any[];
+    total?: number;
+    page?: number;
+    pageSize?: number;
+    graph?: any;
     error?: string;
     disabled?: boolean;
   }> {
     if (!isBrainEnabled()) {
-      return { success: false, disabled: true };
+      return { success: false, disabled: true, type: args?.type || 'weekly' };
     }
 
     try {
@@ -634,7 +644,7 @@ const handlers = {
       const stats = await academicBrainStore.getStats();
 
       if (stats.totalKnowledge === 0) {
-        return { success: false, error: "Knowledge base is empty. Extract concepts from your papers first." };
+        return { success: false, error: "Knowledge base is empty. Extract concepts from your papers first.", type: args?.type || 'weekly' };
       }
 
       const topDomains = Object.entries(stats.byDomain)
@@ -642,53 +652,105 @@ const handlers = {
         .sort((a, b) => b.count - a.count)
         .slice(0, 10);
 
-      const topConcepts = await academicBrainStore.getTopConcepts(10);
+      const digestType = args?.type || "weekly";
+      const page = args?.page || 1;
+      const pageSize = args?.pageSize || 50;
 
-      const digestType = args?.type || "domain_overview";
-      const digestLines: string[] = [
-        `# Academic Brain Digest (${digestType})`,
-        "",
-        `Total concepts: ${stats.totalKnowledge} | Relations: ${stats.totalRelations} | Processed items: ${stats.processedItems} | New this week: ${stats.recentNew}`,
-        "",
-        "## Top Domains",
-        ...topDomains.map((d) => `- ${d.domain}: ${d.count} concepts`),
-        "",
-        "## Top Concepts",
-        ...topConcepts.slice(0, 10).map((c) => `- **${c.concept}** (${c.level}, confidence: ${Math.round(c.confidence * 100)}%): ${c.description}`),
-        "",
-        `## Knowledge by Level`,
-        ...Object.entries(stats.byLevel)
-          .sort((a, b) => a[0].localeCompare(b[0]))
-          .map(([level, count]) => `- ${level}: ${count} concepts`),
-      ];
+      const baseStats = {
+        totalKnowledge: stats.totalKnowledge,
+        totalRelations: stats.totalRelations,
+        processedItems: stats.processedItems,
+        recentNew: stats.recentNew,
+        byDomain: stats.byDomain,
+        byLevel: stats.byLevel as Record<string, number>,
+      };
 
-      if (args?.domain && stats.byDomain[args.domain]) {
-        const domainResult = await academicBrainStore.searchKnowledge(
+      // ── Weekly: recent concepts, optionally scoped by `since` ──
+      if (digestType === "weekly") {
+        const sinceMs = args?.since
+          ? new Date(args.since).getTime()
+          : Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const result = await academicBrainStore.searchKnowledge(
           "",
-          { domain: args.domain },
-          1,
-          20,
+          { dateFrom: sinceMs },
+          page,
+          pageSize,
         );
-        digestLines.push(
-          "",
-          `## Domain Focus: ${args.domain} (${domainResult.total} concepts)`,
-          ...domainResult.items.map((c) => `- **${c.concept}** (${c.level}): ${c.description}`),
-        );
+        return {
+          success: true,
+          type: digestType,
+          stats: baseStats,
+          topDomains,
+          concepts: result.items,
+          total: result.total,
+          page,
+          pageSize,
+        };
       }
 
+      // ── Domain Overview: filter by domain or show all ──
+      if (digestType === "domain_overview") {
+        const filters: any = {};
+        if (args?.domain) {
+          filters.domain = args.domain;
+        }
+        const result = await academicBrainStore.searchKnowledge(
+          "",
+          filters,
+          page,
+          pageSize,
+        );
+        return {
+          success: true,
+          type: digestType,
+          stats: baseStats,
+          topDomains,
+          concepts: result.items,
+          total: result.total,
+          page,
+          pageSize,
+        };
+      }
+
+      // ── Concept Map: top concepts as seeds + network graph ──
+      if (digestType === "concept_map") {
+        const topConcepts = await academicBrainStore.getTopConcepts(5);
+        const seedIds = topConcepts.map((c) => c.id);
+        let graph: any = null;
+        if (seedIds.length > 0) {
+          const { default: relationBuilder } = await import("../../../brain/RelationBuilder");
+          graph = await relationBuilder.expandNetwork(
+            seedIds.map(String),
+            3,
+            50,
+          );
+        }
+        return {
+          success: true,
+          type: digestType,
+          stats: baseStats,
+          topDomains,
+          concepts: topConcepts,
+          total: topConcepts.length,
+          graph,
+          page: 1,
+          pageSize: 50,
+        };
+      }
+
+      // ── Fallback: return stats only ──
       return {
         success: true,
-        digest: digestLines.join("\n"),
-        stats: {
-          totalKnowledge: stats.totalKnowledge,
-          totalRelations: stats.totalRelations,
-          processedItems: stats.processedItems,
-          recentNew: stats.recentNew,
-        },
+        type: digestType,
+        stats: baseStats,
         topDomains,
+        concepts: [],
+        total: 0,
+        page: 1,
+        pageSize,
       };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: e.message || String(e), type: args?.type || 'weekly' };
     }
   },
 

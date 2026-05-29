@@ -901,6 +901,36 @@
   color: var(--fill-tertiary, #999999);
 }
 
+/* ── View Toggle (Card / Table switch) ── */
+.leadero-root .brain-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-left: 8px;
+}
+.leadero-root .brain-view-toggle-btn {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--fill-secondary, #666666);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.leadero-root .brain-view-toggle-btn + .brain-view-toggle-btn {
+  border-left: 1px solid var(--fill-quinary, #e0e0e0);
+}
+.leadero-root .brain-view-toggle-btn.active {
+  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  color: var(--accent-blue, #2ea8e5);
+}
+.leadero-root .brain-view-toggle-btn:hover:not(.active) {
+  background: var(--fill-senary, #f5f5f5);
+}
+
 /* ── Loading Spinner ── */
 .leadero-root .brain-spinner {
   display: inline-block;
