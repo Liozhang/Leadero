@@ -1509,3 +1509,28 @@ brain-extraction-already-running = 擷取正在進行中，請等待完成或先
 brain-extraction-queue-busy = 自動學習正在處理中，請稍後再試。
 brain-extraction-no-agent-model = 未設定 Agent 模型。請先在 Zotero 設定 → Leadero → AI 模型中為「Agent」功能選擇一個模型。
 brain-extraction-error = 啟動擷取失敗：{ $message }
+
+# Brain extraction fail reasons (user-facing)
+brain-fail-item-not-found = 條目不存在
+brain-fail-not-paper = 非文獻條目（{ $type }），已跳過
+brain-fail-type-attachment = 附件
+brain-fail-type-unknown = 未知類型
+brain-fail-excluded = 被文獻集/標籤過濾規則排除
+brain-fail-unknown-source = 未知的來源類型: { $type }
+brain-fail-no-concepts = 未擷取到概念
+brain-fail-exception = 處理異常: { $error }
+
+# Brain diagnostic translations
+brain-diag-prefix = 內容不足: { $reasons }
+brain-diag-separator = 、
+brain-diag-no-pdf = 無PDF附件
+brain-diag-metadata-fail = 元資料取得失敗
+brain-diag-pdf-fail = PDF讀取失敗
+brain-diag-annotations-fail = 標註讀取失敗
+brain-diag-notes-fail = 筆記讀取失敗
+brain-diag-attachments-fail = 附件讀取失敗
+brain-diag-no-agent = 未設定Agent模型
+brain-diag-ai-empty = AI傳回空結果
+brain-diag-ai-failed = AI呼叫失敗
+brain-diag-ai-no-parse = AI傳回結果無法解析
+brain-diag-no-content = 無可用內容

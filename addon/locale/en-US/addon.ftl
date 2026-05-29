@@ -1520,3 +1520,28 @@ brain-extraction-already-running = An extraction is already in progress. Please 
 brain-extraction-queue-busy = Automatic learning is currently processing. Please try again in a moment.
 brain-extraction-no-agent-model = No Agent model configured. Please go to Zotero Settings → Leadero → AI Model and select a model for the "Agent" capability.
 brain-extraction-error = Failed to start extraction: { $message }
+
+# Brain extraction fail reasons (user-facing)
+brain-fail-item-not-found = Item not found
+brain-fail-not-paper = Not a library item ({ $type }), skipped
+brain-fail-type-attachment = attachment
+brain-fail-type-unknown = unknown type
+brain-fail-excluded = Excluded by collection/tag filter
+brain-fail-unknown-source = Unknown source type: { $type }
+brain-fail-no-concepts = No concepts extracted
+brain-fail-exception = Processing error: { $error }
+
+# Brain diagnostic translations
+brain-diag-prefix = Insufficient content: { $reasons }
+brain-diag-separator = ,
+brain-diag-no-pdf = No PDF attachment
+brain-diag-metadata-fail = Metadata fetch failed
+brain-diag-pdf-fail = PDF read failed
+brain-diag-annotations-fail = Annotation read failed
+brain-diag-notes-fail = Note read failed
+brain-diag-attachments-fail = Attachment read failed
+brain-diag-no-agent = No Agent model configured
+brain-diag-ai-empty = AI returned empty result
+brain-diag-ai-failed = AI call failed
+brain-diag-ai-no-parse = AI result could not be parsed
+brain-diag-no-content = No usable content

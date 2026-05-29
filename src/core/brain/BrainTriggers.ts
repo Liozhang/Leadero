@@ -11,6 +11,7 @@
  */
 
 import { getPref, getPrefDynamic } from '../../utils/prefs';
+import { getString } from '../../utils/locale';
 import type { BrainSourceType, ExtractedConcept, ExtractedRelation } from '../../types/brain';
 
 class BrainTriggers {
@@ -193,24 +194,27 @@ class BrainTriggers {
    * Core extraction logic shared by processItem() and extractItems().
    * No guard checks — callers are responsible for gating.
    */
-  private async processItemCore(itemId: number, force = false): Promise<{ concepts: number; success: boolean; failReason?: string }> {
+  private async processItemCore(itemId: number, force = false): Promise<{ concepts: number; success: boolean; failReason?: string; itemTitle?: string }> {
     let sourceType: string | null = null;
     try {
       const item = await Zotero.Items.getAsync(itemId);
       if (!item) {
-        return { concepts: 0, success: false, failReason: `getAsync(${itemId}) returned ${item}` };
+        return { concepts: 0, success: false, failReason: getString('brain-fail-item-not-found'), itemTitle: `#${itemId}` };
       }
+
+      const itemTitle = item.getDisplayTitle?.() || item.getField?.('title') || `#${itemId}`;
 
       sourceType = this.determineSourceType(item);
       if (!sourceType) {
-        return { concepts: 0, success: false, failReason: `sourceType=null (itemType=${(item as any).itemTypeID})` };
+        const typeLabel = item.isAttachment() ? getString('brain-fail-type-attachment') : ((item as any).itemType || getString('brain-fail-type-unknown'));
+        return { concepts: 0, success: false, failReason: getString('brain-fail-not-paper', { args: { type: typeLabel } }), itemTitle };
       }
 
       const { default: brainStore } = await import('./AcademicBrainStore');
       if (!force && await brainStore.isProcessed(itemId, sourceType)) return { concepts: 0, success: true };
 
       if (this.isExcluded(item)) {
-        return { concepts: 0, success: false, failReason: 'excluded by collection/tag filter' };
+        return { concepts: 0, success: false, failReason: getString('brain-fail-excluded'), itemTitle };
       }
 
       const { default: conceptExtractor } = await import('./ConceptExtractor');
@@ -228,7 +232,7 @@ class BrainTriggers {
           result = await conceptExtractor.extractFromNote(itemId);
           break;
         default:
-          return { concepts: 0, success: false, failReason: `unknown sourceType: ${sourceType}` };
+          return { concepts: 0, success: false, failReason: getString('brain-fail-unknown-source', { args: { type: sourceType } }), itemTitle };
       }
 
       if (!result || (result.concepts.length === 0 && result.relations.length === 0)) {
@@ -236,7 +240,8 @@ class BrainTriggers {
         // 'success' would permanently mark the item as done, preventing re-extraction.
         await brainStore.logProcessing(itemId, sourceType, 0, 0, result?.tokensUsed ?? 0, 'partial');
         const diag = (result as any)?._diagnostic;
-        return { concepts: 0, success: true, failReason: diag ? `partial: ${diag}` : undefined };
+        const userReason = diag ? this.translateDiagnostic(diag) : getString('brain-fail-no-concepts');
+        return { concepts: 0, success: true, failReason: userReason, itemTitle };
       }
 
       const conceptIds: number[] = [];
@@ -287,7 +292,7 @@ class BrainTriggers {
           errMsg,
         );
       } catch { /* logging failed */ }
-      return { concepts: 0, success: false, failReason: `exception: ${errMsg}` };
+      return { concepts: 0, success: false, failReason: getString('brain-fail-exception', { args: { error: errMsg } }) };
     }
   }
 
@@ -374,11 +379,11 @@ class BrainTriggers {
             newConcepts += result.concepts;
           } else {
             partial++;
-            if (result.failReason) failReasons.push(`#${itemId}: ${result.failReason}`);
+            if (result.failReason) failReasons.push(`"${result.itemTitle || `#${itemId}`}" — ${result.failReason}`);
           }
         } else {
           failed++;
-          if (result.failReason) failReasons.push(`#${itemId}: ${result.failReason}`);
+          if (result.failReason) failReasons.push(`"${result.itemTitle || `#${itemId}`}" — ${result.failReason}`);
         }
 
         options?.onProgress?.(done, candidateIds.length);
@@ -407,6 +412,29 @@ class BrainTriggers {
     // Regular items (papers) — skip attachments
     if (item.isAttachment()) return null;
     return 'paper';
+  }
+
+  /**
+   * Translate internal diagnostic strings into user-friendly messages.
+   */
+  private translateDiagnostic(diag: string): string {
+    const parts: string[] = [];
+    if (diag.includes('No PDF attachment found')) parts.push(getString('brain-diag-no-pdf'));
+    if (diag.includes('metadata:fail')) parts.push(getString('brain-diag-metadata-fail'));
+    if (diag.includes('pdf:fail')) parts.push(getString('brain-diag-pdf-fail'));
+    if (diag.includes('annotations:fail')) parts.push(getString('brain-diag-annotations-fail'));
+    if (diag.includes('notes:fail')) parts.push(getString('brain-diag-notes-fail'));
+    if (diag.includes('attachments:fail')) parts.push(getString('brain-diag-attachments-fail'));
+    if (diag.includes('no agent model')) parts.push(getString('brain-diag-no-agent'));
+    if (diag.includes('AI returned empty')) parts.push(getString('brain-diag-ai-empty'));
+    if (diag.includes('AI call failed')) parts.push(getString('brain-diag-ai-failed'));
+    if (diag.includes('AI responded but 0 concepts')) parts.push(getString('brain-diag-ai-no-parse'));
+    if (diag.includes('no content')) {
+      if (parts.length === 0) parts.push(getString('brain-diag-no-content'));
+    }
+    return parts.length > 0
+      ? getString('brain-diag-prefix', { args: { reasons: parts.join(getString('brain-diag-separator')) } })
+      : diag;
   }
 
   /**

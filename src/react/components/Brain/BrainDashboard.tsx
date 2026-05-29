@@ -1141,7 +1141,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
             }
           </div>
           {status === 'complete' && result?.failReasons && result.failReasons.length > 0 && (
-            <div style={{ marginTop: 6, padding: '6px 8px', background: 'var(--material-background)', borderRadius: 4, fontSize: 11, fontFamily: 'monospace', color: '#d32f2f', maxHeight: 120, overflowY: 'auto' }}>
+            <div style={{ marginTop: 6, padding: '6px 8px', background: 'var(--material-background)', borderRadius: 4, fontSize: 12, lineHeight: 1.5, color: '#666', maxHeight: 150, overflowY: 'auto' }}>
               {result.failReasons.map((r, i) => <div key={i}>{r}</div>)}
             </div>
           )}
