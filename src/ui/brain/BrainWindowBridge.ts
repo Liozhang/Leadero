@@ -129,6 +129,19 @@ export class BrainWindowBridge {
           result = await store.getKnowledge(payload?.id);
           break;
         }
+        case 'brain.getConceptDetail': {
+          const { default: store } = await import('../../core/brain/AcademicBrainStore');
+          const concept = await store.getKnowledge(payload?.id);
+          const relations = await store.getRelationsForConcept(payload?.id);
+          const enriched = [];
+          for (const r of relations) {
+            const otherId = r.sourceId === payload?.id ? r.targetId : r.sourceId;
+            const other = await store.getKnowledge(otherId);
+            enriched.push({ ...r, conceptName: other?.concept || `#${otherId}`, conceptLevel: other?.level || null });
+          }
+          result = { concept, relations: enriched };
+          break;
+        }
         case 'brain.deleteKnowledge': {
           const { default: store } = await import('../../core/brain/AcademicBrainStore');
           await store.deleteKnowledge(payload?.ids || []);

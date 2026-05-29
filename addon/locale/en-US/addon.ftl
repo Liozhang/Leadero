@@ -919,6 +919,27 @@ menuitem-check-retraction = Check Retraction
 menuitem-find-pdf = Find PDF
 tools-library-health-check = Library Health Check
 tools-open-brain = Academic Brain
+tools-open-usage = Token Usage
+
+# ── Token Usage Dashboard ──
+usage-title = Token Usage Statistics
+usage-desc = Track your AI API consumption across all features
+usage-total-tokens = Total Tokens
+usage-today-tokens = Today
+usage-est-cost = Est. Cost
+usage-total-calls = API Calls
+usage-by-model = By Model
+usage-by-feature = By Feature
+usage-by-soul = By Agent
+usage-no-data = No usage data yet
+usage-no-data-desc = Token usage will appear here after your first AI interaction
+usage-7d = 7 Days
+usage-30d = 30 Days
+usage-all = All Time
+usage-tokens = { $count } tokens
+usage-calls = { $count } calls
+usage-cost = ${ $cost }
+usage-est-suffix = * estimated
 
 # Collapsible
 markdown-expand-full = Expand full text
@@ -1545,3 +1566,18 @@ brain-diag-ai-empty = AI returned empty result
 brain-diag-ai-failed = AI call failed
 brain-diag-ai-no-parse = AI result could not be parsed
 brain-diag-no-content = No usable content
+
+# Brain Insights browser
+brain-insights-opt-browser = Concepts Browser
+brain-filter-time-all = All
+brain-filter-time-7d = Last 7 days
+brain-filter-time-30d = Last 30 days
+brain-group-by-level = By Level
+brain-group-by-domain = By Domain
+
+# Brain concept detail
+brain-detail-title = Concept Detail
+brain-detail-keywords = Keywords
+brain-detail-relations = Related Concepts
+brain-detail-created = Created
+brain-detail-no-relations = No related concepts found

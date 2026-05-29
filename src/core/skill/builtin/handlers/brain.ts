@@ -670,9 +670,11 @@ const handlers = {
         const sinceMs = args?.since
           ? new Date(args.since).getTime()
           : Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const filters: any = { dateFrom: sinceMs };
+        if (args?.domain) filters.domain = args.domain;
         const result = await academicBrainStore.searchKnowledge(
           "",
-          { dateFrom: sinceMs },
+          filters,
           page,
           pageSize,
         );

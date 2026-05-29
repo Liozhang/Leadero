@@ -302,6 +302,9 @@ function BrainConceptsTab(): React.ReactElement {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [excludeTarget, setExcludeTarget] = useState<any>(null);
+  const [detailTarget, setDetailTarget] = useState<any>(null);
+  const [detailData, setDetailData] = useState<any>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const pageSize = 12;
 
   const search = useCallback(async (q: string, d: string, p: number) => {
@@ -355,6 +358,17 @@ function BrainConceptsTab(): React.ReactElement {
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
+  };
+
+  const openDetail = async (concept: any) => {
+    setDetailTarget(concept);
+    setDetailData(null);
+    setDetailLoading(true);
+    try {
+      const result = await brainRequest<any>('brain.getConceptDetail', { id: concept.id });
+      if (result) setDetailData(result);
+    } catch { /* silent */ }
+    setDetailLoading(false);
   };
 
   const toggleAll = () => {
@@ -460,8 +474,8 @@ function BrainConceptsTab(): React.ReactElement {
         /* ── Card View ── */
         <div className="brain-concept-grid">
           {items.map(c => (
-            <div key={c.id} className="brain-concept-card" style={{ position: 'relative' }}>
-              <div style={{ position: 'absolute', top: 8, right: 8 }}>
+            <div key={c.id} className="brain-concept-card" style={{ position: 'relative' }} onClick={() => openDetail(c)}>
+              <div style={{ position: 'absolute', top: 8, right: 8 }} onClick={e => e.stopPropagation()}>
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
               </div>
               <div className="brain-concept-header">
@@ -482,7 +496,7 @@ function BrainConceptsTab(): React.ReactElement {
                   <span className="brain-concept-source">{getString('brain-source')}: {c.sourceTitle}</span>
                 )}
               </div>
-              <div className="brain-concept-actions">
+              <div className="brain-concept-actions" onClick={e => e.stopPropagation()}>
                 <button className="brain-btn brain-btn-danger" onClick={() => setExcludeTarget(c)}>
                   {getString('brain-ignore')}
                 </button>
@@ -506,7 +520,7 @@ function BrainConceptsTab(): React.ReactElement {
               <div
                 key={c.id}
                 className={`brain-cm-row ${selected.has(c.id) ? 'selected' : ''}`}
-                onClick={() => toggleSelect(c.id)}
+                onClick={() => openDetail(c)}
               >
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
                 <span className="cm-name">{c.concept}</span>
@@ -550,12 +564,75 @@ function BrainConceptsTab(): React.ReactElement {
           </div>
         </div>
       )}
+
+      {/* ── Concept Detail Dialog ── */}
+      {detailTarget && (
+        <div className="brain-dialog-overlay" onClick={() => { setDetailTarget(null); setDetailData(null); }}>
+          <div className="brain-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <h3 style={{ flex: 1 }}>{detailTarget.concept}</h3>
+              <button className="brain-btn" style={{ minWidth: 'auto', padding: '2px 8px', fontSize: 'var(--text-xs)' }} onClick={() => { setDetailTarget(null); setDetailData(null); }}>✕</button>
+            </div>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+              <span className={`brain-concept-level ${detailTarget.level || 'L3'}`}>
+                {detailTarget.level || 'L3'} · {LEVEL_NAMES[detailTarget.level || 'L3'] || ''}
+              </span>
+              {detailTarget.domain && <span className="brain-concept-domain">{detailTarget.domain}</span>}
+              {detailTarget.confidence != null && (
+                <span className="brain-concept-confidence">
+                  {getString('brain-confidence')} {(detailTarget.confidence * 100).toFixed(0)}%
+                </span>
+              )}
+            </div>
+            {detailTarget.description && (
+              <p style={{ lineHeight: 1.6 }}>{detailTarget.description}</p>
+            )}
+            {detailTarget.keywords?.length > 0 && (
+              <div style={{ marginBottom: 'var(--space-3)' }}>
+                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-secondary, #666)', marginRight: 6 }}>
+                  {getString('brain-detail-keywords')}:
+                </span>
+                {detailTarget.keywords.map((k: string) => (
+                  <span key={k} className="brain-seed-chip" style={{ fontSize: 11, padding: '2px 8px', margin: '0 3px 3px 0' }}>{k}</span>
+                ))}
+              </div>
+            )}
+            {detailTarget.createdAt && (
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)', marginBottom: 'var(--space-3)' }}>
+                {getString('brain-detail-created')}: {new Date(detailTarget.createdAt).toLocaleDateString()}
+              </div>
+            )}
+            {detailLoading ? (
+              <div style={{ padding: '12px 0', textAlign: 'center' }}><div className="brain-spinner" /></div>
+            ) : detailData?.relations?.length > 0 ? (
+              <div>
+                <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                  {getString('brain-detail-relations')} ({detailData.relations.length})
+                </div>
+                <div className="brain-relation-list">
+                  {detailData.relations.map((r: any) => (
+                    <div key={r.id} className="brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })} style={{ cursor: 'pointer' }}>
+                      <span className="brain-relation-type">{r.relationType?.replace(/_/g, ' ')}</span>
+                      <span className="brain-relation-name">{r.conceptName}</span>
+                      {r.conceptLevel && <span className={`brain-concept-level ${r.conceptLevel}`} style={{ fontSize: 10 }}>{r.conceptLevel}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : !detailLoading && (
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)' }}>
+                {getString('brain-detail-no-relations')}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
 /* ── Insights Tab (merged Network Graph + Digest) ── */
-type InsightMode = 'network' | 'weekly' | 'domain';
+type InsightMode = 'network' | 'browser';
 
 function BrainInsightsTab(): React.ReactElement {
   const [insightMode, setInsightMode] = useState<InsightMode>('network');
@@ -567,7 +644,7 @@ function BrainInsightsTab(): React.ReactElement {
   const [topConcepts, setTopConcepts] = useState<any[]>([]);
   const [selectedSeeds, setSelectedSeeds] = useState<string[]>([]);
 
-  // ── Digest state ──
+  // ── Browser state ──
   const [content, setContent] = useState('');
   const [digestLoading, setDigestLoading] = useState(false);
   const [digestError, setDigestError] = useState('');
@@ -576,8 +653,8 @@ function BrainInsightsTab(): React.ReactElement {
   const digestPageSize = 50;
   const [selectedDomain, setSelectedDomain] = useState('');
   const [domains, setDomains] = useState<string[]>([]);
-  const [domainGraphData, setDomainGraphData] = useState<any>(null);
-  const [domainViewMode, setDomainViewMode] = useState<'list' | 'graph'>('list');
+  const [browserTimeRange, setBrowserTimeRange] = useState<'all' | '7d' | '30d'>('all');
+  const [browserGroupBy, setBrowserGroupBy] = useState<'level' | 'domain'>('level');
 
   // Load top concepts on mount
   useEffect(() => {
@@ -589,9 +666,9 @@ function BrainInsightsTab(): React.ReactElement {
     })();
   }, []);
 
-  // Load domains when switching to domain mode
+  // Load domains when switching to browser mode
   useEffect(() => {
-    if (insightMode === 'domain') {
+    if (insightMode === 'browser') {
       brainRequest<string[]>('brain.getAllDomains').then(d => {
         if (d) setDomains(d);
       });
@@ -635,17 +712,28 @@ function BrainInsightsTab(): React.ReactElement {
     );
   };
 
-  // ── Digest generate ──
-  const generateDigest = async (page = 1, type?: string) => {
-    const digestType = type || (insightMode === 'weekly' ? 'weekly' : 'domain_overview');
+  // ── Browser generate ──
+  const TIME_RANGE_OPTIONS: { id: 'all' | '7d' | '30d'; labelKey: string }[] = [
+    { id: 'all', labelKey: 'brain-filter-time-all' },
+    { id: '7d', labelKey: 'brain-filter-time-7d' },
+    { id: '30d', labelKey: 'brain-filter-time-30d' },
+  ];
+
+  const generateDigest = async (page = 1) => {
     setDigestLoading(true);
     setContent('');
     setDigestError('');
-    setDomainGraphData(null);
     try {
+      // Determine dateFrom based on time range
+      let dateFrom: number | undefined;
+      if (browserTimeRange === '7d') dateFrom = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      else if (browserTimeRange === '30d') dateFrom = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+      const digestType = dateFrom ? 'weekly' : 'domain_overview';
       const result = await brainRequest<any>('brain.generateDigest', {
         type: digestType,
-        domain: insightMode === 'domain' && selectedDomain ? selectedDomain : undefined,
+        domain: selectedDomain || undefined,
+        since: dateFrom,
         page,
         pageSize: digestPageSize,
       });
@@ -657,23 +745,12 @@ function BrainInsightsTab(): React.ReactElement {
       setTotalCount(result.total || 0);
       const concepts = result.concepts || [];
 
-      // Domain graph mode
-      if (insightMode === 'domain' && domainViewMode === 'graph') {
-        // Use concept_map type for graph
-        const graphResult = await brainRequest<any>('brain.generateDigest', {
-          type: 'concept_map',
-          domain: selectedDomain || undefined,
-        });
-        if (graphResult?.graph) setDomainGraphData(graphResult.graph);
-      }
-
       const lines: string[] = [];
-      if (digestType === 'weekly') {
-        lines.push(`# ${getString('brain-digest-weekly-title')}\n`);
-      } else {
-        const domainLabel = selectedDomain ? `: ${selectedDomain}` : '';
-        lines.push(`# ${getString('brain-digest-overview-title')}${domainLabel}\n`);
-      }
+      const domainLabel = selectedDomain ? `: ${selectedDomain}` : '';
+      const timeLabel = dateFrom
+        ? ` (${browserTimeRange === '7d' ? getString('brain-filter-time-7d') : getString('brain-filter-time-30d')})`
+        : '';
+      lines.push(`# ${getString('brain-digest-overview-title')}${domainLabel}${timeLabel}\n`);
 
       const stats = result.stats;
       if (stats) {
@@ -689,7 +766,8 @@ function BrainInsightsTab(): React.ReactElement {
         lines.push('');
       }
 
-      if (digestType === 'weekly') {
+      // Group by selected dimension
+      if (browserGroupBy === 'level') {
         const byLevel: Record<string, any[]> = {};
         for (const c of concepts) {
           const lv = c.level || 'L3';
@@ -735,8 +813,7 @@ function BrainInsightsTab(): React.ReactElement {
 
   const INSIGHT_OPTIONS: { id: InsightMode; labelKey: string }[] = [
     { id: 'network', labelKey: 'brain-insights-opt-network' },
-    { id: 'weekly', labelKey: 'brain-insights-opt-weekly' },
-    { id: 'domain', labelKey: 'brain-insights-opt-domain' },
+    { id: 'browser', labelKey: 'brain-insights-opt-browser' },
   ];
 
   return (
@@ -751,7 +828,7 @@ function BrainInsightsTab(): React.ReactElement {
           <button
             key={opt.id}
             className={`brain-btn ${insightMode === opt.id ? 'brain-btn-primary' : ''}`}
-            onClick={() => { setInsightMode(opt.id); setContent(''); setDomainGraphData(null); setDigestError(''); }}
+            onClick={() => { setInsightMode(opt.id); setContent(''); setDigestError(''); }}
           >
             {getString(opt.labelKey)}
           </button>
@@ -802,43 +879,10 @@ function BrainInsightsTab(): React.ReactElement {
         </>
       )}
 
-      {/* ── Weekly Report Mode ── */}
-      {insightMode === 'weekly' && (
+      {/* ── Concepts Browser Mode ── */}
+      {insightMode === 'browser' && (
         <>
-          <div className="brain-graph-toolbar" style={{ marginBottom: 'var(--space-3)' }}>
-            <button className="brain-btn brain-btn-primary" onClick={() => generateDigest(1)} disabled={digestLoading}>
-              {digestLoading ? getString('brain-generating') : getString('brain-generate-digest')}
-            </button>
-          </div>
-          {digestError && (
-            <div style={{ color: 'var(--text-error, #dc3545)', padding: '12px', margin: '8px 0' }}>{digestError}</div>
-          )}
-          {digestLoading ? (
-            <div className="brain-digest-loading"><div className="brain-spinner" /></div>
-          ) : content ? (
-            <>
-              <MarkdownRenderer content={content} className="brain-digest-content" />
-              {totalDigestPages > 1 && (
-                <div className="brain-pagination">
-                  <button className="brain-btn" disabled={currentPage <= 1} onClick={() => generateDigest(currentPage - 1)}>{getString('brain-prev-page')}</button>
-                  <span>{currentPage} / {totalDigestPages}</span>
-                  <button className="brain-btn" disabled={currentPage >= totalDigestPages} onClick={() => generateDigest(currentPage + 1)}>{getString('brain-next-page')}</button>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="brain-empty">
-              <div className="brain-empty-title">{getString('brain-digest-empty-title')}</div>
-              <div className="brain-empty-desc">{getString('brain-digest-empty-desc')}</div>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* ── Domain Report Mode ── */}
-      {insightMode === 'domain' && (
-        <>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
             {domains.length > 0 && (
               <select
                 className="brain-filter-select"
@@ -851,20 +895,32 @@ function BrainInsightsTab(): React.ReactElement {
             )}
             <div className="brain-view-toggle">
               <button
-                className={`brain-view-toggle-btn ${domainViewMode === 'list' ? 'active' : ''}`}
-                onClick={() => setDomainViewMode('list')}
-                title={getString('brain-view-table')}
+                className={`brain-view-toggle-btn ${browserGroupBy === 'level' ? 'active' : ''}`}
+                onClick={() => setBrowserGroupBy('level')}
+                title={getString('brain-group-by-level')}
               >
-                <ListViewIcon />
+                {getString('brain-group-by-level')}
               </button>
               <button
-                className={`brain-view-toggle-btn ${domainViewMode === 'graph' ? 'active' : ''}`}
-                onClick={() => setDomainViewMode('graph')}
-                title={getString('brain-insights-opt-network')}
+                className={`brain-view-toggle-btn ${browserGroupBy === 'domain' ? 'active' : ''}`}
+                onClick={() => setBrowserGroupBy('domain')}
+                title={getString('brain-group-by-domain')}
               >
-                <ShareNetworkIcon />
+                {getString('brain-group-by-domain')}
               </button>
             </div>
+          </div>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
+            {TIME_RANGE_OPTIONS.map(opt => (
+              <button
+                key={opt.id}
+                className={`brain-btn ${browserTimeRange === opt.id ? 'brain-btn-primary' : ''}`}
+                style={{ fontSize: 12, padding: '4px 10px' }}
+                onClick={() => setBrowserTimeRange(opt.id)}
+              >
+                {getString(opt.labelKey)}
+              </button>
+            ))}
             <button className="brain-btn brain-btn-primary" onClick={() => generateDigest(1)} disabled={digestLoading}>
               {digestLoading ? getString('brain-generating') : getString('brain-generate-digest')}
             </button>
@@ -874,28 +930,9 @@ function BrainInsightsTab(): React.ReactElement {
           )}
           {digestLoading ? (
             <div className="brain-digest-loading"><div className="brain-spinner" /></div>
-          ) : content || domainGraphData ? (
+          ) : content ? (
             <>
-              {domainGraphData && (
-                <div style={{ height: '400px', border: '1px solid var(--fill-quinary, #e0e0e0)', borderRadius: '8px', margin: '8px 0' }}>
-                  <ForceGraph
-                    nodes={(domainGraphData.nodes || []).map((n: any) => ({
-                      id: n.id,
-                      label: n.label || n.concept || '',
-                      level: n.level || 'L3',
-                      domain: n.domain || null,
-                      confidence: n.confidence || 0,
-                    }))}
-                    edges={(domainGraphData.edges || []).map((e: any) => ({
-                      source: e.source,
-                      target: e.target,
-                      type: e.type || e.relationType || '',
-                      strength: e.strength || 0.5,
-                    }))}
-                  />
-                </div>
-              )}
-              {content && <MarkdownRenderer content={content} className="brain-digest-content" />}
+              <MarkdownRenderer content={content} className="brain-digest-content" />
               {totalDigestPages > 1 && (
                 <div className="brain-pagination">
                   <button className="brain-btn" disabled={currentPage <= 1} onClick={() => generateDigest(currentPage - 1)}>{getString('brain-prev-page')}</button>

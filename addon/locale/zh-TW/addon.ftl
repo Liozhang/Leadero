@@ -883,6 +883,27 @@ menuitem-check-retraction = 檢查撤回
 menuitem-find-pdf = 尋找 PDF
 tools-library-health-check = 庫健康檢查
 tools-open-brain = 學術腦
+tools-open-usage = Token 用量
+
+# ── Token 用量統計 ──
+usage-title = Token 用量統計
+usage-desc = 追蹤你在所有功能中的 AI API 消耗
+usage-total-tokens = 總 Token 數
+usage-today-tokens = 今日
+usage-est-cost = 預估費用
+usage-total-calls = API 呼叫
+usage-by-model = 按模型
+usage-by-feature = 按功能
+usage-by-soul = 按智慧体
+usage-no-data = 暫無用量資料
+usage-no-data-desc = 首次 AI 互動後，Token 用量將顯示於此處
+usage-7d = 近 7 天
+usage-30d = 近 30 天
+usage-all = 全部
+usage-tokens = { $count } tokens
+usage-calls = { $count } 次呼叫
+usage-cost = ¥{ $cost }
+usage-est-suffix = * 估算值
 
 # Collapsible
 markdown-expand-full = 展開全文
@@ -1534,3 +1555,18 @@ brain-diag-ai-empty = AI傳回空結果
 brain-diag-ai-failed = AI呼叫失敗
 brain-diag-ai-no-parse = AI傳回結果無法解析
 brain-diag-no-content = 無可用內容
+
+# Brain Insights browser
+brain-insights-opt-browser = 概念瀏覽
+brain-filter-time-all = 全部
+brain-filter-time-7d = 近7天
+brain-filter-time-30d = 近30天
+brain-group-by-level = 按層級
+brain-group-by-domain = 按領域
+
+# Brain concept detail
+brain-detail-title = 概念詳情
+brain-detail-keywords = 關鍵詞
+brain-detail-relations = 關聯概念
+brain-detail-created = 建立時間
+brain-detail-no-relations = 暫無關聯概念
