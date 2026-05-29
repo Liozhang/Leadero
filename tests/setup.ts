@@ -56,6 +56,11 @@ const prefStore: Record<string, any> = {
   "extensions.zotero.leadero.shortcuts.soul.switch": "",
 };
 
+// Mock PathUtils (used by TaskStore for DB path)
+(globalThis as any).PathUtils = {
+  join: (...parts: string[]) => parts.join("/").replace(/\/+/g, "/"),
+};
+
 // Mock Zotero global
 (globalThis as any).Zotero = {
   debug: (...args: any[]) => console.log("[Zotero]", ...args),
@@ -178,6 +183,11 @@ constraints: Maintain clarity even while being creative
     memory: new Map<string, any>(),
     souls: new Map<string, any>(),
     memoryEntries: new Map<string, any>(), // For leadero_memory table
+    tasks: new Map<string, any>(),
+    taskTags: new Map<string, Set<string>>(), // taskId -> Set<tag>
+  },
+  Profile: {
+    dir: "C:/Users/test/AppData/Roaming/Zotero/zotero",
   },
   DB: {
     query: (sql: string, params?: any[]): any[] => {
@@ -281,6 +291,49 @@ constraints: Maintain clarity even while being creative
           const count = Array.from(db.messages.values())
             .filter((m: any) => m.session_id === sessionId).length;
           return [{ count }];
+        }
+        // tasks table COUNT(*) with GROUP BY (status/priority)
+        if (sql.includes("tasks") && sql.includes("GROUP BY status")) {
+          const soulId = params?.[0];
+          let results = Array.from(db.tasks.values());
+          if (soulId) results = results.filter((t: any) => t.soul_id === soulId);
+          const grouped: Record<string, number> = {};
+          for (const t of results) { grouped[t.status] = (grouped[t.status] || 0) + 1; }
+          return Object.entries(grouped).map(([status, count]) => ({ status, count }));
+        }
+        if (sql.includes("tasks") && sql.includes("GROUP BY priority")) {
+          const soulId = params?.[0];
+          let results = Array.from(db.tasks.values());
+          if (soulId) results = results.filter((t: any) => t.soul_id === soulId);
+          const grouped: Record<string, number> = {};
+          for (const t of results) { grouped[t.priority] = (grouped[t.priority] || 0) + 1; }
+          return Object.entries(grouped).map(([priority, count]) => ({ priority, count }));
+        }
+        // tasks table COUNT(*) without GROUP BY (count / getStats)
+        if (sql.includes("tasks") && !sql.includes("GROUP BY")) {
+          let results = Array.from(db.tasks.values());
+          if (sql.includes("soul_id = ?") && params?.length > 0) {
+            results = results.filter((t: any) => t.soul_id === params[0]);
+          }
+          if (sql.includes("status != 'completed'")) {
+            results = results.filter((t: any) => t.status !== "completed");
+          }
+          if (sql.includes("due_date < ?") && params?.length > 1) {
+            const dueDate = params[1];
+            results = results.filter((t: any) => t.due_date != null && t.due_date < dueDate);
+          }
+          if (sql.includes("due_date >= ?") && sql.includes("due_date <= ?") && params?.length > 2) {
+            const startIdx = sql.includes("soul_id = ?") ? 1 : 0;
+            results = results.filter((t: any) =>
+              t.due_date != null && t.due_date >= params[startIdx] && t.due_date <= params[startIdx + 1]
+            );
+          }
+          if (sql.includes("completed_at >= ?")) {
+            const threshold = params![params!.length - 1];
+            results = results.filter((t: any) => t.completed_at != null && t.completed_at >= threshold);
+          }
+          const alias = sql.includes(" as cnt") ? "cnt" : "count";
+          return [{ [alias]: results.length }];
         }
         return [{ count: 0 }];
       }
@@ -559,9 +612,262 @@ constraints: Maintain clarity even while being creative
       if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_souls")) {
         return [];
       }
+
+      // ==================================================================
+      // Task table operations (tasks + task_tags)
+      // ==================================================================
+
+      // PRAGMA foreign_keys = ON
+      if (sql.includes("PRAGMA foreign_keys")) {
+        return [];
+      }
+
+      // PRAGMA table_info — not used but handle gracefully
+      if (sql.includes("PRAGMA")) {
+        return [];
+      }
+
+      // CREATE TABLE / CREATE INDEX for tasks schema
+      if (sql.includes("CREATE TABLE") && sql.includes("tasks")) {
+        return [];
+      }
+      if (sql.includes("CREATE INDEX") && sql.includes("tasks")) {
+        return [];
+      }
+      if (sql.includes("CREATE TABLE") && sql.includes("task_tags")) {
+        return [];
+      }
+      if (sql.includes("CREATE INDEX") && sql.includes("task_tags")) {
+        return [];
+      }
+
+      // sqlite_master check (used in init to detect if tables exist)
+      if (sql.includes("sqlite_master") && sql.includes("tasks")) {
+        return []; // Return empty → init will run CREATE TABLE
+      }
+
+      // INSERT INTO tasks
+      if (sql.includes("INSERT INTO tasks")) {
+        const id = params?.[0];
+        db.tasks.set(id, {
+          id,
+          title: params?.[1],
+          description: params?.[2],
+          status: params?.[3] || "pending",
+          priority: params?.[4] || "medium",
+          soul_id: params?.[5],
+          session_id: params?.[6],
+          parent_task_id: params?.[7],
+          created_at: params?.[8],
+          updated_at: params?.[9],
+          due_date: params?.[10],
+          estimated_minutes: params?.[11],
+          metadata: params?.[12],
+        });
+        return [];
+      }
+
+      // INSERT INTO task_tags (batch: multiple (task_id, tag) pairs)
+      if (sql.includes("INSERT INTO task_tags")) {
+        // Batch insert: values are flat [taskId1, tag1, taskId2, tag2, ...]
+        // All taskIds are the same for a single insert
+        for (let i = 0; i < (params?.length || 0); i += 2) {
+          const taskId = params![i];
+          const tag = params![i + 1];
+          let tagSet = db.taskTags.get(taskId);
+          if (!tagSet) {
+            tagSet = new Set<string>();
+            db.taskTags.set(taskId, tagSet);
+          }
+          tagSet.add(tag);
+        }
+        return [];
+      }
+
+      // DELETE FROM task_tags WHERE task_id = ?
+      if (sql.includes("DELETE FROM task_tags") && sql.includes("task_id = ?")) {
+        const taskId = params?.[0];
+        db.taskTags.delete(taskId);
+        return [];
+      }
+
+      // DELETE FROM tasks WHERE id = ?
+      if (sql.includes("DELETE FROM tasks") && sql.includes("WHERE id = ?")) {
+        const taskId = params?.[0];
+        db.tasks.delete(taskId);
+        db.taskTags.delete(taskId);
+        return [];
+      }
+
+      // DELETE FROM tasks WHERE soul_id = ? (used in clear)
+      if (sql.includes("DELETE FROM tasks") && sql.includes("soul_id = ?")) {
+        const soulId = params?.[0];
+        for (const [id, task] of db.tasks.entries()) {
+          if (task.soul_id === soulId) {
+            db.tasks.delete(id);
+            db.taskTags.delete(id);
+          }
+        }
+        return [];
+      }
+
+      // UPDATE tasks SET ...
+      if (sql.includes("UPDATE tasks SET")) {
+        const id = params?.[params!.length - 1]; // Last param is always id
+        const task = db.tasks.get(id);
+        if (!task) return [];
+
+        // Parse SET assignments from the SQL
+        const setClause = sql.match(/SET\s+(.+?)\s+WHERE/i)?.[1] || "";
+        const assignments = setClause.split(", ");
+        let paramIdx = 0;
+
+        for (const assignment of assignments) {
+          const field = assignment.split(" = ")[0].trim();
+          if (field === "title") { task.title = params![paramIdx++]; }
+          else if (field === "description") { task.description = params![paramIdx++]; }
+          else if (field === "status") { task.status = params![paramIdx++]; }
+          else if (field === "priority") { task.priority = params![paramIdx++]; }
+          else if (field === "due_date") { task.due_date = params![paramIdx++]; }
+          else if (field === "estimated_minutes") { task.estimated_minutes = params![paramIdx++]; }
+          else if (field === "actual_minutes") { task.actual_minutes = params![paramIdx++]; }
+          else if (field === "metadata") { task.metadata = params![paramIdx++]; }
+          else if (field === "completed_at") { task.completed_at = params![paramIdx++]; }
+          else if (field === "updated_at") { task.updated_at = params![paramIdx++]; }
+          else { paramIdx++; } // Unknown field, skip its param
+        }
+
+        db.tasks.set(id, task);
+        return [];
+      }
+
+      // SELECT * FROM tasks WHERE id = ? (getById)
+      if (sql.includes("SELECT * FROM tasks") && sql.includes("WHERE id = ?")) {
+        const id = params?.[0];
+        const task = db.tasks.get(id);
+        if (!task) return [];
+        return [task];
+      }
+
+      // SELECT tag FROM task_tags WHERE task_id = ?
+      if (sql.includes("SELECT tag FROM task_tags")) {
+        const taskId = params?.[0];
+        const tagSet = db.taskTags.get(taskId);
+        if (!tagSet) return [];
+        return Array.from(tagSet).map(tag => ({ tag }));
+      }
+
+      // SELECT name FROM sqlite_master (init check)
+      if (sql.includes("sqlite_master")) {
+        return [];
+      }
+
+      // Generic SELECT * FROM tasks (list with filter)
+      if (sql.includes("SELECT * FROM tasks")) {
+        let results = Array.from(db.tasks.values());
+        let paramIndex = 0;
+        const isCount = sql.includes("COUNT(*)");
+
+        // Parse WHERE conditions
+        const conditions: string[] = [];
+        const whereMatch = sql.match(/WHERE\s+(.+?)(?:ORDER|LIMIT|$)/i);
+        if (whereMatch) {
+          // Split on AND but keep the clauses
+          const clauses = whereMatch[1].split(/\s+AND\s+/i);
+          for (const clause of clauses) {
+            conditions.push(clause.trim());
+          }
+        }
+
+        for (const clause of conditions) {
+          if (clause.includes("status IN (")) {
+            const placeholders = clause.match(/\?/g) || [];
+            const statuses: string[] = [];
+            for (let i = 0; i < placeholders.length; i++) {
+              statuses.push(params![paramIndex++]);
+            }
+            results = results.filter((t: any) => statuses.includes(t.status));
+          } else if (clause.includes("priority IN (")) {
+            const placeholders = clause.match(/\?/g) || [];
+            const priorities: string[] = [];
+            for (let i = 0; i < placeholders.length; i++) {
+              priorities.push(params![paramIndex++]);
+            }
+            results = results.filter((t: any) => priorities.includes(t.priority));
+          } else if (clause.includes("soul_id = ?")) {
+            const soulId = params![paramIndex++];
+            results = results.filter((t: any) => t.soul_id === soulId);
+          } else if (clause.includes("session_id = ?")) {
+            const sessionId = params![paramIndex++];
+            results = results.filter((t: any) => t.session_id === sessionId);
+          } else if (clause.includes("parent_task_id IS NULL")) {
+            results = results.filter((t: any) => t.parent_task_id == null);
+          } else if (clause.includes("parent_task_id = ?")) {
+            const parentId = params![paramIndex++];
+            results = results.filter((t: any) => t.parent_task_id === parentId);
+          } else if (clause.includes("id IN (SELECT task_id FROM task_tags")) {
+            const placeholders = clause.match(/\?/g) || [];
+            const tags: string[] = [];
+            for (let i = 0; i < placeholders.length; i++) {
+              tags.push(params![paramIndex++]);
+            }
+            results = results.filter((t: any) => {
+              const tagSet = db.taskTags.get(t.id);
+              if (!tagSet) return false;
+              return tags.some(tag => tagSet.has(tag));
+            });
+          } else if (clause.includes("due_date <= ?")) {
+            const val = params![paramIndex++];
+            results = results.filter((t: any) => t.due_date != null && t.due_date <= val);
+          } else if (clause.includes("due_date >= ?")) {
+            const val = params![paramIndex++];
+            results = results.filter((t: any) => t.due_date != null && t.due_date >= val);
+          } else if (clause.includes("title LIKE ?") || clause.includes("description LIKE ?")) {
+            // Search query: (title LIKE ? OR description LIKE ?)
+            const placeholders = clause.match(/\?/g) || [];
+            const searchTerm = params![paramIndex].replace(/%/g, "").toLowerCase();
+            paramIndex += placeholders.length;
+            results = results.filter((t: any) =>
+              (t.title || "").toLowerCase().includes(searchTerm) ||
+              (t.description || "").toLowerCase().includes(searchTerm)
+            );
+          } else if (clause.includes("status != 'completed'")) {
+            results = results.filter((t: any) => t.status !== "completed");
+          }
+        }
+
+        // Handle ORDER BY
+        if (sql.includes("ORDER BY")) {
+          if (sql.includes("created_at desc")) {
+            results.sort((a: any, b: any) => b.created_at - a.created_at);
+          } else if (sql.includes("created_at asc")) {
+            results.sort((a: any, b: any) => a.created_at - b.created_at);
+          } else if (sql.includes("updated_at desc")) {
+            results.sort((a: any, b: any) => b.updated_at - a.updated_at);
+          } else if (sql.includes("priority desc")) {
+            const order: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+            results.sort((a: any, b: any) => order[b.priority] - order[a.priority]);
+          }
+        }
+
+        // Handle LIMIT
+        const limitMatch = sql.match(/LIMIT (\d+)/);
+        if (limitMatch) {
+          const limit = parseInt(limitMatch[1], 10);
+          const offsetMatch = sql.match(/OFFSET (\d+)/);
+          const offset = offsetMatch ? parseInt(offsetMatch[1], 10) : 0;
+          results = results.slice(offset, offset + limit);
+        }
+
+        if (isCount) {
+          return [{ cnt: results.length }];
+        }
+        return results;
+      }
+
       return [];
     },
-    queryAsync: async (sql: string, params?: any[]): Promise<any[]> => {
+    queryAsync: async (sql: string, params?: any[], _options?: any): Promise<any[]> => {
       return (Zotero as any).DB.query(sql, params);
     },
     beginTransaction: () => {},
@@ -1019,6 +1325,8 @@ const testUtils = {
     (Zotero as any)._dbStore.memory.clear();
     (Zotero as any)._dbStore.souls.clear();
     (Zotero as any)._dbStore.memoryEntries.clear();
+    (Zotero as any)._dbStore.tasks.clear();
+    (Zotero as any)._dbStore.taskTags.clear();
   },
   // Get store contents
   getSessions: () => Array.from((Zotero as any)._dbStore.sessions.values()),

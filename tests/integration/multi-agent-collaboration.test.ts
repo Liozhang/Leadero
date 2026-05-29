@@ -1,149 +1,35 @@
 /**
- * End-to-End Integration Test for Multi-Agent Collaboration
- * Tests the complete workflow of task dependencies and lifecycle management
- * using a simple in-memory task store to avoid DB mock complexity.
+ * Integration Test for TaskStore
+ *
+ * Tests the real TaskStore (src/core/task/TaskStore.ts) backed by the
+ * mock Zotero.DB provided by setup.ts. No reimplementation of source code.
  */
 
 import { expect } from "chai";
 import "../setup";
-import type { TaskData, TaskPriority, TaskStatus, TaskCreateOptions, TaskUpdateOptions, TaskStats } from "../../src/types/task";
+import TaskStore from "../../src/core/task/TaskStore";
+import type {
+  TaskData,
+  TaskPriority,
+  TaskStatus,
+} from "../../src/types/task";
 
 /**
- * Simple in-memory task store for testing dependency logic
- * Implements a subset of TaskStore API sufficient for these tests
+ * Helper: query all pending tasks whose dependencies are satisfied.
+ * A task is "ready" if status is "pending" AND
+ * (no parentTaskId OR parent exists and is "completed").
+ *
+ * This helper uses the real TaskStore API to query and filter.
  */
-class InMemoryTaskStore {
-  private tasks: Map<string, TaskData> = new Map();
-  private tags: Map<string, Set<string>> = new Map(); // taskId -> Set<tag>
-
-  async init(): Promise<void> {
-    // Nothing to init
-  }
-
-  async close(): Promise<void> {
-    this.tasks.clear();
-    this.tags.clear();
-  }
-
-  async create(options: TaskCreateOptions & { soulId: string }): Promise<TaskData> {
-    const id = (options as any).id || `task-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-    const now = Date.now();
-    const task: TaskData = {
-      id,
-      title: options.title,
-      description: options.description,
-      status: (options as any).status || "pending",
-      priority: options.priority || "medium",
-      soulId: options.soulId,
-      sessionId: options.sessionId,
-      parentTaskId: options.parentTaskId,
-      subtaskIds: [],
-      tags: options.tags || [],
-      createdAt: now,
-      updatedAt: now,
-      completedAt: (options as any).completedAt,
-    };
-    this.tasks.set(id, task);
-    // Index tags
-    for (const tag of options.tags || []) {
-      let set = this.tags.get(id);
-      if (!set) {
-        set = new Set();
-        this.tags.set(id, set);
-      }
-      set.add(tag);
-    }
-    return task;
-  }
-
-  async getById(id: string): Promise<TaskData | null> {
-    return this.tasks.get(id) || null;
-  }
-
-  async update(id: string, options: TaskUpdateOptions): Promise<TaskData | null> {
-    const task = this.tasks.get(id);
-    if (!task) return null;
-    const updated = { ...task, ...options, updatedAt: Date.now() };
-    if (options.status === "completed" && !task.completedAt) {
-      updated.completedAt = Date.now();
-    }
-    this.tasks.set(id, updated);
-    return updated;
-  }
-
-  async delete(id: string): Promise<boolean> {
-    return this.tasks.delete(id);
-  }
-
-  async list(filter: { status?: TaskStatus[]; parentTaskId?: string | null; soulId?: string } = {}): Promise<TaskData[]> {
-    let results = Array.from(this.tasks.values());
-    if (filter.soulId) {
-      results = results.filter(t => t.soulId === filter.soulId);
-    }
-    if (filter.status && filter.status.length > 0) {
-      results = results.filter(t => filter.status!.includes(t.status));
-    }
-    if (filter.parentTaskId !== undefined) {
-      if (filter.parentTaskId === null) {
-        results = results.filter(t => t.parentTaskId == null);
-      } else {
-        results = results.filter(t => t.parentTaskId === filter.parentTaskId);
-      }
-    }
-    return results;
-  }
-
-  async getStats(soulId: string): Promise<TaskStats> {
-    const tasks = Array.from(this.tasks.values()).filter(t => t.soulId === soulId);
-    const total = tasks.length;
-    const byStatus: Record<TaskStatus, number> = { pending: 0, in_progress: 0, completed: 0, failed: 0, cancelled: 0 };
-    const byPriority: Record<TaskPriority, number> = { low: 0, medium: 0, high: 0, urgent: 0 };
-    const now = Date.now();
-    let overdue = 0;
-    let dueToday = 0;
-    let completedRecently = 0;
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const oneWeekAgo = now - 7 * 24 * 60 * 60 * 1000;
-
-    for (const t of tasks) {
-      byStatus[t.status]++;
-      byPriority[t.priority]++;
-      if (t.dueDate && t.status !== "completed" && t.dueDate < now) overdue++;
-      if (t.dueDate && t.status !== "completed" && t.dueDate >= todayStart.getTime() && t.dueDate <= todayEnd.getTime()) dueToday++;
-      if (t.status === "completed" && t.completedAt && t.completedAt >= oneWeekAgo) completedRecently++;
-    }
-
-    return { total, byStatus, byPriority, overdue, dueToday, completedRecently };
-  }
-
-  async clear(soulId: string): Promise<void> {
-    for (const [id, task] of this.tasks.entries()) {
-      if (task.soulId === soulId) {
-        this.tasks.delete(id);
-        this.tags.delete(id);
-      }
-    }
-  }
-}
-
-/**
- * Helper: query all pending tasks whose dependencies are satisfied
- * A task is "ready" if:
- *   - status is "pending"
- *   - AND (no parentTaskId OR all parent tasks exist and are "completed")
- */
-async function getReadyTasks(store: InMemoryTaskStore): Promise<TaskData[]> {
-  const allPending = await store.list({ status: ["pending"] });
+async function getReadyTasks(soulId: string): Promise<TaskData[]> {
+  const allPending = await TaskStore.list({ status: ["pending"], soulId });
 
   const ready: TaskData[] = [];
   for (const task of allPending) {
     if (!task.parentTaskId) {
       ready.push(task);
     } else {
-      const parent = await store.getById(task.parentTaskId);
+      const parent = await TaskStore.getById(task.parentTaskId);
       if (parent?.status === "completed") {
         ready.push(task);
       }
@@ -162,184 +48,274 @@ async function getReadyTasks(store: InMemoryTaskStore): Promise<TaskData[]> {
   return ready;
 }
 
-describe("Multi-Agent Collaboration E2E", () => {
-  const TEST_SOUL = "default";
-  let taskStore: InMemoryTaskStore;
+describe("TaskStore (real module)", () => {
+  const TEST_SOUL = "test-soul";
 
   beforeEach(async () => {
-    taskStore = new InMemoryTaskStore();
-    await taskStore.init();
+    (globalThis as any).testUtils.resetStores();
+    // Reset the TaskStore singleton so init() re-runs with fresh mock DB
+    (TaskStore as any).initialized = false;
+    await TaskStore.init();
   });
 
   afterEach(async () => {
-    await taskStore.clear(TEST_SOUL);
-    await taskStore.close();
+    await TaskStore.clear(TEST_SOUL);
+  });
+
+  describe("CRUD Operations", () => {
+    it("should create and retrieve a task", async () => {
+      const created = await TaskStore.create({
+        title: "Test task",
+        description: "A test description",
+        priority: "high",
+        soulId: TEST_SOUL,
+        tags: ["test", "unit"],
+      });
+
+      expect(created.id).to.be.a("string");
+      expect(created.title).to.equal("Test task");
+      expect(created.description).to.equal("A test description");
+      expect(created.status).to.equal("pending");
+      expect(created.priority).to.equal("high");
+      expect(created.soulId).to.equal(TEST_SOUL);
+      expect(created.tags).to.deep.equal(["test", "unit"]);
+
+      const fetched = await TaskStore.getById(created.id);
+      expect(fetched).to.not.be.null;
+      expect(fetched!.title).to.equal("Test task");
+      expect(fetched!.tags).to.deep.equal(["test", "unit"]);
+    });
+
+    it("should update a task", async () => {
+      const created = await TaskStore.create({
+        title: "Original",
+        priority: "medium",
+        soulId: TEST_SOUL,
+        tags: [],
+      });
+
+      const updated = await TaskStore.update(created.id, {
+        title: "Updated",
+        status: "in_progress",
+        priority: "high",
+      });
+
+      expect(updated).to.not.be.null;
+      expect(updated!.title).to.equal("Updated");
+      expect(updated!.status).to.equal("in_progress");
+      expect(updated!.priority).to.equal("high");
+
+      // Verify via getById
+      const fetched = await TaskStore.getById(created.id);
+      expect(fetched!.title).to.equal("Updated");
+      expect(fetched!.status).to.equal("in_progress");
+    });
+
+    it("should set completedAt when task is completed", async () => {
+      const created = await TaskStore.create({
+        title: "Lifecycle task",
+        priority: "medium",
+        soulId: TEST_SOUL,
+        tags: [],
+      });
+      expect(created.completedAt).to.be.undefined;
+
+      await TaskStore.update(created.id, { status: "in_progress" });
+      const inProgress = await TaskStore.getById(created.id);
+      expect(inProgress!.completedAt).to.be.undefined;
+
+      await TaskStore.update(created.id, { status: "completed" });
+      const completed = await TaskStore.getById(created.id);
+      expect(completed!.completedAt).to.be.a("number");
+    });
+
+    it("should delete a task", async () => {
+      const created = await TaskStore.create({
+        title: "To delete",
+        priority: "medium",
+        soulId: TEST_SOUL,
+        tags: [],
+      });
+
+      await TaskStore.delete(created.id);
+      const fetched = await TaskStore.getById(created.id);
+      expect(fetched).to.be.null;
+    });
+
+    it("should return null for non-existent task", async () => {
+      const fetched = await TaskStore.getById("nonexistent-id");
+      expect(fetched).to.be.null;
+    });
+
+    it("should update null when updating non-existent task", async () => {
+      const result = await TaskStore.update("nonexistent-id", { title: "X" });
+      expect(result).to.be.null;
+    });
+  });
+
+  describe("List and Filter", () => {
+    it("should list tasks filtered by soulId", async () => {
+      await TaskStore.create({ title: "Soul A", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "Soul B", priority: "medium", soulId: "other-soul", tags: [] });
+
+      const results = await TaskStore.list({ soulId: TEST_SOUL });
+      expect(results.length).to.equal(1);
+      expect(results[0].title).to.equal("Soul A");
+    });
+
+    it("should list tasks filtered by status", async () => {
+      await TaskStore.create({ title: "Pending", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      const t2 = await TaskStore.create({ title: "InProgress", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.update(t2.id, { status: "in_progress" });
+
+      const pending = await TaskStore.list({ status: ["pending"], soulId: TEST_SOUL });
+      expect(pending.length).to.equal(1);
+      expect(pending[0].title).to.equal("Pending");
+
+      const inProgress = await TaskStore.list({ status: ["in_progress"], soulId: TEST_SOUL });
+      expect(inProgress.length).to.equal(1);
+      expect(inProgress[0].title).to.equal("InProgress");
+    });
+
+    it("should list tasks filtered by parentTaskId", async () => {
+      const parent = await TaskStore.create({ title: "Parent", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "Child", priority: "medium", soulId: TEST_SOUL, parentTaskId: parent.id, tags: [] });
+
+      const rootTasks = await TaskStore.list({ parentTaskId: null, soulId: TEST_SOUL });
+      expect(rootTasks.length).to.equal(1);
+      expect(rootTasks[0].title).to.equal("Parent");
+
+      const childTasks = await TaskStore.list({ parentTaskId: parent.id, soulId: TEST_SOUL });
+      expect(childTasks.length).to.equal(1);
+      expect(childTasks[0].title).to.equal("Child");
+    });
+
+    it("should count tasks with filter", async () => {
+      await TaskStore.create({ title: "T1", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "T2", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "T3", priority: "medium", soulId: "other-soul", tags: [] });
+
+      const count = await TaskStore.count({ soulId: TEST_SOUL });
+      expect(count).to.equal(2);
+    });
   });
 
   describe("Task Dependency Scheduling", () => {
-    it("should schedule and execute dependent tasks in correct order", async () => {
-      const taskA: Partial<TaskData> = {
-        id: "task-a",
-        title: "Search for papers on machine learning",
-        description: "Find relevant papers",
-        status: "pending" as TaskStatus,
-        priority: "medium" as TaskPriority,
-        soulId: TEST_SOUL,
-        tags: ["search"],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      };
-      const taskB: Partial<TaskData> = {
-        id: "task-b",
-        title: "Summarize found papers",
-        description: "Create summaries",
-        status: "pending" as TaskStatus,
-        priority: "medium" as TaskPriority,
-        soulId: TEST_SOUL,
-        parentTaskId: "task-a",
-        tags: ["summarize"],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      };
-      const taskC: Partial<TaskData> = {
-        id: "task-c",
-        title: "Synthesize insights",
-        description: "Combine summaries",
-        status: "pending" as TaskStatus,
-        priority: "medium" as TaskPriority,
-        soulId: TEST_SOUL,
-        parentTaskId: "task-b",
-        tags: ["synthesize"],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      };
+    it("should schedule dependent tasks in correct order", async () => {
+      const taskA = await TaskStore.create({ title: "Search papers", priority: "medium", soulId: TEST_SOUL, tags: ["search"] });
+      const taskB = await TaskStore.create({ title: "Summarize papers", priority: "medium", soulId: TEST_SOUL, parentTaskId: taskA.id, tags: ["summarize"] });
+      const taskC = await TaskStore.create({ title: "Synthesize insights", priority: "medium", soulId: TEST_SOUL, parentTaskId: taskB.id, tags: ["synthesize"] });
 
-      await taskStore.create(taskA as any);
-      await taskStore.create(taskB as any);
-      await taskStore.create(taskC as any);
+      // Initially: only A is ready (B blocked by A, C blocked by B)
+      let ready = await getReadyTasks(TEST_SOUL);
+      expect(ready.some(t => t.id === taskA.id)).to.be.true;
+      expect(ready.some(t => t.id === taskB.id)).to.be.false;
+      expect(ready.some(t => t.id === taskC.id)).to.be.false;
 
-      // Initially: only A is ready
-      let ready = await getReadyTasks(taskStore);
-      expect(ready.some(t => t.id === "task-a")).to.be.true;
-      expect(ready.some(t => t.id === "task-b")).to.be.false;
-      expect(ready.some(t => t.id === "task-c")).to.be.false;
+      // Complete A → B becomes ready
+      await TaskStore.update(taskA.id, { status: "in_progress" });
+      await TaskStore.update(taskA.id, { status: "completed" });
+      ready = await getReadyTasks(TEST_SOUL);
+      expect(ready.some(t => t.id === taskB.id)).to.be.true;
+      expect(ready.some(t => t.id === taskC.id)).to.be.false;
 
-      // Complete A
-      await taskStore.update("task-a", { status: "completed" });
-
-      // Now B should be ready
-      ready = await getReadyTasks(taskStore);
-      expect(ready.some(t => t.id === "task-b")).to.be.true;
-      expect(ready.some(t => t.id === "task-c")).to.be.false;
-
-      // Complete B
-      await taskStore.update("task-b", { status: "completed" });
-
-      // Now C should be ready
-      ready = await getReadyTasks(taskStore);
-      expect(ready.some(t => t.id === "task-c")).to.be.true;
+      // Complete B → C becomes ready
+      await TaskStore.update(taskB.id, { status: "in_progress" });
+      await TaskStore.update(taskB.id, { status: "completed" });
+      ready = await getReadyTasks(TEST_SOUL);
+      expect(ready.some(t => t.id === taskC.id)).to.be.true;
     });
 
     it("should handle parallel independent tasks", async () => {
-      const tasks: Partial<TaskData>[] = [
-        { id: "parallel-1", title: "Task 1", status: "pending" as TaskStatus, priority: "high" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() },
-        { id: "parallel-2", title: "Task 2", status: "pending" as TaskStatus, priority: "high" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() },
-        { id: "parallel-3", title: "Task 3", status: "pending" as TaskStatus, priority: "high" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() },
-      ];
-      for (const task of tasks) await taskStore.create(task as any);
+      await TaskStore.create({ title: "Parallel 1", priority: "high", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "Parallel 2", priority: "high", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "Parallel 3", priority: "high", soulId: TEST_SOUL, tags: [] });
 
-      const ready = await getReadyTasks(taskStore);
+      const ready = await getReadyTasks(TEST_SOUL);
       expect(ready.length).to.equal(3);
-      expect(ready.map(t => t.id)).to.include.members(["parallel-1", "parallel-2", "parallel-3"]);
     });
 
     it("should respect task priorities when scheduling", async () => {
-      await taskStore.create({ id: "high-p", title: "High", status: "pending" as TaskStatus, priority: "high" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() } as any);
-      await taskStore.create({ id: "low-p", title: "Low", status: "pending" as TaskStatus, priority: "low" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() } as any);
+      await TaskStore.create({ title: "Low", priority: "low", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "High", priority: "high", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.create({ title: "Urgent", priority: "urgent", soulId: TEST_SOUL, tags: [] });
 
-      const ready = await getReadyTasks(taskStore);
-      const highIdx = ready.findIndex(t => t.id === "high-p");
-      const lowIdx = ready.findIndex(t => t.id === "low-p");
-      expect(highIdx < lowIdx).to.be.true;
-    });
-  });
-
-  describe("Task State Management", () => {
-    it("should correctly track task lifecycle", async () => {
-      await taskStore.create({ id: "lifecycle-test", title: "Test", status: "pending" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() } as any);
-
-      let fetched = await taskStore.getById("lifecycle-test");
-      expect(fetched?.status).to.equal("pending");
-
-      await taskStore.update("lifecycle-test", { status: "in_progress" });
-      fetched = await taskStore.getById("lifecycle-test");
-      expect(fetched?.status).to.equal("in_progress");
-
-      await taskStore.update("lifecycle-test", { status: "completed" });
-      fetched = await taskStore.getById("lifecycle-test");
-      expect(fetched?.status).to.equal("completed");
-      expect(fetched?.completedAt).to.exist;
-    });
-
-    it("should handle task blocking on dependencies", async () => {
-      await taskStore.create({ id: "parent-task", title: "Parent", status: "pending" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() } as any);
-      await taskStore.create({ id: "child-task", title: "Child", status: "pending" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, parentTaskId: "parent-task", tags: [], createdAt: Date.now(), updatedAt: Date.now() } as any);
-
-      let ready = await getReadyTasks(taskStore);
-      expect(ready.some(t => t.id === "child-task")).to.be.false;
-
-      await taskStore.update("parent-task", { status: "completed" });
-
-      ready = await getReadyTasks(taskStore);
-      expect(ready.some(t => t.id === "child-task")).to.be.true;
+      const ready = await getReadyTasks(TEST_SOUL);
+      expect(ready[0].priority).to.equal("urgent");
+      expect(ready[1].priority).to.equal("high");
+      expect(ready[2].priority).to.equal("low");
     });
   });
 
   describe("Hierarchical Task Decomposition", () => {
-    it("should correctly decompose a complex task into subtasks", async () => {
-      await taskStore.create({ id: "research-nn", title: "Research NN", status: "pending" as TaskStatus, priority: "high" as TaskPriority, soulId: TEST_SOUL, tags: ["research"], createdAt: Date.now(), updatedAt: Date.now() } as any);
-
-      const subtasks = [
-        { id: "nn-search", title: "Search", status: "pending" as TaskStatus, priority: "high" as TaskPriority, soulId: TEST_SOUL, parentTaskId: "research-nn", tags: ["search"], createdAt: Date.now(), updatedAt: Date.now() },
-        { id: "nn-get-text", title: "Get text", status: "pending" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, parentTaskId: "research-nn", tags: ["read"], createdAt: Date.now(), updatedAt: Date.now() },
-        { id: "nn-summarize", title: "Summarize", status: "pending" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, parentTaskId: "research-nn", tags: ["summarize"], createdAt: Date.now(), updatedAt: Date.now() },
-      ];
-      for (const st of subtasks) await taskStore.create(st as any);
+    it("should decompose a task into subtasks with correct readiness", async () => {
+      const root = await TaskStore.create({ title: "Research NN", priority: "high", soulId: TEST_SOUL, tags: ["research"] });
+      await TaskStore.create({ title: "Search", priority: "high", soulId: TEST_SOUL, parentTaskId: root.id, tags: ["search"] });
+      await TaskStore.create({ title: "Read", priority: "medium", soulId: TEST_SOUL, parentTaskId: root.id, tags: ["read"] });
+      await TaskStore.create({ title: "Summarize", priority: "medium", soulId: TEST_SOUL, parentTaskId: root.id, tags: ["summarize"] });
 
       // Initially: only root is ready (subtasks blocked by parent)
-      let ready = await getReadyTasks(taskStore);
+      let ready = await getReadyTasks(TEST_SOUL);
       let ids = ready.map(t => t.id);
-      expect(ids).to.include("research-nn");
-      expect(ids).to.not.include("nn-search");
-      expect(ids).to.not.include("nn-get-text");
-      expect(ids).to.not.include("nn-summarize");
+      expect(ids).to.include(root.id);
+      expect(ready.length).to.equal(1);
 
-      // Complete the parent (planning phase done)
-      await taskStore.update("research-nn", { status: "completed" });
-
-      // Now all subtasks should be ready simultaneously
-      ready = await getReadyTasks(taskStore);
+      // Complete root → all subtasks become ready
+      await TaskStore.update(root.id, { status: "in_progress" });
+      await TaskStore.update(root.id, { status: "completed" });
+      ready = await getReadyTasks(TEST_SOUL);
       ids = ready.map(t => t.id);
-      expect(ids).to.include("nn-search");
-      expect(ids).to.include("nn-get-text");
-      expect(ids).to.include("nn-summarize");
+      expect(ready.length).to.equal(3);
     });
 
-    it("should track task progress statistics correctly", async () => {
-      const states: Partial<TaskData>[] = [
-        { id: "t1", title: "T1", status: "pending" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() },
-        { id: "t2", title: "T2", status: "in_progress" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() },
-        { id: "t3", title: "T3", status: "completed" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now(), completedAt: Date.now() },
-        { id: "t4", title: "T4", status: "failed" as TaskStatus, priority: "medium" as TaskPriority, soulId: TEST_SOUL, tags: [], createdAt: Date.now(), updatedAt: Date.now() },
-      ];
-      for (const t of states) await taskStore.create(t as any);
+    it("should track task progress statistics", async () => {
+      await TaskStore.create({ title: "T1", priority: "medium", soulId: TEST_SOUL, tags: [] });
 
-      const stats = await taskStore.getStats(TEST_SOUL);
+      const t2 = await TaskStore.create({ title: "T2", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.update(t2.id, { status: "in_progress" });
+
+      const t3 = await TaskStore.create({ title: "T3", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.update(t3.id, { status: "in_progress" });
+      await TaskStore.update(t3.id, { status: "completed" });
+
+      const t4 = await TaskStore.create({ title: "T4", priority: "medium", soulId: TEST_SOUL, tags: [] });
+      await TaskStore.update(t4.id, { status: "in_progress" });
+      await TaskStore.update(t4.id, { status: "failed" });
+
+      const stats = await TaskStore.getStats(TEST_SOUL);
       expect(stats.total).to.equal(4);
       expect(stats.byStatus.pending).to.equal(1);
       expect(stats.byStatus.in_progress).to.equal(1);
       expect(stats.byStatus.completed).to.equal(1);
       expect(stats.byStatus.failed).to.equal(1);
+    });
+  });
+
+  describe("Tags", () => {
+    it("should store and retrieve tags", async () => {
+      await TaskStore.create({
+        title: "Tagged task",
+        priority: "medium",
+        soulId: TEST_SOUL,
+        tags: ["alpha", "beta"],
+      });
+
+      const fetched = await TaskStore.list({ tags: ["alpha"], soulId: TEST_SOUL });
+      expect(fetched.length).to.equal(1);
+      expect(fetched[0].tags).to.deep.equal(["alpha", "beta"]);
+    });
+
+    it("should update tags on existing task", async () => {
+      const task = await TaskStore.create({
+        title: "Tag update",
+        priority: "medium",
+        soulId: TEST_SOUL,
+        tags: ["old"],
+      });
+
+      await TaskStore.update(task.id, { tags: ["new1", "new2"] });
+      const fetched = await TaskStore.getById(task.id);
+      expect(fetched!.tags).to.deep.equal(["new1", "new2"]);
     });
   });
 });

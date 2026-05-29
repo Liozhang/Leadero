@@ -222,13 +222,14 @@ class TaskStore {
     const Zotero = (globalThis as any).Zotero;
     const dbPath = this.getDbPath();
 
-    const row = await Zotero.DB.queryAsync(
+    const rows = await Zotero.DB.queryAsync(
       "SELECT * FROM tasks WHERE id = ?",
       [id],
       { db: dbPath }
     ).catch((_e: any): any => null);
 
-    if (!row) return null;
+    if (!rows || !Array.isArray(rows) || rows.length === 0) return null;
+    const row = rows[0];
 
     const tagRows = await Zotero.DB.queryAsync(
       "SELECT tag FROM task_tags WHERE task_id = ?",
@@ -518,7 +519,7 @@ class TaskStore {
       [soulId],
       { db: dbPath }
     );
-    const total = totalResult.count;
+    const total = totalResult?.[0]?.count ?? 0;
 
     const statusResult = await Zotero.DB.queryAsync(
       "SELECT status, COUNT(*) as count FROM tasks WHERE soul_id = ? GROUP BY status",
@@ -556,21 +557,21 @@ class TaskStore {
       [soulId, now],
       { db: dbPath }
     );
-    const overdue = overdueResult.count;
+    const overdue = overdueResult?.[0]?.count ?? 0;
 
     const dueTodayResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND due_date >= ? AND due_date <= ? AND status != 'completed'",
       [soulId, todayStart.getTime(), todayEnd.getTime()],
       { db: dbPath }
     );
-    const dueToday = dueTodayResult.count;
+    const dueToday = dueTodayResult?.[0]?.count ?? 0;
 
     const completedRecentlyResult = await Zotero.DB.queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND status = 'completed' AND completed_at >= ?",
       [soulId, weekAgo],
       { db: dbPath }
     );
-    const completedRecently = completedRecentlyResult.count;
+    const completedRecently = completedRecentlyResult?.[0]?.count ?? 0;
 
     return {
       total,

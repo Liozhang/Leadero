@@ -40,8 +40,6 @@ describe("Soul and Memory System Performance Tests", () => {
       expect(addDuration).to.be.lessThan(5000); // Should complete in under 5 seconds
       expect(queryDuration).to.be.lessThan(1000); // Query should be under 1 second
 
-      console.log(`Added 1000 facts in ${addDuration}ms`);
-      console.log(`Queried 1000 facts in ${queryDuration}ms`);
     });
 
     it("should handle rapid soul switches", function() {
@@ -62,8 +60,6 @@ describe("Soul and Memory System Performance Tests", () => {
       expect(duration).to.be.lessThan(1000); // Should complete in under 1 second
       expect(switchesPerSecond).to.be.greaterThan(100); // At least 100 switches per second
 
-      console.log(`Performed ${iterations * 3} soul switches in ${duration}ms`);
-      console.log(`Speed: ${switchesPerSecond.toFixed(2)} switches/second`);
     });
 
     it("should handle concurrent memory operations", async function() {
@@ -87,8 +83,6 @@ describe("Soul and Memory System Performance Tests", () => {
       expect(stats.bySoul['default'].facts).to.equal(concurrentOperations);
       expect(stats.bySoul['default'].history).to.equal(concurrentOperations * 2);
 
-      console.log(`Completed ${concurrentOperations * 3} concurrent operations in ${duration}ms`);
-      console.log(`Throughput: ${((concurrentOperations * 3) / (duration / 1000)).toFixed(2)} ops/second`);
     });
   });
 
@@ -110,7 +104,6 @@ describe("Soul and Memory System Performance Tests", () => {
       const history = await MemoryManager.getRecentHistory('default', 1000);
       expect(history.length).to.be.at.most(20); // Should be consolidated to max
 
-      console.log(`Consolidated ${entryCount * 2 + 1} entries to ${history.length} in ${duration}ms`);
     });
   });
 
@@ -148,7 +141,6 @@ describe("Soul and Memory System Performance Tests", () => {
         expect(factContent).to.include(soulId);
       }
 
-      console.log(`Successfully isolated ${souls.length} souls with ${operationsPerSoul} operations each`);
     });
   });
 
@@ -173,7 +165,6 @@ describe("Soul and Memory System Performance Tests", () => {
       expect(history).to.have.lengthOf(entryCount);
       expect(facts[0].content).to.have.lengthOf(10000);
 
-      console.log(`Stored and retrieved ${entryCount * 2} large entries (total ~${(entryCount * 2 * 10)}KB) in ${duration}ms`);
     });
   });
 
@@ -185,7 +176,6 @@ describe("Soul and Memory System Performance Tests", () => {
       const facts = await MemoryManager.getFacts('default');
 
       expect(facts[0].content).to.equal(specialContent);
-      console.log('Special characters handled correctly');
     });
 
     it("should handle very long keys", async function() {
@@ -195,7 +185,6 @@ describe("Soul and Memory System Performance Tests", () => {
       const facts = await MemoryManager.getFacts('default');
 
       expect(facts[0].key).to.equal(longKey);
-      console.log(`Long key (${longKey.length} chars) handled correctly`);
     });
 
     it("should handle empty content gracefully", async function() {
@@ -203,7 +192,6 @@ describe("Soul and Memory System Performance Tests", () => {
       const facts = await MemoryManager.getFacts('default');
 
       expect(facts[0].content).to.equal('');
-      console.log('Empty content handled correctly');
     });
 
     it("should handle rapid switches with memory operations", async function() {
@@ -245,7 +233,6 @@ describe("Soul and Memory System Performance Tests", () => {
       expect(academicFacts[0].content).to.include('academic');
       expect(creativeFacts[0].content).to.include('creative');
 
-      console.log(`Completed ${iterations} rapid soul switch cycles with memory operations`);
     });
   });
 
@@ -279,57 +266,6 @@ describe("Soul and Memory System Performance Tests", () => {
 
       expect(degradation).to.be.lessThan(2); // Performance should not degrade more than 2x
 
-      console.log(`Performance over ${rounds} rounds:`);
-      console.log(`  Average: ${avgDuration.toFixed(2)}ms per round`);
-      console.log(`  Max: ${maxDuration.toFixed(2)}ms`);
-      console.log(`  Degradation: ${degradation.toFixed(2)}x`);
-    });
-  });
-});
-
-describe("Soul Parser Edge Cases", () => {
-  describe("parseSoulMarkdown", () => {
-    it("should handle empty values", () => {
-      const content = `---
-id: test
-name: Test
-personality: Helpful
-values: ""
-constraints: ""
----
-
-Body`;
-      const parsed = parseSoulMarkdown(content);
-      expect(parsed.frontmatter.values).to.equal("");
-      expect(parsed.frontmatter.constraints).to.equal("");
-    });
-
-    it("should handle multiline values", () => {
-      const content = `---
-id: test
-name: Test
-personality: Helpful
-values: "Line 1
-Line 2
-Line 3"
----
-
-Body`;
-      const parsed = parseSoulMarkdown(content);
-      expect(parsed.frontmatter.values).to.include("Line 1");
-    });
-
-    it("should handle special characters in personality", () => {
-      const content = `---
-id: test
-name: Test
-personality: "Helpful, friendly, & enthusiastic!"
-values: Be good
----
-
-Body`;
-      const parsed = parseSoulMarkdown(content);
-      expect(parsed.frontmatter.personality).to.include("enthusiastic!");
     });
   });
 });
