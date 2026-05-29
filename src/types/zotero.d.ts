@@ -390,6 +390,23 @@ declare namespace Zotero {
   function debug(message: string, ...args: any[]): void;
   function getSelectedCollection(): any;
   function getGlobal(key: string): any;
+
+  // Utilities.Item — CSL JSON conversion
+  namespace Utilities {
+    namespace Item {
+      function itemToCSLJSON(item: Item): any;
+    }
+  }
+
+  // URI — item URI generation
+  namespace URI {
+    function getItemURI(item: Item): string;
+  }
+
+  // EditorInstanceUtilities — citation formatting
+  namespace EditorInstanceUtilities {
+    function formatCitation(citation: { citationItems: any[]; properties: any }): string;
+  }
 }
 
 // ZoteroPane global (window.ZoteroPane)

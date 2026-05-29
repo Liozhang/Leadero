@@ -122,6 +122,9 @@ export class EvidenceStore {
       case "deep-search":
         this.archiveDeepSearch(args, parsed);
         break;
+      case "import-article":
+        this.archiveImportedArticle(parsed);
+        break;
     }
   }
 
@@ -149,7 +152,8 @@ export class EvidenceStore {
 
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
-      const parent = e.parentItemId ? `, 条目:${e.parentItemId}` : "";
+      const itemRef = e.parentItemId ? ` [[itemId:${e.parentItemId}]]` : "";
+      const noteRef = e.noteId > 0 ? ` (笔记:${e.noteId})` : "";
       const idx = e.type === "section-draft" ? ` (第${e.index}节)` : "";
       const confLabel = e.confidence ? ` [${e.confidence.toUpperCase()}]` : '';
 
@@ -159,7 +163,7 @@ export class EvidenceStore {
         : '';
       const source = e.source ? ` | 来源: ${e.source}` : "";
 
-      const line = `#${i + 1}${confLabel} [${e.type}] "${e.title}" (笔记:${e.noteId}${parent}${idx})${source}`
+      const line = `#${i + 1}${confLabel} [${e.type}] "${e.title}"${itemRef}${noteRef}${idx}${source}`
         + (excerpt ? `\n   摘要: ${excerpt}` : '');
 
       if (totalLen + line.length + 1 > MAX_MANIFEST_LENGTH) {
@@ -169,7 +173,7 @@ export class EvidenceStore {
       lines.push(line);
       totalLen += line.length + 1;
     }
-    lines.push("综合报告时，请使用 list-item-notes 工具按笔记ID读取证据内容。");
+    lines.push("综合报告时，引用文献请使用 [[itemId:N]] 格式（只引用带有 [[itemId:N]] 标记的条目）。使用 list-item-notes 工具按笔记ID读取证据内容。");
     return lines.join("\n");
   }
 
@@ -446,8 +450,30 @@ export class EvidenceStore {
     if (entry.type === "pdf-text") return `pdf:${entry.source}`;
     if (entry.type === "webpage") return `web:${entry.source}`;
     if (entry.type === "section-draft") return `draft:${entry.index}`;
+    if (entry.type === "imported") return `imported:${entry.source}`;
     // academic-search, deep-search
     return `${entry.type}:${entry.source}`;
+  }
+
+  private archiveImportedArticle(parsed: any): void {
+    const results: any[] = parsed?.results || [];
+    for (const r of results) {
+      if (!r.success || !r.itemId) continue;
+      const dedupKey = `imported:${r.itemId}`;
+      if (this.archived.has(dedupKey)) continue;
+
+      const entry: EvidenceEntry = {
+        noteId: 0,
+        type: "imported",
+        source: String(r.itemId),
+        parentItemId: r.itemId,
+        title: r.title || `Item ${r.itemId}`,
+        confidence: "high",
+      };
+      // No note to save — the item itself is the evidence
+      this.entries.push(entry);
+      this.archived.add(dedupKey);
+    }
   }
 
   private archivePdfText(args: Record<string, any>, parsed: any): void {
@@ -502,7 +528,30 @@ export class EvidenceStore {
       excerpt: text.slice(0, 300).replace(/\n/g, ' ').trim(),
       confidence: 'medium',
     };
-    this.trackSave(entry, this.saveNote(html));
+
+    // Fire-and-forget: create Zotero webpage item first, then save evidence note as child
+    const savePromise = (async (): Promise<number | null> => {
+      try {
+        const webItem = new Zotero.Item("webpage");
+        webItem.setField("title", pageTitle);
+        webItem.setField("url", url);
+        webItem.setField("accessDate", new Date().toISOString().slice(0, 10));
+        if (this.collectionId) {
+          const col = Zotero.Collections.get(this.collectionId);
+          if (col) {
+            webItem.addToCollection(col.key);
+          }
+        }
+        await webItem.saveTx();
+        entry.parentItemId = webItem.id;
+        return await this.saveNote(html, webItem.id);
+      } catch {
+        // Fallback: save note without parent item
+        return await this.saveNote(html);
+      }
+    })();
+
+    this.trackSave(entry, savePromise);
   }
 
   private archiveAcademicSearch(args: Record<string, any>, parsed: any): void {

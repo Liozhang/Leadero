@@ -215,18 +215,17 @@ function escapeAttr(s: string): string {
  * Pre-process citation markers for Zotero note context.
  *
  * Converts:
- *   [[42]]                          → <a href="zotero://select?noteId=42">[42]</a>
- *   [[itemId:123]]                  → <a href="zotero://select?itemId=123">[123]</a>
- *   [[42]] [引用校验失败: ...]       → link + warning text preserved
+ *   [[itemId:123]] → text placeholder %%CITE_123%% (resolved after markdown parsing)
+ *   [[itemId:非数字]] → stripped to plain text
  *
- * Must run BEFORE noteMarked.parse() because marked would escape the brackets.
+ * After noteMarked.parse(), postProcessCitations() replaces placeholders with
+ * Zotero native <span class="citation" data-citation="..."> elements.
  */
 function preprocessNoteCitations(md: string): string {
-  // [[itemId:123]] → clickable Zotero link
+  // [[itemId:123]] → text placeholder (survives marked escaping)
   let result = md.replace(
     /\[\[itemId:(\d+)\]\]/g,
-    (_match, id: string) =>
-      `<a href="zotero://select?itemId=${id}">[${id}]</a>`,
+    (_match, id: string) => `%%CITE_${id}%%`,
   );
 
   // Fallback: strip malformed [[itemId:非数字]]
@@ -235,15 +234,34 @@ function preprocessNoteCitations(md: string): string {
     (_match, inner: string) => (/^\d+$/.test(inner) ? _match : inner),
   );
 
-  // [[42]] → clickable Zotero note link (standalone, not already converted above)
-  // Avoid matching [[itemId:...]] which was already handled
-  result = result.replace(
-    /\[\[(\d+)\]\]/g,
-    (_match, id: string) =>
-      `<a href="zotero://select?noteId=${id}">[${id}]</a>`,
-  );
-
   return result;
+}
+
+/**
+ * Post-process: replace citation placeholders with Zotero native citation spans.
+ * Runs AFTER noteMarked.parse() to avoid HTML escaping by the custom renderer.
+ */
+function postProcessCitations(html: string): string {
+  return html.replace(/%%CITE_(\d+)%%/g, (_match, idStr: string) => {
+    const itemId = parseInt(idStr, 10);
+    try {
+      const item = Zotero.Items.get(itemId);
+      if (!item) return `[${itemId}]`;
+
+      const itemData = (Zotero.Utilities as any).Item.itemToCSLJSON(item);
+      const uri = (Zotero as any).URI.getItemURI(item);
+      const citation = {
+        citationItems: [{ uris: [uri], itemData }],
+        properties: {},
+      };
+      const encoded = encodeURIComponent(JSON.stringify(citation));
+      const formatted = (Zotero as any).EditorInstanceUtilities?.formatCitation?.(citation)
+        ?? `${(item.getField('title') || '').slice(0, 30)}`;
+      return `<span class="citation" data-citation="${encoded}">${formatted}</span>`;
+    } catch {
+      return `<a href="zotero://select?itemId=${itemId}">[${itemId}]</a>`;
+    }
+  });
 }
 
 /**
@@ -257,5 +275,6 @@ function preprocessNoteCitations(md: string): string {
  */
 export function noteMarkdownToHtml(md: string): string {
   const preprocessed = preprocessNoteCitations(md);
-  return noteMarked.parse(preprocessed, { async: false }) as string;
+  const html = noteMarked.parse(preprocessed, { async: false }) as string;
+  return postProcessCitations(html);
 }

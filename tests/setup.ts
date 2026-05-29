@@ -848,6 +848,8 @@ const mockInterfaces = {
 // Mock rootURI and addon
 (globalThis as any).rootURI = "chrome://leadero/content/";
 (globalThis as any).__env__ = "test";
+// Zotero SpiderMonkey uses _globalThis as the global reference
+(globalThis as any)._globalThis = globalThis;
 
 // Mock DOMParser
 (globalThis as any).DOMParser = class DOMParser {

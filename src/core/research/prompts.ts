@@ -262,8 +262,8 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - Write in the SAME LANGUAGE as the research question
 
 ## STRICT Citation Rules (MUST follow)
-- EVERY factual claim MUST be followed by [[noteId]] where noteId is from the evidence archive
-- ONLY use noteIds that appear in the evidence manifest provided below
+- EVERY factual claim MUST be followed by [[itemId:N]] where N is the Zotero item ID from the evidence manifest
+- ONLY use itemIds that appear in the evidence manifest with [[itemId:N]] markers
 - NEVER fabricate citations, DOIs, paper titles, author names, or publication years
 - NEVER claim "studies show X" without citing a specific source
 - NEVER cite a source you have not actually read (via get-pdf-text, visit-webpage, or search results)
@@ -322,7 +322,7 @@ export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer perfor
 - **Logical flow**: Ensure the report builds a coherent argument from introduction through body to conclusion — not just a collection of independent sections. The reader should feel a clear narrative progression.
 
 ## Citation Verification (CRITICAL)
-- Check that every [[noteId]] reference corresponds to an actual evidence note
+- Check that every [[itemId:N]] reference corresponds to an actual Zotero item
 - Remove any fabricated citations or references to non-existent sources
 - If a claim references a source not in the evidence archive, either remove the citation or mark it [unverified]
 - Ensure the reference list matches all inline citations

@@ -964,7 +964,7 @@ class ResearchOrchestrator {
     phase2Summaries?: string[],
     dimensions?: string[],
     evidenceManifest?: string,
-    validNoteIds?: number[],
+    validItemIds?: number[],
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
@@ -997,12 +997,12 @@ class ResearchOrchestrator {
       parts.push(`\n## Available Evidence Notes (use list-item-notes to read full content)\n${evidenceManifest}`);
     }
 
-    // P0: Closed Citation Universe — inject allowed noteId list
-    if (validNoteIds && validNoteIds.length > 0) {
+    // P0: Closed Citation Universe — inject allowed itemId list
+    if (validItemIds && validItemIds.length > 0) {
       parts.push(
         `\n## Allowed Citation IDs\n` +
-        `Only these noteIds may be cited: ${validNoteIds.join(', ')}\n` +
-        `Citing any other noteId will be flagged as invalid.`,
+        `Only these itemIds may be cited (use [[itemId:N]] format): ${validItemIds.join(', ')}\n` +
+        `Citing any other itemId will be flagged as invalid.`,
       );
     }
 
@@ -1023,7 +1023,7 @@ class ResearchOrchestrator {
     sectionDraftNoteIds: number[],
     sectionDrafts?: string[],
     evidenceManifest?: string,
-    validNoteIds?: number[],
+    validItemIds?: number[],
   ): string {
     const parts = [
       `## Research Question\n${config.question}`,
@@ -1046,12 +1046,12 @@ class ResearchOrchestrator {
       parts.push(`\n## Available Evidence Notes (use list-item-notes to read full content)\n${evidenceManifest}`);
     }
 
-    // P0: Closed Citation Universe — inject allowed noteId list
-    if (validNoteIds && validNoteIds.length > 0) {
+    // P0: Closed Citation Universe — inject allowed itemId list
+    if (validItemIds && validItemIds.length > 0) {
       parts.push(
         `\n## Allowed Citation IDs\n` +
-        `Only these noteIds may be cited: ${validNoteIds.join(', ')}\n` +
-        `Citing any other noteId will be flagged as invalid.`,
+        `Only these itemIds may be cited (use [[itemId:N]] format): ${validItemIds.join(', ')}\n` +
+        `Citing any other itemId will be flagged as invalid.`,
       );
     }
 
@@ -1319,7 +1319,7 @@ class ResearchOrchestrator {
     const bibliography: BibliographyEntry[] = [];
 
     for (const e of entries) {
-      if (e.type === "pdf-text" && e.parentItemId) {
+      if (e.parentItemId) {
         bibliography.push({
           itemId: e.parentItemId,
           citation: `[${e.title}](zotero://select?itemId=${e.parentItemId})`,
@@ -1341,78 +1341,82 @@ class ResearchOrchestrator {
       ? content
       : this.buildFallbackContent(question, actions, evidenceStore, sectionDrafts);
 
-    // R9: Citation validity check — verify all [[noteId]] references exist
-    const validNoteIds = new Set(
-      evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0),
+    // R9: Remove invalid citations — [[itemId:N]] not in evidence store
+    const validItemIds = new Set(
+      evidenceStore.getEntries()
+        .filter(e => e.parentItemId && e.parentItemId > 0)
+        .map(e => e.parentItemId!),
     );
-    const citationPattern = /\[\[(\d+)\]\]/g;
-    let citationMatch;
     let checkedContent = effectiveContent;
     let invalidCount = 0;
-    while ((citationMatch = citationPattern.exec(effectiveContent)) !== null) {
-      const citedNoteId = parseInt(citationMatch[1], 10);
-      if (!validNoteIds.has(citedNoteId)) {
-        invalidCount++;
-        checkedContent = checkedContent.replace(
-          `[[${citedNoteId}]]`,
-          getString('research-citation-invalid', { args: { noteId: citedNoteId } }),
-        );
+    checkedContent = checkedContent.replace(
+      /\[\[itemId:(\d+)\]\]/g,
+      (fullMatch, idStr: string) => {
+        const citedItemId = parseInt(idStr, 10);
+        if (!validItemIds.has(citedItemId)) {
+          invalidCount++;
+          return '';
+        }
+        return fullMatch;
+      },
+    );
+
+    // P1: Remove unread citations — agent cited an item without reading its evidence
+    const itemIdToNoteId = new Map<number, number>();
+    for (const e of entries) {
+      if (e.parentItemId && e.noteId > 0) {
+        itemIdToNoteId.set(e.parentItemId, e.noteId);
       }
     }
-
-    // P1: Unread citation check — flag citations where the agent didn't read the source
     let unverifiedCount = 0;
     if (readNoteIds.size > 0) {
-      const unreadPattern = /\[\[(\d+)\]\]/g;
-      let unreadMatch;
-      while ((unreadMatch = unreadPattern.exec(checkedContent)) !== null) {
-        const citedNoteId = parseInt(unreadMatch[1], 10);
-        if (validNoteIds.has(citedNoteId) && !readNoteIds.has(citedNoteId)) {
-          unverifiedCount++;
-          checkedContent = checkedContent.replace(
-            `[[${citedNoteId}]]`,
-            `[[${citedNoteId}]] ${getString('research-citation-unverified', { args: { noteId: citedNoteId } })}`,
-          );
-        }
-      }
+      checkedContent = checkedContent.replace(
+        /\[\[itemId:(\d+)\]\]/g,
+        (fullMatch, idStr: string) => {
+          const citedItemId = parseInt(idStr, 10);
+          const assocNoteId = itemIdToNoteId.get(citedItemId);
+          if (assocNoteId && validItemIds.has(citedItemId) && !readNoteIds.has(assocNoteId)) {
+            unverifiedCount++;
+            return '';
+          }
+          return fullMatch;
+        },
+      );
     }
 
-    // R10: Claim-source similarity check — flag low-overlap citations
+    // R10: Remove low-similarity citations — claim doesn't match source content
     const SIMILARITY_THRESHOLD = 0.1;
-    const noteIdToExcerpt = new Map<number, string>();
+    const itemIdToExcerpt = new Map<number, string>();
     for (const e of entries) {
-      if (e.noteId > 0 && e.excerpt) {
-        noteIdToExcerpt.set(e.noteId, e.excerpt);
+      if (e.parentItemId && e.excerpt) {
+        itemIdToExcerpt.set(e.parentItemId, e.excerpt);
       }
     }
     let lowSimCount = 0;
-    if (noteIdToExcerpt.size > 0) {
-      const r10Pattern = /\[\[(\d+)\]\]/g;
-      let r10Match;
-      while ((r10Match = r10Pattern.exec(checkedContent)) !== null) {
-        const citedNoteId = parseInt(r10Match[1], 10);
-        const excerpt = noteIdToExcerpt.get(citedNoteId);
-        if (!excerpt) continue; // already flagged by R9 or not in evidence store
+    if (itemIdToExcerpt.size > 0) {
+      checkedContent = checkedContent.replace(
+        /\[\[itemId:(\d+)\]\]/g,
+        (fullMatch, idStr: string, offset: number) => {
+          const citedItemId = parseInt(idStr, 10);
+          const excerpt = itemIdToExcerpt.get(citedItemId);
+          if (!excerpt) return fullMatch;
 
-        // Extract ~100 chars of surrounding text around the citation (the "claim")
-        const matchStart = r10Match.index;
-        const contextStart = Math.max(0, matchStart - 50);
-        const contextEnd = Math.min(checkedContent.length, matchStart + r10Match[0].length + 50);
-        const claimText = checkedContent.slice(contextStart, contextEnd);
+          const contextStart = Math.max(0, offset - 50);
+          const contextEnd = Math.min(checkedContent.length, offset + fullMatch.length + 50);
+          const claimText = checkedContent.slice(contextStart, contextEnd);
 
-        const similarity = this.jaccardSimilarity(claimText, excerpt);
-        if (similarity < SIMILARITY_THRESHOLD) {
-          lowSimCount++;
-          checkedContent = checkedContent.replace(
-            `[[${citedNoteId}]]`,
-            `[[${citedNoteId}]] ${getString('research-citation-low-similarity')}`,
-          );
-        }
-      }
+          const similarity = this.jaccardSimilarity(claimText, excerpt);
+          if (similarity < SIMILARITY_THRESHOLD) {
+            lowSimCount++;
+            return '';
+          }
+          return fullMatch;
+        },
+      );
     }
 
     // Confidence = fraction of citations with no issues
-    const totalCitations = (effectiveContent.match(/\[\[\d+\]\]/g) || []).length;
+    const totalCitations = (effectiveContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
     const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
     const validCitations = totalCitations - flaggedCount;
 
@@ -1449,7 +1453,7 @@ class ResearchOrchestrator {
       if (entries.length > 0) {
         parts.push(`\n## ${getString('research-evidence-heading', { args: { count: entries.length } })}`);
         for (const e of entries) {
-          const icon = e.type === "pdf-text" ? "📄" : e.type === "webpage" ? "🌐" : "🎓";
+          const icon = e.type === "pdf-text" ? "📄" : e.type === "webpage" ? "🌐" : e.type === "imported" ? "📥" : "🎓";
           const link = e.parentItemId
             ? `[${getString('tool-result-note')} #${e.noteId}](zotero://select?item=${e.noteId}) | [${getString('tool-result-item-id', { args: { id: e.parentItemId } }).replace('#', '')}](zotero://select?itemId=${e.parentItemId})`
             : `[${getString('tool-result-note')} #${e.noteId}](zotero://select?item=${e.noteId})`;
@@ -1780,7 +1784,7 @@ class ResearchOrchestrator {
             userMessage: this.buildSectionWritingMessage(
               config, activeSections[s], outline, prevDraft,
               phase2Summaries, dimensions, evidenceStore.getManifestSummary(300),
-              evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0),
+              evidenceStore.getEntries().filter(e => e.parentItemId && e.parentItemId > 0).map(e => e.parentItemId!),
             ),
             disableForceSynthesis: true,
             phaseName: 'writing',
@@ -1812,7 +1816,7 @@ class ResearchOrchestrator {
           systemPromptKey: 'research-review',
           fallbackPrompt: FALLBACK_REVIEW_PROMPT,
           userMessage: this.buildReviewMessage(config, outline, sectionDraftNoteIds, sectionDrafts, evidenceStore.getManifestSummary(),
-            evidenceStore.getEntries().map(e => e.noteId).filter(id => id > 0)),
+            evidenceStore.getEntries().filter(e => e.parentItemId && e.parentItemId > 0).map(e => e.parentItemId!)),
           disableForceSynthesis: false,
           phaseName: 'review',
         },
@@ -1823,6 +1827,7 @@ class ResearchOrchestrator {
 
       const allContent = this.collectResearchContent(config.question, allActions);
       await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
+      await evidenceStore.flush();
       const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts, allReadNoteIds);
 
       await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
