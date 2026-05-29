@@ -110,6 +110,7 @@ async function extractStructured(transcript: string): Promise<StructuredSessionS
         ],
         temperature: 0.1,
         maxTokens: 1500,
+        feature: "summary",
       });
       const text = typeof response.content === "string" ? response.content : JSON.stringify(response.content);
       const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();

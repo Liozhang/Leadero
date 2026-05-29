@@ -453,7 +453,9 @@ class UnifiedAIProvider implements IAIProvider {
       const supportsStreaming = this.providerType === 'openai' || this.providerType === 'anthropic';
 
       if (request.onStream && supportsStreaming) {
-        return await this.executeStreaming(request, generateOptions);
+        const streamResp = await this.executeStreaming(request, generateOptions);
+        this.recordTokenUsage(request, streamResp.usage);
+        return streamResp;
       }
 
       const result = await generateText(generateOptions);
@@ -478,7 +480,7 @@ class UnifiedAIProvider implements IAIProvider {
         }
       }
 
-      return {
+      const response: AIResponse = {
         content: result.text,
         toolCalls,
         reasoning: (result as any).reasoning
@@ -492,6 +494,8 @@ class UnifiedAIProvider implements IAIProvider {
         } : undefined,
         finishReason: result.finishReason,
       };
+      this.recordTokenUsage(request, response.usage);
+      return response;
     } catch (error: any) {
       // If streaming failed, try falling back to non-streaming generateText
       if (request.onStream && (this.providerType === 'openai' || this.providerType === 'anthropic')) {
@@ -696,7 +700,7 @@ class UnifiedAIProvider implements IAIProvider {
         maxRetries: 0,
       });
 
-      return {
+      const objResult = {
         object: result.object,
         usage: result.usage ? {
           promptTokens: result.usage.promptTokens,
@@ -708,6 +712,8 @@ class UnifiedAIProvider implements IAIProvider {
           totalTokens: 0,
         },
       };
+      this.recordTokenUsage(request, objResult.usage);
+      return objResult;
     } catch (error: any) {
       // Fallback: even with structuredOutputs=true, the API might reject it.
       return this.generateObjectViaPrompt(request, schema);
@@ -807,6 +813,20 @@ class UnifiedAIProvider implements IAIProvider {
         value: text,
       });
 
+      // Record estimated token usage
+      try {
+        const TokenUsageStore = require('./TokenUsageStore').default;
+        const estimatedTokens = Math.ceil(text.length / 4);
+        TokenUsageStore.record({
+          feature: 'embedding',
+          modelId: 'text-embedding-3-small',
+          promptTokens: estimatedTokens,
+          completionTokens: 0,
+          totalTokens: estimatedTokens,
+          isEstimated: true,
+        });
+      } catch { /* non-critical */ }
+
       return embedding;
     } catch (error: any) {
       throw error;
@@ -824,6 +844,28 @@ class UnifiedAIProvider implements IAIProvider {
   /**
    * Extract cache tokens from Vercel AI SDK result (undocumented fields).
    * Returns { cacheReadTokens, cacheWriteTokens } — both default to 0.
+   */
+  /**
+   * Record token usage to persistent store. Fire-and-forget — never blocks or throws.
+   */
+  private recordTokenUsage(request: AIRequest, usage: AIUsage | undefined): void {
+    if (!usage || !usage.totalTokens) return;
+    try {
+      const TokenUsageStore = require('../../core/ai/TokenUsageStore').default;
+      TokenUsageStore.record({
+        feature: request.feature || 'unknown',
+        modelId: this.model,
+        promptTokens: usage.promptTokens || 0,
+        completionTokens: usage.completionTokens || 0,
+        totalTokens: usage.totalTokens || 0,
+        cacheReadTokens: (usage as any).cacheReadTokens || 0,
+        cacheWriteTokens: (usage as any).cacheWriteTokens || 0,
+      });
+    } catch { /* non-critical */ }
+  }
+
+  /** Extract cache tokens from Vercel AI SDK result (undocumented fields).
+   *  Returns { cacheReadTokens, cacheWriteTokens } — both default to 0.
    */
   private extractCacheTokens(result: any): { cacheReadTokens: number; cacheWriteTokens: number } {
     try {
@@ -924,12 +966,30 @@ class UnifiedAIProvider implements IAIProvider {
       base64 = `data:${mime};base64,${img.b64_json}`;
     }
 
-    return {
+    const imageResult = {
       base64,
       url: img.url,
       revisedPrompt: img.revised_prompt,
     };
+
+    // Record image generation (cost is per-image, not per-token — use estimated tokens)
+    try {
+      const TokenUsageStore = require('./TokenUsageStore').default;
+      TokenUsageStore.record({
+        feature: 'image-gen',
+        modelId: options?.model || this.model,
+        promptTokens: Math.ceil(prompt.length / 4),
+        completionTokens: 0,
+        totalTokens: Math.ceil(prompt.length / 4),
+        isEstimated: true,
+      });
+    } catch { /* non-critical */ }
+
+    return imageResult;
   }
+
+  // Note: Image generation cost is model-dependent and typically billed per image, not per token.
+  // We record estimated usage here for cost tracking purposes.
 
   /**
    * Edit an image using text instructions (StepFun /images/edits API).
@@ -1049,10 +1109,25 @@ class UnifiedAIProvider implements IAIProvider {
       resultBase64 = `data:image/png;base64,${img.b64_json}`;
     }
 
-    return {
+    const editResult = {
       base64: resultBase64,
       url: img.url,
     };
+
+    // Record image edit usage
+    try {
+      const TokenUsageStore = require('./TokenUsageStore').default;
+      TokenUsageStore.record({
+        feature: 'image-edit',
+        modelId: options?.model || this.model,
+        promptTokens: Math.ceil(prompt.length / 4),
+        completionTokens: 0,
+        totalTokens: Math.ceil(prompt.length / 4),
+        isEstimated: true,
+      });
+    } catch { /* non-critical */ }
+
+    return editResult;
   }
 
   getCapabilities(): {

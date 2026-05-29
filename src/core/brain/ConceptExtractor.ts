@@ -562,6 +562,7 @@ class ConceptExtractor {
           },
         ],
         temperature: 0.1,
+        feature: 'brain',
       };
 
       // Only pass maxTokens if the model has a configured value

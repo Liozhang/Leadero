@@ -7,6 +7,7 @@ import { ChatPane } from './components/Sidebar/ChatPane';
 import { GlobeSpinner } from './components/ui/GlobeSpinner';
 import { PostMessageBridge } from '../bridge/PostMessageBridge';
 import { BrainDashboard } from './components/Brain/BrainDashboard';
+import { UsageDashboard } from './components/Usage/UsageDashboard';
 import { initLocaleCache } from './utils/locale';
 
 /* Bundle CSS as raw strings via webpack asset/source.
@@ -26,6 +27,7 @@ import leaderoSidebarCss from '../../addon/content/chat/react/leadero-sidebar.cs
 import leaderoCardsCss from '../../addon/content/chat/react/leadero-cards.css';
 import leaderoUtilitiesCss from '../../addon/content/chat/react/leadero-utilities.css';
 import leaderoBrainCss from '../../addon/content/chat/react/leadero-brain.css';
+import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 import katexBundledCss from '../../addon/content/css/katex-bundled.css';
@@ -44,7 +46,7 @@ try {
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
     leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
-    leaderoUtilitiesCss, leaderoBrainCss,
+    leaderoUtilitiesCss, leaderoBrainCss, leaderoUsageCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }
@@ -153,6 +155,20 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
           root.render(
             <Provider store={store}>
               <BrainDashboard />
+            </Provider>
+          );
+        });
+        return;
+      }
+      // Usage Dashboard init
+      if (e.data?.type === 'leadero-usage-init') {
+        window.removeEventListener('message', onInit);
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        initLocaleCache().then(() => {
+          root.render(
+            <Provider store={store}>
+              <UsageDashboard />
             </Provider>
           );
         });

@@ -105,10 +105,11 @@ async function onStartup() {
   const phase1Names = [
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate", "SyncMonitor", "ChannelManager",
-    "BrainSchema", "AcademicBrainStore",
+    "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
+  const tokenUsageStore = (await import("./core/ai/TokenUsageStore")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -121,6 +122,7 @@ async function onStartup() {
     ChannelManager.initialize(),
     brainSchema.initialize(),
     academicBrainStore.initialize(),
+    tokenUsageStore.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
@@ -462,6 +464,14 @@ async function onShutdown(): Promise<void> {
   // Disconnect MCP servers
   try { await mcpClient.disconnectAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
+  // Flush token usage buffer to database
+  try {
+    const tokenUsageStore = (await import("./core/ai/TokenUsageStore")).default;
+    await tokenUsageStore.destroy();
+  } catch (e) {
+    Zotero.debug("[Leadero] TokenUsageStore shutdown error: " + e);
+  }
+
   // Destroy P0 utility singletons (if initialized)
   try {
     const { ClipboardManager } = await import("./core/utils/ClipboardManager");
@@ -591,6 +601,12 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "openBrainDashboard": {
       const { default: brainWindowManager } = await import("./ui/brain/BrainWindowManager");
       await brainWindowManager.openBrain();
+      break;
+    }
+
+    case "openTokenUsage": {
+      const { default: usageWindowManager } = await import("./ui/usage/UsageWindowManager");
+      await usageWindowManager.openUsage();
       break;
     }
 

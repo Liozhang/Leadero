@@ -118,6 +118,7 @@ export class AIMetadataExtractor {
           ],
           temperature: 0.1, // Low temperature for consistent extraction
           maxTokens: 2000,
+          feature: "metadata",
         },
         selectedSchema
       );
@@ -171,6 +172,7 @@ export class AIMetadataExtractor {
           ],
           temperature: 0.1,
           maxTokens: 4000,
+          feature: "metadata",
         },
         BatchReferencesSchema
       );
@@ -274,6 +276,7 @@ export class AIMetadataExtractor {
           ],
           temperature: 0.3,
           maxTokens: 500,
+          feature: "metadata",
         },
         z.object({
           suggestedTags: z.array(z.string()).describe('Suggested tags'),
@@ -333,6 +336,7 @@ export class AIMetadataExtractor {
             ],
             temperature: 0.1,
             maxTokens: 500,
+            feature: "metadata",
           },
           z.object({
             isDuplicate: z.boolean().describe('Whether the items are duplicates'),

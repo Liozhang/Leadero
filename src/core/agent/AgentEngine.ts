@@ -511,6 +511,7 @@ class AgentEngine {
             model: modelOverride,
             systemBlocks,
             onStream: input.onStream,
+            feature: input.feature || "agent",
           }),
         );
       } catch (e: any) {
@@ -869,6 +870,7 @@ class AgentEngine {
                 tools: undefined, // no tools — force synthesis
                 temperature: input.agentTemperature ?? getPref("ai.temperature"),
                 onStream: input.onStream,
+                feature: input.feature || "agent",
               }),
             );
 

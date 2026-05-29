@@ -36,6 +36,8 @@ export interface AgentInput {
   images?: Array<{ type: "image_url"; dataUrl: string }>;
   /** Manually trigger context compression regardless of threshold */
   forceCompress?: boolean;
+  /** Feature tag forwarded to AIRequest for token usage tracking */
+  feature?: string;
   /** Optional callback for in-chat tool approval UI (replaces native dialog).
    *  Called with approvalId — the caller creates a Promise internally and resolves
    *  it via AgentEngine.resolveApproval(). This allows multi-window resolution. */

@@ -100,6 +100,7 @@ export async function executeAgent(
   routedAlwaysConfirm?: string[],
   routedSoulId?: string,
   routedTemperature?: number,
+  feature?: string,
 ): Promise<any> {
   const api = ctx.getApi();
   if (!api) return null;
@@ -114,6 +115,7 @@ export async function executeAgent(
     conversationHistory: history,
     customInstructions: customInstructions || '',
     context: agentContext,
+    feature: feature || 'chat',
     ...(images?.length ? { images } : {}),
     ...(routedAllowedTools?.length ? { allowedTools: routedAllowedTools } : {}),
     ...(routedAutoApprove?.length ? { agentAutoApprove: routedAutoApprove } : {}),
@@ -358,6 +360,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       routedAlwaysConfirm,
       routedSoulId,
       routedTemperature,
+      "chat",
     );
 
     // Save assistant message

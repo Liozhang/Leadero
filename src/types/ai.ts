@@ -18,6 +18,8 @@ export interface AIRequest {
     token?: string;
     toolCall?: { id: string; name: string; arguments: string };
   }) => void;
+  /** Feature category for token usage tracking (e.g. 'chat', 'agent', 'brain') */
+  feature?: string;
 }
 
 export interface AIResponse {

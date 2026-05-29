@@ -142,6 +142,20 @@ export class EmbeddingsManager {
         value: text,
       });
 
+      // Record estimated token usage (embed API does not return usage)
+      try {
+        const TokenUsageStore = require('./TokenUsageStore').default;
+        const estimatedTokens = Math.ceil(text.length / 4);
+        TokenUsageStore.record({
+          feature: 'embedding',
+          modelId: this.modelName,
+          promptTokens: estimatedTokens,
+          completionTokens: 0,
+          totalTokens: estimatedTokens,
+          isEstimated: true,
+        });
+      } catch { /* non-critical */ }
+
       await this.cache.set(cacheKey, {
         embedding,
         model: this.modelName,
