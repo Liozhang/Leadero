@@ -72,12 +72,10 @@ const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
   { id: 'insights', icon: ShareNetworkIcon, labelKey: 'brain-nav-insights' },
 ];
 
-const LEVEL_NAMES: Record<string, string> = {
-  L1: getString('brain-level-L1'),
-  L2: getString('brain-level-L2'),
-  L3: getString('brain-level-L3'),
-  L4: getString('brain-level-L4'),
-  L5: getString('brain-level-L5'),
+const LEVEL_NAMES = (level: string): string => {
+  const val = getString(`brain-level-${level}` as any);
+  // getString returns the raw key when locale not ready — fall back to level code
+  return val.startsWith('leadero-brain-level-') ? level : val;
 };
 
 export function BrainDashboard(): React.ReactElement {
@@ -481,7 +479,7 @@ function BrainConceptsTab(): React.ReactElement {
               <div className="brain-concept-header">
                 <span className="brain-concept-name">{c.concept}</span>
                 <span className={`brain-concept-level ${c.level || 'L3'}`}>
-                  {c.level || 'L3'} · {LEVEL_NAMES[c.level || 'L3'] || ''}
+                  {c.level || 'L3'} · {LEVEL_NAMES(c.level || 'L3')}
                 </span>
               </div>
               {c.description && <div className="brain-concept-desc">{c.description}</div>}
@@ -575,7 +573,7 @@ function BrainConceptsTab(): React.ReactElement {
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 'var(--space-3)' }}>
               <span className={`brain-concept-level ${detailTarget.level || 'L3'}`}>
-                {detailTarget.level || 'L3'} · {LEVEL_NAMES[detailTarget.level || 'L3'] || ''}
+                {detailTarget.level || 'L3'} · {LEVEL_NAMES(detailTarget.level || 'L3')}
               </span>
               {detailTarget.domain && <span className="brain-concept-domain">{detailTarget.domain}</span>}
               {detailTarget.confidence != null && (
@@ -777,7 +775,7 @@ function BrainInsightsTab(): React.ReactElement {
         for (const level of ['L1', 'L2', 'L3', 'L4', 'L5']) {
           const lvItems = byLevel[level];
           if (!lvItems || lvItems.length === 0) continue;
-          lines.push(`## ${LEVEL_NAMES[level] || level} (${lvItems.length})\n`);
+          lines.push(`## ${LEVEL_NAMES(level)} (${lvItems.length})\n`);
           for (const c of lvItems) {
             lines.push(`### ${c.concept}`);
             if (c.description) lines.push(c.description);
