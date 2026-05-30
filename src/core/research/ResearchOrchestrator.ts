@@ -665,22 +665,6 @@ class ResearchOrchestrator {
             }
           }
         }
-
-        // Emit graph update if tracker has data
-        if (tools.length > 0) {
-          const mermaid = researchGraphTracker.getMermaid();
-          if (mermaid.keywordNetwork || mermaid.searchFlow) {
-            onProgress?.({
-              stage: 'researching',
-              type: 'graph',
-              detail: `iter-${iteration}-${info.status}`,
-              iteration,
-              statusCode: info.status,
-              keywordGraph: mermaid.keywordNetwork,
-              flowGraph: mermaid.searchFlow,
-            });
-          }
-        }
       },
       context: {
         collectionId: config.collectionId,

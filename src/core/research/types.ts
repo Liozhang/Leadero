@@ -96,10 +96,6 @@ export interface ResearchProgressEvent {
   iteration?: number;
   /** Raw status code (e.g. "executing", "responding") for i18n in UI layer */
   statusCode?: string;
-  /** Mermaid source code for keyword network graph */
-  keywordGraph?: string;
-  /** Mermaid source code for search flow graph */
-  flowGraph?: string;
   /** Phase info for multi-stage research progress */
   phase?: ResearchPhaseInfo;
   /** Dimension titles (sent when Phase 2 starts) */
