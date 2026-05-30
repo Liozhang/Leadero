@@ -1648,6 +1648,7 @@ brain-filter-time-30d = Last 30 days
 brain-filter-all = All Items
 brain-filter-item = Filter by Item
 brain-filter-collection = Filter by Collection
+searchable-select-no-match = No matching items
 brain-group-by-level = By Level
 brain-group-by-domain = By Domain
 

@@ -1194,6 +1194,7 @@ export type FluentMessageId =
   | 'research-submit-answers'
   | 'research-truncated-notice'
   | 'research-usage'
+  | 'searchable-select-no-match';
   | 'review-card-cancel'
   | 'review-card-deselect-all'
   | 'review-card-import'

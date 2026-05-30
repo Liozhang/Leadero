@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
+import { SearchableSelect } from '../ui/SearchableSelect';
 import ForceGraph from './ForceGraph';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 
@@ -443,32 +444,18 @@ function BrainConceptsTab(): React.ReactElement {
           <option value="">{getString('brain-all-domains')}</option>
           {domains.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
-        <select
-          className="brain-filter-select"
-          value={filterItemId != null ? String(filterItemId) : ''}
-          onChange={e => {
-            const v = e.target.value;
-            setFilterItemId(v ? Number(v) : undefined);
-            setFilterCollectionId(undefined);
-            setPage(1);
-          }}
-        >
-          <option value="">{getString('brain-filter-all')}</option>
-          {processedItems.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-        </select>
-        <select
-          className="brain-filter-select"
-          value={filterCollectionId != null ? String(filterCollectionId) : ''}
-          onChange={e => {
-            const v = e.target.value;
-            setFilterCollectionId(v ? Number(v) : undefined);
-            setFilterItemId(undefined);
-            setPage(1);
-          }}
-        >
-          <option value="">{getString('brain-filter-all')}</option>
-          {collections.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        <SearchableSelect
+          options={processedItems.map(item => ({ id: item.id, label: item.title }))}
+          value={filterItemId}
+          onChange={v => { setFilterItemId(v as number | undefined); setFilterCollectionId(undefined); setPage(1); }}
+          placeholder={getString('brain-filter-item')}
+        />
+        <SearchableSelect
+          options={collections.map(c => ({ id: c.id, label: c.name }))}
+          value={filterCollectionId}
+          onChange={v => { setFilterCollectionId(v as number | undefined); setFilterItemId(undefined); setPage(1); }}
+          placeholder={getString('brain-filter-collection')}
+        />
         <div className="brain-view-toggle">
           <button
             className={`brain-view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}

@@ -1636,6 +1636,7 @@ brain-filter-time-30d = 近30天
 brain-filter-all = 全部条目
 brain-filter-item = 按条目筛选
 brain-filter-collection = 按集合筛选
+searchable-select-no-match = 无匹配条目
 brain-group-by-level = 按层级
 brain-group-by-domain = 按领域
 

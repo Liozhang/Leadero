@@ -70,6 +70,8 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-extraction-error',
   // Item / Collection filters
   'brain-filter-all', 'brain-filter-item', 'brain-filter-collection',
+  // SearchableSelect
+  'searchable-select-no-match',
 ];
 
 export class BrainWindowBridge {
