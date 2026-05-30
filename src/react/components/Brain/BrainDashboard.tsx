@@ -293,10 +293,14 @@ function BrainRecentActivity(): React.ReactElement {
 function BrainConceptsTab(): React.ReactElement {
   const [query, setQuery] = useState('');
   const [domain, setDomain] = useState('');
+  const [filterItemId, setFilterItemId] = useState<number | undefined>(undefined);
+  const [filterCollectionId, setFilterCollectionId] = useState<number | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [items, setItems] = useState<any[]>([]);
   const [domains, setDomains] = useState<string[]>([]);
+  const [processedItems, setProcessedItems] = useState<Array<{ id: number; title: string }>>([]);
+  const [collections, setCollections] = useState<Array<{ id: number; name: string }>>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [excludeTarget, setExcludeTarget] = useState<any>(null);
@@ -305,11 +309,15 @@ function BrainConceptsTab(): React.ReactElement {
   const [detailLoading, setDetailLoading] = useState(false);
   const pageSize = 12;
 
-  const search = useCallback(async (q: string, d: string, p: number) => {
+  const search = useCallback(async (q: string, d: string, p: number, fItemId?: number, fColId?: number) => {
     try {
+      const filters: Record<string, any> = {};
+      if (d) filters.domain = d;
+      if (fItemId != null) filters.itemId = fItemId;
+      if (fColId != null) filters.collectionId = fColId;
       const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
         query: q,
-        filters: d ? { domain: d } : {},
+        filters,
         page: p,
         pageSize,
       });
@@ -326,13 +334,21 @@ function BrainConceptsTab(): React.ReactElement {
         const d = await brainRequest<string[]>('brain.getAllDomains');
         if (Array.isArray(d)) setDomains(d.map((x: any) => x.domain || x));
       } catch { /* silent */ }
+      try {
+        const pi = await brainRequest<Array<{ id: number; title: string }>>('brain.getProcessedItems');
+        if (Array.isArray(pi)) setProcessedItems(pi);
+      } catch { /* silent */ }
+      try {
+        const c = await brainRequest<Array<{ id: number; name: string }>>('brain.getCollections');
+        if (Array.isArray(c)) setCollections(c);
+      } catch { /* silent */ }
     })();
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => { search(query, domain, page); }, 300);
+    const timer = setTimeout(() => { search(query, domain, page, filterItemId, filterCollectionId); }, 300);
     return () => clearTimeout(timer);
-  }, [query, domain, page, search]);
+  }, [query, domain, page, filterItemId, filterCollectionId, search]);
 
   const totalPages = Math.ceil(total / pageSize);
 
@@ -345,7 +361,7 @@ function BrainConceptsTab(): React.ReactElement {
       });
       if (res) {
         setExcludeTarget(null);
-        search(query, domain, page);
+        search(query, domain, page, filterItemId, filterCollectionId);
       }
     } catch { /* silent */ }
   };
@@ -383,7 +399,7 @@ function BrainConceptsTab(): React.ReactElement {
       const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
       if (res) {
         setSelected(new Set());
-        search(query, domain, page);
+        search(query, domain, page, filterItemId, filterCollectionId);
       }
     } catch { /* silent */ }
   };
@@ -426,6 +442,32 @@ function BrainConceptsTab(): React.ReactElement {
         >
           <option value="">{getString('brain-all-domains')}</option>
           {domains.map(d => <option key={d} value={d}>{d}</option>)}
+        </select>
+        <select
+          className="brain-filter-select"
+          value={filterItemId != null ? String(filterItemId) : ''}
+          onChange={e => {
+            const v = e.target.value;
+            setFilterItemId(v ? Number(v) : undefined);
+            setFilterCollectionId(undefined);
+            setPage(1);
+          }}
+        >
+          <option value="">{getString('brain-filter-all')}</option>
+          {processedItems.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        </select>
+        <select
+          className="brain-filter-select"
+          value={filterCollectionId != null ? String(filterCollectionId) : ''}
+          onChange={e => {
+            const v = e.target.value;
+            setFilterCollectionId(v ? Number(v) : undefined);
+            setFilterItemId(undefined);
+            setPage(1);
+          }}
+        >
+          <option value="">{getString('brain-filter-all')}</option>
+          {collections.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <div className="brain-view-toggle">
           <button

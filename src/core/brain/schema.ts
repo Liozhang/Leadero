@@ -7,7 +7,7 @@
  * @module core/brain/schema
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const PREF_KEY = "brain.schemaVersion";
 
 class BrainSchema {
@@ -105,6 +105,15 @@ class BrainSchema {
         //     await Zotero.DB.queryAsync("ALTER TABLE leadero_academic_knowledge ADD COLUMN new_column TEXT");
         //   }
         // }
+
+        // v1 -> v2: add source_item_ids to knowledge table
+        if (currentVersion < 2) {
+          try {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_academic_knowledge ADD COLUMN source_item_ids TEXT"
+            );
+          } catch { /* column may already exist */ }
+        }
       });
 
       Zotero.Prefs.set(PREF_KEY, SCHEMA_VERSION, true);

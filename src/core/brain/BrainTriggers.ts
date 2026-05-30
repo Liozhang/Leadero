@@ -253,6 +253,7 @@ class BrainTriggers {
           domain: concept.domain || null,
           confidence: concept.confidence,
           keywords: concept.keywords,
+          itemId,
         });
         if (id > 0) conceptIds.push(id);
       }

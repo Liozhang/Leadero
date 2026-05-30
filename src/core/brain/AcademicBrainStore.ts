@@ -42,6 +42,7 @@ class AcademicBrainStore {
     confidence: number;
     keywords?: string[] | null;
     metadata?: Record<string, any> | null;
+    itemId?: number;
   }): Promise<number> {
     const now = Date.now();
     const keywordsJson = entry.keywords ? JSON.stringify(entry.keywords) : null;
@@ -56,7 +57,7 @@ class AcademicBrainStore {
         // ON CONFLICT alone would allow duplicates when domain IS NULL.
         // We explicitly check first to prevent this.
         const existing = await Zotero.DB.queryAsync(
-          `SELECT id, description, level, confidence, keywords FROM leadero_academic_knowledge
+          `SELECT id, description, level, confidence, keywords, source_item_ids FROM leadero_academic_knowledge
            WHERE concept = ? AND domain IS ?`,
           [entry.concept, domainVal],
         );
@@ -75,19 +76,31 @@ class AcademicBrainStore {
           const newKeywords = (entry.keywords?.length ?? 0) > oldKeywordCount
             ? keywordsJson : old.keywords;
 
+          // Merge source_item_ids: union of old and new
+          let mergedItemIds = old.source_item_ids as string | null;
+          if (entry.itemId != null) {
+            let oldIds: number[] = [];
+            try { oldIds = mergedItemIds ? JSON.parse(mergedItemIds) : []; } catch { oldIds = []; }
+            if (!oldIds.includes(entry.itemId)) {
+              oldIds.push(entry.itemId);
+              mergedItemIds = JSON.stringify(oldIds);
+            }
+          }
+
           await Zotero.DB.queryAsync(
             `UPDATE leadero_academic_knowledge
              SET description = ?, level = ?, confidence = ?, keywords = ?,
-                 metadata = ?, updated_at = ?
+                 metadata = ?, source_item_ids = ?, updated_at = ?
              WHERE id = ?`,
-            [newDesc, newLevel, newConf, newKeywords, metadataJson, now, old.id],
+            [newDesc, newLevel, newConf, newKeywords, metadataJson, mergedItemIds, now, old.id],
           );
           id = old.id;
         } else {
           await Zotero.DB.queryAsync(
-            `INSERT INTO leadero_academic_knowledge (concept, description, level, domain, confidence, keywords, metadata, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [entry.concept, entry.description, entry.level, domainVal, entry.confidence, keywordsJson, metadataJson, now, now],
+            `INSERT INTO leadero_academic_knowledge (concept, description, level, domain, confidence, keywords, metadata, source_item_ids, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [entry.concept, entry.description, entry.level, domainVal, entry.confidence, keywordsJson, metadataJson,
+             entry.itemId != null ? JSON.stringify([entry.itemId]) : null, now, now],
           );
           // Get the newly inserted ID
           const rows = await Zotero.DB.queryAsync(
@@ -177,6 +190,36 @@ class AcademicBrainStore {
       if (filters.dateTo) {
         conditions.push(`created_at <= ?`);
         params.push(filters.dateTo);
+      }
+
+      // Filter by source item
+      if (filters.itemId != null) {
+        conditions.push(`source_item_ids LIKE ? ESCAPE '\\'`);
+        const idStr = String(filters.itemId);
+        params.push(`%${idStr}%`);
+      }
+
+      // Filter by collection: find all items in the collection, then filter knowledge
+      if (filters.collectionId != null) {
+        try {
+          const col = Zotero.Collections.get(filters.collectionId);
+          if (col) {
+            const itemIds = col.getChildItems().map((i: any) => i.id);
+            if (itemIds.length > 0) {
+              // Match any item_id in the JSON array
+              const orClauses = itemIds.map(() => `source_item_ids LIKE ? ESCAPE '\\'`);
+              conditions.push(`(${orClauses.join(' OR ')})`);
+              for (const id of itemIds) {
+                params.push(`%${id}%`);
+              }
+            } else {
+              // Empty collection — no matches
+              conditions.push(`1=0`);
+            }
+          }
+        } catch {
+          conditions.push(`1=0`);
+        }
       }
 
       const whereClause =
@@ -423,6 +466,20 @@ class AcademicBrainStore {
    * Respects BATCH_SIZE=900 SQLite variable limit.
    * @param sourceType Optional filter: only match items processed by this source type.
    */
+  /**
+   * Get all successfully processed item IDs (no filter).
+   */
+  async getAllProcessedItemIds(): Promise<number[]> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT DISTINCT item_id FROM leadero_knowledge_processing_log WHERE status = 'success' ORDER BY item_id`,
+      );
+      return (rows || []).map((r: any) => r.item_id as number);
+    } catch {
+      return [];
+    }
+  }
+
   async getProcessedItemIds(itemIds: number[], sourceType?: BrainSourceType): Promise<Set<number>> {
     const result = new Set<number>();
     if (itemIds.length === 0) return result;

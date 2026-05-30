@@ -68,6 +68,8 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-extraction-already-running', 'brain-extraction-queue-busy',
   'brain-extraction-no-agent-model',
   'brain-extraction-error',
+  // Item / Collection filters
+  'brain-filter-all', 'brain-filter-item', 'brain-filter-collection',
 ];
 
 export class BrainWindowBridge {
@@ -216,6 +218,21 @@ export class BrainWindowBridge {
             itemCount: c.getChildItems?.()?.length ?? 0,
             parentId: c.parentID ?? null,
           }));
+          break;
+        }
+        case 'brain.getProcessedItems': {
+          const { default: storePI } = await import('../../core/brain/AcademicBrainStore');
+          const itemIds = await storePI.getAllProcessedItemIds();
+          // Resolve to {id, title} for display
+          const items: Array<{ id: number; title: string }> = [];
+          for (const id of itemIds) {
+            try {
+              const item = await Zotero.Items.getAsync(id);
+              if (item) items.push({ id, title: item.getField('title') || `#${id}` });
+            } catch { /* skip */ }
+          }
+          items.sort((a, b) => a.title.localeCompare(b.title));
+          result = items;
           break;
         }
         case 'brain.getCollectionStats': {

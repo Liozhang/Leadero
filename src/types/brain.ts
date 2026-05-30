@@ -75,6 +75,8 @@ export interface BrainSearchFilters {
   minConfidence?: number;
   dateFrom?: number;
   dateTo?: number;
+  itemId?: number;
+  collectionId?: number;
 }
 
 /** Paginated search result */
