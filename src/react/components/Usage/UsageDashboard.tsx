@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getString } from '../../utils/locale';
 
 type RangeType = '7d' | '30d' | 'all';
-type BreakdownView = 'model' | 'feature' | 'soul';
+type BreakdownView = 'model' | 'feature' | 'soul' | 'item' | 'collection';
 
 async function usageRequest<T = any>(method: string, payload?: any): Promise<T | null> {
   const b = (window as any).__bridge;
@@ -17,11 +17,14 @@ interface HeatmapDay { date: string; totalTokens: number; count: number; }
 interface ModelEntry { modelId: string; calls: number; tokens: number; cost: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
 interface FeatureEntry { feature: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
 interface SoulEntry { soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
+interface ItemEntry { itemId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number; }
+interface CollectionEntry { collectionId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number; }
 interface UsageStats {
   totalTokens: number; totalCalls: number; todayTokens: number;
   estimatedCost: number; costCurrency: string;
   totalInputTokens: number; totalOutputTokens: number; totalCacheReadTokens: number; totalReasoningTokens: number;
   byModel: ModelEntry[]; byFeature: FeatureEntry[]; bySoul: SoulEntry[];
+  byItem: ItemEntry[]; byCollection: CollectionEntry[];
 }
 
 const HEATMAP_COLORS = [
@@ -69,6 +72,20 @@ export function UsageDashboard(): React.ReactElement {
     catch { return 'green'; }
   });
   const fetchIdRef = useRef(0);
+  const [itemNames, setItemNames] = useState<Record<number, string>>({});
+  const [collectionNames, setCollectionNames] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    if (!stats) return;
+    if (stats.byItem?.length) {
+      usageRequest<Record<number, string>>('usage.getItemNames', { ids: stats.byItem.map(e => e.itemId) })
+        .then(r => { if (r) setItemNames(r); }).catch(() => {});
+    }
+    if (stats.byCollection?.length) {
+      usageRequest<Record<number, string>>('usage.getCollectionNames', { ids: stats.byCollection.map(e => e.collectionId) })
+        .then(r => { if (r) setCollectionNames(r); }).catch(() => {});
+    }
+  }, [stats]);
 
   const fetchData = useCallback(async () => {
     const thisId = ++fetchIdRef.current;
@@ -135,7 +152,7 @@ export function UsageDashboard(): React.ReactElement {
           </div>
 
           <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
-          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} />
+          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} />
         </>
       ) : (
         <div className="usage-empty">
@@ -297,22 +314,29 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
 });
 
 /* ── Breakdown ── */
-const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange }: {
+const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange, itemNames, collectionNames }: {
   stats: UsageStats; view: BreakdownView; onViewChange: (v: BreakdownView) => void;
+  itemNames: Record<number, string>; collectionNames: Record<number, string>;
 }): React.ReactElement {
   const tabs: { id: BreakdownView; labelKey: string }[] = [
     { id: 'model', labelKey: 'usage-by-model' },
     { id: 'feature', labelKey: 'usage-by-feature' },
     { id: 'soul', labelKey: 'usage-by-soul' },
+    { id: 'item', labelKey: 'usage-by-item' },
+    { id: 'collection', labelKey: 'usage-by-collection' },
   ];
 
   const rows = view === 'model' ? stats.byModel
     : view === 'feature' ? stats.byFeature
-    : stats.bySoul;
+    : view === 'soul' ? stats.bySoul
+    : view === 'item' ? stats.byItem
+    : stats.byCollection;
 
-  if (!rows || rows.length === 0) return <></>;
+  const hasRows = rows && rows.length > 0;
+  const colLabel = view === 'model' ? getString('usage-by-model') : view === 'feature' ? getString('usage-by-feature')
+    : view === 'soul' ? getString('usage-by-soul') : view === 'item' ? getString('usage-by-item') : getString('usage-by-collection');
 
-  const colLabel = view === 'model' ? getString('usage-by-model') : view === 'feature' ? getString('usage-by-feature') : getString('usage-by-soul');
+  const isCostView = view === 'model' || view === 'feature' || view === 'soul';
 
   return (
     <div className="usage-breakdown">
@@ -328,31 +352,45 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
         ))}
       </div>
 
-      <div className="usage-table-header">
-        <span>{colLabel}</span>
-        <span>{getString('usage-col-calls')}</span>
-        <span>{getString('usage-col-input')}</span>
-        <span>{getString('usage-col-output')}</span>
-        <span>{getString('usage-col-cache')}</span>
-        <span>{getString('usage-col-thinking')}</span>
-        <span>{getString('usage-col-total')}</span>
-        <span>{getString('usage-col-cost')}</span>
-      </div>
+      {hasRows ? (
+        <>
+          <div className={`usage-table-header${isCostView ? '' : ' reduced'}`}>
+            <span>{colLabel}</span>
+            <span>{getString('usage-col-calls')}</span>
+            <span>{getString('usage-col-input')}</span>
+            <span>{getString('usage-col-output')}</span>
+            <span>{getString('usage-col-total')}</span>
+            {isCostView && <span>{getString('usage-col-cache')}</span>}
+            {isCostView && <span>{getString('usage-col-thinking')}</span>}
+            {isCostView && <span>{getString('usage-col-cost')}</span>}
+          </div>
 
-      {rows.map((row: any, i: number) => (
-        <div key={i} className="usage-table-row">
-          <span>{view === 'feature' ? getString(FEATURE_KEYS[row.feature] || row.feature) : (row.modelId || row.soulId || '\u2014')}</span>
-          <span>{row.calls}</span>
-          <span>{formatTokens(row.inputTokens ?? 0)}</span>
-          <span>{formatTokens(row.outputTokens ?? 0)}</span>
-          <span>{formatTokens(row.cacheReadTokens ?? 0)}</span>
-          <span>{formatTokens(row.reasoningTokens ?? 0)}</span>
-          <span>{formatTokens(row.tokens)}</span>
-          <span className="cost-cell">
-            {row.cost != null ? formatCost(row.cost, stats.costCurrency) : '\u2014'}
-          </span>
+          {rows.map((row: any, i: number) => (
+            <div key={i} className={`usage-table-row${isCostView ? '' : ' reduced'}`}>
+              <span>{view === 'feature'
+                ? getString(FEATURE_KEYS[row.feature] || row.feature)
+                : view === 'item'
+                  ? (itemNames[row.itemId] || `#${row.itemId}`)
+                  : view === 'collection'
+                    ? (collectionNames[row.collectionId] || `#${row.collectionId}`)
+                    : (row.modelId || row.soulId || '\u2014')}</span>
+              <span>{row.calls}</span>
+              <span>{formatTokens(row.inputTokens ?? 0)}</span>
+              <span>{formatTokens(row.outputTokens ?? 0)}</span>
+              <span>{formatTokens(row.tokens)}</span>
+              {isCostView && <span>{formatTokens(row.cacheReadTokens ?? 0)}</span>}
+              {isCostView && <span>{formatTokens(row.reasoningTokens ?? 0)}</span>}
+              {isCostView && <span className="cost-cell">
+                {row.cost != null ? formatCost(row.cost, stats.costCurrency) : '\u2014'}
+              </span>}
+            </div>
+          ))}
+        </>
+      ) : (
+        <div className="usage-empty" style={{ minHeight: 80 }}>
+          <div className="usage-empty-desc">{getString('usage-empty-tab')}</div>
         </div>
-      ))}
+      )}
     </div>
   );
 });
