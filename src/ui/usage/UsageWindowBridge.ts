@@ -1,12 +1,13 @@
 /**
  * UsageWindowBridge — Communication bridge for Token Usage Dashboard iframe.
  *
- * Handles usage.getHeatmap, usage.getStats, locale.getAll requests.
+ * Handles usage.getHeatmap, usage.getStats, locale requests.
+ * Locale queries bypass buildLeaderoAPI for lighter overhead.
  *
  * @module ui/usage/UsageWindowBridge
  */
 
-import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
+import { config } from '../../../package.json';
 
 /** All locale keys used by Token Usage Dashboard */
 const USAGE_LOCALE_KEYS: string[] = [
@@ -39,6 +40,28 @@ const USAGE_LOCALE_KEYS: string[] = [
   // Formatted values
   'usage-tokens', 'usage-calls', 'usage-cost', 'usage-est-suffix',
 ];
+
+/** Batch-resolve locale keys via Fluent, avoiding buildLeaderoAPI overhead. */
+function resolveLocaleKeys(keys: string[]): Record<string, string> {
+  const loc = addon.data.locale?.current;
+  if (!loc) return Object.fromEntries(keys.map(k => [k, k]));
+
+  const ids = keys.map(k => ({ id: `${config.addonRef}-${k}` }));
+  const msgs = loc.formatMessagesSync(ids);
+  const map: Record<string, string> = {};
+  for (let i = 0; i < keys.length; i++) {
+    map[keys[i]] = msgs?.[i]?.value || keys[i];
+  }
+  return map;
+}
+
+/** Resolve a single locale key via Fluent. */
+function resolveLocaleKey(key: string, args?: Record<string, unknown>): string {
+  const loc = addon.data.locale?.current;
+  if (!loc) return key;
+  const [msg] = loc.formatMessagesSync([{ id: `${config.addonRef}-${key}`, args }]);
+  return msg?.value || key;
+}
 
 export class UsageWindowBridge {
   private win: Window | null = null;
@@ -92,18 +115,11 @@ export class UsageWindowBridge {
           break;
         }
         case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
+          result = resolveLocaleKey(payload?.key, payload?.args);
           break;
         }
         case 'locale.getAll': {
-          const api2 = buildLeaderoAPI();
-          const localeMap: Record<string, string> = {};
-          for (const key of USAGE_LOCALE_KEYS) {
-            try { localeMap[key] = api2.locale.getString(key); }
-            catch { localeMap[key] = key; }
-          }
-          result = localeMap;
+          result = resolveLocaleKeys(USAGE_LOCALE_KEYS);
           break;
         }
         default:
