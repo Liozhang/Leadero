@@ -81,11 +81,13 @@ export class UsageWindowBridge {
       switch (method) {
         case 'usage.getHeatmap': {
           const { default: store } = await import('../../core/ai/TokenUsageStore');
+          await store.initialize();
           result = await store.getHeatmapData();
           break;
         }
         case 'usage.getStats': {
           const { default: store } = await import('../../core/ai/TokenUsageStore');
+          await store.initialize();
           result = await store.getStats(payload);
           break;
         }

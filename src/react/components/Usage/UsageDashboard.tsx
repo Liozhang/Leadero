@@ -61,9 +61,8 @@ export function UsageDashboard(): React.ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [breakdownView, setBreakdownView] = useState<BreakdownView>('model');
   const [heatmapColor, setHeatmapColor] = useState(() => {
-    try {
-      return (Zotero as any)?.Prefs?.get('extensions.zotero.leadero.usageHeatmapColor', true) as string || 'green';
-    } catch { return 'green'; }
+    try { return localStorage.getItem('leadero-usage-heatmap-color') || 'green'; }
+    catch { return 'green'; }
   });
 
   const fetchData = useCallback(async () => {
@@ -90,87 +89,51 @@ export function UsageDashboard(): React.ReactElement {
 
   const changeColor = (colorId: string) => {
     setHeatmapColor(colorId);
-    try {
-      (Zotero as any)?.Prefs?.set('extensions.zotero.leadero.usageHeatmapColor', colorId, true);
-    } catch { /* ignore */ }
+    try { localStorage.setItem('leadero-usage-heatmap-color', colorId); } catch { /* ignore */ }
   };
 
   const colorObj = HEATMAP_COLORS.find(c => c.id === heatmapColor) || HEATMAP_COLORS[0];
 
   return (
     <div className="usage-dashboard" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
-      <nav className="usage-nav">
-        <div className="usage-nav-header">Token Usage</div>
-
-        <div className="usage-nav-section">{getString('usage-by-model')}</div>
-        <div className="usage-nav-stat">
-          <span>{getString('usage-total-tokens')}</span>
-          <span className="usage-nav-stat-value">{stats ? formatTokens(stats.totalTokens) : '\u2014'}</span>
+      {loading ? (
+        <div className="usage-empty"><div className="brain-spinner" /></div>
+      ) : error ? (
+        <div className="usage-empty">
+          <div className="usage-empty-title">{getString('usage-load-error')}</div>
+          <div className="usage-empty-desc">{error}</div>
+          <button className="brain-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
         </div>
-        <div className="usage-nav-stat">
-          <span>{getString('usage-total-calls')}</span>
-          <span className="usage-nav-stat-value">{stats ? stats.totalCalls.toLocaleString() : '\u2014'}</span>
-        </div>
-
-        <div className="usage-nav-section">{getString('usage-est-cost')}</div>
-        <div className="usage-nav-stat">
-          <span>{getString('usage-today-tokens')}</span>
-          <span className="usage-nav-stat-value">{stats ? formatTokens(stats.todayTokens) : '\u2014'}</span>
-        </div>
-        <div className="usage-nav-stat">
-          <span>{getString('usage-est-cost')}</span>
-          <span className="usage-nav-stat-value">{stats ? formatCost(stats.estimatedCost, stats.costCurrency) : '\u2014'}</span>
-        </div>
-
-        <div className="usage-nav-spacer" />
-
-        {stats && (
-          <div className="usage-nav-footer">
-            {stats.byModel.length} {getString('usage-by-model')}
+      ) : stats && stats.totalCalls > 0 ? (
+        <>
+          <div className="usage-content-header">
+            <h2>{getString('usage-title')}</h2>
+            <p>{getString('usage-desc')}</p>
           </div>
-        )}
-      </nav>
 
-      <main className="usage-content">
-        {loading ? (
-          <div className="usage-empty"><div className="brain-spinner" /></div>
-        ) : error ? (
-          <div className="usage-empty">
-            <div className="usage-empty-title">{getString('usage-load-error')}</div>
-            <div className="usage-empty-desc">{error}</div>
-            <button className="brain-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
+          <UsageStatsCards stats={stats} />
+
+          <div className="usage-options-bar">
+            {(['7d', '30d', 'all'] as RangeType[]).map(r => (
+              <button
+                key={r}
+                className={`brain-btn ${range === r ? 'active' : ''}`}
+                onClick={() => setRange(r)}
+              >
+                {getString(`usage-${r}`)}
+              </button>
+            ))}
           </div>
-        ) : stats && stats.totalCalls > 0 ? (
-          <>
-            <div className="usage-content-header">
-              <h2>{getString('usage-title')}</h2>
-              <p>{getString('usage-desc')}</p>
-            </div>
 
-            <UsageStatsCards stats={stats} />
-
-            <div className="usage-options-bar">
-              {(['7d', '30d', 'all'] as RangeType[]).map(r => (
-                <button
-                  key={r}
-                  className={`brain-btn ${range === r ? 'active' : ''}`}
-                  onClick={() => setRange(r)}
-                >
-                  {getString(`usage-${r}`)}
-                </button>
-              ))}
-            </div>
-
-            <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} />
-            <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} />
-          </>
-        ) : (
-          <div className="usage-empty">
-            <div className="usage-empty-title">{getString('usage-no-data')}</div>
-            <div className="usage-empty-desc">{getString('usage-no-data-desc')}</div>
-          </div>
-        )}
-      </main>
+          <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} />
+          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} />
+        </>
+      ) : (
+        <div className="usage-empty">
+          <div className="usage-empty-title">{getString('usage-no-data')}</div>
+          <div className="usage-empty-desc">{getString('usage-no-data-desc')}</div>
+        </div>
+      )}
     </div>
   );
 }

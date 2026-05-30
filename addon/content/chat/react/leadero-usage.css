@@ -5,77 +5,16 @@
  * surface + shadow hierarchy, --transition-fast interactions.
  */
 
-/* ── Dashboard Layout ── */
+/* ── Dashboard Layout (single-page) ── */
 .leadero-root .usage-dashboard {
   display: flex;
+  flex-direction: column;
   height: 100vh;
   width: 100%;
   font-family: var(--font-sans);
   font-size: var(--text-base);
   color: var(--fill-primary, #1a1a1a);
   background: var(--material-sidepane, #ffffff);
-  overflow: hidden;
-}
-
-/* ── Left Navigation ── */
-.leadero-root .usage-nav {
-  width: 220px;
-  min-width: 220px;
-  background: var(--fill-senary, #f5f5f5);
-  border-right: 1px solid var(--fill-quinary, #e0e0e0);
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-4);
-  gap: var(--space-0-5);
-}
-
-.leadero-root .usage-nav-header {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--color-accent, #2ea8e5);
-  padding: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-4);
-  letter-spacing: -0.3px;
-}
-
-.leadero-root .usage-nav-section {
-  font-size: var(--text-2xs, 10px);
-  font-weight: 600;
-  color: var(--fill-tertiary, #999999);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: var(--space-3) var(--space-3) var(--space-1);
-}
-
-.leadero-root .usage-nav-stat {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-1-5) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
-}
-
-.leadero-root .usage-nav-stat-value {
-  font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
-}
-
-.leadero-root .usage-nav-spacer {
-  flex: 1;
-}
-
-.leadero-root .usage-nav-footer {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
-  margin-top: var(--space-3);
-}
-
-/* ── Content Area ── */
-.leadero-root .usage-content {
-  flex: 1;
   overflow-y: auto;
   padding: var(--space-6);
 }
@@ -324,6 +263,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  flex: 1;
+  min-height: 300px;
   padding: var(--space-8) var(--space-4);
   text-align: center;
   color: var(--fill-tertiary, #999999);
