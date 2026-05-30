@@ -372,6 +372,9 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
           prompt: result.usage.promptTokens,
           completion: result.usage.completionTokens,
           total: result.usage.totalTokens,
+          cacheRead: (result.usage as any).cacheReadTokens,
+          cacheWrite: (result.usage as any).cacheWriteTokens,
+          reasoning: (result.usage as any).reasoningTokens,
         } : undefined,
         timeline,
       });
@@ -478,6 +481,9 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
           prompt: result.usage.promptTokens,
           completion: result.usage.completionTokens,
           total: result.usage.totalTokens,
+          cacheRead: (result.usage as any).cacheReadTokens,
+          cacheWrite: (result.usage as any).cacheWriteTokens,
+          reasoning: (result.usage as any).reasoningTokens,
         } : undefined,
         timeline,
       });

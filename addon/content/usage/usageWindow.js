@@ -19,7 +19,7 @@ function createUsageIframe() {
     if (initialized) return;
     _bridge = _bridge || window.__usageBridge;
     if (!_bridge) {
-      if (++initRetries < MAX_INIT_RETRIES) {
+      if (++initRetries < MAX_INIT_RETRIES && !window.__usageDestroyed) {
         setTimeout(initialize, 50);
       }
       return;
@@ -35,7 +35,7 @@ function createUsageIframe() {
     } catch(ex) {
       initialized = false;
       _initError = ex.message || String(ex);
-      if (++initRetries < MAX_INIT_RETRIES) {
+      if (++initRetries < MAX_INIT_RETRIES && !window.__usageDestroyed) {
         setTimeout(initialize, 100);
       }
     }
@@ -102,6 +102,14 @@ async function onLoad() {
 
   Zotero.UIProperties.registerRoot(document.documentElement);
 
+  // Localize window title via Fluent
+  try {
+    if (document.l10n) {
+      document.documentElement.setAttribute('data-l10n-id', 'tools-open-usage');
+      document.l10n.translateRoot?.();
+    }
+  } catch { /* best-effort */ }
+
   window.addEventListener("keydown", function (event) {
     var isMac = Zotero.isMac;
     var isClose = isMac
@@ -120,6 +128,7 @@ async function onLoad() {
 }
 
 function onUnload() {
+  window.__usageDestroyed = true;
   window.removeEventListener("message", onIframeMessage);
   if (_bridge) {
     _bridge.destroy();

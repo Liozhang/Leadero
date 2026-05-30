@@ -610,15 +610,14 @@ class UnifiedAIProvider implements IAIProvider {
       function: { name: tc.name, arguments: tc.arguments },
     }));
 
-    // Merge cache tokens from StreamingFetch with reasoning from AI SDK metadata
-    const extended = this.extractExtendedTokens(streamResult as any);
+    // Use StreamingFetch usage directly (includes reasoningTokens for OpenAI)
     const streamUsage: AIUsage = {
       promptTokens: streamResult.usage.promptTokens,
       completionTokens: streamResult.usage.completionTokens,
       totalTokens: streamResult.usage.totalTokens,
-      cacheReadTokens: streamResult.usage.cacheReadTokens || extended.cacheReadTokens || 0,
-      cacheWriteTokens: streamResult.usage.cacheWriteTokens || extended.cacheWriteTokens || 0,
-      reasoningTokens: extended.reasoningTokens,
+      cacheReadTokens: streamResult.usage.cacheReadTokens || 0,
+      cacheWriteTokens: streamResult.usage.cacheWriteTokens || 0,
+      reasoningTokens: (streamResult.usage as any).reasoningTokens || 0,
     };
 
     return {
@@ -857,7 +856,9 @@ class UnifiedAIProvider implements IAIProvider {
    * Record token usage to persistent store. Fire-and-forget — never blocks or throws.
    */
   private recordTokenUsage(request: AIRequest, usage: AIUsage | undefined): void {
-    if (!usage || !usage.totalTokens) return;
+    if (!usage) return;
+    const totalTokens = usage.totalTokens || ((usage.promptTokens || 0) + (usage.completionTokens || 0));
+    if (!totalTokens) return;
     try {
       const TokenUsageStore = require('../../core/ai/TokenUsageStore').default;
       TokenUsageStore.record({
@@ -865,10 +866,12 @@ class UnifiedAIProvider implements IAIProvider {
         modelId: this.model,
         promptTokens: usage.promptTokens || 0,
         completionTokens: usage.completionTokens || 0,
-        totalTokens: usage.totalTokens || 0,
+        totalTokens,
         cacheReadTokens: (usage as any).cacheReadTokens || 0,
         cacheWriteTokens: (usage as any).cacheWriteTokens || 0,
         reasoningTokens: (usage as any).reasoningTokens || 0,
+        sessionId: request.sessionId,
+        soulId: request.soulId,
       });
     } catch { /* non-critical */ }
   }

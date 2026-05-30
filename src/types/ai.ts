@@ -20,6 +20,9 @@ export interface AIRequest {
   }) => void;
   /** Feature category for token usage tracking (e.g. 'chat', 'agent', 'brain') */
   feature?: string;
+  /** Session and soul IDs for persistent token usage tracking */
+  sessionId?: string;
+  soulId?: string;
 }
 
 export interface AIResponse {

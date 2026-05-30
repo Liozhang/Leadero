@@ -98,6 +98,7 @@ export interface AgentOutput {
     totalTokens: number;
     cacheReadTokens?: number;
     cacheWriteTokens?: number;
+    reasoningTokens?: number;
   };
 }
 

@@ -17,6 +17,7 @@ export interface StreamingFetchResult {
 		totalTokens: number;
 		cacheReadTokens?: number;
 		cacheWriteTokens?: number;
+		reasoningTokens?: number;
 	};
 }
 
@@ -39,7 +40,7 @@ export async function streamChatCompletion(params: {
 	let accumulated = "";
 	const toolCalls: ToolCallResult[] = [];
 	let usage:
-		| { promptTokens: number; completionTokens: number; totalTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number }
+		| { promptTokens: number; completionTokens: number; totalTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number; reasoningTokens?: number }
 		| undefined;
 
 	// --- Anthropic-specific tracking ---
@@ -132,6 +133,7 @@ export async function streamChatCompletion(params: {
 					completionTokens: parsed.usage.completion_tokens ?? 0,
 					totalTokens: parsed.usage.total_tokens ?? 0,
 					cacheReadTokens: parsed.usage.prompt_tokens_details?.cached_tokens ?? 0,
+					reasoningTokens: parsed.usage.completion_tokens_details?.reasoning_tokens ?? 0,
 				};
 			}
 

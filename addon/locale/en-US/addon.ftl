@@ -989,6 +989,26 @@ usage-month-oct = Oct
 usage-month-nov = Nov
 usage-month-dec = Dec
 
+usage-color-green = Green
+usage-color-blue = Blue
+usage-color-purple = Purple
+usage-color-orange = Orange
+usage-color-red = Red
+
+usage-feature-chat = Chat
+usage-feature-agent = Agent
+usage-feature-brain = Brain
+usage-feature-embedding = Embedding
+usage-feature-metadata = Metadata
+usage-feature-summary = Summary
+usage-feature-profile = Profile
+usage-feature-research = Research
+usage-feature-vision = Vision
+usage-feature-image-gen = Image Gen
+usage-feature-image-edit = Image Edit
+usage-feature-translation = Translation
+usage-feature-unknown = Unknown
+
 # Collapsible
 markdown-expand-full = Expand full text
 

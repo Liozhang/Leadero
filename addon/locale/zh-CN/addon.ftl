@@ -977,6 +977,26 @@ usage-month-oct = 10月
 usage-month-nov = 11月
 usage-month-dec = 12月
 
+usage-color-green = 绿色
+usage-color-blue = 蓝色
+usage-color-purple = 紫色
+usage-color-orange = 橙色
+usage-color-red = 红色
+
+usage-feature-chat = 对话
+usage-feature-agent = 智能体
+usage-feature-brain = 大脑
+usage-feature-embedding = 嵌入
+usage-feature-metadata = 元数据
+usage-feature-summary = 摘要
+usage-feature-profile = 档案
+usage-feature-research = 研究
+usage-feature-vision = 视觉
+usage-feature-image-gen = 图片生成
+usage-feature-image-edit = 图片编辑
+usage-feature-translation = 翻译
+usage-feature-unknown = 未知
+
 # Collapsible
 markdown-expand-full = 展开全文
 

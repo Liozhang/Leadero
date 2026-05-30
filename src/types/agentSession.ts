@@ -72,6 +72,9 @@ export interface FollowerResult {
     promptTokens: number;
     completionTokens: number;
     totalTokens: number;
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+    reasoningTokens?: number;
   };
   logs: FollowerLogEntry[];      // 执行日志（用于调试）
 }

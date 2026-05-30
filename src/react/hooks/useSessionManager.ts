@@ -216,9 +216,10 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   useEffect(() => {
     async function update() {
       try {
-        const [costData, costNum, modelList] = await Promise.all([
+        const [costData, costNum, currency, modelList] = await Promise.all([
           api.cost.getTotal(activeSession),
           api.cost.estimateCost(activeSession),
+          api.cost.getCurrency(activeSession),
           api.model.list(),
         ]);
         const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
@@ -227,10 +228,11 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         const model = modelList?.find?.((m: any) => m.modelId === modelId)
           || modelList?.find?.((m: any) => m.id === modelId);
 
+        const sym = currency === 'CNY' ? '¥' : '$';
         setStatusBar({
           modelName: model?.name || modelId,
           totalTokens: costData?.total || 0,
-          costStr: costNum > 0 ? `$${costNum.toFixed(4)}` : '',
+          costStr: costNum > 0 ? `${sym}${costNum.toFixed(4)}` : '',
         });
       } catch {}
     }

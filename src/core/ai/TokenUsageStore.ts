@@ -54,42 +54,11 @@ export interface HeatmapDay {
   count: number;
 }
 
-/** Pricing per 1K tokens (input / output). Shared with CostTracker. */
-const MODEL_PRICING: Array<{
-  prefix: string;
-  inputPer1K: number;
-  outputPer1K: number;
-  currency: string;
-}> = [
-  { prefix: "glm-4", inputPer1K: 0.01, outputPer1K: 0.01, currency: "CNY" },
-  { prefix: "gpt-4o", inputPer1K: 0.0025, outputPer1K: 0.01, currency: "USD" },
-  { prefix: "gpt-4-turbo", inputPer1K: 0.01, outputPer1K: 0.03, currency: "USD" },
-  { prefix: "gpt-4.1", inputPer1K: 0.002, outputPer1K: 0.008, currency: "USD" },
-  { prefix: "o1", inputPer1K: 0.015, outputPer1K: 0.06, currency: "USD" },
-  { prefix: "o3", inputPer1K: 0.002, outputPer1K: 0.008, currency: "USD" },
-  { prefix: "o4-mini", inputPer1K: 0.0011, outputPer1K: 0.0044, currency: "USD" },
-  { prefix: "claude", inputPer1K: 0.003, outputPer1K: 0.015, currency: "USD" },
-  { prefix: "gemini-2.5-pro", inputPer1K: 0.00125, outputPer1K: 0.005, currency: "USD" },
-  { prefix: "gemini", inputPer1K: 0.000075, outputPer1K: 0.0003, currency: "USD" },
-  { prefix: "deepseek", inputPer1K: 0.001, outputPer1K: 0.002, currency: "USD" },
-  { prefix: "qwen", inputPer1K: 0.0005, outputPer1K: 0.002, currency: "CNY" },
-];
+import { getPricing, estimateCostSimple } from "./modelPricing";
 
-const DEFAULT_PRICING = { inputPer1K: 0.005, outputPer1K: 0.015, currency: "USD" };
-
-function getPricing(modelId: string) {
-  const lower = modelId.toLowerCase();
-  for (const entry of MODEL_PRICING) {
-    if (lower.includes(entry.prefix)) {
-      return { inputPer1K: entry.inputPer1K, outputPer1K: entry.outputPer1K, currency: entry.currency };
-    }
-  }
-  return DEFAULT_PRICING;
-}
-
+/** Backward-compatible shorthand using unified pricing */
 function estimateCost(promptTokens: number, completionTokens: number, modelId: string): number {
-  const p = getPricing(modelId);
-  return (promptTokens / 1000) * p.inputPer1K + (completionTokens / 1000) * p.outputPer1K;
+  return estimateCostSimple(promptTokens, completionTokens, modelId);
 }
 
 class TokenUsageStore {
@@ -161,6 +130,9 @@ class TokenUsageStore {
       await Zotero.DB.queryAsync(
         "CREATE INDEX IF NOT EXISTS idx_tu_model ON leadero_token_usage(model_id)",
       );
+      await Zotero.DB.queryAsync(
+        "CREATE INDEX IF NOT EXISTS idx_tu_soul ON leadero_token_usage(soul_id)",
+      );
 
       // v1 -> v2: add reasoning_tokens column
       if (currentVersion === 1) {
@@ -201,6 +173,7 @@ class TokenUsageStore {
     sessionId?: string;
     soulId?: string;
   }): void {
+    if (!this.initialized) return;
     this.buffer.push({
       feature: params.feature,
       modelId: params.modelId,
@@ -269,28 +242,27 @@ class TokenUsageStore {
       const startDate = now - weeks * 7 * 24 * 60 * 60 * 1000;
 
       const rows: any[] = await Zotero.DB.queryAsync(
-        `SELECT
-           CAST(created_at / 86400000 AS INTEGER) as day_epoch,
-           SUM(total_tokens) as total_tokens,
-           COUNT(*) as cnt
+        `SELECT created_at, total_tokens, 1 as cnt
          FROM leadero_token_usage
-         WHERE created_at >= ?
-         GROUP BY day_epoch`,
+         WHERE created_at >= ?`,
         [startDate],
       );
 
-      const epochMsToIso = (epoch: number) => {
-        const d = new Date(epoch * 86400000);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, "0");
-        const day = String(d.getDate()).padStart(2, "0");
-        return `${y}-${m}-${day}`;
-      };
+      // Group by local date to avoid UTC/local timezone mismatch
+      const dayMap = new Map<string, { totalTokens: number; count: number }>();
+      for (const r of rows) {
+        const d = new Date(r.created_at);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const entry = dayMap.get(key) || { totalTokens: 0, count: 0 };
+        entry.totalTokens += r.total_tokens || 0;
+        entry.count += 1;
+        dayMap.set(key, entry);
+      }
 
-      return rows.map((r: any) => ({
-        date: epochMsToIso(r.day_epoch),
-        totalTokens: r.total_tokens || 0,
-        count: r.cnt || 0,
+      return Array.from(dayMap.entries()).map(([date, data]) => ({
+        date,
+        totalTokens: data.totalTokens,
+        count: data.count,
       }));
     });
   }
@@ -321,13 +293,19 @@ class TokenUsageStore {
         params,
       ))[0];
 
-      // Today
+      // Today — respect filter conditions (feature/modelId) but use absolute today start
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
       const todayMs = todayStart.getTime();
+      const todayWhere = filter?.feature || filter?.modelId
+        ? `${where.replace("1=1", "1=1")} AND created_at >= ?`
+        : "created_at >= ?";
+      const todayParams = filter?.feature || filter?.modelId
+        ? [...params, todayMs]
+        : [todayMs];
       const todayRow: any = (await Zotero.DB.queryAsync(
-        `SELECT COALESCE(SUM(total_tokens),0) as total FROM leadero_token_usage WHERE created_at >= ?`,
-        [todayMs],
+        `SELECT COALESCE(SUM(total_tokens),0) as total FROM leadero_token_usage WHERE ${todayWhere}`,
+        todayParams,
       ))[0];
 
       // By model
@@ -360,14 +338,16 @@ class TokenUsageStore {
         params,
       );
 
-      // Calculate total cost
+      // Calculate total cost — track max-cost model's currency
       let totalCost = 0;
       let dominantCurrency = "USD";
+      let maxModelCost = 0;
       for (const m of modelRows) {
-        totalCost += estimateCost(m.pt || 0, m.ct || 0, m.model_id);
-        const p = getPricing(m.model_id);
-        if (m.total > (modelRows[0]?.total || 0) / 2) {
-          dominantCurrency = p.currency;
+        const cost = estimateCost(m.pt || 0, m.ct || 0, m.model_id);
+        totalCost += cost;
+        if (cost > maxModelCost) {
+          maxModelCost = cost;
+          dominantCurrency = getPricing(m.model_id).currency;
         }
       }
 
@@ -440,6 +420,7 @@ class TokenUsageStore {
     }
     await this.flush();
     this.initialized = false;
+    this.initPromise = null;
   }
 }
 

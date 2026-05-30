@@ -463,6 +463,9 @@ class AgentEngine {
       promptTokens: 0,
       completionTokens: 0,
       totalTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      reasoningTokens: 0,
     };
 
     const compactedNotified = new Set<string>();
@@ -512,6 +515,8 @@ class AgentEngine {
             systemBlocks,
             onStream: input.onStream,
             feature: input.feature || "agent",
+            sessionId: input.context?.sessionId,
+            soulId,
           }),
         );
       } catch (e: any) {
@@ -621,6 +626,9 @@ class AgentEngine {
         totalUsage.promptTokens += response.usage.promptTokens;
         totalUsage.completionTokens += response.usage.completionTokens;
         totalUsage.totalTokens += response.usage.totalTokens;
+        totalUsage.cacheReadTokens += (response.usage as any).cacheReadTokens || 0;
+        totalUsage.cacheWriteTokens += (response.usage as any).cacheWriteTokens || 0;
+        totalUsage.reasoningTokens += (response.usage as any).reasoningTokens || 0;
 
         // Record usage for cost tracking
         const sessionId = input.context?.sessionId;
@@ -875,6 +883,17 @@ class AgentEngine {
             );
 
             const finalContent = finalResponse.content || "";
+
+            // Accumulate forced-response tokens into totalUsage
+            if (finalResponse.usage) {
+              totalUsage.promptTokens += finalResponse.usage.promptTokens || 0;
+              totalUsage.completionTokens += finalResponse.usage.completionTokens || 0;
+              totalUsage.totalTokens += finalResponse.usage.totalTokens || 0;
+              totalUsage.cacheReadTokens += (finalResponse.usage as any).cacheReadTokens || 0;
+              totalUsage.cacheWriteTokens += (finalResponse.usage as any).cacheWriteTokens || 0;
+              totalUsage.reasoningTokens += (finalResponse.usage as any).reasoningTokens || 0;
+            }
+
             this.updateState({ status: "idle" });
 
             return {

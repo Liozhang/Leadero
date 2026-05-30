@@ -48,6 +48,7 @@ export class EmbeddingsManager {
     try {
       const embeddingModelId = ConfigManager.getModelForFeature('embedding');
       if (embeddingModelId) {
+        this.modelName = embeddingModelId;
         const config = ConfigManager.getModelFullConfig(embeddingModelId);
         if (config) {
           apiKey = config.provider.apiKey || '';

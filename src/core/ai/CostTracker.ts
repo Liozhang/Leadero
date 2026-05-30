@@ -6,6 +6,7 @@
  */
 
 import type { AIUsage } from "../../types/ai";
+import { getPricing, estimateCost as modelEstimateCost, DEFAULT_PRICING } from "./modelPricing";
 
 interface SessionUsage {
   inputTokens: number;
@@ -16,33 +17,10 @@ interface SessionUsage {
   modelId: string;
 }
 
-/**
- * Pricing per 1K tokens (input / output).
- * Cache read tokens typically cost 10% of input price.
- */
-const MODEL_PRICING: Array<{
-  prefix: string;
-  inputPer1K: number;
-  outputPer1K: number;
-  currency: string;
-}> = [
-  // Z.ai Coding (GLM series)
-  { prefix: "glm-4", inputPer1K: 0.01, outputPer1K: 0.01, currency: "CNY" },
-  // GPT-4o class
-  { prefix: "gpt-4o", inputPer1K: 0.0025, outputPer1K: 0.01, currency: "USD" },
-  { prefix: "gpt-4-turbo", inputPer1K: 0.01, outputPer1K: 0.03, currency: "USD" },
-  // Claude class
-  { prefix: "claude", inputPer1K: 0.003, outputPer1K: 0.015, currency: "USD" },
-  // Gemini class
-  { prefix: "gemini", inputPer1K: 0.00125, outputPer1K: 0.005, currency: "USD" },
-  // DeepSeek class
-  { prefix: "deepseek", inputPer1K: 0.001, outputPer1K: 0.002, currency: "USD" },
-];
-
-const DEFAULT_PRICING = { inputPer1K: 0.005, outputPer1K: 0.015, currency: "USD" };
-
 class CostTracker {
   private sessions = new Map<string, SessionUsage>();
+  /** Track last access time for cleanup */
+  private lastAccess = new Map<string, number>();
 
   /**
    * Record usage from a single API response.
@@ -66,30 +44,49 @@ class CostTracker {
     session.cacheReadTokens += usage.cacheReadTokens || 0;
     session.cacheWriteTokens += usage.cacheWriteTokens || 0;
     session.reasoningTokens += usage.reasoningTokens || 0;
-    if (modelId) session.modelId = modelId;
+    // Keep the first model's pricing to avoid mid-session cost corruption
+    if (modelId && !session.modelId) session.modelId = modelId;
+
+    this.lastAccess.set(sessionId, Date.now());
+    if (this.sessions.size > 100) this.cleanup();
   }
 
   /**
    * Get accumulated usage for a session.
    */
-  getTotal(sessionId: string): SessionUsage | null {
-    return this.sessions.get(sessionId) || null;
+  getTotal(sessionId: string): (SessionUsage & { total: number }) | null {
+    const session = this.sessions.get(sessionId);
+    if (!session) return null;
+    return {
+      ...session,
+      total: session.inputTokens + session.outputTokens,
+    };
   }
 
   /**
-   * Estimate cost based on model pricing.
+   * Estimate cost based on model pricing using unified modelPricing.
    */
   estimateCost(sessionId: string): number {
     const session = this.sessions.get(sessionId);
     if (!session) return 0;
 
-    const pricing = this.getPricing(session.modelId);
-    const inputCost = (session.inputTokens / 1000) * pricing.inputPer1K;
-    const outputCost = (session.outputTokens / 1000) * pricing.outputPer1K;
-    // Cache read typically costs 10% of input
-    const cacheCost = (session.cacheReadTokens / 1000) * pricing.inputPer1K * 0.1;
+    return modelEstimateCost({
+      inputTokens: session.inputTokens,
+      outputTokens: session.outputTokens,
+      cacheReadTokens: session.cacheReadTokens,
+      cacheWriteTokens: session.cacheWriteTokens,
+      reasoningTokens: session.reasoningTokens,
+      modelId: session.modelId,
+    });
+  }
 
-    return inputCost + outputCost + cacheCost;
+  /**
+   * Get the currency for a session's model.
+   */
+  getCurrency(sessionId: string): string {
+    const session = this.sessions.get(sessionId);
+    if (!session) return DEFAULT_PRICING.currency;
+    return getPricing(session.modelId).currency;
   }
 
   /**
@@ -98,7 +95,7 @@ class CostTracker {
   formatCost(sessionId: string): string {
     const cost = this.estimateCost(sessionId);
     const session = this.sessions.get(sessionId);
-    const pricing = session ? this.getPricing(session.modelId) : DEFAULT_PRICING;
+    const pricing = session ? getPricing(session.modelId) : DEFAULT_PRICING;
 
     if (pricing.currency === "CNY") {
       return `\u00A5${cost.toFixed(4)}`;
@@ -111,16 +108,20 @@ class CostTracker {
    */
   resetSession(sessionId: string): void {
     this.sessions.delete(sessionId);
+    this.lastAccess.delete(sessionId);
   }
 
-  private getPricing(modelId: string): { inputPer1K: number; outputPer1K: number; currency: string } {
-    const lower = modelId.toLowerCase();
-    for (const entry of MODEL_PRICING) {
-      if (lower.includes(entry.prefix)) {
-        return { inputPer1K: entry.inputPer1K, outputPer1K: entry.outputPer1K, currency: entry.currency };
+  /**
+   * Clean up sessions not accessed in the last 24 hours.
+   */
+  cleanup(maxAgeMs = 24 * 60 * 60 * 1000): void {
+    const now = Date.now();
+    for (const [id, time] of this.lastAccess) {
+      if (now - time > maxAgeMs) {
+        this.sessions.delete(id);
+        this.lastAccess.delete(id);
       }
     }
-    return DEFAULT_PRICING;
   }
 }
 

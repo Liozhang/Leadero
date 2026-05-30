@@ -11,6 +11,9 @@ export interface ChatMessageMetadata {
     prompt: number;
     completion: number;
     total: number;
+    cacheRead?: number;
+    cacheWrite?: number;
+    reasoning?: number;
   };
 
   /** Intermediate AI thinking texts from each iteration */

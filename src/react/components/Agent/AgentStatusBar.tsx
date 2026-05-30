@@ -53,7 +53,7 @@ export function AgentStatusBar({ errorMessage, compact = false }: AgentStatusBar
   return (
     <div className="chat-status">
       <div className="status-left">
-        <span className={dotClass} />
+        <span className={dotClass} role="status" aria-label={stateText || 'idle'} />
         {stateText && <span className="status-text">{stateText}</span>}
       </div>
       <div className="status-right">

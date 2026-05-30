@@ -953,6 +953,26 @@ usage-month-oct = 10月
 usage-month-nov = 11月
 usage-month-dec = 12月
 
+usage-color-green = 綠色
+usage-color-blue = 藍色
+usage-color-purple = 紫色
+usage-color-orange = 橙色
+usage-color-red = 紅色
+
+usage-feature-chat = 對話
+usage-feature-agent = 智慧體
+usage-feature-brain = 大腦
+usage-feature-embedding = 嵌入
+usage-feature-metadata = 元資料
+usage-feature-summary = 摘要
+usage-feature-profile = 檔案
+usage-feature-research = 研究
+usage-feature-vision = 視覺
+usage-feature-image-gen = 圖片生成
+usage-feature-image-edit = 圖片編輯
+usage-feature-translation = 翻譯
+usage-feature-unknown = 未知
+
 # Collapsible
 markdown-expand-full = 展開全文
 

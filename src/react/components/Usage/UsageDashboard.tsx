@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString } from '../../utils/locale';
 
 type RangeType = '7d' | '30d' | 'all';
@@ -25,35 +25,39 @@ interface UsageStats {
 }
 
 const HEATMAP_COLORS = [
-  { id: 'green', color: '#39d353', label: 'Green' },
-  { id: 'blue', color: '#2ea8e5', label: 'Blue' },
-  { id: 'purple', color: '#8b5cf6', label: 'Purple' },
-  { id: 'orange', color: '#f97316', label: 'Orange' },
-  { id: 'red', color: '#ef4444', label: 'Red' },
+  { id: 'green', color: '#39d353', labelKey: 'usage-color-green' },
+  { id: 'blue', color: '#2ea8e5', labelKey: 'usage-color-blue' },
+  { id: 'purple', color: '#8b5cf6', labelKey: 'usage-color-purple' },
+  { id: 'orange', color: '#f97316', labelKey: 'usage-color-orange' },
+  { id: 'red', color: '#ef4444', labelKey: 'usage-color-red' },
 ];
 
-const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY_KEYS = ['', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', ''];
+const MONTH_KEYS = ['usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr', 'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug', 'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec'];
 
-const FEATURE_LABELS: Record<string, string> = {
-  chat: 'Chat', agent: 'Agent', brain: 'Brain', embedding: 'Embedding',
-  metadata: 'Metadata', summary: 'Summary', profile: 'Profile',
-  research: 'Research', vision: 'Vision', 'image-gen': 'Image Gen',
-  'image-edit': 'Image Edit', translation: 'Translation', unknown: 'Other',
+const FEATURE_KEYS: Record<string, string> = {
+  chat: 'usage-feature-chat', agent: 'usage-feature-agent', brain: 'usage-feature-brain', embedding: 'usage-feature-embedding',
+  metadata: 'usage-feature-metadata', summary: 'usage-feature-summary', profile: 'usage-feature-profile',
+  research: 'usage-feature-research', vision: 'usage-feature-vision', 'image-gen': 'usage-feature-image-gen',
+  'image-edit': 'usage-feature-image-edit', translation: 'usage-feature-translation', unknown: 'usage-feature-unknown',
 };
 
 function formatTokens(n: number): string {
+  if (!n || !Number.isFinite(n)) return '0';
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
   if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
   return String(n);
 }
 
 function formatCost(cost: number, currency: string): string {
+  if (!cost || !Number.isFinite(cost)) return currency === 'CNY' ? '¥0' : '$0';
   if (currency === 'CNY') return `\u00a5${cost.toFixed(4)}`;
   return `$${cost.toFixed(4)}`;
 }
 
 export function UsageDashboard(): React.ReactElement {
+  const dayLabels = useMemo(() => DAY_KEYS.map(k => k ? getString(k) : ''), []);
+  const monthLabels = useMemo(() => MONTH_KEYS.map(k => getString(k)), []);
   const [stats, setStats] = useState<UsageStats | null>(null);
   const [heatmap, setHeatmap] = useState<HeatmapDay[]>([]);
   const [range, setRange] = useState<RangeType>('30d');
@@ -64,9 +68,13 @@ export function UsageDashboard(): React.ReactElement {
     try { return localStorage.getItem('leadero-usage-heatmap-color') || 'green'; }
     catch { return 'green'; }
   });
+  const fetchIdRef = useRef(0);
 
   const fetchData = useCallback(async () => {
+    const thisId = ++fetchIdRef.current;
     setLoading(true);
+    setStats(null);
+    setHeatmap([]);
     setError(null);
     try {
       let payload: any = undefined;
@@ -77,6 +85,7 @@ export function UsageDashboard(): React.ReactElement {
         usageRequest<UsageStats>('usage.getStats', payload),
         usageRequest<HeatmapDay[]>('usage.getHeatmap'),
       ]);
+      if (thisId !== fetchIdRef.current) return;
       if (s) setStats(s);
       if (h) setHeatmap(h);
     } catch (e: any) {
@@ -125,7 +134,7 @@ export function UsageDashboard(): React.ReactElement {
             ))}
           </div>
 
-          <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} />
+          <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
           <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} />
         </>
       ) : (
@@ -139,7 +148,7 @@ export function UsageDashboard(): React.ReactElement {
 }
 
 /* ── Stats Cards ── */
-function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
+const UsageStatsCards = React.memo(function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
   return (
     <div className="usage-stats-grid">
       <div className="usage-stat-card primary">
@@ -168,11 +177,11 @@ function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
       </div>
     </div>
   );
-}
+});
 
 /* ── Heatmap ── */
-function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
-  data: HeatmapDay[]; color: string; onColorChange: (id: string) => void; activeColorId: string;
+const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChange, activeColorId, dayLabels, monthLabels }: {
+  data: HeatmapDay[]; color: string; onColorChange: (id: string) => void; activeColorId: string; dayLabels: string[]; monthLabels: string[];
 }): React.ReactElement {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -192,7 +201,7 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
   }
 
   const getLevel = (tokens: number): number => {
-    if (tokens === 0) return 0;
+    if (tokens === 0 || maxTokens === 0) return 0;
     const ratio = tokens / maxTokens;
     if (ratio <= 0.25) return 1;
     if (ratio <= 0.5) return 2;
@@ -223,7 +232,7 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
     const cellDate = new Date(cells[i].date);
     const month = cellDate.getMonth();
     if (month !== lastMonth) {
-      monthPositions.push({ label: MONTH_LABELS[month], col: Math.floor(i / 7) });
+      monthPositions.push({ label: monthLabels[month], col: Math.floor(i / 7) });
       lastMonth = month;
     }
   }
@@ -239,7 +248,7 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
               className={`usage-color-dot ${activeColorId === c.id ? 'active' : ''}`}
               style={{ background: c.color }}
               onClick={() => onColorChange(c.id)}
-              title={c.label}
+              title={getString(c.labelKey)}
             />
           ))}
         </div>
@@ -255,7 +264,7 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
         </div>
         <div className="usage-heatmap-body">
           <div className="usage-heatmap-labels">
-            {DAY_LABELS.map((label, i) => <span key={i}>{label}</span>)}
+            {dayLabels.map((label, i) => <span key={i}>{label}</span>)}
           </div>
           <div className="usage-heatmap-grid">
             {cells.map((cell, i) => (
@@ -269,7 +278,7 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
           </div>
         </div>
         <div className="usage-heatmap-legend">
-          <span>Less</span>
+          <span>{getString('usage-legend-less')}</span>
           {[0, 1, 2, 3, 4].map(level => (
             <div
               key={level}
@@ -280,15 +289,15 @@ function UsageHeatmap({ data, color, onColorChange, activeColorId }: {
               }}
             />
           ))}
-          <span>More</span>
+          <span>{getString('usage-legend-more')}</span>
         </div>
       </div>
     </div>
   );
-}
+});
 
 /* ── Breakdown ── */
-function UsageBreakdown({ stats, view, onViewChange }: {
+const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange }: {
   stats: UsageStats; view: BreakdownView; onViewChange: (v: BreakdownView) => void;
 }): React.ReactElement {
   const tabs: { id: BreakdownView; labelKey: string }[] = [
@@ -303,7 +312,7 @@ function UsageBreakdown({ stats, view, onViewChange }: {
 
   if (!rows || rows.length === 0) return <></>;
 
-  const colLabel = view === 'model' ? 'Model' : view === 'feature' ? 'Feature' : 'Agent';
+  const colLabel = view === 'model' ? getString('usage-by-model') : view === 'feature' ? getString('usage-by-feature') : getString('usage-by-soul');
 
   return (
     <div className="usage-breakdown">
@@ -332,7 +341,7 @@ function UsageBreakdown({ stats, view, onViewChange }: {
 
       {rows.map((row: any, i: number) => (
         <div key={i} className="usage-table-row">
-          <span>{view === 'feature' ? (FEATURE_LABELS[row.feature] || row.feature) : (row.modelId || row.soulId || '\u2014')}</span>
+          <span>{view === 'feature' ? getString(FEATURE_KEYS[row.feature] || row.feature) : (row.modelId || row.soulId || '\u2014')}</span>
           <span>{row.calls}</span>
           <span>{formatTokens(row.inputTokens ?? 0)}</span>
           <span>{formatTokens(row.outputTokens ?? 0)}</span>
@@ -346,4 +355,4 @@ function UsageBreakdown({ stats, view, onViewChange }: {
       ))}
     </div>
   );
-}
+});

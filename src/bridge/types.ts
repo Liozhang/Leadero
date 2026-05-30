@@ -84,8 +84,9 @@ export interface LeaderoAPI {
     getDynamic(key: string): any;
   };
   cost: {
-    getTotal(sessionId: string): { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; modelId: string } | null;
+    getTotal(sessionId: string): { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; modelId: string; total: number } | null;
     estimateCost(sessionId: string): number;
+    getCurrency(sessionId: string): string;
   };
   locale: {
     getString(key: string, args?: Record<string, unknown>): string;

@@ -39,6 +39,13 @@ const USAGE_LOCALE_KEYS: string[] = [
   'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec',
   // Formatted values
   'usage-tokens', 'usage-calls', 'usage-cost', 'usage-est-suffix',
+  // Color labels
+  'usage-color-green', 'usage-color-blue', 'usage-color-purple', 'usage-color-orange', 'usage-color-red',
+  // Feature labels
+  'usage-feature-chat', 'usage-feature-agent', 'usage-feature-brain', 'usage-feature-embedding',
+  'usage-feature-metadata', 'usage-feature-summary', 'usage-feature-profile',
+  'usage-feature-research', 'usage-feature-vision', 'usage-feature-image-gen',
+  'usage-feature-image-edit', 'usage-feature-translation', 'usage-feature-unknown',
 ];
 
 /** Batch-resolve locale keys via Fluent, avoiding buildLeaderoAPI overhead. */
@@ -66,6 +73,7 @@ function resolveLocaleKey(key: string, args?: Record<string, unknown>): string {
 export class UsageWindowBridge {
   private win: Window | null = null;
   private iframeWindow: Window | null = null;
+  private store: any = null;
   private destroyed = false;
 
   initialize(win: Window): void {
@@ -103,15 +111,21 @@ export class UsageWindowBridge {
     try {
       switch (method) {
         case 'usage.getHeatmap': {
-          const { default: store } = await import('../../core/ai/TokenUsageStore');
-          await store.initialize();
-          result = await store.getHeatmapData();
+          if (!this.store) {
+            const { default: store } = await import('../../core/ai/TokenUsageStore');
+            await store.initialize();
+            this.store = store;
+          }
+          result = await this.store.getHeatmapData();
           break;
         }
         case 'usage.getStats': {
-          const { default: store } = await import('../../core/ai/TokenUsageStore');
-          await store.initialize();
-          result = await store.getStats(payload);
+          if (!this.store) {
+            const { default: store } = await import('../../core/ai/TokenUsageStore');
+            await store.initialize();
+            this.store = store;
+          }
+          result = await this.store.getStats(payload);
           break;
         }
         case 'locale.getString': {
