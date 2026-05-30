@@ -1008,6 +1008,9 @@ usage-feature-image-gen = Image Gen
 usage-feature-image-edit = Image Edit
 usage-feature-translation = Translation
 usage-feature-unknown = Unknown
+usage-by-item = By Item
+usage-by-collection = By Collection
+usage-empty-tab = No data for this breakdown
 
 # Collapsible
 markdown-expand-full = Expand full text
@@ -1642,6 +1645,9 @@ brain-insights-opt-browser = Concepts Browser
 brain-filter-time-all = All
 brain-filter-time-7d = Last 7 days
 brain-filter-time-30d = Last 30 days
+brain-filter-all = All Items
+brain-filter-item = Filter by Item
+brain-filter-collection = Filter by Collection
 brain-group-by-level = By Level
 brain-group-by-domain = By Domain
 

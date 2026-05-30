@@ -996,6 +996,9 @@ usage-feature-image-gen = 图片生成
 usage-feature-image-edit = 图片编辑
 usage-feature-translation = 翻译
 usage-feature-unknown = 未知
+usage-by-item = 按条目
+usage-by-collection = 按集合
+usage-empty-tab = 此分类暂无数据
 
 # Collapsible
 markdown-expand-full = 展开全文
@@ -1630,6 +1633,9 @@ brain-insights-opt-browser = 概念浏览
 brain-filter-time-all = 全部
 brain-filter-time-7d = 近7天
 brain-filter-time-30d = 近30天
+brain-filter-all = 全部条目
+brain-filter-item = 按条目筛选
+brain-filter-collection = 按集合筛选
 brain-group-by-level = 按层级
 brain-group-by-domain = 按领域
 

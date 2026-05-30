@@ -107,6 +107,7 @@ export async function executeAgent(
 
   const agentContext: any = { sessionId: sid };
   if (sessionContext?.itemId) agentContext.itemId = sessionContext.itemId;
+  if (sessionContext?.collectionId) agentContext.collectionId = sessionContext.collectionId;
 
   return api.agent.execute({
     message,

@@ -872,6 +872,8 @@ class UnifiedAIProvider implements IAIProvider {
         reasoningTokens: (usage as any).reasoningTokens || 0,
         sessionId: request.sessionId,
         soulId: request.soulId,
+        itemId: request.itemId,
+        collectionId: request.collectionId,
       });
     } catch { /* non-critical */ }
   }

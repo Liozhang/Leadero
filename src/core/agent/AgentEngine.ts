@@ -517,6 +517,8 @@ class AgentEngine {
             feature: input.feature || "agent",
             sessionId: input.context?.sessionId,
             soulId,
+            itemId: input.context?.itemId,
+            collectionId: input.context?.collectionId,
           }),
         );
       } catch (e: any) {
@@ -879,6 +881,8 @@ class AgentEngine {
                 temperature: input.agentTemperature ?? getPref("ai.temperature"),
                 onStream: input.onStream,
                 feature: input.feature || "agent",
+                itemId: input.context?.itemId,
+                collectionId: input.context?.collectionId,
               }),
             );
 

@@ -8,7 +8,7 @@
  * @module core/ai/TokenUsageStore
  */
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const SCHEMA_PREF_KEY = "extensions.zotero.leadero.tokenUsageSchemaVersion";
 
 /** Flush every N records */
@@ -30,6 +30,8 @@ interface TokenRecord {
   isEstimated: boolean;
   sessionId?: string;
   soulId?: string;
+  itemId?: number;
+  collectionId?: number;
   createdAt: number;
 }
 
@@ -46,6 +48,8 @@ export interface TokenUsageStats {
   byModel: Array<{ modelId: string; calls: number; tokens: number; cost: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
   byFeature: Array<{ feature: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
   bySoul: Array<{ soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
+  byItem: Array<{ itemId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number }>;
+  byCollection: Array<{ collectionId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number }>;
 }
 
 export interface HeatmapDay {
@@ -145,6 +149,18 @@ class TokenUsageStore {
         }
       }
 
+      // v2 -> v3: add item_id and collection_id columns
+      if (currentVersion >= 2) {
+        try {
+          await Zotero.DB.queryAsync("ALTER TABLE leadero_token_usage ADD COLUMN item_id INTEGER");
+        } catch { /* column may already exist */ }
+        try {
+          await Zotero.DB.queryAsync("ALTER TABLE leadero_token_usage ADD COLUMN collection_id INTEGER");
+        } catch { /* column may already exist */ }
+        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_item ON leadero_token_usage(item_id)");
+        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_collection ON leadero_token_usage(collection_id)");
+      }
+
       Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
     }
 
@@ -172,6 +188,8 @@ class TokenUsageStore {
     isEstimated?: boolean;
     sessionId?: string;
     soulId?: string;
+    itemId?: number;
+    collectionId?: number;
   }): void {
     if (!this.initialized) return;
     this.buffer.push({
@@ -186,6 +204,8 @@ class TokenUsageStore {
       isEstimated: params.isEstimated || false,
       sessionId: params.sessionId,
       soulId: params.soulId,
+      itemId: params.itemId,
+      collectionId: params.collectionId,
       createdAt: Date.now(),
     });
 
@@ -207,12 +227,13 @@ class TokenUsageStore {
           await Zotero.DB.queryAsync(
             `INSERT INTO leadero_token_usage
               (feature, model_id, prompt_tokens, completion_tokens, total_tokens,
-               cache_read_tokens, cache_write_tokens, reasoning_tokens, is_estimated, session_id, soul_id, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               cache_read_tokens, cache_write_tokens, reasoning_tokens, is_estimated,
+               session_id, soul_id, item_id, collection_id, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               r.feature, r.modelId, r.promptTokens, r.completionTokens, r.totalTokens,
               r.cacheReadTokens, r.cacheWriteTokens, r.reasoningTokens, r.isEstimated ? 1 : 0,
-              r.sessionId || null, r.soulId || null, r.createdAt,
+              r.sessionId || null, r.soulId || null, r.itemId || null, r.collectionId || null, r.createdAt,
             ],
           );
         }
@@ -338,6 +359,24 @@ class TokenUsageStore {
         params,
       );
 
+      // By item
+      const itemRows: any[] = await Zotero.DB.queryAsync(
+        `SELECT item_id, COUNT(*) as cnt, SUM(total_tokens) as total,
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct
+         FROM leadero_token_usage WHERE ${where} AND item_id IS NOT NULL
+         GROUP BY item_id ORDER BY total DESC LIMIT 100`,
+        params,
+      );
+
+      // By collection
+      const collectionRows: any[] = await Zotero.DB.queryAsync(
+        `SELECT collection_id, COUNT(*) as cnt, SUM(total_tokens) as total,
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct
+         FROM leadero_token_usage WHERE ${where} AND collection_id IS NOT NULL
+         GROUP BY collection_id ORDER BY total DESC LIMIT 100`,
+        params,
+      );
+
       // Calculate total cost — track max-cost model's currency
       let totalCost = 0;
       let dominantCurrency = "USD";
@@ -388,6 +427,20 @@ class TokenUsageStore {
           outputTokens: r.ct || 0,
           cacheReadTokens: r.crt || 0,
           reasoningTokens: r.rt || 0,
+        })),
+        byItem: itemRows.map((r: any) => ({
+          itemId: r.item_id,
+          calls: r.cnt,
+          tokens: r.total || 0,
+          inputTokens: r.pt || 0,
+          outputTokens: r.ct || 0,
+        })),
+        byCollection: collectionRows.map((r: any) => ({
+          collectionId: r.collection_id,
+          calls: r.cnt,
+          tokens: r.total || 0,
+          inputTokens: r.pt || 0,
+          outputTokens: r.ct || 0,
         })),
       };
     });

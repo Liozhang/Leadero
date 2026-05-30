@@ -23,6 +23,9 @@ export interface AIRequest {
   /** Session and soul IDs for persistent token usage tracking */
   sessionId?: string;
   soulId?: string;
+  /** Item/collection the AI was operating on (from session context) */
+  itemId?: number;
+  collectionId?: number;
 }
 
 export interface AIResponse {

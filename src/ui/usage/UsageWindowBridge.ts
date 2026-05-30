@@ -46,6 +46,8 @@ const USAGE_LOCALE_KEYS: string[] = [
   'usage-feature-metadata', 'usage-feature-summary', 'usage-feature-profile',
   'usage-feature-research', 'usage-feature-vision', 'usage-feature-image-gen',
   'usage-feature-image-edit', 'usage-feature-translation', 'usage-feature-unknown',
+  // Item / Collection tabs
+  'usage-by-item', 'usage-by-collection', 'usage-empty-tab',
 ];
 
 /** Batch-resolve locale keys via Fluent, avoiding buildLeaderoAPI overhead. */
@@ -126,6 +128,30 @@ export class UsageWindowBridge {
             this.store = store;
           }
           result = await this.store.getStats(payload);
+          break;
+        }
+        case 'usage.getItemNames': {
+          const ids: number[] = payload?.ids || [];
+          const names: Record<number, string> = {};
+          for (const id of ids) {
+            try {
+              const item = await Zotero.Items.getAsync(id);
+              if (item) names[id] = item.getField('title') || `#${id}`;
+            } catch { names[id] = `#${id}`; }
+          }
+          result = names;
+          break;
+        }
+        case 'usage.getCollectionNames': {
+          const cids: number[] = payload?.ids || [];
+          const cnames: Record<number, string> = {};
+          for (const cid of cids) {
+            try {
+              const col = Zotero.Collections.get(cid);
+              if (col) cnames[cid] = col.name || `#${cid}`;
+            } catch { cnames[cid] = `#${cid}`; }
+          }
+          result = cnames;
           break;
         }
         case 'locale.getString': {

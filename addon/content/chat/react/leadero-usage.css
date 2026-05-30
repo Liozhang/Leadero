@@ -255,6 +255,13 @@
   background: var(--fill-senary, #f5f5f5);
 }
 
+/* 5-column reduced layout for item/collection tabs (no cache, thinking, cost) */
+.leadero-root .usage-table-header.reduced,
+.leadero-root .usage-table-row.reduced {
+  grid-template-columns: 2fr 0.7fr 0.9fr 0.9fr 0.8fr;
+  min-width: 420px;
+}
+
 .leadero-root .usage-table-row .cost-cell {
   color: var(--fill-secondary, #666666);
   font-size: var(--text-xs);
