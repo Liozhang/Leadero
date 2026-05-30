@@ -143,6 +143,9 @@ export function registerToolsMenu(win: Window): void {
   const items: ToolsMenuItemDef[] = [
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
     { id: "sep-1", type: "separator" },
+    { id: "open-brain", l10n: "tools-open-brain", action: "openBrainDashboard" },
+    { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
+    { id: "sep-2", type: "separator" },
     { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },
     { id: "library-health-check", l10n: "tools-library-health-check", action: "libraryHealthCheck" },
   ];
