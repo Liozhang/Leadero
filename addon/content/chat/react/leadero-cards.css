@@ -183,7 +183,9 @@
 .leadero-root .research-resume-item:hover { background-color: var(--fill-quinary, #e0e0e0); }
 .leadero-root .research-resume-item:active { background-color: var(--fill-senary, #f5f5f5); }
 .leadero-root .research-resume-question { font-size: var(--text-sm); color: var(--fill-primary, #1a1a1a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.leadero-root .research-resume-meta { font-size: var(--text-xs); color: var(--fill-tertiary, #999999); margin-top: 2px; }
+.leadero-root .research-resume-meta { font-size: var(--text-xs); color: var(--fill-tertiary, #999999); margin-top: 2px; display: flex; align-items: center; gap: var(--space-2); }
+.leadero-root .research-resume-phase { color: var(--fill-secondary, #666666); }
+.leadero-root .research-resume-error { font-size: var(--text-xs); color: var(--color-error, #d32f2f); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .research-resume-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 
 /* ==================== ResearchProgressView ==================== */
@@ -191,6 +193,7 @@
 .leadero-root .research-progress-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .leadero-root .research-progress-icon { font-size: var(--text-lg); }
 .leadero-root .research-progress-title { font-size: var(--text-sm); font-weight: 600; color: var(--fill-primary, #1a1a1a); }
+.leadero-root .research-progress-meta { font-size: var(--text-xs); color: var(--fill-tertiary, #999999); }
 /* 5-phase progress bar */
 .leadero-root .research-phase-bar { display: flex; align-items: center; gap: 0; padding: var(--space-2) 0; }
 .leadero-root .research-phase-step { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); flex: 1; }

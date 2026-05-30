@@ -91,7 +91,7 @@ export interface ResearchPhaseInfo {
 /** Progress event from deep research */
 export interface ResearchProgressEvent {
   stage: "researching" | "summarizing" | "done" | "error";
-  type: "detail" | "iteration" | "stage" | "graph" | "phase";
+  type: "detail" | "iteration" | "stage" | "phase";
   detail: string;
   iteration?: number;
   /** Raw status code (e.g. "executing", "responding") for i18n in UI layer */

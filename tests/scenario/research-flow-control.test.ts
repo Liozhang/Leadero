@@ -11,7 +11,6 @@ import { createMockContext, findNotifications, lastNotification, type MockContex
 
 let handleResearchStart: any;
 let handleResearchCancel: any;
-let handleResearchAction: any;
 let handleResumeResearch: any;
 let handleDeleteResearchSession: any;
 
@@ -23,7 +22,6 @@ describe("Scenario: Research Flow Control", () => {
     const mod = await import("../../src/bridge/handlers/research");
     handleResearchStart = mod.handleResearchStart;
     handleResearchCancel = mod.handleResearchCancel;
-    handleResearchAction = mod.handleResearchAction;
     handleResumeResearch = mod.handleResumeResearch;
     handleDeleteResearchSession = mod.handleDeleteResearchSession;
   });
@@ -176,19 +174,6 @@ describe("Scenario: Research Flow Control", () => {
       handleResearchCancel(bundle.ctx);
 
       expect(bundle.state.activeResearchSessionId).to.equal("rs-keep");
-    });
-  });
-
-  // ── handleResearchAction ──
-
-  describe("handleResearchAction", () => {
-    it("should forward action to UI via notification", () => {
-      handleResearchAction(bundle.ctx, { action: "edit", sectionIndex: 0 });
-
-      const actions = findNotifications(bundle, "research_action");
-      expect(actions).to.have.length(1);
-      expect(actions[0].event.info.action).to.equal("edit");
-      expect(actions[0].event.info.sectionIndex).to.equal(0);
     });
   });
 

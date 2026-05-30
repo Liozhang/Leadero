@@ -244,6 +244,9 @@ class ResearchOrchestrator {
       // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
       if (!detail.startsWith('iter-')) {
         onProgress?.({ stage: 'researching', type: 'detail', detail, iteration, ...extra });
+      } else if (extra) {
+        // iter- events are suppressed, but still forward extra data (e.g. toolCallCount)
+        onProgress?.({ stage: 'researching', type: 'detail', detail: '', ...extra });
       }
     };
 
@@ -1613,6 +1616,9 @@ class ResearchOrchestrator {
       // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
       if (!detail.startsWith('iter-')) {
         onProgress?.({ stage: 'researching', type: 'detail', detail, iteration, ...extra });
+      } else if (extra) {
+        // iter- events are suppressed, but still forward extra data (e.g. toolCallCount)
+        onProgress?.({ stage: 'researching', type: 'detail', detail: '', ...extra });
       }
     };
 

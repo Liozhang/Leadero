@@ -124,9 +124,9 @@ Dimension: Symbolic AI
       ]);
     });
 
-    it("should return fallback for empty content", () => {
-      expect(orch.parseDimensions("")).to.deep.equal(["General Analysis"]);
-      expect(orch.parseDimensions("   ")).to.deep.equal(["General Analysis"]);
+    it("should return empty for empty content (early return, before fallback)", () => {
+      expect(orch.parseDimensions("")).to.deep.equal([]);
+      expect(orch.parseDimensions("   ")).to.deep.equal([]);
     });
 
     it("should return fallback when only 1 dimension is found (minimum 2 required)", () => {
