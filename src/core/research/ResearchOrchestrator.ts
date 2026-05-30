@@ -238,12 +238,12 @@ class ResearchOrchestrator {
       'chrome://zotero/skin/16/universal/process.svg',
     );
 
-    const report = (detail: string, iteration?: number) => {
+    const report = (detail: string, iteration?: number, extra?: Record<string, any>) => {
       // Zotero progress queue always updates (visible in Zotero status bar)
       updateProgress(queueId, 1, detail);
       // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
       if (!detail.startsWith('iter-')) {
-        onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+        onProgress?.({ stage: 'researching', type: 'detail', detail, iteration, ...extra });
       }
     };
 
@@ -584,7 +584,8 @@ class ResearchOrchestrator {
         agent.resolveApproval(approvalId, 'allow_session');
       },
       onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
-        report(`iter-${iteration}-${info.status}`, iteration);
+        // iteration counts AgentEngine rounds; use as approximate tool call count
+        report(`iter-${iteration}-${info.status}`, iteration, { toolCallCount: iteration });
 
         // Feed all tool calls to graph tracker and evidence store
         const tools = info.tools || (info.lastTool ? [info.lastTool] : []);
@@ -1606,12 +1607,12 @@ class ResearchOrchestrator {
       'chrome://zotero/skin/16/universal/process.svg',
     );
 
-    const report = (detail: string, iteration?: number) => {
+    const report = (detail: string, iteration?: number, extra?: Record<string, any>) => {
       // Zotero progress queue always updates (visible in Zotero status bar)
       updateProgress(queueId, 1, detail);
       // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
       if (!detail.startsWith('iter-')) {
-        onProgress?.({ stage: 'researching', type: 'detail', detail, iteration });
+        onProgress?.({ stage: 'researching', type: 'detail', detail, iteration, ...extra });
       }
     };
 

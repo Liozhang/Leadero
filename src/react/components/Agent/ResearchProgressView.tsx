@@ -59,6 +59,9 @@ export function ResearchProgressView() {
       <div className="research-progress-header">
         <span className="research-progress-icon">&#x1F52C;</span>
         <span className="research-progress-title">{getString('research-progress-title')}</span>
+        {summary.toolCallCount > 0 && (
+          <span className="research-progress-meta">{getString('research-tool-calls', { count: summary.toolCallCount })}</span>
+        )}
       </div>
 
       {/* 5-phase progress bar */}

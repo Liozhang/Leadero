@@ -96,6 +96,8 @@ export interface ResearchProgressEvent {
   iteration?: number;
   /** Raw status code (e.g. "executing", "responding") for i18n in UI layer */
   statusCode?: string;
+  /** Approximate tool call count for current phase */
+  toolCallCount?: number;
   /** Phase info for multi-stage research progress */
   phase?: ResearchPhaseInfo;
   /** Dimension titles (sent when Phase 2 starts) */

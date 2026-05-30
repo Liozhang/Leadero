@@ -278,6 +278,7 @@ export function useProgressEvents(sessionId: string) {
             dimensions: [...prev.dimensions],
             sections: [...prev.sections],
             stage: info?.stage || prev.stage,
+            toolCallCount: info?.toolCallCount ?? prev.toolCallCount,
           };
 
           if (info?.type === 'phase' && info.phase) {

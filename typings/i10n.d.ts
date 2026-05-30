@@ -1184,6 +1184,7 @@ export type FluentMessageId =
   | 'research-starting'
   | 'research-status-executing'
   | 'research-status-responding'
+  | 'research-tool-calls'
   | 'research-truncated-notice'
   | 'research-usage'
   | 'review-card-cancel'

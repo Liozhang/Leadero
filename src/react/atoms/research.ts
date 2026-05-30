@@ -28,6 +28,8 @@ export interface ResearchProgressSummary {
   dimensions: string[];
   /** Section titles from Phase 3 outline (available after Phase 3 completes) */
   sections: string[];
+  /** Approximate tool call count for current phase */
+  toolCallCount: number;
 }
 
 /** Current research workflow state */
@@ -41,4 +43,5 @@ export const researchProgressAtom = atom<ResearchProgressSummary>({
   stage: '',
   dimensions: [],
   sections: [],
+  toolCallCount: 0,
 });
