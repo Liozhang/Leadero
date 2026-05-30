@@ -311,7 +311,7 @@ class ResearchOrchestrator {
       if (phase1Result.truncated) return this.pauseResearch(sessionId, phase1Content, [], [], '', [], [], [], 1, 0, evidenceStore, allActions, learnings, queueId, onProgress);
 
       // Save phase 1 state
-      const dimensions = this.parseDimensions(phase1Content);
+      const dimensions = this.parseDimensions(phase1Content, config.question);
 
       // Feed dimensions to graph tracker for direction evolution visualization
       researchGraphTracker.setDimensions(dimensions);
@@ -343,7 +343,7 @@ class ResearchOrchestrator {
         if (!stateFromRunPhases) {
           await this.savePhaseState(sessionId, this.buildPhaseState(
             sessionId, phase1Content, phase2Summaries,
-            phase1Content ? this.parseDimensions(phase1Content) : [],
+            phase1Content ? this.parseDimensions(phase1Content, config.question) : [],
             outline, outline ? this.parseSections(outline) : [],
             sectionDrafts, sectionDraftNoteIds,
             errorPhase, subIndexTracker.value,
@@ -367,7 +367,7 @@ class ResearchOrchestrator {
         if (!stateFromRunPhases) {
           await this.savePhaseState(sessionId, this.buildPhaseState(
             sessionId, phase1Content, phase2Summaries,
-            phase1Content ? this.parseDimensions(phase1Content) : [],
+            phase1Content ? this.parseDimensions(phase1Content, config.question) : [],
             outline, outline ? this.parseSections(outline) : [],
             sectionDrafts, sectionDraftNoteIds,
             errorPhase, subIndexTracker.value,
@@ -389,7 +389,7 @@ class ResearchOrchestrator {
       if (!stateFromRunPhases) {
         await this.savePhaseState(sessionId, this.buildPhaseState(
           sessionId, phase1Content, phase2Summaries,
-          phase1Content ? this.parseDimensions(phase1Content) : [],
+          phase1Content ? this.parseDimensions(phase1Content, config.question) : [],
           outline, outline ? this.parseSections(outline) : [],
           sectionDrafts, sectionDraftNoteIds,
           errorPhase, subIndexTracker.value,
@@ -1173,7 +1173,7 @@ class ResearchOrchestrator {
    * R4: Extract dimension titles from Phase 1 exploration output.
    * Multiple fallback strategies for robustness against varying AI output formats.
    */
-  private parseDimensions(content: string): string[] {
+  private parseDimensions(content: string, question?: string): string[] {
     if (!content.trim()) return [];
 
     // Strategy 1: numbered ### headers (### 1. Title, ### 2. Title, etc.)
@@ -1211,8 +1211,8 @@ class ResearchOrchestrator {
       }
     } catch { /* not JSON */ }
 
-    // No structured dimensions found — return empty to skip Phase 2
-    return [];
+    // Fallback: ensure Phase 2 runs with at least one dimension
+    return [question?.slice(0, 100) || 'General Analysis'];
   }
 
   /**

@@ -124,14 +124,14 @@ Dimension: Symbolic AI
       ]);
     });
 
-    it("should return empty for empty content", () => {
-      expect(orch.parseDimensions("")).to.deep.equal([]);
-      expect(orch.parseDimensions("   ")).to.deep.equal([]);
+    it("should return fallback for empty content", () => {
+      expect(orch.parseDimensions("")).to.deep.equal(["General Analysis"]);
+      expect(orch.parseDimensions("   ")).to.deep.equal(["General Analysis"]);
     });
 
-    it("should return empty when only 1 dimension is found (minimum 2 required)", () => {
+    it("should return fallback when only 1 dimension is found (minimum 2 required)", () => {
       const content = `### 1. Only One Dimension`;
-      expect(orch.parseDimensions(content)).to.deep.equal([]);
+      expect(orch.parseDimensions(content)).to.deep.equal(["General Analysis"]);
     });
 
     it("should cap at 10 dimensions (MAX_DIMENSIONS)", () => {
