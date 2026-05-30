@@ -98,6 +98,25 @@ class TokenUsageStore {
   private buffer: TokenRecord[] = [];
   private flushTimer: ReturnType<typeof setInterval> | null = null;
 
+  /**
+   * DB operation lock — Zotero.DB uses a single SQLite connection and cannot
+   * handle concurrent queries. All DB access must be serialized through
+   * _withDbLock to prevent "rows is undefined" errors.
+   */
+  private _dbLock: Promise<void> = Promise.resolve();
+
+  private async _withDbLock<T>(fn: () => Promise<T>): Promise<T> {
+    const prev = this._dbLock;
+    let resolve!: () => void;
+    this._dbLock = new Promise<void>(r => { resolve = r; });
+    try {
+      await prev;
+      return await fn();
+    } finally {
+      resolve();
+    }
+  }
+
   async initialize(): Promise<void> {
     if (this.initialized) return;
     if (this.initPromise) return this.initPromise;
@@ -203,9 +222,9 @@ class TokenUsageStore {
   }
 
   /**
-   * Flush buffered records to SQLite in a single transaction.
+   * Internal flush logic — must be called within _withDbLock.
    */
-  async flush(): Promise<void> {
+  private async _flushLocked(): Promise<void> {
     if (this.buffer.length === 0) return;
 
     const batch = this.buffer.splice(0);
@@ -225,7 +244,7 @@ class TokenUsageStore {
           );
         }
       });
-    } catch {
+    } catch (e: any) {
       // Re-add failed records to buffer front (limit to prevent unbounded growth)
       if (this.buffer.length < FLUSH_THRESHOLD * 3) {
         this.buffer.unshift(...batch);
@@ -234,37 +253,46 @@ class TokenUsageStore {
   }
 
   /**
+   * Flush buffered records to SQLite in a single transaction.
+   */
+  async flush(): Promise<void> {
+    return this._withDbLock(() => this._flushLocked());
+  }
+
+  /**
    * Get heatmap data: daily token totals for the last 53 weeks.
    */
   async getHeatmapData(): Promise<HeatmapDay[]> {
-    const now = Date.now();
-    const weeks = 53;
-    const startDate = now - weeks * 7 * 24 * 60 * 60 * 1000;
+    return this._withDbLock(async () => {
+      const now = Date.now();
+      const weeks = 53;
+      const startDate = now - weeks * 7 * 24 * 60 * 60 * 1000;
 
-    const rows: any[] = await Zotero.DB.queryAsync(
-      `SELECT
-         CAST(created_at / 86400000 AS INTEGER) as day_epoch,
-         SUM(total_tokens) as total_tokens,
-         COUNT(*) as cnt
-       FROM leadero_token_usage
-       WHERE created_at >= ?
-       GROUP BY day_epoch`,
-      [startDate],
-    );
+      const rows: any[] = await Zotero.DB.queryAsync(
+        `SELECT
+           CAST(created_at / 86400000 AS INTEGER) as day_epoch,
+           SUM(total_tokens) as total_tokens,
+           COUNT(*) as cnt
+         FROM leadero_token_usage
+         WHERE created_at >= ?
+         GROUP BY day_epoch`,
+        [startDate],
+      );
 
-    const epochMsToIso = (epoch: number) => {
-      const d = new Date(epoch * 86400000);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    };
+      const epochMsToIso = (epoch: number) => {
+        const d = new Date(epoch * 86400000);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      };
 
-    return rows.map((r: any) => ({
-      date: epochMsToIso(r.day_epoch),
-      totalTokens: r.total_tokens || 0,
-      count: r.cnt || 0,
-    }));
+      return rows.map((r: any) => ({
+        date: epochMsToIso(r.day_epoch),
+        totalTokens: r.total_tokens || 0,
+        count: r.cnt || 0,
+      }));
+    });
   }
 
   /**
@@ -272,115 +300,117 @@ class TokenUsageStore {
    * Flushes buffer first so recent records are included.
    */
   async getStats(filter?: { from?: number; to?: number; feature?: string; modelId?: string }): Promise<TokenUsageStats> {
-    // Flush pending records so dashboard sees the latest data
-    await this.flush();
+    return this._withDbLock(async () => {
+      // Flush pending records so dashboard sees the latest data
+      await this._flushLocked();
 
-    let where = "1=1";
-    const params: any[] = [];
+      let where = "1=1";
+      const params: any[] = [];
 
-    if (filter?.from) { where += " AND created_at >= ?"; params.push(filter.from); }
-    if (filter?.to) { where += " AND created_at <= ?"; params.push(filter.to); }
-    if (filter?.feature) { where += " AND feature = ?"; params.push(filter.feature); }
-    if (filter?.modelId) { where += " AND model_id = ?"; params.push(filter.modelId); }
+      if (filter?.from) { where += " AND created_at >= ?"; params.push(filter.from); }
+      if (filter?.to) { where += " AND created_at <= ?"; params.push(filter.to); }
+      if (filter?.feature) { where += " AND feature = ?"; params.push(filter.feature); }
+      if (filter?.modelId) { where += " AND model_id = ?"; params.push(filter.modelId); }
 
-    // Overall totals
-    const totalRow: any = (await Zotero.DB.queryAsync(
-      `SELECT COALESCE(SUM(total_tokens),0) as total, COUNT(*) as cnt,
-              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
-              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
-       FROM leadero_token_usage WHERE ${where}`,
-      params,
-    ))[0];
+      // Overall totals
+      const totalRow: any = (await Zotero.DB.queryAsync(
+        `SELECT COALESCE(SUM(total_tokens),0) as total, COUNT(*) as cnt,
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+                SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
+         FROM leadero_token_usage WHERE ${where}`,
+        params,
+      ))[0];
 
-    // Today
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const todayMs = todayStart.getTime();
-    const todayRow: any = (await Zotero.DB.queryAsync(
-      `SELECT COALESCE(SUM(total_tokens),0) as total FROM leadero_token_usage WHERE created_at >= ?`,
-      [todayMs],
-    ))[0];
+      // Today
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const todayMs = todayStart.getTime();
+      const todayRow: any = (await Zotero.DB.queryAsync(
+        `SELECT COALESCE(SUM(total_tokens),0) as total FROM leadero_token_usage WHERE created_at >= ?`,
+        [todayMs],
+      ))[0];
 
-    // By model
-    const modelRows: any[] = await Zotero.DB.queryAsync(
-      `SELECT model_id, COUNT(*) as cnt, SUM(total_tokens) as total,
-              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
-              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
-       FROM leadero_token_usage WHERE ${where}
-       GROUP BY model_id ORDER BY total DESC`,
-      params,
-    );
+      // By model
+      const modelRows: any[] = await Zotero.DB.queryAsync(
+        `SELECT model_id, COUNT(*) as cnt, SUM(total_tokens) as total,
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+                SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
+         FROM leadero_token_usage WHERE ${where}
+         GROUP BY model_id ORDER BY total DESC`,
+        params,
+      );
 
-    // By feature
-    const featureRows: any[] = await Zotero.DB.queryAsync(
-      `SELECT feature, COUNT(*) as cnt, SUM(total_tokens) as total,
-              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
-              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
-       FROM leadero_token_usage WHERE ${where}
-       GROUP BY feature ORDER BY total DESC`,
-      params,
-    );
+      // By feature
+      const featureRows: any[] = await Zotero.DB.queryAsync(
+        `SELECT feature, COUNT(*) as cnt, SUM(total_tokens) as total,
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+                SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
+         FROM leadero_token_usage WHERE ${where}
+         GROUP BY feature ORDER BY total DESC`,
+        params,
+      );
 
-    // By soul
-    const soulRows: any[] = await Zotero.DB.queryAsync(
-      `SELECT soul_id, COUNT(*) as cnt, SUM(total_tokens) as total,
-              SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
-              SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
-       FROM leadero_token_usage WHERE ${where} AND soul_id IS NOT NULL
-       GROUP BY soul_id ORDER BY total DESC`,
-      params,
-    );
+      // By soul
+      const soulRows: any[] = await Zotero.DB.queryAsync(
+        `SELECT soul_id, COUNT(*) as cnt, SUM(total_tokens) as total,
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+                SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
+         FROM leadero_token_usage WHERE ${where} AND soul_id IS NOT NULL
+         GROUP BY soul_id ORDER BY total DESC`,
+        params,
+      );
 
-    // Calculate total cost
-    let totalCost = 0;
-    let dominantCurrency = "USD";
-    for (const m of modelRows) {
-      totalCost += estimateCost(m.pt || 0, m.ct || 0, m.model_id);
-      const p = getPricing(m.model_id);
-      if (m.total > (modelRows[0]?.total || 0) / 2) {
-        dominantCurrency = p.currency;
+      // Calculate total cost
+      let totalCost = 0;
+      let dominantCurrency = "USD";
+      for (const m of modelRows) {
+        totalCost += estimateCost(m.pt || 0, m.ct || 0, m.model_id);
+        const p = getPricing(m.model_id);
+        if (m.total > (modelRows[0]?.total || 0) / 2) {
+          dominantCurrency = p.currency;
+        }
       }
-    }
 
-    return {
-      totalTokens: totalRow?.total || 0,
-      totalCalls: totalRow?.cnt || 0,
-      todayTokens: todayRow?.total || 0,
-      estimatedCost: totalCost,
-      costCurrency: dominantCurrency,
-      totalInputTokens: totalRow?.pt || 0,
-      totalOutputTokens: totalRow?.ct || 0,
-      totalCacheReadTokens: totalRow?.crt || 0,
-      totalReasoningTokens: totalRow?.rt || 0,
-      byModel: modelRows.map((r: any) => ({
-        modelId: r.model_id,
-        calls: r.cnt,
-        tokens: r.total || 0,
-        cost: estimateCost(r.pt || 0, r.ct || 0, r.model_id),
-        inputTokens: r.pt || 0,
-        outputTokens: r.ct || 0,
-        cacheReadTokens: r.crt || 0,
-        reasoningTokens: r.rt || 0,
-      })),
-      byFeature: featureRows.map((r: any) => ({
-        feature: r.feature,
-        calls: r.cnt,
-        tokens: r.total || 0,
-        inputTokens: r.pt || 0,
-        outputTokens: r.ct || 0,
-        cacheReadTokens: r.crt || 0,
-        reasoningTokens: r.rt || 0,
-      })),
-      bySoul: soulRows.map((r: any) => ({
-        soulId: r.soul_id || "",
-        calls: r.cnt,
-        tokens: r.total || 0,
-        inputTokens: r.pt || 0,
-        outputTokens: r.ct || 0,
-        cacheReadTokens: r.crt || 0,
-        reasoningTokens: r.rt || 0,
-      })),
-    };
+      return {
+        totalTokens: totalRow?.total || 0,
+        totalCalls: totalRow?.cnt || 0,
+        todayTokens: todayRow?.total || 0,
+        estimatedCost: totalCost,
+        costCurrency: dominantCurrency,
+        totalInputTokens: totalRow?.pt || 0,
+        totalOutputTokens: totalRow?.ct || 0,
+        totalCacheReadTokens: totalRow?.crt || 0,
+        totalReasoningTokens: totalRow?.rt || 0,
+        byModel: modelRows.map((r: any) => ({
+          modelId: r.model_id,
+          calls: r.cnt,
+          tokens: r.total || 0,
+          cost: estimateCost(r.pt || 0, r.ct || 0, r.model_id),
+          inputTokens: r.pt || 0,
+          outputTokens: r.ct || 0,
+          cacheReadTokens: r.crt || 0,
+          reasoningTokens: r.rt || 0,
+        })),
+        byFeature: featureRows.map((r: any) => ({
+          feature: r.feature,
+          calls: r.cnt,
+          tokens: r.total || 0,
+          inputTokens: r.pt || 0,
+          outputTokens: r.ct || 0,
+          cacheReadTokens: r.crt || 0,
+          reasoningTokens: r.rt || 0,
+        })),
+        bySoul: soulRows.map((r: any) => ({
+          soulId: r.soul_id || "",
+          calls: r.cnt,
+          tokens: r.total || 0,
+          inputTokens: r.pt || 0,
+          outputTokens: r.ct || 0,
+          cacheReadTokens: r.crt || 0,
+          reasoningTokens: r.rt || 0,
+        })),
+      };
+    });
   }
 
   /**
@@ -388,14 +418,16 @@ class TokenUsageStore {
    */
   async cleanup(days: number): Promise<void> {
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-    try {
-      await Zotero.DB.queryAsync(
-        "DELETE FROM leadero_token_usage WHERE created_at < ?",
-        [cutoff],
-      );
-    } catch {
-      // Table may not exist yet on first run
-    }
+    return this._withDbLock(async () => {
+      try {
+        await Zotero.DB.queryAsync(
+          "DELETE FROM leadero_token_usage WHERE created_at < ?",
+          [cutoff],
+        );
+      } catch {
+        // Table may not exist yet on first run
+      }
+    });
   }
 
   /**
