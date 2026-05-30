@@ -441,6 +441,8 @@ export class EvidenceStore {
       // Save failed — remove stale entry so getManifestSummary doesn't include it
       const idx = this.entries.indexOf(entry);
       if (idx >= 0) this.entries.splice(idx, 1);
+      // Also clear dedup key so the same source can be retried later
+      this.archived.delete(this.dedupKeyFor(entry));
     });
     const tracked: Promise<void> = savePromise.then(onDone, onDone);
     this.pendingSaves.push(tracked);
