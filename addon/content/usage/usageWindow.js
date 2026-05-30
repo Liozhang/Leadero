@@ -66,10 +66,13 @@ function createUsageIframe() {
       var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
       if (root) {
         var detail = _initError ? '<br><br>Error: ' + _initError : '';
+        var bridgeInfo = 'window.__usageBridge=' + (window.__usageBridge ? 'set' : 'null') +
+          ', initRetries=' + initRetries + ', iframeLoaded=' + !!(_iframe && _iframe.contentDocument);
         var noBridge = !_bridge && !window.__usageBridge ? '<br><br>Bridge was never set on the window.' : '';
         root.innerHTML = '<div style="padding:40px;color:#dc2626;font-family:sans-serif;text-align:center;">' +
           '<b>Token Usage Dashboard failed to initialize</b>' +
           detail + noBridge +
+          '<br><br>Debug: ' + bridgeInfo +
           '<br><br>Please try closing and reopening the window.</div>';
       }
     } catch { /* cross-origin or destroyed */ }

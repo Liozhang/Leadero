@@ -43,13 +43,10 @@ class UsageWindowManager {
       this.bridge.initialize(usageWin);
       (usageWin as any).__usageBridge = this.bridge;
 
-      // Cleanup on window close
+      // Cleanup reference on window close; XUL onUnload handles bridge.destroy()
       usageWin.addEventListener('unload', () => {
         this.usageWin = null;
-        if (this.bridge) {
-          this.bridge.destroy();
-          this.bridge = null;
-        }
+        this.bridge = null;
       }, { once: true });
     }
   }
