@@ -58,9 +58,9 @@ export function useProgressEvents(sessionId: string) {
         store.set(progressStepsAtom, []);
         store.set(streamingContentAtom, '');
         store.set(isStreamingAtom, false);
-        // Transition from paused/confirming to executing for research
+        // Transition from paused to executing for research
         const currentResearch = store.get(researchStateAtom);
-        if (currentResearch?.phase === 'paused' || currentResearch?.phase === 'confirming') {
+        if (currentResearch?.phase === 'paused') {
           store.set(researchStateAtom, { ...currentResearch, phase: 'executing' as const });
         }
         break;
@@ -318,7 +318,7 @@ export function useProgressEvents(sessionId: string) {
           // Keep state for potential resume
         } else if (info?.type === 'phase') {
           const rpCurrent = store.get(researchStateAtom);
-          if (rpCurrent?.phase === 'confirming' || rpCurrent?.phase === 'paused') {
+          if (rpCurrent?.phase === 'paused') {
             store.set(researchStateAtom, { ...rpCurrent, phase: 'executing' as const });
           }
         }
@@ -335,16 +335,6 @@ export function useProgressEvents(sessionId: string) {
           question: prev?.question || '',
           sessionId: info?.sessionId,
         }));
-        break;
-      }
-
-      case 'research_action': {
-        const { action } = info || {};
-        if (action === 'edit') {
-          store.set(researchStateAtom, (prev: any) => prev ? { ...prev, phase: 'idle' as const } : null);
-        } else if (action === 'answer' || action === 'skip') {
-          store.set(researchStateAtom, (prev: any) => prev ? { ...prev, phase: 'executing' as const } : null);
-        }
         break;
       }
 

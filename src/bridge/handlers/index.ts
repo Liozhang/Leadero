@@ -14,7 +14,7 @@ import type { BridgeTransport } from '../BridgeTransport';
 import type { BridgeContext } from './BridgeContext';
 
 import { handleSendMessage, handleRegenerateMessage, handleSteeringMessage } from './sendMessage';
-import { handleResearchStart, handleResearchCancel, handleResearchAction, handleResumeResearch, handleDeleteResearchSession } from './research';
+import { handleResearchStart, handleResearchCancel, handleResumeResearch, handleDeleteResearchSession } from './research';
 import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
 import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage } from './session';
 import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './misc';
@@ -44,7 +44,6 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     attachItems: () => handleAttachItems(ctx),
     researchStart: (p) => handleResearchStart(ctx, p),
     researchCancel: () => handleResearchCancel(ctx),
-    research: (p) => handleResearchAction(ctx, p),
     importArticles: (p) => handleImportArticles(ctx, p),
     cancelReview: () => handleCancelReview(ctx),
     resumeResearch: (p) => handleResumeResearch(ctx, p),

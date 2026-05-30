@@ -6,7 +6,7 @@ import { atom } from 'jotai';
 import type { ResearchProgressEvent, ResearchPhaseInfo } from '../../core/research/types';
 
 /** Research workflow phases */
-export type ResearchPhase = 'idle' | 'awaiting-answer' | 'confirming' | 'executing' | 'paused';
+export type ResearchPhase = 'idle' | 'executing' | 'paused';
 
 export interface ResearchState {
   phase: ResearchPhase;

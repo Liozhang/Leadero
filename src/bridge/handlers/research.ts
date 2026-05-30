@@ -87,15 +87,6 @@ export function handleResearchCancel(ctx: BridgeContext): void {
   // and activeResearchSessionId is cleared after the orchestrator settles.
 }
 
-/** Handle research action echo (edit/answer/skip) */
-export function handleResearchAction(ctx: BridgeContext, payload: any): void {
-  ctx.notify('progress', {
-    type: 'research_action',
-    sessionId: ctx.getState().sessionId,
-    info: payload,
-  });
-}
-
 /** Handle resumeResearch action */
 export async function handleResumeResearch(ctx: BridgeContext, payload: any): Promise<void> {
   const { sessionId: researchSessionId, chatSessionId } = payload;
