@@ -432,7 +432,7 @@ describe("UnifiedAIProvider", () => {
     });
   });
 
-  describe("extractCacheTokens", () => {
+  describe("extractExtendedTokens", () => {
     it("should extract cache tokens from response.usage", () => {
       const provider = makeProvider();
       const result = {
@@ -443,7 +443,7 @@ describe("UnifiedAIProvider", () => {
           },
         },
       };
-      const tokens = (provider as any).extractCacheTokens(result);
+      const tokens = (provider as any).extractExtendedTokens(result);
       expect(tokens.cacheReadTokens).to.equal(100);
       expect(tokens.cacheWriteTokens).to.equal(50);
     });
@@ -453,7 +453,7 @@ describe("UnifiedAIProvider", () => {
       const result = {
         response: { usage: { cached_tokens: 200 } },
       };
-      const tokens = (provider as any).extractCacheTokens(result);
+      const tokens = (provider as any).extractExtendedTokens(result);
       expect(tokens.cacheReadTokens).to.equal(200);
       expect(tokens.cacheWriteTokens).to.equal(0);
     });
@@ -461,25 +461,25 @@ describe("UnifiedAIProvider", () => {
     it("should return zeros when no cache fields present", () => {
       const provider = makeProvider();
       const result = { response: { usage: {} } };
-      const tokens = (provider as any).extractCacheTokens(result);
+      const tokens = (provider as any).extractExtendedTokens(result);
       expect(tokens.cacheReadTokens).to.equal(0);
       expect(tokens.cacheWriteTokens).to.equal(0);
     });
 
     it("should return zeros for null/undefined result", () => {
       const provider = makeProvider();
-      const tokens1 = (provider as any).extractCacheTokens(null);
+      const tokens1 = (provider as any).extractExtendedTokens(null);
       expect(tokens1.cacheReadTokens).to.equal(0);
       expect(tokens1.cacheWriteTokens).to.equal(0);
 
-      const tokens2 = (provider as any).extractCacheTokens(undefined);
+      const tokens2 = (provider as any).extractExtendedTokens(undefined);
       expect(tokens2.cacheReadTokens).to.equal(0);
       expect(tokens2.cacheWriteTokens).to.equal(0);
     });
 
     it("should return zeros for malformed result", () => {
       const provider = makeProvider();
-      const tokens = (provider as any).extractCacheTokens("not an object");
+      const tokens = (provider as any).extractExtendedTokens("not an object");
       expect(tokens.cacheReadTokens).to.equal(0);
       expect(tokens.cacheWriteTokens).to.equal(0);
     });

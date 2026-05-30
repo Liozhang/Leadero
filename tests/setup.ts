@@ -185,6 +185,11 @@ constraints: Maintain clarity even while being creative
     memoryEntries: new Map<string, any>(), // For leadero_memory table
     tasks: new Map<string, any>(),
     taskTags: new Map<string, Set<string>>(), // taskId -> Set<tag>
+    cronJobs: new Map<string, any>(),
+    agents: new Map<string, any>(),
+    routes: new Map<string, any>(),
+    skillMetrics: new Map<string, any>(),
+    experienceLog: new Map<string, any>(),
   },
   Profile: {
     dir: "C:/Users/test/AppData/Roaming/Zotero/zotero",
@@ -235,7 +240,8 @@ constraints: Maintain clarity even while being creative
         return [{ oldest: 0, newest: 0 }];
       }
       // COUNT(*) queries (check before generic SELECT)
-      if (sql.includes("COUNT(*)")) {
+      // Skip tables that have their own specific handlers below (leadero_agents, leadero_routes, leadero_cron, leadero_skill_metrics, leadero_experience_log)
+      if (sql.includes("COUNT(*)") && !sql.includes("leadero_agents") && !sql.includes("leadero_routes") && !sql.includes("leadero_cron") && !sql.includes("leadero_skill_metrics") && !sql.includes("leadero_experience_log")) {
         // leadero_memory COUNT(*) as cnt (getCount)
         if (sql.includes("leadero_memory") && sql.includes(" as cnt")) {
           let results = Array.from(db.memoryEntries.values());
@@ -865,6 +871,307 @@ constraints: Maintain clarity even while being creative
         return results;
       }
 
+      // ==================================================================
+      // Cron job table operations (leadero_cron)
+      // ==================================================================
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_cron")) { return []; }
+      if (sql.includes("INSERT OR REPLACE INTO leadero_cron")) {
+        const id = params?.[0];
+        db.cronJobs.set(id, {
+          id,
+          data: params?.[1], // Keep raw JSON string — source code calls JSON.parse on SELECT
+          enabled: params?.[2],
+          next_run: params?.[3],
+          updated_at: params?.[4],
+        });
+        return [];
+      }
+      if (sql.includes("SELECT data FROM leadero_cron")) {
+        let results = Array.from(db.cronJobs.values());
+        if (sql.includes("WHERE id = ?") && params?.length > 0) {
+          results = results.filter((j: any) => j.id === params[0]);
+        }
+        if (sql.includes("WHERE enabled = 1")) {
+          results = results.filter((j: any) => j.enabled === 1);
+        }
+        return results.map((j: any) => ({ data: j.data }));
+      }
+      if (sql.includes("DELETE FROM leadero_cron WHERE id = ?")) {
+        db.cronJobs.delete(params?.[0]);
+        return [{ changes: 1 }];
+      }
+      if (sql.includes("SELECT COUNT(*) as cnt FROM leadero_cron")) {
+        return [{ cnt: db.cronJobs.size }];
+      }
+      // UPDATE state for cron (read-merge-write)
+      if (sql.includes("UPDATE leadero_cron SET data = ?")) {
+        const id = params?.[params!.length - 1]; // last param is WHERE id = ?
+        const job = db.cronJobs.get(id);
+        if (job) {
+          job.data = params?.[0]; // Keep raw JSON string
+          job.updated_at = params?.[1]; // updated_at
+        }
+        return [];
+      }
+
+      // ==================================================================
+      // Agent table operations (leadero_agents + leadero_routes)
+      // ==================================================================
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_agents")) { return []; }
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_routes")) { return []; }
+      if (sql.includes("INSERT OR REPLACE INTO leadero_agents")) {
+        const id = params?.[0];
+        db.agents.set(id, {
+          id,
+          data: params?.[1], // Keep raw JSON string — source code calls JSON.parse on SELECT
+          is_default: params?.[2],
+          updated_at: params?.[3],
+        });
+        return [];
+      }
+      if (sql.includes("INSERT OR REPLACE INTO leadero_routes")) {
+        const id = params?.[0];
+        db.routes.set(id, {
+          id,
+          data: params?.[1], // Keep raw JSON string — source code calls JSON.parse on SELECT
+          priority: params?.[2],
+          updated_at: params?.[3],
+        });
+        return [];
+      }
+      if (sql.includes("SELECT data FROM leadero_agents")) {
+        let results = Array.from(db.agents.values());
+        if (sql.includes("WHERE id = ?") && params?.length > 0) {
+          results = results.filter((a: any) => a.id === params[0]);
+        }
+        if (sql.includes("WHERE is_default = 1")) {
+          results = results.filter((a: any) => a.is_default === 1);
+        }
+        if (sql.includes("ORDER BY is_default DESC")) {
+          results.sort((a: any, b: any) => {
+            if (a.is_default !== b.is_default) return b.is_default - a.is_default;
+            return b.updated_at - a.updated_at;
+          });
+        }
+        if (sql.includes("LIMIT 1")) results = results.slice(0, 1);
+        return results.map((a: any) => ({ data: a.data }));
+      }
+      if (sql.includes("SELECT COUNT(*) as count FROM leadero_agents")) {
+        return [{ count: db.agents.size }];
+      }
+      if (sql.includes("SELECT data FROM leadero_routes")) {
+        let results = Array.from(db.routes.values());
+        if (sql.includes("WHERE id = ?") && params?.length > 0) {
+          results = results.filter((r: any) => r.id === params[0]);
+        }
+        if (sql.includes("ORDER BY priority DESC")) {
+          results.sort((a: any, b: any) => b.priority - a.priority);
+        }
+        return results.map((r: any) => ({ data: r.data }));
+      }
+      if (sql.includes("DELETE FROM leadero_agents WHERE id = ?")) {
+        db.agents.delete(params?.[0]);
+        return [{ changes: 1 }];
+      }
+      if (sql.includes("DELETE FROM leadero_routes WHERE id = ?")) {
+        db.routes.delete(params?.[0]);
+        return [{ changes: 1 }];
+      }
+
+      // ==================================================================
+      // Skill metrics table operations (leadero_skill_metrics / skill_metrics)
+      // Compiled JS may not have the leadero_ prefix, so check both patterns.
+      // ==================================================================
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_skill_metrics") || sql.includes("CREATE TABLE IF NOT EXISTS skill_metrics")) { return []; }
+      if (sql.includes("INSERT INTO leadero_skill_metrics") || sql.includes("INSERT INTO skill_metrics")) {
+        const toolId = params?.[0];
+        db.skillMetrics.set(toolId, {
+          tool_id: toolId,
+          total_calls: 1,
+          success_count: params?.[1],
+          fail_count: params?.[2],
+          avg_duration_ms: params?.[3],
+          avg_result_size: params?.[4],
+          total_tokens: params?.[5],
+          last_called_at: params?.[6],
+          last_error_at: params?.[7],
+          dominant_error: params?.[8],
+          error_patterns: params?.[9],
+          updated_at: params?.[10],
+        });
+        return [];
+      }
+      if ((sql.includes("UPDATE leadero_skill_metrics SET") || sql.includes("UPDATE skill_metrics SET")) && sql.includes("WHERE tool_id = ?")) {
+        const toolId = params![params!.length - 1];
+        const entry = db.skillMetrics.get(toolId);
+        if (entry) {
+          entry.total_calls = params?.[0];
+          entry.success_count = params?.[1];
+          entry.fail_count = params?.[2];
+          entry.avg_duration_ms = params?.[3];
+          entry.avg_result_size = params?.[4];
+          entry.total_tokens = (entry.total_tokens || 0) + (params?.[5] || 0);
+          entry.last_called_at = params?.[6];
+          entry.last_error_at = params?.[7];
+          entry.dominant_error = params?.[8];
+          entry.error_patterns = params?.[9];
+          entry.updated_at = params?.[10];
+        }
+        return [];
+      }
+      if (sql.includes("SELECT * FROM leadero_skill_metrics") || sql.includes("SELECT * FROM skill_metrics")) {
+        let results = Array.from(db.skillMetrics.values());
+        if (sql.includes("WHERE tool_id = ?") && params?.length > 0) {
+          results = results.filter((m: any) => m.tool_id === params[0]);
+        }
+        if (sql.includes("ORDER BY total_calls DESC")) {
+          results.sort((a: any, b: any) => b.total_calls - a.total_calls);
+        }
+        return results;
+      }
+      if (sql.includes("DELETE FROM leadero_skill_metrics") || sql.includes("DELETE FROM skill_metrics")) {
+        db.skillMetrics.clear();
+        return [];
+      }
+
+      // ==================================================================
+      // Experience log table operations (leadero_experience_log / experience_log)
+      // Compiled JS may not have the leadero_ prefix, so check both patterns.
+      // ==================================================================
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_experience_log") || sql.includes("CREATE TABLE IF NOT EXISTS experience_log")) { return []; }
+      if (sql.includes("CREATE INDEX IF NOT EXISTS idx_exp")) { return []; }
+      if (sql.includes("INSERT INTO leadero_experience_log") || sql.includes("INSERT INTO experience_log")) {
+        const id = params?.[0];
+        // Handle both old schema (13 params with session_context) and new schema (12 params)
+        const hasSessionContext = params?.length === 13;
+        db.experienceLog.set(id, {
+          id,
+          session_id: params?.[1],
+          soul_id: params?.[2],
+          tool_id: params?.[3],
+          input_summary: params?.[4],
+          success: params?.[5],
+          error_type: params?.[6],
+          error_detail: params?.[7],
+          duration_ms: params?.[8],
+          tokens_used: params?.[9],
+          result_size: params?.[10],
+          created_at: hasSessionContext ? params?.[12] : params?.[11],
+        });
+        return [];
+      }
+      if (sql.includes("SELECT * FROM leadero_experience_log") || sql.includes("SELECT * FROM experience_log")) {
+        let results = Array.from(db.experienceLog.values());
+        let paramIndex = 0;
+        // Dynamic WHERE clause parsing
+        if (sql.includes("WHERE")) {
+          const clauses = sql.split("WHERE")[1].split("ORDER BY")[0].split("LIMIT")[0];
+          const conditions = clauses.split("AND").map(c => c.trim());
+          for (const cond of conditions) {
+            if (cond.includes("tool_id = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.tool_id === v); }
+            else if (cond.includes("session_id = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.session_id === v); }
+            else if (cond.includes("soul_id = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.soul_id === v); }
+            else if (cond.includes("success = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.success === v); }
+            else if (cond.includes("error_type = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.error_type === v); }
+            else if (cond.includes("created_at >= ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.created_at >= v); }
+          }
+        }
+        if (sql.includes("ORDER BY created_at DESC")) {
+          results.sort((a: any, b: any) => b.created_at - a.created_at);
+        }
+        if (sql.includes("LIMIT")) {
+          const limitMatch = sql.match(/LIMIT \?/);
+          if (limitMatch && params?.[paramIndex] != null) results = results.slice(0, params[paramIndex++]);
+          else {
+            const inlineLimit = sql.match(/LIMIT (\d+)/);
+            if (inlineLimit) results = results.slice(0, parseInt(inlineLimit[1], 10));
+          }
+        }
+        if (sql.includes("OFFSET ?") && params?.[paramIndex] != null) {
+          results = results.slice(params[paramIndex++]);
+        }
+        return results;
+      }
+      // Experience log stats query (COUNT, SUM, AVG)
+      if (sql.includes("COUNT(*) as total") && (sql.includes("leadero_experience_log") || sql.includes("experience_log"))) {
+        let results = Array.from(db.experienceLog.values());
+        if (sql.includes("WHERE tool_id = ?") && params?.length > 0) {
+          results = results.filter((e: any) => e.tool_id === params[0]);
+        }
+        const total = results.length;
+        const successes = results.filter((e: any) => e.success === 1).length;
+        const failures = total - successes;
+        const avgDur = total > 0 ? results.reduce((s: number, e: any) => s + (e.duration_ms || 0), 0) / total : 0;
+        return [{ total, successes, failures, avg_dur: Math.round(avgDur) }];
+      }
+      if (sql.includes("SELECT COUNT(*) as cnt") && (sql.includes("leadero_experience_log") || sql.includes("experience_log"))) {
+        let results = Array.from(db.experienceLog.values());
+        let paramIndex = 0;
+        if (sql.includes("WHERE")) {
+          const clauses = sql.split("WHERE")[1].split("LIMIT")[0];
+          const conditions = clauses.split("AND").map(c => c.trim());
+          for (const cond of conditions) {
+            if (cond.includes("tool_id = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.tool_id === v); }
+            else if (cond.includes("success = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.success === v); }
+            else if (cond.includes("error_type = ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.error_type === v); }
+            else if (cond.includes("created_at >= ?")) { const v = params![paramIndex++]; results = results.filter((e: any) => e.created_at >= v); }
+          }
+        }
+        return [{ cnt: results.length }];
+      }
+      if (sql.includes("DELETE FROM leadero_experience_log WHERE created_at < ?") || sql.includes("DELETE FROM experience_log WHERE created_at < ?")) {
+        const threshold = params?.[0];
+        for (const [id, entry] of db.experienceLog.entries()) {
+          if ((entry as any).created_at < threshold) db.experienceLog.delete(id);
+        }
+        return [];
+      }
+      if (sql.includes("DELETE FROM leadero_experience_log") || sql.includes("DELETE FROM experience_log")) {
+        db.experienceLog.clear();
+        return [];
+      }
+
+      // ==================================================================
+      // Strategy table operations (leadero_session_strategies / session_strategies)
+      // Compiled JS may not have the leadero_ prefix, so check both patterns.
+      // ==================================================================
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_session_strategies") || sql.includes("CREATE TABLE IF NOT EXISTS session_strategies")) { return []; }
+      if (sql.includes("INSERT OR REPLACE INTO leadero_session_strategies") || sql.includes("INSERT OR REPLACE INTO session_strategies")) {
+        const id = params?.[0];
+        db.experienceLog.set(`strategy_${id}`, {
+          id,
+          soul_id: params?.[1],
+          strategy_key: params?.[2],
+          pattern_desc: params?.[3],
+          success_rate: params?.[4],
+          sample_count: params?.[5],
+          recommended_tools: params?.[6],
+          avoided_tools: params?.[7],
+          context_hints: params?.[8],
+          last_used_at: params?.[9],
+          created_at: params?.[10],
+          updated_at: params?.[11],
+        });
+        return [];
+      }
+      if (sql.includes("SELECT * FROM leadero_session_strategies") || sql.includes("SELECT * FROM session_strategies")) {
+        let results = Array.from(db.experienceLog.entries())
+          .filter(([k]) => k.startsWith("strategy_"))
+          .map(([, v]) => v);
+        if (sql.includes("WHERE soul_id = ?")) results = results.filter((s: any) => s.soul_id === params?.[0]);
+        return results;
+      }
+
+      // ==================================================================
+      // Generic CREATE TABLE / CREATE INDEX passthrough
+      // ==================================================================
+      if (sql.startsWith("CREATE TABLE") || sql.startsWith("CREATE INDEX") || sql.startsWith("CREATE UNIQUE INDEX")) {
+        return [];
+      }
+      if (sql.startsWith("ALTER TABLE")) {
+        return [];
+      }
+
       return [];
     },
     queryAsync: async (sql: string, params?: any[], _options?: any): Promise<any[]> => {
@@ -1327,6 +1634,11 @@ const testUtils = {
     (Zotero as any)._dbStore.memoryEntries.clear();
     (Zotero as any)._dbStore.tasks.clear();
     (Zotero as any)._dbStore.taskTags.clear();
+    (Zotero as any)._dbStore.cronJobs.clear();
+    (Zotero as any)._dbStore.agents.clear();
+    (Zotero as any)._dbStore.routes.clear();
+    (Zotero as any)._dbStore.skillMetrics.clear();
+    (Zotero as any)._dbStore.experienceLog.clear();
   },
   // Get store contents
   getSessions: () => Array.from((Zotero as any)._dbStore.sessions.values()),

@@ -228,6 +228,12 @@ function preprocessNoteCitations(md: string): string {
     (_match, id: string) => `%%CITE_${id}%%`,
   );
 
+  // [[42]] → note link placeholder
+  result = result.replace(
+    /\[\[(\d+)\]\]/g,
+    (_match, id: string) => `%%NOTE_${id}%%`,
+  );
+
   // Fallback: strip malformed [[itemId:非数字]]
   result = result.replace(
     /\[\[itemId:([^\]]+)\]\]/g,
@@ -242,6 +248,11 @@ function preprocessNoteCitations(md: string): string {
  * Runs AFTER noteMarked.parse() to avoid HTML escaping by the custom renderer.
  */
 function postProcessCitations(html: string): string {
+  // Replace %%NOTE_N%% with note links
+  html = html.replace(/%%NOTE_(\d+)%%/g, (_match, idStr: string) => {
+    return `<a href="zotero://select?noteId=${idStr}">[${idStr}]</a>`;
+  });
+
   return html.replace(/%%CITE_(\d+)%%/g, (_match, idStr: string) => {
     const itemId = parseInt(idStr, 10);
     try {

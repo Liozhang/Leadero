@@ -5,6 +5,7 @@
  * Depends on `marked` npm package (works in Node.js).
  */
 
+import "../setup";
 import { expect } from "chai";
 import { markdownToHtml, noteMarkdownToHtml } from "../../src/utils/markdown";
 

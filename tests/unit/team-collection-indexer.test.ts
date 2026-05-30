@@ -127,6 +127,9 @@ describe("CollectionIndexer", () => {
     mockAnnotations = {};
     embeddingData.clear();
 
+    // Set embedding model pref so ConfigManager.getModelForFeature('embedding') returns a value
+    Zotero.Prefs.set("extensions.zotero.leadero.ai.selection.embedding", "text-embedding-3-small");
+
     origItemsGet = (Zotero as any).Items?.get;
     origItemsGetAsync = (Zotero as any).Items?.getAsync;
     origCollectionsGetAsync = (Zotero as any).Collections?.getAsync;
@@ -290,6 +293,7 @@ describe("CollectionIndexer", () => {
         isAttachment: () => true,
         isPDFAttachment: () => true,
         attachmentContentType: "application/pdf",
+        getAnnotations: () => [mockItems[101]],
       };
 
       const ann1 = makeMockAnnotation(101, { text: "Important finding", parentItemId: 10 });
