@@ -72,6 +72,7 @@ export interface ResearchResult {
   cancelled?: boolean;
   paused?: boolean;
   phaseStateLost?: boolean;
+  rejected?: string;
 }
 
 /** Phase names for multi-stage research */

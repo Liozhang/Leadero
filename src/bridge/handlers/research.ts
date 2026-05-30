@@ -5,6 +5,7 @@
  */
 
 import type { BridgeContext } from './BridgeContext';
+import { getString } from '../../utils/locale';
 
 /** Handle researchStart action */
 export async function handleResearchStart(ctx: BridgeContext, payload: any): Promise<void> {
@@ -31,6 +32,13 @@ export async function handleResearchStart(ctx: BridgeContext, payload: any): Pro
 
     if (result?.sessionId && !ctx.getState().activeResearchSessionId) {
       ctx.setState({ activeResearchSessionId: result.sessionId });
+    }
+
+    if (result?.rejected) {
+      ctx.setState({ activeResearchSessionId: null });
+      ctx.notify('progress', { type: 'error', sessionId, error: getString('research-already-running') });
+      ctx.notify('progress', { type: 'execution_end', sessionId });
+      return;
     }
 
     if (result?.paused || result?.cancelled) {
@@ -107,6 +115,13 @@ export async function handleResumeResearch(ctx: BridgeContext, payload: any): Pr
     const result = await api.research.resume(researchSessionId, (event: any) => {
       ctx.notify('progress', { type: 'research_progress', sessionId, info: event });
     });
+
+    if (result?.rejected) {
+      ctx.setState({ activeResearchSessionId: null });
+      ctx.notify('progress', { type: 'error', sessionId, error: getString('research-already-running') });
+      ctx.notify('progress', { type: 'execution_end', sessionId });
+      return;
+    }
 
     if (result?.cancelled) {
       ctx.setState({ activeResearchSessionId: null });

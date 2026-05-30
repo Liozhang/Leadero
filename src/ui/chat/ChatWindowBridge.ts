@@ -526,7 +526,7 @@ export class ChatWindowBridge {
             'research-keyword-graph', 'research-flow-graph', 'research-cancel',
             'research-phase-label', 'research-dimension-label', 'research-dimensions-title', 'research-sections-title',
             // === Research Cards ===
-            'research-start', 'research-usage',
+            'research-already-running', 'research-start', 'research-usage',
             'research-start-new', 'research-resume-title', 'research-resume',
             'research-discard', 'research-bibliography', 'research-iteration',
             'research-status-executing', 'research-status-responding',

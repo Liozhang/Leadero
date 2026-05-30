@@ -201,7 +201,7 @@ class ResearchOrchestrator {
     onProgress?: (event: ResearchProgressEvent) => void,
   ): Promise<ResearchResult> {
     if (this.running) {
-      return { sessionId: '', report: null, critique: null };
+      return { sessionId: '', report: null, critique: null, rejected: 'already_running' };
     }
     this.running = true;
 
@@ -1542,7 +1542,7 @@ class ResearchOrchestrator {
     onProgress?: (event: ResearchProgressEvent) => void,
   ): Promise<ResearchResult> {
     if (this.running) {
-      return { sessionId, report: null, critique: null };
+      return { sessionId, report: null, critique: null, rejected: 'already_running' };
     }
     this.running = true;
 

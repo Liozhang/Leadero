@@ -1125,6 +1125,7 @@ export type FluentMessageId =
   | 'research-bibliography'
   | 'research-cancel'
   | 'research-cancelled'
+  | 'research-already-running'
   | 'research-cat-essential'
   | 'research-cat-optional'
   | 'research-cat-suggestion'
