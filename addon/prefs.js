@@ -257,6 +257,7 @@ pref("brain.cleanupInterval", 7);
 pref("brain.inferRelations", false);
 pref("brain.outputLanguage", "auto");
 pref("brain.schemaVersion", 0);
+pref("tokenUsageSchemaVersion", 0);
 
 // Auto Actions (LLM-free)
 pref("autoActions.retractionCheck", false);

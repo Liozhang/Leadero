@@ -94,12 +94,24 @@ function estimateCost(promptTokens: number, completionTokens: number, modelId: s
 
 class TokenUsageStore {
   private initialized = false;
+  private initPromise: Promise<void> | null = null;
   private buffer: TokenRecord[] = [];
   private flushTimer: ReturnType<typeof setInterval> | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
 
+    this.initPromise = this._doInitialize();
+    try {
+      await this.initPromise;
+    } catch (e) {
+      this.initPromise = null;
+      throw e;
+    }
+  }
+
+  private async _doInitialize(): Promise<void> {
     const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
 
     if (currentVersion < SCHEMA_VERSION) {
@@ -257,8 +269,12 @@ class TokenUsageStore {
 
   /**
    * Get aggregated usage stats.
+   * Flushes buffer first so recent records are included.
    */
   async getStats(filter?: { from?: number; to?: number; feature?: string; modelId?: string }): Promise<TokenUsageStats> {
+    // Flush pending records so dashboard sees the latest data
+    await this.flush();
+
     let where = "1=1";
     const params: any[] = [];
 

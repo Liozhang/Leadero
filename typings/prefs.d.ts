@@ -193,6 +193,7 @@ declare namespace _ZoteroTypes {
       "brain.inferRelations": boolean;
       "brain.outputLanguage": string;
       "brain.schemaVersion": number;
+      "tokenUsageSchemaVersion": number;
       "autoActions.retractionCheck": boolean;
       "autoActions.annotationTagSync": boolean;
       "autoActions.duplicateCheck": boolean;
