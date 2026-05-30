@@ -1134,6 +1134,7 @@ export type FluentMessageId =
   | 'research-citation-unverified'
   | 'research-collection-prefix'
   | 'research-complete'
+  | 'research-completed-phases'
   | 'research-confirm-direction'
   | 'research-dimension-label'
   | 'research-dimensions-title'

@@ -12,6 +12,8 @@ export interface PausedSession {
   sessionId: string;
   question: string;
   timestamp: number;
+  currentPhaseIndex?: number;
+  error?: string;
 }
 
 export interface ResearchResumeCardProps {
@@ -36,7 +38,13 @@ export function ResearchResumeCard({
         {sessions.map((s) => (
           <div key={s.sessionId} className="research-resume-item">
             <div className="research-resume-question">{s.question}</div>
-            <div className="research-resume-meta">{formatRelativeTime(s.timestamp)}</div>
+            <div className="research-resume-meta">
+              {formatRelativeTime(s.timestamp)}
+              {s.currentPhaseIndex != null && s.currentPhaseIndex > 0 && (
+                <span className="research-resume-phase">{getString('research-completed-phases', { phase: s.currentPhaseIndex })}</span>
+              )}
+            </div>
+            {s.error && <div className="research-resume-error">{s.error}</div>}
             <div className="research-resume-actions">
               <button
                 className="research-btn research-btn-start"

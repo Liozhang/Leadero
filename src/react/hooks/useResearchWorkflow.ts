@@ -121,6 +121,8 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
           sessionId: s.sessionId,
           question: s.question,
           timestamp: s.createdAt,
+          currentPhaseIndex: s.currentPhaseIndex,
+          error: s.error,
         }));
         setPausedSessions(mapped);
       }).catch(() => {});
@@ -153,6 +155,8 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
           sessionId: s.sessionId,
           question: s.question,
           timestamp: s.updatedAt || s.createdAt,
+          currentPhaseIndex: s.currentPhaseIndex,
+          error: s.error,
         }));
         setPausedSessions(mapped);
         getStore().set(researchStateAtom, { phase: 'paused' });

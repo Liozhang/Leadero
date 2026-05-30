@@ -593,6 +593,7 @@ research-no-clarification = 問題表述清晰，無需額外釐清，直接開�
 research-cancelled = 研究已取消。
 research-already-running = 已有研究正在進行中。
 research-tool-calls = { $count } 次工具調用
+research-completed-phases = 已完成 { $phase }/5 階段
 research-paused = 研究已暫停 — 可稍後繼續。
 research-resume-failed = 該研究的進度資料已遺失，請使用 /research 重新開始。
 research-resume-title = 未完成的研究會話

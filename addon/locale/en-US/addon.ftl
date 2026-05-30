@@ -756,6 +756,7 @@ research-no-clarification = Question is clear enough — proceeding directly to 
 research-cancelled = Research cancelled.
 research-already-running = A research session is already running.
 research-tool-calls = { $count } tool calls
+research-completed-phases = Completed { $phase }/5 phases
 research-paused = Research paused — you can resume later.
 research-resume-failed = Progress data for this research session was lost. Please use /research to start a new one.
 research-resume-title = Paused Research Session
