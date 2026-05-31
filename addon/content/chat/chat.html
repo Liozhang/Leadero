@@ -17,20 +17,22 @@
        and will fail because the diagrams are rendered dynamically by React later. */
     var _mermaidInitDone = false;
     function _initMermaid() {
-      if (_mermaidInitDone) return;
-      if (typeof mermaid === 'undefined') return;
+      if (_mermaidInitDone) return false;
+      if (typeof mermaid === 'undefined') return false;
       _mermaidInitDone = true;
       try {
         mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
       } catch(e) {}
+      return true;
     }
     /* Try immediately (in case script loaded before this inline block) */
     _initMermaid();
-    /* Also try when mermaid defines itself (async script may arrive later) */
+    /* Also try when mermaid defines itself (async script may arrive later).
+       10-second cap prevents a permanent timer if the script fails to load. */
     var _mermaidTimer = setInterval(function() {
       if (_initMermaid()) clearInterval(_mermaidTimer);
-      if (typeof mermaid !== 'undefined') clearInterval(_mermaidTimer);
     }, 200);
+    setTimeout(function() { clearInterval(_mermaidTimer); }, 10000);
   </script>
   <!-- React bundle loaded from chrome:// (same-origin, must load before app starts) -->
   <script src="chrome://leadero/content/reactBundle.js"></script>

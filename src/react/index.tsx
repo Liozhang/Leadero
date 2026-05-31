@@ -56,7 +56,7 @@ try {
 let roots = new Map<HTMLElement, Root>();
 
 /** Expose render method for diagnostics */
-export const __renderMethod: string = 'none';
+export let __renderMethod: string = 'none';
 
 function unmountFromElement(container: HTMLElement): void {
   const root = roots.get(container);
@@ -214,6 +214,16 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
     }
     let initTimeout = window.setTimeout(() => {
       window.removeEventListener('message', onInit);
+      // Show error feedback instead of leaving GlobeSpinner forever
+      root.render(
+        <Provider store={store}>
+          <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#dc2626', fontFamily: 'sans-serif', padding: 20 }}>
+              Chat failed to initialize within 30 seconds.
+            </div>
+          </div>
+        </Provider>
+      );
     }, 30000);
     window.addEventListener('message', onInit);
   }

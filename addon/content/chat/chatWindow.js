@@ -57,11 +57,14 @@ function createChatIframe(sessionId, soulId) {
   };
   window.addEventListener("message", readyHandler);
 
-  // Method 2 (fallback): load event
+  // Method 2 (fallback): load event — add a small delay to allow
+  // reactBundle.js to execute and register its message listener before
+  // we send leadero-init.  The readyHandler (Method 1) remains the
+  // preferred path with no delay.
   iframe.addEventListener("load", function() {
     window.removeEventListener("message", readyHandler);
     _dbg("loadFallback", true);
-    initialize();
+    setTimeout(initialize, 50);
   });
 
   // Method 3: error event

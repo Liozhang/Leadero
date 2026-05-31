@@ -409,7 +409,7 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
     }
-  }, [store]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps — store is a singleton from getStore()
 
   // Token buffer: accumulate tokens in a closure variable and flush to atom
   // at ~150ms intervals. This prevents 30-50 full markdown parses/sec that
@@ -423,7 +423,7 @@ export function useProgressEvents(sessionId: string) {
       tokenBufferRef.current = '';
       store.set(streamingContentAtom, (prev: string) => prev + buffered);
     }
-  }, [store]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps — store is a singleton from getStore()
 
   const handleStream = useCallback((event: any) => {
     const detail = event?.detail ?? event;
@@ -454,7 +454,7 @@ export function useProgressEvents(sessionId: string) {
         // Tool call progress — future: show inline tool execution
         break;
     }
-  }, [store, flushTokens]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps — store singleton, flushTokens stable ref
 
   useEffect(() => {
     // In iframe mode: events arrive via postMessage (routed through __bridge.on())
@@ -480,7 +480,7 @@ export function useProgressEvents(sessionId: string) {
         flushTimerRef.current = null;
       }
     };
-  }, [handleProgress, handleStream, flushTokens]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps — handlers are stable (empty deps)
 }
 
 async function reloadMessages(

@@ -169,9 +169,12 @@ export class ChatWindowBridge {
     if (data.type === 'leadero-notify' && data.event) {
       const payload = restoreUndefined(data.payload);
       setTimeout(() => {
-        this.handleRequest(null as any, data.event, payload).catch(() => {
-          // Fire-and-forget: no response needed, swallow errors
-        });
+        // Dispatch directly to action handler — skip handleRequest to avoid
+        // a useless sendResponse postMessage round-trip (no id to correlate).
+        const handler = this.actionHandlers[data.event];
+        if (handler) {
+          Promise.resolve(handler(payload)).catch(() => { /* fire-and-forget */ });
+        }
       }, 0);
     }
   }
@@ -214,6 +217,10 @@ export class ChatWindowBridge {
       cb();
     }
     this.destroyCallbacks = [];
+
+    // Clear iframe reference so postMessage is never sent to a closed window
+    this.iframeWin = null;
+    delete (this.win as any).__chatBridge;
     this.win = null;
   }
 
