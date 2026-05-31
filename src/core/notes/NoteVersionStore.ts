@@ -150,6 +150,20 @@ class NoteVersionStore {
   }
 
   /**
+   * Delete all versions for a specific note.
+   * Used when the note (or its parent item) is being deleted from Zotero.
+   */
+  async deleteVersionsForNote(noteId: number): Promise<void> {
+    await this.initialize();
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM ${TABLE} WHERE note_id = ?`,
+        [noteId],
+      );
+    } catch { /* silent */ }
+  }
+
+  /**
    * Cleanup: keep at most maxVersions per note (FIFO — delete oldest).
    */
   async cleanupOldVersions(

@@ -270,6 +270,17 @@ class ReadingProgressManager {
     };
   }
 
+  async deleteEntry(itemId: number): Promise<void> {
+    try {
+      await (Zotero as any).DB.queryAsync(
+        "DELETE FROM " + TABLE + " WHERE item_id = ?",
+        [itemId],
+      );
+    } catch (e) {
+      Zotero.debug("[Leadero] ReadingProgress.deleteEntry failed: " + e);
+    }
+  }
+
   async getEntry(itemId: number): Promise<ReadingProgressEntry | null> {
     const rows = await (Zotero as any).DB.queryAsync(
       "SELECT * FROM " + TABLE + " WHERE item_id = ?",

@@ -207,6 +207,17 @@ class EmbeddingStore {
     }
   }
 
+  async deleteEmbeddingsByItemId(itemId: number): Promise<void> {
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_embeddings WHERE item_id = ?`,
+        [itemId],
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.deleteEmbeddingsByItemId failed for item ${itemId}: ${e}`);
+    }
+  }
+
   async clearAll(model?: string): Promise<void> {
     try {
       if (model) {

@@ -634,6 +634,66 @@ class AcademicBrainStore {
     } catch { /* best effort */ }
   }
 
+  /**
+   * Clean up data associated with the given item IDs:
+   * 1. Delete processing_log entries for these items
+   * 2. Remove these item IDs from knowledge.source_item_ids JSON arrays
+   *    (concepts are shared across items — only remove the link, not the concept)
+   */
+  async cleanupForItems(itemIds: number[]): Promise<void> {
+    if (itemIds.length === 0) return;
+    try {
+      // 1. Delete processing_log entries
+      for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
+        const batch = itemIds.slice(i, i + BATCH_SIZE);
+        const placeholders = batch.map(() => '?').join(',');
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_knowledge_processing_log WHERE item_id IN (${placeholders})`,
+          batch,
+        );
+      }
+
+      // 2. Remove item IDs from source_item_ids JSON arrays
+      for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
+        const batch = itemIds.slice(i, i + BATCH_SIZE);
+        const idSet = new Set(batch);
+        const conditions = batch.map(() => `source_item_ids LIKE ? ESCAPE '\\'`);
+        const params = batch.map((id) => `%${id}%`);
+
+        const rows: any[] = await Zotero.DB.queryAsync(
+          `SELECT id, source_item_ids FROM leadero_academic_knowledge WHERE (${conditions.join(' OR ')})`,
+          params,
+        );
+        if (!rows || rows.length === 0) continue;
+
+        const updates: Array<{ id: number; newValue: string | null }> = [];
+        for (const row of rows) {
+          try {
+            let ids: number[] = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
+            const before = ids.length;
+            ids = ids.filter((id: number) => !idSet.has(id));
+            if (ids.length !== before) {
+              updates.push({ id: row.id, newValue: ids.length > 0 ? JSON.stringify(ids) : null });
+            }
+          } catch { /* corrupted JSON — skip */ }
+        }
+
+        if (updates.length > 0) {
+          await Zotero.DB.executeTransaction(async () => {
+            for (const u of updates) {
+              await Zotero.DB.queryAsync(
+                `UPDATE leadero_academic_knowledge SET source_item_ids = ? WHERE id = ?`,
+                [u.newValue, u.id],
+              );
+            }
+          });
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.cleanupForItems failed: ${e}`);
+    }
+  }
+
   // ─── Statistics ───────────────────────────────────────────────────
 
   async getStats(): Promise<BrainStats> {

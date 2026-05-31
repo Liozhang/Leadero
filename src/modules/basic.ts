@@ -65,6 +65,82 @@ export function registerNotifier() {
         }
       }
 
+      // ─── Item trash/delete cleanup (fire-and-forget) ─────────
+      if (type === "item" && (event === "trash" || event === "delete")) {
+        const itemIDs = ids
+          .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))
+          .filter((id) => !isNaN(id));
+        if (itemIDs.length > 0) {
+          (async () => {
+            try {
+              const { default: embeddingStore } = await import("../core/search/EmbeddingStore");
+              const { default: readingProgress } = await import("../core/reading/ReadingProgress");
+              const { default: tokenUsageStore } = await import("../core/ai/TokenUsageStore");
+              const { default: brainStore } = await import("../core/brain/AcademicBrainStore");
+              const { default: noteLinker } = await import("../core/notes/NoteLinker");
+
+              await Promise.allSettled([
+                ...itemIDs.map((id) => embeddingStore.deleteEmbeddingsByItemId(id).catch(() => {})),
+                ...itemIDs.map((id) => readingProgress.deleteEntry(id).catch(() => {})),
+                tokenUsageStore.deleteByItemIds(itemIDs),
+                brainStore.cleanupForItems(itemIDs),
+                ...itemIDs.map((id) => noteLinker.deleteLinksForItem(id).catch(() => {})),
+              ]);
+            } catch (e) {
+              Zotero.debug(`[Leadero] Item cleanup failed: ${e}`);
+            }
+          })();
+        }
+      }
+
+      // ─── Note version cleanup on item trash/delete (fire-and-forget) ─────────
+      if (type === "item" && (event === "trash" || event === "delete")) {
+        const itemIDs = ids
+          .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))
+          .filter((id) => !isNaN(id));
+        if (itemIDs.length > 0) {
+          (async () => {
+            try {
+              const { default: noteVersionStore } = await import("../core/notes/NoteVersionStore");
+              for (const id of itemIDs) {
+                try {
+                  const item = await Zotero.Items.getAsync(id);
+                  if (item) {
+                    if (item.isRegularItem()) {
+                      for (const noteId of item.getNotes()) {
+                        await noteVersionStore.deleteVersionsForNote(noteId);
+                      }
+                    }
+                    if (item.isNote()) {
+                      await noteVersionStore.deleteVersionsForNote(id);
+                    }
+                  }
+                } catch { /* item may be unloaded on delete */ }
+              }
+            } catch (e) {
+              Zotero.debug(`[Leadero] NoteVersion cleanup failed: ${e}`);
+            }
+          })();
+        }
+      }
+
+      // ─── Collection delete cleanup (fire-and-forget) ─────────
+      if (type === "collection" && event === "delete") {
+        const collectionIDs = ids
+          .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))
+          .filter((id) => !isNaN(id));
+        if (collectionIDs.length > 0) {
+          (async () => {
+            try {
+              const { default: tokenUsageStore } = await import("../core/ai/TokenUsageStore");
+              await tokenUsageStore.deleteByCollectionIds(collectionIDs);
+            } catch (e) {
+              Zotero.debug(`[Leadero] Collection cleanup failed: ${e}`);
+            }
+          })();
+        }
+      }
+
       addon.hooks.onNotify(event, type, ids, extraData);
     },
   };

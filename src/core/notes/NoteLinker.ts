@@ -213,6 +213,18 @@ class NoteLinker {
       .filter((w) => w.length > 2 && !stopWords.has(w))
       .slice(0, 50);
   }
+
+  /**
+   * Delete all links referencing the given item ID.
+   */
+  async deleteLinksForItem(itemId: number): Promise<void> {
+    try {
+      await (Zotero as any).DB.queryAsync(
+        "DELETE FROM " + LINKS_TABLE + " WHERE from_item_id = ? OR to_item_id = ?",
+        [itemId, itemId],
+      );
+    } catch { /* table may not exist yet */ }
+  }
 }
 
 export default new NoteLinker();
