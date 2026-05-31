@@ -369,7 +369,7 @@
 
 /* Inline added (new text) */
 .leadero-root .diff-added {
-  background: rgba(34, 197, 94, 0.1);
+  background: var(--accent-green-bg, rgba(34, 197, 94, 0.10));
   color: var(--accent-green, #22c55e);
   padding: 1px 3px;
   border-radius: 2px;
@@ -411,7 +411,7 @@
 
 /* Block-level before/after content */
 .leadero-root .diff-deleted-block {
-  background: rgba(229, 83, 75, 0.06);
+  background: var(--accent-red-bg, rgba(229, 83, 75, 0.10));
   border-left: 2px solid rgba(229, 83, 75, 0.3);
   padding: var(--space-1) var(--space-1-5);
   border-radius: 0 3px 3px 0;
@@ -424,7 +424,7 @@
 }
 
 .leadero-root .diff-added-block {
-  background: rgba(34, 197, 94, 0.06);
+  background: var(--accent-green-bg, rgba(34, 197, 94, 0.10));
   border-left: 2px solid rgba(34, 197, 94, 0.3);
   padding: var(--space-1) var(--space-1-5);
   border-radius: 0 3px 3px 0;

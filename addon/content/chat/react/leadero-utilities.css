@@ -799,7 +799,7 @@
 
 /* ── GFM table enhancements ── */
 .leadero-root .leadero-markdown table tr:nth-child(even) {
-  background-color: rgba(0, 0, 0, 0.015);
+  background-color: var(--doc-table-alt-bg);
 }
 .leadero-root .leadero-markdown table tr:hover {
   background-color: var(--fill-senary, #f5f5f5);
