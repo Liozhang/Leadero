@@ -9,8 +9,6 @@ import appStateManager from "./core/state/AppStateManager";
 import {
   registerStyleSheet,
   unregisterStyleSheet,
-  registerItemPaneSection,
-  registerNoteEditSection,
   registerToolbarButton,
   unregisterToolbarButton,
 } from "./modules/ui";
@@ -72,7 +70,6 @@ import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
 import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
 import providerHealthChecker from "./core/search/ProviderHealthChecker";
 import hookManager from "./core/hooks/HookManager";
-import { registerContextPane } from "./modules/contextPane";
 import { handleShortcut } from "./shortcuts";
 
 async function onStartup() {
@@ -375,9 +372,7 @@ async function onStartup() {
   registerNotifier();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
   registerShortcuts();
-  // registerReaderItemPaneSection() — disabled: reader sidebar section removed
   registerItemTreeColumns();
-  // registerContextPane() — disabled: placeholder sections removed
   registerAIInfoRows();
   registerCustomRow();
 

@@ -3,9 +3,6 @@ import chatWindowManager from "../ui/chat/ChatWindowManager";
 import { ensureSidebarVisible, toggleSidebar } from "./sidebar";
 import { setHtmlContent } from "./_dom";
 
-export { registerItemPaneSection } from "./itemPaneSection";
-export { registerNoteEditSection } from "./noteEditSection";
-
 /** Track created stylesheet elements per window for cleanup */
 const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
 
@@ -75,6 +72,7 @@ export async function registerReaderItemPaneSection() {
       if (!readerPaneListenerAttached) {
         readerPaneListenerAttached = true;
         (globalThis as any).document?.addEventListener("click", async (e: Event) => {
+          try {
           const container = (e.target as HTMLElement).closest(".leadero-reader-container") as HTMLElement | null;
           if (!container) return;
           const actionEl = (e.target as HTMLElement).closest("[data-action]") as HTMLElement | null;
@@ -107,6 +105,9 @@ export async function registerReaderItemPaneSection() {
                 detail: { action: 'ask', text: '', itemId },
               }));
             } catch {}
+          }
+          } catch (e) {
+            Zotero.debug(`[Leadero] Reader pane action error: ${e}`);
           }
         });
       }
