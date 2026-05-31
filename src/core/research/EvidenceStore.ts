@@ -25,6 +25,9 @@ export class EvidenceStore {
   private pendingSaves: Promise<void>[] = [];
   private sessionId: string;
   private collectionId?: number;
+  /** Accumulated academic search note — all search-online-papers results merged into one */
+  private mergedAcademicNoteId: number = 0;
+  private mergedAcademicQueries: string[] = [];
 
   constructor(sessionId: string, collectionId?: number) {
     this.sessionId = sessionId;
@@ -38,6 +41,12 @@ export class EvidenceStore {
   hydrateFromEntries(savedEntries: EvidenceEntry[]): void {
     this.entries = savedEntries;
     this.archived = new Set(savedEntries.map(e => this.dedupKeyFor(e)));
+    // Restore merged academic search state
+    const academicEntry = savedEntries.find(e => e.type === "academic-search");
+    if (academicEntry) {
+      this.mergedAcademicNoteId = academicEntry.noteId;
+      this.mergedAcademicQueries = academicEntry.source.split("|").filter(Boolean);
+    }
   }
 
   /**
@@ -560,14 +569,14 @@ export class EvidenceStore {
     const query = args.query as string | undefined;
     if (!query) return;
 
-    const dedupKey = `search:${query}`;
-    if (this.archived.has(dedupKey)) return;
-
     // Build structured list from articles
     const articles: any[] = parsed.articles || parsed.results || [];
     if (articles.length === 0) return;
 
-    let content = `<p><b>查询:</b> ${escapeHtml(query)} | <b>结果:</b> ${articles.length} 篇</p><ul>`;
+    // Skip duplicate queries
+    if (this.mergedAcademicQueries.includes(query)) return;
+
+    let sectionHtml = `<p><b>查询:</b> ${escapeHtml(query)} | <b>结果:</b> ${articles.length} 篇</p><ul>`;
     for (const article of articles.slice(0, 30)) {
       const title = escapeHtml(article.title || "Untitled");
       const authorsStr = Array.isArray(article.authors)
@@ -578,20 +587,43 @@ export class EvidenceStore {
       const doi = article.doi ? `<a href="https://doi.org/${escapeHtml(article.doi)}">DOI</a>` : "";
       const articleUrl = article.url || article.oaUrl ? `<a href="${escapeHtml(article.url || article.oaUrl)}">链接</a>` : "";
       const itemId = article.itemId ? ` [Zotero:${article.itemId}]` : "";
-      content += `<li>${title}${year ? ` (${year})` : ""}${authors ? ` — ${authors}` : ""} ${doi} ${articleUrl}${itemId}</li>`;
+      sectionHtml += `<li>${title}${year ? ` (${year})` : ""}${authors ? ` — ${authors}` : ""} ${doi} ${articleUrl}${itemId}</li>`;
     }
-    content += "</ul>";
+    sectionHtml += "</ul>";
 
-    const html = this.buildNoteHtml(`学术搜索: ${query}`, query, "academic-search", content, true);
+    this.mergedAcademicQueries.push(query);
 
-    const entry: EvidenceEntry = {
-      noteId: 0,
-      type: "academic-search",
-      source: query,
-      title: `学术搜索: ${query}`,
-      confidence: 'low',
-    };
-    this.trackSave(entry, this.saveNote(html));
+    if (this.mergedAcademicNoteId === 0) {
+      // First search: create entry + note
+      const html = this.buildNoteHtml("学术搜索结果集", query, "academic-search", sectionHtml, true);
+      const entry: EvidenceEntry = {
+        noteId: 0,
+        type: "academic-search",
+        source: query,
+        title: "学术搜索结果集",
+        confidence: 'low',
+      };
+      const savePromise = this.saveNote(html);
+      savePromise.then((noteId) => {
+        if (noteId) this.mergedAcademicNoteId = noteId;
+      });
+      this.trackSave(entry, savePromise);
+    } else {
+      // Subsequent searches: append to existing note
+      try {
+        const note = Zotero.Items.get(this.mergedAcademicNoteId);
+        if (note) {
+          note.setNote(note.getNote() + sectionHtml);
+          this.pendingSaves.push(note.saveTx().catch(() => {}));
+        }
+      } catch { /* note may have been deleted */ }
+      // Update entry metadata
+      const entry = this.entries.find(e => e.type === "academic-search");
+      if (entry) {
+        entry.title = `学术搜索结果集 (${this.mergedAcademicQueries.length} 次搜索)`;
+        entry.source = this.mergedAcademicQueries.join("|");
+      }
+    }
   }
 
   private archiveDeepSearch(args: Record<string, any>, parsed: any): void {
