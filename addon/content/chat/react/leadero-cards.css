@@ -11,7 +11,7 @@
   border-radius: var(--radius-lg); background: var(--material-sidepane, #ffffff); color: var(--fill-primary, #1a1a1a);
   font-size: var(--text-sm); outline: none; box-sizing: border-box;
 }
-.leadero-root .search-bar-input:focus { border-color: var(--accent-blue, #2ea8e5); box-shadow: 0 0 0 2px var(--accent-blue-ring); }
+.leadero-root .search-bar-input:focus { border-color: var(--accent-blue, #2ea8e5); box-shadow: 0 0 0 2px var(--accent-blue-ring, rgba(46, 168, 229, 0.15)); }
 .leadero-root .search-bar-clear { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); color: var(--fill-tertiary, #999999); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
 .leadero-root .search-bar-clear:hover { background-color: var(--fill-quinary, #e0e0e0); }
 .leadero-root .search-results { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }

@@ -221,7 +221,7 @@
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 14px; height: 14px; border-radius: 50%; color: var(--accent-blue, #2ea8e5);
 }
-.leadero-root .custom-instructions-chip-remove:hover { background-color: var(--accent-blue-ring); }
+.leadero-root .custom-instructions-chip-remove:hover { background-color: var(--accent-blue-ring, rgba(46, 168, 229, 0.15)); }
 
 /* Custom Instructions inline editor */
 .leadero-root .custom-instructions-editor {

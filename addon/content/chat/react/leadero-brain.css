@@ -1100,7 +1100,7 @@
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--fill-primary);
+  color: var(--fill-primary, #1a1a1a);
 }
 
 .leadero-root .brain-extraction-modes {
