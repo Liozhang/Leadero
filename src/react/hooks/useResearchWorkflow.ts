@@ -16,12 +16,7 @@ import { useLeaderoAPI } from './useLeaderoAPI';
 import { sendToBackend } from '../utils/bridge';
 import { getStore } from '../store';
 import { getString } from '../utils/locale';
-
-export interface PausedSession {
-  sessionId: string;
-  question: string;
-  timestamp: number;
-}
+import type { PausedSession } from '../components/Cards/ResearchResumeCard';
 
 export interface UseResearchWorkflowReturn {
   researchState: ReturnType<typeof useAtomValue<typeof researchStateAtom>>;

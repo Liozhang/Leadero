@@ -32,7 +32,7 @@ export function ResearchResumeCard({
   if (sessions.length === 0) return null;
 
   return (
-    <div className="research-card resume-card">
+    <div className="research-card">
       <div className="research-card-header">{getString('research-resume-title')}</div>
       <div className="research-resume-list">
         {sessions.map((s) => (
