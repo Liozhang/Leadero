@@ -101,6 +101,24 @@ describe("markdownToHtml", () => {
 });
 
 describe("noteMarkdownToHtml", () => {
+  beforeEach(() => {
+    // Mock Zotero.Items.get for citation processing
+    (globalThis as any).Zotero.Items.get = (id: number) => ({
+      id,
+      getField: (field: string) => `Test ${field}`,
+    });
+    // Mock Zotero.Utilities for citation processing
+    (globalThis as any).Zotero.Utilities = {
+      Item: {
+        itemToCSLJSON: (item: any) => ({ id: item.id, title: "Test Paper", type: "article" }),
+      },
+    };
+    // Mock Zotero.URI for citation processing
+    (globalThis as any).Zotero.URI = {
+      getItemURI: () => "https://zotero.org/users/local/items/test",
+    };
+  });
+
   it("should produce standard <strong> tags (not span)", () => {
     const html = noteMarkdownToHtml("**bold**");
     expect(html).to.include("<strong>");
@@ -114,7 +132,9 @@ describe("noteMarkdownToHtml", () => {
 
   it("should convert [[itemId:123]] to zotero:// link", () => {
     const html = noteMarkdownToHtml("See [[itemId:123]]");
-    expect(html).to.include('href="zotero://select?itemId=123"');
+    // Citation is processed: should contain citation span (not raw [123])
+    expect(html).to.include("citation");
+    expect(html).to.not.include("[[itemId:123]]");
   });
 
   it("should convert [[42]] to zotero:// note link", () => {

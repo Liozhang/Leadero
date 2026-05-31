@@ -39,45 +39,50 @@ const origGetEmbedding = EmbeddingStore.getEmbedding.bind(EmbeddingStore);
 const origStoreEmbedding = EmbeddingStore.storeEmbedding.bind(EmbeddingStore);
 const origGetEmbeddingsForItems = EmbeddingStore.getEmbeddingsForItems.bind(EmbeddingStore);
 
+function installEmbeddingMock() {
+  (EmbeddingStore as any).getEmbedding = async (itemId: number, model: string) => {
+    const entry = embeddingData.get(embeddingKey(itemId, model));
+    return entry ? entry.embedding : null;
+  };
+
+  (EmbeddingStore as any).storeEmbedding = async (
+    itemId: number,
+    embedding: number[],
+    model: string,
+    searchText?: string,
+    itemType?: string,
+  ) => {
+    embeddingData.set(embeddingKey(itemId, model), {
+      embedding,
+      searchText: searchText || "",
+      itemType: itemType || "item",
+    });
+  };
+
+  (EmbeddingStore as any).getEmbeddingsForItems = async (
+    itemIds: number[],
+    model: string,
+  ): Promise<Array<{ itemId: number; embedding: number[]; searchText?: string }>> => {
+    const results: Array<{ itemId: number; embedding: number[]; searchText?: string }> = [];
+    for (const id of itemIds) {
+      const entry = embeddingData.get(embeddingKey(id, model));
+      if (entry) {
+        results.push({ itemId: id, embedding: entry.embedding, searchText: entry.searchText });
+      }
+    }
+    return results;
+  };
+}
+
 function embeddingKey(itemId: number, model: string) {
   return `${itemId}:${model}`;
 }
 
-(EmbeddingStore as any).getEmbedding = async (itemId: number, model: string) => {
-  const entry = embeddingData.get(embeddingKey(itemId, model));
-  return entry ? entry.embedding : null;
-};
-
-(EmbeddingStore as any).storeEmbedding = async (
-  itemId: number,
-  embedding: number[],
-  model: string,
-  searchText?: string,
-  itemType?: string,
-) => {
-  embeddingData.set(embeddingKey(itemId, model), {
-    embedding,
-    searchText: searchText || "",
-    itemType: itemType || "item",
-  });
-};
-
-(EmbeddingStore as any).getEmbeddingsForItems = async (
-  itemIds: number[],
-  model: string,
-): Promise<Array<{ itemId: number; embedding: number[]; searchText?: string }>> => {
-  const results: Array<{ itemId: number; embedding: number[]; searchText?: string }> = [];
-  for (const id of itemIds) {
-    const entry = embeddingData.get(embeddingKey(id, model));
-    if (entry) {
-      results.push({ itemId: id, embedding: entry.embedding, searchText: entry.searchText });
-    }
-  }
-  return results;
-};
-
-// Import after mocking
+// Import after mock setup function is defined
 import CollectionIndexerModule from "../../src/core/team/CollectionIndexer";
+
+// Install initial mock for module import time
+installEmbeddingMock();
 
 // Helper: mock Zotero items
 function makeMockItem(overrides: Record<string, any> = {}) {
@@ -126,6 +131,7 @@ describe("CollectionIndexer", () => {
     mockItems = {};
     mockAnnotations = {};
     embeddingData.clear();
+    installEmbeddingMock();
 
     // Set embedding model pref so ConfigManager.getModelForFeature('embedding') returns a value
     Zotero.Prefs.set("extensions.zotero.leadero.ai.selection.embedding", "text-embedding-3-small");
@@ -176,6 +182,10 @@ describe("CollectionIndexer", () => {
     if (origItemsGetAsync) (Zotero as any).Items.getAsync = origItemsGetAsync;
     if (origCollectionsGetAsync)
       (Zotero as any).Collections.getAsync = origCollectionsGetAsync;
+    // Restore original EmbeddingStore methods
+    (EmbeddingStore as any).getEmbedding = origGetEmbedding;
+    (EmbeddingStore as any).storeEmbedding = origStoreEmbedding;
+    (EmbeddingStore as any).getEmbeddingsForItems = origGetEmbeddingsForItems;
   });
 
   // ============================================================

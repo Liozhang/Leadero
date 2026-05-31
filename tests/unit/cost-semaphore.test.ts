@@ -226,8 +226,84 @@ describe("CostTracker", () => {
     const total = tracker.getTotal("research-1");
     expect(total.inputTokens).to.equal(23000);
     expect(total.outputTokens).to.equal(5000);
-    // modelId should be the last recorded model
-    expect(total.modelId).to.equal("claude-sonnet-4-20250514");
+    // modelId keeps the first recorded model (prevents mid-session cost corruption)
+    expect(total.modelId).to.equal("glm-4-flash");
+  });
+
+  // --- Cleanup ---
+  it("should clean up sessions older than maxAgeMs", () => {
+    tracker.recordUsage("old-session", { promptTokens: 100, completionTokens: 50, totalTokens: 150 }, "gpt-4o");
+
+    // Use maxAgeMs=-1 so (now - time) > -1 is always true
+    tracker.cleanup(-1);
+    expect(tracker.getTotal("old-session")).to.be.null;
+  });
+
+  it("should keep recent sessions during cleanup", () => {
+    tracker.recordUsage("recent", { promptTokens: 100, completionTokens: 50, totalTokens: 150 }, "gpt-4o");
+
+    // Use maxAgeMs=Infinity — nothing should be cleaned
+    tracker.cleanup(Infinity);
+    expect(tracker.getTotal("recent")).to.not.be.null;
+  });
+
+  // --- Currency ---
+  it("should return USD currency for GPT models", () => {
+    tracker.recordUsage("s1", { promptTokens: 100, completionTokens: 50, totalTokens: 150 }, "gpt-4o");
+    expect(tracker.getCurrency("s1")).to.equal("USD");
+  });
+
+  it("should return CNY currency for GLM models", () => {
+    tracker.recordUsage("s1", { promptTokens: 100, completionTokens: 50, totalTokens: 150 }, "glm-4-flash");
+    expect(tracker.getCurrency("s1")).to.equal("CNY");
+  });
+
+  it("should return USD for nonexistent session (default)", () => {
+    expect(tracker.getCurrency("none")).to.equal("USD");
+  });
+
+  // --- Reasoning tokens ---
+  it("should accumulate reasoning tokens", () => {
+    tracker.recordUsage("s1", {
+      promptTokens: 1000,
+      completionTokens: 200,
+      totalTokens: 1200,
+      reasoningTokens: 500,
+    }, "gpt-4o");
+
+    const total = tracker.getTotal("s1");
+    expect(total.reasoningTokens).to.equal(500);
+  });
+
+  it("should accumulate reasoning tokens across multiple calls", () => {
+    tracker.recordUsage("s1", {
+      promptTokens: 1000,
+      completionTokens: 200,
+      totalTokens: 1200,
+      reasoningTokens: 500,
+    }, "gpt-4o");
+
+    tracker.recordUsage("s1", {
+      promptTokens: 2000,
+      completionTokens: 300,
+      totalTokens: 2300,
+      reasoningTokens: 300,
+    }, "gpt-4o");
+
+    const total = tracker.getTotal("s1");
+    expect(total.reasoningTokens).to.equal(800);
+  });
+
+  // --- formatCost edge cases ---
+  it("should format CNY cost with ¥ prefix for Qwen model", () => {
+    tracker.recordUsage("s1", {
+      promptTokens: 1000,
+      completionTokens: 500,
+      totalTokens: 1500,
+    }, "qwen-max");
+
+    const formatted = tracker.formatCost("s1");
+    expect(formatted).to.match(/^¥0\.\d{4}$/);
   });
 });
 

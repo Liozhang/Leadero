@@ -62,6 +62,10 @@ let nextKnowledgeId = 1;
 let nextRelationId = 1;
 let nextLogId = 1;
 
+/** Saved original query/queryAsync for restoration in after() */
+let _savedOriginalQuery: any;
+let _savedOriginalQueryAsync: any;
+
 /**
  * Install brain-table SQL handlers into the Zotero mock.
  *
@@ -95,14 +99,15 @@ function installBrainMock(): void {
     }
 
     if (sql.includes("UPDATE leadero_academic_knowledge")) {
-      // SET description = ?, level = ?, confidence = ?, keywords = ?, metadata = ?, updated_at = ? WHERE id = ?
+      // SET description = ?, level = ?, confidence = ?, keywords = ?, metadata = ?, source_item_ids = ?, updated_at = ? WHERE id = ?
       const desc = params![0];
       const level = params![1];
       const conf = params![2];
       const kw = params![3];
       const meta = params![4];
-      const updatedAt = params![5];
-      const id = params![6];
+      const sourceItemIds = params![5];
+      const updatedAt = params![6];
+      const id = params![7];
       const row = knowledgeStore.get(id);
       if (row) {
         row.description = desc;
@@ -441,7 +446,16 @@ import brainStore from "../../src/core/brain/AcademicBrainStore";
 
 describe("AcademicBrainStore", () => {
   before(() => {
+    const zotero = (globalThis as any).Zotero;
+    _savedOriginalQuery = zotero.DB.query;
+    _savedOriginalQueryAsync = zotero.DB.queryAsync;
     installBrainMock();
+  });
+
+  after(() => {
+    const zotero = (globalThis as any).Zotero;
+    zotero.DB.query = _savedOriginalQuery;
+    zotero.DB.queryAsync = _savedOriginalQueryAsync;
   });
 
   beforeEach(() => {
