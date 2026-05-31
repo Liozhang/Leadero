@@ -12,6 +12,8 @@ export function registerPrefs() {
   });
 }
 
+let _notifierID: string;
+
 export function registerNotifier() {
   const callback: { notify: (event: string, type: string, ids: (string | number)[], extraData: { [key: string]: any }) => Promise<void> } = {
     notify: async (
@@ -21,7 +23,7 @@ export function registerNotifier() {
       extraData: { [key: string]: any },
     ) => {
       if (!addon?.data.alive) {
-        Zotero.Notifier.unregisterObserver(notifierID);
+        Zotero.Notifier.unregisterObserver(_notifierID);
         return;
       }
 
@@ -146,7 +148,7 @@ export function registerNotifier() {
   };
 
   // Extended event types for comprehensive monitoring
-  const notifierID = Zotero.Notifier.registerObserver(callback, [
+  _notifierID = Zotero.Notifier.registerObserver(callback, [
     "tab",           // Tab events
     "item",          // Item events (add, modify, delete, move)
     "file",          // File events
@@ -162,11 +164,17 @@ export function registerNotifier() {
   Zotero.Plugins.addObserver({
     shutdown: ({ id }) => {
       if (id === addon.data.config.addonID) {
-        Zotero.Notifier.unregisterObserver(notifierID);
+        Zotero.Notifier.unregisterObserver(_notifierID);
         AutoAnalyzer.cancelAll();
         AutoActions.cancelAll();
       }
     },
   });
+}
 
+export function unregisterNotifierObserver() {
+  if (_notifierID) {
+    Zotero.Notifier.unregisterObserver(_notifierID);
+    _notifierID = "";
+  }
 }
