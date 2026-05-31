@@ -1491,6 +1491,37 @@ soul-name-translation-bridge = 翻譯橋樑
 soul-name-daily-companion = 日常科研夥伴
 soul-name-organization-master = 文獻管理大師
 
+# ── Research Dashboard UI ──
+research-dash-title = 深度研究
+research-filter-all = 全部
+research-filter-running = 進行中
+research-filter-paused = 已暫停
+research-filter-completed = 已完成
+research-no-sessions = 暫無研究任務
+research-empty-title = 開始深度研究
+research-empty-desc = 對你的問題進行多源學術分析，自動產生結構化報告
+research-empty-tip = ── 或在聊天中使用 /research ──
+research-empty-start = 新建研究
+research-form-question = 研究問題 *
+research-form-question-placeholder = 請輸入你想深度研究的問題...
+research-form-scope = 研究範圍（選填）
+research-form-scope-placeholder = 指定時間範圍、方法論、特定領域等限制條件...
+research-form-collection = 文獻集（選填）
+research-form-collection-all = 全部文獻庫
+research-form-cancel = 取消
+research-form-start = 開始研究
+research-form-starting = 正在啟動...
+research-report-date = 完成於 { $date }
+research-report-confidence = 置信度 { $confidence }%
+research-report-copy = 複製
+research-report-export = 匯出 Markdown
+research-report-empty = 暫無報告內容
+research-bibliography-empty = 暫無參考文獻
+research-evidence-empty = 暫無證據條目
+research-report-tab-report = 報告
+research-report-tab-bibliography = 參考文獻
+research-report-tab-evidence = 證據
+
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概覽
 brain-nav-concepts = 概念瀏覽

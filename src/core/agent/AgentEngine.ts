@@ -259,6 +259,16 @@ class AgentEngine {
   }
 
   /**
+   * Force-reset engine state from external code (safety net in handleCancelExecution).
+   * Resets the state machine to idle so subsequent messages aren't blocked.
+   * execute()'s finally block will still run and call reset() again (idempotent).
+   */
+  forceReset(): void {
+    this.cancelToken = { aborted: true };
+    this.stateMachine.reset();
+  }
+
+  /**
    * Execute using AI SDK maxSteps for automatic tool calling
    * Delegates to execute() which already handles multi-step tool calling.
    */

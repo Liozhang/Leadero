@@ -9,7 +9,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { generateText, generateObject, embed, jsonSchema, LanguageModelV1 } from 'ai';
-import { streamChatCompletion } from './StreamingFetch';
+import { streamChatCompletion, type StreamingFetchResult } from './StreamingFetch';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
@@ -155,6 +155,8 @@ class UnifiedAIProvider implements IAIProvider {
   private languageModel: LanguageModelV1 | null = null;
   private languageModelOverrides = new Map<string, LanguageModelV1>();
   private zoteroFetch = new ZoteroFetch();
+  /** Signal object passed to streamChatCompletion so abort() can cancel the XHR. */
+  private currentAbortSignal: { aborted: boolean } | null = null;
   /** Authentication mode: "api_key", "copilot_auth", or "codex_auth" */
   private currentAuthMode: string = "api_key";
 
@@ -176,6 +178,13 @@ class UnifiedAIProvider implements IAIProvider {
     if (this.modelContextWindow > 0) return this.modelContextWindow;
     // Fallback: user preference or default
     return (getPref("ai.model.maxContext") as number) ?? 128000;
+  }
+
+  /** Abort the in-flight streaming XHR. Called by AgentEngine.cancelStream(). */
+  abort(): void {
+    if (this.currentAbortSignal) {
+      this.currentAbortSignal.aborted = true;
+    }
   }
 
   constructor(config: {
@@ -592,7 +601,11 @@ class UnifiedAIProvider implements IAIProvider {
     const body = JSON.stringify(bodyObj);
 
     // Execute streaming request
-    const streamResult = await streamChatCompletion({
+    const signal: { aborted: boolean } = { aborted: false };
+    this.currentAbortSignal = signal;
+    let streamResult: StreamingFetchResult;
+    try {
+    streamResult = await streamChatCompletion({
       url,
       headers,
       body,
@@ -603,7 +616,11 @@ class UnifiedAIProvider implements IAIProvider {
       onToolCallDelta: (tc) => {
         request.onStream!({ type: 'tool_call_delta', toolCall: tc });
       },
+      signal,
     });
+    } finally {
+      this.currentAbortSignal = null;
+    }
 
     // Signal stream end
     request.onStream!({ type: 'stream_end' });

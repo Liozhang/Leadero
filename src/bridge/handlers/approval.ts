@@ -16,10 +16,12 @@ export function handleCancelExecution(ctx: BridgeContext): void {
   ctx.notify('progress', { type: 'approval_resolved', sessionId: ctx.getState().sessionId });
   ctx.notify('progress', { type: 'continuation_resolved', sessionId: ctx.getState().sessionId });
 
-  // Safety net: force-reset UI if execution doesn't end naturally
+  // Safety net: force-reset engine + UI if execution doesn't end naturally
   setTimeout(() => {
     const state = AgentEngine.getState();
     if (state.status !== 'idle') {
+      // Force-reset the engine state so subsequent messages aren't blocked
+      AgentEngine.forceReset();
       const bridgeState = ctx.getState();
       if (bridgeState.activeResearchSessionId) {
         const rsid = bridgeState.activeResearchSessionId;

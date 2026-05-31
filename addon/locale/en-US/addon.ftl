@@ -917,6 +917,7 @@ menuitem-check-retraction = Check Retraction
 menuitem-find-pdf = Find PDF
 tools-library-health-check = Library Health Check
 tools-open-brain = Academic Brain
+tools-open-research = Deep Research
 tools-open-usage = Token Usage
 
 # ── Token Usage Dashboard ──
@@ -1501,6 +1502,37 @@ soul-name-presentation-crafter = Presentation Crafter
 soul-name-translation-bridge = Translation Bridge
 soul-name-daily-companion = Daily Companion
 soul-name-organization-master = Organization Master
+
+# ── Research Dashboard UI ──
+research-dash-title = Deep Research
+research-filter-all = All
+research-filter-running = Running
+research-filter-paused = Paused
+research-filter-completed = Completed
+research-no-sessions = No research tasks yet
+research-empty-title = Start a Deep Research
+research-empty-desc = Analyze your question across multiple academic sources with automated structured reports
+research-empty-tip = ── or use /research in chat ──
+research-empty-start = New Research
+research-form-question = Research Question *
+research-form-question-placeholder = Enter the question you want to investigate deeply...
+research-form-scope = Scope (optional)
+research-form-scope-placeholder = Specify time range, methodology, specific domain, or other constraints...
+research-form-collection = Collection (optional)
+research-form-collection-all = Entire Library
+research-form-cancel = Cancel
+research-form-start = Start Research
+research-form-starting = Starting...
+research-report-date = Completed on { $date }
+research-report-confidence = Confidence { $confidence }%
+research-report-copy = Copy
+research-report-export = Export Markdown
+research-report-empty = No report content yet
+research-bibliography-empty = No bibliography entries yet
+research-evidence-empty = No evidence entries yet
+research-report-tab-report = Report
+research-report-tab-bibliography = Bibliography
+research-report-tab-evidence = Evidence
 
 # ── Brain Dashboard UI ──
 brain-nav-overview = Overview

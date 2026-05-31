@@ -905,6 +905,7 @@ menuitem-check-retraction = 检查撤稿
 menuitem-find-pdf = 查找 PDF
 tools-library-health-check = 库健康检查
 tools-open-brain = 学术脑
+tools-open-research = 深度研究
 tools-open-usage = Token 用量
 
 # ── Token 用量统计 ──
@@ -1489,6 +1490,37 @@ soul-name-presentation-crafter = 演示文稿工坊
 soul-name-translation-bridge = 翻译桥梁
 soul-name-daily-companion = 日常科研伙伴
 soul-name-organization-master = 文献管理大师
+
+# ── Research Dashboard UI ──
+research-dash-title = 深度研究
+research-filter-all = 全部
+research-filter-running = 进行中
+research-filter-paused = 已暂停
+research-filter-completed = 已完成
+research-no-sessions = 暂无研究任务
+research-empty-title = 开始深度研究
+research-empty-desc = 对你的问题进行多源学术分析，自动生成结构化报告
+research-empty-tip = ── 或在聊天中使用 /research ──
+research-empty-start = 新建研究
+research-form-question = 研究问题 *
+research-form-question-placeholder = 请输入你想深度研究的问题...
+research-form-scope = 研究范围（可选）
+research-form-scope-placeholder = 指定时间范围、方法论、特定领域等限制条件...
+research-form-collection = 文献集（可选）
+research-form-collection-all = 全部文献库
+research-form-cancel = 取消
+research-form-start = 开始研究
+research-form-starting = 正在启动...
+research-report-date = 完成于 { $date }
+research-report-confidence = 置信度 { $confidence }%
+research-report-copy = 复制
+research-report-export = 导出 Markdown
+research-report-empty = 暂无报告内容
+research-bibliography-empty = 暂无参考文献
+research-evidence-empty = 暂无证据条目
+research-report-tab-report = 报告
+research-report-tab-bibliography = 参考文献
+research-report-tab-evidence = 证据
 
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概览
