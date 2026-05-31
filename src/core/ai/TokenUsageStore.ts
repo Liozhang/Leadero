@@ -229,7 +229,7 @@ class TokenUsageStore {
               (feature, model_id, prompt_tokens, completion_tokens, total_tokens,
                cache_read_tokens, cache_write_tokens, reasoning_tokens, is_estimated,
                session_id, soul_id, item_id, collection_id, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               r.feature, r.modelId, r.promptTokens, r.completionTokens, r.totalTokens,
               r.cacheReadTokens, r.cacheWriteTokens, r.reasoningTokens, r.isEstimated ? 1 : 0,
