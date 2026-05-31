@@ -14,38 +14,36 @@ import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 const RESEARCH_LOCALE_KEYS: string[] = [
   // Window title & nav
   'research-dash-title',
-  'research-dash-new',
   // Filter tabs
   'research-filter-all', 'research-filter-running', 'research-filter-paused', 'research-filter-completed',
   // Task card
-  'research-task-running', 'research-task-paused', 'research-task-completed', 'research-task-failed',
-  'research-task-phase',
+  'research-status-running', 'research-status-paused', 'research-status-completed', 'research-status-failed', 'research-status-cancelled',
   // Empty state
   'research-empty-title', 'research-empty-desc', 'research-empty-tip', 'research-empty-start',
+  'research-no-sessions',
   // New form
-  'research-form-question', 'research-form-question-required',
-  'research-form-scope', 'research-form-collection', 'research-form-select-collection',
-  'research-form-selected-items', 'research-form-start', 'research-form-starting',
-  // Progress (reuse existing keys from leadero-cards)
+  'research-form-question', 'research-form-question-placeholder',
+  'research-form-scope', 'research-form-scope-placeholder',
+  'research-form-collection', 'research-form-collection-all',
+  'research-form-start', 'research-form-starting', 'research-form-cancel',
+  // Progress
   'research-progress-title', 'research-tool-calls', 'research-cancel',
   'research-phase-exploration', 'research-phase-deep-dive', 'research-phase-outline',
   'research-phase-writing', 'research-phase-review',
   'research-dimensions-title', 'research-sections-title',
   'research-phase-label', 'research-dimension-label',
-  // Active view
-  'research-active-cancel', 'research-active-resume',
   // Report view
   'research-report-title', 'research-report-confidence',
   'research-tab-report', 'research-tab-bibliography', 'research-tab-evidence',
-  'research-report-copy', 'research-report-export', 'research-report-copied',
-  'research-report-duration',
+  'research-report-copy', 'research-report-export', 'research-report-date',
+  'research-report-empty', 'research-bibliography-empty', 'research-evidence-empty',
   // Error
-  'research-already-running', 'research-error-unknown',
-  // Resume card (reuse)
+  'research-already-running',
+  // Resume card
   'research-resume-title', 'research-resume', 'research-discard', 'research-start-new',
   'research-completed-phases',
-  // Common
-  'searchable-select-no-match',
+  // Shared time keys (used in TaskCard)
+  'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
 ];
 
 export class ResearchWindowBridge {
