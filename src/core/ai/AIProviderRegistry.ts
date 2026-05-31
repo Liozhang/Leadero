@@ -541,12 +541,16 @@ class UnifiedAIProvider implements IAIProvider {
         const jwt = await CopilotAuth.getValidJwt();
         const copilotHeaders = CopilotAuth.buildCopilotHeaders(jwt);
         Object.assign(headers, copilotHeaders);
-      } catch { /* fall through with existing headers */ }
+      } catch (e: any) {
+        throw new Error(`Copilot authentication failed: ${e?.message || 'unknown error'}`);
+      }
     } else if (this.currentAuthMode === "codex_auth") {
       try {
         const token = await CodexAuth.getValidAccessToken();
         headers['Authorization'] = `Bearer ${token}`;
-      } catch { /* fall through with existing headers */ }
+      } catch (e: any) {
+        throw new Error(`Codex authentication failed: ${e?.message || 'unknown error'}`);
+      }
     }
 
     // Build request body from AIMessage[]
@@ -862,7 +866,7 @@ class UnifiedAIProvider implements IAIProvider {
     try {
       const TokenUsageStore = require('../../core/ai/TokenUsageStore').default;
       TokenUsageStore.record({
-        feature: request.feature || 'unknown',
+        feature: request.feature || (() => { Zotero.debug('[Leadero] TokenUsage: feature is unknown, sessionId=' + (request.sessionId || 'none')); return 'unknown'; })(),
         modelId: this.model,
         promptTokens: usage.promptTokens || 0,
         completionTokens: usage.completionTokens || 0,

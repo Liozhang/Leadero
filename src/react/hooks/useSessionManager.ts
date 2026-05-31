@@ -179,7 +179,11 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       try {
         const list = await api.chat.listSessions();
         if (!cancelled) setSessions(list);
-      } catch {}
+      } catch {
+        if (!cancelled) {
+          getStore().set(addToastAtom, { message: getString('chat-error-load-sessions'), severity: 'error' });
+        }
+      }
     })();
     return () => { cancelled = true; };
   }, [sidebarVisible, api, setSessions]);

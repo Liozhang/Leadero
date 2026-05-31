@@ -1375,7 +1375,7 @@ class AgentEngine {
               success: false,
             };
             let parsedArgs;
-            try { parsedArgs = JSON.parse(tc.arguments); } catch { parsedArgs = {}; }
+            try { parsedArgs = JSON.parse(tc.arguments); } catch { parsedArgs = { raw: tc.arguments }; }
             onToolComplete?.(globalIdx, {
               name: tc.name,
               success: false,

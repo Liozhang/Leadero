@@ -226,7 +226,7 @@ class ResearchOrchestrator {
       collection.name = `${getString('research-collection-prefix')} ${config.question.slice(0, 60)}`;
       await collection.saveTx();
       researchCollectionId = collection.id;
-    } catch { /* collection creation failure should not block research */ }
+    } catch (e: any) { Zotero.debug(`[Leadero] Research collection creation failed: ${e?.message}`); /* collection creation failure should not block research */ }
 
     if (researchCollectionId) {
       await this.saveSession(sessionId, { researchCollectionId });
@@ -546,7 +546,7 @@ class ResearchOrchestrator {
     agent: any,
     config: ResearchConfig,
     evidenceStore: EvidenceStore,
-    report: (detail: string, iteration?: number) => void,
+    report: (detail: string, iteration?: number, extra?: Record<string, any>) => void,
     onProgress: ((event: ResearchProgressEvent) => void) | undefined,
     allActions: AgentAction[],
     learnings: LearningsEntry[],

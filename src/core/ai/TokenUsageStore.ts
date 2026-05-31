@@ -167,7 +167,7 @@ class TokenUsageStore {
     await this.cleanup(DEFAULT_RETENTION_DAYS);
 
     // Start periodic flush
-    this.flushTimer = setInterval(() => { this.flush().catch(() => {}); }, FLUSH_INTERVAL_MS);
+    this.flushTimer = setInterval(() => { this.flush().catch((e) => { Zotero.debug(`[Leadero] TokenUsage periodic flush failed: ${e}`); }); }, FLUSH_INTERVAL_MS);
 
     this.initialized = true;
   }
@@ -210,7 +210,7 @@ class TokenUsageStore {
     });
 
     if (this.buffer.length >= FLUSH_THRESHOLD) {
-      this.flush().catch(() => {});
+      this.flush().catch((e) => { Zotero.debug(`[Leadero] TokenUsage threshold flush failed: ${e}`); });
     }
   }
 
@@ -242,6 +242,8 @@ class TokenUsageStore {
       // Re-add failed records to buffer front (limit to prevent unbounded growth)
       if (this.buffer.length < FLUSH_THRESHOLD * 3) {
         this.buffer.unshift(...batch);
+      } else {
+        Zotero.debug(`[Leadero] TokenUsage: ${batch.length} records lost — buffer overflow after flush failure`);
       }
     }
   }
