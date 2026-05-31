@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url';
 import webpack from 'webpack';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __filename = fileURLToPath(import.meta.url);
 
 export default (env, argv) => {
   const mode = argv.mode || 'production';
@@ -10,7 +11,12 @@ export default (env, argv) => {
   return {
     mode,
     target: 'web',
-    cache: false,
+    cache: {
+      type: 'filesystem',
+      buildDependencies: {
+        config: [__filename],
+      },
+    },
     entry: './src/react/index.tsx',
     devtool: mode === 'development' ? 'inline-source-map' : false,
     output: {
@@ -27,13 +33,11 @@ export default (env, argv) => {
           test: /\.(js|jsx|ts|tsx)$/,
           exclude: /node_modules/,
           use: {
-            loader: 'babel-loader',
+            loader: 'esbuild-loader',
             options: {
-              presets: [
-                ['@babel/preset-env', { targets: { esmodules: false } }],
-                '@babel/preset-react',
-                '@babel/preset-typescript',
-              ],
+              target: 'firefox115',
+              jsx: 'automatic',
+              tsconfigRaw: '{ "compilerOptions": { "jsx": "react-jsx" } }',
             },
           },
         },
