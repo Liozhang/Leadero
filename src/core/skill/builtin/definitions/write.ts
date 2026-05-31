@@ -443,6 +443,37 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "link-citations",
+        name: "Link Citations",
+        description:
+          "Extract references from a paper's PDF and automatically link them to matching items in the Zotero library as Related items. Uses DOI exact matching first, then title exact match + year for references without DOI. No AI involved.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to process",
+            required: false,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Process all items in a collection",
+            required: false,
+          },
+          {
+            name: "dryRun",
+            type: "boolean",
+            description: "Only report matches without creating relations",
+            required: false,
+          },
+        ],
+        handler: "linkCitations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

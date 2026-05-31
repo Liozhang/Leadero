@@ -4,6 +4,10 @@ import pdfFinder from "../../../metadata/PDFFinder";
 import modelRouter from "../../../ai/ModelRouter";
 import { getPdfFullText } from "../../../pdf/PdfTextProvider";
 
+function normalizeDOI(doi: string): string {
+  return doi.replace(/^https?:\/\/doi\.org\//i, "").trim().toLowerCase();
+}
+
 const handlers = {
 
   async searchLibrary(args: { query: string; maxResults?: number }): Promise<any> {
@@ -372,6 +376,185 @@ const handlers = {
       field: args.field,
       value: args.value,
       success: true,
+    };
+  },
+
+  async linkCitations(args: {
+    itemId?: number;
+    collectionId?: number;
+    dryRun?: boolean;
+  }): Promise<any> {
+    const dryRun = args.dryRun ?? false;
+
+    // Resolve items to process
+    let itemIds: number[];
+    if (args.itemId) {
+      const item = await Zotero.Items.getAsync(args.itemId);
+      if (!item) throw new Error(`Item ${args.itemId} not found`);
+      itemIds = [item.id];
+    } else if (args.collectionId) {
+      const coll = await Zotero.Collections.getAsync(args.collectionId);
+      if (!coll) throw new Error(`Collection ${args.collectionId} not found`);
+      itemIds = coll.getChildItems()
+        .map((i: any) => i.id || i)
+        .filter((id: number) => {
+          const it = Zotero.Items.get(id);
+          return it && !it.isNote() && !it.isAttachment();
+        });
+    } else {
+      throw new Error("Either itemId or collectionId is required");
+    }
+
+    const { extractPdfTextByPage } = await import("../atomic/pdf-text-extractor");
+    const { extractReferences } = await import("../atomic/reference-extractor");
+
+    const allResults: any[] = [];
+    let totalReferences = 0;
+    let referencesWithDOI = 0;
+    let doiMatched = 0;
+    let titleMatched = 0;
+    let titleSkipped = 0;
+    let totalLinked = 0;
+
+    for (const sourceId of itemIds) {
+      const sourceItem = Zotero.Items.get(sourceId);
+      if (!sourceItem) continue;
+
+      // Extract PDF full text
+      const textResult = await extractPdfTextByPage(sourceId);
+      if (!textResult.success) continue;
+
+      const fullText = textResult.pages.map((p: any) => p.text).join("\n");
+      const refs = extractReferences(fullText);
+      totalReferences += refs.length;
+
+      // Separate refs with DOI vs without
+      const withDOI = refs.filter((r) => r.doi);
+      const withoutDOI = refs.filter((r) => !r.doi && r.title);
+      referencesWithDOI += withDOI.length;
+
+      const links: any[] = [];
+
+      // --- Tier 1: DOI exact match (SQL batch) ---
+      const doiToItemId = new Map<string, number>();
+      if (withDOI.length > 0) {
+        const doiList = withDOI.map((r) => normalizeDOI(r.doi!));
+        const uniqueDois = [...new Set(doiList)];
+        for (let i = 0; i < uniqueDois.length; i += 999) {
+          const batch = uniqueDois.slice(i, i + 999);
+          const ph = batch.map(() => "?").join(",");
+          try {
+            const rows = await Zotero.DB.queryAsync(
+              `SELECT I.itemID, LOWER(IDV.value) AS doi FROM itemData ID
+               JOIN itemDataValues IDV ON ID.valueID = IDV.valueID
+               JOIN items I ON I.itemID = ID.itemID
+               JOIN fields F ON ID.fieldID = F.fieldID
+               WHERE F.fieldName = 'DOI' AND LOWER(IDV.value) IN (${ph})`,
+              batch,
+            );
+            for (const row of rows as any[]) {
+              doiToItemId.set(row.doi, row.itemID);
+            }
+          } catch {
+            // SQL fallback not available — skip DOI batch
+          }
+        }
+
+        for (const ref of withDOI) {
+          const doi = normalizeDOI(ref.doi!);
+          const targetId = doiToItemId.get(doi);
+          if (!targetId || targetId === sourceId) continue;
+
+          const targetItem = Zotero.Items.get(targetId);
+          if (!targetItem) continue;
+
+          const isNew = !sourceItem.relatedItems.includes(targetItem.key);
+          if (isNew) links.push({
+            referenceText: ref.text,
+            matchMethod: "doi",
+            doi: ref.doi,
+            targetItemId: targetId,
+            targetTitle: targetItem.getField("title"),
+            isNew,
+          });
+          doiMatched++;
+        }
+      }
+
+      // --- Tier 2: Title exact match + year (only unique results) ---
+      for (const ref of withoutDOI) {
+        const s = new Zotero.Search();
+        (s as any).libraryID = Zotero.Libraries.userLibraryID;
+        s.addCondition("title", "is", ref.title);
+        if (ref.year) s.addCondition("date", "contains", ref.year);
+        s.addCondition("itemType", "isNot", "attachment");
+        s.addCondition("itemType", "isNot", "note");
+        const ids = await s.search();
+
+        if (ids.length === 0) continue;
+
+        if (ids.length > 1) {
+          titleSkipped++;
+          continue;
+        }
+
+        const targetId = ids[0];
+        if (targetId === sourceId) continue;
+
+        const targetItem = Zotero.Items.get(targetId);
+        if (!targetItem) continue;
+
+        const isNew = !sourceItem.relatedItems.includes(targetItem.key);
+        if (isNew) links.push({
+          referenceText: ref.text,
+          matchMethod: "title+year",
+          title: ref.title,
+          year: ref.year,
+          targetItemId: targetId,
+          targetTitle: targetItem.getField("title"),
+          isNew,
+        });
+        titleMatched++;
+      }
+
+      // --- Apply relations (in transaction) ---
+      if (!dryRun && links.length > 0) {
+        await Zotero.DB.executeTransaction(async () => {
+          for (const link of links) {
+            if (!link.isNew) continue;
+            const target = Zotero.Items.get(link.targetItemId);
+            if (target) {
+              sourceItem.addRelatedItem(target);
+            }
+          }
+          await sourceItem.saveTx();
+        });
+        totalLinked += links.filter((l) => l.isNew).length;
+      }
+
+      allResults.push({
+        sourceItemId: sourceId,
+        sourceTitle: sourceItem.getField("title"),
+        links,
+      });
+    }
+
+    const matched = doiMatched + titleMatched;
+    const summary = dryRun
+      ? `[dry-run] Found ${totalReferences} references (${referencesWithDOI} with DOI). Matched ${matched} in library. No relations created.`
+      : `Linked ${totalLinked}/${matched} matched references from ${totalReferences} total (${referencesWithDOI} with DOI, ${titleMatched} by title+year).`;
+    return {
+      success: true,
+      summary,
+      processed: itemIds.length,
+      totalReferences,
+      referencesWithDOI,
+      doiMatched,
+      titleMatched,
+      matched,
+      titleSkipped,
+      linked: totalLinked,
+      results: allResults,
     };
   },
 

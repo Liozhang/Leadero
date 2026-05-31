@@ -1404,6 +1404,8 @@ export type FluentMessageId =
   | 'skill-get-pdf-text-name'
   | 'skill-import-article-desc'
   | 'skill-import-article-name'
+  | 'skill-link-citations-desc'
+  | 'skill-link-citations-name'
   | 'skill-list-collections-desc'
   | 'skill-list-collections-name'
   | 'skill-list-item-notes-desc'

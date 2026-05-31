@@ -347,6 +347,8 @@ export class SkillManager {
     "remove-from-collection", "move-to-collection",
     // ── Item field operations ──
     "update-item-field", "update-reading-status",
+    // ── Citation linking ──
+    "link-citations",
     // ── Import / download / attach ──
     "import-article",
     "download-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",

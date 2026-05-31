@@ -467,6 +467,9 @@ skill-scan-retractions-desc = Scan the entire library (or a specific collection)
 skill-update-item-field-name = Update Item Field
 skill-update-item-field-desc = Update a specific field on an item (title, abstract, date, etc.).
 
+skill-link-citations-name = Link Citations
+skill-link-citations-desc = Extract references from PDF and link matching items as Related.
+
 skill-batch-update-item-fields-name = Batch Update Item Fields
 skill-batch-update-item-fields-desc = Update fields on multiple items in a single operation. Each item can have different updates.
 

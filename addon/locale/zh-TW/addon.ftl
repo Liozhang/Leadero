@@ -455,6 +455,9 @@ skill-scan-retractions-desc = 扫描整个库（或特定收藏夹）中的撤�
 skill-update-item-field-name = 更新条目字段
 skill-update-item-field-desc = 更新条目的特定字段。
 
+skill-link-citations-name = 連結引用
+skill-link-citations-desc = 從 PDF 提取參考文獻並自動連結文獻庫中的匹配條目。
+
 skill-batch-update-item-fields-name = 批量更新条目字段
 skill-batch-update-item-fields-desc = 在一次操作中更新多个条目的字段。每个更新指定 itemId、字段名和新值。所有更新在一个事务中原子执行。
 

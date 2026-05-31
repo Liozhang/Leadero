@@ -753,6 +753,26 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           }
           return states;
         }
+        case "link-citations": {
+          // Record current relatedItems keys for all items that will be processed
+          const itemIds: number[] = args.itemId ? [args.itemId] : [];
+          if (!itemIds.length && args.collectionId) {
+            const coll = await Zotero.Collections.getAsync(args.collectionId);
+            if (coll) {
+              const children = coll.getChildItems();
+              for (const c of children) {
+                const it = Zotero.Items.get(typeof c === "number" ? c : c.id);
+                if (it && !it.isNote() && !it.isAttachment()) itemIds.push(it.id);
+              }
+            }
+          }
+          const states: Array<{ id: number; relatedKeys: string[] }> = [];
+          for (const id of itemIds) {
+            const item = Zotero.Items.get(id);
+            if (item) states.push({ id, relatedKeys: [...(item.relatedItems || [])] });
+          }
+          return states;
+        }
         default:
           return null;
       }
@@ -974,6 +994,32 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
                   }
                 } catch { /* best-effort restore */ }
               }
+            },
+          };
+        }
+        case "link-citations": {
+          // Revert: compute diff of relatedKeys and remove new ones
+          const states: Array<{ id: number; relatedKeys: string[] }> = preState || [];
+          const resultItems = (result?.results || []) as Array<{ sourceItemId: number; links: any[] }>;
+          return {
+            description: `Link citations (${result?.linked || 0} relations)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const entry of states) {
+                  const item = Zotero.Items.get(entry.id);
+                  if (!item) continue;
+                  const currentKeys = new Set(item.relatedItems || []);
+                  const originalKeys = new Set(entry.relatedKeys);
+                  // Find keys that were added (in current but not in original)
+                  for (const key of currentKeys) {
+                    if (!originalKeys.has(key)) {
+                      const target = await Zotero.Items.getByLibraryAndKeyAsync(item.libraryID, key);
+                      if (target) item.removeRelatedItem(target);
+                    }
+                  }
+                  await item.saveTx();
+                }
+              });
             },
           };
         }
