@@ -480,6 +480,18 @@ class ResearchOrchestrator {
     await MemoryStore.delete(`research-${sessionId}-state`);
   }
 
+  /**
+   * Clear all research session data from MemoryStore.
+   * Removes both session metadata and phase state entries.
+   */
+  async clearAllSessions(): Promise<number> {
+    const sessions = await this.listSessions();
+    const count = sessions.length;
+    if (count === 0) return 0;
+    await MemoryStore.clearSoulMemory('research-sessions');
+    return count;
+  }
+
   // --- Phase State Persistence ---
 
   private async savePhaseState(sessionId: string, state: ResearchPhaseState): Promise<void> {

@@ -99,7 +99,7 @@ class TokenUsageStore {
       await this.initPromise;
     } catch (e) {
       this.initPromise = null;
-      throw e;
+      throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
     }
   }
 
@@ -456,6 +456,20 @@ class TokenUsageStore {
           "DELETE FROM leadero_token_usage WHERE created_at < ?",
           [cutoff],
         );
+      } catch {
+        // Table may not exist yet on first run
+      }
+    });
+  }
+
+  /**
+   * Clear all token usage records. Discards buffered records and deletes the entire table.
+   */
+  async clearAll(): Promise<void> {
+    return this._withDbLock(async () => {
+      this.buffer.length = 0;
+      try {
+        await Zotero.DB.queryAsync("DELETE FROM leadero_token_usage");
       } catch {
         // Table may not exist yet on first run
       }

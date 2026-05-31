@@ -454,6 +454,7 @@ const handlers = {
   async brainForgetConcept(args: {
     conceptId?: number;
     conceptIds?: number[];
+    deleteAll?: boolean;
     addToExclusionList?: boolean;
   }): Promise<{
     success: boolean;
@@ -465,20 +466,34 @@ const handlers = {
       return { success: false, deletedCount: 0, disabled: true };
     }
 
-    // Accept both single conceptId and array conceptIds
-    const ids: number[] = [];
-    if (args.conceptId != null) ids.push(args.conceptId);
-    if (args.conceptIds?.length) ids.push(...args.conceptIds);
-    const uniqueIds = [...new Set(ids)];
-
-    if (uniqueIds.length === 0) {
-      return { success: false, deletedCount: 0, error: "No concept IDs provided" };
-    }
-
     try {
       const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
       const { getPrefDynamic, setPrefDynamic } = await import("../../../../utils/prefs");
       await academicBrainStore.initialize();
+
+      // Resolve target IDs: deleteAll takes precedence
+      let uniqueIds: number[];
+
+      if (args.deleteAll) {
+        // Query all concept IDs from the knowledge table
+        const rows = await Zotero.DB.queryAsync(
+          `SELECT id FROM leadero_academic_knowledge`,
+        ) as Array<{ id: number }>;
+        uniqueIds = (rows || []).map((r) => r.id);
+        if (uniqueIds.length === 0) {
+          return { success: true, deletedCount: 0 };
+        }
+      } else {
+        // Accept both single conceptId and array conceptIds
+        const ids: number[] = [];
+        if (args.conceptId != null) ids.push(args.conceptId);
+        if (args.conceptIds?.length) ids.push(...args.conceptIds);
+        uniqueIds = [...new Set(ids)];
+
+        if (uniqueIds.length === 0) {
+          return { success: false, deletedCount: 0, error: "No concept IDs provided. Use conceptId, conceptIds, or deleteAll=true." };
+        }
+      }
 
       // Optionally add to exclusion list before deleting
       if (args.addToExclusionList !== false) {
@@ -603,6 +618,64 @@ const handlers = {
     } catch (e: any) {
       return { success: false, gaps: [], error: e.message || String(e) };
     }
+  },
+
+  // ── Cleanup brain & related data ─────────────────────────────
+
+  async brainCleanupData(args: {
+    scope: 'all' | 'brain' | 'knowledge' | 'token' | 'usage' | 'research' | 'sessions' | 'orphans';
+  }): Promise<{
+    success: boolean;
+    results: Array<{ scope: string; success: boolean; detail: string }>;
+    error?: string;
+  }> {
+    const raw = (args.scope || 'all').toLowerCase().trim();
+
+    // Normalize aliases → canonical scopes
+    let scopes: string[];
+    if (raw === 'all') {
+      scopes = ['brain', 'token', 'research', 'orphans'];
+    } else if (raw === 'brain' || raw === 'knowledge') {
+      scopes = ['brain'];
+    } else if (raw === 'token' || raw === 'usage') {
+      scopes = ['token'];
+    } else if (raw === 'research' || raw === 'sessions') {
+      scopes = ['research'];
+    } else if (raw === 'orphans') {
+      scopes = ['orphans'];
+    } else {
+      return { success: false, results: [], error: `Unknown scope "${raw}". Use: all, brain, token, research, or orphans.` };
+    }
+
+    const results: Array<{ scope: string; success: boolean; detail: string }> = [];
+
+    for (const s of scopes) {
+      try {
+        if (s === 'brain') {
+          const { default: store } = await import("../../../brain/AcademicBrainStore");
+          await store.initialize();
+          await store.clearAll();
+          results.push({ scope: 'brain', success: true, detail: 'Cleared all brain data (concepts, relations, processing logs, embeddings)' });
+        } else if (s === 'token') {
+          const { default: tokenStore } = await import("../../../ai/TokenUsageStore");
+          await tokenStore.clearAll();
+          results.push({ scope: 'token', success: true, detail: 'Cleared all token usage records' });
+        } else if (s === 'research') {
+          const orchestrator = (await import("../../../research/ResearchOrchestrator")).default.getInstance();
+          const count = await orchestrator.clearAllSessions();
+          results.push({ scope: 'research', success: true, detail: `Cleared ${count} research sessions` });
+        } else if (s === 'orphans') {
+          const { default: store } = await import("../../../brain/AcademicBrainStore");
+          await store.initialize();
+          const removed = await store.cleanupOrphans(0);
+          results.push({ scope: 'orphans', success: true, detail: `Removed ${removed} orphan concepts` });
+        }
+      } catch (e: any) {
+        results.push({ scope: s, success: false, detail: e.message || String(e) });
+      }
+    }
+
+    return { success: results.every(r => r.success), results };
   },
 
   // ── Generate digest ────────────────────────────────────────────
