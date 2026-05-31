@@ -352,10 +352,6 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
         ))}
       </div>
 
-      {/* DIAG: remove after fixing */}
-      <div style={{fontSize:10,color:'#999',padding:'4px 0',wordBreak:'break-all'}}>
-        diag: calls={stats.totalCalls} byM={stats.byModel?.length} byF={stats.byFeature?.length} byS={stats.bySoul?.length} byI={stats.byItem?.length} byC={stats.byCollection?.length} rows={String(rows?.length)} hasRows={String(hasRows)}
-      </div>
       {hasRows ? (
         <>
           <div className={`usage-table-header${isCostView ? '' : ' reduced'}`}>
