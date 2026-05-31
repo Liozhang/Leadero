@@ -82,6 +82,7 @@
   --accent-blue-bg: rgba(46, 168, 229, 0.08);
   --accent-blue-ring: rgba(46, 168, 229, 0.15);
   --accent-red-bg: rgba(229, 83, 75, 0.10);
+  --accent-green-bg: rgba(34, 197, 94, 0.10);
 
   /* ── Window background: Leadero identity ── */
   --leadero-window-bg: #e8e8e8;

@@ -900,6 +900,10 @@
     --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
     --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
+    --leadero-window-bg: #2a2a2a;
+    --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
+    --accent-red-bg: rgba(229, 83, 75, 0.15);
+    --accent-green-bg: rgba(34, 197, 94, 0.15);
   }
 
   /* Dark mode override when Zotero CSS variables are not available */
@@ -927,6 +931,14 @@
     background-color: rgba(255, 255, 255, 0.3);
     color: var(--material-sidepane, #fff);
   }
+  .leadero-root .brain-force-tooltip {
+    background: rgba(30, 30, 30, 0.95);
+  }
+  .leadero-root .brain-force-toolbar {
+    background: rgba(30, 30, 30, 0.92);
+  }
+  .leadero-root .brain-concept-level.L4 { color: var(--accent-blue, #2ea8e5); }
+  .leadero-root .brain-concept-level.L5 { color: var(--accent-blue, #2ea8e5); }
 }
 
 /* ==================== Panel Slide Animations ==================== */
