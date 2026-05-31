@@ -1,7 +1,7 @@
 import { config } from "../package.json";
 import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
-import { registerNotifier, registerPrefs } from "./modules/basic";
+import { registerNotifier, registerPrefs, unregisterNotifierObserver } from "./modules/basic";
 import { registerShortcuts } from "./modules/keys";
 import mcpClient from "./core/mcp/MCPClient";
 import { MCPManager } from "./core/mcp/MCPManager";
@@ -514,6 +514,15 @@ async function onShutdown(): Promise<void> {
   try { AutoAnalyzer.cancelAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
   try { AutoActions.cancelAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
+  // Remove Plugins observer to prevent zombie callback
+  try { unregisterNotifierObserver(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
+  // Destroy BrainTriggers (unregister notifier observer + cancel timers)
+  try {
+    const { default: brainTriggers } = await import("./core/brain/BrainTriggers");
+    brainTriggers.destroy();
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
   try {
     for (const win of Zotero.getMainWindows()) {
       unregisterMenus(win);
@@ -660,22 +669,6 @@ async function onShortcuts(type: string) {
 // ==================== Data Export/Import Helpers ====================
 
 // ==================== Global CSS & React Bundle Loading ====================
-
-/** Register leadero.css globally via nsIStyleSheetService (AUTHOR_SHEET) */
-function loadGlobalStylesheet(): void {
-  try {
-    const sss = Components.classes['@mozilla.org/content/style-sheet-service;1']
-      .getService(Components.interfaces.nsIStyleSheetService);
-    const ios = Components.classes['@mozilla.org/network/io-service;1']
-      .getService(Components.interfaces.nsIIOService);
-    const cssURI = ios.newURI('chrome://leadero/content/chat/react/leadero.css');
-    // Unregister first to prevent duplicates on window reload
-    if (sss.sheetRegistered(cssURI, sss.AUTHOR_SHEET)) {
-      sss.unregisterSheet(cssURI, sss.AUTHOR_SHEET);
-    }
-    sss.loadAndRegisterSheet(cssURI, sss.AUTHOR_SHEET);
-  } catch (e) { Zotero.debug("[Leadero] Global stylesheet registration failed: " + e); }
-}
 
 /** Pre-load React bundle in the main window (shared by all chat windows) */
 function preloadReactBundle(win: Window): void {
