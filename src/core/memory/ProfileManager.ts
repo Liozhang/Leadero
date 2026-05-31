@@ -12,6 +12,7 @@
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryStore from "./MemoryStore";
 import chatHistoryStore from "./ChatHistoryStore";
+import { sanitizeForXml } from "./MemoryManager";
 import { PROFILE_DIMENSIONS } from "../../types/memory";
 import type { ProfileDimension, DimensionData, UserModelResult } from "../../types/memory";
 import { z } from "zod";
@@ -366,18 +367,6 @@ class ProfileManager {
     }
     return dims;
   }
-}
-
-// ── XML sanitization helper ──────────────────────────────────
-
-/** Escape XML metacharacters and strip tag closures that could break XML boundaries. */
-function sanitizeForXml(text: string): string {
-  let sanitized = text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  sanitized = sanitized.replace(/&lt;\/[\w-]+&gt;/g, "");
-  return sanitized;
 }
 
 // ── LLM extraction helper ─────────────────────────────────────

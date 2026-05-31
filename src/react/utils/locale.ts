@@ -35,12 +35,6 @@ export async function initLocaleCache(): Promise<void> {
   _localeLoaded = true;
 }
 
-/** Check if locale cache is ready (iframe mode) */
-export function isLocaleReady(): boolean {
-  if (!runningInIframe()) return true;
-  return _localeLoaded;
-}
-
 function getFromCache(key: string, args?: Record<string, unknown>): string {
   if (!_localeCache) return key;
   let value = _localeCache.get(key);
@@ -132,5 +126,5 @@ export function friendlyErrorMessage(rawError: string): string {
     return getString('chat-error-cancelled');
 
   // Return truncated raw error with prefix if no pattern matched
-  return getString('chat-error-with-detail', { args: { error: rawError.slice(0, 120) } });
+  return getString('chat-error-with-detail', { error: rawError.slice(0, 120) });
 }
