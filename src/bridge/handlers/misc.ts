@@ -161,7 +161,7 @@ export async function handleNavigateToChat(ctx: BridgeContext, payload: any): Pr
   try {
     ctx.setState({ sessionId, sessionPersisted: true });
     const PermissionManager = (await import('../../core/security/PermissionManager')).default;
-    PermissionManager.clearSessionCache();
+    PermissionManager.clearSessionCache(sessionId);
     ctx.notify('progress', { type: 'session_changed', sessionId, scrollToTimestamp: timestamp });
   } catch { /* silent fail */ }
 }

@@ -18,6 +18,7 @@ describe("PermissionManager", () => {
     pm = PermissionManager.getInstance();
     pm.clearSessionCache();
     pm.clearAgentPermissions();
+    pm.setActiveSession('test-session');
     // Explicitly set to empty to prevent stale state from other test files
     (globalThis as any).Zotero.Prefs.set(WHITELIST_PREF, "[]");
     (globalThis as any).Zotero.Prefs.clear(AUTO_APPROVE_PREF);
@@ -120,7 +121,7 @@ describe("PermissionManager", () => {
 
   describe("session cache", () => {
     it("should allow session-cached entries", () => {
-      (pm as any).sessionAllowCache.add("python:*");
+      (pm as any).getSessionCache().add("python:*");
       expect(pm.isSessionAllowed("python", "anything")).to.be.true;
     });
 
@@ -128,10 +129,34 @@ describe("PermissionManager", () => {
       expect(pm.isSessionAllowed("python", "anything")).to.be.false;
     });
 
-    it("should clear session cache", () => {
-      (pm as any).sessionAllowCache.add("python:*");
-      pm.clearSessionCache();
+    it("should clear session cache for specific session", () => {
+      (pm as any).getSessionCache().add("python:*");
+      pm.clearSessionCache('test-session');
       expect(pm.isSessionAllowed("python", "anything")).to.be.false;
+    });
+
+    it("should not clear other sessions when clearing specific session", () => {
+      (pm as any).getSessionCache().add("python:*");
+      // Switch to another session and add entry
+      pm.setActiveSession('other-session');
+      (pm as any).getSessionCache().add("node:*");
+      // Clear test-session
+      pm.clearSessionCache('test-session');
+      // other-session should still have node:*
+      pm.setActiveSession('other-session');
+      expect(pm.isSessionAllowed("node", "anything")).to.be.true;
+    });
+
+    it("should clear all sessions when no sessionId provided", () => {
+      pm.setActiveSession('test-session');
+      (pm as any).getSessionCache().add("python:*");
+      pm.setActiveSession('other-session');
+      (pm as any).getSessionCache().add("node:*");
+      pm.clearSessionCache();
+      pm.setActiveSession('test-session');
+      expect(pm.isSessionAllowed("python", "anything")).to.be.false;
+      pm.setActiveSession('other-session');
+      expect(pm.isSessionAllowed("node", "anything")).to.be.false;
     });
   });
 
@@ -167,13 +192,13 @@ describe("PermissionManager", () => {
     });
 
     it("should hit session cache for previously allowed tools", async () => {
-      (pm as any).sessionAllowCache.add("tool:update-note");
+      (pm as any).getSessionCache().add("tool:update-note");
       const result = await pm.checkToolApproval("update-note", '{"noteId": "n1"}');
       expect(result).to.be.true;
     });
 
     it("should skip session cache for always-confirm patterns", async () => {
-      (pm as any).sessionAllowCache.add("tool:delete-item");
+      (pm as any).getSessionCache().add("tool:delete-item");
       const callback = async () => "block" as any;
       const result = await pm.checkToolApproval("delete-item", '{"itemId": 123}', callback);
       // Should reach step 6 (callback) instead of step 2 (cache), returning block

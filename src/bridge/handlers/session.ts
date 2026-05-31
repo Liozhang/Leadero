@@ -21,7 +21,7 @@ export async function handleLoadSession(ctx: BridgeContext, payload: any): Promi
 
   if (sid) {
     ctx.setState({ sessionId: sid, sessionPersisted: true, activeResearchSessionId: null });
-    PermissionManager.clearSessionCache();
+    PermissionManager.clearSessionCache(sid);
     ctx.notify('progress', { type: 'session_changed', sessionId: sid });
   }
   if (newSoulId) {

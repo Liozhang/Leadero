@@ -21,7 +21,10 @@ export interface WhitelistEntry {
 
 export class PermissionManager {
   private static instance: PermissionManager;
-  private sessionAllowCache: Set<string> = new Set();
+  /** Session-scoped permission cache: sessionId → set of allowed patterns */
+  private sessionAllowCacheBySession: Map<string, Set<string>> = new Map();
+  /** The active session ID for cache scoping */
+  private activeSessionId: string = '';
   /** Agent-specific permission overrides for the current execution */
   private agentAutoApprove: Set<string> | null = null;
   private agentAlwaysConfirm: Set<string> | null = null;
@@ -82,7 +85,7 @@ export class PermissionManager {
 
     if (decision === "allow_session") {
       // Cache the pattern for this session
-      this.sessionAllowCache.add(`${language}:*`);
+      this.getSessionCache().add(`${language}:*`);
     }
 
     return { allowed: decision !== "block", decision };
@@ -102,7 +105,8 @@ export class PermissionManager {
 
   /** Check against session-allowed patterns */
   isSessionAllowed(language: string, command: string): boolean {
-    for (const cached of this.sessionAllowCache) {
+    const cache = this.getSessionCache();
+    for (const cached of cache) {
       if (this.matchRule(cached, language, command)) {
         return true;
       }
@@ -110,9 +114,29 @@ export class PermissionManager {
     return false;
   }
 
-  /** Clear session-level cache (call on new conversation) */
-  clearSessionCache(): void {
-    this.sessionAllowCache.clear();
+  /** Get (or create) the cache set for the active session. */
+  private getSessionCache(): Set<string> {
+    if (!this.activeSessionId) return new Set();
+    let cache = this.sessionAllowCacheBySession.get(this.activeSessionId);
+    if (!cache) {
+      cache = new Set();
+      this.sessionAllowCacheBySession.set(this.activeSessionId, cache);
+    }
+    return cache;
+  }
+
+  /** Set the active session for per-session cache scoping. */
+  setActiveSession(sessionId: string): void {
+    this.activeSessionId = sessionId;
+  }
+
+  /** Clear session-level cache. If sessionId provided, only clear that session. */
+  clearSessionCache(sessionId?: string): void {
+    if (sessionId) {
+      this.sessionAllowCacheBySession.delete(sessionId);
+    } else {
+      this.sessionAllowCacheBySession.clear();
+    }
   }
 
   // ── Tool-call approval ──────────────────────────────
@@ -150,7 +174,7 @@ export class PermissionManager {
     ) || this.agentAlwaysConfirm?.has(skillId) === true;
 
     // 2. Session cache (exact match) — skip if always-confirm
-    if (!isAlwaysConfirm && this.sessionAllowCache.has(cacheKey)) {
+    if (!isAlwaysConfirm && this.getSessionCache().has(cacheKey)) {
       return true;
     }
 
@@ -194,12 +218,12 @@ export class PermissionManager {
     }
 
     if (decision === "allow_session") {
-      this.sessionAllowCache.add(cacheKey);
+      this.getSessionCache().add(cacheKey);
       // For execute-code, also cache by language pattern so all code of that language is allowed
       if (skillId === "execute-code") {
         try {
           const args = JSON.parse(argsJson);
-          this.sessionAllowCache.add(`${args.language}:*`);
+          this.getSessionCache().add(`${args.language}:*`);
         } catch { /* ignore */ }
       }
     }

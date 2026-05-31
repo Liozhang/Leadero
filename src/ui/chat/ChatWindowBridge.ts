@@ -731,7 +731,7 @@ export class ChatWindowBridge {
   updateSession(sessionId: string): void {
     this.sessionId = sessionId;
     this.sessionPersisted = true; // switching to an existing session
-    PermissionManager.clearSessionCache();
+    PermissionManager.clearSessionCache(sessionId);
     this.notify('progress',{ type: 'session_changed', sessionId });
   }
 

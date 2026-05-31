@@ -155,7 +155,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
         ctx.setState({ sessionId: activeSid });
         const session = await api.session.getSession(activeSid).catch((): null => null);
         ctx.setState({ sessionPersisted: !!session });
-        PermissionManager.clearSessionCache();
+        PermissionManager.clearSessionCache(activeSid);
       }
       await ctx.ensureSessionPersisted();
       await api.chat.addMessage(activeSid, ctx.getState().soulId, 'user', content, {
@@ -173,7 +173,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       ctx.setState({ sessionId: activeSid });
       const session = await api.session.getSession(activeSid).catch((): null => null);
       ctx.setState({ sessionPersisted: !!session });
-      PermissionManager.clearSessionCache();
+      PermissionManager.clearSessionCache(activeSid);
     }
 
     await ctx.ensureSessionPersisted();
@@ -347,6 +347,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
 
     // Set agent-specific permissions for this execution
     PermissionManager.setAgentPermissions(routedAutoApprove, routedAlwaysConfirm);
+    PermissionManager.setActiveSession(activeSid);
     try {
     const result = await executeAgent(
       ctx, activeSid, enrichedContent,
@@ -413,7 +414,7 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
 
   if (sid && sid !== ctx.getState().sessionId) {
     ctx.setState({ sessionId: sid });
-    PermissionManager.clearSessionCache();
+    PermissionManager.clearSessionCache(sid);
   }
 
   const sessionId = ctx.getState().sessionId;

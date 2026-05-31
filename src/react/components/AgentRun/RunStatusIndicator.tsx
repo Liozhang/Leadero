@@ -8,12 +8,22 @@ import { useAtomValue } from 'jotai';
 import Spinner from '../ui/Spinner';
 import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
-import { streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
+import { progressStepsAtom, streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
 import { StreamingMessage } from './StreamingMessage';
 
 export const RunStatusIndicator: React.FC = () => {
+  const progressSteps = useAtomValue(progressStepsAtom);
   const streamingContent = useAtomValue(streamingContentAtom);
   const isStreaming = useAtomValue(isStreamingAtom);
+
+  // When LiveProgress is already showing progress steps, suppress "Generating..."
+  // to avoid overlapping status indicators. Still allow StreamingMessage through.
+  if (progressSteps.length > 0) {
+    if ((isStreaming || streamingContent) && streamingContent.length > 0) {
+      return <StreamingMessage />;
+    }
+    return null;
+  }
 
   // When streaming has content, show it instead of the spinner
   if ((isStreaming || streamingContent) && streamingContent.length > 0) {
