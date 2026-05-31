@@ -116,8 +116,9 @@ class RetractionAdapterClass {
 
     if (!this.initialized) {
       // Not ready - return all as not retracted
+      Zotero.debug('[Leadero] Retraction check unavailable — returning default status');
       for (const id of itemIDs) {
-        results.set(id, { isRetracted: false });
+        results.set(id, { isRetracted: false, error: 'not initialized' });
       }
       return results;
     }

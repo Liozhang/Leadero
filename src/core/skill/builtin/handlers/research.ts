@@ -33,9 +33,13 @@ const handlers = {
     const results = await Promise.allSettled(promises);
 
     const allArticles: any[] = [];
-    for (const result of results) {
+    const failedSources: string[] = [];
+    for (let i = 0; i < results.length; i++) {
+      const result = results[i];
       if (result.status === "fulfilled" && result.value?.articles) {
         allArticles.push(...result.value.articles);
+      } else if (result.status === "rejected") {
+        failedSources.push(sources[i]);
       }
     }
 
@@ -47,6 +51,7 @@ const handlers = {
       returned: articles.length,
       sourcesSearched: sources.length,
       articles,
+      failedSources: failedSources.length > 0 ? failedSources : undefined,
       note: `Searched ${sources.length} databases, ${allArticles.length} total results, ${deduped.length} after deduplication`,
     };
   },

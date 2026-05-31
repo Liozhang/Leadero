@@ -61,6 +61,7 @@ class MemoryPrefetcher {
         }
       } catch {
         // Skip malformed entries
+        Zotero.debug(`[Leadero] MemoryPrefetcher: skipping malformed summary entry`);
       }
     }
 
@@ -103,7 +104,7 @@ class MemoryPrefetcher {
       try {
         const data: PrefetchedSummaryData = JSON.parse(entry.content);
         if (data.summary) entries.push({ data });
-      } catch {}
+      } catch { Zotero.debug('[Leadero] MemoryPrefetcher: skipping malformed cached entry'); }
     }
     this.cachedEntries = entries;
     return entries;
