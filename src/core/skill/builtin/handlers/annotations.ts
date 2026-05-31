@@ -163,7 +163,8 @@ const handlers = {
             results.push({ annotationId: annId, success: false, error: "Not an annotation" });
             continue;
           }
-          await item.erase();
+          item.deleted = true;
+          await item.saveTx();
           deleted++;
           results.push({ annotationId: annId, success: true });
         } catch (e: any) {

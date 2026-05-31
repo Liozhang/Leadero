@@ -572,7 +572,8 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       try {
         await chatHistoryStore.clearAllHistory();
       } catch (e) {
-        // Ignore clear history errors
+        Zotero.debug(`[Leadero] clearChatHistory failed: ${e}`);
+        alert(`清空聊天记录失败: ${e}`);
       }
       break;
 
@@ -603,7 +604,8 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         const AICache = (await import("./core/cache/AICache")).default;
         await AICache.clear();
       } catch (e) {
-        // Ignore cache clear errors
+        Zotero.debug(`[Leadero] clearCache failed: ${e}`);
+        alert(`清空缓存失败: ${e}`);
       }
       break;
 
