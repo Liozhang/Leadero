@@ -38,7 +38,7 @@ export function handleCancelExecution(ctx: BridgeContext): void {
         });
       }
     }
-  }, 3000);
+  }, 200);
 }
 
 /** Handle approval action */
