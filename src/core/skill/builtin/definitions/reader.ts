@@ -85,7 +85,7 @@ const definitions: SkillConfig[] = [
         id: "execute-code",
         name: "Execute Code",
         description:
-          "Execute code in JavaScript, Python, Node.js, Rscript, PowerShell, or Bash. User confirmation is required unless the command is whitelisted in preferences. Use for calculations, data processing, file operations, or any task requiring code execution.",
+          "Run code in an isolated sandbox subprocess. Supports JavaScript, Python, Node.js, Rscript, PowerShell, and Bash. The sandbox has NO access to Zotero's database, internal APIs, or plugin state — it cannot read or modify your library. Use only for self-contained tasks: pure calculations, text/data analysis, format conversion, or one-off scripts. Do NOT use this tool to manipulate Zotero items, annotations, or any data managed by other dedicated tools. User confirmation is required unless the command is whitelisted in preferences.",
         category: "utility",
         parameters: [
           {

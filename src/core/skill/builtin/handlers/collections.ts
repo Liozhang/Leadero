@@ -124,6 +124,11 @@ const handlers = {
 
     const name = collection.name;
     const childItems = collection.getChildItems();
+    // getDescendents returns all nested collections and items recursively
+    const descendents = collection.getDescendents(false, 'collection', false);
+    const subcollectionCount = descendents.length;
+    // Setting deleted=true triggers Zotero.Collection.trash() during saveTx(),
+    // which recursively moves all descendent subcollections to trash as well.
     collection.deleted = true;
     await collection.saveTx();
 
@@ -131,8 +136,9 @@ const handlers = {
       id: args.collectionId,
       name,
       success: true,
-      note: "Collection moved to trash. Items inside are preserved in the library.",
+      note: "Collection and its subcollections moved to trash. Items inside are preserved in the library.",
       affectedItemCount: childItems.length,
+      affectedSubcollectionCount: subcollectionCount,
     };
   },
 

@@ -105,6 +105,7 @@ class SyncMonitor {
             ids: (string | number)[],
             extraData: { [key: string]: any }
           ) => {
+            try {
             // Only process if we're not already syncing
             if (this.isSyncing) return;
 
@@ -125,6 +126,9 @@ class SyncMonitor {
 
             if (changes.length > 0) {
               await this.handleChangeBatch(changes);
+            }
+            } catch (e) {
+              Zotero.debug(`[Leadero] SyncMonitor notifier error: ${e}`);
             }
           },
         },

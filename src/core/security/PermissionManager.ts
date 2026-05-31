@@ -52,6 +52,7 @@ export class PermissionManager {
     /^forget-fact$/,
     /^delete-rule$/,
     /^clear-(session|all|soul)$/,
+    /^merge-duplicate/,
   ];
 
   static getInstance(): PermissionManager {

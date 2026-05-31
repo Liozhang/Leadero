@@ -44,4 +44,5 @@ export interface MergeResult {
   succeeded?: number;
   failed?: number;
   results?: any[];
+  skippedAttachments?: string[];
 }

@@ -249,7 +249,7 @@ const definitions: SkillConfig[] = [
         id: "delete-annotation",
         name: "Delete Annotation",
         description:
-          "Permanently delete one or more PDF annotations by their annotation item IDs. This cannot be undone. IMPORTANT: You MUST confirm with the user before deleting. Use get-annotations first to find the correct annotation IDs.",
+          "Move one or more PDF annotations to the Zotero trash. The user can restore them from the trash if needed. IMPORTANT: You MUST confirm with the user before deleting. Use get-annotations first to find the correct annotation IDs.",
         category: "write",
         parameters: [
           {

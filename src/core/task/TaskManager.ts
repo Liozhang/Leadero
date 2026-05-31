@@ -33,7 +33,7 @@ class TaskManager {
       await TaskStore.init();
       this.initialized = true;
     } catch (e: any) {
-      throw e;
+      throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
     }
   }
 
@@ -246,9 +246,10 @@ class TaskManager {
       progressTracker.complete(progressId);
       return result;
     } catch (e: any) {
-      await this.fail(taskId, e.message);
-      progressTracker.fail(progressId, e.message);
-      throw e;
+      const err = e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
+      await this.fail(taskId, err.message);
+      progressTracker.fail(progressId, err.message);
+      throw err;
     }
   }
 

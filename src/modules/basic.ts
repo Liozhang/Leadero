@@ -22,6 +22,7 @@ export function registerNotifier() {
       ids: (string | number)[],
       extraData: { [key: string]: any },
     ) => {
+      try {
       if (!addon?.data.alive) {
         Zotero.Notifier.unregisterObserver(_notifierID);
         return;
@@ -67,8 +68,8 @@ export function registerNotifier() {
         }
       }
 
-      // ─── Item trash/delete cleanup (fire-and-forget) ─────────
-      if (type === "item" && (event === "trash" || event === "delete")) {
+      // ─── Item delete cleanup (fire-and-forget) ─────────
+      if (type === "item" && event === "delete") {
         const itemIDs = ids
           .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))
           .filter((id) => !isNaN(id));
@@ -95,8 +96,8 @@ export function registerNotifier() {
         }
       }
 
-      // ─── Note version cleanup on item trash/delete (fire-and-forget) ─────────
-      if (type === "item" && (event === "trash" || event === "delete")) {
+      // ─── Note version cleanup on item delete (fire-and-forget) ─────────
+      if (type === "item" && event === "delete") {
         const itemIDs = ids
           .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))
           .filter((id) => !isNaN(id));
@@ -144,6 +145,9 @@ export function registerNotifier() {
       }
 
       addon.hooks.onNotify(event, type, ids, extraData);
+      } catch (e) {
+        Zotero.debug(`[Leadero] Notifier callback error: ${e}`);
+      }
     },
   };
 

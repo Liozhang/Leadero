@@ -134,12 +134,42 @@ class DuplicateAdapterClass {
   }
 
   /**
+   * Get the display name of an attachment for conflict detection.
+   * Tries file path first, falls back to title field.
+   */
+  private getAttachmentName(attachment: Zotero.Item): string {
+    try {
+      const filePath = attachment.getFilePath?.();
+      if (filePath) {
+        return (PathUtils as any).filename(filePath) || attachment.getField("title") || "";
+      }
+    } catch {
+      // linked attachment may not have local file path
+    }
+    return attachment.getField("title") || "";
+  }
+
+  /**
+   * Build a set of attachment names for a given parent item.
+   */
+  private async getAttachmentNameSet(parentItemID: number): Promise<Set<string>> {
+    const existingAttachments = await (Zotero as AnyZotero).Attachments.getByItem(parentItemID);
+    const nameSet = new Set<string>();
+    for (const att of existingAttachments) {
+      const name = this.getAttachmentName(att);
+      if (name) nameSet.add(name.toLowerCase());
+    }
+    return nameSet;
+  }
+
+  /**
    * Merge items into a primary item, following Zotero's official mergeItems.mjs pattern.
    *
    * - Single executeTransaction wrapping all operations
    * - save() (not saveTx()) inside transaction
    * - otherItem.deleted = true (trash, not permanent delete)
    * - Migrates: notes (with replaceItemKey), tags, collections, relations
+   * - Skips attachments with names that already exist on primary
    */
   async mergeItems(
     primaryItemID: number,
@@ -162,10 +192,19 @@ class DuplicateAdapterClass {
         throw new Error("One or both items not found");
       }
 
+      const skippedAttachments: string[] = [];
+
       // ---- Move attachments from secondary to primary ----
       if (mergeAttachments) {
+        const existingNames = await this.getAttachmentNameSet(primaryItemID);
         const attachments = await (Zotero as AnyZotero).Attachments.getByItem(secondaryItemID);
         for (const attachment of attachments) {
+          const name = this.getAttachmentName(attachment);
+          if (name && existingNames.has(name.toLowerCase())) {
+            // Skip — will be trashed along with secondary
+            skippedAttachments.push(name);
+            continue;
+          }
           attachment.parentItemID = primaryItemID;
           await attachment.save();
         }
@@ -221,13 +260,18 @@ class DuplicateAdapterClass {
       await primary.save();
       await secondary.save();
 
-      return { success: true, primaryItemID };
+      const result: MergeResult = { success: true, primaryItemID };
+      if (skippedAttachments.length > 0) {
+        result.skippedAttachments = skippedAttachments;
+      }
+      return result;
     });
   }
 
   /**
    * Merge an entire duplicate set: keeps primaryItemID, merges all others.
    * Single transaction for the whole batch.
+   * Skips attachments with names that already exist on primary.
    */
   async mergeSet(
     primaryItemID: number,
@@ -244,6 +288,12 @@ class DuplicateAdapterClass {
       }
 
       const results: any[] = [];
+      const allSkippedAttachments: string[] = [];
+
+      // Build initial primary attachment name set
+      let primaryAttachmentNames = mergeAttachments
+        ? await this.getAttachmentNameSet(primaryItemID)
+        : new Set<string>();
 
       for (const secondaryID of secondaryItemIDs) {
         try {
@@ -253,13 +303,26 @@ class DuplicateAdapterClass {
             continue;
           }
 
+          const skippedForSecondary: string[] = [];
+
           // Move attachments
           if (mergeAttachments) {
             const attachments = await (Zotero as AnyZotero).Attachments.getByItem(secondaryID);
             for (const attachment of attachments) {
+              const name = this.getAttachmentName(attachment);
+              if (name && primaryAttachmentNames.has(name.toLowerCase())) {
+                skippedForSecondary.push(name);
+                continue;
+              }
               attachment.parentItemID = primaryItemID;
               await attachment.save();
+              // Track newly migrated attachment name for subsequent secondaries
+              if (name) primaryAttachmentNames.add(name.toLowerCase());
             }
+          }
+
+          if (skippedForSecondary.length > 0) {
+            allSkippedAttachments.push(...skippedForSecondary);
           }
 
           // Move notes
@@ -306,7 +369,11 @@ class DuplicateAdapterClass {
           secondary.deleted = true;
           await secondary.save();
 
-          results.push({ secondaryID, success: true });
+          const entry: any = { secondaryID, success: true };
+          if (skippedForSecondary.length > 0) {
+            entry.skippedAttachments = skippedForSecondary;
+          }
+          results.push(entry);
         } catch (e: any) {
           results.push({ secondaryID, success: false, error: e.message });
         }
@@ -315,7 +382,7 @@ class DuplicateAdapterClass {
       // Save primary once (all collections/tags accumulated)
       await primary.save();
 
-      return {
+      const result: MergeResult = {
         success: true,
         primaryItemID,
         total: secondaryItemIDs.length,
@@ -323,6 +390,10 @@ class DuplicateAdapterClass {
         failed: results.filter((r: any) => !r.success).length,
         results,
       };
+      if (allSkippedAttachments.length > 0) {
+        result.skippedAttachments = allSkippedAttachments;
+      }
+      return result;
     });
   }
 

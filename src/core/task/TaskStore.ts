@@ -108,7 +108,7 @@ class TaskStore {
       this.initialized = true;
     } catch (e: any) {
       this.initialized = false;
-      throw e;
+      throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
     }
   }
 

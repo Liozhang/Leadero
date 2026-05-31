@@ -157,7 +157,7 @@ class ChatWindowManager {
       return managedWindow.chatWindow;
     } catch (e) {
       this.windows.delete(windowId);
-      throw e;
+      throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
     }
   }
 

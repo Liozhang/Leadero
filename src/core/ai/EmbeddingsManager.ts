@@ -166,7 +166,7 @@ export class EmbeddingsManager {
 
       return embedding;
     } catch (error: any) {
-      throw error;
+      throw error instanceof Error ? error : new Error(String(error ?? 'Unknown error'));
     }
   }
 

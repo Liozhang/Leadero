@@ -383,6 +383,7 @@ Promise.resolve(__result__).then(function(v) {
   private resolveExecutable(command: string): any {
     const Cc = (Components.classes as any);
     const Ci = (Components.interfaces as any);
+    const Services = (globalThis as any).Services as any;
 
     const createFile = (path: string) => {
       try {
@@ -407,7 +408,7 @@ Promise.resolve(__result__).then(function(v) {
       .getService(Ci.nsIEnvironment);
     const pathStr = env.get("PATH") || "";
 
-    const isWindows = (navigator.platform || "").startsWith("Win");
+    const isWindows = (Services.appinfo?.OS?.toUpperCase?.() || (navigator as any)?.platform || "").startsWith("WIN");
     const extensions = isWindows ? [".exe", ".cmd", ".bat", ""] : [""];
     const separator = isWindows ? ";" : ":";
 
@@ -452,7 +453,7 @@ Promise.resolve(__result__).then(function(v) {
         const Cc = (Components.classes as any);
         const Ci = (Components.interfaces as any);
 
-        const isWindows = (navigator.platform || "").startsWith("Win");
+        const isWindows = (Services.appinfo?.OS?.toUpperCase?.() || (navigator as any)?.platform || "").startsWith("WIN");
 
         let proc: any;
         let shellArgs: string[];
@@ -518,11 +519,22 @@ Promise.resolve(__result__).then(function(v) {
         // Observer: notified when the process exits (or fails to start)
         const observer = {
           observe: (_subject: any, topic: string, _data: string) => {
-            if (topic === "process-finished") {
-              finish(false);
-            } else {
-              // "process-failed" — process could not be launched
-              finish(true);
+            try {
+              if (topic === "process-finished") {
+                finish(false);
+              } else {
+                // "process-failed" — process could not be launched
+                finish(true);
+              }
+            } catch (e) {
+              resolve({
+                success: false,
+                stdout: "",
+                stderr: (e instanceof Error ? e.message : String(e)),
+                exitCode: -1,
+                timedOut: false,
+                language,
+              });
             }
           },
         };
@@ -536,24 +548,35 @@ Promise.resolve(__result__).then(function(v) {
           guardTimer.initWithCallback(
             {
               notify: () => {
-                if (settled) return;
-                if (!proc.isRunning) {
-                  finish(false);
-                  return;
+                try {
+                  if (settled) return;
+                  if (!proc.isRunning) {
+                    finish(false);
+                    return;
+                  }
+                  // Ask user: wait longer or kill?
+                  const choice = this.showTimeoutDialog(
+                    totalMs, extraTime > 0,
+                  );
+                  if (choice === "wait") {
+                    // Grant another timeout period and restart guard
+                    extraTime += timeout;
+                    startGuardTimer();
+                    return;
+                  }
+                  // User chose kill (or dialog was dismissed)
+                  try { proc.kill(); } catch { /* already exited */ }
+                  finish(true);
+                } catch (e) {
+                  resolve({
+                    success: false,
+                    stdout: "",
+                    stderr: (e instanceof Error ? e.message : String(e)),
+                    exitCode: -1,
+                    timedOut: false,
+                    language,
+                  });
                 }
-                // Ask user: wait longer or kill?
-                const choice = this.showTimeoutDialog(
-                  totalMs, extraTime > 0,
-                );
-                if (choice === "wait") {
-                  // Grant another timeout period and restart guard
-                  extraTime += timeout;
-                  startGuardTimer();
-                  return;
-                }
-                // User chose kill (or dialog was dismissed)
-                try { proc.kill(); } catch { /* already exited */ }
-                finish(true);
               },
             },
             totalMs,

@@ -45,7 +45,11 @@ class BrainTriggers {
             ids: (string | number)[],
             extraData: { [key: string]: any },
           ) => {
-            await this.handleNotify(event, type, ids, extraData);
+            try {
+              await this.handleNotify(event, type, ids, extraData);
+            } catch (e) {
+              Zotero.debug(`[Leadero] BrainTriggers notifier error: ${e}`);
+            }
           },
         },
         ['item', 'item-tag'],
@@ -338,7 +342,7 @@ class BrainTriggers {
       }
     } catch (e: any) {
       this.extracting = false;
-      throw e;
+      throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
     }
 
     const total = itemIds.length;
