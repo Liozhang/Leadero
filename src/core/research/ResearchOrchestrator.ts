@@ -682,7 +682,7 @@ class ResearchOrchestrator {
     const content = result.content || '';
     return {
       content: content.trimStart().startsWith('{') ? '' : content,
-      truncated: !!result.needsMore,
+      truncated: false,
     };
   }
 
