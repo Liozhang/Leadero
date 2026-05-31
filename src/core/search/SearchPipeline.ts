@@ -358,7 +358,7 @@ class SearchPipeline {
 
     const searchPromises = webQueries.map((q) =>
       webSearchProvider.search({ query: q, maxResults: 10 })
-        .then((res) => ({ query: q, results: res }))
+        .then((res) => ({ query: q, results: res.results }))
         .catch(() => ({ query: q, results: [] as import("./WebSearchProvider").WebSearchResult[] }))
     );
 

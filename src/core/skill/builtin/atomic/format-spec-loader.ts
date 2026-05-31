@@ -127,7 +127,7 @@ export async function loadPdfSpec(pdfItemId: number): Promise<string> {
 async function extractFromPdf(attachmentItemId: number): Promise<string> {
   const { getPdfFullText } = await import("../../../pdf/PdfTextProvider");
   const result = await getPdfFullText(attachmentItemId, 10);
-  return result.text || "";
+  return result?.text || "";
 }
 
 async function extractFromLatex(filePath: string): Promise<string> {

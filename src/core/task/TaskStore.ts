@@ -199,11 +199,15 @@ class TaskStore {
       } catch (tagErr) {
         // Rollback: delete the task if tag insertion fails
         // (Zotero.DB.queryAsync with {db:path} doesn't support transactions on external SQLite)
-        await Zotero.DB.queryAsync(
-          "DELETE FROM tasks WHERE id = ?",
-          [id],
-          { db: dbPath }
-        );
+        try {
+          await Zotero.DB.queryAsync(
+            "DELETE FROM tasks WHERE id = ?",
+            [id],
+            { db: dbPath }
+          );
+        } catch (rollbackErr) {
+          Zotero.debug(`[TaskStore] Failed to rollback task ${id}: ${rollbackErr}`);
+        }
         throw tagErr;
       }
     }

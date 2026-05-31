@@ -341,7 +341,7 @@ export class EvidenceStore {
         this.trackSave(entry, this.saveNote(html));
         this.archived.add(dedupKey);
       } catch (e) {
-        console.warn(`[EvidenceStore] Failed to archive full text for: ${p.title}`, e);
+        Zotero.debug(`[EvidenceStore] Failed to archive full text for: ${p.title}: ${e}`);
       }
     }
   }
