@@ -758,12 +758,15 @@ class ChatHistoryStore {
    */
   async deleteMessagesFrom(sessionId: string, messageId: string): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
+      // Use id string comparison (IDs are time-sortable) + timestamp as tiebreaker
+      // to avoid deleting extra messages when timestamps collide
       await Zotero.DB.queryAsync(
         `DELETE FROM leadero_chat_messages
-         WHERE session_id = ? AND timestamp >= (
-           SELECT timestamp FROM leadero_chat_messages WHERE id = ?
+         WHERE session_id = ? AND (
+           timestamp > (SELECT timestamp FROM leadero_chat_messages WHERE id = ?)
+           OR (timestamp = (SELECT timestamp FROM leadero_chat_messages WHERE id = ?) AND id >= ?)
          )`,
-        [sessionId, messageId]
+        [sessionId, messageId, messageId, messageId]
       );
 
       // Update session timestamp and message count

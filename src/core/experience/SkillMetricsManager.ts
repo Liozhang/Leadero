@@ -207,19 +207,36 @@ class SkillMetricsManager {
     const { default: experienceStore } = await import("./ExperienceStore");
     const entries = await experienceStore.query({ limit: 10000 });
 
-    // Clear and rebuild
-    await Zotero.DB.queryAsync("DELETE FROM leadero_skill_metrics");
+    // Collect all data first (outside transaction) to minimize transaction duration
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync("DELETE FROM leadero_skill_metrics");
 
-    for (const entry of entries) {
-      await this.recordCall({
-        toolId: entry.toolId,
-        success: entry.success,
-        durationMs: entry.durationMs,
-        errorType: entry.errorType,
-        tokensUsed: entry.tokensUsed,
-        resultSize: entry.resultSize,
-      });
-    }
+      for (const entry of entries) {
+        // Inline insert during rebuild — skip the full recordCall overhead
+        const now = Date.now();
+        const errorPatterns = entry.errorType
+          ? JSON.stringify([{ errorType: entry.errorType, count: 1 }])
+          : "[]";
+
+        await Zotero.DB.queryAsync(
+          `INSERT OR REPLACE INTO leadero_skill_metrics
+           (tool_id, soul_id, total_calls, success_count, last_error_type,
+            error_patterns, avg_duration_ms, avg_tokens, avg_result_size, updated_at)
+           VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            entry.toolId,
+            GLOBAL_SOUL_ID,
+            entry.success ? 1 : 0,
+            entry.errorType || null,
+            errorPatterns,
+            entry.durationMs,
+            entry.tokensUsed || 0,
+            entry.resultSize || 0,
+            now,
+          ]
+        );
+      }
+    });
   }
 
   // ── Private helpers ──────────────────────────────────

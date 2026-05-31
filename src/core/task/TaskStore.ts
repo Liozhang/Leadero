@@ -336,6 +336,14 @@ class TaskStore {
     const dbPath = this.getDbPath();
 
     await Zotero.DB.queryAsync("PRAGMA foreign_keys = ON", [], { db: dbPath });
+    // Check existence first — DELETE via Zotero.DB.queryAsync doesn't return row count
+    const existing = await Zotero.DB.queryAsync(
+      "SELECT id FROM tasks WHERE id = ?",
+      [id],
+      { db: dbPath }
+    );
+    if (!(existing as any)?.length) return false;
+
     await Zotero.DB.queryAsync(
       "DELETE FROM tasks WHERE id = ?",
       [id],

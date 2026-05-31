@@ -253,26 +253,23 @@ class AcademicBrainStore {
   async deleteKnowledge(ids: number[]): Promise<void> {
     if (ids.length === 0) return;
 
-    try {
-      // Delete in batches to respect SQLite variable limit
-      for (let i = 0; i < ids.length; i += BATCH_SIZE) {
-        const batch = ids.slice(i, i + BATCH_SIZE);
-        const placeholders = batch.map(() => '?').join(',');
+    // Delete in batches to respect SQLite variable limit
+    for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+      const batch = ids.slice(i, i + BATCH_SIZE);
+      const placeholders = batch.map(() => '?').join(',');
 
-        // Delete relations first
+      // Delete relations first, then knowledge — atomic per batch
+      await Zotero.DB.executeTransaction(async () => {
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_knowledge_relations WHERE source_id IN (${placeholders}) OR target_id IN (${placeholders})`,
           [...batch, ...batch],
         );
 
-        // Delete knowledge
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_academic_knowledge WHERE id IN (${placeholders})`,
           batch,
         );
-      }
-    } catch (e) {
-      Zotero.debug(`[Leadero] AcademicBrainStore.deleteKnowledge failed: ${e}`);
+      });
     }
   }
 
@@ -725,14 +722,12 @@ class AcademicBrainStore {
   // ─── Bulk Operations ─────────────────────────────────────────────
 
   async clearAll(): Promise<void> {
-    try {
+    await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(`DELETE FROM leadero_knowledge_relations`);
       await Zotero.DB.queryAsync(`DELETE FROM leadero_academic_knowledge`);
       await Zotero.DB.queryAsync(`DELETE FROM leadero_knowledge_processing_log`);
       await Zotero.DB.queryAsync(`DELETE FROM leadero_embeddings WHERE item_id < 0`);
-    } catch (e) {
-      Zotero.debug(`[Leadero] AcademicBrainStore.clearAll failed: ${e}`);
-    }
+    });
   }
 
   async exportKnowledge(

@@ -107,9 +107,7 @@ class TokenUsageStore {
     const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
 
     if (currentVersion < SCHEMA_VERSION) {
-      // Drop old table and recreate with full schema (no backward compat needed)
-      try { await Zotero.DB.queryAsync("DROP TABLE IF EXISTS leadero_token_usage"); } catch { /* ignore */ }
-
+      // Create table if it doesn't exist (fresh install)
       await Zotero.DB.queryAsync(`
         CREATE TABLE IF NOT EXISTS leadero_token_usage (
           id                INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -130,6 +128,29 @@ class TokenUsageStore {
         )
       `);
 
+      // Incremental migration — add columns that may be missing in older versions
+      const migrationColumns: Array<{ col: string; def: string }> = [
+        { col: "cache_read_tokens", def: "INTEGER DEFAULT 0" },
+        { col: "cache_write_tokens", def: "INTEGER DEFAULT 0" },
+        { col: "reasoning_tokens", def: "INTEGER DEFAULT 0" },
+        { col: "is_estimated", def: "INTEGER DEFAULT 0" },
+        { col: "session_id", def: "TEXT" },
+        { col: "soul_id", def: "TEXT" },
+        { col: "item_id", def: "INTEGER" },
+        { col: "collection_id", def: "INTEGER" },
+      ];
+
+      for (const { col, def } of migrationColumns) {
+        try {
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_token_usage ADD COLUMN ${col} ${def}`
+          );
+        } catch {
+          // Column already exists — expected for existing installations
+        }
+      }
+
+      // Ensure all indexes exist
       await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_date ON leadero_token_usage(created_at)");
       await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_feature ON leadero_token_usage(feature)");
       await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_model ON leadero_token_usage(model_id)");

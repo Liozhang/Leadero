@@ -328,9 +328,15 @@ class ProfileManager {
    */
   async clearProfile(): Promise<void> {
     const entries = await MemoryStore.query({ soulId: GLOBAL_SOUL_ID, tier: "profile" });
-    for (const entry of entries) {
-      await MemoryStore.delete(entry.id);
-    }
+    if (entries.length === 0) return;
+    const ids = entries.map(e => e.id);
+    const placeholders = ids.map(() => '?').join(',');
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_memory WHERE id IN (${placeholders})`,
+        ids,
+      );
+    });
   }
 
   // ── Private helpers ─────────────────────────────────────────

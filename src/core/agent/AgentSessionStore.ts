@@ -455,15 +455,20 @@ class AgentSessionStore {
     const toDelete = (rows || []).map((r) => r.id);
     if (toDelete.length === 0) return 0;
 
+    // Batch delete using IN clauses (≤999 per batch for SQLite limit)
+    const BATCH_SIZE = 999;
     await Zotero.DB.executeTransaction(async () => {
-      for (const id of toDelete) {
+      for (let i = 0; i < toDelete.length; i += BATCH_SIZE) {
+        const batch = toDelete.slice(i, i + BATCH_SIZE);
+        const placeholders = batch.map(() => '?').join(',');
+
         await Zotero.DB.queryAsync(
-          "DELETE FROM leadero_agent_permissions WHERE session_id = ? OR follower_id = ?",
-          [id, id]
+          `DELETE FROM leadero_agent_permissions WHERE session_id IN (${placeholders}) OR follower_id IN (${placeholders})`,
+          [...batch, ...batch]
         );
         await Zotero.DB.queryAsync(
-          "DELETE FROM leadero_agent_sessions WHERE id = ?",
-          [id]
+          `DELETE FROM leadero_agent_sessions WHERE id IN (${placeholders})`,
+          batch
         );
       }
     });
