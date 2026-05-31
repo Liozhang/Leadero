@@ -147,10 +147,10 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
     );
 
     // Phase 2: Full ChatPane when init message arrives from parent
-    window.addEventListener('message', function onInit(e: MessageEvent) {
+    const onInit = function(e: MessageEvent) {
       // Brain Dashboard init
       if (e.data?.type === 'leadero-brain-init') {
-        window.removeEventListener('message', onInit);
+        cleanup();
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
         initLocaleCache().then(() => {
@@ -164,7 +164,7 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       }
       // Usage Dashboard init
       if (e.data?.type === 'leadero-usage-init') {
-        window.removeEventListener('message', onInit);
+        cleanup();
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
         // Timeout protection: render even if locale cache fails to load
@@ -180,7 +180,7 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       }
       // Research Dashboard init
       if (e.data?.type === 'leadero-research-init') {
-        window.removeEventListener('message', onInit);
+        cleanup();
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
         initLocaleCache().then(() => {
@@ -194,7 +194,7 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       }
       // Chat init
       if (e.data?.type === 'leadero-init') {
-        window.removeEventListener('message', onInit);
+        cleanup();
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
         (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
@@ -207,6 +207,14 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
           );
         });
       }
-    });
+    };
+    function cleanup() {
+      clearTimeout(initTimeout);
+      window.removeEventListener('message', onInit);
+    }
+    let initTimeout = window.setTimeout(() => {
+      window.removeEventListener('message', onInit);
+    }, 30000);
+    window.addEventListener('message', onInit);
   }
 }
