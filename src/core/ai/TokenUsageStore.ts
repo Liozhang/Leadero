@@ -8,7 +8,7 @@
  * @module core/ai/TokenUsageStore
  */
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const SCHEMA_PREF_KEY = "extensions.zotero.leadero.tokenUsageSchemaVersion";
 
 /** Flush every N records */
@@ -107,6 +107,9 @@ class TokenUsageStore {
     const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
 
     if (currentVersion < SCHEMA_VERSION) {
+      // Drop old table and recreate with full schema (no backward compat needed)
+      try { await Zotero.DB.queryAsync("DROP TABLE IF EXISTS leadero_token_usage"); } catch { /* ignore */ }
+
       await Zotero.DB.queryAsync(`
         CREATE TABLE IF NOT EXISTS leadero_token_usage (
           id                INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -121,45 +124,18 @@ class TokenUsageStore {
           is_estimated      INTEGER DEFAULT 0,
           session_id        TEXT,
           soul_id           TEXT,
+          item_id           INTEGER,
+          collection_id     INTEGER,
           created_at        INTEGER NOT NULL
         )
       `);
 
-      await Zotero.DB.queryAsync(
-        "CREATE INDEX IF NOT EXISTS idx_tu_date ON leadero_token_usage(created_at)",
-      );
-      await Zotero.DB.queryAsync(
-        "CREATE INDEX IF NOT EXISTS idx_tu_feature ON leadero_token_usage(feature)",
-      );
-      await Zotero.DB.queryAsync(
-        "CREATE INDEX IF NOT EXISTS idx_tu_model ON leadero_token_usage(model_id)",
-      );
-      await Zotero.DB.queryAsync(
-        "CREATE INDEX IF NOT EXISTS idx_tu_soul ON leadero_token_usage(soul_id)",
-      );
-
-      // v1 -> v2: add reasoning_tokens column
-      if (currentVersion === 1) {
-        try {
-          await Zotero.DB.queryAsync(
-            "ALTER TABLE leadero_token_usage ADD COLUMN reasoning_tokens INTEGER DEFAULT 0"
-          );
-        } catch (e: any) {
-          // Column may already exist — skip
-        }
-      }
-
-      // v2 -> v3: add item_id and collection_id columns
-      if (currentVersion >= 2) {
-        try {
-          await Zotero.DB.queryAsync("ALTER TABLE leadero_token_usage ADD COLUMN item_id INTEGER");
-        } catch { /* column may already exist */ }
-        try {
-          await Zotero.DB.queryAsync("ALTER TABLE leadero_token_usage ADD COLUMN collection_id INTEGER");
-        } catch { /* column may already exist */ }
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_item ON leadero_token_usage(item_id)");
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_collection ON leadero_token_usage(collection_id)");
-      }
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_date ON leadero_token_usage(created_at)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_feature ON leadero_token_usage(feature)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_model ON leadero_token_usage(model_id)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_soul ON leadero_token_usage(soul_id)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_item ON leadero_token_usage(item_id)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_collection ON leadero_token_usage(collection_id)");
 
       Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
     }
