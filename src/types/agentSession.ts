@@ -4,6 +4,10 @@
  * 子代理（Follower）会话状态管理与数据模型
  */
 
+import type { AgentAction } from "./agent";
+
+export type { AgentAction };
+
 export type AgentSessionStatus =
   | "queued"      // 已创建，等待分配
   | "waiting"     // 等待依赖完成
@@ -12,12 +16,6 @@ export type AgentSessionStatus =
   | "failed"      // 执行失败（超过重试次数）
   | "timeout"     // 执行超时
   | "cancelled";  // 用户取消
-
-export type AgentPermissionStatus =
-  | "pending"    // 等待审批
-  | "approved"   // 已批准
-  | "denied"     // 已拒绝
-  | "timeout";   // 审批超时
 
 export interface AgentSession {
   // 标识
@@ -84,16 +82,6 @@ export interface FollowerLogEntry {
   iteration: number;
   type: "thought" | "tool_call" | "tool_result" | "final" | "error";
   content: string;
-}
-
-export interface AgentAction {
-  toolCallId: string;
-  toolName: string;
-  arguments: Record<string, any>;
-  result: string;
-  success: boolean;
-  /** Iteration number when this action was executed */
-  iteration?: number;
 }
 
 export interface FollowerProgress {

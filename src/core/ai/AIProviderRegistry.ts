@@ -1402,4 +1402,4 @@ class AIProviderRegistry {
 const registry = new AIProviderRegistry();
 
 export default registry;
-export { UnifiedAIProvider, AIProviderRegistry };
+export { AIProviderRegistry };

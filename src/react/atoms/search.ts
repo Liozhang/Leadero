@@ -43,14 +43,3 @@ export interface SearchHistoryEntry {
 }
 export const searchHistoryAtom = atom<SearchHistoryEntry[]>([]);
 
-/** Advanced search filters */
-export interface AdvancedSearchOptions {
-  query: string;
-  soulId?: string;
-  role?: string;
-  startTime?: number;
-  endTime?: number;
-}
-export const searchFiltersAtom = atom<AdvancedSearchOptions>({
-  query: '',
-});

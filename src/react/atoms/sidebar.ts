@@ -31,9 +31,6 @@ export const groupByAtom = atom<SessionGroupBy>('date');
 /** Sidebar search/filter text */
 export const sidebarFilterAtom = atom<string>('');
 
-/** Session ID currently being inline-edited */
-export const editingSessionIdAtom = atom<string | null>(null);
-
 /** Sidebar visibility */
 export const sidebarVisibleAtom = atom<boolean>(false);
 
@@ -62,14 +59,8 @@ export interface PromptTemplate {
 }
 export const promptTemplatesAtom = atom<PromptTemplate[]>([]);
 
-/** Settings panel visibility */
-export const settingsVisibleAtom = atom<boolean>(false);
-
 /** Agent configurations list (loaded on demand) */
 export const agentsAtom = atom<AgentInfo[]>([]);
-
-/** Route bindings list */
-export const bindingsAtom = atom<BindingInfo[]>([]);
 
 /** User-selected agent ID for next message (undefined = auto-route) */
 export const selectedAgentIdAtom = atom<string | undefined>(undefined);

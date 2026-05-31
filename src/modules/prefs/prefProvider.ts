@@ -1960,9 +1960,3 @@ async function testModelConnection(
   }
 }
 
-// ==================== Backward-compat exports (kept for type signature) ====================
-
-/** @deprecated Use renderUnifiedModelList instead */
-export function renderModelList(doc: Document) {
-  renderUnifiedModelList(doc);
-}

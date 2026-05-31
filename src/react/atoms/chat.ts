@@ -67,9 +67,6 @@ export const removeToastAtom = atom(null, (get, set, id: string) => {
   set(toastsAtom, get(toastsAtom).filter((t) => t.id !== id));
 });
 
-/** User-scrolled state (for scroll-to-bottom button visibility) */
-export const userScrolledAtom = atom<boolean>(false);
-
 /** Auto-synced Zotero item selections from the main thread */
 export interface ZoteroSelectionItem {
   id: number;

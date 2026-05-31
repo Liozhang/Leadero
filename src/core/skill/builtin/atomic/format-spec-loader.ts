@@ -115,13 +115,6 @@ export async function loadAttachmentSpec(attachmentItemId: number): Promise<stri
     : text;
 }
 
-/**
- * @deprecated Use loadAttachmentSpec() instead.
- */
-export async function loadPdfSpec(pdfItemId: number): Promise<string> {
-  return loadAttachmentSpec(pdfItemId);
-}
-
 // ── Extractors ──────────────────────────────────────────────────
 
 async function extractFromPdf(attachmentItemId: number): Promise<string> {

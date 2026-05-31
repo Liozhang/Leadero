@@ -7,9 +7,6 @@ import { atom } from 'jotai';
 /** Derived execution state: idle → thinking → executing → approving → error */
 export const executionStateAtom = atom<'idle' | 'thinking' | 'executing' | 'approving' | 'error'>('idle');
 
-/** Zotero item IDs attached to the current message being composed */
-export const activeItemIdsAtom = atom<number[]>([]);
-
 /** Approval card state (Promise-based modal) */
 export type ApprovalDecision = 'block' | 'allow_once' | 'allow_session';
 
