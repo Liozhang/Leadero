@@ -632,13 +632,14 @@ class UnifiedAIProvider implements IAIProvider {
     }));
 
     // Use StreamingFetch usage directly (includes reasoningTokens for OpenAI)
+    const u = streamResult.usage;
     const streamUsage: AIUsage = {
-      promptTokens: streamResult.usage.promptTokens,
-      completionTokens: streamResult.usage.completionTokens,
-      totalTokens: streamResult.usage.totalTokens,
-      cacheReadTokens: streamResult.usage.cacheReadTokens || 0,
-      cacheWriteTokens: streamResult.usage.cacheWriteTokens || 0,
-      reasoningTokens: (streamResult.usage as any).reasoningTokens || 0,
+      promptTokens: u?.promptTokens ?? 0,
+      completionTokens: u?.completionTokens ?? 0,
+      totalTokens: u?.totalTokens ?? 0,
+      cacheReadTokens: u?.cacheReadTokens ?? 0,
+      cacheWriteTokens: u?.cacheWriteTokens ?? 0,
+      reasoningTokens: (u as any)?.reasoningTokens ?? 0,
     };
 
     return {
