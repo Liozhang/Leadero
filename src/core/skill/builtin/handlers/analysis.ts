@@ -979,7 +979,7 @@ const handlers = {
           hint: "Ask the user which Zotero item contains the format guide document (PDF, LaTeX, or DOCX).",
         };
       }
-      const { loadAttachmentSpec } = await import("../atomic/format-spec-loader");
+      const { loadAttachmentSpec } = await import("../atomic/attachment-text-extractor");
       specText = await loadAttachmentSpec(args.specPdfItemId);
       if (!specText) {
         return {

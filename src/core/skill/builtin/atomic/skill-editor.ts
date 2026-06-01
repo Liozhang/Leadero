@@ -9,24 +9,9 @@
  */
 
 import fileManager from "../../../files/FileManager";
-import { resolveHomeDir } from "../../../../utils/path";
-import { getPref } from "../../../../utils/prefs";
 import SkillManager from "../../SkillManager";
 import { parseSkillMarkdown, parseSkillDoc } from "../../SkillParser";
-
-// ── Path resolution ────────────────────────────────────────────
-
-function getCustomSkillDir(): string {
-  let customDir = getPref("skills.customDir") as string;
-  if (!customDir) {
-    customDir = resolveHomeDir() + "/.claude/skills";
-  }
-  return resolveHomeDir(customDir);
-}
-
-function getCustomSkillPath(skillId: string): string {
-  return getCustomSkillDir() + "/" + skillId + ".md";
-}
+import { getCustomSkillPath } from "./custom-skill-path";
 
 // ── get-skill ────────────────────────────────────────────────────
 

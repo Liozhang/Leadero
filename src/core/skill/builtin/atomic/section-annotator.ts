@@ -5,15 +5,6 @@
  * Used by auto-annotate-sections and batch-annotate-comments handlers.
  */
 
-export interface AnnotationProposal {
-  text: string;
-  pageIndex: number;
-  pageLabel: string;
-  rects: number[][];
-  confidence: number;
-  sectionId: string;
-}
-
 // Heuristic signals for important sentences
 const CLAIM_SIGNALS = [
   "we find", "we found", "we show", "we demonstrate", "we propose",
