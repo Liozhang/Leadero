@@ -45,6 +45,18 @@ const FEATURE_KEYS: Record<string, string> = {
   'image-edit': 'usage-feature-image-edit', translation: 'usage-feature-translation', unknown: 'usage-feature-unknown',
 };
 
+const SEGMENT_COLORS = {
+  input: '#1a5276',
+  output: '#85c1e9',
+  cache: '#aab7b8',
+  thinking: '#7d3c98',
+} as const;
+
+const SUMMARY_PALETTE = [
+  '#2c3e50', '#8e6f3e', '#2e6b5b', '#6b3a5b', '#3a5b6b',
+  '#5b6b3a', '#6b5b3a', '#3a6b5b', '#5b3a6b', '#3a3a6b',
+];
+
 function formatTokens(n: number): string {
   if (!n || !Number.isFinite(n)) return '0';
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
@@ -56,6 +68,35 @@ function formatCost(cost: number, currency: string): string {
   if (!cost || !Number.isFinite(cost)) return currency === 'CNY' ? '¥0' : '$0';
   if (currency === 'CNY') return `\u00a5${cost.toFixed(4)}`;
   return `$${cost.toFixed(4)}`;
+}
+
+function resolveRowLabel(row: any, view: BreakdownView, itemNames: Record<number, string>, collectionNames: Record<number, string>): string {
+  if (view === 'feature') return getString(FEATURE_KEYS[row.feature] || row.feature);
+  if (view === 'item') return itemNames[row.itemId] || `#${row.itemId}`;
+  if (view === 'collection') return collectionNames[row.collectionId] || `#${row.collectionId}`;
+  return row.modelId || row.soulId || '\u2014';
+}
+
+interface BarSegment { key: string; value: number; pct: number; color: string; }
+
+function getSegments(row: any, isCostView: boolean): BarSegment[] {
+  const input = row.inputTokens ?? 0;
+  const output = row.outputTokens ?? 0;
+  const cache = isCostView ? (row.cacheReadTokens ?? 0) : 0;
+  const thinking = isCostView ? (row.reasoningTokens ?? 0) : 0;
+  const total = input + output + cache + thinking;
+  if (total === 0) return [];
+  const segs: BarSegment[] = [
+    { key: 'input', value: input, pct: (input / total) * 100, color: SEGMENT_COLORS.input },
+    { key: 'output', value: output, pct: (output / total) * 100, color: SEGMENT_COLORS.output },
+  ];
+  if (isCostView) {
+    segs.push(
+      { key: 'cache', value: cache, pct: (cache / total) * 100, color: SEGMENT_COLORS.cache },
+      { key: 'thinking', value: thinking, pct: (thinking / total) * 100, color: SEGMENT_COLORS.thinking },
+    );
+  }
+  return segs.filter(s => s.value > 0);
 }
 
 export function UsageDashboard(): React.ReactElement {
@@ -333,10 +374,23 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
     : stats.byCollection;
 
   const hasRows = rows && rows.length > 0;
-  const colLabel = view === 'model' ? getString('usage-by-model') : view === 'feature' ? getString('usage-by-feature')
-    : view === 'soul' ? getString('usage-by-soul') : view === 'item' ? getString('usage-by-item') : getString('usage-by-collection');
-
   const isCostView = view === 'model' || view === 'feature' || view === 'soul';
+
+  const summaryData = useMemo(() => {
+    if (!hasRows) return [];
+    const totalTokens = rows.reduce((sum: number, r: any) => sum + (r.tokens || 0), 0);
+    if (totalTokens === 0) return [];
+    return rows.map((row: any) => ({
+      label: resolveRowLabel(row, view, itemNames, collectionNames),
+      tokens: row.tokens || 0,
+      pct: ((row.tokens || 0) / totalTokens) * 100,
+    })).filter(d => d.tokens > 0);
+  }, [rows, view, itemNames, collectionNames, hasRows]);
+
+  const maxRowTokens = useMemo(() => {
+    if (!hasRows) return 0;
+    return Math.max(...rows.map((r: any) => r.tokens || 0));
+  }, [rows, hasRows]);
 
   return (
     <div className="usage-breakdown">
@@ -354,37 +408,74 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
 
       {hasRows ? (
         <>
-          <div className={`usage-table-header${isCostView ? '' : ' reduced'}`}>
-            <span>{colLabel}</span>
-            <span>{getString('usage-col-calls')}</span>
-            <span>{getString('usage-col-input')}</span>
-            <span>{getString('usage-col-output')}</span>
-            <span>{getString('usage-col-total')}</span>
-            {isCostView && <span>{getString('usage-col-cache')}</span>}
-            {isCostView && <span>{getString('usage-col-thinking')}</span>}
-            {isCostView && <span>{getString('usage-col-cost')}</span>}
+          {/* Summary proportion bar */}
+          <div className="usage-summary-bar">
+            {summaryData.map((d, i) => (
+              <div
+                key={i}
+                className="usage-summary-segment"
+                style={{
+                  width: `${Math.max(d.pct, 0.5)}%`,
+                  background: SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
+                }}
+                title={`${d.label}: ${d.pct.toFixed(1)}% (${formatTokens(d.tokens)} tokens)`}
+              />
+            ))}
           </div>
 
-          {rows.map((row: any, i: number) => (
-            <div key={i} className={`usage-table-row${isCostView ? '' : ' reduced'}`}>
-              <span>{view === 'feature'
-                ? getString(FEATURE_KEYS[row.feature] || row.feature)
-                : view === 'item'
-                  ? (itemNames[row.itemId] || `#${row.itemId}`)
-                  : view === 'collection'
-                    ? (collectionNames[row.collectionId] || `#${row.collectionId}`)
-                    : (row.modelId || row.soulId || '\u2014')}</span>
-              <span>{row.calls}</span>
-              <span>{formatTokens(row.inputTokens ?? 0)}</span>
-              <span>{formatTokens(row.outputTokens ?? 0)}</span>
-              <span>{formatTokens(row.tokens)}</span>
-              {isCostView && <span>{formatTokens(row.cacheReadTokens ?? 0)}</span>}
-              {isCostView && <span>{formatTokens(row.reasoningTokens ?? 0)}</span>}
-              {isCostView && <span className="cost-cell">
-                {row.cost != null ? formatCost(row.cost, stats.costCurrency) : '\u2014'}
-              </span>}
-            </div>
-          ))}
+          {/* Individual bar rows */}
+          <div className="usage-bar-rows">
+            {rows.map((row: any, i: number) => {
+              const label = resolveRowLabel(row, view, itemNames, collectionNames);
+              const segments = getSegments(row, isCostView);
+              const barWidthPct = maxRowTokens > 0 ? ((row.tokens || 0) / maxRowTokens) * 100 : 0;
+
+              return (
+                <div key={i} className="usage-bar-row">
+                  <div className="usage-bar-label-row">
+                    <span className="usage-bar-name">{label}</span>
+                    <span className="usage-bar-meta">
+                      {row.calls.toLocaleString()}
+                      {isCostView && row.cost != null && <> · {formatCost(row.cost, stats.costCurrency)}</>}
+                      {' · '}{formatTokens(row.tokens)}
+                    </span>
+                  </div>
+                  <div className="usage-bar-track" style={{ width: `${barWidthPct}%` }}>
+                    {segments.map((seg, si) => (
+                      <div
+                        key={si}
+                        className="usage-bar-segment"
+                        style={{ width: `${seg.pct}%`, background: seg.color }}
+                        title={`${getString(`usage-col-${seg.key === 'thinking' ? 'thinking' : seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Legend */}
+          <div className="usage-bar-legend">
+            <span className="usage-bar-legend-item">
+              <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.input }} />
+              {getString('usage-col-input')}
+            </span>
+            <span className="usage-bar-legend-item">
+              <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.output }} />
+              {getString('usage-col-output')}
+            </span>
+            {isCostView && <>
+              <span className="usage-bar-legend-item">
+                <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.cache }} />
+                {getString('usage-col-cache')}
+              </span>
+              <span className="usage-bar-legend-item">
+                <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.thinking }} />
+                {getString('usage-col-thinking')}
+              </span>
+            </>}
+          </div>
         </>
       ) : (
         <div className="usage-empty" style={{ minHeight: 80 }}>
