@@ -83,7 +83,7 @@ async function onStartup() {
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
     "SkillManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
-    "ProviderHealthChecker", "MCPClient", "ResearchOrchestrator", "DictionaryManager",
+    "ProviderHealthChecker", "MCPClient", "ResearchOrchestrator",
     "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
     "AgentRouter", "CronScheduler", "SkillHub", "ClaudeCodeAdapter",
   ];
@@ -215,14 +215,9 @@ async function onStartup() {
   try {
     const ResearchOrchestratorModule = await import("./core/research/ResearchOrchestrator");
     await ResearchOrchestratorModule.default.getInstance().initialize();
-
-    // 4.3 Dictionary manager for segmentation
-    const DictionaryManagerModule = await import("./core/research/DictionaryManager");
-    await DictionaryManagerModule.default.initialize();
   } catch (e) {
     Zotero.debug("[Leadero] Research system init failed: " + e);
     appStateManager.setServiceStatus("ResearchOrchestrator", "failed");
-    appStateManager.setServiceStatus("DictionaryManager", "failed");
   }
 
   // 6.5 Initialize AI enhancements
