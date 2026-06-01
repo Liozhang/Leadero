@@ -209,8 +209,6 @@ pref-feature-badge-translation = Translate
 pref-feature-badge-agent = Agent
 pref-feature-badge-vision = Vision
 pref-feature-badge-embedding = Embed
-pref-feature-badge-image-gen = ImgGen
-pref-feature-badge-image-edit = ImgEdit
 
 # Provider / Model Management (retained for compatibility)
 pref-provider-section = AI Providers
@@ -244,9 +242,7 @@ pref-tool-concurrency-label = Tool Concurrency
 pref-max-iterations-label = Max Iterations
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
-pref-model-image-gen = Supports Image Generation
 pref-model-vision = Vision Support
-pref-model-image-edit = Image Edit Support
 pref-model-add-confirm = Confirm Add
 pref-model-cancel = Cancel
 pref-model-save = Save
@@ -274,10 +270,6 @@ pref-ai-feature-metadata-desc = Paper metadata extraction & structured analysis
 pref-ai-feature-embedding-label = Embedding
 pref-ai-feature-embedding-desc = Semantic search (reserved for future)
 
-pref-ai-feature-image-gen-label = Image Generation
-pref-ai-feature-image-gen-desc = Text-to-image generation
-pref-ai-feature-image-edit-label = Image Editing
-pref-ai-feature-image-edit-desc = Image editing and modification
 
 # ========== Discovery & Recommendations ==========
 pref-discovery-title = Discovery & Recommendations
@@ -444,15 +436,6 @@ pref-agent-description-placeholder =
 pref-agent-skills-label = Available Skills
 pref-agent-default-label = Default Agent
 pref-agent-default-checkbox = Set as default
-
-# ========== Image Generation Parameters ==========
-pref-image-params-title = Image Parameters
-pref-image-size-label = Default Resolution
-pref-image-quality-label = Quality
-pref-image-style-label = Style
-pref-image-format-label = Format
-pref-image-steps-label = Steps
-pref-image-guidance-label = Guidance (CFG)
 
 # ========== Misc Model Fields ==========
 pref-model-maxoutput-label = Max Output Context

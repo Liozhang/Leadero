@@ -195,8 +195,6 @@ pref-feature-badge-translation = 翻譯
 pref-feature-badge-agent = Agent
 pref-feature-badge-vision = 視覺
 pref-feature-badge-embedding = Embed
-pref-feature-badge-image-gen = 文生圖
-pref-feature-badge-image-edit = 圖片編輯
 
 # ========== 供應商/模型管理（保留相容） ==========
 pref-provider-section = AI 供應商
@@ -230,9 +228,7 @@ pref-tool-concurrency-label = 工具並發數
 pref-max-iterations-label = 最大迭代次數
 pref-model-thinking-enabled = 啟用深度思考
 pref-model-thinking-model-label = 思考模型
-pref-model-image-gen = 支援文生圖
 pref-model-vision = 視覺支援
-pref-model-image-edit = 圖片編輯支援
 pref-model-add-confirm = 確認新增
 pref-model-cancel = 取消
 pref-model-save = 儲存
@@ -260,10 +256,6 @@ pref-ai-feature-metadata-desc = 論文元數據提取與結構化分析
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
 pref-ai-feature-embedding-desc = 語意搜尋（保留，未來可用）
 
-pref-ai-feature-image-gen-label = 文生圖
-pref-ai-feature-image-gen-desc = 文字生成圖片
-pref-ai-feature-image-edit-label = 圖片編輯
-pref-ai-feature-image-edit-desc = 圖片編輯修改
 
 # ========== 發現與推薦 ==========
 pref-discovery-title = 發現與推薦
@@ -430,15 +422,6 @@ pref-agent-description-placeholder =
 pref-agent-skills-label = 可用技能
 pref-agent-default-label = 預設 Agent
 pref-agent-default-checkbox = 設為預設
-
-# ========== 圖片生成參數 ==========
-pref-image-params-title = 圖片參數
-pref-image-size-label = 預設解析度
-pref-image-quality-label = 品質
-pref-image-style-label = 風格
-pref-image-format-label = 格式
-pref-image-steps-label = 步數 (Steps)
-pref-image-guidance-label = 引導強度 (CFG)
 
 # ========== 模型雜項欄位 ==========
 pref-model-maxoutput-label = 最大輸出上下文

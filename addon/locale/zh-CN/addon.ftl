@@ -527,8 +527,6 @@ skill-read-clipboard-desc = 从系统剪贴板读取文本。
 skill-translate-text-name = 翻译文本
 skill-translate-text-desc = 使用 AI 将文本翻译为目标语言。支持独立模型配置。
 
-skill-generate-image-name = 生成图片
-skill-generate-image-desc = 使用文生图模型（仅支持 OpenAI 兼容 API，如 DALL-E、Flux、Stable Diffusion）根据文本提示生成图片。图片将内联显示在对话中。需要在设置中配置 image-gen 模型。
 
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries
@@ -1009,8 +1007,6 @@ usage-feature-summary = 摘要
 usage-feature-profile = 档案
 usage-feature-research = 研究
 usage-feature-vision = 视觉
-usage-feature-image-gen = 图片生成
-usage-feature-image-edit = 图片编辑
 usage-feature-translation = 翻译
 usage-feature-unknown = 未知
 usage-by-item = 按条目
@@ -1093,7 +1089,6 @@ tool-label-attach-pdf = 附加 PDF
 tool-label-download-pdf = 下载 PDF
 tool-label-web-snapshot = 网页快照
 tool-label-update-field = 更新字段
-tool-label-generate-image = 生成图片
 tool-label-edit-skill = 编辑技能
 tool-label-delete-skill = 删除技能
 tool-label-update-tags = 更新标签
@@ -1190,15 +1185,11 @@ settings-feature-translation = 翻译
 settings-feature-metadata = 元数据
 settings-feature-vision = 视觉
 settings-feature-embedding = 向量嵌入
-settings-feature-image-gen = 图片生成
-settings-feature-image-edit = 图片编辑
 settings-feature-agent-desc = 规划推理与多步骤工具调用
 settings-feature-chat-desc = 对话与通用文本任务
 settings-feature-translation-desc = 快速文本翻译
 settings-feature-vision-desc = 图像分析与视觉理解
 settings-feature-embedding-desc = 语义搜索与向量嵌入
-settings-feature-image-gen-desc = 文本生成图片
-settings-feature-image-edit-desc = 图片编辑与修改
 settings-default = 默认
 settings-default-hint = 默认（使用智能体模型）
 settings-ai-desc = 为不同的 AI 功能分配特定模型
@@ -1407,8 +1398,6 @@ tool-result-no-text = 未提取到文本
 tool-result-pages = 页
 tool-result-note = 笔记
 tool-result-item-id = 条目 #{ $id }
-tool-result-loading-image = 图片加载中...
-tool-result-image-not-found = 图片未找到（可能已从缓存过期）
 
 # Missing keys (used in code but not in FTL)
 chat-cleared = 对话已清空

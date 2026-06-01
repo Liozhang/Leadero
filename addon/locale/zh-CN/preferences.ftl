@@ -209,8 +209,6 @@ pref-feature-badge-translation = 翻译
 pref-feature-badge-agent = Agent
 pref-feature-badge-vision = 视觉
 pref-feature-badge-embedding = Embed
-pref-feature-badge-image-gen = 文生图
-pref-feature-badge-image-edit = 图片编辑
 
 # 供应商/模型管理（保留兼容）
 pref-provider-section = AI 供应商
@@ -244,9 +242,7 @@ pref-tool-concurrency-label = 工具并发数
 pref-max-iterations-label = 最大迭代次数
 pref-model-thinking-enabled = 启用深度思考
 pref-model-thinking-model-label = 思考模型
-pref-model-image-gen = 支持文生图
 pref-model-vision = 视觉支持
-pref-model-image-edit = 图片编辑支持
 pref-model-add-confirm = 确认添加
 pref-model-cancel = 取消
 pref-model-save = 保存
@@ -274,10 +270,6 @@ pref-ai-feature-metadata-desc = 论文元数据提取与结构化分析
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
 pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）
 
-pref-ai-feature-image-gen-label = 文生图
-pref-ai-feature-image-gen-desc = 文本生成图片
-pref-ai-feature-image-edit-label = 图片编辑
-pref-ai-feature-image-edit-desc = 图片编辑修改
 
 # ========== 发现与推荐 ==========
 pref-discovery-title = 发现与推荐
@@ -444,15 +436,6 @@ pref-agent-description-placeholder =
 pref-agent-skills-label = 可用技能
 pref-agent-default-label = 默认 Agent
 pref-agent-default-checkbox = 设为默认
-
-# ========== 图片生成参数 ==========
-pref-image-params-title = 图片参数
-pref-image-size-label = 默认分辨率
-pref-image-quality-label = 质量
-pref-image-style-label = 风格
-pref-image-format-label = 格式
-pref-image-steps-label = 步数 (Steps)
-pref-image-guidance-label = 引导强度 (CFG)
 
 # ========== 模型杂项字段 ==========
 pref-model-maxoutput-label = 最大输出上下文

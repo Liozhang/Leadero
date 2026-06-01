@@ -539,8 +539,6 @@ skill-read-clipboard-desc = Read text from the system clipboard for processing.
 skill-translate-text-name = Translate Text
 skill-translate-text-desc = Translate text to a target language using AI. Supports independent model configuration.
 
-skill-generate-image-name = Generate Image
-skill-generate-image-desc = Generate an image from a text prompt using a text-to-image model (OpenAI-compatible API only, e.g. DALL-E, Flux, Stable Diffusion). The image will be displayed inline. Requires an image-gen model in Preferences.
 
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries
@@ -1021,8 +1019,6 @@ usage-feature-summary = Summary
 usage-feature-profile = Profile
 usage-feature-research = Research
 usage-feature-vision = Vision
-usage-feature-image-gen = Image Gen
-usage-feature-image-edit = Image Edit
 usage-feature-translation = Translation
 usage-feature-unknown = Unknown
 usage-by-item = By Item
@@ -1105,7 +1101,6 @@ tool-label-attach-pdf = Attach PDF
 tool-label-download-pdf = Download PDF
 tool-label-web-snapshot = Web Snapshot
 tool-label-update-field = Update Field
-tool-label-generate-image = Generate Image
 tool-label-edit-skill = Edit Skill
 tool-label-delete-skill = Delete Skill
 tool-label-update-tags = Update Tags
@@ -1202,15 +1197,11 @@ settings-feature-translation = Translation
 settings-feature-metadata = Metadata
 settings-feature-vision = Vision
 settings-feature-embedding = Embedding
-settings-feature-image-gen = Image Generation
-settings-feature-image-edit = Image Edit
 settings-feature-agent-desc = Planning, reasoning and multi-step tool use
 settings-feature-chat-desc = Conversation and general text tasks
 settings-feature-translation-desc = Quick text translation
 settings-feature-vision-desc = Image analysis and visual understanding
 settings-feature-embedding-desc = Semantic search and vector embeddings
-settings-feature-image-gen-desc = Text-to-image generation
-settings-feature-image-edit-desc = Image editing and modification
 settings-default = Default
 settings-default-hint = Default (use Agent model)
 settings-ai-desc = Assign specific models to different AI features
@@ -1420,8 +1411,6 @@ tool-result-no-text = No text extracted
 tool-result-pages = pages
 tool-result-note = Note
 tool-result-item-id = Item #{ $id }
-tool-result-loading-image = Loading image...
-tool-result-image-not-found = Image not found (may have expired from cache)
 
 # Missing keys (used in code but not in FTL)
 chat-cleared = Conversation cleared
