@@ -1275,41 +1275,6 @@ class ResearchOrchestrator {
 
   // --- Report Building ---
 
-  /**
-   * Collect all research content (question + search queries + paper titles) for keyword network.
-   */
-  private collectResearchContent(question: string, actions: AgentAction[]): string {
-    const parts: string[] = [question];
-
-    for (const action of actions) {
-      if (action.toolName === "search-web" || action.toolName === "search-library" || action.toolName === "search-online-papers") {
-        try {
-          const args = typeof action.arguments === "string" ? JSON.parse(action.arguments) : action.arguments;
-          if (args?.query) parts.push(args.query);
-        } catch { /* skip */ }
-
-        if (action.result && action.success) {
-          try {
-            const parsed = JSON.parse(action.result);
-            const items: any[] = parsed.results || parsed.items || parsed.articles || [];
-            for (const item of items.slice(0, 5)) {
-              if (item.title) parts.push(item.title);
-            }
-          } catch { /* skip */ }
-        }
-      }
-
-      if (action.toolName === "get-pdf-text" && action.success) {
-        try {
-          const parsed = JSON.parse(action.result!);
-          if (parsed.title) parts.push(parsed.title);
-        } catch { /* skip */ }
-      }
-    }
-
-    return parts.join("\n");
-  }
-
   private buildReport(
     sessionId: string,
     question: string,
@@ -1488,34 +1453,6 @@ class ResearchOrchestrator {
       parts.push(`\n> ${getString('research-fallback-note')}`);
     }
     return parts.join("\n");
-  }
-
-  // --- Graph Note ---
-
-  private async saveGraphNote(question: string, collectionId?: number): Promise<void> {
-    const mermaid = researchGraphTracker.getMermaid();
-    if (!mermaid.keywordNetwork && !mermaid.searchFlow) return;
-
-    let html = `<h1>${getString('research-graph-note-title')} ${question.slice(0, 60)}</h1>`;
-
-    if (mermaid.searchFlow) {
-      html += `<h2>${getString('research-flow-graph')}</h2><pre class="mermaid">${mermaid.searchFlow}</pre>`;
-    }
-    if (mermaid.keywordNetwork) {
-      html += `<h2>${getString('research-keyword-graph')}</h2><pre class="mermaid">${mermaid.keywordNetwork}</pre>`;
-    }
-
-    try {
-      const note = new Zotero.Item("note");
-      note.setNote(html);
-      await note.saveTx();
-      if (collectionId) {
-        const col = Zotero.Collections.get(collectionId);
-        if (col) await Zotero.DB.executeTransaction(async () => { col.addItem(note.id); });
-      }
-    } catch {
-      // Note saving is best-effort
-    }
   }
 
   private async saveReportNote(question: string, content: string, collectionId?: number): Promise<void> {
@@ -1838,8 +1775,6 @@ class ResearchOrchestrator {
       );
       const finalContent = reviewResult.content;
 
-      const allContent = this.collectResearchContent(config.question, allActions);
-      await researchGraphTracker.buildKeywordNetworkFromContent(allContent);
       await evidenceStore.flush();
       const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts, allReadNoteIds);
 
@@ -1848,7 +1783,6 @@ class ResearchOrchestrator {
       onProgress?.({ stage: 'done', type: 'stage', detail: getString('research-complete') });
 
       try {
-        await this.saveGraphNote(config.question, collectionId);
         if (finalContent) {
           await this.saveReportNote(config.question, finalContent, collectionId);
         }
