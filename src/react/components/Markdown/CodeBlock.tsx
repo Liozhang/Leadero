@@ -38,7 +38,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
     navigator.clipboard.writeText(children).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    });
+    }).catch(() => {});
   }, [children]);
 
   return (

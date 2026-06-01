@@ -721,7 +721,7 @@ function BrainInsightsTab(): React.ReactElement {
     if (insightMode === 'browser') {
       brainRequest<string[]>('brain.getAllDomains').then(d => {
         if (d) setDomains(d);
-      });
+      }).catch(() => {});
     }
   }, [insightMode]);
 
