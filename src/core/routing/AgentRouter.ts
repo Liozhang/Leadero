@@ -112,6 +112,11 @@ class AgentRouter {
     return Array.from(this.agents.values());
   }
 
+  /** List agents visible to users (excludes system-level agents like default, user-memory). */
+  listUserAgents(): AgentConfig[] {
+    return Array.from(this.agents.values()).filter((a) => a.level !== "system");
+  }
+
   // ==================== Binding CRUD ====================
 
   async addBinding(binding: RouteBinding, priority?: number): Promise<void> {

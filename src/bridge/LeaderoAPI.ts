@@ -82,7 +82,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       listAgents: async () => {
         const { default: AgentRouter } = await import('../core/routing/AgentRouter');
         await AgentRouter.initialize();
-        return AgentRouter.listAgents();
+        return AgentRouter.listUserAgents();
       },
       updateAgent: async (id: string, patch: any) => {
         const { default: AgentRouter } = await import('../core/routing/AgentRouter');
