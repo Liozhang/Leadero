@@ -11,7 +11,7 @@ import { parseSkillMarkdown, parseSkillDoc, skillFromParsed, extractFrontmatter,
 import { executeSkill, SKILL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
 import { getPref, setPref } from "../../utils/prefs";
-import { resolveHomeDir } from "../../utils/path";
+import { getCustomSkillDir } from "./builtin/atomic/custom-skill-path";
 import progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
@@ -114,14 +114,9 @@ export class SkillManager {
     this.registerBuiltinSkills();
 
     // Load custom skills from user-configured directory
-    let customDir = getPref("skills.customDir") as string;
-    if (!customDir) {
-      // Default to ~/.claude/skills/ if not configured
-      customDir = resolveHomeDir() + "/.claude/skills";
-      setPref("skills.customDir", customDir);
-    }
+    const customDir = getCustomSkillDir();
     if (customDir) {
-      await this.loadCustomSkills(resolveHomeDir(customDir));
+      await this.loadCustomSkills(customDir);
     }
 
     // Load builtin skills (multi-step workflows)
@@ -203,7 +198,7 @@ export class SkillManager {
             if (parsed.frontmatter.id) {
               const skillId = parsed.frontmatter.id;
 
-              // 【ID 冲突检测】禁止自定义技能 ID 与已存在的技能（内置/预设）冲突
+              // [ID conflict detection] Prevent custom skill ID from conflicting with existing skills (builtin/preset)
               if (this.skills.has(skillId)) {
                 Zotero.debug?.(`[Leadero] Custom skill ID "${skillId}" conflicts with existing skill, skipping`);
                 continue;
@@ -226,7 +221,7 @@ export class SkillManager {
     }
   }
 
-  // ── Skill（多步工作流）管理 ──
+  // ── Skill (multi-step workflow) management ──
 
   private loadSkillDocs(): void {
     for (const entry of SkillManager.BUILTIN_SKILLS) {
