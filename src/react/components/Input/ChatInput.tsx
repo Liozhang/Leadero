@@ -39,6 +39,7 @@ export interface ChatInputProps {
 
 const MAX_IMAGES = 4;
 const MAX_TEXT_FILE_SIZE = 100_000; // 100KB limit for dropped text files
+const MAX_INPUT_LENGTH = 50_000; // ~12K-25K tokens, within AI provider limits
 
 export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, conversationLength = 0 }: ChatInputProps) {
   const [text, setText] = useState('');
@@ -572,9 +573,12 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
             : (location === 'reader' ? getString('chat-input-placeholder-reader') : getString('chat-input-placeholder'))}
           value={text}
           onChange={(e) => {
-            setText(e.target.value);
-            slashMenu.handleChange(e.target.value, e.target.selectionStart);
-            if (e.target.value && !hasSeenSlashHint) dismissSlashHint();
+            const value = e.target.value.length > MAX_INPUT_LENGTH
+              ? e.target.value.slice(0, MAX_INPUT_LENGTH)
+              : e.target.value;
+            setText(value);
+            slashMenu.handleChange(value, e.target.selectionStart);
+            if (value && !hasSeenSlashHint) dismissSlashHint();
           }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}

@@ -55,6 +55,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     return map;
   }, [souls]);
   const [soulDropdownOpen, setSoulDropdownOpen] = useState(false);
+  const soulSelectorRef = useRef<HTMLDivElement>(null);
   const [jumpValue, setJumpValue] = useState('');
   const [jumpError, setJumpError] = useState('');
   const jumpInputRef = useRef<HTMLInputElement>(null);
@@ -70,6 +71,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   const [batchMode, setBatchMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
+  const abortBatchRef = useRef(false);
 
   // Load sessions on mount
   useEffect(() => {
@@ -93,6 +95,18 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     for (const a of agents) map.set(a.soulId, { name: getSoulName(a.soulId || a.id, a.name), soulId: a.soulId });
     setAgentMap(map);
   }, [agents]);
+
+  // Close soul dropdown on outside click
+  useEffect(() => {
+    if (!soulDropdownOpen) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (soulSelectorRef.current && !soulSelectorRef.current.contains(e.target as Node)) {
+        setSoulDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [soulDropdownOpen]);
 
   function handleSelectSession(id: string) {
     setActiveSessionId(id);
@@ -294,11 +308,17 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     );
     if (!confirmed) return;
 
+    abortBatchRef.current = false;
     setBatchProgress({ current: 0, total: ids.length });
     const deletedIds: string[] = [];
     let failCount = 0;
+    let aborted = false;
 
     for (let i = 0; i < ids.length; i++) {
+      if (abortBatchRef.current) {
+        aborted = true;
+        break;
+      }
       setBatchProgress({ current: i + 1, total: ids.length });
       try {
         if (!api?.chat?.deleteSession) continue;
@@ -324,7 +344,9 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
       }
     }
 
-    if (failCount === 0) {
+    if (aborted) {
+      addToast({ message: getString('session-batch-delete-aborted', { count: deletedIds.length }), severity: 'warning' });
+    } else if (failCount === 0) {
       addToast({ message: getString('session-batch-delete-success', { count: deletedIds.length }), severity: 'success' });
     } else {
       addToast({ message: getString('session-batch-delete-partial', { success: deletedIds.length, total: ids.length, failed: failCount }), severity: 'warning' });
@@ -350,7 +372,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
 
       {/* Agent Selector */}
       {agents.length > 0 && (
-        <div className="sidebar-soul-selector">
+        <div className="sidebar-soul-selector" ref={soulSelectorRef}>
           <div
             className="soul-select-trigger"
             style={switchingSoul ? { opacity: 0.6, pointerEvents: 'none' } : undefined}
@@ -452,7 +474,13 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
                 {getString('session-batch-delete', { count: selectedIds.size })}
               </button>
             )}
-            <button className="batch-action-btn small" onClick={handleToggleBatchMode}>
+            <button className="batch-action-btn small" onClick={() => {
+              if (batchProgress) {
+                abortBatchRef.current = true;
+              } else {
+                handleToggleBatchMode();
+              }
+            }}>
               {getString('session-batch-cancel')}
             </button>
           </div>

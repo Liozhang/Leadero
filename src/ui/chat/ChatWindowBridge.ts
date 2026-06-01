@@ -439,6 +439,7 @@ export class ChatWindowBridge {
             'chat-search-prev', 'chat-search-next', 'chat-search-close',
             'chat-error-clear-messages', 'chat-error-create-session',
             'chat-error-edit-message', 'chat-error-save-note', 'chat-error-delete-session',
+            'copy-success', 'copy-failed', 'save-note-success',
             'chat-error-load-messages', 'chat-error-load-sessions',
             'chat-error-rename-session', 'chat-error-toggle-pin',
             'chat-error-generic', 'chat-error-auth', 'chat-error-forbidden',
@@ -590,7 +591,7 @@ export class ChatWindowBridge {
             // === Progress Bar ===
             'progress-working', 'progress-hide', 'progress-failed', 'progress-error-prefix',
             // === Undo ===
-            'undo-toast-message', 'undo-action-label', 'undo-failed',
+            'undo-toast-message', 'undo-action-label', 'undo-success', 'undo-failed', 'undo-nothing',
             // === Input Errors ===
             'chat-error-load-image', 'chat-error-file-too-large', 'chat-error-drop-items',
             // === Header ===

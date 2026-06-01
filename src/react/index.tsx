@@ -9,7 +9,7 @@ import { PostMessageBridge } from '../bridge/PostMessageBridge';
 import { BrainDashboard } from './components/Brain/BrainDashboard';
 import { UsageDashboard } from './components/Usage/UsageDashboard';
 import { ResearchDashboard } from './components/Research/ResearchDashboard';
-import { initLocaleCache } from './utils/locale';
+import { getString, initLocaleCache } from './utils/locale';
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes

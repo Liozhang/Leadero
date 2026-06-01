@@ -397,7 +397,16 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   async function handleCopyMessage(messageId: string) {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
-    await copy(msg.content);
+    try {
+      const ok = await copy(msg.content);
+      if (ok) {
+        getStore().set(addToastAtom, { message: getString('copy-success'), severity: 'success' });
+      } else {
+        getStore().set(addToastAtom, { message: getString('copy-failed'), severity: 'error' });
+      }
+    } catch {
+      getStore().set(addToastAtom, { message: getString('copy-failed'), severity: 'error' });
+    }
   }
 
   function handleQuoteMessage(messageId: string) {
@@ -426,8 +435,11 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     try {
       if (api.zotero.saveNote) {
         await api.zotero.saveNote(msg.content);
+        getStore().set(addToastAtom, { message: getString('save-note-success'), severity: 'success' });
       }
-    } catch (e) { setErrorMessage(getString('chat-error-save-note') + ': ' + (e as Error).message); }
+    } catch (e) {
+      getStore().set(addToastAtom, { message: getString('chat-error-save-note'), severity: 'error' });
+    }
   }
 
   async function handleSelectSession(id: string) {

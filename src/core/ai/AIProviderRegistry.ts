@@ -1208,15 +1208,7 @@ class AIProviderRegistry {
       const cached = this.providers.get(this.activeProviderId);
       if (cached) return cached;
     }
-    // Fallback: resolve via feature assignment for "chat"
-    const modelId = ConfigManager.getModelForFeature("chat");
-    if (modelId) {
-      const provider = this.getProviderForModel(modelId);
-      if (provider) {
-        this.activeProviderId = `model:${modelId}`;
-        return provider;
-      }
-    }
+    // No fallback — caller must handle undefined (project rule:禁止 fallback 降级)
     return undefined;
   }
 
