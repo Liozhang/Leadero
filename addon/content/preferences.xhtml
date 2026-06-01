@@ -145,57 +145,9 @@
             <html:label class="pref-checkbox-label" for="leadero-model-vision" data-l10n-id="pref-model-vision">视觉支持</html:label>
             <html:input type="checkbox" id="leadero-model-vision" />
 
-            <html:label class="pref-checkbox-label" for="leadero-model-image-gen" data-l10n-id="pref-model-image-gen">支持文生图</html:label>
-            <html:input type="checkbox" id="leadero-model-image-gen" />
-
-            <html:label class="pref-checkbox-label" for="leadero-model-image-edit" data-l10n-id="pref-model-image-edit">图片编辑支持</html:label>
-            <html:input type="checkbox" id="leadero-model-image-edit" />
           </html:div>
           <!-- datalist outside form-grid to avoid rogue grid item -->
           <html:datalist id="leadero-model-recommended-list" />
-
-          <!-- Image generation parameters (shown when image-gen is checked) -->
-          <html:div id="leadero-image-params-section" style="display: none; margin-top: 6px; padding: 6px; border: 1px solid var(--fill-quinary, #ddd); border-radius: 4px;">
-            <html:div style="font-weight: bold; margin-bottom: 4px;" data-l10n-id="pref-image-params-title">图片参数</html:div>
-            <html:div class="form-grid">
-              <html:label data-l10n-id="pref-image-size-label">默认分辨率</html:label>
-              <html:input type="text" id="leadero-image-size" placeholder="1024x1024" style="width: 120px;" />
-
-              <html:label data-l10n-id="pref-image-quality-label">质量</html:label>
-              <menulist id="leadero-image-quality" native="true" style="width: 120px;">
-                <menupopup>
-                  <menuitem label="" value="" />
-                  <menuitem label="standard" value="standard" />
-                  <menuitem label="hd" value="hd" />
-                </menupopup>
-              </menulist>
-
-              <html:label data-l10n-id="pref-image-style-label">风格</html:label>
-              <menulist id="leadero-image-style" native="true" style="width: 120px;">
-                <menupopup>
-                  <menuitem label="" value="" />
-                  <menuitem label="vivid" value="vivid" />
-                  <menuitem label="natural" value="natural" />
-                </menupopup>
-              </menulist>
-
-              <html:label data-l10n-id="pref-image-format-label">格式</html:label>
-              <menulist id="leadero-image-format" native="true" style="width: 120px;">
-                <menupopup>
-                  <menuitem label="" value="" />
-                  <menuitem label="png" value="png" />
-                  <menuitem label="webp" value="webp" />
-                  <menuitem label="jpg" value="jpg" />
-                </menupopup>
-              </menulist>
-
-              <html:label data-l10n-id="pref-image-steps-label">步数 (Steps)</html:label>
-              <html:input type="number" id="leadero-image-steps" min="1" max="100" placeholder="auto" style="width: 80px;" />
-
-              <html:label data-l10n-id="pref-image-guidance-label">引导强度 (CFG)</html:label>
-              <html:input type="number" id="leadero-image-guidance" min="1" max="20" step="0.5" placeholder="auto" style="width: 80px;" />
-            </html:div>
-          </html:div>
         </html:div>
 
         <!-- Feature Assignment -->
@@ -227,16 +179,6 @@
               <html:label class="feature-name" for="leadero-feature-embedding" data-l10n-id="pref-ai-feature-embedding-label">嵌入 (Embedding)</html:label>
               <html:input type="checkbox" id="leadero-feature-embedding" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc">语义搜索</html:span>
-            </html:div>
-            <html:div class="feature-row">
-              <html:label class="feature-name" for="leadero-feature-image-gen" data-l10n-id="pref-ai-feature-image-gen-label">文生图 (Image Gen)</html:label>
-              <html:input type="checkbox" id="leadero-feature-image-gen" />
-              <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-gen-desc">文本生成图片</html:span>
-            </html:div>
-            <html:div class="feature-row">
-              <html:label class="feature-name" for="leadero-feature-image-edit" data-l10n-id="pref-ai-feature-image-edit-label">图片编辑 (Image Edit)</html:label>
-              <html:input type="checkbox" id="leadero-feature-image-edit" />
-              <html:span class="feature-desc" data-l10n-id="pref-ai-feature-image-edit-desc">图片编辑修改</html:span>
             </html:div>
           </html:div>
         </html:div>

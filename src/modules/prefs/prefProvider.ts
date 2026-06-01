@@ -8,7 +8,7 @@ import { logError, showFeedback, showConnectionResultGeneric, clearTestStatus, c
 
 // ==================== AI Provider / Model / Feature ====================
 
-const ALL_FEATURES = ["translation", "chat", "agent", "vision", "embedding", "image-gen", "image-edit"] as const;
+const ALL_FEATURES = ["translation", "chat", "agent", "vision", "embedding"] as const;
 type FeatureKey = typeof ALL_FEATURES[number];
 
 /** Locale key for each feature's display label */
@@ -18,8 +18,6 @@ const FEATURE_LABEL_KEYS: Record<FeatureKey, string> = {
   agent: "pref-ai-feature-agent-label",
   vision: "pref-ai-feature-vision-label",
   embedding: "pref-ai-feature-embedding-label",
-  "image-gen": "pref-ai-feature-image-gen-label",
-  "image-edit": "pref-ai-feature-image-edit-label",
 };
 
 // ---------- Provider Classification ----------
@@ -580,8 +578,6 @@ function showModelDetail(doc: Document, modelId?: string) {
     const maxOutputInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
     const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
     const visionCheckbox = doc.getElementById("leadero-model-vision") as any;
-    const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
-    const imageEditCheckbox = doc.getElementById("leadero-model-image-edit") as any;
 
     if (modelIdInput) modelIdInput.value = "";
     if (tempInput) tempInput.value = "0.7";
@@ -589,8 +585,6 @@ function showModelDetail(doc: Document, modelId?: string) {
     if (maxOutputInput) maxOutputInput.value = "";
     if (thinkingCheckbox) thinkingCheckbox.checked = false;
     if (visionCheckbox) visionCheckbox.checked = false;
-    if (imageGenCheckbox) imageGenCheckbox.checked = false;
-    if (imageEditCheckbox) imageEditCheckbox.checked = false;
 
     // Clear provider fields
     const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
@@ -640,8 +634,6 @@ function showModelDetail(doc: Document, modelId?: string) {
   const maxOutputInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
   const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
   const visionCheckbox = doc.getElementById("leadero-model-vision") as any;
-  const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
-  const imageEditCheckbox = doc.getElementById("leadero-model-image-edit") as any;
 
   if (modelIdInput) modelIdInput.value = model.modelId;
   if (tempInput) tempInput.value = String(model.temperature);
@@ -649,27 +641,6 @@ function showModelDetail(doc: Document, modelId?: string) {
   if (maxOutputInput) maxOutputInput.value = model.maxOutputTokens ? String(model.maxOutputTokens) : "";
   if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
   if (visionCheckbox) visionCheckbox.checked = model.supportsVision || false;
-  if (imageGenCheckbox) imageGenCheckbox.checked = model.supportsImageGen || false;
-  if (imageEditCheckbox) imageEditCheckbox.checked = model.supportsImageEdit || false;
-
-  // Image params section visibility and values
-  const paramsSection = doc.getElementById("leadero-image-params-section") as HTMLElement;
-  if (paramsSection) {
-    paramsSection.style.display = model.supportsImageGen ? "" : "none";
-    const p = model.imageParams || {};
-    const sizeInput = doc.getElementById("leadero-image-size") as HTMLInputElement;
-    const qualityList = doc.getElementById("leadero-image-quality") as any;
-    const styleList = doc.getElementById("leadero-image-style") as any;
-    const formatList = doc.getElementById("leadero-image-format") as any;
-    const stepsInput = doc.getElementById("leadero-image-steps") as HTMLInputElement;
-    const guidanceInput = doc.getElementById("leadero-image-guidance") as HTMLInputElement;
-    if (sizeInput) sizeInput.value = p.size || "";
-    if (qualityList) qualityList.value = p.quality || "";
-    if (styleList) styleList.value = p.style || "";
-    if (formatList) formatList.value = p.format || "";
-    if (stepsInput) stepsInput.value = p.steps != null ? String(p.steps) : "";
-    if (guidanceInput) guidanceInput.value = p.guidanceScale != null ? String(p.guidanceScale) : "";
-  }
 
   // Populate provider dropdown and select current
   // Set adapter first so dropdown filters correctly
@@ -779,8 +750,6 @@ const FEATURE_MENULIST_IDS: Record<FeatureKey, string> = {
   agent: "leadero-feature-select-agent",
   vision: "leadero-feature-select-vision",
   embedding: "leadero-feature-select-embedding",
-  "image-gen": "leadero-feature-select-image-gen",
-  "image-edit": "leadero-feature-select-image-edit",
 };
 
 function populateFeatureConfigModal(doc: Document) {
@@ -1225,90 +1194,6 @@ function bindModelFieldSave(doc: Document) {
       }
     });
   }
-
-  // Image-gen checkbox: toggle imageParams section visibility
-  const imageGenCheckbox = doc.getElementById("leadero-model-image-gen") as any;
-  if (imageGenCheckbox) {
-    imageGenCheckbox.addEventListener("change", () => {
-      const paramsSection = doc.getElementById("leadero-image-params-section") as HTMLElement;
-      const imageEditCheckbox = doc.getElementById("leadero-model-image-edit") as any;
-      const showParams = imageGenCheckbox.checked || (imageEditCheckbox?.checked || false);
-      if (paramsSection) {
-        paramsSection.style.display = imageGenCheckbox.checked ? "" : "none";
-      }
-      if (!modelFormIsNew && currentSelectedModelId) {
-        const model = ConfigManager.getModel(currentSelectedModelId);
-        if (model) {
-          model.supportsImageGen = imageGenCheckbox.checked;
-          ConfigManager.updateModel(model);
-          // Clear image-gen feature assignment if this model no longer supports it
-          if (!imageGenCheckbox.checked) {
-            const assigned = ConfigManager.getModelForFeature("image-gen" as any);
-            if (assigned === model.modelId) {
-              ConfigManager.setModelForFeature("image-gen" as any, "");
-            }
-          }
-        }
-      }
-    });
-  }
-
-  // Image-edit checkbox
-  const imageEditCheckbox = doc.getElementById("leadero-model-image-edit") as any;
-  if (imageEditCheckbox) {
-    imageEditCheckbox.addEventListener("change", () => {
-      if (!modelFormIsNew && currentSelectedModelId) {
-        const model = ConfigManager.getModel(currentSelectedModelId);
-        if (model) {
-          model.supportsImageEdit = imageEditCheckbox.checked;
-          ConfigManager.updateModel(model);
-          // Clear image-edit feature assignment if this model no longer supports it
-          if (!imageEditCheckbox.checked) {
-            const assigned = ConfigManager.getModelForFeature("image-edit" as any);
-            if (assigned === model.modelId) {
-              ConfigManager.setModelForFeature("image-edit" as any, "");
-            }
-          }
-        }
-      }
-    });
-  }
-
-  // Image params fields: real-time save
-  const imageParamFields: Array<{ elementId: string; key: string; parse?: (v: string) => any }> = [
-    { elementId: "leadero-image-size", key: "size" },
-    { elementId: "leadero-image-quality", key: "quality" },
-    { elementId: "leadero-image-style", key: "style" },
-    { elementId: "leadero-image-format", key: "format" },
-    { elementId: "leadero-image-steps", key: "steps", parse: parseInt },
-    { elementId: "leadero-image-guidance", key: "guidanceScale", parse: parseFloat },
-  ];
-
-  const saveImageParams = () => {
-    if (modelFormIsNew || !currentSelectedModelId) return;
-    const model = ConfigManager.getModel(currentSelectedModelId);
-    if (!model) return;
-
-    const params: any = {};
-    for (const { elementId, key, parse } of imageParamFields) {
-      const el = doc.getElementById(elementId) as any;
-      if (!el) continue;
-      const raw = (el.value ?? "").trim();
-      if (!raw) continue;
-      const val = parse ? parse(raw) : raw;
-      if (parse && (val === null || isNaN(val))) continue;
-      params[key] = val;
-    }
-    model.imageParams = Object.keys(params).length > 0 ? params : undefined;
-    ConfigManager.updateModel(model);
-  };
-
-  for (const { elementId } of imageParamFields) {
-    const el = doc.getElementById(elementId);
-    if (!el) continue;
-    const eventType = (el as any).tagName === "menulist" ? "command" : "input";
-    el.addEventListener(eventType, saveImageParams);
-  }
 }
 
 // ==================== Provider Edit Save ====================
@@ -1397,30 +1282,6 @@ async function handleAddProviderPersist(doc: Document) {
   }
 }
 
-// ==================== Helper: Read imageParams from form ====================
-
-function readImageParamsFromForm(doc: Document): import("../../types/provider").ImageGenParams | undefined {
-  const params: Record<string, any> = {};
-  const fields: Array<{ id: string; key: string; parse?: (v: string) => any }> = [
-    { id: "leadero-image-size", key: "size" },
-    { id: "leadero-image-quality", key: "quality" },
-    { id: "leadero-image-style", key: "style" },
-    { id: "leadero-image-format", key: "format" },
-    { id: "leadero-image-steps", key: "steps", parse: parseInt },
-    { id: "leadero-image-guidance", key: "guidanceScale", parse: parseFloat },
-  ];
-  for (const { id, key, parse } of fields) {
-    const el = doc.getElementById(id) as any;
-    if (!el) continue;
-    const raw = (el.value ?? "").trim();
-    if (!raw) continue;
-    const val = parse ? parse(raw) : raw;
-    if (parse && (val === null || isNaN(val))) continue;
-    params[key] = val;
-  }
-  return Object.keys(params).length > 0 ? params : undefined;
-}
-
 // ==================== Model CRUD ====================
 
 function handleModelCancel(doc: Document) {
@@ -1449,15 +1310,10 @@ async function handleEditModelSave(doc: Document) {
   const provider = ConfigManager.getProvider(model.providerId);
   if (!provider) return;
 
-  // Read checkbox states from DOM before testing — real-time handlers may not have fired
-  const imageGenCb = doc.getElementById("leadero-model-image-gen") as any;
-  model.supportsImageGen = !!imageGenCb?.checked;
-
   // Always test connection — local LLMs may not need an API key
   const testSuccess = await testModelConnection(
     doc, provider.adapter, provider.baseUrl, provider.apiKey || "", model.modelId,
-    "leadero-model-test-status", "leadero-model-test-message",
-    model.supportsImageGen || false
+    "leadero-model-test-status", "leadero-model-test-message"
   );
   if (!testSuccess) return;
 
@@ -1470,8 +1326,6 @@ async function handleEditModelSave(doc: Document) {
     const maxOutInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
     const thinkingCb = doc.getElementById("leadero-model-thinking") as any;
     const visionCb = doc.getElementById("leadero-model-vision") as any;
-    const imageGenCb = doc.getElementById("leadero-model-image-gen") as any;
-    const imageEditCb = doc.getElementById("leadero-model-image-edit") as any;
 
   if (modelIdInput?.value?.trim()) {
     const newModelId = modelIdInput.value.trim();
@@ -1494,9 +1348,6 @@ async function handleEditModelSave(doc: Document) {
   model.maxOutputTokens = isNaN(maxOut) ? undefined : maxOut;
   model.thinkingEnabled = !!thinkingCb?.checked;
   model.supportsVision = !!visionCb?.checked;
-  model.supportsImageGen = !!imageGenCb?.checked;
-  model.supportsImageEdit = !!imageEditCb?.checked;
-  model.imageParams = readImageParamsFromForm(doc);
     ConfigManager.updateModel(model);
     // Clear vision feature assignment if this model no longer supports it
     if (!visionCb?.checked) {
@@ -1589,8 +1440,7 @@ async function handleAddModel(doc: Document) {
 
     const testSuccess = await testModelConnection(
       doc, provider.adapter, provider.baseUrl, provider.apiKey, modelId,
-      "leadero-model-test-status", "leadero-model-test-message",
-      (doc.getElementById("leadero-model-image-gen") as any)?.checked || false
+      "leadero-model-test-status", "leadero-model-test-message"
     );
 
     if (confirmBtn) confirmBtn.textContent = getString("pref-model-add-confirm");
@@ -1608,9 +1458,6 @@ async function handleAddModel(doc: Document) {
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
     supportsVision: (doc.getElementById("leadero-model-vision") as any)?.checked || false,
-    supportsImageGen: (doc.getElementById("leadero-model-image-gen") as any)?.checked || false,
-    supportsImageEdit: (doc.getElementById("leadero-model-image-edit") as any)?.checked || false,
-    imageParams: readImageParamsFromForm(doc),
   };
 
   ConfigManager.addModel(newModel);
@@ -1724,8 +1571,7 @@ async function testProviderConnection(doc: Document) {
     if (models.length > 0) {
       testSuccess = await testModelConnection(
         doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
-        "leadero-provider-test-status", "leadero-provider-test-message",
-        models[0].supportsImageGen || false
+        "leadero-provider-test-status", "leadero-provider-test-message"
       );
     } else {
       testSuccess = await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
@@ -1873,7 +1719,6 @@ async function testModelConnection(
   modelId: string,
   statusElId: string,
   messageElId: string,
-  supportsImageGen?: boolean,
 ): Promise<boolean> {
   const statusEl = doc.getElementById(statusElId) as HTMLElement;
   const messageEl = doc.getElementById(messageElId) as HTMLElement;
@@ -1902,25 +1747,14 @@ async function testModelConnection(
         contents: [{ parts: [{ text: "Hi" }] }],
       };
     } else {
-      // OpenAI compatible
-      if (supportsImageGen) {
-        url = `${baseUrl}/images/generations`;
-        headers["Authorization"] = `Bearer ${apiKey}`;
-        body = {
-          model: modelId,
-          prompt: "Hi",
-          n: 1,
-          size: "1024x1024",
-        };
-      } else {
-        url = `${baseUrl}/chat/completions`;
-        headers["Authorization"] = `Bearer ${apiKey}`;
-        body = {
-          model: modelId,
-          messages: [{ role: "user", content: "Hi" }],
-          max_tokens: 10,
-        };
-      }
+      // OpenAI compatible — always test /chat/completions for connectivity
+      url = `${baseUrl}/chat/completions`;
+      headers["Authorization"] = `Bearer ${apiKey}`;
+      body = {
+        model: modelId,
+        messages: [{ role: "user", content: "Hi" }],
+        max_tokens: 10,
+      };
     }
 
     const response = await Zotero.HTTP.request(
