@@ -16,7 +16,7 @@
   font-size: var(--text-base);
   color: var(--fill-primary, #1a1a1a);
   background: var(--material-sidepane, #ffffff);
-  overflow-y: auto;
+  overflow: hidden;
   padding: var(--space-6);
 }
 
@@ -225,7 +225,6 @@
 
 /* ── Breakdown ── */
 .leadero-root .usage-breakdown {
-  margin-bottom: var(--space-6);
   overflow: auto;
   flex: 1;
   min-height: 0;
