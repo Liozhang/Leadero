@@ -288,10 +288,8 @@ class ExperienceStore {
   async cleanupOlderThan(days: number): Promise<number> {
     if (!this.initialized) await this.initialize();
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-    const before = await this.count();
-    await Zotero.DB.queryAsync("DELETE FROM leadero_experience_log WHERE created_at < ?", [cutoff]);
-    const after = await this.count();
-    return before - after;
+    const result = await Zotero.DB.queryAsync("DELETE FROM leadero_experience_log WHERE created_at < ?", [cutoff]);
+    return (result as any)?.changes ?? 0;
   }
 
   // ── Row mapping ──────────────────────────────────────
