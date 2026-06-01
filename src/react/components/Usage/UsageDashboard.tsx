@@ -248,7 +248,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
   const todayDow = today.getDay();
   const endDate = new Date(today);
   const startDate = new Date(endDate);
-  startDate.setDate(startDate.getDate() - (52 * 7 + todayDow + 6));
+  startDate.setDate(startDate.getDate() - (52 * 7 + todayDow));
 
   const dayMap = new Map<string, { totalTokens: number; count: number }>();
   for (const d of data) {
