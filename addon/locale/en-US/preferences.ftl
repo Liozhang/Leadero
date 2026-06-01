@@ -457,6 +457,7 @@ pref-agent-desc = Configure agents: bind Soul personality, select available skil
 pref-agent-add = + Add Agent
 pref-agent-col-soul = Soul
 pref-agent-col-skills = Skills
+pref-agent-col-type = Type
 pref-agent-name-label = Name
 pref-agent-name-placeholder =
     .placeholder = Agent name

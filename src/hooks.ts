@@ -358,7 +358,7 @@ async function onStartup() {
   registerAIInfoRows();
   registerCustomRow();
 
-  await Promise.all(
+  await Promise.allSettled(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
   );
 
@@ -544,7 +544,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         await chatHistoryStore.clearAllHistory();
       } catch (e) {
         Zotero.debug(`[Leadero] clearChatHistory failed: ${e}`);
-        alert(`清空聊天记录失败: ${e}`);
+        Services.prompt.alert(null, "Leadero", `Failed to clear chat history: ${e}`);
       }
       break;
 
@@ -576,13 +576,18 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         await AICache.clear();
       } catch (e) {
         Zotero.debug(`[Leadero] clearCache failed: ${e}`);
-        alert(`清空缓存失败: ${e}`);
+        Services.prompt.alert(null, "Leadero", `Failed to clear cache: ${e}`);
       }
       break;
 
     case "openBrainDashboard": {
-      const { default: brainWindowManager } = await import("./ui/brain/BrainWindowManager");
-      await brainWindowManager.openBrain();
+      try {
+        const { default: brainWindowManager } = await import("./ui/brain/BrainWindowManager");
+        await brainWindowManager.openBrain();
+      } catch (e) {
+        Zotero.debug(`[Leadero] openBrainDashboard failed: ${e}`);
+        Services.prompt.alert(null, "Leadero", `Failed to open Brain Dashboard: ${e}`);
+      }
       break;
     }
 
@@ -593,34 +598,44 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     }
 
     case "brainExportKnowledge": {
-      const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
-      const { saveFile } = await import("./utils/filePicker");
-      const exported = await brainStore.exportKnowledge(undefined, 'json');
-      const filePath = await saveFile({
-        title: "Export Brain Knowledge",
-        defaultName: `leadero-brain-export-${new Date().toISOString().slice(0, 10)}.json`,
-        filters: [{ name: "JSON", extensions: ["json"] }],
-      });
-      if (filePath) {
-        const output = Zotero.File.pathToFile(filePath as string);
-        await Zotero.File.putContentsAsync(output, JSON.stringify(exported, null, 2));
+      try {
+        const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
+        const { saveFile } = await import("./utils/filePicker");
+        const exported = await brainStore.exportKnowledge(undefined, 'json');
+        const filePath = await saveFile({
+          title: "Export Brain Knowledge",
+          defaultName: `leadero-brain-export-${new Date().toISOString().slice(0, 10)}.json`,
+          filters: [{ name: "JSON", extensions: ["json"] }],
+        });
+        if (filePath) {
+          const output = Zotero.File.pathToFile(filePath as string);
+          await Zotero.File.putContentsAsync(output, JSON.stringify(exported, null, 2));
+        }
+      } catch (e) {
+        Zotero.debug(`[Leadero] brainExportKnowledge failed: ${e}`);
+        Services.prompt.alert(null, "Leadero", `Failed to export knowledge: ${e}`);
       }
       break;
     }
 
     case "brainClearKnowledge": {
-      const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
-        || (Zotero as any).getMainWindow();
-      const confirmed = ps?.confirm(
-        ps instanceof Window ? ps : undefined,
-        'Clear All Knowledge',
-        'This will permanently delete all extracted concepts, relations, and processing logs. Are you sure?',
-      );
-      if (!confirmed) break;
+      try {
+        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
+          || (Zotero as any).getMainWindow();
+        const confirmed = ps?.confirm(
+          ps instanceof Window ? ps : undefined,
+          'Clear All Knowledge',
+          'This will permanently delete all extracted concepts, relations, and processing logs. Are you sure?',
+        );
+        if (!confirmed) break;
 
-      const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
-      await brainStore.clearAll();
-      ps?.alert('Done', 'All brain knowledge has been cleared.');
+        const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
+        await brainStore.clearAll();
+        Services.prompt.alert(null, "Leadero", "All brain knowledge has been cleared.");
+      } catch (e) {
+        Zotero.debug(`[Leadero] brainClearKnowledge failed: ${e}`);
+        Services.prompt.alert(null, "Leadero", `Failed to clear knowledge: ${e}`);
+      }
       break;
     }
 

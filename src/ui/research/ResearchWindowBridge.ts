@@ -34,7 +34,7 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-phase-label', 'research-dimension-label',
   // Report view
   'research-report-title', 'research-report-confidence',
-  'research-tab-report', 'research-tab-bibliography', 'research-tab-evidence',
+  'research-report-tab-report', 'research-report-tab-bibliography', 'research-report-tab-evidence',
   'research-report-copy', 'research-report-export', 'research-report-date',
   'research-report-empty', 'research-bibliography-empty', 'research-evidence-empty',
   // Error

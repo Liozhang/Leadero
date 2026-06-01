@@ -811,6 +811,7 @@ undo-toast-message = 寫入操作已完成
 undo-action-label = 撤銷
 undo-success = 撤銷成功
 undo-failed = 撤銷失敗
+undo-nothing = 沒有可撤銷的操作
 chat-error-load-image = 圖片載入失敗
 chat-error-file-too-large = 檔案過大（上限 { $size }）
 chat-error-drop-items = 載入 Zotero 項目失敗
@@ -887,6 +888,7 @@ menuitem-find-pdf = 尋找 PDF
 tools-library-health-check = 庫健康檢查
 tools-open-brain = 學術腦
 tools-open-usage = Token 用量
+tools-open-research = 深度研究
 
 # ── Token 用量統計 ──
 usage-title = Token 用量統計
@@ -1378,11 +1380,15 @@ session-batch-delete-confirm = 確定刪除 { $count } 個會話？
 session-batch-delete-progress = 正在刪除 { $current }/{ $total }...
 session-batch-delete-success = 已刪除 { $count } 個會話
 session-batch-delete-partial = 已刪除 { $success}/{ $total } 個會話（{ $failed } 個失敗）
+session-batch-delete-aborted = 批次刪除已中斷，已刪除 { $count } 個會話
 # Chat Errors
 chat-error-clear-messages = 清空訊息失敗
 chat-error-create-session = 建立會話失敗
 chat-error-edit-message = 編輯訊息失敗
 chat-error-save-note = 儲存筆記失敗
+copy-success = 已複製到剪貼簿
+copy-failed = 複製失敗
+save-note-success = 筆記已儲存
 chat-error-delete-session = 刪除會話失敗
 chat-error-load-messages = 載入訊息失敗
 chat-error-load-sessions = 載入對話列表失敗

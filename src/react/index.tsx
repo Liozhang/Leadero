@@ -139,7 +139,7 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <GlobeSpinner size={200} />
             <div className="leadero-tagline">
-              <span className="leadero-tagline-text">知识无界，科研自由</span>
+              <span className="leadero-tagline-text">{getString('homepage-tagline')}</span>
             </div>
           </div>
         </div>

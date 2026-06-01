@@ -443,6 +443,7 @@ pref-agent-desc = 配置智慧體：綁定 Soul 人格、選擇可用技能、�
 pref-agent-add = + 新增 Agent
 pref-agent-col-soul = Soul
 pref-agent-col-skills = 技能
+pref-agent-col-type = 類型
 pref-agent-name-label = 名稱
 pref-agent-name-placeholder =
     .placeholder = Agent 名稱

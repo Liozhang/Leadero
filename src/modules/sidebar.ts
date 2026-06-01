@@ -150,6 +150,9 @@ const NATIVE_CONTEXT_PANE_CHILDREN = new Set([
   'zotero-context-pane-content',
 ]);
 
+/** Tracked splitter handlers to prevent accumulation on repeated toggle */
+const splitterHandlers = new WeakMap<Element, () => void>();
+
 /** Create a XUL vbox with an XHTML div mount point inside */
 function createMountPane(doc: Document, paneId: string, rootId: string): HTMLElement {
   const vbox = doc.createElementNS(
@@ -246,13 +249,21 @@ function togglePane(
         // Update saved width when user finishes dragging the splitter
         const splitter = win.document.getElementById('zotero-context-splitter');
         if (splitter) {
+          // Remove previous handler if any to prevent accumulation
+          const prevHandler = splitterHandlers.get(splitter);
+          if (prevHandler) {
+            splitter.removeEventListener('command', prevHandler);
+          }
           const onSplitterDrop = () => {
-            const w = contextPaneEl.getBoundingClientRect().width;
+            const el = win.document.getElementById('zotero-context-pane') as HTMLElement | null;
+            if (!el) return;
+            const w = el.getBoundingClientRect().width;
             if (w && w > 100) {
               state.reader.savedWidth = w;
               setPrefDynamic('reader.sidebar.width', Math.round(w));
             }
           };
+          splitterHandlers.set(splitter, onSplitterDrop);
           splitter.addEventListener('command', onSplitterDrop);
         }
       }

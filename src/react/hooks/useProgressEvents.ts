@@ -6,6 +6,7 @@
 
 import { useEffect, useCallback, useRef } from 'react';
 import { runningInIframe } from '../utils/bridge';
+import { getString } from '../utils/locale';
 import { getStore } from '../store';
 import {
   messagesAtom,
@@ -363,18 +364,18 @@ export function useProgressEvents(sessionId: string) {
       }
 
       case 'undo_success': {
-        store.set(addToastAtom, { message: info?.description || '撤销成功', severity: 'success' });
+        store.set(addToastAtom, { message: info?.description || getString('undo-success'), severity: 'success' });
         reloadMessages(store, sessionIdRef.current);
         break;
       }
 
       case 'undo_failed': {
-        store.set(addToastAtom, { message: info?.message || '撤销失败', severity: 'error' });
+        store.set(addToastAtom, { message: info?.message || getString('undo-failed'), severity: 'error' });
         break;
       }
 
       case 'undo_empty': {
-        store.set(addToastAtom, { message: '没有可撤销的操作', severity: 'info' });
+        store.set(addToastAtom, { message: getString('undo-nothing'), severity: 'info' });
         break;
       }
 
