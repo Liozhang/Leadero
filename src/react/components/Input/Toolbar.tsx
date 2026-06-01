@@ -101,7 +101,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
 
   function handleSkillSelect(skill: SkillInfo) {
     closeAndRefocus();
-    onSendMessage?.(`/skill ${skill.id}`);
+    getStore().set(inputTextAtom, `/skill ${skill.id} `);
   }
 
   function handlePromptSelect(template: PromptTemplate) {
