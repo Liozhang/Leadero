@@ -312,10 +312,14 @@ class ConfigManagerClass {
 
   /** Invalidate AIProviderRegistry cache */
   private invalidateRegistryCache(): void {
-    const api = (_globalThis as any).addon?.api;
-    if (api?.aiProviderRegistry?.invalidateAll) {
-      api.aiProviderRegistry.invalidateAll();
-    }
+    // Lazy import to avoid circular dependency (AIProviderRegistry imports ConfigManager).
+    // Uses dynamic import cached on _globalThis for synchronous-style usage.
+    try {
+      const registry = (_globalThis as any).__leaderoRegistry;
+      if (registry?.invalidateAll) {
+        registry.invalidateAll();
+      }
+    } catch { /* best-effort */ }
   }
 
   // ==================== Claude Code / Env Var Support ====================
