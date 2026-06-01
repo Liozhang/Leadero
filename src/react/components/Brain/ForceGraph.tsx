@@ -331,15 +331,14 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
                 <circle r={NODE_R}
                   fill={color}
                   fillOpacity={dim ? 0.25 : 1}
-                  stroke={isHov ? '#fff' : 'rgba(0,0,0,0.15)'}
                   strokeWidth={isHov ? 2.5 : 1}
+                  style={{ stroke: isHov ? 'var(--material-sidepane, #fff)' : 'var(--fill-quinary, rgba(0,0,0,0.15))' }}
                 />
                 {/* Label */}
                 <text textAnchor="middle" dy={NODE_R + 14}
-                  fill={dim ? '#ccc' : '#333'}
                   fontSize={11}
                   fontWeight={isHov ? 600 : 400}
-                  style={{ pointerEvents: 'none', userSelect: 'none' }}
+                  style={{ pointerEvents: 'none', userSelect: 'none', fill: dim ? 'var(--fill-tertiary, #999)' : 'var(--fill-primary, #333)' }}
                 >
                   {trunc(node.label, 18)}
                 </text>

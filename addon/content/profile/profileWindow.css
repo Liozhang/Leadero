@@ -8,6 +8,10 @@
   --accent-light: rgba(46, 168, 229, 0.08);
   --score-fill: var(--accent-blue, #2ea8e5);
   --score-bg: var(--fill-quinary, #e0e0e0);
+  --radar-grid: var(--fill-quinary, #e5e7eb);
+  --radar-data-fill: rgba(46, 168, 229, 0.15);
+  --radar-data-stroke: var(--accent-blue, #2ea8e5);
+  --radar-label: var(--fill-primary, #374151);
 
   max-width: 900px;
   margin: 0 auto;
@@ -196,20 +200,14 @@
   text-align: center;
   padding: 40px 20px;
 }
-.profile-progress-bar {
-  width: 100%;
-  max-width: 300px;
-  height: 6px;
-  background: var(--score-bg);
-  border-radius: 3px;
-  margin: 12px auto;
-  overflow: hidden;
+.profile-phase-label {
+  font-size: 15px;
+  color: var(--text-secondary, #666);
+  animation: profile-pulse 1.5s ease-in-out infinite;
 }
-.profile-progress-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 3px;
-  transition: width 0.3s ease;
+@keyframes profile-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
 /* Error */
@@ -225,8 +223,13 @@
 
 /* Dark mode fallback */
 @media (prefers-color-scheme: dark) {
-  .profile-root:not([style*="--fill-primary"]) {
+  .profile-root:not(.theme-injected) {
     --bg-primary: #1e1e1e;
     --bg-secondary: #2a2a2a;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0a0;
+    --border-color: #3a3a3a;
+    --score-bg: #3a3a3a;
+    --accent-light: rgba(46, 168, 229, 0.12);
   }
 }

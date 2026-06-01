@@ -414,6 +414,11 @@ groupbox + groupbox > label > html|h2 {
   color: #1565c0;
   border: 1px solid #90caf9;
 }
+@media (prefers-color-scheme: dark) {
+  .adapter-openai { background-color: rgba(46, 125, 50, 0.15); color: #66bb6a; border-color: rgba(46, 125, 50, 0.3); }
+  .adapter-anthropic { background-color: rgba(230, 81, 0, 0.15); color: #ff9800; border-color: rgba(230, 81, 0, 0.3); }
+  .adapter-google { background-color: rgba(21, 101, 192, 0.15); color: #64b5f6; border-color: rgba(21, 101, 192, 0.3); }
+}
 .model-info-label {
   font-size: 12px;
   color: var(--fill-secondary, #666666);

@@ -5,9 +5,9 @@
   <title>Leadero Chat</title>
   <style>html,body{margin:0;padding:0;overflow:hidden;}</style>
 </head>
-<body style="background:#ffffff;">
+<body style="background:var(--material-sidepane, #ffffff);">
   <!-- position:fixed fills the iframe viewport without depending on html/body height chain -->
-  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#ffffff;"></div>
+  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--material-sidepane, #ffffff);"></div>
   <!-- KaTeX JS: bundled into reactBundle.js via rehype-katex, no separate CDN needed -->
   <!-- Mermaid JS (diagram rendering in MermaidBlockIframe + useRenderers). Initialize on load. -->
   <script async src="chrome://leadero/content/scripts/mermaid-standalone.js"></script>
@@ -21,7 +21,7 @@
       if (typeof mermaid === 'undefined') return false;
       _mermaidInitDone = true;
       try {
-        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+        mermaid.initialize({ startOnLoad: false, theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default', securityLevel: 'loose' });
       } catch(e) {}
       return true;
     }

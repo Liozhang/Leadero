@@ -83,7 +83,7 @@ export function updateSkillsList(doc: Document) {
       const typeSpan = doc.createElement("span");
       if (skill.isPreset) {
         typeSpan.textContent = getString("prefs-skill-tag-preset");
-        typeSpan.style.cssText = "width: 60px; color: #2196f3; font-size: 12px; white-space: nowrap; text-align: center;";
+        typeSpan.style.cssText = "width: 60px; color: var(--accent-blue, #2196f3); font-size: 12px; white-space: nowrap; text-align: center;";
       } else {
         typeSpan.textContent = getString("prefs-skill-tag-builtin");
         typeSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";

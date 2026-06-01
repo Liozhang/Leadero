@@ -38,10 +38,10 @@ export function updatePromptsList(doc: Document) {
     const sourceSpan = doc.createElement("span");
     if (tpl.source === "builtin") {
       sourceSpan.textContent = getString("prefs-prompt-tag-builtin");
-      sourceSpan.style.cssText = "width: 60px; color: #2196f3; font-size: 12px; white-space: nowrap; text-align: center;";
+      sourceSpan.style.cssText = "width: 60px; color: var(--accent-blue, #2196f3); font-size: 12px; white-space: nowrap; text-align: center;";
     } else {
       sourceSpan.textContent = getString("prefs-prompt-tag-custom");
-      sourceSpan.style.cssText = "width: 60px; color: #4caf50; font-size: 12px; white-space: nowrap; text-align: center;";
+      sourceSpan.style.cssText = "width: 60px; color: var(--accent-green, #4caf50); font-size: 12px; white-space: nowrap; text-align: center;";
     }
 
     wrapper.appendChild(nameSpan);

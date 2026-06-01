@@ -872,10 +872,10 @@
 
 /* ==================== CSS Variable Fallbacks (standalone / non-Zotero contexts) ==================== */
 /* In Zotero 8, CSS variables auto-adapt via :root. These blocks handle
- * standalone windows or when Zotero variables aren't injected (e.g. iframe). */
+ * standalone windows or when the .theme-injected class is absent (no Zotero theme applied). */
 
 /* Light mode fallback — always applied when Zotero vars are missing */
-.leadero-root:not([style*="--fill-primary"]) {
+.leadero-root:not(.theme-injected) {
   --fill-primary: #1a1a1a;
   --fill-secondary: #666666;
   --fill-tertiary: #999999;
@@ -907,7 +907,7 @@
   }
 
   /* Dark mode override when Zotero CSS variables are not available */
-  .leadero-root:not([style*="--fill-primary"]) {
+  .leadero-root:not(.theme-injected) {
     --fill-primary: #e8e8e8;
     --fill-secondary: #b0b0b0;
     --fill-tertiary: #808080;

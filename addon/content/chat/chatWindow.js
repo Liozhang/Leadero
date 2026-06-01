@@ -12,6 +12,32 @@ var _debug = { onLoadStart: false, bridgeAtLoad: null, iframeCreated: false, ini
 
 function _dbg(key, val) { _debug[key] = val; }
 
+/** Inject Zotero theme CSS variables from the XUL parent into the iframe */
+function injectThemeVars(iframeDoc) {
+  try {
+    var cs = window.getComputedStyle(document.documentElement);
+    var vars = [
+      '--fill-primary', '--fill-secondary', '--fill-tertiary',
+      '--fill-quarternary', '--fill-quinary', '--fill-senary',
+      '--material-sidepane', '--material-mix-quarternary', '--material-mix-quinary',
+      '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
+      '--color-accent', '--color-background'
+    ];
+    var lines = [];
+    for (var i = 0; i < vars.length; i++) {
+      var val = cs.getPropertyValue(vars[i]).trim();
+      if (val) lines.push(vars[i] + ': ' + val + ';');
+    }
+    if (lines.length === 0) return;
+    var style = iframeDoc.createElement('style');
+    style.textContent = '.leadero-root { ' + lines.join(' ') + ' }';
+    iframeDoc.head.appendChild(style);
+    // Mark root so CSS fallback selector .leadero-root:not(.theme-injected) is disabled
+    var roots = iframeDoc.querySelectorAll('.leadero-root');
+    for (var j = 0; j < roots.length; j++) roots[j].classList.add('theme-injected');
+  } catch (ex) { /* cross-origin or not ready */ }
+}
+
 /** Create the chat iframe and set up postMessage routing */
 function createChatIframe(sessionId, soulId) {
   var container = document.getElementById("leadero-iframe-container");
@@ -64,6 +90,7 @@ function createChatIframe(sessionId, soulId) {
   iframe.addEventListener("load", function() {
     window.removeEventListener("message", readyHandler);
     _dbg("loadFallback", true);
+    try { injectThemeVars(_iframe.contentDocument); } catch(ex) {}
     setTimeout(initialize, 50);
   });
 

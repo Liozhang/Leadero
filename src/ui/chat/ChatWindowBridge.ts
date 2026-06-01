@@ -202,6 +202,7 @@ export class ChatWindowBridge {
     if (this.win) {
       delete (this.win as any).leaderoAPI;
       delete (this.win as any).__bridgeTransport;
+      delete (this.win as any).__chatBridge;
     }
 
     // Abort in-flight AI provider calls to stop billing immediately
@@ -220,7 +221,6 @@ export class ChatWindowBridge {
 
     // Clear iframe reference so postMessage is never sent to a closed window
     this.iframeWin = null;
-    delete (this.win as any).__chatBridge;
     this.win = null;
   }
 

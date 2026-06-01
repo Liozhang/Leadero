@@ -5,8 +5,8 @@
   <title>Leadero Academic Brain</title>
   <style>html,body{margin:0;padding:0;overflow:hidden;}</style>
 </head>
-<body style="background:#ffffff;">
-  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#ffffff;"></div>
+<body style="background:var(--material-sidepane, #ffffff);">
+  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--material-sidepane, #ffffff);"></div>
   <script async src="chrome://leadero/content/scripts/mermaid-standalone.js"></script>
   <script>
     var _mermaidInitDone = false;
@@ -16,7 +16,7 @@
       if (typeof mermaid === 'undefined') return false;
       _mermaidInitDone = true;
       try {
-        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', htmlLabels: false });
+        mermaid.initialize({ startOnLoad: false, theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default', securityLevel: 'strict', htmlLabels: false });
       } catch(e) {}
       return true;
     }
