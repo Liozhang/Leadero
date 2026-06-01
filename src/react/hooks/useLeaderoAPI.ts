@@ -141,7 +141,6 @@ function createIframeAPI(): LeaderoAPI {
       subscribe: () => () => { /* handled by useProgressEvents via bridge.on() */ },
     },
     image: {
-      getCachedImage: (imageId: string) => request('image.getCachedImage', { imageId }),
       saveToFile: (content: string, filename: string) => request('image.saveToFile', { content, filename }),
       openInSystem: (content: string, ext: string) => request('image.openInSystem', { content, ext }),
     } as any,

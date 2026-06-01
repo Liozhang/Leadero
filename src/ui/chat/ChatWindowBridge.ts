@@ -389,9 +389,6 @@ export class ChatWindowBridge {
           result = api.locale.formatRelativeTime(payload?.ts);
           break;
         // image.*
-        case 'image.getCachedImage':
-          result = api.image.getCachedImage(payload?.imageId);
-          break;
         case 'image.saveToFile':
           result = await api.image.saveToFile(payload?.content, payload?.filename);
           break;

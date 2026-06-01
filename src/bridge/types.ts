@@ -99,7 +99,6 @@ export interface LeaderoAPI {
     subscribe(callback: (event: any) => void): () => void;
   };
   image: {
-    getCachedImage(imageId: string): { base64: string; url?: string; prompt: string; revisedPrompt?: string } | null;
     saveToFile(content: string, filename: string): Promise<boolean>;
     openInSystem(content: string, ext: string): Promise<void>;
   };

@@ -41,8 +41,8 @@ const MONTH_KEYS = ['usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'us
 const FEATURE_KEYS: Record<string, string> = {
   chat: 'usage-feature-chat', agent: 'usage-feature-agent', brain: 'usage-feature-brain', embedding: 'usage-feature-embedding',
   metadata: 'usage-feature-metadata', summary: 'usage-feature-summary', profile: 'usage-feature-profile',
-  research: 'usage-feature-research', vision: 'usage-feature-vision', 'image-gen': 'usage-feature-image-gen',
-  'image-edit': 'usage-feature-image-edit', translation: 'usage-feature-translation', unknown: 'usage-feature-unknown',
+  research: 'usage-feature-research', vision: 'usage-feature-vision',
+  translation: 'usage-feature-translation', unknown: 'usage-feature-unknown',
 };
 
 const SEGMENT_COLORS = {

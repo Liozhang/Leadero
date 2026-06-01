@@ -20,7 +20,6 @@ import { markdownToHtml, noteMarkdownToHtml } from '../utils/markdown';
 import type { LeaderoAPI } from './types';
 import type { FluentMessageId } from '../../typings/i10n';
 import { getString } from '../utils/locale';
-import { getCachedImage } from '../core/skill/builtin/atomic/image-generator';
 import { exportToFile, FileFilters } from '../utils/filePicker';
 import noteVersionStore from '../core/notes/NoteVersionStore';
 
@@ -329,9 +328,6 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
     },
     image: {
-      getCachedImage: (imageId: string) => {
-        return getCachedImage(imageId) || null;
-      },
       saveToFile: async (content: string, filename: string) => {
         return exportToFile(content, filename, [FileFilters.Images]);
       },

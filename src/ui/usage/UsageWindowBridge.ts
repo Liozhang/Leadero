@@ -44,8 +44,8 @@ const USAGE_LOCALE_KEYS: string[] = [
   // Feature labels
   'usage-feature-chat', 'usage-feature-agent', 'usage-feature-brain', 'usage-feature-embedding',
   'usage-feature-metadata', 'usage-feature-summary', 'usage-feature-profile',
-  'usage-feature-research', 'usage-feature-vision', 'usage-feature-image-gen',
-  'usage-feature-image-edit', 'usage-feature-translation', 'usage-feature-unknown',
+  'usage-feature-research', 'usage-feature-vision',
+  'usage-feature-translation', 'usage-feature-unknown',
   // Item / Collection tabs
   'usage-by-item', 'usage-by-collection', 'usage-empty-tab',
 ];

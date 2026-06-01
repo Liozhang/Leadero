@@ -76,13 +76,13 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result, 
     return <ImageResultDisplay result={{ svgContent: result.svg, prompt: result.prompt }} />;
   }
 
-  // Image generation → render cached image
-  if (/image|draw|paint|generate-image/.test(name) || result?.hasImage) {
-    // Paper image extraction (has images array) → grid display
-    // Route here even if images is empty/error, so PaperImagesDisplay shows the actual reason
-    if (result?.images && Array.isArray(result.images)) {
-      return <PaperImagesDisplay result={result} />;
-    }
+  // Paper image extraction (has images array) → grid display
+  if (result?.images && Array.isArray(result.images)) {
+    return <PaperImagesDisplay result={result} />;
+  }
+
+  // Image result with direct content (base64/url/svg)
+  if (result?.base64 || result?.url) {
     return <ImageResultDisplay result={result} />;
   }
 
