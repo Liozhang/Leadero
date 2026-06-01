@@ -299,13 +299,20 @@ class EmbeddingStore {
             if (!searchText.trim()) continue;
 
             const embedding = await embedFn(searchText);
-            await this.storeEmbedding(
-              item.id,
-              embedding,
-              model,
-              searchText,
-              item.isNote() ? 'note' : 'item',
-            );
+            // Wrap check+insert in transaction for atomicity
+            await Zotero.DB.executeTransaction(async () => {
+              // Re-check inside transaction to prevent race condition
+              const recheck = await this.getEmbedding(item.id, model);
+              if (!recheck) {
+                await this.storeEmbedding(
+                  item.id,
+                  embedding,
+                  model,
+                  searchText,
+                  item.isNote() ? 'note' : 'item',
+                );
+              }
+            });
           } catch (e) {
             errors++;
             // Log the first few errors, then stay silent to avoid spam
