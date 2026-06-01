@@ -24,7 +24,6 @@ import synthesisHandlers from "./handlers/synthesis";
 import tasksHandlers from "./handlers/tasks";
 import pdfHandlers from "./handlers/pdf";
 import utilitiesHandlers from "./handlers/utilities";
-import generationHandlers from "./handlers/generation";
 import batchHandlers from "./handlers/batch";
 import analysisHandlers from "./handlers/analysis";
 import annotationsHandlers from "./handlers/annotations";
@@ -77,10 +76,6 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   "analyze-image-deep": "vision",
   "analyze-paper-figures": "vision",
 
-  // Image generation: text-to-image
-  "generate-image": "image-gen",
-  "edit-image": "image-edit",
-
   // Discovery: AI-driven paper discovery and research suggestions
   "discover-related-papers": "chat",
   "generate-research-suggestions": "chat",
@@ -124,7 +119,6 @@ export const executeSkill = {
   ...tasksHandlers,
   ...pdfHandlers,
   ...utilitiesHandlers,
-  ...generationHandlers,
   ...batchHandlers,
   ...analysisHandlers,
   ...annotationsHandlers,
@@ -349,17 +343,10 @@ export const executeSkill = {
         }
         imageData = result.images[0].dataUrl;
       } else {
-        // Try as cached imageId
-        const { getCachedImage } = await import("./atomic/image-generator");
-        const cached = getCachedImage(args.imageSource);
-        if (cached?.base64) {
-          imageData = cached.base64;
-        } else {
-          return {
-            success: false,
-            error: `Cannot resolve image source "${args.imageSource}". Use a data URL, imageId, or "pdf:itemId".`,
-          };
-        }
+        return {
+          success: false,
+          error: `Cannot resolve image source "${args.imageSource}". Use a data URL or "pdf:itemId".`,
+        };
       }
 
       const analysis = await analyzer.deepAnalysis(imageData);

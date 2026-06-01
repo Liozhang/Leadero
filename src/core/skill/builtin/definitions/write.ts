@@ -300,38 +300,6 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "edit-image",
-        name: "Edit Image",
-        description:
-          "Edit an image using text instructions. Sends a source image and a text prompt describing the desired edit to an image-editing model (currently StepFun step-image-edit-2). " +
-          "The source image can be provided as a base64 data URL, or referenced by a previously generated imageId. " +
-          "The user must have an image-gen model configured in Preferences with a StepFun provider.",
-        category: "write",
-        parameters: [
-          { name: "imageSource", type: "string", description: "Base64 data URL of the source image (data:image/...;base64,...) or a previously generated imageId", required: true },
-          { name: "prompt", type: "string", description: "Text instruction describing how to edit the image (e.g. 'add a red hat to the person')", required: true },
-        ],
-        handler: "editImage",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "generate-image",
-        name: "Generate Image",
-        description:
-          "Generate an image from a text prompt using a text-to-image model (OpenAI-compatible API only, e.g. DALL-E, Flux, Stable Diffusion). The user must have an image-gen model configured in Preferences. The image will be displayed inline.",
-        category: "write",
-        parameters: [
-          { name: "prompt", type: "string", description: "Text prompt describing the image to generate", required: true },
-          { name: "size", type: "string", description: "Image size (e.g. 1024x1024, 1024x1792). If omitted, uses the model's default configured in Preferences.", required: false },
-        ],
-        handler: "generateImage",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
         id: "update-skill",
         name: "Edit Skill",
         description:
