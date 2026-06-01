@@ -144,7 +144,13 @@ class AgentEngine {
       ? (skillId: string, argsSummary: string) => {
           const approvalId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           return new Promise<"block" | "allow_once" | "allow_session">((resolve) => {
-            this.approvalManager.requestApproval(approvalId, resolve as (d: string) => void);
+            const timer = setTimeout(() => {
+              this.approvalManager.resolveApproval(approvalId, 'block');
+            }, 330_000); // 5.5 min — slightly longer than ApprovalCard's 5 min auto-timeout
+            this.approvalManager.requestApproval(approvalId, (decision) => {
+              clearTimeout(timer);
+              resolve(decision as "block" | "allow_once" | "allow_session");
+            });
             input.onToolApproval!(skillId, argsSummary, approvalId);
           });
         }
@@ -153,7 +159,13 @@ class AgentEngine {
       ? (iterations: number) => {
           const continuationId = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           return new Promise<boolean>((resolve) => {
-            this.approvalManager.requestContinuation(continuationId, resolve);
+            const timer = setTimeout(() => {
+              this.approvalManager.resolveContinuation(continuationId, false);
+            }, 300_000); // 5 min timeout for continuation prompt
+            this.approvalManager.requestContinuation(continuationId, (shouldContinue) => {
+              clearTimeout(timer);
+              resolve(shouldContinue);
+            });
             input.onContinuation!(iterations, continuationId);
           });
         }
@@ -1419,7 +1431,13 @@ class AgentEngine {
           });
 
           try {
-            const result = await execute(tc);
+            const TOOL_TIMEOUT_MS = 300_000; // 5 min — same as ApprovalCard auto-timeout
+            const result = await Promise.race([
+              execute(tc),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error(`Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`)), TOOL_TIMEOUT_MS),
+              ),
+            ]);
             progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
 
             let parsedArgs;
