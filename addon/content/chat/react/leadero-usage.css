@@ -102,7 +102,6 @@
 
 /* ── Heatmap ── */
 .leadero-root .usage-heatmap-section {
-  margin-bottom: var(--space-6);
   background: var(--material-sidepane, #ffffff);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-lg);
@@ -223,11 +222,18 @@
   border-color: var(--fill-primary, #333);
 }
 
-/* ── Breakdown ── */
-.leadero-root .usage-breakdown {
-  overflow: auto;
+/* ── Scroll Area (wraps heatmap + breakdown) ── */
+.leadero-root .usage-scroll-area {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ── Breakdown ── */
+.leadero-root .usage-breakdown {
   background: var(--material-sidepane, #ffffff);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-lg);
