@@ -1379,6 +1379,7 @@ semantic-limit-label = Results:
 profile-title = User Model
 profile-btn-refresh = Refresh
 profile-btn-extracting = Extracting...
+profile-btn-clear = Clear Profile
 profile-btn-close = Close
 profile-section-summary = Overall Summary
 profile-section-dimensions = Dimensions

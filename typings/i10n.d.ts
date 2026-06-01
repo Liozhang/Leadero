@@ -1022,6 +1022,7 @@ export type FluentMessageId =
   | 'prefs-testing'
   | 'prefs-title'
   | 'profile-analyzing'
+  | 'profile-btn-clear'
   | 'profile-btn-close'
   | 'profile-btn-extract'
   | 'profile-btn-extracting'

@@ -79,6 +79,19 @@ export class ProfileWindow {
     });
     actions.appendChild(refreshBtn);
 
+    const clearBtn = this.createButton(getString("profile-btn-clear" as any), "danger", () => {
+      const confirmed = this.win.confirm(getString("profile-clear-confirm" as any));
+      if (!confirmed) return;
+      (async () => {
+        try {
+          const ProfileManager = (await import("../../core/memory/ProfileManager")).default;
+          await ProfileManager.clearProfile();
+          this.loadAndRender();
+        } catch { /* ignore */ }
+      })();
+    });
+    actions.appendChild(clearBtn);
+
     header.appendChild(title);
     header.appendChild(actions);
     root.appendChild(header);

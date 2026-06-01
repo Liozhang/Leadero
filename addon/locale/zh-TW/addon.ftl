@@ -1343,6 +1343,7 @@ semantic-limit-label = 結果數：
 profile-title = 使用者模型
 profile-btn-refresh = 重新整理
 profile-btn-extracting = 提取中...
+profile-btn-clear = 清除畫像
 profile-btn-close = 關閉
 profile-section-summary = 總體摘要
 profile-section-dimensions = 維度
