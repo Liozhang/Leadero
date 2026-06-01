@@ -11,6 +11,7 @@
   flex-direction: column;
   height: 100vh;
   width: 100%;
+  box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--text-base);
   color: var(--fill-primary, #1a1a1a);
@@ -128,7 +129,9 @@
 }
 
 .leadero-root .usage-heatmap-months {
-  display: flex;
+  position: relative;
+  height: 16px;
+  min-width: calc(53 * 15px - 2px);
   margin-left: 32px;
   margin-bottom: var(--space-1);
   font-size: var(--text-2xs, 10px);
@@ -223,7 +226,9 @@
 /* ── Breakdown Table ── */
 .leadero-root .usage-breakdown {
   margin-bottom: var(--space-6);
-  overflow-x: auto;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .leadero-root .usage-table-header {

@@ -274,7 +274,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
       <div className="usage-heatmap">
         <div className="usage-heatmap-months">
           {monthPositions.map((m, i) => (
-            <span key={i} style={{ position: 'absolute', left: m.col * 16 }}>
+            <span key={i} style={{ position: 'absolute', left: m.col * 15 }}>
               {m.label}
             </span>
           ))}
