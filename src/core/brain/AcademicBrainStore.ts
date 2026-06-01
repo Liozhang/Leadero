@@ -102,12 +102,9 @@ class AcademicBrainStore {
             [entry.concept, entry.description, entry.level, domainVal, entry.confidence, keywordsJson, metadataJson,
              entry.itemId != null ? JSON.stringify([entry.itemId]) : null, now, now],
           );
-          // Get the newly inserted ID
-          const rows = await Zotero.DB.queryAsync(
-            `SELECT id FROM leadero_academic_knowledge WHERE concept = ? AND domain IS ?`,
-            [entry.concept, domainVal],
-          );
-          id = rows?.[0]?.id ?? 0;
+          // Use last_insert_rowid() instead of re-querying by concept+domain
+          const idRows = await Zotero.DB.queryAsync("SELECT last_insert_rowid() as lid");
+          id = idRows?.[0]?.lid ?? 0;
         }
       });
       return id;
@@ -192,35 +189,19 @@ class AcademicBrainStore {
         params.push(filters.dateTo);
       }
 
-      // Filter by source item
-      if (filters.itemId != null) {
-        conditions.push(`source_item_ids LIKE ? ESCAPE '\\'`);
-        const idStr = String(filters.itemId);
-        params.push(`%${idStr}%`);
-      }
-
-      // Filter by collection: find all items in the collection, then filter knowledge
-      if (filters.collectionId != null) {
-        try {
-          const col = Zotero.Collections.get(filters.collectionId);
-          if (col) {
-            const itemIds = col.getChildItems().map((i: any) => i.id);
-            if (itemIds.length > 0) {
-              // Match any item_id in the JSON array
-              const orClauses = itemIds.map(() => `source_item_ids LIKE ? ESCAPE '\\'`);
-              conditions.push(`(${orClauses.join(' OR ')})`);
-              for (const id of itemIds) {
-                params.push(`%${id}%`);
-              }
-            } else {
-              // Empty collection — no matches
-              conditions.push(`1=0`);
-            }
-          }
-        } catch {
-          conditions.push(`1=0`);
-        }
-      }
+      // Filter by source item — use application-layer filtering after query
+      // to avoid LIKE '%id%' false matches (e.g. itemId=1 matching [11, 21])
+      const filterByItemId = filters.itemId;
+      const filterByCollectionItemIds: Set<number> | null =
+        filters.collectionId != null
+          ? (() => {
+              try {
+                const col = Zotero.Collections.get(filters.collectionId!);
+                if (!col) return new Set<number>();
+                return new Set(col.getChildItems().map((i: any) => i.id as number));
+              } catch { return new Set<number>(); }
+            })()
+          : null;
 
       const whereClause =
         conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -232,15 +213,30 @@ class AcademicBrainStore {
       );
       const total = countRows?.[0]?.total ?? 0;
 
-      // Paginated query
+      // Paginated query — over-fetch to account for post-filter
       const offset = (page - 1) * pageSize;
+      const fetchLimit = (filterByItemId != null || filterByCollectionItemIds) ? pageSize * 5 : pageSize;
       const rows = await Zotero.DB.queryAsync(
         `SELECT * FROM leadero_academic_knowledge ${whereClause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`,
-        [...params, pageSize, offset],
+        [...params, fetchLimit, offset],
       );
 
+      // Application-layer filter for item ID matching (avoids LIKE false positives like "1" matching [11, 21])
+      let items = (rows || []).map((r: any) => this.rowToKnowledge(r));
+      if (filterByItemId != null || filterByCollectionItemIds) {
+        items = items.filter((_k, idx) => {
+          try {
+            const row = (rows as any[])[idx];
+            const ids: number[] = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
+            if (filterByItemId != null && !ids.includes(filterByItemId)) return false;
+            if (filterByCollectionItemIds && !ids.some((id) => filterByCollectionItemIds!.has(id))) return false;
+            return true;
+          } catch { return false; }
+        });
+      }
+
       return {
-        items: (rows || []).map((r: any) => this.rowToKnowledge(r)),
+        items: items.slice(0, pageSize),
         total,
         page,
         pageSize,
@@ -654,20 +650,15 @@ class AcademicBrainStore {
       }
 
       // 2. Remove item IDs from source_item_ids JSON arrays
-      for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
-        const batch = itemIds.slice(i, i + BATCH_SIZE);
-        const idSet = new Set(batch);
-        const conditions = batch.map(() => `source_item_ids LIKE ? ESCAPE '\\'`);
-        const params = batch.map((id) => `%${id}%`);
-
-        const rows: any[] = await Zotero.DB.queryAsync(
-          `SELECT id, source_item_ids FROM leadero_academic_knowledge WHERE (${conditions.join(' OR ')})`,
-          params,
-        );
-        if (!rows || rows.length === 0) continue;
-
+      // Fetch all rows that have any source_item_ids and filter in application layer
+      // (avoids LIKE '%id%' false positives)
+      const allRows: any[] = await Zotero.DB.queryAsync(
+        `SELECT id, source_item_ids FROM leadero_academic_knowledge WHERE source_item_ids IS NOT NULL`,
+      );
+      if (allRows && allRows.length > 0) {
+        const idSet = new Set(itemIds);
         const updates: Array<{ id: number; newValue: string | null }> = [];
-        for (const row of rows) {
+        for (const row of allRows) {
           try {
             let ids: number[] = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
             const before = ids.length;
