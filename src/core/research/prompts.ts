@@ -57,7 +57,7 @@ For each request, you must synthesize information from credible, diverse sources
 - Use create-note tool to save the report as a Zotero note
 
 ### Evidence Archiving
-- Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [研究证据] or [研究搜索])
+- Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [Evidence] or [Search])
 - These archived notes persist in Zotero regardless of conversation length
 - When synthesizing your final report, use list-item-notes to re-read archived evidence for accuracy
 - Do NOT worry about context limits — your materials are safely stored
@@ -80,7 +80,7 @@ Ignore boilerplate, acknowledgments, and irrelevant sections.`;
 // --- Multi-stage research phase prompts ---
 
 export const EVIDENCE_ARCHIVING_NOTE = `### Evidence Archiving
-- Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [研究证据])
+- Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [Evidence])
 - These archived notes persist in Zotero regardless of conversation length
 - When you need evidence details, use list-item-notes to read the archived notes by note ID
 - Do NOT worry about context limits — your materials are safely stored`;
@@ -209,11 +209,11 @@ Output a Markdown outline in this EXACT format:
 
 ## 1. {First section title}
 - Key points to cover: {bullet points}
-- Evidence references: [研究证据 #{note IDs}]
+- Evidence references: [Evidence #{note IDs}]
 
 ## 2. {Second section title}
 - Key points to cover: {bullet points}
-- Evidence references: [研究证据 #{note IDs}]
+- Evidence references: [Evidence #{note IDs}]
 
 {Continue for all sections...}
 

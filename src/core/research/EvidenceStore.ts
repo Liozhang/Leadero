@@ -156,33 +156,33 @@ export class EvidenceStore {
     if (this.entries.length === 0) return "";
 
     const MAX_MANIFEST_LENGTH = 3000;
-    const lines = [`[研究证据库 - 已归档 ${this.entries.length} 条]`];
+    const lines = [`[Evidence Archive - ${this.entries.length} entries]`];
     let totalLen = lines[0].length;
 
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       const itemRef = e.parentItemId ? ` [[itemId:${e.parentItemId}]]` : "";
-      const noteRef = e.noteId > 0 ? ` (笔记:${e.noteId})` : "";
-      const idx = e.type === "section-draft" ? ` (第${e.index}节)` : "";
+      const noteRef = e.noteId > 0 ? ` (Note:${e.noteId})` : "";
+      const idx = e.type === "section-draft" ? ` (Section ${e.index})` : "";
       const confLabel = e.confidence ? ` [${e.confidence.toUpperCase()}]` : '';
 
       // Use longer excerpt when requested, re-slicing from stored excerpt or truncating
       const excerpt = e.excerpt
         ? (excerptLength > 100 && e.excerpt.length >= 100 ? e.excerpt : e.excerpt.slice(0, excerptLength))
         : '';
-      const source = e.source ? ` | 来源: ${e.source}` : "";
+      const source = e.source ? ` | Source: ${e.source}` : "";
 
       const line = `#${i + 1}${confLabel} [${e.type}] "${e.title}"${itemRef}${noteRef}${idx}${source}`
-        + (excerpt ? `\n   摘要: ${excerpt}` : '');
+        + (excerpt ? `\n   Excerpt: ${excerpt}` : '');
 
       if (totalLen + line.length + 1 > MAX_MANIFEST_LENGTH) {
-        lines.push(`\n... 还有 ${this.entries.length - i} 条未显示，使用 list-item-notes 读取`);
+        lines.push(`\n... ${this.entries.length - i} more entries not shown, use list-item-notes to read`);
         break;
       }
       lines.push(line);
       totalLen += line.length + 1;
     }
-    lines.push("综合报告时，引用文献请使用 [[itemId:N]] 格式（只引用带有 [[itemId:N]] 标记的条目）。使用 list-item-notes 工具按笔记ID读取证据内容。");
+    lines.push("When synthesizing the report, cite references using [[itemId:N]] format (only cite entries with [[itemId:N]] markers). Use list-item-notes to read evidence content by note ID.");
     return lines.join("\n");
   }
 
@@ -205,7 +205,7 @@ export class EvidenceStore {
     if (this.archived.has(dedupKey)) return null;
 
     const html = this.buildNoteHtml(
-      `第${sectionIndex + 1}节: ${title}`,
+      `Section ${sectionIndex + 1}: ${title}`,
       `research-${this.sessionId}`,
       "section-draft",
       content,
@@ -217,7 +217,7 @@ export class EvidenceStore {
       noteId: 0,
       type: "section-draft",
       source: `research-${this.sessionId}`,
-      title: `第${sectionIndex + 1}节: ${title}`,
+      title: `Section ${sectionIndex + 1}: ${title}`,
       index: sectionIndex + 1,
     };
 
@@ -321,7 +321,7 @@ export class EvidenceStore {
           + `<div>${escapeHtml(text).replace(/\n/g, "<br/>")}</div>`;
 
         const html = this.buildNoteHtml(
-          `[全文] ${p.title}`,
+          `[Full Text] ${p.title}`,
           p.doi || p.url || "unknown",
           "full-text",
           content,
@@ -332,7 +332,7 @@ export class EvidenceStore {
           noteId: 0,
           type: "deep-search",
           source: `fulltext:${p.doi || p.url}`,
-          title: `[全文] ${(p.title || "").slice(0, 80)}`,
+          title: `[Full Text] ${(p.title || "").slice(0, 80)}`,
           excerpt: text.slice(0, 200).replace(/\n/g, " ").trim(),
           confidence: p.fusedScore >= 70 ? "high" : "medium",
         };
@@ -357,35 +357,35 @@ export class EvidenceStore {
     if (this.archived.has(dedupKey)) return;
 
     const sections: string[] = [];
-    sections.push(`<h2>原始查询</h2><p>${escapeHtml(data.originalQuery)}</p>`);
+    sections.push(`<h2>Original Query</h2><p>${escapeHtml(data.originalQuery)}</p>`);
 
     if (data.expandedQueries?.length) {
-      sections.push(`<h2>AI 展开词 (${data.expandedQueries.length})</h2><ul>`);
+      sections.push(`<h2>AI Expanded Queries (${data.expandedQueries.length})</h2><ul>`);
       for (const q of data.expandedQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
       sections.push("</ul>");
     }
 
     if (data.queriesByRound?.length) {
-      sections.push(`<h2>各轮搜索词</h2>`);
+      sections.push(`<h2>Search Queries by Round</h2>`);
       for (let i = 0; i < data.queriesByRound.length; i++) {
         sections.push(`<p><b>Round ${i + 1}:</b> ${data.queriesByRound[i].map(q => escapeHtml(q)).join(", ")}</p>`);
       }
     }
 
     if (data.enrichedQueriesFromWeb?.length) {
-      sections.push(`<h2>Web 搜索发现的新方向 (${data.enrichedQueriesFromWeb.length})</h2><ul>`);
+      sections.push(`<h2>New Directions from Web Search (${data.enrichedQueriesFromWeb.length})</h2><ul>`);
       for (const q of data.enrichedQueriesFromWeb) sections.push(`<li>${escapeHtml(q)}</li>`);
       sections.push("</ul>");
     }
 
     if (data.discoveredQueries?.length) {
-      sections.push(`<h2>AI 发现的新搜索方向 (${data.discoveredQueries.length})</h2><ul>`);
+      sections.push(`<h2>AI Discovered Search Directions (${data.discoveredQueries.length})</h2><ul>`);
       for (const q of data.discoveredQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
       sections.push("</ul>");
     }
 
     if (data.decomposedEventQueries?.length) {
-      sections.push(`<h2>综述分解的子事件查询 (${data.decomposedEventQueries.length})</h2><ul>`);
+      sections.push(`<h2>Decomposed Sub-event Queries (${data.decomposedEventQueries.length})</h2><ul>`);
       for (const q of data.decomposedEventQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
       sections.push("</ul>");
     }
@@ -400,13 +400,13 @@ export class EvidenceStore {
 
     const uniqueQueries = [...new Set(allQueries.map(q => q.toLowerCase().trim()))];
     if (uniqueQueries.length > 0) {
-      sections.push(`<h2>去重合并列表 (${uniqueQueries.length} 条)</h2><ol>`);
+      sections.push(`<h2>Deduplicated Query List (${uniqueQueries.length})</h2><ol>`);
       for (const q of uniqueQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
       sections.push("</ol>");
     }
 
     const html = this.buildNoteHtml(
-      `[关键词索引] ${data.originalQuery.slice(0, 60)}`,
+      `[Keywords Index] ${data.originalQuery.slice(0, 60)}`,
       "keywords-index",
       "deep-search",
       sections.join("\n"),
@@ -417,7 +417,7 @@ export class EvidenceStore {
       noteId: 0,
       type: "deep-search",
       source: `keywords-index:${data.originalQuery.slice(0, 60)}`,
-      title: `[关键词索引] ${data.originalQuery.slice(0, 60)}`,
+      title: `[Keywords Index] ${data.originalQuery.slice(0, 60)}`,
       excerpt: uniqueQueries.slice(0, 10).join("; ").slice(0, 200),
       confidence: "medium",
     };
@@ -574,7 +574,7 @@ export class EvidenceStore {
     // Skip duplicate queries
     if (this.mergedAcademicQueries.includes(query)) return;
 
-    let sectionHtml = `<p><b>查询:</b> ${escapeHtml(query)} | <b>结果:</b> ${articles.length} 篇</p><ul>`;
+    let sectionHtml = `<p><b>Query:</b> ${escapeHtml(query)} | <b>Results:</b> ${articles.length}</p><ul>`;
     for (const article of articles.slice(0, 30)) {
       const title = escapeHtml(article.title || "Untitled");
       const authorsStr = Array.isArray(article.authors)
@@ -583,7 +583,7 @@ export class EvidenceStore {
       const authors = escapeHtml(authorsStr);
       const year = article.year || article.publishedYear || "";
       const doi = article.doi ? `<a href="https://doi.org/${escapeHtml(article.doi)}">DOI</a>` : "";
-      const articleUrl = article.url || article.oaUrl ? `<a href="${escapeHtml(article.url || article.oaUrl)}">链接</a>` : "";
+      const articleUrl = article.url || article.oaUrl ? `<a href="${escapeHtml(article.url || article.oaUrl)}">Link</a>` : "";
       const itemId = article.itemId ? ` [Zotero:${article.itemId}]` : "";
       sectionHtml += `<li>${title}${year ? ` (${year})` : ""}${authors ? ` — ${authors}` : ""} ${doi} ${articleUrl}${itemId}</li>`;
     }
@@ -593,12 +593,12 @@ export class EvidenceStore {
 
     if (this.mergedAcademicNoteId === 0) {
       // First search: create entry + note
-      const html = this.buildNoteHtml("学术搜索结果集", query, "academic-search", sectionHtml, true);
+      const html = this.buildNoteHtml("Academic Search Results", query, "academic-search", sectionHtml, true);
       const entry: EvidenceEntry = {
         noteId: 0,
         type: "academic-search",
         source: query,
-        title: "学术搜索结果集",
+        title: "Academic Search Results",
         confidence: 'low',
       };
       const savePromise = this.saveNote(html);
@@ -618,7 +618,7 @@ export class EvidenceStore {
       // Update entry metadata
       const entry = this.entries.find(e => e.type === "academic-search");
       if (entry) {
-        entry.title = `学术搜索结果集 (${this.mergedAcademicQueries.length} 次搜索)`;
+        entry.title = `Academic Search Results (${this.mergedAcademicQueries.length} searches)`;
         entry.source = this.mergedAcademicQueries.join("|");
       }
     }
@@ -692,8 +692,8 @@ export class EvidenceStore {
     const escapedSource = escapeHtml(source);
     const escapedType = escapeHtml(type);
 
-    const header = `<h1>[研究证据] ${escapedTitle}</h1>` +
-      `<p><b>来源:</b> ${escapedSource} | <b>类型:</b> ${escapedType} | <b>归档:</b> ${timestamp}</p><hr/>`;
+    const header = `<h1>[Evidence] ${escapedTitle}</h1>` +
+      `<p><b>Source:</b> ${escapedSource} | <b>Type:</b> ${escapedType} | <b>Archived:</b> ${timestamp}</p><hr/>`;
 
     const body = contentHtml ?? (isHtmlFragment ? content : `<div>${escapeHtml(content).replace(/\n/g, "<br/>")}</div>`);
     return header + body;

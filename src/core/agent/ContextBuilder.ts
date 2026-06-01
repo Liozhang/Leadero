@@ -129,7 +129,7 @@ class ContextBuilder {
 
     const citationFormat = `## Citation Format — MANDATORY RULES
 When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
-NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:概念]] or [[itemId:some text]] — only digits are valid inside the brackets.
+NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:concept]] or [[itemId:some text]] — only digits are valid inside the brackets.
 Only cite items whose ID appeared in tool results. If unsure whether an ID is correct, call get-item to verify before citing. Do NOT fabricate item IDs.
 CORRECT: [[itemId:123]] (after get-item returned ID 123)
 INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result)`;
