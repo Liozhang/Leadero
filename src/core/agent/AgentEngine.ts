@@ -207,7 +207,7 @@ class AgentEngine {
       const registry = AIProviderRegistry;
       const previousProviderId = registry.getActiveId();
 
-      registry.setActiveProvider(modelId || null);
+      registry.setActive(modelId || "");
 
       // Resolve the provider that will be used for this execution.
       const provider = registry.getActive();
@@ -238,7 +238,7 @@ class AgentEngine {
         return result;
       } finally {
         // Restore previous provider
-        registry.setActiveProvider(previousProviderId);
+        registry.setActive(previousProviderId || "");
       }
     } finally {
       if (idleTimer) clearTimeout(idleTimer);

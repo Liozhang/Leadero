@@ -671,7 +671,7 @@ export class SkillManager {
         const previousProviderId = registry.getActiveId();
 
         // Temporarily switch to the appropriate provider
-        registry.setActiveProvider(modelId ? `model:${modelId}` : modelId);
+        registry.setActive(modelId || "");
 
         try {
           // Capture pre-state BEFORE execution for undo support
@@ -734,7 +734,7 @@ export class SkillManager {
           return executionResult;
         } finally {
           // Restore previous provider
-          registry.setActiveProvider(previousProviderId);
+          registry.setActive(previousProviderId || "");
         }
       }
 
