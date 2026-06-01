@@ -259,21 +259,14 @@ export class ProfileWindow {
 
     const doc = this.win.document;
 
-    // Show progress
+    // Show phase label instead of progress bar (no chunk-level feedback available)
     const progress = doc.createElement("div");
     progress.className = "profile-progress";
 
     const label = doc.createElement("p");
-    label.textContent = getString("profile-analyzing");
+    label.className = "profile-phase-label";
+    label.textContent = getString("profile-phase-scanning");
     progress.appendChild(label);
-
-    const bar = doc.createElement("div");
-    bar.className = "profile-progress-bar";
-    const fill = doc.createElement("div");
-    fill.className = "profile-progress-fill";
-    fill.style.width = "0%";
-    bar.appendChild(fill);
-    progress.appendChild(bar);
 
     this.container.appendChild(progress);
 
@@ -282,14 +275,44 @@ export class ProfileWindow {
       try { return !this.win.closed; } catch { return false; }
     };
 
+    // AbortController to cancel ongoing LLM extraction on window close
+    const abortController = new AbortController();
+    const onWindowClose = () => { abortController.abort(); };
+    this.win.addEventListener("beforeunload", onWindowClose);
+    this.win.addEventListener("unload", onWindowClose);
+
+    // Simulate phase transitions with timers (buildFromAllSessions is atomic)
+    let phaseTimer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+      if (checkAlive()) label.textContent = getString("profile-phase-analyzing");
+    }, 2000);
+    const phaseTimer2 = setTimeout(() => {
+      if (checkAlive()) label.textContent = getString("profile-phase-generating");
+    }, 5000);
+
+    const cleanup = () => {
+      if (phaseTimer) { clearTimeout(phaseTimer); phaseTimer = null; }
+      clearTimeout(phaseTimer2);
+      abortController.abort();
+      try {
+        this.win.removeEventListener("beforeunload", onWindowClose);
+        this.win.removeEventListener("unload", onWindowClose);
+      } catch { /* window may already be closed */ }
+    };
+
     try {
       const ProfileManager = (await import("../../core/memory/ProfileManager")).default;
-      const result = await ProfileManager.buildFromAllSessions();
+      const result = await ProfileManager.buildFromAllSessions(abortController.signal);
 
+      cleanup();
       if (!checkAlive()) return;
       this.renderModel(result);
     } catch (e: any) {
+      cleanup();
       if (!checkAlive()) return;
+
+      // If aborted due to window close, don't render error
+      if (e.name === "AbortError") return;
+
       this.clearContainer();
 
       const errorEl = doc.createElement("div");
@@ -308,6 +331,13 @@ export class ProfileWindow {
     svg.setAttribute("height", "320");
     svg.setAttribute("viewBox", "0 0 320 320");
 
+    // Read CSS variables for radar colors (fallback to defaults)
+    const cs = this.win.getComputedStyle(this.container);
+    const gridColor = cs.getPropertyValue("--radar-grid").trim() || "#e5e7eb";
+    const dataFill = cs.getPropertyValue("--radar-data-fill").trim() || "rgba(46, 168, 229, 0.15)";
+    const dataStroke = cs.getPropertyValue("--radar-data-stroke").trim() || "#2ea8e5";
+    const labelColor = cs.getPropertyValue("--radar-label").trim() || "#374151";
+
     const dims = Object.keys(dimensions);
     const n = dims.length;
     const step = (2 * Math.PI) / n;
@@ -324,7 +354,7 @@ export class ProfileWindow {
       }
       polygon.setAttribute("points", points.join(" "));
       polygon.setAttribute("fill", "none");
-      polygon.setAttribute("stroke", "#e5e7eb");
+      polygon.setAttribute("stroke", gridColor);
       svg.appendChild(polygon);
     }
 
@@ -336,7 +366,7 @@ export class ProfileWindow {
       line.setAttribute("y1", String(RADAR_CY));
       line.setAttribute("x2", String(RADAR_CX + RADAR_MAX_R * Math.cos(a)));
       line.setAttribute("y2", String(RADAR_CY + RADAR_MAX_R * Math.sin(a)));
-      line.setAttribute("stroke", "#e5e7eb");
+      line.setAttribute("stroke", gridColor);
       svg.appendChild(line);
     }
 
@@ -352,8 +382,8 @@ export class ProfileWindow {
       );
     }
     dataPoly.setAttribute("points", dataPoints.join(" "));
-    dataPoly.setAttribute("fill", "rgba(59,130,246,0.15)");
-    dataPoly.setAttribute("stroke", "#3b82f6");
+    dataPoly.setAttribute("fill", dataFill);
+    dataPoly.setAttribute("stroke", dataStroke);
     dataPoly.setAttribute("stroke-width", "2");
     svg.appendChild(dataPoly);
 
@@ -366,7 +396,7 @@ export class ProfileWindow {
       circle.setAttribute("cx", String(RADAR_CX + r * Math.cos(a)));
       circle.setAttribute("cy", String(RADAR_CY + r * Math.sin(a)));
       circle.setAttribute("r", "3");
-      circle.setAttribute("fill", "#3b82f6");
+      circle.setAttribute("fill", dataStroke);
       svg.appendChild(circle);
     }
 
@@ -382,7 +412,7 @@ export class ProfileWindow {
       text.setAttribute("text-anchor", "middle");
       text.setAttribute("dominant-baseline", "middle");
       text.setAttribute("font-size", "11");
-      text.setAttribute("fill", "#374151");
+      text.setAttribute("fill", labelColor);
       text.textContent = getString((DIMENSION_LABELS[dims[i]] || dims[i]) as FluentMessageId);
       svg.appendChild(text);
     }
