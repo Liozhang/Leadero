@@ -136,6 +136,17 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "clear-user-profile",
+        name: "Clear User Profile",
+        description: "Remove all learned user profile data including dimension observations. Use ONLY when the user explicitly asks to clear, reset, or delete their profile. This is irreversible — all accumulated preferences and observations will be permanently deleted. For removing a single fact, use forget-fact instead.",
+        category: "memory",
+        parameters: [],
+        handler: "clearUserProfile",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "save-rule",
         name: "Set User Rule",
         description: "Set a behavioral rule the AI should always follow. Examples: 'Always respond in Chinese', 'Use APA format'. Max 30 rules. Only set rules for preferences the user has expressed clearly and repeatedly — not for one-time requests. Rules persist across sessions. Use get-user-memory to review existing rules before adding duplicates.",

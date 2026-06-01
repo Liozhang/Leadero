@@ -1134,6 +1134,7 @@ tool-label-retraction = 检查撤稿
 tool-label-scan-retractions = 扫描撤稿
 tool-label-diagnose = 诊断工具
 tool-label-update-profile = 更新画像
+tool-label-clear-profile = 清除画像
 tool-label-extract-profile = 提取画像
 tool-label-remember = 记住事实
 tool-label-get-memory = 获取记忆

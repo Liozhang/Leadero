@@ -1146,6 +1146,7 @@ tool-label-retraction = Check Retraction
 tool-label-scan-retractions = Scan Retractions
 tool-label-diagnose = Diagnose Tools
 tool-label-update-profile = Update Profile
+tool-label-clear-profile = Clear Profile
 tool-label-extract-profile = Extract Profile
 tool-label-remember = Remember Fact
 tool-label-get-memory = Get Memory

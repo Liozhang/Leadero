@@ -1110,6 +1110,7 @@ tool-label-retraction = 檢查撤稿
 tool-label-scan-retractions = 掃描撤稿
 tool-label-diagnose = 診斷工具
 tool-label-update-profile = 更新畫像
+tool-label-clear-profile = 清除畫像
 tool-label-extract-profile = 擷取畫像
 tool-label-remember = 記住事實
 tool-label-get-memory = 取得記憶

@@ -108,6 +108,16 @@ const handlers = {
     }
   },
 
+  async clearUserProfile(_args: {}, _context?: any): Promise<{ success: boolean; error?: string }> {
+    try {
+      const ProfileManager = (await import("../../../memory/ProfileManager")).default;
+      await ProfileManager.clearProfile();
+      return { success: true };
+    } catch (e: any) {
+      return { success: false, error: e.message || String(e) };
+    }
+  },
+
   async setUserRule(args: { content: string }): Promise<{ success: boolean; id?: string; warning?: string }> {
     if (!args.content || args.content.trim().length === 0) return { success: false };
     try {

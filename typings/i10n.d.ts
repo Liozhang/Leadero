@@ -1681,6 +1681,7 @@ export type FluentMessageId =
   | 'tool-label-update-field'
   | 'tool-label-update-note'
   | 'tool-label-update-profile'
+  | 'tool-label-clear-profile'
   | 'tool-label-update-tags'
   | 'tool-label-visit-page'
   | 'tool-label-web-search'
