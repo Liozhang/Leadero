@@ -224,12 +224,12 @@
 /* Dark mode fallback */
 @media (prefers-color-scheme: dark) {
   .profile-root:not(.theme-injected) {
-    --bg-primary: #1e1e1e;
-    --bg-secondary: #2a2a2a;
-    --text-primary: #e0e0e0;
-    --text-secondary: #a0a0a0;
-    --border-color: #3a3a3a;
-    --score-bg: #3a3a3a;
+    --bg-primary: #211e1a;
+    --bg-secondary: #2c2824;
+    --text-primary: #ebe7e1;
+    --text-secondary: #b0aaa2;
+    --border-color: #3d3832;
+    --score-bg: #3d3832;
     --accent-light: rgba(46, 168, 229, 0.12);
   }
 }

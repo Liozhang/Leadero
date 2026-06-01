@@ -219,7 +219,7 @@
 .leadero-root .inline-tool-call-name {
   font-weight: 500;
   font-size: var(--text-xs);
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-secondary, #666666);
   flex: 1;
   min-width: 0;
   overflow: hidden;

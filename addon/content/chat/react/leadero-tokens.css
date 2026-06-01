@@ -86,7 +86,7 @@
   --accent-green-bg: rgba(34, 197, 94, 0.10);
 
   /* ── Window background: Leadero identity ── */
-  --leadero-window-bg: #e8e8e8;
+  --leadero-window-bg: #e6e2dc;
 
   /* ── Message bubbles ── */
   /* AI bubble (standalone window): derived from Zotero vars for auto dark-mode */

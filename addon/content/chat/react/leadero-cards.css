@@ -36,12 +36,12 @@
 /* ==================== ApprovalCard ==================== */
 .leadero-root .approval-card {
   margin: var(--space-2) var(--space-3); padding: var(--space-3);
-  border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-lg);
-  background-color: var(--fill-quinary, #e0e0e0); box-shadow: var(--shadow-sm);
+  border: 2px solid var(--fill-quaternary, #d5d0c8); border-radius: var(--radius-lg);
+  background-color: var(--fill-quinary, #e8e4dd); box-shadow: var(--shadow-sm);
   animation: leadero-fade-in 0.2s ease-out;
 }
 .leadero-root .approval-card-header {
-  font-size: var(--text-sm); font-weight: 600; color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm); font-weight: 700; color: var(--fill-primary, #1a1a1a);
   margin-bottom: var(--space-1-5); font-family: var(--font-mono);
   word-break: break-word;
   overflow-wrap: break-word;
@@ -161,7 +161,7 @@
 
 /* ==================== Research Cards ==================== */
 .leadero-root .research-card { margin: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--fill-quarternary, #cccccc); border-radius: var(--radius-lg); background-color: var(--material-sidepane, #ffffff); box-shadow: var(--shadow-sm); }
-.leadero-root .research-card-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--text-sm); font-weight: 600; color: var(--fill-primary, #1a1a1a); }
+.leadero-root .research-card-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--text-sm); font-weight: 700; color: var(--fill-primary, #1a1a1a); }
 .leadero-root .research-btn { padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); cursor: pointer; border: none; }
 .leadero-root .research-btn-start { background-color: var(--accent-blue, #2ea8e5); color: #fff; }
 .leadero-root .research-btn-start:hover { filter: brightness(1.15); }

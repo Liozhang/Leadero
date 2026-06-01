@@ -95,7 +95,7 @@
 
 .leadero-root .leadero-greeting {
   font-size: var(--text-2xl);
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   padding: var(--space-2);
   color: var(--fill-primary, #1a1a1a);

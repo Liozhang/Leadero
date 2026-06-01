@@ -18,8 +18,8 @@
   align-items: center;
   gap: var(--space-1-5);
 }
-.leadero-root .variant-solid:hover { filter: brightness(1.15); }
-.leadero-root .variant-solid:active { filter: brightness(0.95); }
+.leadero-root .variant-solid:hover { background-color: #2596d4; }
+.leadero-root .variant-solid:active { background-color: #1f87c0; }
 .leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: 0.5; filter: none; }
 
 .leadero-root .variant-surface {
