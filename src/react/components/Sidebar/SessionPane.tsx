@@ -20,6 +20,7 @@ import { getString, getSoulName } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon, CheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { sendToBackend } from '../../utils/bridge';
+import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { createSession } from '../../utils/sessionHelpers';
 import { SessionList } from './SessionList';
 import { SessionSearch } from './SessionSearch';
@@ -45,6 +46,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   const setActiveSoulId = useSetAtom(activeSoulIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
   const addToast = useSetAtom(addToastAtom);
+  const api = useLeaderoAPI();
 
   const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string }>>(new Map());
   const soulMap = useMemo(() => {
@@ -73,11 +75,9 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   useEffect(() => {
     async function load() {
       try {
-        const api = (window as any).leaderoAPI;
-        if (api?.chat?.listSessions) {
-          const list = await api.chat.listSessions();
-          setSessions(list);
-        }
+        if (!api?.chat?.listSessions) return;
+        const list = await api.chat.listSessions();
+        setSessions(list);
       } catch {
         addToast({ message: getString('chat-error-load-sessions'), severity: 'error' });
       } finally {
@@ -125,10 +125,8 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     setSessions(sessions.filter((s) => s.id !== id));
     setDeletingId(id);
     try {
-      const api = (window as any).leaderoAPI;
-      if (api?.chat?.deleteSession) {
-        await api.chat.deleteSession(id);
-      }
+      if (!api?.chat?.deleteSession) return;
+      await api.chat.deleteSession(id);
       if (activeSessionId === id) {
         const remaining = sessions.filter((s) => s.id !== id);
         if (remaining.length > 0) {
@@ -159,12 +157,10 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     setSessions(sessions.map((s) => (s.id === id ? { ...s, pinned: !oldPinned } : s)));
     setPinningId(id);
     try {
-      const api = (window as any).leaderoAPI;
-      if (api?.session?.toggleSessionPin) {
-        const pinned = await api.session.toggleSessionPin(id);
-        // Use server result to ensure consistency
-        setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned } : s)));
-      }
+      if (!api?.session?.toggleSessionPin) return;
+      const pinned = await api.session.toggleSessionPin(id);
+      // Use server result to ensure consistency
+      setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned } : s)));
     } catch {
       // Revert optimistic toggle
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned: oldPinned } : s)));
@@ -181,10 +177,8 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     setSessions(sessions.map((s) => (s.id === id ? { ...s, title } : s)));
     setRenamingId(id);
     try {
-      const api = (window as any).leaderoAPI;
-      if (api?.chat?.updateSessionTitle) {
-        await api.chat.updateSessionTitle(id, title);
-      }
+      if (!api?.chat?.updateSessionTitle) return;
+      await api.chat.updateSessionTitle(id, title);
     } catch {
       // Revert title
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title: oldTitle } : s)));
@@ -307,10 +301,8 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     for (let i = 0; i < ids.length; i++) {
       setBatchProgress({ current: i + 1, total: ids.length });
       try {
-        const api = (window as any).leaderoAPI;
-        if (api?.chat?.deleteSession) {
-          await api.chat.deleteSession(ids[i]);
-        }
+        if (!api?.chat?.deleteSession) continue;
+        await api.chat.deleteSession(ids[i]);
         deletedIds.push(ids[i]);
       } catch {
         failCount++;
