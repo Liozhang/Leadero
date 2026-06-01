@@ -6,10 +6,11 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
 import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, addToastAtom, hasSeenSlashHintAtom, type ZoteroCollectionContext } from '../../atoms/chat';
 import { pendingQuotesAtom } from '../../atoms/reader';
+import { selectedPromptIdAtom, promptTemplatesAtom } from '../../atoms/sidebar';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
-import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
+import { SendIcon, StopIcon, FileUpIcon, UndoIcon, CloseIcon, NoteIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { Spinner } from '../ui/Spinner';
 import { AttachmentPreview } from './AttachmentPreview';
@@ -60,6 +61,14 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
   const [activeCollection, setActiveCollection] = useState<ZoteroCollectionContext | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [hasSeenSlashHint, setHasSeenSlashHint] = useAtom(hasSeenSlashHintAtom);
+  const selectedPromptId = useAtomValue(selectedPromptIdAtom);
+  const promptTemplates = useAtomValue(promptTemplatesAtom);
+  const setSelectedPromptId = useSetAtom(selectedPromptIdAtom);
+
+  // Derive the active template object
+  const activeTemplate = selectedPromptId
+    ? promptTemplates.find(t => t.id === selectedPromptId) || null
+    : null;
 
   // Clear all attachments on session switch
   const prevSessionRef = useRef(sessionId);
@@ -310,6 +319,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
     setNewQuoteIds(new Set());
     setPendingQuotes([]);
     setActiveCollection(null);
+    setSelectedPromptId(undefined);
     // add() already resets index internally, but keep for clarity
     resetIndex();
 
@@ -548,6 +558,21 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
           {totalAttachments > 5 && (
             <div className="attachment-chip overflow-chip">+{totalAttachments - 5}</div>
           )}
+        </div>
+      )}
+      {/* Active prompt template chip */}
+      {activeTemplate && (
+        <div className="attachment-preview-area">
+          <div
+            className="attachment-chip prompt-chip"
+            title={activeTemplate.description || activeTemplate.name}
+          >
+            <span className="prompt-chip-icon"><NoteIcon size={ICON.sm} /></span>
+            <span className="prompt-chip-name">{activeTemplate.name}</span>
+            <span className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
+              <CloseIcon size={ICON.xs} />
+            </span>
+          </div>
         </div>
       )}
       {/* Command suggestions — empty state */}
