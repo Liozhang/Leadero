@@ -382,6 +382,12 @@ class ChatHistoryStore {
         [id]
       );
 
+      // Clean up token usage records for this session
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_token_usage WHERE session_id = ?",
+        [id]
+      );
+
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_chat_sessions WHERE id = ?",
         [id]
@@ -946,8 +952,8 @@ class ChatHistoryStore {
       const sessionIds = (sessionRows || []).map(r => r.id);
 
       if (sessionIds.length > 0) {
-        // Batch delete from related tables in chunks of 999 (SQLite variable limit)
-        const BATCH_SIZE = 999;
+        // Batch delete from related tables in chunks of 900 (SQLite variable limit safety margin)
+        const BATCH_SIZE = 900;
         for (let i = 0; i < sessionIds.length; i += BATCH_SIZE) {
           const batch = sessionIds.slice(i, i + BATCH_SIZE);
           const placeholders = batch.map(() => "?").join(",");
