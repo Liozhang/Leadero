@@ -571,7 +571,7 @@ function showModelDetail(doc: Document, modelId?: string) {
     if (featureCheckboxesEl) featureCheckboxesEl.style.display = "none";
     // Set modal title
     const modalTitle = doc.getElementById("leadero-modal-title") as HTMLElement | null;
-    if (modalTitle) modalTitle.textContent = getString("pref-model-add") || "添加模型";
+    if (modalTitle) modalTitle.textContent = getString("pref-model-add");
 
     // Clear model fields
     const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;

@@ -430,12 +430,12 @@
                 <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
                   rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;"
-                  placeholder="思维方式、性格、做事风格、语言习惯"></html:textarea>
+                  placeholder="思维方式、性格、做事风格、语言习惯" data-l10n-id="pref-soul-style-placeholder"></html:textarea>
 
                 <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
                   rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;"
-                  placeholder="擅长的领域、知识范围、不允许做的事"></html:textarea>
+                  placeholder="擅长的领域、知识范围、不允许做的事" data-l10n-id="pref-soul-boundary-placeholder"></html:textarea>
 
                 <html:label data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
@@ -492,7 +492,7 @@
 
         <!-- Section 1: 基本信息 -->
         <html:div class="pref-detail-section" data-section="basic">
-          <label><html:h3>基本信息</html:h3></label>
+          <label><html:h3 data-l10n-id="pref-agent-section-basic">基本信息</html:h3></label>
           <html:div class="form-grid">
             <html:label data-l10n-id="pref-agent-name-label">名称</html:label>
             <html:input type="text" id="leadero-agent-name" data-l10n-id="pref-agent-name-placeholder" placeholder="Agent 名称" />
@@ -504,18 +504,18 @@
         <!-- Section 2: Soul 人格 (collapsible, readonly for system/preset) -->
         <html:div class="pref-detail-section soul-section" data-section="soul">
           <label class="pref-section-toggle" data-action="toggle-section">
-            <html:h3>Soul 人格</html:h3>
+            <html:h3 data-l10n-id="pref-agent-section-soul">Soul 人格</html:h3>
             <html:span class="pref-section-chevron">&#9656;</html:span>
           </label>
           <html:div class="pref-section-content" id="leadero-agent-soul-content">
             <html:div class="form-grid" style="align-items: start;">
-              <html:label>风格与习惯</html:label>
+              <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
               <html:textarea id="leadero-agent-personality" rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
-              <html:label>价值观</html:label>
+              <html:label data-l10n-id="pref-agent-values-label">价值观</html:label>
               <html:textarea id="leadero-agent-values" rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
-              <html:label>知识与权限边界</html:label>
+              <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
               <html:textarea id="leadero-agent-constraints" rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
-              <html:label>示例与指南</html:label>
+              <html:label data-l10n-id="pref-agent-examples-label">示例与指南</html:label>
               <html:textarea id="leadero-agent-examples" rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
             </html:div>
           </html:div>
@@ -523,7 +523,7 @@
 
         <!-- Section 3: 技能与参数 -->
         <html:div class="pref-detail-section" data-section="skills">
-          <label><html:h3>技能与参数</html:h3></label>
+          <label><html:h3 data-l10n-id="pref-agent-section-skills">技能与参数</html:h3></label>
           <html:div style="margin-top: 4px;">
             <label style="font-weight: bold;" data-l10n-id="pref-agent-skills-label">可用技能</label>
             <html:div id="leadero-agent-skills-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--fill-secondary); border-radius: 4px; padding: 4px;">
@@ -546,8 +546,8 @@
             <hbox align="center" style="gap: 10px;">
               <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm">确认</html:div>
               <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
-              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-restore-btn" style="display: none;">恢复默认</html:div>
-              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-clone-btn">克隆</html:div>
+              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-restore-btn" data-l10n-id="pref-agent-restore-default" style="display: none;">恢复默认</html:div>
+              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-clone-btn" data-l10n-id="pref-agent-clone">克隆</html:div>
             </hbox>
           </html:div>
         </html:div>
@@ -714,7 +714,7 @@
           preference="scihub.mirrors"
           rows="2"
           style="flex: 1;"
-          placeholder="如：sci-hub.se,sci-hub.st,sci-hub.ru（留空使用默认）"></html:textarea>
+          placeholder="如：sci-hub.se,sci-hub.st,sci-hub.ru（留空使用默认）" data-l10n-id="pref-scihub-mirrors-placeholder"></html:textarea>
       </html:div>
     </groupbox>
 
@@ -745,14 +745,14 @@
           id="zotero-prefpane-__addonRef__-discovery-blacklist-domains"
           rows="3"
           style="flex: 1; font-size: 12px;"
-          placeholder="如：mdpi.com, hindawi.com（每行一个）" />
+          placeholder="如：mdpi.com, hindawi.com（每行一个）" data-l10n-id="pref-discovery-blacklist-domains-placeholder" />
 
         <html:label data-l10n-id="pref-discovery-blacklist-journals-label">排除期刊</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-discovery-blacklist-journals"
           rows="3"
           style="flex: 1; font-size: 12px;"
-          placeholder="如：IEEE Access, Sensors（每行一个）" />
+          placeholder="如：IEEE Access, Sensors（每行一个）" data-l10n-id="pref-discovery-blacklist-journals-placeholder" />
       </html:div>
     </groupbox>
 
@@ -869,7 +869,7 @@
           id="zotero-prefpane-__addonRef__-pdffinder-custom-sources"
           rows="3"
           style="flex: 1;"
-          placeholder='[{"name":"大学代理","urlTemplate":"https://proxy.edu.cn/login?url={doi}","enabled":true,"priority":1}]'></html:textarea>
+          placeholder='[{"name":"大学代理","urlTemplate":"https://proxy.edu.cn/login?url={doi}","enabled":true,"priority":1}]' data-l10n-id="pref-custom-pdf-placeholder"></html:textarea>
       </html:div>
     </groupbox>
 
@@ -1074,11 +1074,11 @@
         <menulist id="zotero-prefpane-__addonRef__-brain-abstraction"
           preference="brain.abstractionLevel" native="true">
           <menupopup>
-            <menuitem label="L1 — 实现细节" value="L1" />
-            <menuitem label="L2 — 具体方法" value="L2" />
-            <menuitem label="L3 — 方法论 (推荐)" value="L3" />
-            <menuitem label="L4 — 理论框架" value="L4" />
-            <menuitem label="L5 — 元范式" value="L5" />
+            <menuitem label="L1 — 实现细节" value="L1" data-l10n-id="brain-level-L1" />
+            <menuitem label="L2 — 具体方法" value="L2" data-l10n-id="brain-level-L2" />
+            <menuitem label="L3 — 方法论 (推荐)" value="L3" data-l10n-id="brain-level-L3" />
+            <menuitem label="L4 — 理论框架" value="L4" data-l10n-id="brain-level-L4" />
+            <menuitem label="L5 — 元范式" value="L5" data-l10n-id="brain-level-L5" />
           </menupopup>
         </menulist>
 
@@ -1110,7 +1110,7 @@
         preference="brain.excludedTags"
         rows="3"
         style="width: 100%; font-size: 12px;"
-        placeholder="每行一个概念，如：&#10;实验参数&#10;配置选项" />
+        placeholder="每行一个概念，如：&#10;实验参数&#10;配置选项" data-l10n-id="pref-brain-excluded-placeholder" />
 
     </groupbox>
 

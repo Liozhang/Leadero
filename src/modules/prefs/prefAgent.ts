@@ -20,11 +20,10 @@ export async function initAgentUI(doc: Document) {
 
 // ==================== Level Helpers ====================
 
-const LEVEL_LABELS: Record<AgentLevel, string> = {
-  system: "系统",
-  preset: "预设",
-  custom: "自定",
-};
+function getLevelLabel(level?: AgentLevel): string {
+  if (!level || level === "custom") return getString("pref-agent-level-custom");
+  return getString(`pref-agent-level-${level}` as any);
+}
 
 function getLevelTagClass(level?: AgentLevel): string {
   switch (level) {
@@ -33,10 +32,6 @@ function getLevelTagClass(level?: AgentLevel): string {
     case "custom": return "adapter-tag adapter-anthropic";
     default: return "adapter-tag adapter-openai";
   }
-}
-
-function getLevelLabel(level?: AgentLevel): string {
-  return LEVEL_LABELS[level || "custom"] || "自定";
 }
 
 /** Apply readonly/disabled state to an element based on agent level. */
@@ -456,7 +451,7 @@ async function handleAgentConfirm(doc: Document) {
 
     // System agents cannot be saved
     if (level === "system") {
-      Services.prompt.alert(NULL_WIN, "Leadero", "System agents cannot be modified.");
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-agent-system-locked"));
       return;
     }
 
@@ -524,7 +519,7 @@ async function handleCloneAgent(doc: Document, sourceAgentId: string) {
   const now = Date.now();
   const cloned: AgentConfig = {
     id: `custom_${now}`,
-    name: `${source.name} (副本)`,
+    name: `${source.name} (${getString("pref-agent-clone-name")})`,
     description: source.description,
     soulId: source.soulId || "",
     level: "custom",
@@ -560,7 +555,7 @@ async function handleRestoreDefault(doc: Document) {
   const confirmed = Services.prompt.confirm(
     NULL_WIN,
     "Leadero",
-    `确定要将 Agent "${agent.name}" 恢复为默认设置吗？所有自定义修改将丢失。`,
+    getString("pref-agent-restore-confirm", { args: { name: agent.name } }),
   );
   if (!confirmed) return;
 
