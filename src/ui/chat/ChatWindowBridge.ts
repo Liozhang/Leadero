@@ -627,13 +627,13 @@ export class ChatWindowBridge {
             // === Slash Menu Groups ===
             'slash-group-shortcuts', 'slash-group-commands', 'slash-group-other',
             // === Soul Names ===
-            'soul-name-default', 'soul-name-academic', 'soul-name-creative',
+            'soul-name-default',
             'soul-name-reader-copilot', 'soul-name-synthesis-agent', 'soul-name-digest-agent',
             'soul-name-user-memory', 'soul-name-peer-reviewer', 'soul-name-writing-coach',
-            'soul-name-devils-advocate', 'soul-name-research-advisor', 'soul-name-rebuttal-strategist',
-            'soul-name-lab-senior', 'soul-name-literature-scout', 'soul-name-grant-writer',
-            'soul-name-methodology-consultant', 'soul-name-presentation-crafter',
-            'soul-name-translation-bridge', 'soul-name-daily-companion', 'soul-name-organization-master',
+            'soul-name-devils-advocate', 'soul-name-rebuttal-strategist',
+            'soul-name-lab-senior',
+            'soul-name-methodology-consultant',
+            'soul-name-translation-bridge', 'soul-name-organization-master',
             // === Tool Labels ===
             'tool-label-search-library', 'tool-label-missing-pdfs', 'tool-label-search-papers',
             'tool-label-web-search', 'tool-label-visit-page', 'tool-label-citation-chain',

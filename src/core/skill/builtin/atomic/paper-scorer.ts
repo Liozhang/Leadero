@@ -406,56 +406,37 @@ export async function scoreRelevance(
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Search Pipeline Scoring — ported from spider_article
+// Search Pipeline Scoring
 // ═══════════════════════════════════════════════════════════════
 
-/** Domain authority scores (ported from spider_article AUTHORITY_SITES) */
-// spider_article integration: Expanded from spider_article AUTHORITY_SITES
+/** Domain authority scores */
 export const DOMAIN_AUTHORITY: Record<string, number> = {
   // Top academic journals
   "nature.com": 10, "science.org": 10, "cell.com": 10,
   "nejm.org": 10, "lancet.com": 10, "pnas.org": 8,
   "pubmed.ncbi.nlm.nih.gov": 8,
-  "pmc.ncbi.nlm.nih.gov": 8,           // spider_article integration
-  // Preprints
+  "pmc.ncbi.nlm.nih.gov": 8,             // Preprints
   "biorxiv.org": 6,
-  "medrxiv.org": 6,                     // spider_article integration
-  "arxiv.org": 5,
+  "medrxiv.org": 6,                       "arxiv.org": 5,
   // AI/ML deep content
   "distill.pub": 9,
   "lilianweng.github.io": 8,
-  "jalammar.github.io": 8,             // spider_article integration
-  "thegradient.pub": 8,                // spider_article integration
-  "paperswithcode.com": 7,             // spider_article integration
-  // Major AI labs
+  "jalammar.github.io": 8,               "thegradient.pub": 8,                  "paperswithcode.com": 7,               // Major AI labs
   "deepmind.google": 9, "deepmind.com": 9,
   "openai.com": 8,
-  "research.google": 8,                // spider_article integration
-  "ai.meta.com": 7,                    // spider_article integration
-  "blog.google": 7,                    // spider_article integration
-  "anthropic.com": 8,
+  "research.google": 8,                  "ai.meta.com": 7,                      "blog.google": 7,                      "anthropic.com": 8,
   // Biology foundation models
   "evolutionaryscale.ai": 9,
-  "profluent.ai": 7,                   // spider_article integration
-  "isomorphiclabs.com": 8,
+  "profluent.ai": 7,                     "isomorphiclabs.com": 8,
   // AI medical
-  "thelancet.com/digital-health": 10,  // spider_article integration
-  "npjdigitalmed.org": 9,             // spider_article integration
-  "jamanetwork.com": 8,               // spider_article integration
-  // Agent/tools
-  "langchain.com": 7,                  // spider_article integration
-  "llamaindex.ai": 7,                  // spider_article integration
-  "simonwillison.net": 7,              // spider_article integration
-  // Community/bioinformatics
-  "biostars.org": 7,                   // spider_article integration
-  "bioconductor.org": 8,               // spider_article integration
-  // General
+  "thelancet.com/digital-health": 10,    "npjdigitalmed.org": 9,               "jamanetwork.com": 8,                 // Agent/tools
+  "langchain.com": 7,                    "llamaindex.ai": 7,                    "simonwillison.net": 7,                // Community/bioinformatics
+  "biostars.org": 7,                     "bioconductor.org": 8,                 // General
   "github.com": 4,
   "medium.com": 3,
 };
 
-// spider_article integration: Expanded from spider_article DOMAIN_KEYWORDS
-/** Domain keywords covering 5 research areas (ported from spider_article DOMAIN_KEYWORDS) */
+/** Domain keywords covering 5 research areas */
 const DOMAIN_KEYWORDS: string[] = [
   // Bioinformatics
   "bioinformatics", "genomics", "transcriptomics", "single cell",
@@ -464,52 +445,35 @@ const DOMAIN_KEYWORDS: string[] = [
   "proteomics", "metabolomics", "microbiome", "genome assembly",
   "phylogenetics", "gene expression", "differential expression",
   "scRNA-seq", "ATAC-seq", "ChIP-seq",
-  // Bioinformatics (Chinese) — spider_article integration
-  "生物信息", "基因组", "转录组", "单细胞", "测序", "多组学",
+  // Bioinformatics (Chinese)   "生物信息", "基因组", "转录组", "单细胞", "测序", "多组学",
   // Biology foundation model
   "foundation model", "protein structure", "AlphaFold", "ESM",
-  "RoseTTAFold", "scGPT", "scFoundation",              // spider_article integration
-  "GeneCompass", "DNABERT", "HyenaDNA", "Evo",         // spider_article integration
-  "Enformer", "geneformer", "protein language model",
-  "genomic model",                                     // spider_article integration
-  "protein design", "protein generation",              // spider_article integration
-  "molecule generation", "drug target", "binding affinity",
-  "biological sequence", "single cell foundation",     // spider_article integration
-  // Biology foundation model (Chinese) — spider_article integration
-  "基础模型", "蛋白质语言模型", "基因组大模型", "蛋白设计",
+  "RoseTTAFold", "scGPT", "scFoundation",                "GeneCompass", "DNABERT", "HyenaDNA", "Evo",           "Enformer", "geneformer", "protein language model",
+  "genomic model",                                       "protein design", "protein generation",                "molecule generation", "drug target", "binding affinity",
+  "biological sequence", "single cell foundation",       // Biology foundation model (Chinese)   "基础模型", "蛋白质语言模型", "基因组大模型", "蛋白设计",
   "生物序列", "单细胞基础模型",
   // AI medical
   "medical imaging", "drug discovery", "precision medicine",
   "clinical trial", "diagnosis", "electronic health record",
   "radiology", "pathology", "medical AI", "healthcare AI",
   "pharmacogenomics", "biomarker",
-  "computational pathology", "whole slide image",      // spider_article integration
-  "clinical NLP", "virtual screening",                 // spider_article integration
-  "molecular generation", "digital health",            // spider_article integration
-  // AI medical (Chinese) — spider_article integration
-  "AI医疗", "医学影像", "病理AI", "药物发现", "分子生成",
+  "computational pathology", "whole slide image",        "clinical NLP", "virtual screening",                   "molecular generation", "digital health",              // AI medical (Chinese)   "AI医疗", "医学影像", "病理AI", "药物发现", "分子生成",
   "精准医疗", "辅助诊断", "数字健康", "临床试验",
   // Agent system
   "AI agent", "LLM agent", "multi-agent", "autonomous agent",
   "tool use", "RAG", "retrieval augmented", "chain of thought",
   "function calling", "agentic", "tool-augmented",
-  "tool calling",                                     // spider_article integration
-  "scientific discovery", "lab automation",            // spider_article integration
-  "self-driving lab", "reasoning",                     // spider_article integration
-  // Agent system (Chinese) — spider_article integration
-  "智能体", "多智能体", "自主Agent", "工具调用",
+  "tool calling",                                       "scientific discovery", "lab automation",              "self-driving lab", "reasoning",                       // Agent system (Chinese)   "智能体", "多智能体", "自主Agent", "工具调用",
   "科学发现", "自动化实验室", "推理",
   // AI/ML general
   "machine learning", "deep learning", "transformer", "neural network",
   "large language model", "generative AI", "diffusion model",
   "contrastive learning", "self-supervised", "representation learning",
   "fine-tuning", "pre-training", "prompt engineering",
-  "graph neural network",                              // spider_article integration
-  // AI/ML general (Chinese) — spider_article integration
-  "机器学习", "深度学习", "人工智能", "大模型", "图神经网络",
+  "graph neural network",                                // AI/ML general (Chinese)   "机器学习", "深度学习", "人工智能", "大模型", "图神经网络",
 ];
 
-/** Content feature detection patterns (ported from spider_article _content_features_score) */
+/** Content feature detection patterns */
 const CODE_PATTERN = /```|import |def |class |library\(|pip install|conda install/;
 const REFERENCE_PATTERN = /\[\d+\]|References|et al\.|doi:/;
 const FIGURE_PATTERN = /Figure \d|Table \d|图\d|表\d/;
@@ -587,23 +551,20 @@ export async function fetchFullText(url: string): Promise<string | null> {
     let text = (contentEl.textContent || "").replace(/\s+/g, " ").trim();
     if (text.length < 100) return null;
 
-    // spider_article integration: Post-clean content and check for garbage
-    text = postCleanContent(text);
+        text = postCleanContent(text);
     if (isGarbageContent(text)) return null;
 
     // Cap at 50000 chars to prevent memory bloat from huge pages
-    // (spider_article uses same limit via config max_content_length)
-    // Consumers (scoring, AI eval) further truncate internally
+        // Consumers (scoring, AI eval) further truncate internally
     return text.length > 50_000 ? text.slice(0, 50_000) : text;
   } catch {
     return null;
   }
 }
 
-// spider_article integration: Ported from spider_article extractor.py
 /**
  * Post-clean extracted text to remove residual noise.
- * Ported from spider_article's _post_clean_content.
+ * Ported from academic content cleaning.
  */
 function postCleanContent(text: string): string {
   // Remove CSS rule leakage (.cls-*, {fill:xxx}, @media, etc.)
@@ -635,10 +596,9 @@ function postCleanContent(text: string): string {
   return cleanedLines.join("\n").replace(/\n{4,}/g, "\n\n\n").trim();
 }
 
-// spider_article integration: Ported from spider_article extractor.py
 /**
  * Detect whether content is garbage (CSS/JS-heavy, template variables).
- * Ported from spider_article's _is_garbage_content.
+ * Ported from academic content validation.
  */
 function isGarbageContent(text: string): boolean {
   if (text.length < 100) return true;
@@ -657,7 +617,7 @@ function isGarbageContent(text: string): boolean {
 }
 
 /**
- * Heuristic scoring for search results — ported from spider_article quality.py
+ * Heuristic scoring for search results
  *
  * 5-dimension, 100-point scale:
  * - Content Length (0-30): optimal 2000-5000 words
@@ -680,8 +640,7 @@ export function heuristicScoreSearchResult(
   // Dimension 1: Content length (0-30)
   let lengthScore: number;
   if (hasFullText) {
-    // Full text scoring (ported from spider_article)
-    if (wordCount < 500) lengthScore = 0;
+        if (wordCount < 500) lengthScore = 0;
     else if (wordCount > 50000) lengthScore = 10;
     else if (wordCount <= 2000) lengthScore = Math.round((wordCount / 2000) * 30);
     else if (wordCount <= 5000) lengthScore = 30;
@@ -784,7 +743,7 @@ export function heuristicScoreSearchResult(
 }
 
 /**
- * Fuse AI and heuristic scores — ported from spider_article _merge_scores
+ * Fuse AI and heuristic scores
  *
  * - AI success: aiScore * aiWeight + heuristicScore * (1 - aiWeight)
  * - AI failure (aiScore === 0): heuristicScore * 0.6, capped at 50

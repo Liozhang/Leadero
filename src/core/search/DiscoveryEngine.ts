@@ -2,7 +2,7 @@
  * DiscoveryEngine — AI-driven paper discovery with concept extraction,
  * multi-query search, relevance evaluation, and blacklist filtering.
  *
- * Three-layer AI architecture inspired by spider_article:
+ * Three-layer AI architecture inspired by:
  *   Layer 1: AI Concept Extractor (per-paper, passive)
  *   Layer 2: AI Discovery Search (on-demand)
  *   Layer 3: AI Research Advisor (library-level)
@@ -253,7 +253,7 @@ class DiscoveryEngine {
 
   /**
    * AI batch-evaluates papers with multi-dimensional scoring.
-   * Inspired by spider_article's ArticleEvaluator: base score + additions - deductions.
+   * Inspired by ArticleEvaluator: base score + additions - deductions.
    */
   private async aiEvaluatePapers(
     sourceTitle: string,
@@ -572,7 +572,7 @@ ${topConcepts}
 
   /**
    * Domain whitelist + blacklist filter.
-   * Ported from spider_article's DomainFilter.should_keep().
+   * DomainFilter.should_keep().
    * Blacklist takes priority; whitelist matching grants pass; empty whitelist allows all.
    */
   filterByDomain(papers: any[]): any[] {
@@ -621,7 +621,7 @@ ${topConcepts}
 
   /**
    * Expand a single query into 5-8 specialized subqueries.
-   * Ported from spider_article's query_expander.py.
+   * query_expander.py.
    */
   async expandQueryWithAI(query: string): Promise<{
     expandedQueries: string[];
@@ -670,7 +670,7 @@ ${query}
 
   /**
    * Decompose roundup (multi-event) articles into sub-events with search queries.
-   * Ported from spider_article's decomposer.py.
+   * decomposer.py.
    */
   async decomposeRoundup(papers: Array<{ title: string; abstract: string; url?: string }>): Promise<{
     subQueries: string[];
@@ -728,7 +728,7 @@ ${JSON.stringify(summaries)}
 
   /**
    * Discover new search queries from high-quality results.
-   * Ported from spider_article's discoverer.py.
+   * discoverer.py.
    */
   async discoverNewQueries(papers: Array<{
     title: string; abstract: string; source?: string;
@@ -858,7 +858,7 @@ ${JSON.stringify(summaries)}
 
 /**
  * Soft title keyword filter — matched papers come first, unmatched after.
- * Ported from spider_article's filters.py `title_keyword_filter`.
+ * filters.py `title_keyword_filter`.
  *
  * Extracts keywords from query (English words ≥4 chars + Chinese chunks ≥2 chars),
  * then partitions papers into matched / unmatched groups, concatenated.
@@ -897,7 +897,7 @@ function filterByTitleKeywords(papers: any[], query: string): any[] {
 
 /**
  * Deduplicate queries using Jaccard similarity clustering.
- * Ported from spider_article's decomposer.py `_deduplicate_queries`.
+ * decomposer.py `_deduplicate_queries`.
  *
  * 1. Tokenize: English words ≥3 chars, Chinese 2-grams, numbers
  * 2. Exact dedup (case-insensitive)

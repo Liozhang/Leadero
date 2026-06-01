@@ -1,7 +1,7 @@
 /**
  * SearchPipeline — Multi-round iterative deep search engine.
  *
- * Ported from spider_article's CrawlerScheduler (src/scheduler.py),
+ * Ported from CrawlerScheduler (src/scheduler.py),
  * adapted to Leadero's TypeScript / Zotero plugin environment.
  *
  * Architecture: Agent calls `deep-search` once → Pipeline runs N rounds internally.
@@ -14,8 +14,7 @@ import qualityMemory from "./QualityMemory";
 import academicSearchHandlers from "../skill/builtin/handlers/academic-search";
 import { fetchFullText, heuristicScoreSearchResult, fuseScores, DOMAIN_AUTHORITY } from "../skill/builtin/atomic/paper-scorer";
 import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
-import webSearchProvider from "./WebSearchProvider"; // spider_article integration
-import AIProviderRegistry from "../ai/AIProviderRegistry";
+import webSearchProvider from "./WebSearchProvider"; import AIProviderRegistry from "../ai/AIProviderRegistry";
 
 // ==================== Types ====================
 
@@ -61,19 +60,18 @@ export interface FusionPaper {
   relevanceReason: string;
   keyContribution: string;
   queryOrigin: string;
-  /** Full text content (post-cleaned), available when fetchFullText succeeded */  // spider_article integration
-  fullText?: string;                                                                   // spider_article integration
+  /** Full text content (post-cleaned), available when fetchFullText succeeded */
+  fullText?: string;
 }
 
-/** Lightweight representation of a web search result before fusion. */  // spider_article integration
-interface WebPaper {                                                      // spider_article integration
-  title: string;                                                         // spider_article integration
-  url: string;                                                           // spider_article integration
-  snippet: string;                                                       // spider_article integration
-  source: string;                                                        // spider_article integration
-  queryOrigin: string;                                                   // spider_article integration
-}                                                                        // spider_article integration
-
+/** Lightweight representation of a web search result before fusion. */
+interface WebPaper {
+  title: string;
+  url: string;
+  snippet: string;
+  source: string;
+  queryOrigin: string;
+}                                                                        
 export interface PipelineResult {
   papers: FusionPaper[];
   metadata: {
@@ -87,8 +85,8 @@ export interface PipelineResult {
     scoreDistribution: { high: number; medium: number; low: number };
     /** Number of papers where AI evaluation failed (fusedScore capped at heuristicScore*0.6, max 50) */
     aiFallbackCount: number;
-    /** Queries enriched from web search results (Phase A → Phase B bridge) */  // spider_article integration
-    enrichedQueriesFromWeb?: string[];                                          // spider_article integration
+    /** Queries enriched from web search results (Phase A → Phase B bridge) */
+    enrichedQueriesFromWeb?: string[];
   };
 }
 
@@ -146,9 +144,8 @@ class SearchPipeline {
     let totalFullTextFetched = 0;
     let totalAiFallback = 0;
     let actualRounds = 0;
-    let enrichedQueriesFromWeb: string[] = [];  // spider_article integration: track for metadata
-
-    // ==================== Phase A: Web Search (spider_article integration) ====================
+    let enrichedQueriesFromWeb: string[] = [];  
+    // ==================== Phase A: Web Search ====================
     let webPapers: WebPaper[] = [];
     if (this.config.includeWebSearch) {
       webPapers = await this.webSearchRound(initialQueries.slice(0, 3));
@@ -238,8 +235,7 @@ class SearchPipeline {
         }
 
         const article = s.article;
-        // spider_article integration: record high-quality domain
-        if (fused >= 70) {
+                if (fused >= 70) {
           try {
             const hqDomain = new URL(article.url || article.oaUrl || "").hostname.replace(/^www\./, "");
             qualityMemory.recordHighQuality(hqDomain, "high_fused_score", fused);
@@ -264,8 +260,7 @@ class SearchPipeline {
           round,
           searchSources: article.sources || (article.source ? [article.source] : []),
           fullTextAvailable: s.fullText !== null,
-          fullText: s.fullText ?? undefined,  // spider_article integration: persist for EvidenceStore
-          paperType: ai.paperType,
+          fullText: s.fullText ?? undefined,            paperType: ai.paperType,
           isRoundup: ai.isRoundup,
           isBreakthrough: ai.isBreakthrough,
           frontierScore: ai.frontierScore,
@@ -317,8 +312,7 @@ class SearchPipeline {
     }
 
     // --- Merge web papers into final results ---
-    const mergedPapers = this.mergeAndDeduplicate(allPapers, webPapers);  // spider_article integration
-
+    const mergedPapers = this.mergeAndDeduplicate(allPapers, webPapers);  
     // --- Sort by fused score ---
     mergedPapers.sort((a, b) => b.fusedScore - a.fusedScore);
     const finalPapers = mergedPapers.slice(0, this.config.maxTotalResults);
@@ -340,15 +334,13 @@ class SearchPipeline {
         decomposedEvents: allDecomposedEvents,
         scoreDistribution: { high, medium, low },
         aiFallbackCount: totalAiFallback,
-        enrichedQueriesFromWeb,  // spider_article integration
-      },
+        enrichedQueriesFromWeb,        },
     };
   }
 
   // ==================== Internal Methods ====================
 
-  // spider_article integration: Phase A — Web search round
-  /**
+    /**
    * Execute web search for the initial queries using WebSearchProvider.
    * Returns lightweight WebPaper results for query enrichment.
    */
@@ -378,8 +370,7 @@ class SearchPipeline {
     return results;
   }
 
-  // spider_article integration: Phase A → B bridge
-  /**
+    /**
    * Extract enriched queries from web search results.
    * Uses regex to extract tool names, method names, and institution names from titles/snippets.
    */
@@ -416,8 +407,7 @@ class SearchPipeline {
     return deduplicateQueriesJaccard(candidates).slice(0, 5);
   }
 
-  // spider_article integration: Merge web + academic results with deduplication
-  /**
+    /**
    * Merge Phase B academic papers with Phase A web papers.
    * Deduplication: DOI → URL → Jaccard title similarity (> 0.8) → keep academic.
    * Web papers get lightweight heuristic score only (no AI eval).
@@ -502,8 +492,7 @@ class SearchPipeline {
     return result;
   }
 
-  // spider_article integration: URL normalization for dedup
-  private normalizeUrl(url: string): string {
+    private normalizeUrl(url: string): string {
     try {
       const u = new URL(url);
       return `${u.protocol}//${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`.toLowerCase();

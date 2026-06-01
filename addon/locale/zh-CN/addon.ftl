@@ -145,8 +145,8 @@ chat-tool-args = 参数
 chat-tool-result = 结果
 
 # Chat Input
-chat-input-placeholder = 输入消息... (Enter 发送, Shift+Enter 换行)
-chat-input-placeholder-reader = 对此 PDF 提问... (Enter 发送, Shift+Enter 换行)
+chat-input-placeholder = Shift + Enter 换行
+chat-input-placeholder-reader = Shift + Enter 换行
 chat-input-attach-file = 附加文件
 chat-input-attach-zotero-item = 附加 Zotero 条目
 chat-input-clear = 清空
@@ -1479,8 +1479,6 @@ cmd-slash-hint = 输入 / 查看更多命令
 
 # ── Soul / Agent 名称 ──
 soul-name-default = Leadero 助手
-soul-name-academic = 学术研究员
-soul-name-creative = 创意思辨者
 soul-name-reader-copilot = 阅读副驾驶
 soul-name-synthesis-agent = 跨论文分析师
 soul-name-digest-agent = 批注合成器
@@ -1488,15 +1486,10 @@ soul-name-user-memory = 用户记忆
 soul-name-peer-reviewer = 同行评审员
 soul-name-writing-coach = 写作教练
 soul-name-devils-advocate = 魔鬼代言人
-soul-name-research-advisor = 研究顾问
 soul-name-rebuttal-strategist = 答辩策略师
 soul-name-lab-senior = 资深实验导师
-soul-name-literature-scout = 文献侦察兵
-soul-name-grant-writer = 基金撰写师
 soul-name-methodology-consultant = 方法论顾问
-soul-name-presentation-crafter = 演示文稿工坊
 soul-name-translation-bridge = 翻译桥梁
-soul-name-daily-companion = 日常科研伙伴
 soul-name-organization-master = 文献管理大师
 
 # ── Research Dashboard UI ──

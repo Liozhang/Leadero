@@ -289,7 +289,6 @@ export class EvidenceStore {
     }
   }
 
-  // spider_article integration — archive full texts for high-scoring papers
   archiveFullTexts(
     papers: Array<{
       title: string;
@@ -346,7 +345,6 @@ export class EvidenceStore {
     }
   }
 
-  // spider_article integration — archive keyword expansion index for query audit trail
   archiveKeywordsIndex(data: {
     originalQuery: string;
     expandedQueries?: string[];

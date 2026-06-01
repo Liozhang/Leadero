@@ -127,12 +127,6 @@ export interface PermissionRequest {
   timeoutAt: number;
 }
 
-export interface PermissionDecision {
-  behavior: "allow" | "deny" | "timeout";
-  reason?: string;
-  requestId: string;
-}
-
 // 用于序列化 Set
 export interface SerializedDependencies {
   dependsOn: string[];

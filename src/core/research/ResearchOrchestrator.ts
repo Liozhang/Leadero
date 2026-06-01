@@ -743,18 +743,17 @@ class ResearchOrchestrator {
       // Archive to EvidenceStore (domain-grouped notes)
       evidenceStore.archiveBatchFromPipeline(papers, config.question);
 
-      // Archive full text for high-quality papers                  // spider_article integration
-      evidenceStore.archiveFullTexts(papers);                       // spider_article integration
+      // Archive full text for high-quality papers                  evidenceStore.archiveFullTexts(papers);
 
-      // Archive consolidated keywords index                         // spider_article integration
-      evidenceStore.archiveKeywordsIndex({                           // spider_article integration
+      // Archive consolidated keywords index
+      evidenceStore.archiveKeywordsIndex({
         originalQuery: config.question,
         expandedQueries: metadata.queriesByRound?.[0],
         enrichedQueriesFromWeb: metadata.enrichedQueriesFromWeb,
         discoveredQueries: metadata.discoveredQueries,
         decomposedEventQueries: metadata.decomposedEvents?.flatMap(e => e.queries || []),
         queriesByRound: metadata.queriesByRound,
-      });                                                            // spider_article integration
+      });
 
       // Feed queries to graph tracker
       await researchGraphTracker.feedFromPipeline(
@@ -809,7 +808,7 @@ class ResearchOrchestrator {
       }
     }
 
-    // 2.5 Trend statistics (spider_article integration — rule-based, no LLM call)
+    // 2.5 Trend statistics (rule-based, no LLM call)
     const tagFreq = new Map<string, number>();
     const emergingTools: string[] = [];
     const breakthroughs: string[] = [];

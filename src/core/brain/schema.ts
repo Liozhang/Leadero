@@ -98,14 +98,6 @@ class BrainSchema {
           )
         `);
 
-        // === Future migrations ===
-        // if (currentVersion < 2) {
-        //   const cols = await Zotero.DB.queryAsync("PRAGMA table_info(leadero_academic_knowledge)") as Array<any>;
-        //   if (!cols.some((c: any) => c.name === "new_column")) {
-        //     await Zotero.DB.queryAsync("ALTER TABLE leadero_academic_knowledge ADD COLUMN new_column TEXT");
-        //   }
-        // }
-
         // v1 -> v2: add source_item_ids to knowledge table
         if (currentVersion < 2) {
           try {

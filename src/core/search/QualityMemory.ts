@@ -3,9 +3,7 @@
  *
  * Persists records of low-quality domains and terms across sessions.
  * Used by SearchPipeline to build query exclusion operators.
- *
- * Ported from spider_article's low_quality_memory.yaml pattern,
- * adapted to use Zotero.Prefs for storage.
+ * Persists via Zotero.Prefs for cross-session storage.
  */
 
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
@@ -20,7 +18,6 @@ export interface QualityRecord {
 const PREF_KEY = "search.qualityMemory";
 const MAX_RECORDS = 100;
 const PRUNE_AGE_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
-// spider_article integration: Positive feedback storage (separate key)
 const PREF_KEY_HIGH = "search.qualityMemory.high";
 const MAX_RECORDS_HIGH = 100;
 
@@ -70,7 +67,6 @@ class QualityMemory {
     this.save(filtered);
   }
 
-  // spider_article integration: Record a high-quality domain
   /**
    * Record a high-quality domain for future search boosting.
    * Complements recordLowQuality — positive feedback to complement negative feedback.
@@ -116,7 +112,6 @@ class QualityMemory {
     this.saveHigh(filtered);
   }
 
-  // spider_article integration: Get high-quality domain list
   getHighQualityDomains(): string[] {
     const records = this.loadHigh();
     const cutoff = Date.now() - PRUNE_AGE_MS;
@@ -125,7 +120,6 @@ class QualityMemory {
       .map((r) => r.domain);
   }
 
-  // spider_article integration: Prune high-quality records too
   pruneHigh(): void {
     const records = this.loadHigh();
     const cutoff = Date.now() - PRUNE_AGE_MS;
@@ -178,7 +172,7 @@ class QualityMemory {
     if (pruned.length < records.length) {
       this.save(pruned);
     }
-    this.pruneHigh(); // spider_article integration
+    this.pruneHigh();
   }
 
   /**

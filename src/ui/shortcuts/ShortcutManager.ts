@@ -18,7 +18,7 @@ function logError(...args: any[]) {
   Zotero.debug(`[Leadero Shortcut] ${args.map(String).join(" ")}`, 1);
 }
 
-export type ShortcutContext = "global" | "chat" | "reader" | "library";
+type ShortcutContext = "global" | "chat" | "reader" | "library";
 
 type ShortcutAction = () => void | Promise<void>;
 
