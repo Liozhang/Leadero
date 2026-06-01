@@ -22,7 +22,6 @@ import noteTemplate from "./modules/noteTemplate";
 import { registerReaderContextMenu } from "./modules/readerContextMenu";
 import AICache from "./core/cache/AICache";
 import EmbeddingStore from "./core/search/EmbeddingStore";
-import syncMonitor from "./core/sync/SyncMonitor";
 import pdfRecognizer from "./core/pdf/PDFRecognizer";
 import readerStateManager from "./core/reader/ReaderState";
 import attachmentConverter from "./core/attachments/AttachmentConverter";
@@ -39,9 +38,7 @@ import progressWindowManager from "./core/progress/ProgressWindowManager";
 // Newly implemented Zotero 8 API managers
 import fileManager from "./core/files/FileManager";
 import fulltextManager from "./core/fulltext/FulltextManager";
-import translateManager from "./core/translate/TranslateManager";
 import citeManager from "./core/cite/CiteManager";
-import syncManager from "./core/sync/SyncManager";
 
 // Cron, Agent Router, SkillHub
 import cronScheduler from "./core/cron/CronScheduler";
@@ -56,7 +53,6 @@ import SkillManager from "./core/skill/SkillManager";
 import promptTemplateManager from "./core/prompt/PromptTemplateManager";
 import TaskManager from "./core/task/TaskManager";
 import MemoryManager from "./core/memory/MemoryManager";
-import ChannelManager from "./core/channel/ChannelManager";
 import ReaderIntegration from "./ui/ReaderIntegration";
 import RelationManager from "./core/relations/RelationManager";
 import FulltextSearch from "./core/search/FulltextSearch";
@@ -85,7 +81,7 @@ async function onStartup() {
   // Register all services with AppStateManager for health tracking
   const allServices = [
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
-    "AICache", "EmbeddingStore", "NoteTemplate", "SyncMonitor", "ChannelManager",
+    "AICache", "EmbeddingStore", "NoteTemplate",
     "SkillManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
     "ProviderHealthChecker", "MCPClient", "ResearchOrchestrator", "DictionaryManager",
     "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
@@ -101,7 +97,7 @@ async function onStartup() {
   // === Phase 1: Independent DB + store initialization (parallel) ===
   const phase1Names = [
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
-    "AICache", "EmbeddingStore", "NoteTemplate", "SyncMonitor", "ChannelManager",
+    "AICache", "EmbeddingStore", "NoteTemplate",
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
@@ -115,8 +111,6 @@ async function onStartup() {
     AICache.initialize(),
     EmbeddingStore.initialize(),
     noteTemplate.initialize(),
-    syncMonitor.initialize(),
-    ChannelManager.initialize(),
     brainSchema.initialize(),
     academicBrainStore.initialize(),
     tokenUsageStore.initialize(),
@@ -259,7 +253,6 @@ async function onStartup() {
 
   // 6.6 Initialize additional Zotero 8 APIs
   try {
-    await syncMonitor.initialize(); // Sync data monitor
     pdfRecognizer; // Initialize PDF recognizer
     readerStateManager; // Initialize reader state manager
     attachmentConverter; // Initialize attachment converter
@@ -277,18 +270,8 @@ async function onStartup() {
       await fulltextManager.initialize();
     }
 
-    // Translator framework and URL recognition
-    if (translateManager.initialize) {
-      await translateManager.initialize();
-    }
-
     // Citation and bibliography generation
-    // CiteManager doesn't have initialize method, just reference it
     citeManager;
-
-    if (syncManager.initialize) {
-      await syncManager.initialize();
-    }
 
   } catch (e) {
     Zotero.debug("[Leadero] Zotero 8 API managers init failed: " + e);
@@ -353,14 +336,13 @@ async function onStartup() {
         }
 
         if (getPref("claudeCode.importSkills")) {
-          const skillsCount = await ClaudeCodeAdapter.importSkills();
+          await ClaudeCodeAdapter.importSkills();
         }
 
         if (getPref("claudeCode.importSoul")) {
           await ClaudeCodeAdapter.importSoul();
         }
 
-      } else {
       }
     } catch (e) {
       Zotero.debug("[Leadero] Claude Code integration init failed: " + e);
@@ -375,8 +357,6 @@ async function onStartup() {
   registerItemTreeColumns();
   registerAIInfoRows();
   registerCustomRow();
-
-  await ChannelManager.startAllEnabled();
 
   await Promise.all(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
@@ -496,10 +476,6 @@ async function onShutdown(): Promise<void> {
 
   try { skillHub.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
-  try { await ChannelManager.stopAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
-
-  try { await syncMonitor.shutdown(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
-  try { await syncManager.shutdown?.(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
   readerStateManager.cleanup();
   progressWindowManager.closeAll();
 
