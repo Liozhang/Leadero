@@ -290,6 +290,21 @@ pref-brain-source-notes = 使用者筆記
 pref-brain-batch-limit = 單次提取上限
 pref-brain-confidence = 最低置信度
 pref-brain-abstraction = 最低抽象層級
+brain-level-L1 =
+  .label = L1 — 實作細節
+  .value = L1
+brain-level-L2 =
+  .label = L2 — 具體方法
+  .value = L2
+brain-level-L3 =
+  .label = L3 — 方法論（推薦）
+  .value = L3
+brain-level-L4 =
+  .label = L4 — 理論框架
+  .value = L4
+brain-level-L5 =
+  .label = L5 — 元範式
+  .value = L5
 pref-brain-output-language = 輸出語言
 pref-brain-lang-auto = 跟隨系統語言
 pref-brain-exclusions = 排除規則
@@ -499,4 +514,22 @@ pref-mineru-connect-failed = 連線失敗
 pref-global-temp-hint = 當模型和 Agent 未指定溫度時使用此預設值
 
 # ========== 安全說明 ==========
-pref-security-note = API 密鑰存儲在本地 Zotero 設定檔中。請確保 Zotero 資料目錄的存取權限受系統保護。
+pref-security-note = API 金鑰儲存在本機 Zotero 設定檔中。請確保 Zotero 資料目錄的存取權限受系統保護。
+
+# ========== API 金鑰佔位提示 ==========
+pref-mineru-api-key-placeholder =
+    .placeholder = 雲端 API 金鑰（本機部署可留空）
+pref-api-key-serper-placeholder =
+    .placeholder = https://serper.dev（免費 2500 次/月）
+pref-api-key-perplexity-placeholder =
+    .placeholder = https://perplexity.ai（按 token 計費）
+pref-api-key-core-placeholder =
+    .placeholder = 免費註冊: https://core.ac.uk/services/api
+pref-api-key-semanticscholar-placeholder =
+    .placeholder = 提高速率限制: 100→1000/5min
+pref-api-key-openalex-placeholder =
+    .placeholder = 填入 email 進入 polite pool
+pref-api-key-pubmed-placeholder =
+    .placeholder = 提高速率: 3→10 req/sec
+pref-api-key-github-placeholder =
+    .placeholder = 提高速率: 10→30 req/min

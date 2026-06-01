@@ -304,6 +304,21 @@ pref-brain-source-notes = User notes
 pref-brain-batch-limit = Batch extraction limit
 pref-brain-confidence = Minimum confidence
 pref-brain-abstraction = Minimum abstraction level
+brain-level-L1 =
+  .label = L1 — Implementation Details
+  .value = L1
+brain-level-L2 =
+  .label = L2 — Concrete Methods
+  .value = L2
+brain-level-L3 =
+  .label = L3 — Methodology (Recommended)
+  .value = L3
+brain-level-L4 =
+  .label = L4 — Theoretical Framework
+  .value = L4
+brain-level-L5 =
+  .label = L5 — Meta-Paradigm
+  .value = L5
 pref-brain-output-language = Output language
 pref-brain-lang-auto = Follow system locale
 pref-brain-exclusions = Exclusion rules
@@ -505,3 +520,21 @@ pref-global-temp-hint = Used as fallback when model and Agent do not specify a t
 
 # ========== Security Note ==========
 pref-security-note = API keys are stored locally in the Zotero profile. Ensure your Zotero data directory is protected by system access controls.
+
+# ========== API Key Placeholders ==========
+pref-mineru-api-key-placeholder =
+    .placeholder = Cloud API key (leave empty for local deployment)
+pref-api-key-serper-placeholder =
+    .placeholder = https://serper.dev (free 2500 requests/month)
+pref-api-key-perplexity-placeholder =
+    .placeholder = https://perplexity.ai (pay per token)
+pref-api-key-core-placeholder =
+    .placeholder = Free signup: https://core.ac.uk/services/api
+pref-api-key-semanticscholar-placeholder =
+    .placeholder = Increase rate limit: 100→1000/5min
+pref-api-key-openalex-placeholder =
+    .placeholder = Enter email to join polite pool
+pref-api-key-pubmed-placeholder =
+    .placeholder = Increase rate: 3→10 req/sec
+pref-api-key-github-placeholder =
+    .placeholder = Increase rate: 10→30 req/min
