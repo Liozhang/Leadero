@@ -28,6 +28,8 @@ interface CachedEmbedding {
 class SemanticMemoryRetriever {
   private embeddingCache: Map<string, CachedEmbedding> = new Map();
   private hasEmbeddingSupport: boolean | null = null;
+  private embeddingSupportCheckedAt: number = 0;
+  private static readonly EMBEDDING_NEGATIVE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
   /**
    * Search user memory with optional semantic re-ranking.
@@ -185,22 +187,33 @@ class SemanticMemoryRetriever {
   }
 
   /**
-   * Check if embedding provider is available. Result is cached for the session.
+   * Check if embedding provider is available. True is cached permanently;
+   * false expires after EMBEDDING_NEGATIVE_CACHE_TTL to allow recovery from
+   * transient failures (network errors, temporary API key issues).
    */
   private async checkEmbeddingSupport(): Promise<boolean> {
-    if (this.hasEmbeddingSupport !== null) return this.hasEmbeddingSupport;
+    if (this.hasEmbeddingSupport === true) return true;
+    if (this.hasEmbeddingSupport === false) {
+      // Retry if negative cache has expired
+      if (Date.now() - this.embeddingSupportCheckedAt < SemanticMemoryRetriever.EMBEDDING_NEGATIVE_CACHE_TTL) {
+        return false;
+      }
+    }
 
     try {
       const provider = AIProviderRegistry.getProviderForFeature("chat");
       if (!provider || !provider.embedText) {
         this.hasEmbeddingSupport = false;
+        this.embeddingSupportCheckedAt = Date.now();
         return false;
       }
       // Test with a short string to verify the API key works
       await provider.embedText("test");
       this.hasEmbeddingSupport = true;
+      this.embeddingSupportCheckedAt = Date.now();
     } catch {
       this.hasEmbeddingSupport = false;
+      this.embeddingSupportCheckedAt = Date.now();
     }
     return this.hasEmbeddingSupport;
   }
