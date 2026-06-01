@@ -144,14 +144,6 @@ export class ResearchGraphTracker {
       if (!query) return;
 
       this.searchCounter++;
-      this.state.explorationSearches.push({
-        id: `Q${this.searchCounter}`,
-        query: query.length > 40 ? query.slice(0, 40) + "..." : query,
-        toolName,
-        success: true,
-        iteration,
-      });
-
       this.mapSearchToDimension(query, toolName, iteration);
     }
 

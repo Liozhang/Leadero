@@ -316,7 +316,7 @@ class ResearchOrchestrator {
       // Save phase 1 state
       const dimensions = this.parseDimensions(phase1Content, config.question);
 
-      // Feed dimensions to graph tracker for direction evolution visualization
+      // Feed dimensions to graph tracker for dimension-based search attribution
       researchGraphTracker.setDimensions(dimensions);
 
       await this.savePhaseState(sessionId, this.buildPhaseState(
