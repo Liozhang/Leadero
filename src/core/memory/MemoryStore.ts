@@ -79,21 +79,23 @@ class MemoryStore {
 
   async create(entry: Omit<MemoryEntry, "updatedAt">): Promise<void> {
     const now = Date.now();
-    await Zotero.DB.queryAsync(
-      `INSERT OR REPLACE INTO leadero_memory
-        (id, soul_id, tier, key, content, timestamp, updated_at, category)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        entry.id,
-        entry.soulId,
-        entry.tier,
-        entry.key ?? null,
-        entry.content,
-        entry.timestamp ?? now,
-        now,
-        entry.category ?? null,
-      ],
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `INSERT OR REPLACE INTO leadero_memory
+          (id, soul_id, tier, key, content, timestamp, updated_at, category)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          entry.id,
+          entry.soulId,
+          entry.tier,
+          entry.key ?? null,
+          entry.content,
+          entry.timestamp ?? now,
+          now,
+          entry.category ?? null,
+        ],
+      );
+    });
   }
 
   async get(id: string): Promise<MemoryEntry | undefined> {
