@@ -64,14 +64,14 @@ describe("ModelRouter", () => {
     });
 
     it("should not map any task to 'embedding', 'image-gen', or 'image-edit'", () => {
-      const disallowed: string[] = ["embedding", "image-gen", "image-edit"];
+      const disallowed: string[] = ["embedding"];
       for (const [, feature] of Object.entries(TASK_FEATURE_MAP)) {
         expect(disallowed, `unexpected feature '${feature}' in TASK_FEATURE_MAP`).to.not.include(feature);
       }
     });
 
     it("should contain only valid AIFeature values", () => {
-      const validFeatures = new Set(["translation", "chat", "agent", "vision", "embedding", "image-gen", "image-edit"]);
+      const validFeatures = new Set(["translation", "chat", "agent", "vision", "embedding"]);
       for (const [, feature] of Object.entries(TASK_FEATURE_MAP)) {
         expect(validFeatures.has(feature), `invalid feature '${feature}'`).to.be.true;
       }

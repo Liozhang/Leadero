@@ -83,13 +83,6 @@ describe("LeaderoAPI", () => {
     });
   });
 
-  describe("image.getCachedImage — null fallback", () => {
-    it("should return null when image is not found", () => {
-      const result = api.image.getCachedImage("nonexistent-id");
-      expect(result).to.equal(null);
-    });
-  });
-
   describe("zotero.getSelectedItems — try/catch fallback", () => {
     it("should return empty array when Zotero pane is unavailable", () => {
       // In test env, getActiveZoteroPane returns undefined

@@ -48,7 +48,7 @@ describe("ConfigManager", () => {
     const zotero = (globalThis as any).Zotero;
     zotero.Prefs.clear("extensions.zotero.leadero.ai.providers");
     zotero.Prefs.clear("extensions.zotero.leadero.ai.models");
-    const features = ["translation", "chat", "agent", "vision", "embedding", "image-gen", "image-edit"];
+    const features = ["translation", "chat", "agent", "vision", "embedding"];
     for (const f of features) {
       zotero.Prefs.clear(`extensions.zotero.leadero.ai.selection.${f}`);
     }
