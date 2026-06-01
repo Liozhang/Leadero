@@ -120,20 +120,6 @@ export interface IAIProvider {
   abort?(): void;
   getContextWindow?(): number;
   getMaxOutputTokens?(): number;
-  generateImage?(prompt: string, options?: {
-    size?: string;
-    model?: string;
-    imageParams?: import("./provider").ImageGenParams;
-  }): Promise<{ url?: string; base64?: string; revisedPrompt?: string }>;
-
-  /**
-   * Edit an image using a text prompt (e.g. StepFun image editing).
-   * Optional capability - providers may throw if not supported.
-   */
-  editImage?(imageBase64: string, prompt: string, options?: {
-    model?: string;
-  }): Promise<{ url?: string; base64?: string }>;
-
   /**
    * Generate embedding vector for text.
    * Optional capability - providers may throw if not supported.

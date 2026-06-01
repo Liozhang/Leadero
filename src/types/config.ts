@@ -5,4 +5,4 @@
  */
 
 /** AI 功能模块标识 */
-export type AIFeature = "translation" | "chat" | "agent" | "vision" | "embedding" | "image-gen" | "image-edit";
+export type AIFeature = "translation" | "chat" | "agent" | "vision" | "embedding";

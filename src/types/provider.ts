@@ -37,26 +37,6 @@ export interface ProviderConfig {
   defaultParams?: ProviderDefaultParams;
 }
 
-/** Image generation parameters (per-model defaults) */
-export interface ImageGenParams {
-  /** Default resolution, e.g. "1024x1024", "512x512" */
-  size?: string;
-  /** Quality: "standard" | "hd" (DALL-E) */
-  quality?: string;
-  /** Style: "vivid" | "natural" (DALL-E 3) */
-  style?: string;
-  /** Output format: "png" | "webp" | "jpg" */
-  format?: string;
-  /** Diffusion steps (Flux, SDXL, etc.) */
-  steps?: number;
-  /** Guidance scale / CFG (Flux, SDXL, etc.) */
-  guidanceScale?: number;
-  /** Random seed for reproducibility */
-  seed?: number;
-  /** Provider-specific parameters not covered above */
-  extra?: Record<string, any>;
-}
-
 /** Model configuration (linked to a provider) */
 export interface ModelConfig {
   id: string;
@@ -69,14 +49,8 @@ export interface ModelConfig {
   thinkingModel: string;
   /** Maximum output tokens per response */
   maxOutputTokens?: number;
-  /** Whether this model supports text-to-image generation */
-  supportsImageGen?: boolean;
-  /** Default image generation parameters */
-  imageParams?: ImageGenParams;
   /** Whether this model supports vision/image input */
   supportsVision?: boolean;
-  /** Whether this model supports image editing */
-  supportsImageEdit?: boolean;
 }
 
 /** Preset providers (pre-populated on first use) */
