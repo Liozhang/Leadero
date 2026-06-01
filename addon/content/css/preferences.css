@@ -612,3 +612,105 @@ groupbox + groupbox > label > html|h2 {
   border-top: 1px solid var(--fill-quinary, #e0e0e0);
   flex-shrink: 0;
 }
+
+/* ========== Agent Level Badge ========== */
+.agent-level-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* ========== Agent Detail Sections ========== */
+.pref-detail-section[data-section] {
+  padding: 6px 0;
+  margin-bottom: 2px;
+}
+
+/* Section header inside agent detail */
+.pref-detail-section[data-section] > label > html|h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fill-secondary, #666666);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+}
+
+/* Section toggle (clickable header for collapsible sections) */
+.pref-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pref-section-toggle:hover {
+  opacity: 0.8;
+}
+
+/* Chevron arrow for collapsible sections */
+.pref-section-chevron {
+  font-size: 12px;
+  color: var(--fill-secondary, #666666);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+/* Collapsible section content */
+.pref-section-content {
+  overflow: hidden;
+  transition: max-height 0.2s ease;
+}
+
+.pref-section-content.collapsed {
+  display: none;
+}
+
+/* Soul section specific styling */
+.soul-section .pref-section-content {
+  margin-top: 4px;
+  padding: 4px 0;
+}
+
+/* ========== Field Readonly State ========== */
+.field-readonly {
+  opacity: 0.5 !important;
+  pointer-events: none !important;
+}
+
+/* ========== List Row Clone Button ========== */
+.list-row-clone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--fill-secondary, #666666);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.list-row-clone:hover {
+  background-color: var(--fill-quinary, #e0e0e0);
+}
+.list-row-clone:active {
+  background-color: var(--fill-quarternary, #cccccc);
+}
+.list-row-clone:focus-visible {
+  outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
+  border-radius: 5px;
+}
+richlistitem[selected] > div .list-row-clone {
+  color: var(--color-accent-text);
+}
+richlistitem[selected] > div .list-row-clone:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+richlistitem[selected] > div .list-row-clone:active {
+  background-color: rgba(255, 255, 255, 0.2);
+}

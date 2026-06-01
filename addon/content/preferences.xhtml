@@ -371,7 +371,7 @@
     </groupbox>
 
     <!-- ==================== Soul ==================== -->
-    <groupbox aria-label="Soul">
+    <groupbox aria-label="Soul" style="display: none;">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-soul">Soul 人格</html:h2></label>
       <description class="pref-description" data-l10n-id="pref-soul-desc">配置系统提示词模板，为不同场景选择合适的 Soul</description>
 
@@ -467,9 +467,11 @@
 
       <html:div class="list-header">
         <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-agent-name-label">名称</html:span>
-        <html:span class="list-header-col" style="width: 100px;" data-l10n-id="pref-agent-col-soul">Soul</html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-agent-col-type">类型</html:span>
         <html:span class="list-header-col" style="width: 50px;" data-l10n-id="pref-agent-col-skills">技能</html:span>
         <html:span class="list-header-col" style="width: 40px;"></html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
       <richlistbox id="leadero-agent-list" style="height: 180px;">
         <!-- Dynamically populated -->
@@ -480,42 +482,63 @@
         <html:div class="modal-backdrop" id="leadero-agent-backdrop"></html:div>
         <html:div class="modal-dialog">
           <html:div class="modal-header">
-            <html:h3 class="modal-title" id="leadero-agent-modal-title" data-l10n-id="pref-agent-section">Agent 配置</html:h3>
+            <html:div style="display: flex; align-items: center; gap: 8px;">
+              <html:h3 class="modal-title" id="leadero-agent-modal-title" data-l10n-id="pref-agent-section">Agent 配置</html:h3>
+              <html:span class="agent-level-badge" id="leadero-agent-level-badge"></html:span>
+            </html:div>
             <html:div class="modal-close" id="leadero-agent-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
           </html:div>
           <html:div class="modal-body">
 
-        <html:div class="form-grid">
-          <html:label data-l10n-id="pref-agent-name-label">名称</html:label>
-          <html:input type="text" id="leadero-agent-name" data-l10n-id="pref-agent-name-placeholder" placeholder="Agent 名称" />
-
-          <html:label data-l10n-id="pref-agent-soul-label">Soul 人格</html:label>
-          <menulist id="leadero-agent-soul" native="true">
-            <menupopup>
-              <!-- Dynamically populated from SoulManager -->
-            </menupopup>
-          </menulist>
-
-          <html:label data-l10n-id="pref-agent-description-label">描述</html:label>
-          <html:input type="text" id="leadero-agent-description" data-l10n-id="pref-agent-description-placeholder" placeholder="可选：简要描述此 Agent 的用途" />
-        </html:div>
-
-        <html:div style="margin-top: 6px;">
-          <label style="font-weight: bold;" data-l10n-id="pref-agent-skills-label">可用技能</label>
-          <html:div id="leadero-agent-skills-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--fill-secondary); border-radius: 4px; padding: 4px;">
-            <!-- Dynamically populated: checkboxes for each registered skill -->
+        <!-- Section 1: 基本信息 -->
+        <html:div class="pref-detail-section" data-section="basic">
+          <label><html:h3>基本信息</html:h3></label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-agent-name-label">名称</html:label>
+            <html:input type="text" id="leadero-agent-name" data-l10n-id="pref-agent-name-placeholder" placeholder="Agent 名称" />
+            <html:label data-l10n-id="pref-agent-description-label">描述</html:label>
+            <html:input type="text" id="leadero-agent-description" data-l10n-id="pref-agent-description-placeholder" placeholder="可选：简要描述此 Agent 的用途" />
           </html:div>
         </html:div>
 
-        <html:div class="form-grid" style="margin-top: 6px;">
-          <html:label data-l10n-id="pref-model-temperature-label">温度</html:label>
-          <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
+        <!-- Section 2: Soul 人格 (collapsible, readonly for system/preset) -->
+        <html:div class="pref-detail-section soul-section" data-section="soul">
+          <label class="pref-section-toggle" data-action="toggle-section">
+            <html:h3>Soul 人格</html:h3>
+            <html:span class="pref-section-chevron">&#9656;</html:span>
+          </label>
+          <html:div class="pref-section-content" id="leadero-agent-soul-content">
+            <html:div class="form-grid" style="align-items: start;">
+              <html:label>风格与习惯</html:label>
+              <html:textarea id="leadero-agent-personality" rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+              <html:label>价值观</html:label>
+              <html:textarea id="leadero-agent-values" rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+              <html:label>知识与权限边界</html:label>
+              <html:textarea id="leadero-agent-constraints" rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+              <html:label>示例与指南</html:label>
+              <html:textarea id="leadero-agent-examples" rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+            </html:div>
+          </html:div>
+        </html:div>
 
-          <html:label data-l10n-id="pref-agent-default-label">默认 Agent</html:label>
-          <html:label style="display: flex; align-items: center; gap: 4px;">
-            <html:input type="checkbox" id="leadero-agent-default" />
-            <html:span data-l10n-id="pref-agent-default-checkbox">设为默认</html:span>
-          </html:label>
+        <!-- Section 3: 技能与参数 -->
+        <html:div class="pref-detail-section" data-section="skills">
+          <label><html:h3>技能与参数</html:h3></label>
+          <html:div style="margin-top: 4px;">
+            <label style="font-weight: bold;" data-l10n-id="pref-agent-skills-label">可用技能</label>
+            <html:div id="leadero-agent-skills-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--fill-secondary); border-radius: 4px; padding: 4px;">
+              <!-- Dynamically populated: checkboxes for each registered skill -->
+            </html:div>
+          </html:div>
+          <html:div class="form-grid" style="margin-top: 6px;">
+            <html:label data-l10n-id="pref-model-temperature-label">温度</html:label>
+            <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
+            <html:label data-l10n-id="pref-agent-default-label">默认 Agent</html:label>
+            <html:label style="display: flex; align-items: center; gap: 4px;">
+              <html:input type="checkbox" id="leadero-agent-default" />
+              <html:span data-l10n-id="pref-agent-default-checkbox">设为默认</html:span>
+            </html:label>
+          </html:div>
         </html:div>
 
           </html:div>
@@ -523,6 +546,8 @@
             <hbox align="center" style="gap: 10px;">
               <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm">确认</html:div>
               <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
+              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-restore-btn" style="display: none;">恢复默认</html:div>
+              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-clone-btn">克隆</html:div>
             </hbox>
           </html:div>
         </html:div>
