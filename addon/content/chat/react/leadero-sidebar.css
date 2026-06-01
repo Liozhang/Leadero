@@ -66,14 +66,14 @@
 
 /* ==================== SessionSearch ==================== */
 .leadero-root .sidebar-search { position: relative; padding: 0 var(--space-3) var(--space-2); flex-shrink: 0; }
-.leadero-root .sidebar-search-icon { position: absolute; left: 22px; top: calc(50% - 4px); color: var(--fill-tertiary, #999999); display: flex; pointer-events: none; }
+.leadero-root .sidebar-search-icon { position: absolute; left: calc(var(--space-3) + 8px); top: calc(50% - 4px); color: var(--fill-tertiary, #999999); display: flex; pointer-events: none; }
 .leadero-root .sidebar-search-input {
-  width: 100%; padding: 6px 28px 6px 30px; border: 1px solid var(--fill-quarternary, #cccccc);
+  width: 100%; padding: 6px calc(var(--space-3) + 14px) 6px calc(var(--space-3) + 16px); border: 1px solid var(--fill-quarternary, #cccccc);
   border-radius: var(--radius-md); background: var(--material-sidepane, #ffffff); color: var(--fill-primary, #1a1a1a);
   font-size: var(--text-sm); outline: none; box-sizing: border-box;
 }
 .leadero-root .sidebar-search-input:focus { border-color: var(--accent-blue, #2ea8e5); }
-.leadero-root .sidebar-search-clear { position: absolute; right: 22px; top: calc(50% - 4px); color: var(--fill-tertiary, #999999); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
+.leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + 8px); top: calc(50% - 4px); color: var(--fill-tertiary, #999999); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
 .leadero-root .sidebar-search-clear:hover { background-color: var(--fill-quinary, #e0e0e0); }
 
 /* ==================== SessionItem ==================== */
