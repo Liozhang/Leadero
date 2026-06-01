@@ -352,6 +352,10 @@ export class ChatWindowBridge {
         case 'skill.list':
           result = await api.skill.list();
           break;
+        // prompt.*
+        case 'prompt.list':
+          result = await api.prompt.list();
+          break;
         // prefs.*
         case 'prefs.get':
           result = api.prefs.get(payload?.key);
@@ -531,7 +535,7 @@ export class ChatWindowBridge {
             'research-progress-title', 'research-phase-exploration',
             'research-phase-deep-dive', 'research-phase-outline',
             'research-phase-writing', 'research-phase-review',
-            'research-keyword-graph', 'research-flow-graph', 'research-cancel',
+            'research-cancel',
             'research-phase-label', 'research-dimension-label', 'research-dimensions-title', 'research-sections-title',
             // === Research Cards ===
             'research-already-running', 'research-completed-phases', 'research-tool-calls', 'research-start', 'research-usage',
@@ -547,7 +551,7 @@ export class ChatWindowBridge {
             'research-citation-low-similarity', 'research-report-title',
             'research-draft-note', 'research-evidence-heading',
             'research-search-log', 'research-fallback-note',
-            'research-graph-note-title', 'research-report-note-title',
+            'research-report-note-title',
             'research-generated-at', 'research-resume-queue',
             'research-phase-2-detail', 'research-phase-4-detail',
             'research-complete', 'research-paused-iteration',

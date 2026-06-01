@@ -6,7 +6,7 @@ import shortcutManager from "../../ui/shortcuts/ShortcutManager";
 import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter, NULL_WIN } from "./prefUtils";
 import { renderSoulList, showSoulDetail, switchToSoulEdit, handleSoulConfirm, handleSoulCancel } from "./prefSoul";
 import { updateSkillsList } from "./prefSkills";
-import { updatePromptsList } from "./prefPrompts";
+import { updatePromptsList, showPromptDetail, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
 import { updateShortcutsUI } from "./prefShortcuts";
 import { parseSoulMarkdown, soulFromParsed } from "../../core/soul/SoulParser";
 import SoulManager from "../../core/soul/SoulManager";
@@ -77,12 +77,16 @@ export function bindPrefEvents() {
       Zotero.debug("[Leadero] Soul import file error: " + e);
     }
   });
-// ESC key to close soul modal
+// ESC key to close soul modal or prompt modal
   doc.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       const soulDetail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
       if (soulDetail && soulDetail.style.display !== "none") {
         soulDetail.style.display = "none";
+        e.preventDefault();
+      }
+      if (isPromptModalOpen(doc)) {
+        hidePromptModal(doc);
         e.preventDefault();
       }
     }
@@ -309,6 +313,34 @@ export function bindButtonEvents() {
     updatePromptsList(doc);
     reapplyListFilter(doc, `${PREFIX}-prompts-list`);
   });
+
+  // Prompts: Add new template
+  const addPromptBtn = doc.getElementById(`${PREFIX}-prompts-add`);
+  addPromptBtn?.addEventListener("click", () => handlePromptAdd(doc));
+
+  // Prompts: Modal close (X button)
+  const promptModalClose = doc.getElementById(`${PREFIX}-prompts-modal-close`);
+  promptModalClose?.addEventListener("click", () => hidePromptModal(doc));
+
+  // Prompts: Modal backdrop click
+  const promptBackdrop = doc.getElementById(`${PREFIX}-prompts-backdrop`);
+  promptBackdrop?.addEventListener("click", () => hidePromptModal(doc));
+
+  // Prompts: Modal save button
+  const promptSaveBtn = doc.getElementById(`${PREFIX}-prompts-save-btn`);
+  promptSaveBtn?.addEventListener("click", () => handlePromptSave(doc));
+
+  // Prompts: Modal cancel button
+  const promptCancelBtn = doc.getElementById(`${PREFIX}-prompts-cancel-btn`);
+  promptCancelBtn?.addEventListener("click", () => handlePromptCancel(doc));
+
+  // Prompts: Modal close button (view mode)
+  const promptCloseBtn = doc.getElementById(`${PREFIX}-prompts-close-btn`);
+  promptCloseBtn?.addEventListener("click", () => hidePromptModal(doc));
+
+  // Prompts: Edit button (view mode → edit mode)
+  const promptEditBtn = doc.getElementById(`${PREFIX}-prompts-edit-btn`);
+  promptEditBtn?.addEventListener("click", () => switchToPromptEdit(doc));
 
   // Shortcuts: Reset (needs JS handler for confirm dialog)
   const resetShortcutsBtn = doc.getElementById(`${PREFIX}-shortcuts-reset`);

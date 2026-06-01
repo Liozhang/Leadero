@@ -61,6 +61,9 @@ export interface LeaderoAPI {
   skill: {
     list(): Promise<Array<{ id: string; name: string; description: string; category: string }>>;
   };
+  prompt: {
+    list(): Promise<Array<{ id: string; name: string; description: string; category: string; content: string }>>;
+  };
   render: {
     markdownToHtml(text: string): string;
     renderLatex(html: string): string;

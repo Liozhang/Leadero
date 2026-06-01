@@ -238,6 +238,19 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }));
       },
     },
+    prompt: {
+      list: async () => {
+        const mgr = (await import('../core/prompt/PromptTemplateManager')).default;
+        await mgr.initialize();
+        return mgr.listTemplates().map(t => ({
+          id: t.id,
+          name: t.name,
+          description: t.description,
+          category: t.category,
+          content: t.content,
+        }));
+      },
+    },
     render: {
       markdownToHtml: (text: string) => markdownToHtml(text),
       renderLatex: (html: string) => MathRenderer.getInstance().renderText(html),

@@ -624,9 +624,68 @@
         data-l10n-id="pref-list-filter-placeholder" />
 
       <hbox pack="end">
+        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-add" data-l10n-id="pref-prompts-add"></html:div>
         <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-refresh" data-l10n-id="pref-prompts-refresh"></html:div>
       </hbox>
     </groupbox>
+
+    <!-- Prompt template detail modal -->
+    <html:div id="zotero-prefpane-__addonRef__-prompts-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true">
+      <html:div class="modal-backdrop" id="zotero-prefpane-__addonRef__-prompts-backdrop"></html:div>
+      <html:div class="modal-dialog">
+        <html:div class="modal-header">
+          <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-prompts-modal-title" data-l10n-id="pref-prompts-modal-title"></html:h3>
+          <html:div class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+        </html:div>
+        <html:div class="modal-body">
+          <!-- View mode -->
+          <html:div id="zotero-prefpane-__addonRef__-prompts-view">
+            <hbox style="align-items: center; margin-bottom: 8px;">
+              <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-prompts-view-name" />
+              <spacer flex="1" />
+              <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-edit-btn" data-l10n-id="pref-prompts-edit" style="display: none;"></html:div>
+            </hbox>
+            <html:div class="pref-soul-view-section">
+              <html:div class="pref-soul-view-label" data-l10n-id="pref-prompts-view-category-label"></html:div>
+              <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-prompts-view-category" />
+            </html:div>
+            <html:div class="pref-soul-view-section">
+              <html:div class="pref-soul-view-label" data-l10n-id="pref-prompts-view-desc-label"></html:div>
+              <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-prompts-view-desc" />
+            </html:div>
+            <html:div class="pref-soul-view-section">
+              <html:div class="pref-soul-view-label" data-l10n-id="pref-prompts-view-content-label"></html:div>
+              <html:pre class="pref-soul-view-prompt" id="zotero-prefpane-__addonRef__-prompts-view-content" />
+            </html:div>
+          </html:div>
+
+          <!-- Edit mode -->
+          <html:div id="zotero-prefpane-__addonRef__-prompts-edit" style="display: none;">
+            <html:div class="form-grid" style="align-items: start;">
+              <html:label data-l10n-id="pref-prompts-name-label">名称</html:label>
+              <html:input type="text" id="zotero-prefpane-__addonRef__-prompts-name" />
+
+              <html:label data-l10n-id="pref-prompts-category-label">分类</html:label>
+              <html:input type="text" id="zotero-prefpane-__addonRef__-prompts-category" />
+
+              <html:label data-l10n-id="pref-prompts-desc-label">描述</html:label>
+              <html:input type="text" id="zotero-prefpane-__addonRef__-prompts-desc" />
+
+              <html:label data-l10n-id="pref-prompts-content-label">模板内容</html:label>
+              <html:textarea id="zotero-prefpane-__addonRef__-prompts-content"
+                rows="12" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;" />
+            </html:div>
+          </html:div>
+        </html:div>
+        <html:div class="modal-footer">
+          <hbox align="center" style="gap: 10px;">
+            <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-save-btn" data-l10n-id="pref-prompts-save" style="display: none;"></html:div>
+            <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-cancel-btn" data-l10n-id="pref-prompts-cancel" style="display: none;"></html:div>
+            <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-close-btn" data-l10n-id="pref-prompts-close"></html:div>
+          </hbox>
+        </html:div>
+      </html:div>
+    </html:div>
 
     </html:div>
   </html:div>
@@ -925,63 +984,6 @@
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-apis-github-token"
           placeholder="提高速率: 10→30 req/min" />
-      </html:div>
-    </groupbox>
-
-    </html:div>
-  </html:div>
-
-  <!-- ========== Category: 文本处理 ========== -->
-  <html:div class="pref-category">
-    <html:div class="pref-category-header cat-textproc"
-         data-action="toggle-category" data-category="textproc">
-      <html:h2 class="pref-category-title" data-l10n-id="pref-category-textproc">文本处理</html:h2>
-      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-textproc-desc">分词词典管理和关键词提取</html:span>
-      <html:span class="pref-category-chevron">&#9660;</html:span>
-    </html:div>
-    <html:div class="pref-category-content" data-category-content="textproc">
-
-    <!-- ==================== Dictionary Manager ==================== -->
-    <groupbox aria-label="Dictionary">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-dict-title">分词词典管理</html:h2></label>
-      <description class="pref-description" data-l10n-id="pref-dict-description">
-        管理用于中文分词和关键词提取的词典。可下载各领域专业词典，也可导入本地词典文件。
-      </description>
-
-      <html:div class="list-header">
-        <html:span class="list-header-col" style="width: 24px;"></html:span>
-        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-dict-col-name">词典名称</html:span>
-        <html:span class="list-header-col" style="width: 50px;" data-l10n-id="pref-dict-col-lang">语言</html:span>
-        <html:span class="list-header-col" style="width: 70px;" data-l10n-id="pref-dict-col-words">词条数</html:span>
-        <html:span class="list-header-col" style="width: 70px;" data-l10n-id="pref-dict-col-source">来源</html:span>
-        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-dict-col-license">许可证</html:span>
-        <html:span class="list-header-col" style="width: 80px;"></html:span>
-      </html:div>
-      <richlistbox id="zotero-prefpane-__addonRef__-dict-list"
-        style="height: 280px;">
-        <!-- Dynamically populated by renderDictList() -->
-      </richlistbox>
-
-      <hbox pack="end">
-        <html:span id="zotero-prefpane-__addonRef__-dict-stats"
-          style="margin-right: auto; color: var(--fill-secondary); font-size: 12px; align-self: center;"
-          data-l10n-id="pref-dict-stats-loading">加载中...</html:span>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-dict-import" data-l10n-id="pref-dict-import">导入词典</html:div>
-      </hbox>
-
-      <!-- Custom words textarea -->
-      <label class="section-label" data-l10n-id="pref-dict-custom-title">自定义词汇</label>
-      <description class="pref-description" data-l10n-id="pref-dict-custom-desc">
-        添加自定义词汇（每行一个，中英文都支持，至少2个字符）。
-      </description>
-      <html:div style="display: flex; gap: 8px; align-items: flex-start;">
-        <html:textarea
-          id="zotero-prefpane-__addonRef__-dict-custom-words"
-          rows="3"
-          style="flex: 1;"
-          placeholder="量子计算&#10;graph neural network&#10;纳米材料"></html:textarea>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-dict-save-custom"
-          style="margin-top: 4px;" data-l10n-id="pref-dict-save-custom">保存</html:div>
       </html:div>
     </groupbox>
 

@@ -9,7 +9,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { skillsAtom, promptTemplatesAtom, agentsAtom, selectedAgentIdAtom } from '../../atoms/sidebar';
+import { skillsAtom, promptTemplatesAtom, agentsAtom, selectedAgentIdAtom, selectedPromptIdAtom } from '../../atoms/sidebar';
 import { inputTextAtom } from '../../atoms/chat';
 import { ChevronDownIcon, ChevronRightIcon, SettingsIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
@@ -42,6 +42,8 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   const agents = useAtomValue(agentsAtom);
   const selectedAgentId = useAtomValue(selectedAgentIdAtom);
   const setSelectedAgentId = useSetAtom(selectedAgentIdAtom);
+  const selectedPromptId = useAtomValue(selectedPromptIdAtom);
+  const setSelectedPromptId = useSetAtom(selectedPromptIdAtom);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [expandedSection, setExpandedSection] = useState<AccordionSection>('agents');
@@ -67,6 +69,33 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
         }
         if (!cancelled && list.length > 0) {
           getStore().set(skillsAtom, list);
+        }
+      } catch {}
+    }
+    load();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Load prompt templates on mount
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        let list: any[] = [];
+        if (runningInIframe()) {
+          const bridge = (window as any).__bridge;
+          if (bridge) {
+            const res = await bridge.request('prompt.list');
+            list = res?.data || [];
+          }
+        } else {
+          const api = (window as any).leaderoAPI;
+          if (api?.prompt?.list) {
+            list = await api.prompt.list();
+          }
+        }
+        if (!cancelled && list.length > 0) {
+          getStore().set(promptTemplatesAtom, list);
         }
       } catch {}
     }
@@ -106,9 +135,8 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
 
   function handlePromptSelect(template: PromptTemplate) {
     closeAndRefocus();
-    if (template.content) {
-      getStore().set(inputTextAtom, template.content);
-    }
+    // Toggle: clicking selected template deselects it
+    setSelectedPromptId(selectedPromptId === template.id ? undefined : template.id);
   }
 
   const toggleSection = useCallback((section: AccordionSection) => {
@@ -235,7 +263,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                           {catTemplates.map((tpl) => (
                             <div
                               key={tpl.id}
-                              className="toolbar-option"
+                              className={`toolbar-option${selectedPromptId === tpl.id ? ' active' : ''}`}
                               onClick={() => handlePromptSelect(tpl)}
                               title={tpl.description}
                             >

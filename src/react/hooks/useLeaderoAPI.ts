@@ -80,6 +80,9 @@ function createIframeAPI(): LeaderoAPI {
     skill: {
       list: () => request('skill.list'),
     } as any,
+    prompt: {
+      list: () => request('prompt.list'),
+    } as any,
     render: {
       // Render functions are handled locally by useRenderers in iframe mode.
       // These stubs are provided for type compatibility only.

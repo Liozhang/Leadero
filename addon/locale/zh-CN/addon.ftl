@@ -581,8 +581,12 @@ prompt-polish-article-desc = 润色学术论文语言，提升表达、语法、
 prompt-reading-progress-name = 阅读进度
 prompt-reading-progress-desc = 跟踪论文阅读状态，生成阅读报告和待办计划。
 
-prompt-research-gap-name = 研究空白识别
-prompt-research-gap-desc = 分析多篇论文以识别理论、方法和实证研究空白。
+prompt-research-clarification-name = 研究方向澄清
+prompt-research-clarification-desc = 生成领域自适应的澄清问题，帮助用户定义研究方向。
+prompt-research-execution-name = 深度研究
+prompt-research-execution-desc = 引导 AI 自主执行连续深度研究循环（通义 DeepResearch 架构）。
+prompt-research-review-name = 研究审校（批判性思维）
+prompt-research-review-desc = Phase 5 审校阶段 — 对研究报告进行严格的学术批判性审查。
 
 prompt-rss-review-name = RSS 订阅回顾
 prompt-rss-review-desc = 快速浏览所有 RSS/Atom 订阅的最新内容，生成结构化摘要。
@@ -601,6 +605,11 @@ prompt-writing-assistant-desc = 就学术论文的结构、逻辑、语言和引
 
 prompt-format-review-name = 格式审查与修正
 prompt-format-review-desc = 对照期刊格式规范审查论文，生成违规报告并输出格式修正版 DOCX。支持 PDF、LaTeX 和 DOCX 作为格式模板。
+
+prompt-paper-structure-name = 论文结构解析
+prompt-paper-structure-desc = 解析论文的章节结构，提取各部分的摘要和关键句。
+prompt-smart-annotation-name = 智能标注工作流
+prompt-smart-annotation-desc = AI 批量标注论文关键句、汇总高亮为笔记、为标注添加 AI 评论。
 
 # ============================================================
 # Preferences Script - i18n entries
@@ -623,6 +632,10 @@ prefs-refresh-templates-failed = 刷新模板失败：{ $error }
 prefs-cannot-edit-builtin = 无法编辑：此模板为内置模板，或文件路径未知。
 prefs-copy-path-failed = 无法复制到剪贴板。请手动打开文件：\n\n{ $path }
 prefs-path-copied = 模板文件路径已复制到剪贴板：\n\n{ $path }\n\n请按以下步骤操作：\n1. 在文件管理器或编辑器中粘贴路径打开文件\n2. 编辑并保存文件\n3. 返回此窗口点击"刷新列表"按钮重新加载
+prefs-prompts-fields-required = 名称和内容不能为空
+prefs-prompts-save-success = 模板保存成功
+prefs-prompts-save-failed = 模板保存失败：{ $error }
+prefs-prompts-dir-required = 请先设置自定义模板目录
 prefs-soul-import-failed = 导入失败：无法解析 Soul 文件格式\n{ $error }
 prefs-skills-dir-required = 请先在上方设置自定义技能目录路径。
 prefs-skills-import-failed = 导入失败：无法复制到技能目录\n{ $error }
@@ -783,7 +796,6 @@ research-draft-note = 注：以下为各章节独立草稿拼接而成，未经�
 research-evidence-heading = 已收集证据 ({ $count } 条)
 research-search-log = 搜索记录 ({ $count } 次)
 research-fallback-note = 注：AI 综合生成失败，以上为研究过程中收集的证据。证据已归档到 Zotero 笔记中，可按笔记链接查看。
-research-graph-note-title = [研究图谱]
 research-report-note-title = [研究报告]
 research-generated-at = 生成时间:
 research-resume-queue = 深度研究(继续):
@@ -1270,8 +1282,6 @@ research-phase-deep-dive = 深度调研
 research-phase-outline = 生成大纲
 research-phase-writing = 分节撰写
 research-phase-review = 审校
-research-keyword-graph = 关键词网络图
-research-flow-graph = 搜索流程图
 research-cancel = 取消研究
 research-phase-label = 阶段 { $index }/{ $total }: { $name }
 research-dimension-label = — 维度 { $index }/{ $total }

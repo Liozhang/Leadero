@@ -64,3 +64,6 @@ export const agentsAtom = atom<AgentInfo[]>([]);
 
 /** User-selected agent ID for next message (undefined = auto-route) */
 export const selectedAgentIdAtom = atom<string | undefined>(undefined);
+
+/** User-selected prompt template ID for next message (undefined = none) */
+export const selectedPromptIdAtom = atom<string | undefined>(undefined);

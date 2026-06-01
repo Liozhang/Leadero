@@ -593,8 +593,12 @@ prompt-polish-article-desc = Polish academic paper language, improving expressio
 prompt-reading-progress-name = Reading Progress
 prompt-reading-progress-desc = Track paper reading status, generate reading reports and todo plans.
 
-prompt-research-gap-name = Research Gap Identification
-prompt-research-gap-desc = Analyze multiple papers to identify theoretical, methodological, and empirical research gaps.
+prompt-research-clarification-name = Research Clarification
+prompt-research-clarification-desc = Generate domain-adaptive clarification questions to help define research direction.
+prompt-research-execution-name = Deep Research
+prompt-research-execution-desc = Guide AI to autonomously execute continuous deep research cycles.
+prompt-research-review-name = Research Review (Critical Thinking)
+prompt-research-review-desc = Phase 5 review — perform rigorous academic critical review of research report.
 
 prompt-rss-review-name = RSS Feed Review
 prompt-rss-review-desc = Quickly browse latest content from all RSS/Atom subscriptions, generate structured summaries.
@@ -613,6 +617,11 @@ prompt-writing-assistant-desc = Provide improvement suggestions on academic pape
 
 prompt-format-review-name = Format Review & Correction
 prompt-format-review-desc = Review paper against journal formatting specifications, generate violation report and corrected DOCX. Supports PDF, LaTeX, and DOCX as format templates.
+
+prompt-paper-structure-name = Paper Structure Parsing
+prompt-paper-structure-desc = Parse paper chapter structure, extract summaries and key sentences for each section.
+prompt-smart-annotation-name = Smart Annotation Workflow
+prompt-smart-annotation-desc = AI batch annotate key sentences, summarize highlights into notes, add AI comments to annotations.
 
 # ============================================================
 # Preferences Script - i18n entries
@@ -635,6 +644,10 @@ prefs-refresh-templates-failed = Failed to refresh templates: { $error }
 prefs-cannot-edit-builtin = Cannot edit: this is a built-in template or file path is unknown.
 prefs-copy-path-failed = Failed to copy to clipboard. Please open the file manually:\n\n{ $path }
 prefs-path-copied = Template file path copied to clipboard:\n\n{ $path }\n\nSteps:\n1. Paste the path in file manager or editor to open the file\n2. Edit and save the file\n3. Return here and click "Refresh List" to reload
+prefs-prompts-fields-required = Name and content are required.
+prefs-prompts-save-success = Template saved successfully.
+prefs-prompts-save-failed = Failed to save template: { $error }
+prefs-prompts-dir-required = Please set a custom templates directory first.
 prefs-soul-import-failed = Import failed: unable to parse Soul file format\n{ $error }
 prefs-skills-dir-required = Please set a custom skills directory path above first.
 prefs-skills-import-failed = Import failed: unable to copy to skills directory\n{ $error }
@@ -795,7 +808,6 @@ research-draft-note = Note: The following is assembled from individual section d
 research-evidence-heading = Evidence Collected ({ $count } items)
 research-search-log = Search History ({ $count } queries)
 research-fallback-note = Note: AI synthesis failed. The above is evidence collected during research. Evidence is archived in Zotero notes — follow note links to view.
-research-graph-note-title = [Research Graph]
 research-report-note-title = [Research Report]
 research-generated-at = Generated at:
 research-resume-queue = Deep Research (resume):
@@ -1282,8 +1294,6 @@ research-phase-deep-dive = Deep Dive
 research-phase-outline = Outline
 research-phase-writing = Writing
 research-phase-review = Review
-research-keyword-graph = Keyword Network
-research-flow-graph = Search Flow
 research-cancel = Cancel Research
 research-phase-label = Phase { $index }/{ $total }: { $name }
 research-dimension-label = — Dimension { $index }/{ $total }

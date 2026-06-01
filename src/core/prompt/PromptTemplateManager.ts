@@ -25,11 +25,13 @@ const BUILTIN_FILES = [
   "grandma-explainer.md",
   // Research
   "literature-review.md",
-  "research-gap.md",
   "methodology-critique.md",
   "hypothesis-generation.md",
   "systematic-review.md",
   "knowledge-graph.md",
+  "research-clarification.md",
+  "research-execution.md",
+  "research-review.md",
   // Writing
   "writing-assistant.md",
   "polish-article.md",
@@ -45,6 +47,9 @@ const BUILTIN_FILES = [
   "attachment-management.md",
   // Export
   "export-bibliography.md",
+  // Specialized
+  "paper-structure.md",
+  "smart-annotation.md",
 ];
 
 class PromptTemplateManager {
@@ -142,6 +147,82 @@ class PromptTemplateManager {
 
   getTemplate(id: string): PromptTemplate | undefined {
     return this.templates.get(id);
+  }
+
+  /**
+   * Serialize frontmatter data + body to markdown format.
+   */
+  private static serializeTemplateMarkdown(
+    frontmatter: { id: string; name: string; description: string; category: string },
+    body: string,
+  ): string {
+    let md = "---\n";
+    md += `id: ${frontmatter.id}\n`;
+    md += `name: ${frontmatter.name}\n`;
+    md += `description: ${frontmatter.description}\n`;
+    md += `category: ${frontmatter.category}\n`;
+    md += "---\n\n";
+    md += body;
+    return md;
+  }
+
+  /**
+   * Save a new custom template to the custom directory.
+   * Throws if customDir is not configured.
+   */
+  async saveCustomTemplate(data: {
+    id: string;
+    name: string;
+    description: string;
+    category: string;
+    content: string;
+  }): Promise<string> {
+    const customDir = getPrefDynamic("prompts.customDir") as string;
+    if (!customDir) {
+      throw new Error(getString("prefs-prompts-dir-required") || "Please set a custom templates directory first.");
+    }
+
+    const dir = Zotero.File.pathToFile(customDir);
+    if (!dir || !dir.isDirectory()) {
+      dir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
+    }
+
+    // Sanitize id for filename
+    const safeId = data.id.replace(/[\\/:*?"<>|]/g, "-");
+    const destFile = dir.clone();
+    destFile.append(`${safeId}.md`);
+
+    const content = PromptTemplateManager.serializeTemplateMarkdown(
+      { id: data.id, name: data.name, description: data.description, category: data.category },
+      data.content,
+    );
+    await Zotero.File.putContentsAsync(destFile, content);
+    await this.reload();
+    return data.id;
+  }
+
+  /**
+   * Update an existing custom template. Throws if template is builtin or has no filePath.
+   */
+  async updateCustomTemplate(id: string, updates: {
+    name: string;
+    description: string;
+    category: string;
+    content: string;
+  }): Promise<void> {
+    const existing = this.templates.get(id);
+    if (!existing || existing.source !== "custom" || !existing.filePath) {
+      throw new Error(getString("prefs-cannot-edit-builtin") || "Cannot edit: builtin template or unknown file path.");
+    }
+
+    const content = PromptTemplateManager.serializeTemplateMarkdown(
+      { id, name: updates.name, description: updates.description, category: updates.category },
+      updates.content,
+    );
+
+    const file = Zotero.File.pathToFile(existing.filePath);
+    await Zotero.File.putContentsAsync(file, content);
+    await this.reload();
   }
 }
 

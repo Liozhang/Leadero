@@ -25,6 +25,8 @@ import {
   agentsAtom,
   sidebarChatSessionIdAtom,
   selectedAgentIdAtom,
+  selectedPromptIdAtom,
+  promptTemplatesAtom,
 } from '../atoms/sidebar';
 import { resetMessageUIStateAtom } from '../atoms/messageUIState';
 import { readerItemAtom } from '../atoms/reader';
@@ -349,12 +351,23 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       }
     }
 
+    const selectedPromptId = getStore().get(selectedPromptIdAtom);
+    let customInstructions: string | undefined;
+    if (selectedPromptId) {
+      const templates = getStore().get(promptTemplatesAtom);
+      const template = templates.find(t => t.id === selectedPromptId);
+      if (template?.content) {
+        customInstructions = template.content;
+      }
+    }
+
     sendToBackend('sendMessage', {
       content: trimmed,
       sessionId: activeSession,
       attachments: options?.attachments,
       options,
       agentId: getStore().get(selectedAgentIdAtom),
+      ...(customInstructions ? { customInstructions } : {}),
     });
   }
 
