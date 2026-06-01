@@ -134,7 +134,6 @@ declare namespace _ZoteroTypes {
       "security.codeExec.timeout": number;
       "security.codeExec.whitelist": string;
       "security.codeExec.maxOutputLength": number;
-      "dict.selection": string;
       "pdfParser.mineru.enabled": boolean;
       "pdfParser.mineru.serverUrl": string;
       "pdfParser.mineru.apiKey": string;

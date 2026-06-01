@@ -181,9 +181,6 @@ pref("security.codeExec.timeout", 300000);
 pref("security.codeExec.whitelist", "[]");
 pref("security.codeExec.maxOutputLength", 100000);
 
-// Dictionary Settings
-pref("dict.selection", '{"enabled":["builtin-academic-cn","builtin-academic-en"],"customWords":[],"imported":[]}');
-
 // MinerU PDF Parser Settings
 pref("pdfParser.mineru.enabled", false);
 pref("pdfParser.mineru.serverUrl", "");

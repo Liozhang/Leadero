@@ -6,7 +6,6 @@ import { initAgentUI } from "./prefs/prefAgent";
 import { updateSkillsList } from "./prefs/prefSkills";
 import { updatePromptsList } from "./prefs/prefPrompts";
 import { updateShortcutsUI } from "./prefs/prefShortcuts";
-import { renderDictList } from "./prefs/prefDict";
 import { bindPrefEvents, bindButtonEvents, bindListFilters, initCollapsiblePanels } from "./prefs/prefEvents";
 
 const P = `zotero-prefpane-${config.addonRef}`;
@@ -63,7 +62,6 @@ async function updatePrefsUI() {
   safeInit("shortcuts", () => updateShortcutsUI(doc));
   safeInit("skills", () => updateSkillsList(doc));
   safeInit("prompts", () => updatePromptsList(doc));
-  safeInit("dict", () => renderDictList(doc));
   safeInit("brain", () => initBrainUI(doc));
 
   // Cascading disable: parent toggle off → children disabled
