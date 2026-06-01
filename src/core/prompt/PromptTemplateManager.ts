@@ -152,15 +152,22 @@ class PromptTemplateManager {
   /**
    * Serialize frontmatter data + body to markdown format.
    */
+  private static yamlQuote(value: string): string {
+    if (/[":#>|'&!*?`@\n\r]/.test(value)) {
+      return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+    }
+    return value;
+  }
+
   private static serializeTemplateMarkdown(
     frontmatter: { id: string; name: string; description: string; category: string },
     body: string,
   ): string {
     let md = "---\n";
-    md += `id: ${frontmatter.id}\n`;
-    md += `name: ${frontmatter.name}\n`;
-    md += `description: ${frontmatter.description}\n`;
-    md += `category: ${frontmatter.category}\n`;
+    md += `id: ${PromptTemplateManager.yamlQuote(frontmatter.id)}\n`;
+    md += `name: ${PromptTemplateManager.yamlQuote(frontmatter.name)}\n`;
+    md += `description: ${PromptTemplateManager.yamlQuote(frontmatter.description)}\n`;
+    md += `category: ${PromptTemplateManager.yamlQuote(frontmatter.category)}\n`;
     md += "---\n\n";
     md += body;
     return md;
@@ -183,7 +190,10 @@ class PromptTemplateManager {
     }
 
     const dir = Zotero.File.pathToFile(customDir);
-    if (!dir || !dir.isDirectory()) {
+    if (!dir) {
+      throw new Error(getString("prefs-prompts-dir-required") || "Invalid custom templates directory path.");
+    }
+    if (!dir.isDirectory()) {
       dir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
     }
 

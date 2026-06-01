@@ -548,6 +548,11 @@ prompt-cross-paper-compare-desc = 从方法论、结论和发现等维度对两�
 prompt-export-bibliography-name = 导出参考文献
 prompt-export-bibliography-desc = 按指定格式和范围导出参考文献列表，支持多种引用样式。
 
+prompt-paper-structure-name = 论文结构规划
+prompt-paper-structure-desc = 分析目标期刊或领域的论文结构范式，帮助规划论文框架。
+prompt-smart-annotation-name = 智能批注管理
+prompt-smart-annotation-desc = 整理、分类和提炼论文批注，生成批注摘要和关联图谱。
+
 prompt-generate-notes-name = 生成学习笔记
 prompt-generate-notes-desc = 为论文生成结构化学习笔记，包括核心论点、引文和方法论笔记。
 
@@ -578,8 +583,12 @@ prompt-polish-article-desc = 润色学术论文语言，提升表达、语法、
 prompt-reading-progress-name = 阅读进度
 prompt-reading-progress-desc = 跟踪论文阅读状态，生成阅读报告和待办计划。
 
-prompt-research-gap-name = 研究空白识别
-prompt-research-gap-desc = 分析多篇论文以识别理论、方法和实证研究空白。
+prompt-research-clarification-name = 研究问题澄清
+prompt-research-clarification-desc = 系统化澄清和细化模糊的研究问题，明确核心概念、边界和假设。
+prompt-research-execution-name = 研究执行规划
+prompt-research-execution-desc = 将研究问题分解为可执行步骤，规划数据收集和分析方法。
+prompt-research-review-name = 研究综合评审
+prompt-research-review-desc = 综合多篇论文的发现，进行批判性分析和交叉验证。
 
 # Research mode
 research-usage = 用法: /research &lt;問題&gt; — 開始深度研究
@@ -713,6 +722,10 @@ prefs-refresh-templates-failed = 刷新模板失败：{ $error }
 prefs-cannot-edit-builtin = 无法编辑：此模板为内置模板，或文件路径未知。
 prefs-copy-path-failed = 无法复制到剪贴板。请手动打开文件：\n\n{ $path }
 prefs-path-copied = 模板文件路径已复制到剪贴板：\n\n{ $path }\n\n请按以下步骤操作：\n1. 在文件管理器或编辑器中粘贴路径打开文件\n2. 编辑并保存文件\n3. 返回此窗口点击"刷新列表"按钮重新加载
+prefs-prompts-fields-required = 名称和内容不能为空
+prefs-prompts-save-success = 模板保存成功
+prefs-prompts-save-failed = 模板保存失败：{ $error }
+prefs-prompts-dir-required = 请先设置自定义模板目录
 prefs-soul-import-failed = 导入失败：无法解析 Soul 文件格式\n{ $error }
 prefs-skills-dir-required = 请先在上方设置自定义技能目录路径。
 prefs-skills-import-failed = 导入失败：无法复制到技能目录\n{ $error }

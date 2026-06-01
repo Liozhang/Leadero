@@ -163,13 +163,17 @@ export async function handlePromptSave(doc: Document) {
   const category = els.categoryInput?.value?.trim() || "custom";
   const description = els.descInput?.value?.trim() || "";
 
+  let savedId: string | null = null;
+
   try {
     if (promptFormIsNew) {
       const id = `custom-${Date.now()}`;
       await promptTemplateManager.saveCustomTemplate({ id, name, description, category, content });
+      savedId = id;
       Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success") || "Template saved.");
     } else if (promptFormEditingId) {
       await promptTemplateManager.updateCustomTemplate(promptFormEditingId, { name, description, category, content });
+      savedId = promptFormEditingId;
       Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success") || "Template saved.");
     }
   } catch (err: any) {
@@ -178,14 +182,14 @@ export async function handlePromptSave(doc: Document) {
   }
 
   updatePromptsList(doc);
-  // Return to view mode for the saved template
-  const savedId = promptFormIsNew ? `custom-${Date.now()}` : promptFormEditingId;
   if (savedId) showPromptDetail(doc, savedId);
 }
 
 export function handlePromptAdd(doc: Document) {
   promptFormIsNew = true;
   promptFormEditingId = null;
+  const els = getPromptModalElements(doc);
+  if (els.overlay) els.overlay.style.display = "";
   switchToPromptEdit(doc);
 }
 
@@ -214,16 +218,3 @@ export function isPromptModalOpen(doc: Document): boolean {
   return !!(overlay && overlay.style.display !== "none");
 }
 
-// ==================== Legacy: Edit button (replaced by modal) ====================
-
-/**
- * Deprecated: Edit now opens the modal via switchToPromptEdit.
- * Kept for backward compatibility with custom template list items.
- */
-export async function handlePromptEdit(templateId: string): Promise<void> {
-  const doc = addon.data.prefs?.window?.document;
-  if (!doc) return;
-  promptFormIsNew = false;
-  promptFormEditingId = templateId;
-  switchToPromptEdit(doc);
-}
