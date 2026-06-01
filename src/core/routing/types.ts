@@ -4,6 +4,16 @@
  * Compatible with OpenClaw's agent/routing schema, adapted for Zotero contexts.
  */
 
+export type AgentLevel = "system" | "preset" | "custom";
+
+export interface EmbeddedSoul {
+  personality: string;
+  values?: string;
+  constraints?: string;
+  examples?: string;
+  systemPrompt?: string;
+}
+
 export interface AgentConfig {
   id: string;  // Unique agent identifier
   name: string;
@@ -23,6 +33,16 @@ export interface AgentConfig {
   };
   /** Extra parameters */
   params?: Record<string, unknown>;
+  /** Agent visibility and editability level */
+  level?: AgentLevel;
+  /** Embedded soul data (replaces external soulId lookup) */
+  soul?: EmbeddedSoul;
+  /** Hash of original preset soul content, for upgrade detection */
+  presetSoulHash?: string;
+  /** Creation timestamp */
+  createdAt?: number;
+  /** Last update timestamp */
+  updatedAt?: number;
 }
 
 /**

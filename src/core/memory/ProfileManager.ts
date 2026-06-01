@@ -86,7 +86,7 @@ class ProfileManager {
    * Build user model from all conversation history (chunked extraction).
    * Persists result to MemoryStore and returns it.
    */
-  async buildFromAllSessions(): Promise<UserModelResult> {
+  async buildFromAllSessions(signal?: AbortSignal): Promise<UserModelResult> {
     const provider = AIProviderRegistry.getProviderForFeature("chat");
     if (!provider) {
       throw new Error("No AI provider configured for chat feature. Please configure an AI provider in Leadero Preferences.");
@@ -165,11 +165,13 @@ class ProfileManager {
     let previousSummary = "";
 
     for (let i = 0; i < chunks.length; i++) {
+      if (signal?.aborted) break;
       try {
         const prompt = previousSummary
           ? `## Previous Analysis\n${previousSummary}\n\n## Conversation Segment\n${chunks[i]}`
           : `## Conversation Segment\n${chunks[i]}`;
 
+        if (signal?.aborted) break;
         const result = await extractWithProvider(
           provider,
           CHUNK_SYSTEM_PROMPT,
@@ -195,6 +197,10 @@ class ProfileManager {
 
     // 5. Final aggregation
     let finalResult: UserModelResult;
+
+    if (signal?.aborted) {
+      throw new DOMException("Profile extraction aborted", "AbortError");
+    }
 
     if (chunkResults.length === 1) {
       const parsed = JSON.parse(chunkResults[0]);

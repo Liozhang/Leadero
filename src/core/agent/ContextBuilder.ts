@@ -1,5 +1,7 @@
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
+import ProfileManager from "../memory/ProfileManager";
+import { sanitizeForXml } from "../memory/MemoryManager";
 import skillManager from "../skill/SkillManager";
 import { SkillManager } from "../skill/SkillManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
@@ -7,6 +9,7 @@ import { sanitizeExternalContent } from "../security/InputSanitizer";
 
 import type { AIMessage } from "../../types/ai";
 import type { AgentMode } from "../../types/agent";
+import type { AgentConfig } from "../routing/types";
 import { getPref } from "../../utils/prefs";
 
 // Fix #2: Removed conflicting "You are a user cognitive analyst" role definition.
@@ -41,8 +44,8 @@ class ContextBuilder {
    * Build system prompt as a string (legacy fallback).
    * Prefer buildSystemPromptStructured() which enables prefix caching.
    */
-  async buildSystemPrompt(soulId?: string, customInstructions?: string): Promise<string> {
-    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions);
+  async buildSystemPrompt(soulId?: string, customInstructions?: string, agentConfig?: AgentConfig): Promise<string> {
+    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions, agentConfig);
     return [stable, dynamic].filter(s => s && s.trim()).join("\n\n");
   }
 
@@ -56,8 +59,8 @@ class ContextBuilder {
    * For OpenAI-compatible: structured as array so the SDK sends stable prefix
    * first, enabling automatic prefix caching on providers that support it.
    */
-  async buildSystemPromptStructured(soulId?: string, customInstructions?: string): Promise<string | Array<{ type: string; text: string; cache_control?: { type: string } }>> {
-    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions);
+  async buildSystemPromptStructured(soulId?: string, customInstructions?: string, agentConfig?: AgentConfig): Promise<string | Array<{ type: string; text: string; cache_control?: { type: string } }>> {
+    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions, agentConfig);
     const isAnthropic = AIProviderRegistry.getActiveProviderType() === "anthropic";
 
     if (isAnthropic) {
@@ -78,6 +81,25 @@ class ContextBuilder {
   }
 
   /**
+   * Build soul prompt from an AgentConfig's embedded soul data.
+   * Falls back to SoulManager.buildSystemPrompt() when no embedded soul is present.
+   */
+  private buildSoulPromptFromAgent(agent: AgentConfig): string {
+    const s = agent.soul;
+    if (!s) return SoulManager.buildSystemPrompt(agent.soulId || agent.id);
+
+    if (s.systemPrompt) {
+      return s.systemPrompt + SoulManager.getInjectionDefense();
+    }
+
+    let prompt = `You are ${agent.name}. ${s.personality}.`;
+    if (s.values) prompt += `\n\nValues: ${s.values}`;
+    if (s.constraints) prompt += `\n\nConstraints: ${s.constraints}`;
+    if (s.examples) prompt += `\n\nExamples and guidelines:\n${s.examples}`;
+    return prompt + SoulManager.getInjectionDefense();
+  }
+
+  /**
    * Build prompt blocks separated into stable (cacheable) and dynamic zones.
    *
    * Stable zone: content that stays constant across requests and sessions.
@@ -94,8 +116,10 @@ class ContextBuilder {
    *   - Skill workflows (depends on installed skills)
    *   - Custom instructions (per-request)
    */
-  private async buildPromptBlocks(soulId?: string, customInstructions?: string): Promise<{ stable: string; dynamic: string }> {
-    const soulPrompt = SoulManager.buildSystemPrompt(soulId);
+  private async buildPromptBlocks(soulId?: string, customInstructions?: string, agentConfig?: AgentConfig): Promise<{ stable: string; dynamic: string }> {
+    const soulPrompt = agentConfig?.soul
+      ? this.buildSoulPromptFromAgent(agentConfig)
+      : SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
     const { summary: skillSummary, skillIds } = this.buildSkillSummary();
     const skillContext = skillManager.toSkillContext();
@@ -118,6 +142,9 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       return `<user-context source="${source}">\n${sanitized}\n</user-context>`;
     };
 
+    // Profile: inject high-score dimensions + top facts (lightweight, ~100-150 tokens)
+    const profileBlock = await this.buildProfileBlock();
+
     // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
       soulPrompt,
@@ -132,12 +159,14 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       rulesContext ? wrapUserContext("rules", rulesContext) : "",
       skillSummary ? `## Tools\n${skillSummary}` : "",
       skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
+      profileBlock,
     ].filter(s => s && s.trim());
 
     // Dynamic block: content that changes per-request or per-day
-    // Note: recentSessions, experienceBlocks, profileSummary are NOT auto-injected.
+    // Note: recentSessions, experienceBlocks are NOT auto-injected.
     // They are available on-demand via memory tools (get-memory, get-profile, etc.)
     // so the agent only fetches personal context when the user's request requires it.
+    // Exception: high-score profile dimensions are injected in stable block above.
     const dynamicParts = [
       `Current date: ${new Date().toISOString().split("T")[0]}`,
       customInstructions ? wrapUserContext("instructions", customInstructions) : "",
@@ -152,9 +181,9 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
   async buildMessages(
     soulId?: string,
     conversationHistory?: AIMessage[],
-    options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string; sessionSummary?: string },
+    options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string; sessionSummary?: string; agentConfig?: AgentConfig },
   ): Promise<{ messages: AIMessage[]; systemBlocks?: Array<{ text: string; cache_control?: { type: string } }> }> {
-    const systemStructured = await this.buildSystemPromptStructured(soulId, options?.customInstructions);
+    const systemStructured = await this.buildSystemPromptStructured(soulId, options?.customInstructions, options?.agentConfig);
 
     // Extract structured blocks for prefix caching (if available)
     let systemBlocks: Array<{ text: string; cache_control?: { type: string } }> | undefined;
@@ -197,6 +226,59 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
     }
 
     return { messages, systemBlocks };
+  }
+
+  /**
+   * Build a lightweight profile block from cached user model.
+   * Only injects dimensions with score >= 4 and top 5 facts.
+   * Returns empty string if model is missing or has no high-score dimensions.
+   */
+  private async buildProfileBlock(): Promise<string> {
+    try {
+      const model = await ProfileManager.getModel();
+      if (!model || !model.dimensions) return "";
+
+      // English labels for system prompt injection (locale-independent)
+      const dimLabels: Record<string, string> = {
+        research_domain: "Research Domain",
+        reading_style: "Reading Style",
+        interaction_style: "Interaction Style",
+        output_preference: "Output Preference",
+        tool_preference: "Tool Preference",
+        language_style: "Language Style",
+      };
+
+      // Filter dimensions with score >= 4 and non-empty summary
+      const highScoreDims: string[] = [];
+      for (const [dimKey, dimData] of Object.entries(model.dimensions)) {
+        if (dimData.score >= 4 && dimData.summary) {
+          const label = dimLabels[dimKey] || dimKey;
+          const summary = sanitizeForXml(dimData.summary);
+          if (summary) {
+            highScoreDims.push(`${label} (${dimData.score}/5): ${summary}`);
+          }
+        }
+      }
+
+      if (highScoreDims.length === 0) return "";
+
+      // Top 5 facts
+      const factLines = model.facts
+        .slice(0, 5)
+        .map(f => `${sanitizeForXml(f.key)}: ${sanitizeForXml(f.value)}`)
+        .join("; ");
+
+      const parts = [`<user-profile>`];
+      parts.push(...highScoreDims);
+      if (factLines) {
+        parts.push(`Facts: ${factLines}`);
+      }
+      parts.push("</user-profile>");
+
+      return parts.join("\n");
+    } catch {
+      return "";
+    }
   }
 
   private buildSkillSummary(): { summary: string; skillIds: Set<string> } {

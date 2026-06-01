@@ -10,6 +10,7 @@
 
 import type { AgentConfig, RouteBinding, RouteInput, ResolvedRoute } from "./types";
 import * as AgentStore from "./AgentStore";
+import SoulManager from "../soul/SoulManager";
 import { getPref } from "../../utils/prefs";
 
 class AgentRouter {
@@ -23,17 +24,10 @@ class AgentRouter {
 
     await AgentStore.initialize();
 
-    // Seed default agents if none exist
+    // Seed default agents if none exist (fresh install or schema upgrade cleared tables)
     const count = await AgentStore.getAgentCount();
     if (count === 0) {
       await this.seedDefaults();
-    } else {
-      // Create agents for newly added souls (for existing users upgrading)
-      await this.seedMissingSoulAgents();
-      // Merge updated skills into existing team agents (for upgrades)
-      await this.mergeTeamAgentUpdates();
-      // Sync agent name from soul definitions
-      await this.syncAgentMetadata();
     }
 
     await this.reload();
@@ -192,222 +186,42 @@ class AgentRouter {
 
   // ==================== Private ====================
 
-  /**
-   * Merge updated skills/permissions into existing team agents on upgrade.
-   * Only adds new skills — never removes skills the user may have added manually.
-   */
-  private async mergeTeamAgentUpdates(): Promise<void> {
-    // Get the latest team agent definitions from seedDefaults logic
-    const updates: Record<string, { name?: string; description?: string; skills?: string[]; permissions?: AgentConfig["permissions"] }> = {};
-
-    // Reuse the same definitions as seedDefaults for consistency
-    updates["reader-copilot"] = {
-      name: "Reader Copilot",
-      description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
-      skills: [
-        "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
-        "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
-        "get-pdf-body-text", "analyze-paper-figures", "extract-paper-keywords", "extract-paper-references",
-        "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
-        "record-profile-dimension", "forget-fact",
-      ],
-      permissions: {
-        autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text", "get-user-memory"],
-      },
-    };
-    updates["synthesis-agent"] = {
-      name: "Cross-Paper Analyst",
-      description: "Cross-paper Q&A, comparison, and synthesis specialist",
-      skills: [
-        "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
-        "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
-        "extract-paper-keywords", "extract-paper-references",
-        "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
-      ],
-      permissions: {
-        autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes", "get-pdf-text"],
-      },
-    };
-    updates["digest-agent"] = {
-      name: "Annotation Synthesizer",
-      description: "Cluster annotations by topic and generate structured synthesis notes",
-      skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note",
-        "get-user-memory", "search-user-memory", "extract-user-profile"],
-      permissions: {
-        autoApprove: ["get-annotations", "list-item-notes", "cluster-annotations"],
-        alwaysConfirm: ["synthesize-notes"],
-      },
-    };
-    updates["organization-master"] = {
-      name: "Organization Master",
-      description: "Library organization specialist — duplicates, tags, collections, metadata, health checks",
-      skills: [
-        "get-item", "search-library", "list-collections", "get-annotations",
-        "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
-        "get-reading-progress", "extract-paper-keywords", "suggest-tags",
-        "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
-        "analyze-tags", "get-library-stats", "library-health-report",
-        "modify-tags", "merge-tags",
-        "create-collection", "add-to-collection", "remove-from-collection",
-        "move-to-collection", "delete-collection",
-        "update-item-field", "batch-update-item-fields",
-        "batch-normalize-metadata", "batch-format-creators",
-        "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
-        "batch-rename-attachments", "batch-move-attachments",
-        "download-and-attach-pdf",
-        "scan-retractions", "check-retraction",
-        "create-note", "append-to-note",
-        "recommend-reading-list",
-      ],
-      permissions: {
-        autoApprove: [
-          "get-item", "search-library", "list-collections", "get-annotations",
-          "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
-          "get-reading-progress", "extract-paper-keywords", "suggest-tags",
-          "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
-          "analyze-tags", "get-library-stats", "library-health-report",
-          "recommend-reading-list", "scan-retractions",
-        ],
-        alwaysConfirm: [
-          "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
-          "delete-collection", "batch-move-attachments",
-        ],
-      },
-    };
-
-    for (const [agentId, patch] of Object.entries(updates)) {
-      const existing = this.agents.get(agentId);
-      if (!existing) continue;
-
-      let changed = false;
-
-      // Sync name/description from latest definitions
-      if (patch.name && existing.name !== patch.name) {
-        existing.name = patch.name;
-        changed = true;
-      }
-      if (patch.description && existing.description !== patch.description) {
-        existing.description = patch.description;
-        changed = true;
-      }
-
-      // Merge skills: add new ones without removing existing
-      if (patch.skills) {
-        const currentSkills = new Set(existing.skills || []);
-        for (const skill of patch.skills) {
-          if (!currentSkills.has(skill)) {
-            currentSkills.add(skill);
-            changed = true;
-          }
-        }
-        if (changed) {
-          existing.skills = [...currentSkills];
-        }
-      }
-
-      // Update permissions: replace with latest defaults
-      if (patch.permissions && changed) {
-        existing.permissions = patch.permissions;
-      }
-
-      if (changed) {
-        await AgentStore.saveAgent(existing);
-      }
-    }
-  }
-
-  /**
-   * Create agents for souls that were added after initial DB seeding.
-   * Uses the same logic as the first loop in seedDefaults().
-   */
-  private async seedMissingSoulAgents(): Promise<void> {
-    try {
-      const SoulManager = (await import("../soul/SoulManager")).default;
-      await SoulManager.initialize();
-      const souls = SoulManager.listSouls();
-
-      const existingIds = new Set((await AgentStore.listAgents()).map(a => a.id));
-
-      for (const soul of souls) {
-        if (existingIds.has(soul.id)) continue;
-        const agent: AgentConfig = {
-          id: soul.id,
-          name: soul.name || soul.id,
-          description: soul.personality,
-          soulId: soul.id,
-          default: soul.id === "default",
-        };
-        await AgentStore.saveAgent(agent);
-      }
-    } catch {
-      // SoulManager unavailable — skip silently
-    }
-  }
-
-  /**
-   * Sync agent name from soul definitions so DB stays in sync after updates.
-   * Only syncs name — description is managed by seedDefaults/mergeTeamAgentUpdates
-   * and should not be overwritten by soul.personality.
-   */
-  private async syncAgentMetadata(): Promise<void> {
-    try {
-      const SoulManager = (await import("../soul/SoulManager")).default;
-      await SoulManager.initialize();
-      const souls = SoulManager.listSouls();
-      const soulMap = new Map(souls.map(s => [s.id, s]));
-
-      for (const [agentId, agent] of this.agents) {
-        const soul = soulMap.get(agent.soulId || agentId);
-        if (!soul) continue;
-        let changed = false;
-        if (soul.name && agent.name !== soul.name) {
-          agent.name = soul.name;
-          changed = true;
-        }
-        if (changed) {
-          await AgentStore.saveAgent(agent);
-        }
-      }
-    } catch {
-      // SoulManager unavailable — skip silently
-    }
-  }
-
   private async seedDefaults(): Promise<void> {
+    await SoulManager.initialize();
+    const now = Date.now();
 
-    try {
-      const SoulManager = (await import("../soul/SoulManager")).default;
-      await SoulManager.initialize();
-      const souls = SoulManager.listSouls();
+    // === System agents (level: "system") ===
+    const systemAgentDefs = [
+      { id: "default", name: "Leadero Assistant", isDefault: true },
+      { id: "user-memory", name: "Memory Assistant", isDefault: false },
+    ];
 
-      for (const soul of souls) {
-        const agent: AgentConfig = {
-          id: soul.id,
-          name: soul.name || soul.id,
-          description: soul.personality,
-          soulId: soul.id,
-          default: soul.id === "default",
-        };
-        await AgentStore.saveAgent(agent);
-      }
-    } catch (e) {
-      // Fallback: create a single default agent
+    for (const def of systemAgentDefs) {
+      const soul = SoulManager.buildEmbeddedSoul(def.id);
+      if (!soul) continue;
+      const soulObj = SoulManager.getSoul(def.id);
       await AgentStore.saveAgent({
-        id: "default",
-        name: "Leadero Assistant",
-        description: "Default Leadero assistant",
-        soulId: "default",
-        default: true,
+        id: def.id,
+        name: def.name,
+        description: soulObj?.personality,
+        soulId: def.id,
+        level: "system",
+        soul,
+        default: def.isDefault,
+        createdAt: now,
+        updatedAt: now,
       });
     }
 
-    // === Seed specialized team agents ===
-    const teamAgents: AgentConfig[] = [
+    // === Preset agents with team config (level: "preset") ===
+    const teamAgentDefs: Array<{
+      id: string; name: string; description: string;
+      skills: string[]; permissions: AgentConfig["permissions"];
+    }> = [
       {
         id: "reader-copilot",
         name: "Reader Copilot",
         description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
-        soulId: "reader-copilot",
         skills: [
           "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
           "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
@@ -423,7 +237,6 @@ class AgentRouter {
         id: "synthesis-agent",
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
-        soulId: "synthesis-agent",
         skills: [
           "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
           "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
@@ -438,7 +251,6 @@ class AgentRouter {
         id: "digest-agent",
         name: "Annotation Synthesizer",
         description: "Cluster annotations by topic and generate structured synthesis notes",
-        soulId: "digest-agent",
         skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note",
           "get-user-memory", "search-user-memory", "extract-user-profile"],
         permissions: {
@@ -450,7 +262,6 @@ class AgentRouter {
         id: "organization-master",
         name: "Organization Master",
         description: "Library organization specialist — duplicates, tags, collections, metadata, health checks",
-        soulId: "organization-master",
         skills: [
           // Read-only diagnostics
           "get-item", "search-library", "list-collections", "get-annotations",
@@ -488,10 +299,48 @@ class AgentRouter {
         },
       },
     ];
-    for (const agent of teamAgents) {
-      await AgentStore.saveAgent(agent);
+
+    for (const def of teamAgentDefs) {
+      const soul = SoulManager.buildEmbeddedSoul(def.id);
+      if (!soul) continue;
+      await AgentStore.saveAgent({
+        id: def.id,
+        name: def.name,
+        description: def.description,
+        soulId: def.id,
+        level: "preset",
+        soul,
+        skills: def.skills,
+        permissions: def.permissions,
+        createdAt: now,
+        updatedAt: now,
+      });
     }
 
+    // === Preset agents without team config (level: "preset") ===
+    const presetSoulIds = [
+      "peer-reviewer", "writing-coach", "rebuttal-strategist",
+      "translation-bridge", "methodology-consultant", "lab-senior",
+      "devils-advocate",
+    ];
+
+    for (const id of presetSoulIds) {
+      const soul = SoulManager.buildEmbeddedSoul(id);
+      if (!soul) continue;
+      const soulObj = SoulManager.getSoul(id);
+      await AgentStore.saveAgent({
+        id,
+        name: soulObj?.name || id,
+        description: soulObj?.personality,
+        soulId: id,
+        level: "preset",
+        soul,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+
+    // === RouteBindings ===
     const defaultBindings: Array<{ binding: RouteBinding; priority: number }> = [
       {
         binding: {
@@ -552,7 +401,6 @@ class AgentRouter {
     for (const { binding, priority } of defaultBindings) {
       await AgentStore.saveBinding(binding, priority);
     }
-
   }
 }
 

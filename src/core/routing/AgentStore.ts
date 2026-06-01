@@ -3,7 +3,7 @@ import type { AgentConfig, RouteBinding } from "./types";
 
 const AGENTS_TABLE = "leadero_agents";
 const ROUTES_TABLE = "leadero_routes";
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const SCHEMA_PREF_KEY = "extensions.zotero.leadero.agentsSchemaVersion";
 
 export async function initialize(): Promise<void> {
@@ -27,6 +27,12 @@ export async function initialize(): Promise<void> {
           updated_at INTEGER NOT NULL
         )`,
       );
+
+      // Schema upgrade: clear stale agents/routes so they get re-seeded
+      if (currentVersion > 0 && currentVersion < SCHEMA_VERSION) {
+        await Zotero.DB.queryAsync(`DELETE FROM ${AGENTS_TABLE}`);
+        await Zotero.DB.queryAsync(`DELETE FROM ${ROUTES_TABLE}`);
+      }
     });
 
     Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
