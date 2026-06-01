@@ -9,7 +9,7 @@
   <!-- ========== Category: AI 设置 ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header cat-ai"
-         data-action="toggle-category" data-category="ai">
+         data-action="toggle-category" data-category="ai" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-ai">AI 设置</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-ai-desc">配置 AI 供应商和功能分配</html:span>
       <html:span class="pref-category-chevron">&#9660;</html:span>
@@ -69,7 +69,7 @@
         <html:div class="modal-dialog">
           <html:div class="modal-header">
             <html:h3 class="modal-title" id="leadero-modal-title" data-l10n-id="pref-model-section">AI 模型配置</html:h3>
-            <html:div class="modal-close" id="leadero-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+            <html:div class="modal-close" id="leadero-modal-close" role="button" tabindex="0" data-l10n-id="pref-modal-close" aria-label="Close">&#215;</html:div>
           </html:div>
           <html:div class="modal-body">
 
@@ -201,12 +201,12 @@
     </groupbox>
 
     <!-- Feature Default Model Configuration Modal -->
-    <html:div id="leadero-feature-config-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true">
+    <html:div id="leadero-feature-config-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="leadero-feature-config-title">
       <html:div class="modal-backdrop" id="leadero-feature-config-backdrop"></html:div>
       <html:div class="modal-dialog" style="width: 480px;">
         <html:div class="modal-header">
-          <html:h3 class="modal-title" data-l10n-id="pref-feature-section">AI 功能分配</html:h3>
-          <html:div class="modal-close" id="leadero-feature-config-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+          <html:h3 class="modal-title" id="leadero-feature-config-title" data-l10n-id="pref-feature-section">AI 功能分配</html:h3>
+          <html:div class="modal-close" id="leadero-feature-config-close" role="button" tabindex="0" data-l10n-id="pref-modal-close" aria-label="Close">&#215;</html:div>
         </html:div>
         <html:div class="modal-body">
           <description class="pref-description" data-l10n-id="pref-feature-desc">为每个功能选择一个模型</description>
@@ -216,7 +216,7 @@
         </html:div>
         <html:div class="modal-footer">
           <hbox align="center" style="gap: 10px;">
-            <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-feature-config-save" data-l10n-id="pref-soul-save">保存</html:div>
+            <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-feature-config-save" data-l10n-id="pref-save">保存</html:div>
           </hbox>
         </html:div>
       </html:div>
@@ -253,7 +253,7 @@
   <!-- ========== Category: 聊天与交互 ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header cat-chat"
-         data-action="toggle-category" data-category="chat">
+         data-action="toggle-category" data-category="chat" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-chat">聊天与交互</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-chat-desc">聊天设置、翻译、Soul 人格、技能和提示词模板</html:span>
       <html:span class="pref-category-chevron">&#9660;</html:span>
@@ -338,7 +338,7 @@
         <html:div class="modal-dialog">
           <html:div class="modal-header">
             <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-soul-modal-title" data-l10n-id="pref-tab-soul">Soul 人格</html:h3>
-            <html:div class="modal-close" id="zotero-prefpane-__addonRef__-soul-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+            <html:div class="modal-close" id="zotero-prefpane-__addonRef__-soul-modal-close" role="button" tabindex="0" data-l10n-id="pref-modal-close" aria-label="Close">&#215;</html:div>
           </html:div>
           <html:div class="modal-body">
 
@@ -428,7 +428,7 @@
               <html:h3 class="modal-title" id="leadero-agent-modal-title" data-l10n-id="pref-agent-section">Agent 配置</html:h3>
               <html:span class="agent-level-badge" id="leadero-agent-level-badge"></html:span>
             </html:div>
-            <html:div class="modal-close" id="leadero-agent-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+            <html:div class="modal-close" id="leadero-agent-modal-close" role="button" tabindex="0" data-l10n-id="pref-modal-close" aria-label="Close">&#215;</html:div>
           </html:div>
           <html:div class="modal-body">
 
@@ -572,12 +572,12 @@
     </groupbox>
 
     <!-- Prompt template detail modal -->
-    <html:div id="zotero-prefpane-__addonRef__-prompts-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true">
+    <html:div id="zotero-prefpane-__addonRef__-prompts-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="zotero-prefpane-__addonRef__-prompts-modal-title">
       <html:div class="modal-backdrop" id="zotero-prefpane-__addonRef__-prompts-backdrop"></html:div>
       <html:div class="modal-dialog">
         <html:div class="modal-header">
           <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-prompts-modal-title" data-l10n-id="pref-prompts-modal-title"></html:h3>
-          <html:div class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+          <html:div class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" role="button" tabindex="0" data-l10n-id="pref-modal-close" aria-label="Close">&#215;</html:div>
         </html:div>
         <html:div class="modal-body">
           <!-- View mode -->
@@ -635,7 +635,7 @@
   <!-- ========== Category: 搜索与集成 ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header cat-search"
-         data-action="toggle-category" data-category="search">
+         data-action="toggle-category" data-category="search" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-search">搜索与集成</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-search-desc">外部服务、API 密钥和通讯渠道</html:span>
       <html:span class="pref-category-chevron">&#9660;</html:span>
@@ -737,7 +737,7 @@
       </description>
 
       <html:div class="form-grid">
-        <html:label data-l10n-id="prefs-mineru-enable">启用 MinerU</html:label>
+        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-enabled" data-l10n-id="prefs-mineru-enable">启用 MinerU</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-enabled" />
 
         <html:label data-l10n-id="prefs-mineru-server">服务地址</html:label>
@@ -776,13 +776,13 @@
           </menupopup>
         </menulist>
 
-        <html:label data-l10n-id="prefs-mineru-formula">公式识别</html:label>
+        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-formula" data-l10n-id="prefs-mineru-formula">公式识别</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
 
-        <html:label data-l10n-id="prefs-mineru-table">表格识别</html:label>
+        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-table" data-l10n-id="prefs-mineru-table">表格识别</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
 
-        <html:label data-l10n-id="prefs-mineru-images">提取图片</html:label>
+        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-images" data-l10n-id="prefs-mineru-images">提取图片</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
 
         <html:label data-l10n-id="prefs-mineru-timeout">超时 (秒)</html:label>
@@ -829,14 +829,14 @@
           preference="search.web.defaultProvider" native="true">
           <menupopup>
             <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" data-l10n-id="pref-search-engine-duckduckgo" />
-            <menuitem label="Serper.dev (Google)" value="serper" />
-            <menuitem label="Brave Search" value="brave" />
-            <menuitem label="Tavily" value="tavily" />
-            <menuitem label="SerpAPI (Google)" value="serpapi" />
-            <menuitem label="Google Custom Search" value="google" />
+            <menuitem label="Serper.dev (Google)" value="serper" data-l10n-id="pref-search-engine-serper" />
+            <menuitem label="Brave Search" value="brave" data-l10n-id="pref-search-engine-brave" />
+            <menuitem label="Tavily" value="tavily" data-l10n-id="pref-search-engine-tavily" />
+            <menuitem label="SerpAPI (Google)" value="serpapi" data-l10n-id="pref-search-engine-serpapi" />
+            <menuitem label="Google Custom Search" value="google" data-l10n-id="pref-search-engine-google" />
             <menuitem label="Perplexity（AI 搜索）" value="perplexity" data-l10n-id="pref-search-engine-perplexity" />
             <menuitem label="Exa.ai（语义搜索）" value="exa" data-l10n-id="pref-search-engine-exa" />
-            <menuitem label="Bing Search" value="bing" />
+            <menuitem label="Bing Search" value="bing" data-l10n-id="pref-search-engine-bing" />
             <menuitem label="SearXNG（自托管）" value="searxng" data-l10n-id="pref-search-engine-searxng" />
             <menuitem label="Wikipedia（免费）" value="wikipedia" data-l10n-id="pref-search-engine-wikipedia" />
             <menuitem label="archive.org（免费）" value="archive" data-l10n-id="pref-search-engine-archive" />
@@ -935,7 +935,7 @@
   <!-- ========== Category: 学术脑 ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header cat-brain"
-         data-action="toggle-category" data-category="brain">
+         data-action="toggle-category" data-category="brain" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-brain">学术脑</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-brain-desc">AI 驱动的学术知识提取与管理</html:span>
       <html:span class="pref-category-chevron">&#9660;</html:span>
@@ -1083,7 +1083,7 @@
   <!-- ========== Category: 自动化与高级 ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header cat-automation"
-         data-action="toggle-category" data-category="automation">
+         data-action="toggle-category" data-category="automation" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-automation">自动化与高级</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-automation-desc">自动分析、语义搜索和高级选项</html:span>
       <html:span class="pref-category-chevron">&#9660;</html:span>
@@ -1233,7 +1233,7 @@
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-telegram-enabled"
             preference="channel.telegram.enabled" native="true"
-            label="Telegram" />
+            label="Telegram" data-l10n-id="pref-channel-telegram" />
           <html:input type="password"
             id="zotero-prefpane-__addonRef__-channel-telegram-token"
             preference="channel.telegram.botToken"
@@ -1242,19 +1242,19 @@
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-discord-enabled"
             preference="channel.discord.enabled" native="true"
-            label="Discord" />
+            label="Discord" data-l10n-id="pref-channel-discord" />
           <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
         </hbox>
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-slack-enabled"
             preference="channel.slack.enabled" native="true"
-            label="Slack" />
+            label="Slack" data-l10n-id="pref-channel-slack" />
           <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
         </hbox>
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-matrix-enabled"
             preference="channel.matrix.enabled" native="true"
-            label="Matrix" />
+            label="Matrix" data-l10n-id="pref-channel-matrix" />
           <label class="channel-hint" data-l10n-id="channel-no-config" value="暂无额外配置" />
         </hbox>
         <hbox align="center">
@@ -1274,7 +1274,7 @@
         <hbox align="center">
           <checkbox id="zotero-prefpane-__addonRef__-channel-line-enabled"
             preference="channel.line.enabled" native="true"
-            label="LINE" />
+            label="LINE" data-l10n-id="pref-channel-line" />
           <html:span style="font-size: 11px; color: var(--fill-secondary); margin-left: 8px;" data-l10n-id="pref-channel-relay-hint">需要外部中继服务器</html:span>
         </hbox>
       </vbox>
@@ -1286,7 +1286,7 @@
   <!-- ========== Category: 系统与维护 ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header cat-system"
-         data-action="toggle-category" data-category="system">
+         data-action="toggle-category" data-category="system" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-system">系统与维护</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-system-desc">快捷键、数据管理和关于</html:span>
       <html:span class="pref-category-chevron">&#9660;</html:span>

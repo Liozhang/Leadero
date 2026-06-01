@@ -192,6 +192,8 @@ pref-provider-empty-hint = 请点击"编辑供应商"填写 API Key 和 Base URL
 # 预设供应商快速添加
 pref-preset-provider-placeholder = -- 快速添加预设供应商 --
 pref-preset-provider-added = 已添加 { $name }，请配置 API Key
+pref-save = 保存
+pref-modal-close = 关闭
 
 # 供应商下拉分组标签
 pref-provider-international = 国际
@@ -360,6 +362,11 @@ pref-feature-select = -- 请选择 --
 pref-filter-all = -- 全部 --
 
 # 渠道名称
+pref-channel-telegram = Telegram
+pref-channel-discord = Discord
+pref-channel-slack = Slack
+pref-channel-matrix = Matrix
+pref-channel-line = LINE
 pref-channel-wecom = 企业微信
 pref-channel-dingtalk = 钉钉
 
@@ -464,6 +471,12 @@ pref-channel-relay-hint = 需要外部中继服务器
 
 # ========== 搜索引擎菜单项 ==========
 pref-search-engine-duckduckgo = DuckDuckGo（免费，无需密钥）
+pref-search-engine-serper = Serper.dev (Google)
+pref-search-engine-brave = Brave Search
+pref-search-engine-tavily = Tavily
+pref-search-engine-serpapi = SerpAPI (Google)
+pref-search-engine-google = Google Custom Search
+pref-search-engine-bing = Bing Search
 pref-search-engine-perplexity = Perplexity（AI 搜索）
 pref-search-engine-exa = Exa.ai（语义搜索）
 pref-search-engine-searxng = SearXNG（自托管）

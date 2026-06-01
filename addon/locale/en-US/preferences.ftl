@@ -192,6 +192,8 @@ pref-provider-empty-hint = Click "Edit Provider" to configure API Key and Base U
 # Preset provider quick add
 pref-preset-provider-placeholder = -- Quick add preset provider --
 pref-preset-provider-added = Added { $name }. Please configure the API Key.
+pref-save = Save
+pref-modal-close = Close
 
 # Provider dropdown group labels
 pref-provider-international = International
@@ -360,6 +362,11 @@ pref-feature-select = -- Select --
 pref-filter-all = -- All --
 
 # Channel names
+pref-channel-telegram = Telegram
+pref-channel-discord = Discord
+pref-channel-slack = Slack
+pref-channel-matrix = Matrix
+pref-channel-line = LINE
 pref-channel-wecom = WeCom (Enterprise)
 pref-channel-dingtalk = DingTalk
 
@@ -464,6 +471,12 @@ pref-channel-relay-hint = External relay server required
 
 # ========== Search Engine Menu Items ==========
 pref-search-engine-duckduckgo = DuckDuckGo (free, no key required)
+pref-search-engine-serper = Serper.dev (Google)
+pref-search-engine-brave = Brave Search
+pref-search-engine-tavily = Tavily
+pref-search-engine-serpapi = SerpAPI (Google)
+pref-search-engine-google = Google Custom Search
+pref-search-engine-bing = Bing Search
 pref-search-engine-perplexity = Perplexity (AI search)
 pref-search-engine-exa = Exa.ai (semantic search)
 pref-search-engine-searxng = SearXNG (self-hosted)
