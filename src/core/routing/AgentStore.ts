@@ -3,7 +3,7 @@ import type { AgentConfig, RouteBinding } from "./types";
 
 const AGENTS_TABLE = "leadero_agents";
 const ROUTES_TABLE = "leadero_routes";
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const SCHEMA_PREF_KEY = "extensions.zotero.leadero.agentsSchemaVersion";
 
 export async function initialize(): Promise<void> {

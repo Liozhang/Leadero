@@ -310,24 +310,169 @@ class AgentRouter {
       });
     }
 
-    // === Preset agents without team config (level: "preset") ===
-    const presetSoulIds = [
-      "peer-reviewer", "writing-coach", "rebuttal-strategist",
-      "translation-bridge", "methodology-consultant", "lab-senior",
-      "devils-advocate",
+    // === Preset agents with domain-scoped tools (level: "preset") ===
+    const PRESET_BASE = [
+      // Shared: read paper metadata, search library, notes, user memory
+      "get-item", "get-annotations", "get-pdf-text", "search-library",
+      "list-item-notes", "extract-paper-keywords", "extract-paper-references",
+      "create-note", "append-to-note", "update-note",
+      "get-user-memory", "search-user-memory", "remember-fact",
+      "record-profile-dimension",
+    ] as const;
+
+    const presetAgentDefs: Array<{
+      id: string; name: string; description: string;
+      skills: readonly string[]; permissions: AgentConfig["permissions"];
+    }> = [
+      {
+        id: "peer-reviewer",
+        name: "Peer Reviewer",
+        description: "Rigorous yet constructive academic peer reviewer with actionable improvement suggestions",
+        skills: [...PRESET_BASE,
+          "get-pdf-body-text", "parse-pdf-to-markdown", "parse-paper-structure",
+          "analyze-pdf-structure", "extract-pdf-tables", "extract-paper-images",
+          "analyze-paper-figures", "score-paper", "summarize-paper",
+          "qa-paper-fulltext", "format-review", "list-format-templates",
+          "check-citations", "suggest-citations", "get-note-sections",
+          "recommend-papers", "search-online-papers",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
+            "extract-paper-images", "extract-pdf-tables", "extract-paper-keywords",
+            "extract-paper-references", "get-user-memory", "search-user-memory",
+            "list-item-notes", "search-library", "get-note-sections",
+            "analyze-pdf-structure", "parse-paper-structure",
+          ],
+        },
+      },
+      {
+        id: "writing-coach",
+        name: "Writing Coach",
+        description: "Patient academic writing coach who teaches through structured guidance, not rewriting",
+        skills: [...PRESET_BASE,
+          "translate-text", "format-citation", "generate-bibliography",
+          "export-docx", "export-formatted-docx", "export-notes", "export-bibtex",
+          "insert-at-heading", "replace-in-note", "list-format-templates",
+          "get-pdf-body-text", "parse-paper-structure", "get-note-sections",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
+            "extract-paper-keywords", "get-user-memory", "search-user-memory",
+            "list-item-notes", "search-library", "get-note-sections",
+          ],
+        },
+      },
+      {
+        id: "rebuttal-strategist",
+        name: "Rebuttal Strategist",
+        description: "Calm rebuttal specialist who crafts diplomatically effective peer review responses",
+        skills: [...PRESET_BASE,
+          "get-pdf-body-text", "parse-paper-structure",
+          "search-online-papers", "search-web", "visit-webpage",
+          "list-citing-papers", "trace-citation-chain",
+          "cross-analyze-papers", "qa-cross-papers", "get-note-sections",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
+            "extract-paper-keywords", "extract-paper-references", "get-user-memory",
+            "search-user-memory", "list-item-notes", "search-library", "get-note-sections",
+          ],
+        },
+      },
+      {
+        id: "translation-bridge",
+        name: "Translation Bridge",
+        description: "Precise academic translation specialist maintaining terminology consistency across Chinese-English",
+        skills: [...PRESET_BASE,
+          "translate-text", "read-clipboard",
+          "search-web", "visit-webpage",
+          "export-docx", "export-formatted-docx",
+          "format-citation", "get-pdf-body-text",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
+            "extract-paper-keywords", "get-user-memory", "search-user-memory",
+          ],
+        },
+      },
+      {
+        id: "methodology-consultant",
+        name: "Methodology Consultant",
+        description: "Precise methodology consultant guiding method selection with rigorous attention to assumptions and validity",
+        skills: [...PRESET_BASE,
+          "get-pdf-body-text", "parse-pdf-to-markdown", "parse-paper-structure",
+          "extract-pdf-tables",
+          "qa-paper-fulltext", "cross-analyze-papers",
+          "search-online-papers", "discover-related-papers", "recommend-papers",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
+            "extract-paper-keywords", "extract-paper-references", "get-user-memory",
+            "search-user-memory", "list-item-notes", "search-library",
+            "extract-pdf-tables", "parse-paper-structure",
+          ],
+        },
+      },
+      {
+        id: "lab-senior",
+        name: "Lab Senior",
+        description: "Friendly experienced lab senior sharing practical academic survival wisdom",
+        skills: [...PRESET_BASE,
+          "get-pdf-body-text", "summarize-paper",
+          "search-online-papers", "search-web", "visit-webpage",
+          "recommend-papers", "recommend-journals", "analyze-journal-fit",
+          "discover-related-papers", "rank-items-by-relevance",
+          "get-reading-progress",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
+            "extract-paper-keywords", "get-user-memory", "search-user-memory",
+            "list-item-notes", "search-library", "search-online-papers", "search-web",
+            "recommend-papers", "recommend-journals", "rank-items-by-relevance",
+            "get-reading-progress",
+          ],
+        },
+      },
+      {
+        id: "devils-advocate",
+        name: "Devil's Advocate",
+        description: "Sharp intellectual challenger who systematically questions assumptions and identifies logical weaknesses",
+        skills: [...PRESET_BASE,
+          "get-pdf-body-text", "parse-paper-structure",
+          "qa-paper-fulltext", "cross-analyze-papers",
+          "search-online-papers", "discover-related-papers",
+          "recommend-papers", "check-citations", "suggest-citations",
+          "find-research-gaps",
+        ],
+        permissions: {
+          autoApprove: [
+            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
+            "extract-paper-keywords", "extract-paper-references", "get-user-memory",
+            "search-user-memory", "list-item-notes", "search-library", "search-online-papers",
+            "recommend-papers", "check-citations", "suggest-citations",
+          ],
+        },
+      },
     ];
 
-    for (const id of presetSoulIds) {
-      const soul = SoulManager.buildEmbeddedSoul(id);
+    for (const def of presetAgentDefs) {
+      const soul = SoulManager.buildEmbeddedSoul(def.id);
       if (!soul) continue;
-      const soulObj = SoulManager.getSoul(id);
       await AgentStore.saveAgent({
-        id,
-        name: soulObj?.name || id,
-        description: soulObj?.personality,
-        soulId: id,
+        id: def.id,
+        name: def.name,
+        description: def.description,
+        soulId: def.id,
         level: "preset",
         soul,
+        skills: [...def.skills],
+        permissions: def.permissions,
         createdAt: now,
         updatedAt: now,
       });
