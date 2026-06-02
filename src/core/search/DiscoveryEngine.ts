@@ -326,8 +326,11 @@ ${blacklistedJournals ? `- 期刊在黑名单中(${blacklistedJournals}): -30` :
       if (!Array.isArray(evaluations)) return [];
 
       // Import scoring functions for fusion
-      const { heuristicScoreSearchResult, fuseScores } = await import(
-        "../skill/builtin/atomic/paper-scorer"
+      const { heuristicScoreSearchResult } = await import(
+        "./scoring/search-result-scorer"
+      );
+      const { fuseScores } = await import(
+        "./scoring/score-fusion"
       );
 
       return evaluations

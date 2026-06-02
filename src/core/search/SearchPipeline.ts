@@ -12,7 +12,9 @@
 import discoveryEngine from "./DiscoveryEngine";
 import qualityMemory from "./QualityMemory";
 import academicSearchHandlers from "../skill/builtin/handlers/academic-search";
-import { fetchFullText, heuristicScoreSearchResult, fuseScores, DOMAIN_AUTHORITY } from "../skill/builtin/atomic/paper-scorer";
+import { fetchFullText } from "./scoring/web-content-fetcher";
+import { heuristicScoreSearchResult, DOMAIN_AUTHORITY } from "./scoring/search-result-scorer";
+import { fuseScores } from "./scoring/score-fusion";
 import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
 import webSearchProvider from "./WebSearchProvider"; import AIProviderRegistry from "../ai/AIProviderRegistry";
 

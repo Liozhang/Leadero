@@ -8,7 +8,3 @@
 export type { ScoreDimension, PaperScore, ScoreFactor } from "./paper-quality-scorer";
 export { heuristicScorePaper, aiScorePaper } from "./paper-quality-scorer";
 export { scoreRelevance } from "./paper-relevance-scorer";
-export { fetchFullText } from "./web-content-fetcher";
-export { DOMAIN_AUTHORITY, heuristicScoreSearchResult } from "./search-result-scorer";
-export type { SearchResultMeta, HeuristicResult } from "./search-result-scorer";
-export { fuseScores } from "./score-fusion";
