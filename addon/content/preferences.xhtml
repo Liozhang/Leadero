@@ -646,6 +646,9 @@
           preference="discovery.autoExtract"
           data-l10n-id="pref-discovery-autoExtract-label"
           label="自动提取概念（分析新论文时）" />
+
+        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-search-query-rewrite" data-l10n-id="pref-search-query-rewrite-label">AI 查询重写</html:label>
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-search-query-rewrite" preference="search.queryRewrite" />
       </html:div>
 
       <separator class="thin" />
@@ -681,25 +684,25 @@
 
       <html:div class="form-grid">
         <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" data-l10n-id="prefs-pdf-analysis-enable">启用高级分析</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" />
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" preference="pdfAnalysis.enabled" />
 
         <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" data-l10n-id="prefs-pdf-analysis-columns">检测多栏布局</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" />
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" preference="pdfAnalysis.columnDetection" />
 
         <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" data-l10n-id="prefs-pdf-analysis-tables">检测表格结构</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" />
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" preference="pdfAnalysis.tableDetection" />
 
         <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" data-l10n-id="prefs-pdf-analysis-formulas">检测数学公式</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" />
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" preference="pdfAnalysis.formulaDetection" />
 
         <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" data-l10n-id="prefs-pdf-analysis-charts">检测矢量图表</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" />
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" preference="pdfAnalysis.chartDetection" />
 
         <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" data-l10n-id="prefs-pdf-analysis-header-footer">过滤页眉/页脚/页码</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" />
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" preference="pdfAnalysis.headerFooterFilter" />
 
         <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" data-l10n-id="prefs-pdf-analysis-citations">识别引用标记</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" />
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" preference="pdfAnalysis.citationDetection" />
       </html:div>
     </groupbox>
 
@@ -961,6 +964,13 @@
           data-l10n-id="pref-brain-source-notes">用户笔记</html:label>
       </html:div>
 
+      <html:div class="brain-checkbox-row">
+        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-infer-relations"
+          preference="brain.inferRelations" />
+        <html:label for="zotero-prefpane-__addonRef__-brain-infer-relations"
+          data-l10n-id="pref-brain-infer-relations">推断概念间关系（消耗额外 Token）</html:label>
+      </html:div>
+
       <separator class="thin" />
 
       <html:div class="form-grid">
@@ -1082,11 +1092,51 @@
         data-l10n-id="pref-auto-annotation"
         label="添加标注时分析" />
 
+      <separator class="thin" />
+
+      <checkbox id="zotero-prefpane-__addonRef__-auto-scan-enabled"
+        preference="autoScan.enabled" native="true"
+        data-l10n-id="pref-auto-scan-enabled"
+        label="自动扫描条目元数据" />
+      <checkbox id="zotero-prefpane-__addonRef__-auto-scan-create-note"
+        preference="autoScan.createNote" native="true"
+        data-l10n-id="pref-auto-scan-create-note"
+        label="自动创建扫描笔记" />
+
       <html:div class="form-grid">
         <html:label data-l10n-id="pref-auto-delay">分析延迟 (ms)</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-autoAnalyze-delay"
           preference="autoAnalyze.delay" min="500" max="10000" step="500" value="2000"
+          style="width: 100px;" />
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Auto Actions (no LLM) ==================== -->
+    <groupbox aria-label="Auto Actions">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-auto-actions-title">自动操作（无 AI）</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-auto-actions-desc">
+        不消耗 AI Token 的自动化操作：撤稿检查、标签同步和重复检测。
+      </description>
+
+      <checkbox id="zotero-prefpane-__addonRef__-auto-actions-retraction-check"
+        preference="autoActions.retractionCheck" native="true"
+        data-l10n-id="pref-auto-actions-retraction-check"
+        label="新建条目时检查撤稿状态" />
+      <checkbox id="zotero-prefpane-__addonRef__-auto-actions-annotation-tag-sync"
+        preference="autoActions.annotationTagSync" native="true"
+        data-l10n-id="pref-auto-actions-annotation-tag-sync"
+        label="标注标签同步到父条目" />
+      <checkbox id="zotero-prefpane-__addonRef__-auto-actions-duplicate-check"
+        preference="autoActions.duplicateCheck" native="true"
+        data-l10n-id="pref-auto-actions-duplicate-check"
+        label="新建条目时检查重复" />
+
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-auto-actions-delay">操作延迟 (ms)</html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-auto-actions-delay"
+          preference="autoActions.delay" min="1000" max="30000" step="1000" value="3000"
           style="width: 100px;" />
       </html:div>
     </groupbox>

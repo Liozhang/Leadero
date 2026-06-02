@@ -111,6 +111,23 @@ pref-auto-annotation =
   .label = Analyze on annotation
 pref-auto-delay = Analysis delay (ms)
 
+# Auto Scan
+pref-auto-scan-enabled =
+  .label = Auto-scan item metadata
+pref-auto-scan-create-note =
+  .label = Auto-create scan notes
+
+# Auto Actions (no LLM)
+pref-auto-actions-title = Auto Actions (no AI)
+pref-auto-actions-desc = Automated actions that don't consume AI tokens: retraction check, tag sync, and duplicate detection.
+pref-auto-actions-retraction-check =
+  .label = Check retraction status for new items
+pref-auto-actions-annotation-tag-sync =
+  .label = Sync annotation tags to parent item
+pref-auto-actions-duplicate-check =
+  .label = Check for duplicates on new items
+pref-auto-actions-delay = Action delay (ms)
+
 # Semantic & Vision
 pref-tab-semantic = Semantic & Vision
 pref-vision-enabled =
@@ -275,6 +292,7 @@ pref-ai-feature-embedding-desc = Semantic search (reserved for future)
 pref-discovery-title = Discovery & Recommendations
 pref-discovery-desc = AI-driven paper discovery and research direction suggestions. Analyzes concepts from your library and recommends related research.
 pref-discovery-autoExtract-label = Auto-extract concepts (when analyzing new papers)
+pref-search-query-rewrite-label = AI query rewrite
 pref-discovery-blacklist-title = Search Exclusion List
 pref-discovery-blacklist-desc = Exclude low-quality sources. Papers from these domains or journals are automatically filtered from results. One per line.
 pref-discovery-blacklist-domains-label = Excluded Domains
@@ -301,6 +319,7 @@ pref-brain-sources = Knowledge Sources
 pref-brain-source-papers = Paper full text
 pref-brain-source-annotations = Annotations & highlights
 pref-brain-source-notes = User notes
+pref-brain-infer-relations = Infer concept relations (costs extra tokens)
 pref-brain-batch-limit = Batch extraction limit
 pref-brain-confidence = Minimum confidence
 pref-brain-abstraction = Minimum abstraction level

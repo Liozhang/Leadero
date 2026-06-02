@@ -111,6 +111,23 @@ pref-auto-annotation =
   .label = 添加标注时分析
 pref-auto-delay = 分析延迟 (ms)
 
+# 自动扫描
+pref-auto-scan-enabled =
+  .label = 自动扫描条目元数据
+pref-auto-scan-create-note =
+  .label = 自动创建扫描笔记
+
+# 自动操作（无 AI）
+pref-auto-actions-title = 自动操作（无 AI）
+pref-auto-actions-desc = 不消耗 AI Token 的自动化操作：撤稿检查、标签同步和重复检测。
+pref-auto-actions-retraction-check =
+  .label = 新建条目时检查撤稿状态
+pref-auto-actions-annotation-tag-sync =
+  .label = 标注标签同步到父条目
+pref-auto-actions-duplicate-check =
+  .label = 新建条目时检查重复
+pref-auto-actions-delay = 操作延迟 (ms)
+
 # 语义搜索 & 视觉
 pref-tab-semantic = 语义搜索 & 视觉
 pref-vision-enabled =
@@ -275,6 +292,7 @@ pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）
 pref-discovery-title = 发现与推荐
 pref-discovery-desc = AI 驱动的关联论文发现和科研方向建议。分析您库中的论文概念，自动推荐相关研究。
 pref-discovery-autoExtract-label = 自动提取概念（分析新论文时）
+pref-search-query-rewrite-label = AI 查询重写
 pref-discovery-blacklist-title = 搜索排除列表
 pref-discovery-blacklist-desc = 排除低质量来源。搜索结果中来自这些域名或期刊的论文将被自动过滤。每行一个。
 pref-discovery-blacklist-domains-label = 排除域名
@@ -301,6 +319,7 @@ pref-brain-sources = 知识来源
 pref-brain-source-papers = 论文全文
 pref-brain-source-annotations = 批注与高亮
 pref-brain-source-notes = 用户笔记
+pref-brain-infer-relations = 推断概念间关系（消耗额外 Token）
 pref-brain-batch-limit = 单次提取上限
 pref-brain-confidence = 最低置信度
 pref-brain-abstraction = 最低抽象层级
