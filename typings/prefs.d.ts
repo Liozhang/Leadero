@@ -137,7 +137,6 @@ declare namespace _ZoteroTypes {
       "pdfParser.mineru.apiKey": string;
       "pdfParser.mineru.backend": string;
       "pdfParser.mineru.parseMethod": string;
-
       "pdfParser.mineru.formulaEnable": boolean;
       "pdfParser.mineru.tableEnable": boolean;
       "pdfParser.mineru.returnImages": boolean;
@@ -188,7 +187,6 @@ declare namespace _ZoteroTypes {
       "brain.autoCleanup": boolean;
       "brain.cleanupInterval": number;
       "brain.inferRelations": boolean;
-
       "brain.schemaVersion": number;
       "tokenUsageSchemaVersion": number;
       "autoActions.retractionCheck": boolean;
