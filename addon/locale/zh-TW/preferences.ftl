@@ -180,6 +180,8 @@ pref-provider-empty-hint = 請點擊「編輯供應商」填寫 API Key 和 Base
 
 pref-preset-provider-placeholder = -- 快速新增預設供應商 --
 pref-preset-provider-added = 已新增 { $name }，請設定 API Key
+pref-save = 儲存
+pref-modal-close = 關閉
 
 # 供應商下拉分組標籤
 pref-provider-international = 國際
@@ -290,19 +292,19 @@ pref-brain-source-notes = 使用者筆記
 pref-brain-batch-limit = 單次提取上限
 pref-brain-confidence = 最低置信度
 pref-brain-abstraction = 最低抽象層級
-brain-level-L1 =
+brain-level-L1 = L1 — 實作細節
   .label = L1 — 實作細節
   .value = L1
-brain-level-L2 =
+brain-level-L2 = L2 — 具體方法
   .label = L2 — 具體方法
   .value = L2
-brain-level-L3 =
+brain-level-L3 = L3 — 方法論（推薦）
   .label = L3 — 方法論（推薦）
   .value = L3
-brain-level-L4 =
+brain-level-L4 = L4 — 理論框架
   .label = L4 — 理論框架
   .value = L4
-brain-level-L5 =
+brain-level-L5 = L5 — 元範式
   .label = L5 — 元範式
   .value = L5
 pref-brain-output-language = 輸出語言
@@ -348,6 +350,11 @@ pref-filter-all = -- 全部 --
 # 頻道名稱
 pref-channel-wecom = 企業微信
 pref-channel-dingtalk = 釘釘
+pref-channel-telegram = Telegram
+pref-channel-discord = Discord
+pref-channel-slack = Slack
+pref-channel-matrix = Matrix
+pref-channel-line = LINE
 
 # 認證（OAuth 供應商）
 pref-auth-status-label = 認證狀態
@@ -450,6 +457,12 @@ pref-channel-relay-hint = 需要外部中繼伺服器
 
 # ========== 搜尋引擎選單項目 ==========
 pref-search-engine-duckduckgo = DuckDuckGo（免費，無需金鑰）
+pref-search-engine-serper = Serper.dev (Google)
+pref-search-engine-brave = Brave Search
+pref-search-engine-tavily = Tavily
+pref-search-engine-serpapi = SerpAPI (Google)
+pref-search-engine-google = Google Custom Search
+pref-search-engine-bing = Bing Search
 pref-search-engine-perplexity = Perplexity（AI 搜尋）
 pref-search-engine-exa = Exa.ai（語意搜尋）
 pref-search-engine-searxng = SearXNG（自架）

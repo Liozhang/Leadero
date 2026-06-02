@@ -21,7 +21,12 @@ export function sanitizeSvgHtml(html: string): string {
   }
 
   removeUnsafe(doc.documentElement);
-  return new XMLSerializer().serializeToString(doc);
+  const serialized = new XMLSerializer().serializeToString(doc);
+  // XMLSerializer may add xmlns attributes to child elements when serializing
+  // an SVG document. React warns "Removed unsafe attribute xmlns" when it
+  // encounters xmlns on non-root elements (e.g. <div>). In innerHTML context
+  // the namespace is implicit, so stripping is safe.
+  return serialized.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, "");
 }
 
 function removeUnsafe(root: Element): void {

@@ -76,7 +76,10 @@ class FileManager {
     return await this.readBinaryContentsLegacy(filePath);
   }
 
-  pathToFile(path: string): nsIFile {
+  pathToFile(path: string): nsIFile | null {
+    if (!path || typeof path !== "string" || !path.trim()) {
+      return null;
+    }
     const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
       .createInstance((globalThis as any).Ci.nsIFile);
     file.initWithPath(path);
@@ -376,6 +379,7 @@ class FileManager {
 
   private async readContentsLegacy(filePath: string): Promise<string> {
     const file = this.pathToFile(filePath);
+    if (!file) throw new Error(`Invalid file path: "${filePath}"`);
 
     const FileInputStream = (globalThis as any).Cc[
       "@mozilla.org/network/file-input-stream;1"
@@ -404,6 +408,7 @@ class FileManager {
 
   private async readBinaryContentsLegacy(filePath: string): Promise<ArrayBuffer> {
     const file = this.pathToFile(filePath);
+    if (!file) throw new Error(`Invalid file path: "${filePath}"`);
 
     const FileInputStream = (globalThis as any).Cc[
       "@mozilla.org/network/file-input-stream;1"
@@ -467,6 +472,7 @@ class FileManager {
     onChunk: (chunk: string, offset: number) => void
   ): Promise<void> {
     const file = this.pathToFile(filePath);
+    if (!file) throw new Error(`Invalid file path: "${filePath}"`);
     const totalSize = file.fileSize || 0;
 
     const FileInputStream = (globalThis as any).Cc[

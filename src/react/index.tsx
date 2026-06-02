@@ -159,6 +159,12 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
               <BrainDashboard />
             </Provider>
           );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <BrainDashboard />
+            </Provider>
+          );
         });
         return;
       }
@@ -170,6 +176,12 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         // Timeout protection: render even if locale cache fails to load
         const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
         Promise.race([initLocaleCache(), localeTimeout]).then(() => {
+          root.render(
+            <Provider store={store}>
+              <UsageDashboard />
+            </Provider>
+          );
+        }).catch(() => {
           root.render(
             <Provider store={store}>
               <UsageDashboard />
@@ -189,6 +201,12 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
               <ResearchDashboard />
             </Provider>
           );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <ResearchDashboard />
+            </Provider>
+          );
         });
         return;
       }
@@ -200,6 +218,13 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
         // Await locale cache before rendering ChatPane to avoid raw i18n key flash
         initLocaleCache().then(() => {
+          root.render(
+            <Provider store={store}>
+              <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
+            </Provider>
+          );
+        }).catch(() => {
+          // Render even if locale cache fails — strings fall back to raw keys
           root.render(
             <Provider store={store}>
               <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
