@@ -29,13 +29,11 @@ interface SlashMenuProps {
 function getCommands(): SlashMenuItem[] {
   return [
     // ── Shortcuts (ceremonial / disambiguation) ──
-    { label: getString('slash-research'), description: getString('slash-research-desc'), prompt: '/research ', icon: 'flask', group: getString('slash-group-shortcuts') },
     { label: getString('slash-find'), description: getString('slash-find-desc'), prompt: 'Search academic literature for: ', icon: 'microscope', group: getString('slash-group-shortcuts') },
     { label: getString('slash-import'), description: getString('slash-import-desc'), prompt: 'Import article: ', icon: 'import', group: getString('slash-group-shortcuts') },
     { label: getString('slash-find-pdf'), description: getString('slash-find-pdf-desc'), prompt: 'Find and attach PDFs for the selected items', icon: 'fileDown', group: getString('slash-group-shortcuts') },
     { label: getString('slash-bibtex'), description: getString('slash-bibtex-desc'), prompt: 'Export BibTeX for the selected items', icon: 'fileUp', group: getString('slash-group-shortcuts') },
     // ── Commands ──
-    { label: getString('slash-help'), description: getString('slash-help-desc'), prompt: '/help', icon: 'alertCircle', group: getString('slash-group-commands') },
     { label: getString('slash-clear'), description: getString('slash-clear-desc'), prompt: '/clear', icon: 'broom', group: getString('slash-group-commands') },
     { label: getString('slash-undo'), description: getString('slash-undo-desc'), prompt: '/undo', icon: 'undo', group: getString('slash-group-commands') },
     { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), prompt: '/new', icon: 'plus', group: getString('slash-group-commands') },

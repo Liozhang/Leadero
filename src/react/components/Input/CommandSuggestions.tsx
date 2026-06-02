@@ -15,13 +15,10 @@ export interface CommandSuggestion {
   prompt: string;
 }
 
-const COMMAND_SUGGESTIONS: CommandSuggestion[] = [
-  { command: '/research', labelKey: 'cmd-suggest-research', descKey: 'slash-research-desc', icon: 'flask', prompt: '/research ' },
-  { command: '/summarize', labelKey: 'cmd-suggest-summarize', descKey: 'slash-summarize-desc', icon: 'search', prompt: '/summarize ' },
-  { command: '/help', labelKey: 'cmd-suggest-help', descKey: 'slash-help-desc', icon: 'alertCircle', prompt: '/help' },
-];
+const COMMAND_SUGGESTIONS: CommandSuggestion[] = [];
 
 export function CommandSuggestions({ onSelect }: { onSelect: (prompt: string) => void }) {
+  if (COMMAND_SUGGESTIONS.length === 0) return null;
   return (
     <div className="cmd-suggest-row">
       {COMMAND_SUGGESTIONS.map((cmd) => (
