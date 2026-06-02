@@ -3,6 +3,10 @@
  * Separate from chat's research atoms to avoid polluting chat state.
  */
 
+import type { ResearchReport } from '../../core/research/types';
+
+export type { ResearchReport };
+
 /** Dashboard view modes */
 export type ResearchDashView = 'empty' | 'new' | 'active' | 'completed';
 
@@ -11,13 +15,13 @@ export type ResearchDashFilter = 'all' | 'running' | 'paused' | 'completed';
 
 /** Research session summary (from orchestrator.listSessions) */
 export interface ResearchSessionSummary {
-  id: string;
+  sessionId: string;
   question: string;
   status: string;
   createdAt: number;
   updatedAt?: number;
+  completedAt?: number;
   currentPhaseIndex?: number;
-  report?: any;
+  report?: ResearchReport | null;
   error?: string;
 }
-

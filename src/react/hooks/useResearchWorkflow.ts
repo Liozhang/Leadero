@@ -108,18 +108,22 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
     return () => clearTimeout(timer);
   }, [location]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Map a backend ResearchSession to the UI PausedSession shape */
+  function mapToPausedSession(s: any): PausedSession {
+    return {
+      sessionId: s.sessionId,
+      question: s.question,
+      timestamp: s.updatedAt || s.createdAt,
+      currentPhaseIndex: s.currentPhaseIndex,
+      error: s.error,
+    };
+  }
+
   // Auto-load paused sessions when research enters paused state (e.g. after cancel)
   useEffect(() => {
     if (researchState?.phase === 'paused' && api?.research?.listPausedSessions) {
       api.research.listPausedSessions().then((paused) => {
-        const mapped = (paused as any[]).map((s: any) => ({
-          sessionId: s.sessionId,
-          question: s.question,
-          timestamp: s.createdAt,
-          currentPhaseIndex: s.currentPhaseIndex,
-          error: s.error,
-        }));
-        setPausedSessions(mapped);
+        setPausedSessions((paused as any[]).map(mapToPausedSession));
       }).catch(() => {});
     }
   }, [researchState?.phase, api]);
@@ -146,14 +150,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
       }
       const paused = await api.research.listPausedSessions();
       if (paused.length > 0) {
-        const mapped = paused.map((s: any) => ({
-          sessionId: s.sessionId,
-          question: s.question,
-          timestamp: s.updatedAt || s.createdAt,
-          currentPhaseIndex: s.currentPhaseIndex,
-          error: s.error,
-        }));
-        setPausedSessions(mapped);
+        setPausedSessions((paused as any[]).map(mapToPausedSession));
         getStore().set(researchStateAtom, { phase: 'paused' });
       } else {
         addSystemMessage(getString('research-usage'));

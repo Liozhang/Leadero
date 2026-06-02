@@ -5,18 +5,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
+import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
-
-const bridge = (): any => (window as any).__bridge;
-
-async function researchRequest<T = any>(method: string, payload?: any): Promise<T | null> {
-  const b = (window as any).__bridge;
-  if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload);
-  if (res?.success && res.data != null) return res.data;
-  if (res?.error) throw new Error(res.error);
-  return null;
-}
 
 interface NewResearchFormProps {
   onStart: (config: ResearchConfig) => void;

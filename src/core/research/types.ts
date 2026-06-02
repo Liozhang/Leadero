@@ -49,6 +49,8 @@ export interface ResearchSession {
   researchCollectionId?: number;
   /** Last completed phase (0=not started, 1-5=phase completed) */
   currentPhaseIndex?: number;
+  /** Final report (populated when status is 'completed') */
+  report?: ResearchReport | null;
 }
 
 /** Configuration for starting a research session */

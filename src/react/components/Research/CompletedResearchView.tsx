@@ -8,6 +8,16 @@ import React, { useState } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
+import type { ResearchReport } from '../../../core/research/types';
+
+function statusLabel(status: string): string {
+  switch (status) {
+    case 'completed': return 'research-status-completed';
+    case 'failed': return 'research-status-failed';
+    case 'cancelled': return 'research-status-cancelled';
+    default: return 'research-status-' + status;
+  }
+}
 
 type ReportTab = 'report' | 'bibliography' | 'evidence';
 
@@ -31,10 +41,25 @@ export function CompletedResearchView({ session, onCopy, onExport }: CompletedRe
     <div className="research-dash-report">
       <div className="research-dash-report-header">
         <div className="research-dash-report-question">{session.question}</div>
+        {session.error && session.status !== 'completed' && (
+          <div className="research-dash-report-error" style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-red, #cf222e)', marginTop: 'var(--space-1)' }}>
+            {session.error}
+          </div>
+        )}
         <div className="research-dash-report-meta">
+          <span className="research-dash-report-status" style={{
+            display: 'inline-block', padding: '1px 8px', borderRadius: 'var(--radius-sm)',
+            fontSize: 'var(--text-xs)', fontWeight: 500,
+            background: session.status === 'completed' ? 'var(--accent-green, #2da44e)'
+              : session.status === 'failed' ? 'var(--accent-red, #cf222e)'
+              : 'var(--fill-tertiary, #999)',
+            color: '#fff', marginRight: 'var(--space-2)',
+          }}>
+            {getString(statusLabel(session.status))}
+          </span>
           {getString('research-report-date', { date: new Date(session.updatedAt || session.createdAt).toLocaleString() })}
           {report?.confidence != null && (
-            <> · {getString('research-report-confidence', { confidence: Math.round((report.confidence as number) * 100) })}</>
+            <> · {getString('research-report-confidence', { confidence: Math.round(report.confidence * 100) })}</>
           )}
         </div>
       </div>
@@ -72,7 +97,7 @@ export function CompletedResearchView({ session, onCopy, onExport }: CompletedRe
   );
 }
 
-function renderReportTab(report: any): React.ReactNode {
+function renderReportTab(report: ResearchReport | null | undefined): React.ReactNode {
   if (!report) {
     return <div className="research-dash-report-empty">{getString('research-report-empty')}</div>;
   }
@@ -83,14 +108,13 @@ function renderReportTab(report: any): React.ReactNode {
   return <MarkdownRenderer content={content} />;
 }
 
-function renderBibliographyTab(report: any): React.ReactNode {
+function renderBibliographyTab(report: ResearchReport | null | undefined): React.ReactNode {
   if (!report?.bibliography?.length) {
     return <div className="research-dash-report-empty">{getString('research-bibliography-empty')}</div>;
   }
-  const entries = report.bibliography as Array<{ citation: string; itemId?: number }>;
   return (
     <ol style={{ paddingLeft: 'var(--space-5)', lineHeight: 1.8 }}>
-      {entries.map((entry, i) => (
+      {report.bibliography.map((entry, i) => (
         <li key={i} style={{ marginBottom: 'var(--space-2)' }}>
           {entry.citation}
         </li>
@@ -99,26 +123,11 @@ function renderBibliographyTab(report: any): React.ReactNode {
   );
 }
 
-function renderEvidenceTab(report: any): React.ReactNode {
-  if (!report?.evidence?.length) {
-    return <div className="research-dash-report-empty">{getString('research-evidence-empty')}</div>;
+function renderEvidenceTab(report: ResearchReport | null | undefined): React.ReactNode {
+  if (!report) {
+    return <div className="research-dash-report-empty">{getString('research-report-empty')}</div>;
   }
-  const items = report.evidence as Array<{ title: string; source: string; type: string }>;
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      {items.map((item, i) => (
-        <div key={i} className="research-dash-report-evidence-item">
-          <span className="research-dash-report-evidence-type" style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary)' }}>
-            [{item.type}]
-          </span>
-          <span style={{ marginLeft: 'var(--space-2)' }}>{item.title}</span>
-          {item.source && (
-            <span style={{ marginLeft: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary)' }}>
-              — {item.source}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
+  // ResearchReport doesn't have an evidence field — evidence lives in EvidenceStore/Zotero notes
+  // This tab is kept for forward compatibility if evidence is added to report later
+  return <div className="research-dash-report-empty">{getString('research-evidence-empty')}</div>;
 }

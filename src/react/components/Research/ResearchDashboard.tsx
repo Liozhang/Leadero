@@ -9,14 +9,13 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
 import {
   type ResearchDashView,
   type ResearchDashFilter,
   type ResearchSessionSummary,
 } from '../../atoms/researchWindow';
-import type { ResearchConfig } from '../../../core/research/types';
+import type { ResearchConfig, ResearchReport } from '../../../core/research/types';
 
 import { EmptyResearchState } from './EmptyResearchState';
 import { TaskCard } from './TaskCard';
@@ -24,17 +23,9 @@ import { NewResearchForm } from './NewResearchForm';
 import { ActiveResearchView } from './ActiveResearchView';
 import { CompletedResearchView } from './CompletedResearchView';
 
-const bridge = (): PostMessageBridge => (window as any).__bridge;
+import { researchRequest } from './researchRequest';
 
-/** Unwrap bridge response: { success, data } → data, or null on failure. */
-async function researchRequest<T = any>(method: string, payload?: any): Promise<T | null> {
-  const b = (window as any).__bridge;
-  if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload);
-  if (res?.success && res.data != null) return res.data;
-  if (res?.error) throw new Error(res.error);
-  return null;
-}
+const bridge = (): any => (window as any).__bridge;
 
 /* ── Filter tab definitions ── */
 const FILTER_TABS: { id: ResearchDashFilter; labelKey: string }[] = [
@@ -76,6 +67,7 @@ export function ResearchDashboard(): React.ReactElement {
     dimensions: [] as string[], sections: [] as string[], toolCallCount: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   const progressRef = useRef(progress);
   progressRef.current = progress;
@@ -90,7 +82,9 @@ export function ResearchDashboard(): React.ReactElement {
       if (Array.isArray(result)) {
         setSessions(result);
       }
-    } catch { /* bridge error */ }
+    } catch (e: any) {
+      setLastError(e?.message || 'Failed to load sessions');
+    }
     setLoading(false);
   }, []);
 
@@ -147,7 +141,7 @@ export function ResearchDashboard(): React.ReactElement {
   const filteredSessions = sessions.filter(s => sessionMatchesFilter(s, filter));
 
   /* ── Selected session ── */
-  const selectedSession = sessions.find(s => s.id === selectedId) ?? null;
+  const selectedSession = sessions.find(s => s.sessionId === selectedId) ?? null;
 
   /* ── Handlers ── */
 
@@ -156,7 +150,7 @@ export function ResearchDashboard(): React.ReactElement {
   };
 
   const handleTaskClick = (session: ResearchSessionSummary) => {
-    setSelectedId(session.id);
+    setSelectedId(session.sessionId);
     setView(statusToView(session.status));
   };
 
@@ -166,41 +160,48 @@ export function ResearchDashboard(): React.ReactElement {
   };
 
   const handleStartResearch = async (config: ResearchConfig) => {
+    setLastError(null);
     try {
       const result = await researchRequest<{ sessionId: string }>('research.start', config);
       if (result?.sessionId) {
         setSelectedId(result.sessionId);
         setView('active');
-        // Refresh sessions list
         await loadSessions();
       }
     } catch (e: any) {
-      // Error handling — the bridge will surface errors
-      // For now just stay on the form
+      setLastError(e?.message || 'Failed to start research');
     }
   };
 
   const handleCancel = async () => {
     if (!selectedId) return;
+    setLastError(null);
     try {
       await researchRequest('research.cancel', { sessionId: selectedId });
-    } catch { /* silent */ }
+    } catch (e: any) {
+      setLastError(e?.message || 'Failed to cancel research');
+    }
   };
 
   const handleResume = async () => {
     if (!selectedId) return;
+    setLastError(null);
     try {
       await researchRequest('research.resume', { sessionId: selectedId });
-    } catch { /* silent */ }
+    } catch (e: any) {
+      setLastError(e?.message || 'Failed to resume research');
+    }
   };
 
   const handleCopy = async () => {
-    const report = selectedSession?.report;
+    const report = selectedSession?.report as ResearchReport | undefined | null;
     const content = report?.fullContent || report?.summary || '';
     if (!content) return;
     try {
       await navigator.clipboard.writeText(content);
-    } catch { /* silent */ }
+    } catch {
+      setLastError('Failed to copy to clipboard');
+    }
   };
 
   const handleExport = () => {
@@ -212,7 +213,7 @@ export function ResearchDashboard(): React.ReactElement {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `research-${selectedSession?.id || Date.now()}.md`;
+      a.download = `research-${selectedSession?.sessionId || Date.now()}.md`;
       a.click();
       URL.revokeObjectURL(url);
     } catch { /* silent */ }
@@ -222,6 +223,26 @@ export function ResearchDashboard(): React.ReactElement {
 
   return (
     <div className="research-dash">
+      {/* Error banner */}
+      {lastError && (
+        <div
+          className="research-dash-error"
+          style={{
+            position: 'absolute', top: 0, left: 0, right: 0, zIndex: 100,
+            padding: '8px 12px', background: 'var(--accent-red, #cf222e)', color: '#fff',
+            fontSize: 'var(--text-sm)', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          }}
+        >
+          <span>{lastError}</span>
+          <button
+            style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)', padding: '0 4px' }}
+            onClick={() => setLastError(null)}
+          >
+            {'\u2715'}
+          </button>
+        </div>
+      )}
+
       {/* Left nav panel */}
       <nav className="research-dash-nav">
         <div className="research-dash-nav-header">
@@ -255,9 +276,9 @@ export function ResearchDashboard(): React.ReactElement {
           ) : (
             filteredSessions.map(session => (
               <TaskCard
-                key={session.id}
+                key={session.sessionId}
                 session={session}
-                isSelected={selectedId === session.id}
+                isSelected={selectedId === session.sessionId}
                 onClick={() => handleTaskClick(session)}
               />
             ))

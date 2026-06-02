@@ -1778,7 +1778,7 @@ class ResearchOrchestrator {
       await evidenceStore.flush();
       const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts, allReadNoteIds);
 
-      await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now() });
+      await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now(), report: reportData });
       completeQueue(queueId, getString('research-complete'));
       onProgress?.({ stage: 'done', type: 'stage', detail: getString('research-complete') });
 

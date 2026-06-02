@@ -46,6 +46,11 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
 ];
 
+/** Lazy-loaded ResearchOrchestrator singleton */
+function getOrchestrator(): Promise<any> {
+  return import('../../core/research/ResearchOrchestrator').then(m => m.default.getInstance());
+}
+
 export class ResearchWindowBridge {
   private win: Window | null = null;
   private iframeWindow: Window | null = null;
@@ -89,18 +94,17 @@ export class ResearchWindowBridge {
     try {
       switch (method) {
         case 'research.listSessions': {
-          const RO = (await import('../../core/research/ResearchOrchestrator')) as any;
-          result = await RO.default.getInstance().listSessions();
+          result = await getOrchestrator().then(o => o.listSessions());
           break;
         }
         case 'research.getSession': {
-          const RO1 = (await import('../../core/research/ResearchOrchestrator')) as any;
-          result = await RO1.default.getInstance().getSession(payload?.id);
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          result = await getOrchestrator().then(o => o.getSession(sid));
           break;
         }
         case 'research.start': {
-          const RO2 = (await import('../../core/research/ResearchOrchestrator')) as any;
-          const orchestrator = RO2.default.getInstance();
+          const orchestrator = await getOrchestrator();
           const config = payload?.config || {};
 
           const startResult = await orchestrator.startResearch(config, (event: any) => {
@@ -150,20 +154,20 @@ export class ResearchWindowBridge {
           break;
         }
         case 'research.cancel': {
-          const RO3 = (await import('../../core/research/ResearchOrchestrator')) as any;
-          RO3.default.getInstance().cancel(this.activeResearchSessionId ?? undefined);
+          const sid = payload?.sessionId ?? this.activeResearchSessionId;
+          if (!sid) { error = 'No active research session'; break; }
+          await getOrchestrator().then(o => o.cancel(sid));
           result = { success: true };
           break;
         }
         case 'research.resume': {
-          const RO4 = (await import('../../core/research/ResearchOrchestrator')) as any;
-          const orchestrator = RO4.default.getInstance();
-          const sessionId = payload?.sessionId;
-          if (!sessionId) { error = 'sessionId is required'; break; }
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
 
-          this.activeResearchSessionId = sessionId;
+          this.activeResearchSessionId = sid;
+          const orchestrator = await getOrchestrator();
 
-          const resumeResult = await orchestrator.resumeResearch(sessionId, (event: any) => {
+          const resumeResult = await orchestrator.resumeResearch(sid, (event: any) => {
             this.sendNotifyToIframe('research.progress', event);
           });
 
@@ -176,7 +180,7 @@ export class ResearchWindowBridge {
 
           if (resumeResult?.cancelled || resumeResult?.paused) {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.paused', { sessionId });
+            this.sendNotifyToIframe('research.paused', { sessionId: sid });
             result = { paused: true };
             break;
           }
@@ -184,7 +188,7 @@ export class ResearchWindowBridge {
           if (resumeResult?.report?.fullContent) {
             this.activeResearchSessionId = null;
             this.sendNotifyToIframe('research.completed', {
-              sessionId,
+              sessionId: sid,
               report: resumeResult.report,
             });
             result = { completed: true };
@@ -196,30 +200,28 @@ export class ResearchWindowBridge {
           break;
         }
         case 'research.deleteSession': {
-          const RO5 = (await import('../../core/research/ResearchOrchestrator')) as any;
-          await RO5.default.getInstance().deleteSession(payload?.id);
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          await getOrchestrator().then(o => o.deleteSession(sid));
           result = { success: true };
           break;
         }
         case 'research.reconnect': {
-          const RO6 = (await import('../../core/research/ResearchOrchestrator')) as any;
-          const orchestrator = RO6.default.getInstance();
-          // Find executing session
+          const orchestrator = await getOrchestrator();
           const sessions = await orchestrator.listSessions();
           const active = sessions.find((s: any) => s.status === 'executing');
           if (active) {
-            this.activeResearchSessionId = active.id;
-            // TODO: setProgressCallback will be wired in Phase 4
-            result = { reconnected: true, sessionId: active.id };
+            this.activeResearchSessionId = active.sessionId;
+            result = { reconnected: true, sessionId: active.sessionId };
           } else {
             result = { reconnected: false };
           }
           break;
         }
         case 'research.getReport': {
-          // Load report from session data + evidence notes
-          const RO7 = (await import('../../core/research/ResearchOrchestrator')) as any;
-          const session = await RO7.default.getInstance().getSession(payload?.sessionId);
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          const session = await getOrchestrator().then(o => o.getSession(sid));
           if (session?.report) {
             result = session.report;
           } else {
@@ -257,10 +259,10 @@ export class ResearchWindowBridge {
           break;
         }
         case 'locale.getAll': {
-          const api2 = buildLeaderoAPI();
+          const api = buildLeaderoAPI();
           const localeMap: Record<string, string> = {};
           for (const key of RESEARCH_LOCALE_KEYS) {
-            try { localeMap[key] = api2.locale.getString(key); }
+            try { localeMap[key] = api.locale.getString(key); }
             catch { localeMap[key] = key; }
           }
           result = localeMap;
