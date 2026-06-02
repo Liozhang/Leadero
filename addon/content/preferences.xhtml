@@ -138,13 +138,13 @@
 
             <html:label data-l10n-id="pref-model-maxoutput-label">最大输出上下文</html:label>
             <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" style="width: 120px;" />
+          </html:div>
+          <html:div class="form-grid">
+              <html:input type="checkbox" id="leadero-model-thinking" />
+              <html:label for="leadero-model-thinking" data-l10n-id="pref-model-thinking-enabled">启用深度思考</html:label>
 
-            <html:label class="pref-checkbox-label" for="leadero-model-thinking" data-l10n-id="pref-model-thinking-enabled">启用深度思考</html:label>
-            <html:input type="checkbox" id="leadero-model-thinking" />
-
-            <html:label class="pref-checkbox-label" for="leadero-model-vision" data-l10n-id="pref-model-vision">视觉支持</html:label>
-            <html:input type="checkbox" id="leadero-model-vision" />
-
+              <html:input type="checkbox" id="leadero-model-vision" />
+              <html:label for="leadero-model-vision" data-l10n-id="pref-model-vision">视觉支持</html:label>
           </html:div>
           <!-- datalist outside form-grid to avoid rogue grid item -->
           <html:datalist id="leadero-model-recommended-list" />
@@ -642,11 +642,11 @@
       </description>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-discovery-autoExtract" data-l10n-id="pref-discovery-autoExtract-label">自动提取概念（分析新论文时）</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-discovery-autoExtract" preference="discovery.autoExtract" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-discovery-autoExtract" preference="discovery.autoExtract" />
+          <html:label for="zotero-prefpane-__addonRef__-discovery-autoExtract" data-l10n-id="pref-discovery-autoExtract-label">自动提取概念（分析新论文时）</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-search-query-rewrite" data-l10n-id="pref-search-query-rewrite-label">AI 查询重写</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-search-query-rewrite" preference="search.queryRewrite" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-search-query-rewrite" preference="search.queryRewrite" />
+          <html:label for="zotero-prefpane-__addonRef__-search-query-rewrite" data-l10n-id="pref-search-query-rewrite-label">AI 查询重写</html:label>
       </html:div>
 
       <label data-l10n-id="pref-discovery-blacklist-title">搜索排除列表</label>
@@ -679,26 +679,26 @@
       </description>
 
       <html:div class="form-grid">
-        <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" data-l10n-id="prefs-pdf-analysis-enable">启用高级分析</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" preference="pdfAnalysis.enabled" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" preference="pdfAnalysis.enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" data-l10n-id="prefs-pdf-analysis-enable">启用高级分析</html:label>
 
-        <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" data-l10n-id="prefs-pdf-analysis-columns">检测多栏布局</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" preference="pdfAnalysis.columnDetection" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" preference="pdfAnalysis.columnDetection" />
+          <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" data-l10n-id="prefs-pdf-analysis-columns">检测多栏布局</html:label>
 
-        <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" data-l10n-id="prefs-pdf-analysis-tables">检测表格结构</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" preference="pdfAnalysis.tableDetection" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" preference="pdfAnalysis.tableDetection" />
+          <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" data-l10n-id="prefs-pdf-analysis-tables">检测表格结构</html:label>
 
-        <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" data-l10n-id="prefs-pdf-analysis-formulas">检测数学公式</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" preference="pdfAnalysis.formulaDetection" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" preference="pdfAnalysis.formulaDetection" />
+          <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" data-l10n-id="prefs-pdf-analysis-formulas">检测数学公式</html:label>
 
-        <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" data-l10n-id="prefs-pdf-analysis-charts">检测矢量图表</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" preference="pdfAnalysis.chartDetection" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" preference="pdfAnalysis.chartDetection" />
+          <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" data-l10n-id="prefs-pdf-analysis-charts">检测矢量图表</html:label>
 
-        <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" data-l10n-id="prefs-pdf-analysis-header-footer">过滤页眉/页脚/页码</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" preference="pdfAnalysis.headerFooterFilter" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" preference="pdfAnalysis.headerFooterFilter" />
+          <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" data-l10n-id="prefs-pdf-analysis-header-footer">过滤页眉/页脚/页码</html:label>
 
-        <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" data-l10n-id="prefs-pdf-analysis-citations">识别引用标记</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" preference="pdfAnalysis.citationDetection" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" preference="pdfAnalysis.citationDetection" />
+          <html:label for="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" data-l10n-id="prefs-pdf-analysis-citations">识别引用标记</html:label>
       </html:div>
     </groupbox>
 
@@ -710,9 +710,10 @@
       </description>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-enabled" data-l10n-id="prefs-mineru-enable">启用 MinerU</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-enabled" />
-
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-mineru-enabled" data-l10n-id="prefs-mineru-enable">启用 MinerU</html:label>
+      </html:div>
+      <html:div class="form-grid">
         <html:label data-l10n-id="prefs-mineru-server">服务地址</html:label>
         <html:input type="text" id="zotero-prefpane-__addonRef__-mineru-server-url"
           placeholder="http://127.0.0.1:8000" />
@@ -739,17 +740,18 @@
           </menupopup>
         </menulist>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-formula" data-l10n-id="prefs-mineru-formula">公式识别</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
-
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-table" data-l10n-id="prefs-mineru-table">表格识别</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
-
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-images" data-l10n-id="prefs-mineru-images">提取图片</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
-
         <html:label data-l10n-id="prefs-mineru-timeout">超时 (秒)</html:label>
         <html:input type="number" id="zotero-prefpane-__addonRef__-mineru-timeout" min="30" max="600" />
+      </html:div>
+      <html:div class="form-grid">
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
+          <html:label for="zotero-prefpane-__addonRef__-mineru-formula" data-l10n-id="prefs-mineru-formula">公式识别</html:label>
+
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
+          <html:label for="zotero-prefpane-__addonRef__-mineru-table" data-l10n-id="prefs-mineru-table">表格识别</html:label>
+
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
+          <html:label for="zotero-prefpane-__addonRef__-mineru-images" data-l10n-id="prefs-mineru-images">提取图片</html:label>
       </html:div>
 
       <html:div class="full-width" style="margin-top: 8px;">
@@ -913,27 +915,28 @@
       </description>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-token-accepted" data-l10n-id="pref-brain-token-accepted">我已了解 token 消耗风险</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-token-accepted" preference="brain.tokenWarningAccepted" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-token-accepted" preference="brain.tokenWarningAccepted" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-token-accepted" data-l10n-id="pref-brain-token-accepted">我已了解 token 消耗风险</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-enabled" data-l10n-id="pref-brain-enabled">启用学术脑</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-enabled" preference="brain.enabled" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-enabled" preference="brain.enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-enabled" data-l10n-id="pref-brain-enabled">启用学术脑</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-manual-only" data-l10n-id="pref-brain-manual-only">仅手动触发（不自动学习）</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-manual-only" preference="brain.manualOnly" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-manual-only" preference="brain.manualOnly" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-manual-only" data-l10n-id="pref-brain-manual-only">仅手动触发（不自动学习）</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-source-papers" data-l10n-id="pref-brain-source-papers">论文全文</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-papers" preference="brain.source.papers" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-papers" preference="brain.source.papers" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-source-papers" data-l10n-id="pref-brain-source-papers">论文全文</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-source-annotations" data-l10n-id="pref-brain-source-annotations">批注与高亮</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-annotations" preference="brain.source.annotations" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-annotations" preference="brain.source.annotations" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-source-annotations" data-l10n-id="pref-brain-source-annotations">批注与高亮</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-source-notes" data-l10n-id="pref-brain-source-notes">用户笔记</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-notes" preference="brain.source.notes" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-notes" preference="brain.source.notes" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-source-notes" data-l10n-id="pref-brain-source-notes">用户笔记</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-infer-relations" data-l10n-id="pref-brain-infer-relations">推断概念间关系（消耗额外 Token）</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-infer-relations" preference="brain.inferRelations" />
-
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-infer-relations" preference="brain.inferRelations" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-infer-relations" data-l10n-id="pref-brain-infer-relations">推断概念间关系（消耗额外 Token）</html:label>
+      </html:div>
+      <html:div class="form-grid">
         <html:label data-l10n-id="pref-brain-batch-limit">单次提取上限</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-brain-batch-limit"
@@ -983,8 +986,8 @@
       </hbox>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-brain-auto-cleanup" data-l10n-id="pref-brain-auto-cleanup">自动清理孤立知识</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-auto-cleanup" preference="brain.autoCleanup" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-auto-cleanup" preference="brain.autoCleanup" />
+          <html:label for="zotero-prefpane-__addonRef__-brain-auto-cleanup" data-l10n-id="pref-brain-auto-cleanup">自动清理孤立知识</html:label>
       </html:div>
     </groupbox>
 
@@ -1006,8 +1009,10 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-mcp-client">MCP 客户端</html:h2></label>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mcp-client-enabled" data-l10n-id="pref-mcp-client-enabled">启用 MCP 客户端</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mcp-client-enabled" preference="mcp.client.enabled" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mcp-client-enabled" preference="mcp.client.enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-mcp-client-enabled" data-l10n-id="pref-mcp-client-enabled">启用 MCP 客户端</html:label>
+      </html:div>
+      <html:div class="form-grid">
         <html:label data-l10n-id="pref-mcp-servers">服务器配置 (JSON)</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-mcp-client-servers"
@@ -1030,21 +1035,22 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-auto-analysis">自动分析</html:h2></label>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-new" data-l10n-id="pref-auto-new-label">新建条目时自动分析</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-new" preference="autoAnalyze.new" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-new" preference="autoAnalyze.new" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-new" data-l10n-id="pref-auto-new-label">新建条目时自动分析</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-tag" data-l10n-id="pref-auto-tag-label">标签变更时重新分析</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-tag" preference="autoAnalyze.tagChange" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-tag" preference="autoAnalyze.tagChange" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-tag" data-l10n-id="pref-auto-tag-label">标签变更时重新分析</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-annotation" data-l10n-id="pref-auto-annotation-label">添加标注时分析</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-annotation" preference="autoAnalyze.annotation" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-annotation" preference="autoAnalyze.annotation" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-annotation" data-l10n-id="pref-auto-annotation-label">添加标注时分析</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-scan-enabled" data-l10n-id="pref-auto-scan-enabled-label">自动扫描条目元数据</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-enabled" preference="autoScan.enabled" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-enabled" preference="autoScan.enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-scan-enabled" data-l10n-id="pref-auto-scan-enabled-label">自动扫描条目元数据</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-scan-create-note" data-l10n-id="pref-auto-scan-create-note-label">自动创建扫描笔记</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-create-note" preference="autoScan.createNote" />
-
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-create-note" preference="autoScan.createNote" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-scan-create-note" data-l10n-id="pref-auto-scan-create-note-label">自动创建扫描笔记</html:label>
+      </html:div>
+      <html:div class="form-grid">
         <html:label data-l10n-id="pref-auto-delay">分析延迟 (ms)</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-autoAnalyze-delay"
@@ -1061,15 +1067,16 @@
       </description>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-actions-retraction-check" data-l10n-id="pref-auto-actions-retraction-check-label">新建条目时检查撤稿状态</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-retraction-check" preference="autoActions.retractionCheck" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-retraction-check" preference="autoActions.retractionCheck" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-actions-retraction-check" data-l10n-id="pref-auto-actions-retraction-check-label">新建条目时检查撤稿状态</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-actions-annotation-tag-sync" data-l10n-id="pref-auto-actions-annotation-tag-sync-label">标注标签同步到父条目</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-annotation-tag-sync" preference="autoActions.annotationTagSync" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-annotation-tag-sync" preference="autoActions.annotationTagSync" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-actions-annotation-tag-sync" data-l10n-id="pref-auto-actions-annotation-tag-sync-label">标注标签同步到父条目</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-auto-actions-duplicate-check" data-l10n-id="pref-auto-actions-duplicate-check-label">新建条目时检查重复</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-duplicate-check" preference="autoActions.duplicateCheck" />
-
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-duplicate-check" preference="autoActions.duplicateCheck" />
+          <html:label for="zotero-prefpane-__addonRef__-auto-actions-duplicate-check" data-l10n-id="pref-auto-actions-duplicate-check-label">新建条目时检查重复</html:label>
+      </html:div>
+      <html:div class="form-grid">
         <html:label data-l10n-id="pref-auto-actions-delay">操作延迟 (ms)</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-auto-actions-delay"
@@ -1083,8 +1090,8 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-semantic">语义搜索 &amp; 视觉</html:h2></label>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-vision-enabled" data-l10n-id="pref-vision-enabled-label">启用视觉分析（图像输入）</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-vision-enabled" preference="vision.enabled" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-vision-enabled" preference="vision.enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-vision-enabled" data-l10n-id="pref-vision-enabled-label">启用视觉分析（图像输入）</html:label>
       </html:div>
     </groupbox>
 
@@ -1093,17 +1100,17 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-claude-code">Claude Code 集成</html:h2></label>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-cc-enabled" data-l10n-id="pref-cc-enabled-label">启用 Claude Code 集成</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-enabled" preference="claudeCode.enabled" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-enabled" preference="claudeCode.enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-cc-enabled" data-l10n-id="pref-cc-enabled-label">启用 Claude Code 集成</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-cc-import-config" data-l10n-id="pref-cc-import-config-label">导入 API 配置</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-import-config" preference="claudeCode.importConfig" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-import-config" preference="claudeCode.importConfig" />
+          <html:label for="zotero-prefpane-__addonRef__-cc-import-config" data-l10n-id="pref-cc-import-config-label">导入 API 配置</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-cc-import-skills" data-l10n-id="pref-cc-import-skills-label">导入 Skills</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-import-skills" preference="claudeCode.importSkills" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-import-skills" preference="claudeCode.importSkills" />
+          <html:label for="zotero-prefpane-__addonRef__-cc-import-skills" data-l10n-id="pref-cc-import-skills-label">导入 Skills</html:label>
 
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-cc-import-soul" data-l10n-id="pref-cc-import-soul-label">导入 CLAUDE.md 作为 Soul</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-import-soul" preference="claudeCode.importSoul" />
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-cc-import-soul" preference="claudeCode.importSoul" />
+          <html:label for="zotero-prefpane-__addonRef__-cc-import-soul" data-l10n-id="pref-cc-import-soul-label">导入 CLAUDE.md 作为 Soul</html:label>
       </html:div>
     </groupbox>
 
@@ -1112,9 +1119,10 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-advanced">高级设置</html:h2></label>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-debug" data-l10n-id="pref-enable-debug-label">启用调试日志</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-debug" preference="advanced.debugLog" />
-
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-debug" preference="advanced.debugLog" />
+          <html:label for="zotero-prefpane-__addonRef__-debug" data-l10n-id="pref-enable-debug-label">启用调试日志</html:label>
+      </html:div>
+      <html:div class="form-grid">
         <html:label data-l10n-id="pref-timeout-label">请求超时（毫秒）</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-timeout"
@@ -1131,9 +1139,10 @@
       </description>
 
       <html:div class="form-grid">
-        <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-code-exec-enabled" data-l10n-id="pref-code-exec-enabled-label">启用代码执行</html:label>
-        <html:input type="checkbox" id="zotero-prefpane-__addonRef__-code-exec-enabled" preference="security.codeExec.enabled" />
-
+                  <html:input type="checkbox" id="zotero-prefpane-__addonRef__-code-exec-enabled" preference="security.codeExec.enabled" />
+          <html:label for="zotero-prefpane-__addonRef__-code-exec-enabled" data-l10n-id="pref-code-exec-enabled-label">启用代码执行</html:label>
+      </html:div>
+      <html:div class="form-grid">
         <html:label data-l10n-id="pref-code-exec-timeout">执行超时（毫秒）</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-code-exec-timeout"
@@ -1206,10 +1215,64 @@
     <!-- ==================== About ==================== -->
     <groupbox aria-label="About">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-about">关于</html:h2></label>
-      <html:label
-        data-l10n-id="pref-help"
-        data-l10n-args='{"time": "__buildTime__", "name": "__addonName__", "version": "__buildVersion__"}'
-      />
+
+      <html:div class="pref-about-card">
+        <!-- Header: name + version -->
+        <html:div class="pref-about-header">
+          <html:div class="pref-about-name-row">
+            <html:span class="pref-about-name" data-l10n-id="pref-about-name">Leadero</html:span>
+            <html:span class="pref-about-version"
+              data-l10n-id="pref-about-version"
+              data-l10n-args='{"version": "__buildVersion__"}'>v{ $version }</html:span>
+          </html:div>
+          </html:div>
+
+        <!-- Description -->
+        <html:p class="pref-about-desc" data-l10n-id="pref-about-description">
+          AI-driven academic research assistant for Zotero.
+        </html:p>
+
+        <!-- Feature highlights -->
+        <html:div class="pref-about-features">
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-chat">AI 对话与文献分析</html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-soul">Soul 人格定制</html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-search">多源搜索与发现</html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-brain">学术知识图谱</html:span>
+          </html:div>
+        </html:div>
+
+        <!-- Links -->
+        <html:div class="pref-about-links">
+          <html:div class="pref-about-link" role="link" tabindex="0"
+            onclick="Zotero.launchURL('https://github.com/Liozhang/leadero')">
+            <html:span data-l10n-id="pref-about-link-repo">GitHub 仓库</html:span>
+          </html:div>
+          <html:div class="pref-about-link" role="link" tabindex="0"
+            onclick="Zotero.launchURL('https://github.com/Liozhang/leadero/issues')">
+            <html:span data-l10n-id="pref-about-link-issues">问题反馈</html:span>
+          </html:div>
+          <html:div class="pref-about-link" role="link" tabindex="0"
+            onclick="Zotero.launchURL('https://github.com/Liozhang/leadero/blob/main/LICENSE')">
+            <html:span data-l10n-id="pref-about-link-license">许可证 (MIT)</html:span>
+          </html:div>
+        </html:div>
+
+        <!-- Footer -->
+        <html:div class="pref-about-footer">
+          <html:span data-l10n-id="pref-about-copyright">Copyright 2025 nicepkg. Released under MIT License.</html:span>
+        </html:div>
+      </html:div>
     </groupbox>
 
     <!-- ==================== Security Note ==================== -->
