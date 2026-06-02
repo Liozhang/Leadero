@@ -55,8 +55,6 @@ export interface RouteBinding {
   match: {
     /** Zotero UI context */
     context?: "library" | "reader" | "chat" | "command" | "collection";
-    /** IM channel name (telegram/discord/slack/etc) */
-    channel?: string;
     /** Command keyword prefix match */
     command?: string;
   };
@@ -68,8 +66,6 @@ export interface RouteBinding {
 export interface RouteInput {
   /** Zotero UI context */
   context?: "library" | "reader" | "chat" | "command" | "collection";
-  /** IM channel name */
-  channel?: string;
   /** Command mode input text */
   command?: string;
 }

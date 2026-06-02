@@ -409,7 +409,6 @@ describe("ChatHistoryStore", () => {
         itemId: 12345,
         collectionId: 678,
         selectedText: "Selected text from PDF",
-        channelType: "telegram",
         extra: { customField: "value" },
       };
 

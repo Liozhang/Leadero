@@ -5,7 +5,6 @@ pref-help = { $name } v{ $version } 构建于 { $time }
 pref-tab-ai = AI 提供商
 pref-tab-soul = Soul 人格
 pref-tab-chat = 聊天设置
-pref-tab-channels = 通讯渠道
 pref-tab-shortcuts = 快捷键
 pref-tab-mcp = MCP 服务器
 pref-tab-advanced = 高级设置
@@ -103,53 +102,38 @@ pref-mcp-servers = 服务器配置
 pref-mcp-relay-url = Relay URL
 # 自动分析
 pref-tab-auto-analysis = 自动分析
-pref-auto-new =
-  .label = 新建条目时自动分析
-pref-auto-tag =
-  .label = 标签变更时重新分析
-pref-auto-annotation =
-  .label = 添加标注时分析
+pref-auto-new-label = 新建条目时自动分析
+pref-auto-tag-label = 标签变更时重新分析
+pref-auto-annotation-label = 添加标注时分析
 pref-auto-delay = 分析延迟 (ms)
 
 # 自動掃描
-pref-auto-scan-enabled =
-  .label = 自動掃描條目元資料
-pref-auto-scan-create-note =
-  .label = 自動建立掃描筆記
+pref-auto-scan-enabled-label = 自動掃描條目元資料
+pref-auto-scan-create-note-label = 自動建立掃描筆記
 
 # 自動操作（無 AI）
 pref-auto-actions-title = 自動操作（無 AI）
 pref-auto-actions-desc = 不消耗 AI Token 的自動化操作：撤稿檢查、標籤同步和重複偵測。
-pref-auto-actions-retraction-check =
-  .label = 新增條目時檢查撤稿狀態
-pref-auto-actions-annotation-tag-sync =
-  .label = 標注標籤同步到父條目
-pref-auto-actions-duplicate-check =
-  .label = 新增條目時檢查重複
+pref-auto-actions-retraction-check-label = 新增條目時檢查撤稿狀態
+pref-auto-actions-annotation-tag-sync-label = 標注標籤同步到父條目
+pref-auto-actions-duplicate-check-label = 新增條目時檢查重複
 pref-auto-actions-delay = 操作延遲 (ms)
 
 # 语义搜索 & 视觉
 pref-tab-semantic = 语义搜索 & 视觉
-pref-vision-enabled =
-  .label = 启用视觉分析（图像输入）
+pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # Claude Code
 pref-tab-claude-code = Claude Code 集成
-pref-cc-enabled =
-  .label = 启用 Claude Code 集成
-pref-cc-import-config =
-  .label = 导入 API 配置
-pref-cc-import-skills =
-  .label = 导入 Skills
-pref-cc-import-soul =
-  .label = 导入 CLAUDE.md 作为 Soul
+pref-cc-import-config-label = 导入 API 配置
+pref-cc-import-skills-label = 导入 Skills
+pref-cc-import-soul-label = 导入 CLAUDE.md 作为 Soul
 pref-cc-import = 导入
 pref-cc-status = 检查状态
 
 # 高级
 pref-advanced-label = 高级设置
-pref-enable-debug =
-  .label = 启用调试日志
+pref-enable-debug-label = 启用调试日志
 pref-timeout-label = 请求超时（毫秒）
 # 快捷键
 pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
@@ -171,9 +155,6 @@ pref-chat-export-history = 导出聊天历史
 soul-personality = 性格
 soul-values = 价值观
 soul-constraints = 约束
-
-# 渠道
-channel-no-config = 暂无额外配置
 
 # ========== 統一模型配置 ==========
 pref-unified-section = AI 模型配置
@@ -327,6 +308,7 @@ brain-level-L5 = L5 — 元範式
   .label = L5 — 元範式
   .value = L5
 pref-brain-exclusions = 排除規則
+pref-brain-excluded-label = 排除概念
 pref-brain-exclusions-desc = 排除特定概念（每行一個），這些概念不會被自動提取。
 pref-brain-management = 知識管理
 pref-brain-open-dashboard = 打開學術腦面板
@@ -363,15 +345,6 @@ pref-no-models = -- 暫無模型 --
 pref-feature-no-models = -- 請先新增模型 --
 pref-feature-select = -- 請選擇 --
 pref-filter-all = -- 全部 --
-
-# 頻道名稱
-pref-channel-wecom = 企業微信
-pref-channel-dingtalk = 釘釘
-pref-channel-telegram = Telegram
-pref-channel-discord = Discord
-pref-channel-slack = Slack
-pref-channel-matrix = Matrix
-pref-channel-line = LINE
 
 # 認證（OAuth 供應商）
 pref-auth-status-label = 認證狀態
@@ -436,8 +409,7 @@ prefs-custom-pdf-json-label = 自訂來源 (JSON)
 # ========== 程式碼執行 ==========
 pref-code-exec-title = 程式碼執行
 pref-code-exec-desc = 允許 AI 在對話中執行 JavaScript、Python、R、Node.js、Bash 等程式碼。需要在 security.codeExec.whitelist 中設定白名單或每次手動確認。
-pref-code-exec-enabled =
-  .label = 啟用程式碼執行
+pref-code-exec-enabled-label = 啟用程式碼執行
 pref-code-exec-timeout = 執行逾時（毫秒）
 pref-code-exec-max-output = 最大輸出長度
 
@@ -466,9 +438,6 @@ pref-model-recommended-placeholder = -- 推薦模型 --
 # ========== MCP 核取方塊 ==========
 pref-mcp-client-enabled = 啟用 MCP 客戶端
 
-# ========== 頻道中繼提示 ==========
-pref-channel-relay-hint = 需要外部中繼伺服器
-
 # ========== 搜尋引擎選單項目 ==========
 pref-search-engine-duckduckgo = DuckDuckGo（免費，無需金鑰）
 pref-search-engine-serper = Serper.dev (Google)
@@ -485,9 +454,6 @@ pref-search-engine-archive = archive.org（免費）
 
 # ========== 功能欄 ==========
 prefs-column-features = 功能
-
-# ========== 頻道描述 ==========
-pref-channels-desc = 通訊頻道可將 AI 能力接入即時通訊工具。企業微信、釘釘和 LINE 需要外部中繼伺服器。
 
 # 翻譯與剪貼板
 pref-tab-translation = 翻譯與剪貼板

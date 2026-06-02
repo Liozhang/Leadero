@@ -59,53 +59,6 @@ pref("ai.model.maxContext", 128000);
 // Soul settings
 pref("soul.active", "default");
 
-// Channel settings
-pref("channel.chat.enabled", true);
-pref("channel.telegram.enabled", false);
-pref("channel.telegram.botToken", "");
-pref("channel.telegram.chatId", "");
-pref("channel.telegram.soulId", "default");
-pref("channel.wecom.enabled", false);
-pref("channel.wecom.webhookUrl", "");
-pref("channel.wecom.soulId", "default");
-pref("channel.discord.enabled", false);
-pref("channel.discord.botToken", "");
-pref("channel.discord.clientId", "");
-pref("channel.discord.soulId", "default");
-pref("channel.slack.enabled", false);
-pref("channel.slack.botToken", "");
-pref("channel.slack.appToken", "");
-pref("channel.slack.soulId", "default");
-
-// New IM channels
-pref("channel.matrix.enabled", false);
-pref("channel.matrix.homeserver", "https://matrix.org");
-pref("channel.matrix.accessToken", "");
-pref("channel.matrix.soulId", "default");
-pref("channel.dingtalk.enabled", false);
-pref("channel.dingtalk.webhookUrl", "");
-pref("channel.dingtalk.secret", "");
-pref("channel.dingtalk.relayUrl", "");
-pref("channel.dingtalk.soulId", "default");
-pref("channel.line.enabled", false);
-pref("channel.line.accessToken", "");
-pref("channel.line.relayUrl", "");
-pref("channel.line.soulId", "default");
-
-// Planned channels (require relay server)
-pref("channel.qq.enabled", false);
-pref("channel.qq.relayUrl", "");
-pref("channel.qq.soulId", "default");
-pref("channel.wechat.enabled", false);
-pref("channel.wechat.relayUrl", "");
-pref("channel.wechat.soulId", "default");
-pref("channel.whatsapp.enabled", false);
-pref("channel.whatsapp.relayUrl", "");
-pref("channel.whatsapp.soulId", "default");
-pref("channel.signal.enabled", false);
-pref("channel.signal.relayUrl", "");
-pref("channel.signal.soulId", "default");
-
 // MCP Client settings
 pref("mcp.client.enabled", false);
 pref("mcp.client.servers", "");

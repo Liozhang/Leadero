@@ -152,19 +152,7 @@ class AgentRouter {
       }
     }
 
-    // 2. Channel match
-    if (input.channel) {
-      for (const binding of this.bindings) {
-        if (binding.match.channel === input.channel) {
-          const agent = this.agents.get(binding.agentId);
-          if (agent) {
-            return { agentId: agent.id, agent, matchedBy: "binding.channel" };
-          }
-        }
-      }
-    }
-
-    // 3. Context match
+    // 2. Context match
     if (input.context) {
       for (const binding of this.bindings) {
         if (binding.match.context === input.context) {

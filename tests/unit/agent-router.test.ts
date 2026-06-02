@@ -70,18 +70,6 @@ describe("AgentRouter", () => {
     });
   });
 
-  describe("resolve — channel", () => {
-    it("exact channel match", () => {
-      const r = router as any;
-      r.agents.set("tg-agent", makeAgent({ id: "tg-agent" }));
-      r.bindings.push({ id: "b1", agentId: "tg-agent", match: { channel: "telegram" } });
-
-      const result = router.resolve({ channel: "telegram" });
-      expect(result.agentId).to.equal("tg-agent");
-      expect(result.matchedBy).to.equal("binding.channel");
-    });
-  });
-
   describe("resolve — context", () => {
     it("exact context match", () => {
       const r = router as any;
@@ -95,23 +83,19 @@ describe("AgentRouter", () => {
   });
 
   describe("resolve — priority chain", () => {
-    it("command beats channel beats context beats default", () => {
+    it("command beats context beats default", () => {
       const r = router as any;
       r.agents.set("default", makeAgent({ id: "default", default: true }));
       r.agents.set("ctx-agent", makeAgent({ id: "ctx-agent" }));
-      r.agents.set("ch-agent", makeAgent({ id: "ch-agent" }));
       r.agents.set("cmd-agent", makeAgent({ id: "cmd-agent" }));
       r.defaultAgent = r.agents.get("default");
 
       r.bindings.push({ id: "b-ctx", agentId: "ctx-agent", match: { context: "library" } });
-      r.bindings.push({ id: "b-ch", agentId: "ch-agent", match: { channel: "telegram" } });
       r.bindings.push({ id: "b-cmd", agentId: "cmd-agent", match: { command: "qa" } });
 
       // Only command provided → command wins
       expect(router.resolve({ command: "qa" }).agentId).to.equal("cmd-agent");
-      // No command, channel provided → channel wins
-      expect(router.resolve({ channel: "telegram", context: "library" }).agentId).to.equal("ch-agent");
-      // No command/channel, context only → context wins
+      // No command, context only → context wins
       expect(router.resolve({ context: "library" }).agentId).to.equal("ctx-agent");
       // Nothing matched → default
       expect(router.resolve({}).agentId).to.equal("default");

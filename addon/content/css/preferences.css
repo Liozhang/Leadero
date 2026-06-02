@@ -335,20 +335,6 @@ groupbox + groupbox > label > html|h2 {
 
 /* ========== Soul ========== */
 
-/* ========== Brain Checkbox Row ========== */
-.brain-checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0;
-}
-
-/* ========== Channel ========== */
-.channel-hint {
-  color: var(--fill-secondary, #666666);
-  font-size: smaller;
-}
-
 /* ========== Connection Status ========== */
 .connection-status {
   font-size: 18px;
@@ -509,18 +495,6 @@ groupbox + groupbox > label > html|h2 {
   margin-bottom: 6px;
   margin-top: 8px;
   border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
-}
-
-/* ========== Missing CSS Definitions ========== */
-.pref-subsection {
-  margin-top: 8px;
-  padding-top: 4px;
-}
-.subsection-title {
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--fill-secondary, #666666);
-  margin-bottom: 4px;
 }
 
 /* ========== Modal Overlay ========== */

@@ -719,7 +719,6 @@ claudecode-connection-failed = 连接失败：未找到 Claude Code
 claudecode-test-failed = 连接测试失败：{ $error }
 claudecode-skills-available = 从 Claude Code 导入 { $count } 个技能
 
-# LINE Channel
 line-auto-reply = 收到你的消息："{ $message }"
 
 # Profile Memory System
@@ -1219,7 +1218,6 @@ settings-agents-route-collection = 在文献集合视图中时激活
 settings-agents-route-chat = 在聊天面板中时激活
 settings-agents-route-library = 在文献库视图中时激活
 settings-agents-route-command = 命令模式下激活
-settings-agents-route-channel = 通过 {channel} 通道触发
 settings-agents-route-command-keyword = 输入 {keyword} 命令时触发
 sidebar-agent-label = 智能体：
 settings-loading = 加载中...

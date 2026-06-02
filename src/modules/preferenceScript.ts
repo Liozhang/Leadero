@@ -100,9 +100,6 @@ async function updatePrefsUI() {
   safeInit("toggle-autoScan", () => initToggleGating(doc, `${P}-auto-scan-enabled`, [
     `${P}-auto-scan-create-note`,
   ]));
-  safeInit("toggle-telegram", () => initToggleGating(doc, `${P}-channel-telegram-enabled`, [
-    `${P}-channel-telegram-token`,
-  ]));
 }
 
 function initBrainUI(doc: Document): void {

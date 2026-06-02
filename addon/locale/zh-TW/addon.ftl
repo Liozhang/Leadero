@@ -811,7 +811,6 @@ claudecode-connection-failed = 连接失败：未找到 Claude Code
 claudecode-test-failed = 连接测试失败：{ $error }
 claudecode-skills-available = 从 Claude Code 导入 { $count } 个技能
 
-# LINE Channel
 line-auto-reply = 收到你的消息："{ $message }"
 
 # Font Scale
@@ -1196,7 +1195,6 @@ settings-agents-route-collection = 在文獻集合視圖中啟用
 settings-agents-route-chat = 在聊天面板中啟用
 settings-agents-route-library = 在文獻庫視圖中啟用
 settings-agents-route-command = 命令模式下啟用
-settings-agents-route-channel = 透過 {channel} 通道觸發
 settings-agents-route-command-keyword = 輸入 {keyword} 命令時觸發
 sidebar-agent-label = 智慧體：
 settings-loading = 載入中...

@@ -5,7 +5,6 @@ pref-help = { $name } v{ $version } built { $time }
 pref-tab-ai = AI Provider
 pref-tab-soul = Soul
 pref-tab-chat = Chat
-pref-tab-channels = Channels
 pref-tab-shortcuts = Shortcuts
 pref-tab-mcp = MCP Server
 pref-tab-advanced = Advanced
@@ -103,53 +102,39 @@ pref-mcp-servers = Server Configuration
 pref-mcp-relay-url = Relay URL
 # Auto Analysis
 pref-tab-auto-analysis = Auto Analysis
-pref-auto-new =
-  .label = Auto analyze on new item
-pref-auto-tag =
-  .label = Re-analyze on tag change
-pref-auto-annotation =
-  .label = Analyze on annotation
+pref-auto-new-label = Auto analyze on new item
+pref-auto-tag-label = Re-analyze on tag change
+pref-auto-annotation-label = Analyze on annotation
 pref-auto-delay = Analysis delay (ms)
 
 # Auto Scan
-pref-auto-scan-enabled =
-  .label = Auto-scan item metadata
-pref-auto-scan-create-note =
-  .label = Auto-create scan notes
+pref-auto-scan-enabled-label = Auto-scan item metadata
+pref-auto-scan-create-note-label = Auto-create scan notes
 
 # Auto Actions (no LLM)
 pref-auto-actions-title = Auto Actions (no AI)
 pref-auto-actions-desc = Automated actions that don't consume AI tokens: retraction check, tag sync, and duplicate detection.
-pref-auto-actions-retraction-check =
-  .label = Check retraction status for new items
-pref-auto-actions-annotation-tag-sync =
-  .label = Sync annotation tags to parent item
-pref-auto-actions-duplicate-check =
-  .label = Check for duplicates on new items
+pref-auto-actions-retraction-check-label = Check retraction status for new items
+pref-auto-actions-annotation-tag-sync-label = Sync annotation tags to parent item
+pref-auto-actions-duplicate-check-label = Check for duplicates on new items
 pref-auto-actions-delay = Action delay (ms)
 
 # Semantic & Vision
 pref-tab-semantic = Semantic & Vision
-pref-vision-enabled =
-  .label = Enable vision analysis (image input)
+pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Claude Code
 pref-tab-claude-code = Claude Code Integration
-pref-cc-enabled =
-  .label = Enable Claude Code integration
-pref-cc-import-config =
-  .label = Import API configuration
-pref-cc-import-skills =
-  .label = Import Skills
-pref-cc-import-soul =
-  .label = Import CLAUDE.md as Soul
+pref-cc-enabled-label = Enable Claude Code integration
+pref-cc-import-config-label = Import API configuration
+pref-cc-import-skills-label = Import Skills
+pref-cc-import-soul-label = Import CLAUDE.md as Soul
 pref-cc-import = Import
 pref-cc-status = Check Status
 
 # Advanced
 pref-advanced-label = Advanced Settings
-pref-enable-debug =
-  .label = Enable debug logging
+pref-enable-debug-label = Enable debug logging
 pref-timeout-label = Request timeout (ms)
 # Shortcuts
 pref-shortcuts-desc = Customize keyboard shortcuts for Leadero actions
@@ -172,8 +157,6 @@ soul-personality = Personality
 soul-values = Values
 soul-constraints = Constraints
 
-# Channels
-channel-no-config = No additional configuration
 
 # Translation & Clipboard
 pref-tab-translation = Translation & Clipboard
@@ -339,6 +322,7 @@ brain-level-L5 = L5 — Meta-Paradigm
   .label = L5 — Meta-Paradigm
   .value = L5
 pref-brain-exclusions = Exclusion rules
+pref-brain-excluded-label = Excluded concepts
 pref-brain-exclusions-desc = Exclude specific concepts (one per line). These concepts will not be auto-extracted.
 pref-brain-management = Knowledge Management
 pref-brain-open-dashboard = Open Brain Dashboard
@@ -375,15 +359,6 @@ pref-no-models = -- No models --
 pref-feature-no-models = -- Add a model first --
 pref-feature-select = -- Select --
 pref-filter-all = -- All --
-
-# Channel names
-pref-channel-telegram = Telegram
-pref-channel-discord = Discord
-pref-channel-slack = Slack
-pref-channel-matrix = Matrix
-pref-channel-line = LINE
-pref-channel-wecom = WeCom (Enterprise)
-pref-channel-dingtalk = DingTalk
 
 # Auth (OAuth providers)
 pref-auth-status-label = Auth Status
@@ -448,8 +423,7 @@ prefs-custom-pdf-json-label = Custom Source (JSON)
 # ========== Code Execution ==========
 pref-code-exec-title = Code Execution
 pref-code-exec-desc = Allow the AI to execute JavaScript, Python, R, Node.js, Bash, and other code during conversations. Configure whitelists in security.codeExec.whitelist or confirm each execution manually.
-pref-code-exec-enabled =
-  .label = Enable code execution
+pref-code-exec-enabled-label = Enable code execution
 pref-code-exec-timeout = Execution Timeout (ms)
 pref-code-exec-max-output = Max Output Length
 
@@ -478,9 +452,6 @@ pref-model-recommended-placeholder = -- Recommended Models --
 # ========== MCP Checkbox Labels ==========
 pref-mcp-client-enabled = Enable MCP Client
 
-# ========== Channel Relay Hint ==========
-pref-channel-relay-hint = External relay server required
-
 # ========== Search Engine Menu Items ==========
 pref-search-engine-duckduckgo = DuckDuckGo (free, no key required)
 pref-search-engine-serper = Serper.dev (Google)
@@ -497,9 +468,6 @@ pref-search-engine-archive = archive.org (free)
 
 # ========== Features Column ==========
 prefs-column-features = Features
-
-# ========== Channels Description ==========
-pref-channels-desc = Communication channels bring AI capabilities into instant messaging tools. WeCom, DingTalk, and LINE require an external relay server.
 
 # ========== Agent Actions ==========
 pref-agent-confirm-add = Add

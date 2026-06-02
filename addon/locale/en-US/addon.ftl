@@ -731,7 +731,6 @@ claudecode-connection-failed = Connection failed: Claude Code not found
 claudecode-test-failed = Connection test failed: { $error }
 claudecode-skills-available = { $count } skills available from Claude Code
 
-# LINE Channel
 line-auto-reply = Received your message: "{ $message }"
 
 # Profile Memory System
@@ -1230,7 +1229,6 @@ settings-agents-route-collection = Activated in collection view
 settings-agents-route-chat = Activated in chat panel
 settings-agents-route-library = Activated in library view
 settings-agents-route-command = Activated in command mode
-settings-agents-route-channel = Triggered via {channel} channel
 settings-agents-route-command-keyword = Triggered by /{keyword} command
 sidebar-agent-label = Agent:
 settings-loading = Loading...

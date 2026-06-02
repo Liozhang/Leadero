@@ -16,7 +16,6 @@ export interface AgentInput {
     collectionId?: number;
     /** Research collection ID — agent must pass this to import/write tools */
     researchCollectionId?: number;
-    channelId?: string;
     sessionId?: string;
     selectedItems?: number[];
   };

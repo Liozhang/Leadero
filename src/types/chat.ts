@@ -86,9 +86,6 @@ export interface ChatSessionContext {
   /** Annotation type (if triggered from annotation) */
   annotationType?: string;
 
-  /** Source channel (if from IM integration) */
-  channelType?: string;
-
   /** Session ID for context continuity */
   sessionId?: string;
 

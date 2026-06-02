@@ -165,7 +165,7 @@ class CronScheduler {
       const result = await AgentEngine.execute({
         message: job.payload.message,
         soulId,
-        context: job.context ? { itemId: undefined, channelId: job.context } : undefined,
+        context: undefined,
       });
 
       const durationMs = Date.now() - startTime;
