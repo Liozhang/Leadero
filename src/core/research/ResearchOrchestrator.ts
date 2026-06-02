@@ -1193,7 +1193,7 @@ class ResearchOrchestrator {
       return h2Num.map(m => m.replace(/^##\s*\d+[.、)\]）]\s*/, '').trim()).slice(0, MAX_DIMENSIONS);
     }
 
-    // Strategy 4: keyword-prefixed lines (Dimension:, 维度:, Aspect:, etc.)
+    // Strategy 4: keyword-prefixed lines (Dimension:, Aspect:, etc.)
     const kwLines = content.match(/^(?:Dimension|Aspect|维度|方向|方面)\s*[\d：:)]\s*.+$/gim);
     if (kwLines && kwLines.length >= 2) {
       return kwLines.map(m => m.replace(/^(?:Dimension|Aspect|维度|方向|方面)\s*[\d：:)]\s*/i, '').trim()).slice(0, MAX_DIMENSIONS);

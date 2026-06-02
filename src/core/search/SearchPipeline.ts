@@ -127,7 +127,7 @@ class SearchPipeline {
     const { query, maxRounds } = this.config;
 
     // 1. Query expansion
-    const { expandedQueries } = await discoveryEngine.expandQueryWithAI(query);
+    const { expandedQueries, concepts } = await discoveryEngine.expandQueryWithAI(query);
     this.checkAbort();
     const initialQueries = [query, ...expandedQueries].slice(0, QUERIES_PER_ROUND + 1);
 
@@ -211,9 +211,10 @@ class SearchPipeline {
       this.checkAbort();
       totalFullTextFetched += fetchResults.filter((r) => r.fullText !== null).length;
 
-      // --- Heuristic scoring ---
+      // --- Heuristic scoring (use AI-generated concepts as dynamic keywords) ---
+      const pipelineKeywords = concepts.length > 0 ? concepts : undefined;
       const scored = fetchResults.map((r) => {
-        const { score } = heuristicScoreSearchResult(r.article, r.fullText ?? undefined);
+        const { score } = heuristicScoreSearchResult(r.article, r.fullText ?? undefined, pipelineKeywords);
         return { ...r, heuristicScore: score };
       });
 

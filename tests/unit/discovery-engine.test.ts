@@ -429,7 +429,7 @@ describe("DiscoveryEngine", () => {
       ];
 
       const result = filterByTitleKeywords(papers, "深度学习");
-      // Papers with "深度学习" should come first
+      // Papers with matching title keywords should come first
       expect(result[0].title).to.include("深度学习");
       expect(result).to.have.length(3);
     });

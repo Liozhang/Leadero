@@ -302,15 +302,16 @@ Analysis text.`;
     });
 
     it("should handle Chinese text (CJK characters)", () => {
-      // Chinese text without spaces: "深度学习模型" is treated as a single token
+      // Chinese text without spaces: each CJK string is treated as a single token
       // because the regex /[^a-zA-Z0-9\u4e00-\u9fff]+/ only splits on non-CJK chars.
       // Two identical strings → similarity = 1
       const sim1 = orch.jaccardSimilarity("深度学习模型", "深度学习模型");
       expect(sim1).to.equal(1);
 
       // With spaces as separators, tokens become individual CJK words
-      // "深度 学习 模型" → {深度, 学习, 模型}
-      // "深度 学习 算法" → {深度, 学习, 算法}
+      // With spaces as separators, tokens become individual CJK words
+      // e.g. "word1 word2 word3" → {word1, word2, word3}
+      // e.g. "word1 word2 other" → {word1, word2, other}
       // intersection = 2, union = 4 → 0.5
       const sim2 = orch.jaccardSimilarity("深度 学习 模型", "深度 学习 算法");
       expect(sim2).to.equal(0.5);

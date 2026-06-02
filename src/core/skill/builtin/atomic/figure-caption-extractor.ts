@@ -25,7 +25,7 @@ export interface ExtractedCaption {
 const FIGURE_PATTERNS = [
   // English: Figure 1, Fig. 2, FIG. 3 — supports multi-line captions
   /(?:^|\n)(?:Fig(?:ure)?\.?\s*\d+[a-zA-Z]?)[\.\s\—\–\-]\s*([\s\S]+?)(?=\n\n|\n(?:Fig|Figure|Table)|$)/gi,
-  // Chinese: 图 1, 图1, 图二 — supports multi-line captions
+  // Chinese figure captions (e.g. 图 1, 图二) — supports multi-line captions
   /(?:^|\n)图\s*\d+[a-zA-Z]?[\.\：\:\]\s]\s*([\s\S]+?)(?=\n\n|\n图|$)/gi,
   // Alternative: [Figure 1] caption — supports multi-line captions
   /(?:^|\n)\[?(?:Fig(?:ure)?\.?\s*\d+[a-zA-Z]?)\]?[\.\s\—\–\-]?\s*([\s\S]+?)(?=\n\n|\n(?:Fig|Figure)|$)/gi,

@@ -47,7 +47,7 @@ const BIBLIOGRAPHY_MARKERS = [
   /^\s*参考文献\s*$/,
   /^\s*引用文献\s*$/,
   /^\s*参考资料\s*$/,
-  // Chinese — with section prefix: "六、参考文献", "6.参考文献"
+  // Chinese references with section prefix (e.g. 六、参考文献)
   /^\s*[\d一二三四五六七八九十]+[\.\s、]+?\s*参考文献\s*$/,
   // Chinese — with trailing page numbers (PDF artifact)
   /^\s*参考文献\s+\d+\s*$/,

@@ -33,40 +33,6 @@ export const DOMAIN_AUTHORITY: Record<string, number> = {
   "medium.com": 3,
 };
 
-/** Domain keywords covering 5 research areas */
-const DOMAIN_KEYWORDS: string[] = [
-  // Bioinformatics
-  "bioinformatics", "genomics", "transcriptomics", "single cell",
-  "rna-seq", "chip-seq", "sequence alignment", "variant calling",
-  "spatial transcriptomics", "multi-omics", "metagenomics",
-  "proteomics", "metabolomics", "microbiome", "genome assembly",
-  "phylogenetics", "gene expression", "differential expression",
-  "scRNA-seq", "ATAC-seq", "ChIP-seq",
-  // Bioinformatics
-  // Biology foundation model
-  "foundation model", "protein structure", "AlphaFold", "ESM",
-  "RoseTTAFold", "scGPT", "scFoundation",                "GeneCompass", "DNABERT", "HyenaDNA", "Evo",           "Enformer", "geneformer", "protein language model",
-  "genomic model",                                       "protein design", "protein generation",                "molecule generation", "drug target", "binding affinity",
-  "biological sequence", "single cell foundation",       // Biology foundation model
-  // AI medical
-  "medical imaging", "drug discovery", "precision medicine",
-  "clinical trial", "diagnosis", "electronic health record",
-  "radiology", "pathology", "medical AI", "healthcare AI",
-  "pharmacogenomics", "biomarker",
-  "computational pathology", "whole slide image",        "clinical NLP", "virtual screening",                   "molecular generation", "digital health",              // AI medical
-  // Agent system
-  "AI agent", "LLM agent", "multi-agent", "autonomous agent",
-  "tool use", "RAG", "retrieval augmented", "chain of thought",
-  "function calling", "agentic", "tool-augmented",
-  "tool calling",                                       "scientific discovery", "lab automation",              "self-driving lab", "reasoning",                       // Agent system
-  // AI/ML general
-  "machine learning", "deep learning", "transformer", "neural network",
-  "large language model", "generative AI", "diffusion model",
-  "contrastive learning", "self-supervised", "representation learning",
-  "fine-tuning", "pre-training", "prompt engineering",
-  "graph neural network",                                // AI/ML general
-];
-
 /** Content feature detection patterns */
 const CODE_PATTERN = /```|import |def |class |library\(|pip install|conda install/;
 const REFERENCE_PATTERN = /\[\d+\]|References|et al\.|doi:/;
@@ -93,23 +59,35 @@ export interface HeuristicResult {
 /**
  * Heuristic scoring for search results
  *
- * 5-dimension, 100-point scale:
- * - Content Length (0-30): optimal 2000-5000 words
- * - Title Quality (0-20): 10-200 chars optimal
- * - Domain Keyword Matching (0-25): title 2x weight + content 1x
- * - Source Authority (0-15): domain-based scoring
- * - Content Features (0-10): code, references, figures, statistics
+ * When keywords provided (from AI query expansion): 5-dimension weighted scale
+ * - Content Length (0-30, 30%): optimal 2000-5000 words
+ * - Title Quality (0-20, 20%): 10-200 chars optimal
+ * - Dynamic Keyword Matching (0-25, 25%): query-relevant keyword matching
+ * - Source Authority (0-15, 15%): domain-based scoring
+ * - Content Features (0-10, 10%): code, references, figures, statistics
  *
- * When fullText is unavailable, uses abstract-only fallback for dimensions 1 and 5.
+ * When no keywords: 4-dimension scale (keyword weight redistributed)
+ * - Content Length (40%), Title Quality (25%), Source Authority (20%), Content Features (15%)
+ *
+ * When fullText is unavailable, uses abstract-only fallback for dimensions 1 and 4/5.
  */
 export function heuristicScoreSearchResult(
   paper: SearchResultMeta,
   fullText?: string | null,
+  keywords?: string[],
 ): HeuristicResult {
   const factors: ScoreFactor[] = [];
   const hasFullText = !!fullText && fullText.length > 100;
   const content = hasFullText ? fullText! : paper.abstract;
   const wordCount = content ? content.split(/\s+/).length : 0;
+  const hasKeywords = !!(keywords && keywords.length > 0);
+
+  // Dynamic weights: 5-dimension when keywords available, 4-dimension when not
+  const W_LENGTH    = hasKeywords ? 0.30 : 0.40;
+  const W_TITLE     = hasKeywords ? 0.20 : 0.25;
+  const W_KEYWORD   = 0.25;
+  const W_AUTHORITY = hasKeywords ? 0.15 : 0.20;
+  const W_FEATURES  = hasKeywords ? 0.10 : 0.15;
 
   // Dimension 1: Content length (0-30)
   let lengthScore: number;
@@ -130,8 +108,8 @@ export function heuristicScoreSearchResult(
   factors.push({
     name: hasFullText ? "Content Length" : "Abstract Detail",
     score: lengthScore,
-    weight: 0.30,
-    contribution: lengthScore * 0.30,
+    weight: W_LENGTH,
+    contribution: lengthScore * W_LENGTH,
     note: hasFullText ? `${wordCount} words` : `${paper.abstract.length} chars`,
   });
 
@@ -145,28 +123,31 @@ export function heuristicScoreSearchResult(
   factors.push({
     name: "Title Quality",
     score: titleScore,
-    weight: 0.20,
-    contribution: titleScore * 0.20,
+    weight: W_TITLE,
+    contribution: titleScore * W_TITLE,
     note: `${titleLen} chars`,
   });
 
-  // Dimension 3: Domain keyword matching (0-25)
-  const titleLower = (paper.title || "").toLowerCase();
-  const contentLower = (content || "").slice(0, 3000).toLowerCase();
-  let titleMatches = 0;
-  let contentMatches = 0;
-  for (const kw of DOMAIN_KEYWORDS) {
-    if (titleLower.includes(kw.toLowerCase())) titleMatches++;
-    if (contentLower.includes(kw.toLowerCase())) contentMatches++;
+  // Dimension 3: Dynamic keyword matching (only when keywords provided)
+  if (hasKeywords) {
+    const titleLower = (paper.title || "").toLowerCase();
+    const contentLower = (content || "").slice(0, 3000).toLowerCase();
+    let titleMatches = 0;
+    let contentMatches = 0;
+    for (const kw of keywords!) {
+      const kwLower = kw.toLowerCase();
+      if (titleLower.includes(kwLower)) titleMatches++;
+      if (contentLower.includes(kwLower)) contentMatches++;
+    }
+    const keywordScore = Math.min(25, contentMatches * 3 + titleMatches * 2);
+    factors.push({
+      name: "Keyword Match",
+      score: keywordScore,
+      weight: W_KEYWORD,
+      contribution: keywordScore * W_KEYWORD,
+      note: `${titleMatches} title + ${contentMatches} content matches`,
+    });
   }
-  const keywordScore = Math.min(25, contentMatches * 3 + titleMatches * 2);
-  factors.push({
-    name: "Keyword Match",
-    score: keywordScore,
-    weight: 0.25,
-    contribution: keywordScore * 0.25,
-    note: `${titleMatches} title + ${contentMatches} content matches`,
-  });
 
   // Dimension 4: Source authority (0-15)
   const domain = extractDomain(paper.url || "");
@@ -180,8 +161,8 @@ export function heuristicScoreSearchResult(
   factors.push({
     name: "Source Authority",
     score: authorityScore,
-    weight: 0.15,
-    contribution: authorityScore * 0.15,
+    weight: W_AUTHORITY,
+    contribution: authorityScore * W_AUTHORITY,
     note: domain || "unknown",
   });
 
@@ -204,8 +185,8 @@ export function heuristicScoreSearchResult(
   factors.push({
     name: hasFullText ? "Content Features" : "Citation Count",
     score: featureScore,
-    weight: 0.10,
-    contribution: featureScore * 0.10,
+    weight: W_FEATURES,
+    contribution: featureScore * W_FEATURES,
     note: hasFullText
       ? `${CODE_PATTERN.test(content!) ? "code " : ""}${REFERENCE_PATTERN.test(content!) ? "refs " : ""}${FIGURE_PATTERN.test(content!) ? "figs " : ""}${STATISTICS_PATTERN.test(content!) ? "stats" : ""}`
       : `${paper.citationCount} citations`,

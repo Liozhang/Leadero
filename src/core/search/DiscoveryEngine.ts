@@ -338,7 +338,8 @@ ${blacklistedJournals ? `- 期刊在黑名单中(${blacklistedJournals}): -30` :
         .map((e: any) => {
           const original = papers[e.i] || {};
 
-          // Heuristic scoring + fusion
+          // Heuristic scoring + fusion (use AI-extracted concept names as dynamic keywords)
+          const conceptKeywords = concepts.map((c) => c.concept);
           const heuristic = heuristicScoreSearchResult({
             title: original.title || "",
             abstract: original.abstract || "",
@@ -347,7 +348,7 @@ ${blacklistedJournals ? `- 期刊在黑名单中(${blacklistedJournals}): -30` :
             source: original.source || "",
             url: original.url || original.pdfUrl || original.oaUrl || "",
             containerTitle: original.containerTitle || "",
-          });
+          }, null, conceptKeywords.length > 0 ? conceptKeywords : undefined);
           const fused = fuseScores(e.s, heuristic.score);
 
           return {
