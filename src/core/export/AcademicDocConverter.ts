@@ -137,10 +137,10 @@ const FORMAT_PRESETS: Record<string, AcademicFormatOptions> = {
   },
   "gb-t7714": {
     fontFamily: "Times New Roman",
-    fontFamilyCJK: "SimSun", // 宋体
-    bodyFontSize: 24, // 小四号 (12pt)
-    lineSpacing: 360, // 1.5倍行距
-    firstLineIndent: 480, // 2字符 ≈ 0.5in
+    fontFamilyCJK: "SimSun", // SimSun (Song typeface)
+    bodyFontSize: 24, // Xiao-4 size (12pt)
+    lineSpacing: 360, // 1.5x line spacing
+    firstLineIndent: 480, // 2 characters ≈ 0.5in
     spacingBefore: 0,
     spacingAfter: 0,
     margins: {

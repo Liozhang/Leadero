@@ -424,7 +424,7 @@ class ChatHistoryStore {
     const id = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const now = Date.now();
 
-    // Sanitize malformed citation markers: [[itemId:非数字]] → 纯文本
+    // Sanitize malformed citation markers: [[itemId:non-digit]] → plain text
     if (role === "assistant") {
       content = content.replace(/\[\[itemId:([^\]\d][^\]]*)\]\]/g, "$1");
     }

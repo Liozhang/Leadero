@@ -1,15 +1,15 @@
 /**
- * ClipboardManager - 系统剪贴板读写封装
+ * ClipboardManager - System clipboard read/write wrapper
  *
- * 设计考虑:
- * 1. Zotero 8 XUL 环境优先使用 XPCOM nsIClipboard (同步, 无需权限)
- * 2. fallback 到 navigator.clipboard (异步, 需用户授权)
- * 3. 所有方法异步，统一错误处理
- * 4. 符合内存泄漏防护：单例模式 + destroy 清理
+ * Design considerations:
+ * 1. Zotero 8 XUL environment prefers XPCOM nsIClipboard (sync, no permission required)
+ * 2. Fallback to navigator.clipboard (async, requires user authorization)
+ * 3. All methods are async with unified error handling
+ * 4. Memory leak prevention: singleton pattern + destroy cleanup
  *
- * 生命周期:
- * - initialize(): 在 onStartup() 中调用一次
- * - destroy(): 在 onShutdown() 中调用
+ * Lifecycle:
+ * - initialize(): called once in onStartup()
+ * - destroy(): called in onShutdown()
  *
  * @since 2026-04-07
  */
@@ -31,15 +31,15 @@ export class ClipboardManager {
   }
 
   /**
-   * 读取剪贴板文本
-   * @returns 剪贴板文本，如果为空或不可访问则返回 null
+   * Read clipboard text
+   * @returns clipboard text, or null if empty or inaccessible
    *
-   * 读取策略 (按优先级):
-   * 1. XPCOM nsIClipboard - Zotero XUL 环境原生 API，同步，无需权限
-   * 2. navigator.clipboard.readText() - 现代浏览器 API，需用户授权
+   * Read strategy (by priority):
+   * 1. XPCOM nsIClipboard - Zotero XUL native API, sync, no permission required
+   * 2. navigator.clipboard.readText() - modern browser API, requires user authorization
    */
   async readText(): Promise<string | null> {
-    // 方案 A: XPCOM nsIClipboard (Zotero 环境首选)
+    // Option A: XPCOM nsIClipboard (preferred in Zotero environment)
     if (typeof window !== "undefined" && window.Cc && window.Ci) {
       try {
         const clipboardService = window.Cc['@mozilla.org/widget/clipboard;1']
@@ -69,7 +69,7 @@ export class ClipboardManager {
       }
     }
 
-    // 方案 B: navigator.clipboard (需用户授权)
+    // Option B: navigator.clipboard (requires user authorization)
     if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
       try {
         const text = await navigator.clipboard.readText();
@@ -88,19 +88,19 @@ export class ClipboardManager {
   }
 
   /**
-   * 写入剪贴板文本
-   * @param text 要复制的文本
-   * @returns 成功返回 true，失败返回 false
+   * Write clipboard text
+   * @param text text to copy
+   * @returns true on success, false on failure
    *
-   * 写入策略 (按优先级):
-   * 1. Zotero.Clipboard.copy() - Zotero 原生同步 API，项目中广泛使用
-   * 2. XPCOM nsIClipboard - 完整控制
-   * 3. navigator.clipboard.writeText() - 现代异步 API
+   * Write strategy (by priority):
+   * 1. Zotero.Clipboard.copy() - Zotero native sync API, widely used in the project
+   * 2. XPCOM nsIClipboard - full control
+   * 3. navigator.clipboard.writeText() - modern async API
    */
   async writeText(text: string): Promise<boolean> {
     if (!text) return false;
 
-    // 方案 A: Zotero.Clipboard.copy() (项目中标准方式)
+    // Option A: Zotero.Clipboard.copy() (standard approach in project)
     if (typeof Zotero !== "undefined" && (Zotero as any).Clipboard && typeof (Zotero as any).Clipboard.copy === "function") {
       try {
         (Zotero as any).Clipboard.copy(text);
@@ -110,7 +110,7 @@ export class ClipboardManager {
       }
     }
 
-    // 方案 B: XPCOM nsIClipboard
+    // Option B: XPCOM nsIClipboard
     if (typeof window !== "undefined" && window.Cc && window.Ci) {
       try {
         const clipboardService = window.Cc['@mozilla.org/widget/clipboard;1']
@@ -131,7 +131,7 @@ export class ClipboardManager {
       }
     }
 
-    // 方案 C: navigator.clipboard
+    // Option C: navigator.clipboard
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(text);
@@ -145,7 +145,7 @@ export class ClipboardManager {
   }
 
   /**
-   * 检查剪贴板是否包含文本
+   * Check if the clipboard contains text
    */
   async hasText(): Promise<boolean> {
     const text = await this.readText();
@@ -153,15 +153,15 @@ export class ClipboardManager {
   }
 
   /**
-   * 是否已初始化
+   * Whether initialized
    */
   isReady(): boolean {
     return this.isInitialized;
   }
 
   /**
-   * 销毁（符合内存泄漏防护）
-   * 清空引用，便于垃圾回收
+   * Destroy (memory leak prevention).
+   * Clear references for garbage collection.
    */
   destroy(): void {
     this.isInitialized = false;
@@ -169,7 +169,7 @@ export class ClipboardManager {
   }
 }
 
-// 导出便捷函数
+// Export convenience functions
 export async function readClipboard(): Promise<string | null> {
   return ClipboardManager.getInstance().readText();
 }

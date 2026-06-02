@@ -1,12 +1,12 @@
 /**
  * AgentSessionStore - Persistent storage for multi-agent sessions
  *
- * 管理子代理会话的持久化存储，使用 Zotero 的 SQLite 数据库。
- * 表结构：
- * - agent_sessions: 存储子代理会话元数据
- * - agent_permissions: 存储权限审批记录
+ * Persistent storage for sub-agent sessions using Zotero's SQLite database.
+ * Table structure:
+ * - agent_sessions: sub-agent session metadata
+ * - agent_permissions: permission approval records
  *
- * 数据库位置: Zotero 主数据库（与 chat_sessions 同库）
+ * Database location: Zotero main database (same DB as chat_sessions)
  */
 
 import type {
@@ -26,8 +26,8 @@ class AgentSessionStore {
   private initialized = false;
 
   /**
-   * 初始化数据库表结构
-   * 在插件启动时调用一次
+   * Initialize database table structure.
+   * Called once during plugin startup.
    */
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -63,11 +63,11 @@ class AgentSessionStore {
   }
 
   /**
-   * 创建数据库表和索引
+   * Create database tables and indexes
    */
   private async createTables(): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
-      // agent_sessions 表
+      // agent_sessions table
       await Zotero.DB.queryAsync(`
         CREATE TABLE IF NOT EXISTS leadero_agent_sessions (
           id TEXT PRIMARY KEY,
@@ -101,7 +101,7 @@ class AgentSessionStore {
         )
       `);
 
-      // agent_permissions 表
+      // agent_permissions table
       await Zotero.DB.queryAsync(`
         CREATE TABLE IF NOT EXISTS leadero_agent_permissions (
           id TEXT PRIMARY KEY,
@@ -119,7 +119,7 @@ class AgentSessionStore {
         )
       `);
 
-      // 索引
+      // Indexes
       await Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_agent_sessions_leader
         ON leadero_agent_sessions(leader_session_id)
@@ -155,7 +155,7 @@ class AgentSessionStore {
         ON leadero_agent_permissions(timeout_at)
       `);
 
-      // 视图：活跃的子代理会话
+      // View: active sub-agent sessions
       await Zotero.DB.queryAsync(`
         CREATE VIEW IF NOT EXISTS v_active_follower_sessions AS
         SELECT
@@ -166,7 +166,7 @@ class AgentSessionStore {
         WHERE s.status IN ('queued', 'waiting', 'running')
       `);
 
-      // 视图：已完成的子代理统计
+      // View: completed sub-agent statistics
       await Zotero.DB.queryAsync(`
         CREATE VIEW IF NOT EXISTS v_completed_follower_stats AS
         SELECT
@@ -188,7 +188,7 @@ class AgentSessionStore {
   // ==================== Session CRUD ====================
 
   /**
-   * 创建新的子代理会话
+   * Create a new sub-agent session
    */
   async createSession(
     leaderId: string,
@@ -232,7 +232,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 批量创建会话
+   * Create sessions in batch
    */
   async createSessions(
     leaderId: string,
@@ -253,7 +253,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 获取单个会话
+   * Get a single session
    */
   async getSession(id: string): Promise<AgentSession | null> {
     await this.ensureInitialized();
@@ -268,7 +268,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 获取 Leader 的所有子代理会话
+   * Get all sub-agent sessions of a Leader
    */
   async getSessionsByLeader(
     leaderId: string,
@@ -291,7 +291,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 获取指定状态的会话
+   * Get sessions by status
    */
   async getSessionsByStatus(
     status: AgentSessionStatus,
@@ -312,7 +312,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 更新会话状态
+   * Update session status
    */
   async updateSessionStatus(
     id: string,
@@ -354,7 +354,7 @@ class AgentSessionStore {
       );
       values.push(
         updates.result.success,
-        updates.result.output.substring(0, 500), // 截断摘要
+        updates.result.output.substring(0, 500), // Truncate summary
         updates.result.fullContent,
         updates.result.iterations,
         JSON.stringify(updates.result.usage),
@@ -383,7 +383,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 更新依赖满足状态
+   * Update dependency satisfaction status
    */
   async updateDependsMet(id: string, met: Set<string>): Promise<void> {
     await this.ensureInitialized();
@@ -395,7 +395,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 更新会话依赖列表（用于 follower 创建后解析缩写）
+   * Update session dependency list (used after follower creation to resolve abbreviations)
    */
   async updateSessionDependencies(sessionId: string, dependsOn: string[]): Promise<void> {
     await this.ensureInitialized();
@@ -407,7 +407,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 更新迭代次数
+   * Update iteration count
    */
   async updateIteration(id: string, iteration: number): Promise<void> {
     await this.ensureInitialized();
@@ -419,19 +419,19 @@ class AgentSessionStore {
   }
 
   /**
-   * 删除会话
+   * Delete a session
    */
   async deleteSession(id: string): Promise<void> {
     await this.ensureInitialized();
 
     await Zotero.DB.executeTransaction(async () => {
-      // 级联删除关联的权限记录
+      // Cascade delete associated permission records
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_agent_permissions WHERE session_id = ? OR follower_id = ?",
         [id, id]
       );
 
-      // 删除会话本身
+      // Delete the session itself
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_agent_sessions WHERE id = ?",
         [id]
@@ -440,7 +440,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 清理旧会话（保留最近 N 个）
+   * Clean up old sessions (keep the most recent N)
    */
   async cleanupOldSessions(keepCount: number = 50): Promise<number> {
     await this.ensureInitialized();
@@ -479,7 +479,7 @@ class AgentSessionStore {
   // ==================== Permission CRUD ====================
 
   /**
-   * 创建权限请求记录
+   * Create a permission request record
    */
   async createPermissionRequest(
     sessionId: string,
@@ -492,7 +492,7 @@ class AgentSessionStore {
 
     const id = this.generateUUID();
     const now = Date.now();
-    const timeoutAt = now + 60000; // 60 秒超时
+    const timeoutAt = now + 60000; // 60-second timeout
 
     await Zotero.DB.queryAsync(
       `
@@ -518,7 +518,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 更新权限审批结果
+   * Update permission approval result
    */
   async updatePermissionDecision(
     requestId: string,
@@ -539,7 +539,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 获取待审批的权限请求
+   * Get pending permission requests
    */
   async getPendingPermissions(leaderSessionId: string): Promise<any[]> {
     await this.ensureInitialized();
@@ -557,7 +557,7 @@ class AgentSessionStore {
   }
 
   /**
-   * 清理过期的权限请求
+   * Clean up expired permission requests
    */
   async cleanupExpiredPermissions(): Promise<number> {
     await this.ensureInitialized();

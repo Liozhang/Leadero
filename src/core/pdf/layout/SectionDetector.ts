@@ -40,7 +40,7 @@ const SECTION_HEADING_PATTERNS: Array<{ pattern: RegExp; level: number }> = [
   // Parenthetical numbering: "(1) Introduction", "1) Introduction"
   { pattern: /^\(?\d+\)\s+[A-Z\u4e00-\u9fff]/, level: 2 },
   { pattern: /^\(?\d+\.\d+\)\s+[A-Z\u4e00-\u9fff]/, level: 3 },
-  // Chinese section numbering: 第一章, 第二章, 一、, 二、
+  // Chinese section numbering patterns (e.g. 第一章, 一、)
   { pattern: /^第[一二三四五六七八九十百千\d]+[章节篇部部分]\s*/, level: 2 },
   { pattern: /^[一二三四五六七八九十]+[、.]\s*/, level: 2 },
   { pattern: /^（[一二三四五六七八九十\d]+）\s*/, level: 2 },

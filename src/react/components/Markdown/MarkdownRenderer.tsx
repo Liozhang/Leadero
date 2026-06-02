@@ -36,7 +36,7 @@ function preprocessCitations(md: string): string {
     '<span class="citation-link" data-item-id="$1">[$1]</span>',
   );
 
-  // Fallback: strip malformed [[itemId:非数字]] → plain text
+  // Fallback: strip malformed [[itemId:non-digit]] → plain text
   result = result.replace(
     /\[\[itemId:([^\]]+)\]\]/g,
     (_match, inner: string) => /^\d+$/.test(inner) ? _match : inner,
@@ -918,7 +918,7 @@ const COLLAPSE_HEIGHT = 400;
 
 /**
  * Wraps children and auto-collapses when rendered height exceeds COLLAPSE_HEIGHT.
- * Shows a gradient fade + "展开全文" toggle. One-time measurement on mount.
+ * Shows a gradient fade + "Expand full text" toggle. One-time measurement on mount.
  */
 function CollapsibleBlock({ children, streaming }: { children: React.ReactNode; streaming?: boolean }) {
   const innerRef = useRef<HTMLDivElement>(null);

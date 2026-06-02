@@ -37,7 +37,7 @@ function replaceCitationLinks(md: string): string {
     '<span class="citation-link" data-item-id="$1">[$1]</span>',
   );
 
-  // Fallback: strip malformed [[itemId:非数字]] → plain text (e.g., [[itemId:事实]] → 事实)
+  // Fallback: strip malformed [[itemId:non-digit]] → plain text (e.g., [[itemId:abc]] → abc)
   result = result.replace(
     /\[\[itemId:([^\]]+)\]\]/g,
     (_match, inner: string) => /^\d+$/.test(inner) ? _match : inner,
@@ -234,7 +234,7 @@ function preprocessNoteCitations(md: string): string {
     (_match, id: string) => `%%NOTE_${id}%%`,
   );
 
-  // Fallback: strip malformed [[itemId:非数字]]
+  // Fallback: strip malformed [[itemId:non-digit]]
   result = result.replace(
     /\[\[itemId:([^\]]+)\]\]/g,
     (_match, inner: string) => (/^\d+$/.test(inner) ? _match : inner),

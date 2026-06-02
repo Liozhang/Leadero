@@ -294,7 +294,7 @@ export function useProgressEvents(sessionId: string) {
             }
             // Clear latestDetail to prevent duplicate display — the phase info
             // already carries the structured label; stale report() detail text
-            // (e.g. "阶段 1/5: 初步调研") would be appended by buildDetailText.
+            // (e.g. "Phase 1/5: Initial research") would be appended by buildDetailText.
             next.latestDetail = '';
           }
 

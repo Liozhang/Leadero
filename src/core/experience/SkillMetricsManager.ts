@@ -25,9 +25,9 @@ class SkillMetricsManager {
 
   // ── Incremental update after a tool call ─────────────
   //
-  // 重要: 整个 read-modify-write 包裹在 executeTransaction 中，
-  // 防止 runToolCallsConcurrently 中同一 tool 并发调用时的竞争条件。
-  // 两个并发调用会串行化：第二个在第一个 COMMIT 后才能读到更新后的值。
+  // Important: the entire read-modify-write is wrapped in executeTransaction,
+  // to prevent race conditions from concurrent calls to the same tool in runToolCallsConcurrently.
+  // Two concurrent calls are serialized: the second can only read the updated value after the first COMMITs.
 
   async recordCall(params: {
     toolId: string;

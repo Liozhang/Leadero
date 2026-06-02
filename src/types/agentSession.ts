@@ -1,7 +1,7 @@
 /**
  * Agent Session Types - Multi-agent collaboration system
  *
- * 子代理（Follower）会话状态管理与数据模型
+ * Sub-agent (Follower) session state management and data models
  */
 
 import type { AgentAction } from "./agent";
@@ -9,63 +9,63 @@ import type { AgentAction } from "./agent";
 export type { AgentAction };
 
 export type AgentSessionStatus =
-  | "queued"      // 已创建，等待分配
-  | "waiting"     // 等待依赖完成
-  | "running"     // 正在执行
-  | "completed"   // 执行成功
-  | "failed"      // 执行失败（超过重试次数）
-  | "timeout"     // 执行超时
-  | "cancelled";  // 用户取消
+  | "queued"      // Created, waiting for assignment
+  | "waiting"     // Waiting for dependencies to complete
+  | "running"     // Currently executing
+  | "completed"   // Executed successfully
+  | "failed"      // Execution failed (max retries exceeded)
+  | "timeout"     // Execution timed out
+  | "cancelled";  // Cancelled by user
 
 export interface AgentSession {
-  // 标识
+  // Identification
   id: string;                    // UUID v4
-  leaderSessionId: string;       // 所属 Leader 会话 ID
-  soulId: string;                // 关联的 Soul ID
+  leaderSessionId: string;       // Parent Leader session ID
+  soulId: string;                // Associated Soul ID
 
-  // 任务描述
-  name: string;                  // 子代理显示名称（如 "researcher"）
-  abbreviation: string;          // 任务缩写（用于 UI 显示，如 "文献调研"）
-  prompt: string;                // 原始任务描述
+  // Task description
+  name: string;                  // Sub-agent display name (e.g. "researcher")
+  abbreviation: string;          // Task abbreviation (for UI display, e.g. "lit-review")
+  prompt: string;                // Original task description
 
-  // 执行状态
+  // Execution state
   status: AgentSessionStatus;
   currentIteration: number;
   maxIterations: number;
 
-  // 依赖关系
-  dependsOn: string[];               // 依赖的会话 ID 列表
-  dependsOnMet: Set<string>;         // 已满足的依赖（运行时跟踪，序列化时转为数组）
+  // Dependencies
+  dependsOn: string[];               // List of dependency session IDs
+  dependsOnMet: Set<string>;         // Met dependencies (tracked at runtime, serialized to array)
 
-  // 执行结果
+  // Execution result
   result?: FollowerResult;
 
-  // 错误信息
+  // Error information
   error?: AgentSessionError;
 
-  // 时间戳
+  // Timestamps
   createdAt: number;
   startedAt?: number;
   completedAt?: number;
 
-  // 配置
-  assignedModel?: string;        // 指定的模型（可选）
-  metadata: Record<string, any>; // 扩展元数据
+  // Configuration
+  assignedModel?: string;        // Assigned model (optional)
+  metadata: Record<string, any>; // Extended metadata
 }
 
 export interface AgentSessionError {
   type: "execution" | "timeout" | "cancelled" | "validation";
   message: string;
-  retryCount: number;          // 已重试次数（0-3）
+  retryCount: number;          // Number of retries (0-3)
   lastErrorAt?: number;
 }
 
 export interface FollowerResult {
   success: boolean;
-  output: string;                // 最终回答摘要（200 字符内）
-  fullContent: string;           // 完整回答内容
-  actions: AgentAction[];        // 执行过的工具调用
-  iterations: number;            // 实际迭代次数
+  output: string;                // Final answer summary (within 200 chars)
+  fullContent: string;           // Full answer content
+  actions: AgentAction[];        // Tool calls executed
+  iterations: number;            // Actual iteration count
   usage: {
     promptTokens: number;
     completionTokens: number;
@@ -74,7 +74,7 @@ export interface FollowerResult {
     cacheWriteTokens?: number;
     reasoningTokens?: number;
   };
-  logs: FollowerLogEntry[];      // 执行日志（用于调试）
+  logs: FollowerLogEntry[];      // Execution logs (for debugging)
 }
 
 export interface FollowerLogEntry {
@@ -127,7 +127,7 @@ export interface PermissionRequest {
   timeoutAt: number;
 }
 
-// 用于序列化 Set
+// For serializing Set
 export interface SerializedDependencies {
   dependsOn: string[];
   dependsOnMet: string[];

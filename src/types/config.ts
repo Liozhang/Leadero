@@ -1,8 +1,8 @@
 /**
  * Multi-Provider Configuration Types
  *
- * 定义 Feature-based provider selection 系统的核心类型
+ * Core types for the Feature-based provider selection system
  */
 
-/** AI 功能模块标识 */
+/** AI feature module identifiers */
 export type AIFeature = "translation" | "chat" | "agent" | "vision" | "embedding";

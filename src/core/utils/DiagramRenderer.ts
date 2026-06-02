@@ -1,20 +1,22 @@
 /**
- * DiagramRenderer - Mermaid 图表渲染器
+ * DiagramRenderer - Mermaid diagram renderer
  *
- * 支持 ```mermaid 代码块的图表渲染
- * 基于 Mermaid.js 实现，支持流程图、序列图、甘特图等多种图表类型
+ * Renders diagrams from ```mermaid code blocks.
+ * Based on Mermaid.js, supports flowcharts, sequence diagrams, Gantt charts, and more.
  *
- * 关键设计：mermaid.js 需要 HTML document 才能渲染（创建临时 DOM 元素）。
- * Zotero 的 leadero.js 在 XUL window 中加载，此时 document 是 XUL document。
- * mermaid 模块初始化时通过闭包捕获了 XUL document，之后 swap globalThis.document
- * 无法改变其内部引用（d3 的 htmlConstant 通过 this.ownerDocument 访问）。
+ * Key design: mermaid.js requires an HTML document to render (creates temporary DOM elements).
+ * Zotero's leadero.js loads in a XUL window where document is a XUL document.
+ * When mermaid initializes, it captures the XUL document via closure; swapping
+ * globalThis.document afterwards cannot change its internal reference
+ * (d3's htmlConstant accesses this.ownerDocument).
  *
- * 解决方案：将 mermaid 单独打包为 mermaid-standalone.js，在 off-screen iframe
- * 内加载运行。iframe 的 contentDocument 是标准 HTML document，mermaid 模块
- * 初始化时自然捕获 HTML document，所有 DOM 操作正常工作。
+ * Solution: bundle mermaid separately as mermaid-standalone.js and load it
+ * in an off-screen iframe. The iframe's contentDocument is a standard HTML document,
+ * so mermaid naturally captures the HTML document during initialization
+ * and all DOM operations work correctly.
  *
- * 构建流程：scripts/build-mermaid.cjs 使用 esbuild 将 mermaid 打包为
- * addon/content/scripts/mermaid-standalone.js，通过 chrome:// URL 加载到 iframe。
+ * Build process: scripts/build-mermaid.cjs uses esbuild to bundle mermaid into
+ * addon/content/scripts/mermaid-standalone.js, loaded via chrome:// URL into the iframe.
  *
  * @since 2026-04-07
  */

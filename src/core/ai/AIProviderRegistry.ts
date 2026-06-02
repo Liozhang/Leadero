@@ -961,7 +961,7 @@ class AIProviderRegistry {
       const cached = this.providers.get(this.activeProviderId);
       if (cached) return cached;
     }
-    // No fallback — caller must handle undefined (project rule:禁止 fallback 降级)
+    // No fallback — caller must handle undefined (project rule: no fallback degradation)
     return undefined;
   }
 
@@ -1084,8 +1084,8 @@ class AIProviderRegistry {
   }
 
   /**
-   * 设置全局活跃 provider（供 UI 或 SkillManager 临时切换使用）
-   * @param providerId provider ID，null 表示恢复默认
+   * Set the global active provider (for temporary switching by UI or SkillManager)
+   * @param providerId provider ID, null to restore default
    */
   setActiveProvider(providerId: string | null): void {
     if (providerId === null) {
@@ -1098,7 +1098,7 @@ class AIProviderRegistry {
   }
 
   /**
-   * 使指定 provider 缓存失效（配置更新时调用）
+   * Invalidate the specified provider cache (called when config is updated)
    * @param providerId provider ID
    */
   invalidateProvider(providerId: string): void {
@@ -1106,7 +1106,7 @@ class AIProviderRegistry {
     const cacheKey = providerId.startsWith("model:") ? providerId : `model:${providerId}`;
     const provider = this.providers.get(cacheKey);
     if (provider) {
-      // 尝试调用 destroy 清理资源
+      // Try calling destroy to clean up resources
       try {
         if (typeof (provider as any).destroy === "function") {
           (provider as any).destroy();
@@ -1115,7 +1115,7 @@ class AIProviderRegistry {
       this.providers.delete(cacheKey);
     }
 
-    // 如果清除的是当前活跃 provider，重置
+    // If the cleared provider is the current active one, reset
     if (this.activeProviderId === cacheKey) {
       this.activeProviderId = null;
     }
@@ -1129,7 +1129,7 @@ class AIProviderRegistry {
   }
 
   /**
-   * 清空所有 provider 缓存（用于退出时清理）
+   * Clear all provider caches (used for cleanup on exit)
    */
   clearAll(): void {
     for (const [id, provider] of this.providers) {

@@ -1,19 +1,19 @@
 /**
- * MathRenderer - 数学公式渲染器
+ * MathRenderer - Math formula renderer
  *
- * 支持 LaTeX 内联 ($...$) 和块级 ($$...$$) 语法
- * 基于 KaTeX 实现，轻量级且高性能
+ * Supports LaTeX inline ($...$) and block-level ($$...$$) syntax
+ * Based on KaTeX, lightweight and high-performance
  *
- * 设计考虑:
- * 1. 延迟初始化，避免模块顶层执行问题
- * 2. 缓存机制，避免重复渲染
- * 3. 容错处理，单个公式错误不影响整体渲染
- * 4. 暗色模式适配
- * 5. 内存泄漏防护：单例 + destroy 清理
+ * Design considerations:
+ * 1. Lazy initialization to avoid module top-level execution issues
+ * 2. Caching mechanism to avoid redundant rendering
+ * 3. Error tolerance: individual formula errors don't affect overall rendering
+ * 4. Dark mode adaptation
+ * 5. Memory leak prevention: singleton + destroy cleanup
  *
- * 生命周期:
- * - initialize(): 在 startup() 中调用一次
- * - destroy(): 在 shutdown() 中调用
+ * Lifecycle:
+ * - initialize(): called once in startup()
+ * - destroy(): called in shutdown()
  *
  * @since 2026-04-07
  */
@@ -25,7 +25,7 @@ export class MathRenderer {
   private isInitialized = false;
 
   /**
-   * 获取单例实例
+   * Get singleton instance
    */
   static getInstance(): MathRenderer {
     if (!MathRenderer.instance) {
@@ -35,34 +35,34 @@ export class MathRenderer {
   }
 
   /**
-   * 初始化 KaTeX（延迟加载）
-   * 支持两种模式：打包内嵌 或 CDN 动态加载
+   * Initialize KaTeX (lazy load)
+   * Supports two modes: bundled inline or CDN dynamic load
    */
   async initialize(): Promise<void> {
     if (this.isInitialized) return;
 
     try {
-      // 方案 A: 从 node_modules 导入（打包时包含）
+      // Option A: Import from node_modules (bundled)
       this.katex = await import("katex");
       this.isInitialized = true;
     } catch (error) {
-      // 方案 B: 动态加载 CDN（备用）
+      // Option B: Dynamic CDN load (fallback)
       await this.loadFromCDN();
       this.isInitialized = true;
     }
   }
 
   /**
-   * 从 CDN 加载 KaTeX（备用方案）
+   * Load KaTeX from CDN (fallback)
    */
   private async loadFromCDN(): Promise<void> {
     return new Promise((resolve, reject) => {
-      // 加载 CSS
+      // Load CSS
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css";
       link.onload = () => {
-        // 加载 JS
+        // Load JS
         const script = document.createElement("script");
         script.src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js";
         script.onload = () => {
@@ -79,16 +79,16 @@ export class MathRenderer {
   }
 
   /**
-   * 渲染单个 LaTeX 公式
-   * @param latex LaTeX 源码
-   * @param displayMode true=块级（$$），false=内联（$）
-   * @param color 颜色（适配暗色模式，可选）
-   * @returns 渲染后的 HTML 字符串
+   * Render a single LaTeX formula
+   * @param latex LaTeX source code
+   * @param displayMode true=block-level ($$), false=inline ($)
+   * @param color Color (for dark mode adaptation, optional)
+   * @returns Rendered HTML string
    */
   render(latex: string, displayMode: boolean = false, color?: string): string {
     const cacheKey = `${displayMode ? "D" : "I"}:${latex}:${color || "default"}`;
 
-    // 检查缓存
+    // Check cache
     if (this.cache.has(cacheKey)) {
       return this.cache.get(cacheKey)!;
     }
@@ -100,14 +100,14 @@ export class MathRenderer {
     try {
       const html = this.katex.renderToString(latex, {
         displayMode,
-        throwOnError: false,  // 不抛异常，返回错误提示
+        throwOnError: false,  // Don't throw; return error indicator
         errorColor: "#cc0000",
-        trust: false,  // 禁止 \htmlId 等命令，防止 HTML 注入
-        strict: false,  // 宽松模式
-        output: "html",  // 避免 MathML mathvariant='bold' deprecation 警告
+        trust: false,  // Disallow \htmlId etc. to prevent HTML injection
+        strict: false,  // Lenient mode
+        output: "html",  // Avoid MathML mathvariant='bold' deprecation warning
       });
 
-      // 应用颜色（适配主题）
+      // Apply color (theme adaptation)
       let finalHtml = html;
       if (color) {
         finalHtml = `<span style="color: ${color}">${html}</span>`;
@@ -122,34 +122,34 @@ export class MathRenderer {
   }
 
   /**
-   * 批量渲染文本中的 LaTeX 公式
-   * 支持语法: $inline$ 和 $$display$$
+   * Batch render LaTeX formulas in text
+   * Supports syntax: $inline$ and $$display$$
    *
-   * @param text 包含 LaTeX 公式的文本
-   * @returns 渲染后的 HTML
+   * @param text Text containing LaTeX formulas
+   * @returns Rendered HTML
    */
   renderText(text: string): string {
-    // 快速路径：无公式符号
+    // Fast path: no formula markers
     if (!text.includes("$")) {
       return text;
     }
 
-    // 防止重复渲染（已包含 katex 标记的跳过）
+    // Skip already-rendered content (contains katex markers)
     if (text.includes("katex")) {
       return text;
     }
 
     let result = text;
 
-    // 正则匹配 $$...$$ (块级) - 非贪婪匹配
+    // Regex match $$...$$ (block-level) - non-greedy
     result = result.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
       const trimmed = formula.trim();
-      if (!trimmed) return match;  // 空公式保留原样
+      if (!trimmed) return match;  // Empty formula preserved as-is
       return this.render(trimmed, true);
     });
 
-    // 正则匹配 $...$ (内联，排除 $$ 已匹配的)
-    // 使用负向查找确保不是 $$...$$
+    // Regex match $...$ (inline, excluding already-matched $$)
+    // Use negative lookahead to ensure it's not $$...$$
     result = result.replace(/\$(?!\$)([^\$\n]+?)\$/g, (match, formula) => {
       const trimmed = formula.trim();
       if (!trimmed) return match;
@@ -160,7 +160,7 @@ export class MathRenderer {
   }
 
   /**
-   * HTML 转义（安全防护）
+   * HTML escape (security protection)
    */
   private escapeHtml(text: string): string {
     const div = document.createElement("div");
@@ -169,21 +169,21 @@ export class MathRenderer {
   }
 
   /**
-   * 检查是否已初始化
+   * Check if initialized
    */
   isReady(): boolean {
     return this.isInitialized && this.katex !== null;
   }
 
   /**
-   * 清空缓存
+   * Clear cache
    */
   clearCache(): void {
     this.cache.clear();
   }
 
   /**
-   * 销毁（符合内存泄漏防护）
+   * Destroy (memory leak prevention)
    */
   destroy(): void {
     this.katex = null;
