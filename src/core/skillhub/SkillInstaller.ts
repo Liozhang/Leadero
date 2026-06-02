@@ -1,9 +1,9 @@
 
 import type { SkillRegistryEntry, SkillInstallResult } from "./types";
 import { scanContent } from "./SkillScanner";
-import { getPref } from "../../utils/prefs";
 
 import SkillManager from "../skill/SkillManager";
+import { getCustomSkillDir, ensureCustomSkillDir } from "../skill/skill-paths";
 
 const INSTALLED_TABLE = "leadero_installed_skills";
 const SCHEMA_VERSION = 1;
@@ -52,26 +52,10 @@ export async function install(entry: SkillRegistryEntry): Promise<SkillInstallRe
     }
 
     // 3. Get or create custom skills directory
-    let customDir = getPref("skills.customDir") as string | undefined;
-    if (!customDir) {
-      const dataDir = (Zotero as any).DataDirectory?.dir;
-      if (dataDir) {
-        try {
-          const dir = (Zotero as any).File.pathToFile(dataDir);
-          dir.append("leadero-skills");
-          if (!dir.exists()) {
-            dir.create((Components as any).interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
-          }
-          customDir = dir.path;
-        } catch {
-          return {
-            success: false,
-            skillKey: entry.skillKey,
-            message: "Cannot create skills directory",
-          };
-        }
-      }
-    }
+    //    Fallback to <Zotero data dir>/leadero-skills when no user-configured path
+    const dataDir = (Zotero as any).DataDirectory?.dir as string | undefined;
+    const fallbackDir = dataDir ? dataDir + "/leadero-skills" : undefined;
+    const customDir = await ensureCustomSkillDir(fallbackDir);
 
     if (!customDir) {
       return {
@@ -116,7 +100,10 @@ export async function install(entry: SkillRegistryEntry): Promise<SkillInstallRe
 
 export async function uninstall(skillKey: string): Promise<boolean> {
   try {
-    const customDir = getPref("skills.customDir") as string | undefined;
+    // Use same fallback as install: Zotero data dir / leadero-skills
+    const dataDir = (Zotero as any).DataDirectory?.dir as string | undefined;
+    const fallbackDir = dataDir ? dataDir + "/leadero-skills" : undefined;
+    const customDir = getCustomSkillDir(fallbackDir);
     if (customDir) {
       const file = (Zotero as any).File.pathToFile(customDir);
       file.append(skillKey + ".md");

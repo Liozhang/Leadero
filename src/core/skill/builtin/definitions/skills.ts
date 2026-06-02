@@ -56,6 +56,37 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+
+      // === Dynamic Skill Mutation ===
+      {
+        id: "update-skill",
+        name: "Update Skill",
+        description:
+          "Update an existing custom skill by providing the complete new markdown content. Builtin skills cannot be edited.",
+        category: "tools",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to edit", required: true },
+          { name: "content", type: "string", description: "Complete new skill markdown content (frontmatter + body)", required: true },
+        ],
+        handler: "editSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "delete-skill",
+        name: "Delete Skill",
+        description:
+          "Delete a custom skill permanently. Builtin skills cannot be deleted.",
+        category: "tools",
+        parameters: [
+          { name: "skillId", type: "string", description: "Skill ID to delete", required: true },
+        ],
+        handler: "deleteSkill",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

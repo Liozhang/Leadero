@@ -1,10 +1,13 @@
 /**
  * Paper Scorer — barrel re-export
  *
- * Split into sub-modules for SRP. All existing import paths remain valid.
+ * Re-exports quality scoring (heuristicScorePaper, aiScorePaper) and
+ * relevance scoring (scoreRelevance) from their sub-modules.
+ * Search scoring functions (fuseScores, heuristicScoreSearchResult, etc.)
+ * live in src/core/search/scoring/ and are NOT re-exported here.
  */
 
-// Re-export barrel — 保持所有现有 import 路径不变
+// Re-export — paper quality & relevance scoring only
 export type { ScoreDimension, PaperScore, ScoreFactor } from "./paper-quality-scorer";
 export { heuristicScorePaper, aiScorePaper } from "./paper-quality-scorer";
 export { scoreRelevance } from "./paper-relevance-scorer";
