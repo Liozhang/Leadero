@@ -309,12 +309,6 @@ export function buildLeaderoAPI(): LeaderoAPI {
       getTotal: (sessionId: string) => {
         return costTracker.getTotal(sessionId);
       },
-      estimateCost: (sessionId: string) => {
-        return costTracker.estimateCost(sessionId);
-      },
-      getCurrency: (sessionId: string) => {
-        return costTracker.getCurrency(sessionId);
-      },
     },
     locale: {
       getString: (key: string, args?: Record<string, unknown>) => {

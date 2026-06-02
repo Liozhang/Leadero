@@ -46,7 +46,6 @@ export function AgentStatusBar({ errorMessage, compact = false }: AgentStatusBar
   const hasContent = stateText
     || (compact ? false : statusInfo.modelName)
     || (compact ? false : statusInfo.totalTokens > 0)
-    || (compact ? false : statusInfo.costStr)
     || badgeEntries.length > 0;
   if (!hasContent) return null;
 
@@ -74,7 +73,6 @@ export function AgentStatusBar({ errorMessage, compact = false }: AgentStatusBar
             {statusInfo.totalTokens > 0 && (
               <span className="status-tokens">{getString('status-tokens', { count: statusInfo.totalTokens })}</span>
             )}
-            {statusInfo.costStr && <span className="status-cost">{statusInfo.costStr}</span>}
           </span>
         )}
       </div>

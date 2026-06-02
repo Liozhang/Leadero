@@ -1,12 +1,10 @@
 /**
- * Cost Tracker — Per-session token usage accumulation and cost estimation.
+ * Cost Tracker — Per-session token usage accumulation.
  *
- * Accumulates input/output/cache tokens per session and provides
- * cost estimation based on model pricing.
+ * Accumulates input/output/cache/reasoning tokens per session.
  */
 
 import type { AIUsage } from "../../types/ai";
-import { getPricing, estimateCost as modelEstimateCost, DEFAULT_PRICING } from "./modelPricing";
 
 interface SessionUsage {
   inputTokens: number;
@@ -44,7 +42,7 @@ class CostTracker {
     session.cacheReadTokens += usage.cacheReadTokens || 0;
     session.cacheWriteTokens += usage.cacheWriteTokens || 0;
     session.reasoningTokens += usage.reasoningTokens || 0;
-    // Keep the first model's pricing to avoid mid-session cost corruption
+    // Keep the first model to avoid mid-session inconsistency
     if (modelId && !session.modelId) session.modelId = modelId;
 
     this.lastAccess.set(sessionId, Date.now());
@@ -61,46 +59,6 @@ class CostTracker {
       ...session,
       total: session.inputTokens + session.outputTokens,
     };
-  }
-
-  /**
-   * Estimate cost based on model pricing using unified modelPricing.
-   */
-  estimateCost(sessionId: string): number {
-    const session = this.sessions.get(sessionId);
-    if (!session) return 0;
-
-    return modelEstimateCost({
-      inputTokens: session.inputTokens,
-      outputTokens: session.outputTokens,
-      cacheReadTokens: session.cacheReadTokens,
-      cacheWriteTokens: session.cacheWriteTokens,
-      reasoningTokens: session.reasoningTokens,
-      modelId: session.modelId,
-    });
-  }
-
-  /**
-   * Get the currency for a session's model.
-   */
-  getCurrency(sessionId: string): string {
-    const session = this.sessions.get(sessionId);
-    if (!session) return DEFAULT_PRICING.currency;
-    return getPricing(session.modelId).currency;
-  }
-
-  /**
-   * Format cost for display.
-   */
-  formatCost(sessionId: string): string {
-    const cost = this.estimateCost(sessionId);
-    const session = this.sessions.get(sessionId);
-    const pricing = session ? getPricing(session.modelId) : DEFAULT_PRICING;
-
-    if (pricing.currency === "CNY") {
-      return `\u00A5${cost.toFixed(4)}`;
-    }
-    return `$${cost.toFixed(4)}`;
   }
 
   /**

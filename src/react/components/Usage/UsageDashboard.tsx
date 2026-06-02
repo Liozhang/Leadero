@@ -14,14 +14,13 @@ async function usageRequest<T = any>(method: string, payload?: any): Promise<T |
 }
 
 interface HeatmapDay { date: string; totalTokens: number; count: number; }
-interface ModelEntry { modelId: string; calls: number; tokens: number; cost: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
+interface ModelEntry { modelId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
 interface FeatureEntry { feature: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
 interface SoulEntry { soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
 interface ItemEntry { itemId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number; }
 interface CollectionEntry { collectionId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number; }
 interface UsageStats {
   totalTokens: number; totalCalls: number; todayTokens: number;
-  estimatedCost: number; costCurrency: string;
   totalInputTokens: number; totalOutputTokens: number; totalCacheReadTokens: number; totalReasoningTokens: number;
   byModel: ModelEntry[]; byFeature: FeatureEntry[]; bySoul: SoulEntry[];
   byItem: ItemEntry[]; byCollection: CollectionEntry[];
@@ -62,12 +61,6 @@ function formatTokens(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
   if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
   return String(n);
-}
-
-function formatCost(cost: number, currency: string): string {
-  if (!cost || !Number.isFinite(cost)) return currency === 'CNY' ? '¥0' : '$0';
-  if (currency === 'CNY') return `\u00a5${cost.toFixed(4)}`;
-  return `$${cost.toFixed(4)}`;
 }
 
 function resolveRowLabel(row: any, view: BreakdownView, itemNames: Record<number, string>, collectionNames: Record<number, string>): string {
@@ -226,10 +219,6 @@ const UsageStatsCards = React.memo(function UsageStatsCards({ stats }: { stats: 
       <div className="usage-stat-card">
         <span className="stat-label">{getString('usage-thinking')}</span>
         <span className="stat-value">{formatTokens(stats.totalReasoningTokens)}</span>
-      </div>
-      <div className="usage-stat-card">
-        <span className="stat-label">{getString('usage-est-cost')}</span>
-        <span className="stat-value">{formatCost(stats.estimatedCost, stats.costCurrency)}</span>
       </div>
       <div className="usage-stat-card">
         <span className="stat-label">{getString('usage-total-calls')}</span>
@@ -438,7 +427,6 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
                     <span className="usage-bar-name">{label}</span>
                     <span className="usage-bar-meta">
                       {row.calls.toLocaleString()}
-                      {isCostView && row.cost != null && <> · {formatCost(row.cost, stats.costCurrency)}</>}
                       {' · '}{formatTokens(row.tokens)}
                     </span>
                   </div>

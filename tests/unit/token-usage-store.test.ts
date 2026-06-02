@@ -1,13 +1,12 @@
 /**
  * Unit tests for TokenUsageStore
  *
- * Tests record/flush cycle, getStats aggregation, cleanup, and pricing model.
+ * Tests record/flush cycle, getStats aggregation, and cleanup.
  * Uses in-memory mock DB with local SQL handlers for the token_usage table.
  */
 
 import { expect } from "chai";
 import tokenUsageStore from "../../src/core/ai/TokenUsageStore";
-import { getPricing, estimateCostSimple } from "../../src/core/ai/modelPricing";
 
 // ─── Token usage mock DB ──────────────────────────────────────────
 
@@ -191,14 +190,6 @@ describe("TokenUsageStore", () => {
       expect(stats.totalTokens).to.equal(150);
     });
 
-    it("should calculate estimated cost from pricing model", async () => {
-      tokenUsageStore.record({ feature: "chat", modelId: "gpt-4o", promptTokens: 1000, completionTokens: 500, totalTokens: 1500 });
-      await tokenUsageStore.flush();
-      const stats = await tokenUsageStore.getStats();
-      expect(stats.estimatedCost).to.be.closeTo(estimateCostSimple(1000, 500, "gpt-4o"), 0.0001);
-      expect(stats.costCurrency).to.equal("USD");
-    });
-
     it("should group by model in byModel array", async () => {
       tokenUsageStore.record({ feature: "chat", modelId: "gpt-4o", promptTokens: 100, completionTokens: 50, totalTokens: 150 });
       tokenUsageStore.record({ feature: "chat", modelId: "claude-sonnet-4-20250514", promptTokens: 200, completionTokens: 100, totalTokens: 300 });
@@ -218,29 +209,6 @@ describe("TokenUsageStore", () => {
       await tokenUsageStore.cleanup(180);
       expect(usageStore.size).to.equal(1);
       expect(usageStore.has("recent")).to.be.true;
-    });
-  });
-
-  describe("pricing model", () => {
-    it("should match prefix for known models", () => {
-      const p = getPricing("gpt-4o-mini");
-      expect(p.currency).to.equal("USD");
-      expect(p.inputPer1K).to.equal(0.0025);
-    });
-
-    it("should return default pricing for unknown models", () => {
-      const p = getPricing("unknown-model-x");
-      expect(p.currency).to.equal("USD");
-      expect(p.inputPer1K).to.equal(0.005);
-    });
-
-    it("should match specific prefix before generic fallback", () => {
-      expect(getPricing("gemini-2.5-pro").inputPer1K).to.equal(0.00125);
-      expect(getPricing("gemini-1.5-flash").inputPer1K).to.equal(0.000075);
-    });
-
-    it("should handle CNY currency for glm models", () => {
-      expect(getPricing("glm-4-plus").currency).to.equal("CNY");
     });
   });
 });

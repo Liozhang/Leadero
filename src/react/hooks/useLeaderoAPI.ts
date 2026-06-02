@@ -128,7 +128,6 @@ function createIframeAPI(): LeaderoAPI {
     } as any,
     cost: {
       getTotal: (sessionId: string) => request('cost.getTotal', { sessionId }),
-      estimateCost: (sessionId: string) => request('cost.estimateCost', { sessionId }),
     } as any,
     context: {
       getInfo: (sessionId: string) => request('context.getInfo', { sessionId }),

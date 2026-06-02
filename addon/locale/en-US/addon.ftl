@@ -949,7 +949,6 @@ usage-title = Token Usage Statistics
 usage-desc = Track your AI API consumption across all features
 usage-total-tokens = Total Tokens
 usage-today-tokens = Today
-usage-est-cost = Est. Cost
 usage-total-calls = API Calls
 usage-by-model = By Model
 usage-by-feature = By Feature
@@ -961,8 +960,6 @@ usage-30d = 30 Days
 usage-all = All Time
 usage-tokens = { $count } tokens
 usage-calls = { $count } calls
-usage-cost = ${ $cost }
-usage-est-suffix = * estimated
 
 # Usage Dashboard — Stat Cards
 usage-input-tokens = Input Tokens
@@ -987,7 +984,6 @@ usage-col-output = Output
 usage-col-cache = Cache
 usage-col-thinking = Thinking
 usage-col-total = Total
-usage-col-cost = Cost
 
 # Usage Dashboard — Day Labels
 usage-day-mon = Mon

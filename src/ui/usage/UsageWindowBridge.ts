@@ -16,12 +16,12 @@ const USAGE_LOCALE_KEYS: string[] = [
   // Header
   'usage-title', 'usage-desc',
   // Stats cards
-  'usage-total-tokens', 'usage-today-tokens', 'usage-est-cost', 'usage-total-calls',
+  'usage-total-tokens', 'usage-today-tokens', 'usage-total-calls',
   'usage-input-tokens', 'usage-output-tokens', 'usage-cache-hit', 'usage-thinking',
   // Breakdown tabs & headers
   'usage-by-model', 'usage-by-feature', 'usage-by-soul',
   'usage-col-name', 'usage-col-calls', 'usage-col-input', 'usage-col-output',
-  'usage-col-cache', 'usage-col-thinking', 'usage-col-total', 'usage-col-cost',
+  'usage-col-cache', 'usage-col-thinking', 'usage-col-total',
   // Empty state
   'usage-no-data', 'usage-no-data-desc',
   // Error & retry
@@ -38,7 +38,7 @@ const USAGE_LOCALE_KEYS: string[] = [
   'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug',
   'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec',
   // Formatted values
-  'usage-tokens', 'usage-calls', 'usage-cost', 'usage-est-suffix',
+  'usage-tokens', 'usage-calls',
   // Color labels
   'usage-color-green', 'usage-color-blue', 'usage-color-purple', 'usage-color-orange', 'usage-color-red',
   // Feature labels

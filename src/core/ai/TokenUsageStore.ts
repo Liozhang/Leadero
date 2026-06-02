@@ -39,13 +39,11 @@ export interface TokenUsageStats {
   totalTokens: number;
   totalCalls: number;
   todayTokens: number;
-  estimatedCost: number;
-  costCurrency: string;
   totalInputTokens: number;
   totalOutputTokens: number;
   totalCacheReadTokens: number;
   totalReasoningTokens: number;
-  byModel: Array<{ modelId: string; calls: number; tokens: number; cost: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
+  byModel: Array<{ modelId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
   byFeature: Array<{ feature: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
   bySoul: Array<{ soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
   byItem: Array<{ itemId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number }>;
@@ -56,13 +54,6 @@ export interface HeatmapDay {
   date: string;
   totalTokens: number;
   count: number;
-}
-
-import { getPricing, estimateCostSimple } from "./modelPricing";
-
-/** Backward-compatible shorthand using unified pricing */
-function estimateCost(promptTokens: number, completionTokens: number, modelId: string): number {
-  return estimateCostSimple(promptTokens, completionTokens, modelId);
 }
 
 class TokenUsageStore {
@@ -381,25 +372,10 @@ class TokenUsageStore {
         params,
       );
 
-      // Calculate total cost — track max-cost model's currency
-      let totalCost = 0;
-      let dominantCurrency = "USD";
-      let maxModelCost = 0;
-      for (const m of modelRows) {
-        const cost = estimateCost(m.pt || 0, m.ct || 0, m.model_id);
-        totalCost += cost;
-        if (cost > maxModelCost) {
-          maxModelCost = cost;
-          dominantCurrency = getPricing(m.model_id).currency;
-        }
-      }
-
       return {
         totalTokens: totalRow?.total || 0,
         totalCalls: totalRow?.cnt || 0,
         todayTokens: todayRow?.total || 0,
-        estimatedCost: totalCost,
-        costCurrency: dominantCurrency,
         totalInputTokens: totalRow?.pt || 0,
         totalOutputTokens: totalRow?.ct || 0,
         totalCacheReadTokens: totalRow?.crt || 0,
@@ -408,7 +384,6 @@ class TokenUsageStore {
           modelId: r.model_id,
           calls: r.cnt,
           tokens: r.total || 0,
-          cost: estimateCost(r.pt || 0, r.ct || 0, r.model_id),
           inputTokens: r.pt || 0,
           outputTokens: r.ct || 0,
           cacheReadTokens: r.crt || 0,

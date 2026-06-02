@@ -371,9 +371,6 @@ export class ChatWindowBridge {
         case 'cost.getTotal':
           result = api.cost.getTotal(payload?.sessionId);
           break;
-        case 'cost.estimateCost':
-          result = api.cost.estimateCost(payload?.sessionId);
-          break;
         // context.*
         case 'context.getInfo': {
           const sid = payload?.sessionId || this.sessionId;

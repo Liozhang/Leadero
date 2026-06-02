@@ -94,10 +94,8 @@ export const toolProgressAtom = atom<Map<string, ToolBadge>>(new Map());
 export interface StatusBarInfo {
   modelName: string;
   totalTokens: number;
-  costStr: string;
 }
 export const statusBarAtom = atom<StatusBarInfo>({
   modelName: '',
   totalTokens: 0,
-  costStr: '',
 });

@@ -937,7 +937,6 @@ usage-title = Token 用量统计
 usage-desc = 追踪你在所有功能中的 AI API 消耗
 usage-total-tokens = 总 Token 数
 usage-today-tokens = 今日
-usage-est-cost = 预估费用
 usage-total-calls = API 调用
 usage-by-model = 按模型
 usage-by-feature = 按功能
@@ -949,8 +948,6 @@ usage-30d = 近 30 天
 usage-all = 全部
 usage-tokens = { $count } tokens
 usage-calls = { $count } 次调用
-usage-cost = ¥{ $cost }
-usage-est-suffix = * 估算值
 
 # Usage Dashboard — Stat Cards
 usage-input-tokens = 输入 Token
@@ -975,7 +972,6 @@ usage-col-output = 输出
 usage-col-cache = 缓存
 usage-col-thinking = 思考
 usage-col-total = 总计
-usage-col-cost = 费用
 
 # Usage Dashboard — Day Labels
 usage-day-mon = 周一
