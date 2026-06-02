@@ -196,15 +196,26 @@ class ResearchOrchestrator {
 
   // --- Public API ---
 
+  /** Check if a research is currently running. */
+  isRunning(): boolean {
+    return this.running;
+  }
+
+  /** Generate a unique session ID without starting research. */
+  generateSessionId(): string {
+    return `research-${Date.now()}`;
+  }
+
   async startResearch(
     config: ResearchConfig,
     onProgress?: (event: ResearchProgressEvent) => void,
+    preassignedSessionId?: string,
   ): Promise<ResearchResult> {
     if (this.running) {
       return { sessionId: '', report: null, critique: null, rejected: 'already_running' };
     }
 
-    const sessionId = `research-${Date.now()}`;
+    const sessionId = preassignedSessionId || `research-${Date.now()}`;
     this.cancelTokens.set(sessionId, { aborted: false });
 
     // Shared state across phases — declared before try so catch block can access them

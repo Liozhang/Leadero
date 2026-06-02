@@ -110,45 +110,50 @@ export class ResearchWindowBridge {
           const orchestrator = await getOrchestrator();
           const config = payload || {};
 
-          const startResult = await orchestrator.startResearch(config, (event: any) => {
-            if (event?.sessionId && !this.activeResearchSessionId) {
-              this.activeResearchSessionId = event.sessionId;
-            }
-            this.sendNotifyToIframe('research.progress', event);
-          });
-
-          if (startResult?.sessionId) {
-            this.activeResearchSessionId = startResult.sessionId;
-          }
-
-          if (startResult?.rejected) {
-            this.activeResearchSessionId = null;
+          // Early reject if already running (synchronous check, no timeout risk)
+          if (orchestrator.isRunning()) {
             this.sendNotifyToIframe('research.error', { error: 'already_running' });
             result = { rejected: true };
             break;
           }
 
-          if (startResult?.paused || startResult?.cancelled) {
-            this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.paused', { sessionId: startResult.sessionId });
-            result = { paused: true, sessionId: startResult.sessionId };
-            break;
-          }
+          // Generate sessionId upfront so we can respond immediately
+          const sessionId = orchestrator.generateSessionId();
+          this.activeResearchSessionId = sessionId;
 
-          if (startResult?.report?.fullContent) {
-            this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.completed', {
-              sessionId: startResult.sessionId,
-              report: startResult.report,
-            });
-            result = { completed: true, sessionId: startResult.sessionId };
-            break;
-          }
+          // Respond immediately — don't block on the long-running research.
+          // Progress and completion are pushed via notify events.
+          this.sendResponse(id, { started: true, sessionId }, null, source);
 
-          // Normal completion without report content
-          this.activeResearchSessionId = null;
-          result = { completed: true };
-          break;
+          // Fire-and-forget: run research in background, handle result via notify
+          orchestrator.startResearch(config, (event: any) => {
+            if (event?.sessionId && !this.activeResearchSessionId) {
+              this.activeResearchSessionId = event.sessionId;
+            }
+            this.sendNotifyToIframe('research.progress', event);
+          }, sessionId).then((startResult: any) => {
+            if (startResult?.paused || startResult?.cancelled) {
+              this.activeResearchSessionId = null;
+              this.sendNotifyToIframe('research.paused', { sessionId: startResult.sessionId });
+            } else if (startResult?.report?.fullContent) {
+              this.activeResearchSessionId = null;
+              this.sendNotifyToIframe('research.completed', {
+                sessionId: startResult.sessionId,
+                report: startResult.report,
+              });
+            } else {
+              this.activeResearchSessionId = null;
+              this.sendNotifyToIframe('research.completed', {
+                sessionId: startResult?.sessionId || sessionId,
+              });
+            }
+          }).catch((e: any) => {
+            this.activeResearchSessionId = null;
+            this.sendNotifyToIframe('research.error', { error: e.message || String(e) });
+          });
+
+          // Skip the unified sendResponse at the end of handleRequest
+          return;
         }
         case 'research.cancel': {
           const sid = payload?.sessionId ?? this.activeResearchSessionId;
@@ -164,47 +169,46 @@ export class ResearchWindowBridge {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
 
-          this.activeResearchSessionId = sid;
           const orchestrator = await getOrchestrator();
 
-          const resumeResult = await orchestrator.resumeResearch(sid, (event: any) => {
-            this.sendNotifyToIframe('research.progress', event);
-          });
-
-          if (resumeResult?.rejected) {
-            this.activeResearchSessionId = null;
+          // Early reject if already running
+          if (orchestrator.isRunning()) {
             this.sendNotifyToIframe('research.error', { error: 'already_running' });
             result = { rejected: true };
             break;
           }
 
-          if (resumeResult?.phaseStateLost) {
-            this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { error: 'phase_state_lost' });
-            result = { error: 'phase_state_lost' };
-            break;
-          }
+          this.activeResearchSessionId = sid;
 
-          if (resumeResult?.cancelled || resumeResult?.paused) {
-            this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.paused', { sessionId: sid });
-            result = { paused: true };
-            break;
-          }
+          // Respond immediately — progress and completion pushed via notify
+          this.sendResponse(id, { started: true, sessionId: sid }, null, source);
 
-          if (resumeResult?.report?.fullContent) {
+          // Fire-and-forget
+          orchestrator.resumeResearch(sid, (event: any) => {
+            this.sendNotifyToIframe('research.progress', event);
+          }).then((resumeResult: any) => {
+            if (resumeResult?.phaseStateLost) {
+              this.activeResearchSessionId = null;
+              this.sendNotifyToIframe('research.error', { error: 'phase_state_lost' });
+            } else if (resumeResult?.cancelled || resumeResult?.paused) {
+              this.activeResearchSessionId = null;
+              this.sendNotifyToIframe('research.paused', { sessionId: sid });
+            } else if (resumeResult?.report?.fullContent) {
+              this.activeResearchSessionId = null;
+              this.sendNotifyToIframe('research.completed', {
+                sessionId: sid,
+                report: resumeResult.report,
+              });
+            } else {
+              this.activeResearchSessionId = null;
+              this.sendNotifyToIframe('research.completed', { sessionId: sid });
+            }
+          }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.completed', {
-              sessionId: sid,
-              report: resumeResult.report,
-            });
-            result = { completed: true };
-            break;
-          }
+            this.sendNotifyToIframe('research.error', { error: e.message || String(e) });
+          });
 
-          this.activeResearchSessionId = null;
-          result = { completed: true };
-          break;
+          return;
         }
         case 'research.deleteSession': {
           const sid = payload?.sessionId;
