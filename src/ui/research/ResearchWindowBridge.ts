@@ -152,6 +152,8 @@ export class ResearchWindowBridge {
           if (!sid) { error = 'No active research session'; break; }
           this.activeResearchSessionId = null;
           await getOrchestrator().then(o => o.cancel(sid));
+          // Notify UI to refresh session list (works for both active and ghost sessions)
+          this.sendNotifyToIframe('research.paused', { sessionId: sid });
           result = { success: true };
           break;
         }

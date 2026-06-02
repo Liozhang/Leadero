@@ -443,11 +443,22 @@ class ResearchOrchestrator {
    * Cancel a specific research session by its sessionId.
    * If no sessionId is provided, cancels the most recently started session
    * (backward compatibility for callers that don't know the sessionId).
+   *
+   * Handles ghost sessions: when Zotero restarts, cancelTokens (in-memory)
+   * are cleared but the session may still be 'executing' in the DB.
+   * In that case, directly update the DB status to 'cancelled'.
    */
-  cancel(sessionId?: string): void {
+  async cancel(sessionId?: string): Promise<void> {
     if (sessionId) {
       const token = this.cancelTokens.get(sessionId);
-      if (token) token.aborted = true;
+      if (token) {
+        token.aborted = true;
+      } else {
+        // Ghost session: orchestrator has no in-memory state (e.g. Zotero restart).
+        // Directly update DB so the UI reflects the cancellation.
+        await this.saveSession(sessionId, { status: 'cancelled', updatedAt: Date.now() });
+        MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
+      }
     } else {
       // Backward compat: cancel the last entry (most recently added session)
       const keys = [...this.cancelTokens.keys()];
