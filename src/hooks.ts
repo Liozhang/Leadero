@@ -573,15 +573,17 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         const AICache = (await import("./core/cache/AICache")).default;
         await AICache.clear();
         if (feedbackEl) {
-          feedbackEl.textContent = getString("pref-clear-cache-success" as any);
+          feedbackEl.textContent = getString("pref-clear-cache-success");
           feedbackEl.className = "connection-message success";
           setTimeout(() => { feedbackEl.textContent = ""; }, 3000);
         }
       } catch (e) {
         Zotero.debug(`[Leadero] clearCache failed: ${e}`);
         if (feedbackEl) {
-          feedbackEl.textContent = getString("pref-clear-cache-failed" as any, { args: { error: String(e) } });
+          feedbackEl.textContent = getString("pref-clear-cache-failed", { args: { error: String(e) } });
           feedbackEl.className = "connection-message error";
+        } else {
+          Services.prompt.alert(null, "Leadero", `Failed to clear cache: ${e}`);
         }
       }
       break;
