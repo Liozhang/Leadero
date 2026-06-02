@@ -244,7 +244,7 @@ groupbox + groupbox > label > html|h2 {
 .form-grid {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 12px;
+  gap: 4px 8px;
   align-items: center;
 }
 
@@ -256,18 +256,44 @@ groupbox + groupbox > label > html|h2 {
   grid-column: 1 / -1;
 }
 
-/* Attribute selector avoids XUL/HTML namespace mismatch */
+/* All labels left-aligned */
 .form-grid > label,
-.form-grid > [data-l10n-id]:not(.pref-checkbox-label):not(.full-width):not(input):not(menulist):not(hbox):not(div) {
-  justify-self: end;
-  text-align: right;
-}
-
-/* Checkbox-paired labels: left-align so text stays near the checkbox */
-.form-grid > label.pref-checkbox-label,
-.form-grid > .pref-checkbox-label {
+.form-grid > [data-l10n-id]:not(.full-width):not(input):not(menulist):not(hbox):not(div) {
   justify-self: start;
   text-align: left;
+}
+
+/* Checkbox: in col 1, left-aligned, tight */
+.form-grid > input[type="checkbox"] {
+  justify-self: start;
+}
+/* Checkbox label: in col 2, left-aligned */
+.form-grid > input[type="checkbox"] + label,
+.form-grid > input[type="checkbox"] + [data-l10n-id] {
+  justify-self: start;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Text inputs and textareas fill remaining width */
+.form-grid > input[type="text"],
+.form-grid > input[type="url"],
+.form-grid > input:not([type]),
+.form-grid > textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 12px;
+  padding: 3px 6px;
+  min-height: unset;
+  height: auto;
+}
+
+/* Number inputs: constrain width */
+.form-grid > input[type="number"] {
+  width: 80px;
+  min-height: unset;
+  height: auto;
 }
 
 .form-grid > menulist {
@@ -646,6 +672,95 @@ groupbox + groupbox > label > html|h2 {
 .field-readonly {
   opacity: 0.5 !important;
   pointer-events: none !important;
+}
+
+/* ========== About Card ========== */
+.pref-about-card {
+  padding: 12px 16px;
+  border: 1px solid var(--fill-quarternary, #cccccc);
+  border-radius: 6px;
+  background: var(--material-background);
+  margin-top: 4px;
+}
+.pref-about-header {
+  margin-bottom: 10px;
+}
+.pref-about-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.pref-about-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--fill-primary, #1a1a1a);
+}
+.pref-about-version {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--fill-secondary, #666666);
+  background: var(--fill-quinary, #f0f0f0);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.pref-about-build {
+  font-size: 12px;
+  color: var(--fill-secondary, #666666);
+}
+.pref-about-desc {
+  font-size: 13px;
+  color: var(--fill-primary, #1a1a1a);
+  line-height: 1.5;
+  margin: 0 0 10px;
+}
+.pref-about-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+.pref-about-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fill-secondary, #666666);
+  line-height: 1.6;
+}
+.pref-about-feature-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-accent, #2196f3);
+  flex-shrink: 0;
+}
+.pref-about-links {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+}
+.pref-about-link {
+  font-size: 12px;
+  color: var(--color-accent, #2196f3);
+  cursor: pointer;
+  padding: 2px 0;
+  user-select: none;
+  -moz-user-select: none;
+}
+.pref-about-link:hover {
+  text-decoration: underline;
+}
+.pref-about-link:focus-visible {
+  outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.pref-about-footer {
+  font-size: 11px;
+  color: var(--fill-secondary, #666666);
+  margin-top: 8px;
 }
 
 /* ========== List Row Clone Button ========== */
