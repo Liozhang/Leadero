@@ -8,10 +8,10 @@
 import { expect } from "chai";
 import {
   heuristicScoreSearchResult,
-  fuseScores,
   DOMAIN_AUTHORITY,
-} from "../../src/core/skill/builtin/atomic/paper-scorer";
-import type { SearchResultMeta } from "../../src/core/skill/builtin/atomic/paper-scorer";
+} from "../../src/core/search/scoring/search-result-scorer";
+import type { SearchResultMeta } from "../../src/core/search/scoring/search-result-scorer";
+import { fuseScores } from "../../src/core/search/scoring/score-fusion";
 
 // ── Test fixture factory ──
 
@@ -123,7 +123,8 @@ describe("heuristicScoreSearchResult", () => {
   // ── Keyword Match dimension (0-25) ──
 
   describe("keyword matching dimension", () => {
-    it("should score higher for paper matching domain keywords", () => {
+    it("should score higher for paper matching dynamic keywords", () => {
+      const keywords = ["foundation model", "protein structure", "deep learning"];
       const relevant = makeSearchResult({
         title: "Foundation model for protein structure prediction using deep learning",
         abstract: "We propose a foundation model approach for protein structure prediction. Our deep learning method achieves state-of-the-art results on benchmark datasets.",
@@ -133,8 +134,8 @@ describe("heuristicScoreSearchResult", () => {
         abstract: "This study examines tourism patterns and economic impact in Mediterranean coastal destinations during summer seasons.",
       });
 
-      const scoreRelevant = heuristicScoreSearchResult(relevant);
-      const scoreIrrelevant = heuristicScoreSearchResult(irrelevant);
+      const scoreRelevant = heuristicScoreSearchResult(relevant, undefined, keywords);
+      const scoreIrrelevant = heuristicScoreSearchResult(irrelevant, undefined, keywords);
 
       const kwRelevant = scoreRelevant.factors.find(f => f.name === "Keyword Match")!;
       const kwIrrelevant = scoreIrrelevant.factors.find(f => f.name === "Keyword Match")!;
@@ -142,15 +143,30 @@ describe("heuristicScoreSearchResult", () => {
     });
 
     it("should give higher weight to title keywords than content keywords", () => {
-      // Title matches carry 2x weight in the formula
+      const keywords = ["machine learning", "transformer", "neural network"];
       const paper = makeSearchResult({
         title: "Machine learning transformer neural network approach",
         abstract: "Generic abstract without specific keywords here.",
       });
-      const result = heuristicScoreSearchResult(paper);
+      const result = heuristicScoreSearchResult(paper, undefined, keywords);
       const kwFactor = result.factors.find(f => f.name === "Keyword Match")!;
-      // Should have at least some title matches
       expect(kwFactor.note).to.include("title");
+    });
+
+    it("should skip keyword dimension when no keywords provided", () => {
+      const paper = makeSearchResult();
+      const result = heuristicScoreSearchResult(paper);
+      const kwFactor = result.factors.find(f => f.name === "Keyword Match");
+      expect(kwFactor).to.be.undefined;
+    });
+
+    it("should redistribute weights when no keywords provided", () => {
+      const paper = makeSearchResult();
+      const result = heuristicScoreSearchResult(paper);
+      const lengthFactor = result.factors.find(f => f.name === "Abstract Detail" || f.name === "Content Length")!;
+      const titleFactor = result.factors.find(f => f.name === "Title Quality")!;
+      expect(lengthFactor.weight).to.equal(0.40);
+      expect(titleFactor.weight).to.equal(0.25);
     });
   });
 
