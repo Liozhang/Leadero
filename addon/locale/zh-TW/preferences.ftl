@@ -190,7 +190,6 @@ pref-provider-empty-hint = 請點擊「編輯供應商」填寫 API Key 和 Base
 pref-preset-provider-placeholder = -- 快速新增預設供應商 --
 pref-preset-provider-added = 已新增 { $name }，請設定 API Key
 pref-save = 儲存
-pref-modal-close = 關閉
 
 # 供應商下拉分組標籤
 pref-provider-international = 國際

@@ -202,7 +202,6 @@ pref-provider-empty-hint = Click "Edit Provider" to configure API Key and Base U
 pref-preset-provider-placeholder = -- Quick add preset provider --
 pref-preset-provider-added = Added { $name }. Please configure the API Key.
 pref-save = Save
-pref-modal-close = Close
 
 # Provider dropdown group labels
 pref-provider-international = International

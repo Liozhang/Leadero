@@ -790,7 +790,6 @@ export type FluentMessageId =
   | 'pref-mineru-connected'
   | 'pref-mineru-unhealthy'
   | 'pref-mineru-url-required'
-  | 'pref-modal-close'
   | 'pref-model-add'
   | 'pref-model-add-confirm'
   | 'pref-model-added-success'
