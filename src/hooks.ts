@@ -565,15 +565,27 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       // Connection test is handled by preferences scripts
       break;
 
-    case "clearCache":
+    case "clearCache": {
+      const feedbackEl = prefWindow?.document.getElementById(
+        `zotero-prefpane-${config.addonRef}-feedback-clear-cache`
+      ) as HTMLElement | null;
       try {
         const AICache = (await import("./core/cache/AICache")).default;
         await AICache.clear();
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-clear-cache-success" as any);
+          feedbackEl.className = "connection-message success";
+          setTimeout(() => { feedbackEl.textContent = ""; }, 3000);
+        }
       } catch (e) {
         Zotero.debug(`[Leadero] clearCache failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", `Failed to clear cache: ${e}`);
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-clear-cache-failed" as any, { args: { error: String(e) } });
+          feedbackEl.className = "connection-message error";
+        }
       }
       break;
+    }
 
     case "openBrainDashboard": {
       try {

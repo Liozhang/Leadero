@@ -140,9 +140,9 @@ pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
 
 # 数据管理
 pref-data-management = 数据管理
-pref-clear-cache = 清除 AI 缓存
-pref-export-data = 导出数据
-pref-import-data = 导入数据
+pref-clear-cache = 清除 AI 快取
+pref-clear-cache-success = 快取已清除
+pref-clear-cache-failed = 清除失敗：{ $error }
 
 # 關於
 pref-about = 關於
@@ -252,6 +252,7 @@ pref-model-advanced-section = AI 進階設定
 
 pref-feature-section = AI 功能分配
 pref-feature-desc = 為每個功能選擇一個模型
+pref-feature-config-action = 配置
 
 # ========== 多供应商功能分配 (新增) ==========
 pref-ai-feature-chat-label = 聊天 (Chat)

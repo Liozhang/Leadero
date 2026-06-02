@@ -142,8 +142,8 @@ pref-shortcuts-desc = Customize keyboard shortcuts for Leadero actions
 # Data Management
 pref-data-management = Data Management
 pref-clear-cache = Clear AI Cache
-pref-export-data = Export Data
-pref-import-data = Import Data
+pref-clear-cache-success = Cache cleared
+pref-clear-cache-failed = Clear failed: { $error }
 
 # About
 pref-about = About
@@ -266,6 +266,7 @@ pref-model-advanced-section = AI Advanced Settings
 
 pref-feature-section = AI Feature Assignment
 pref-feature-desc = Select a model for each feature
+pref-feature-config-action = Configure
 
 # ========== Multi-Provider Feature Assignment ==========
 pref-ai-feature-chat-label = Chat

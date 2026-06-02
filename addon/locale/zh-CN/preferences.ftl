@@ -142,8 +142,9 @@ pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
 # 数据管理
 pref-data-management = 数据管理
 pref-clear-cache = 清除 AI 缓存
-pref-export-data = 导出数据
-pref-import-data = 导入数据
+pref-clear-cache-success = 缓存已清除
+pref-clear-cache-failed = 清除失败：{ $error }
+pref-feature-config-action = 配置
 
 # 关于
 pref-about = 关于
