@@ -341,6 +341,15 @@ translate-ai-not-configured = AI provider not configured. Please set up your API
 translate-invalid-model = Model '{model}' is invalid or not supported by the current provider.
 language-auto = Auto-detect
 
+# Translate panel
+translate-panel-title = Translation
+translate-panel-translating = Translating...
+translate-panel-copy = Copy
+translate-panel-copied = Copied
+translate-panel-retry = Retry
+translate-panel-close = Close
+translate-panel-error = Translation failed
+
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================

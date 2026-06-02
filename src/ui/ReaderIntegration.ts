@@ -69,17 +69,40 @@ class ReaderIntegrationManager {
    * reader.itemID returns the Zotero item ID
    */
   private handleTextSelection(event: any): void {
-    const { reader, params } = event;
+    const { reader, doc, params, append } = event;
 
     const selectedText = params?.annotation?.text || "";
     if (!selectedText || selectedText.trim().length < 3) return;
 
-    const itemID = reader?.itemID;
-    const text = selectedText.trim();
+    const container = doc.createElement('div');
+    const btn = doc.createElement('button');
+    btn.textContent = '翻译';
+    btn.style.cssText = 'display:flex;align-items:center;gap:4px;padding:4px 12px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-bg);color:var(--color-text);font-size:12px;cursor:pointer;white-space:nowrap;';
+    btn.addEventListener('click', (e: any) => {
+      e.stopPropagation();
+      e.preventDefault();
+      this.translateSelection(selectedText.trim(), reader?.itemID);
+    });
+    container.appendChild(btn);
+    append(container);
+  }
 
-    // Note: quote badge pipeline is handled by useReaderTextSelection hook (React-side).
-    // This handler is intentionally a no-op for text selection popup.
-    // It exists only to satisfy registerEventListener registration.
+  /**
+   * Dispatch translate selection event to the reader sidebar.
+   */
+  private translateSelection(text: string, itemId?: number): void {
+    try {
+      const win = Zotero.getMainWindow();
+      ensureSidebarVisible(win, 'reader');
+      win.dispatchEvent(new win.CustomEvent('leadero:translateSelection', {
+        detail: { text, itemId },
+      }));
+    } catch {
+      // Fallback to standalone chat window
+      chatWindowManager.openChat({
+        initialPrompt: `Translate the following text: "${text.substring(0, 200)}${text.length > 200 ? "..." : ""}"`,
+      });
+    }
   }
 
   /**

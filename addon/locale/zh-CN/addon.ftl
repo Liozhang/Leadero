@@ -329,6 +329,15 @@ translate-ai-not-configured = AI 服务未配置。请在偏好设置 → AI 中
 translate-invalid-model = 模型 '{model}' 无效或当前服务不支持。
 language-auto = 自动检测
 
+# Translate panel
+translate-panel-title = 翻译
+translate-panel-translating = 翻译中...
+translate-panel-copy = 复制
+translate-panel-copied = 已复制
+translate-panel-retry = 重试
+translate-panel-close = 关闭
+translate-panel-error = 翻译失败
+
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================

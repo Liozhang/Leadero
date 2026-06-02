@@ -113,6 +113,15 @@ export interface LeaderoAPI {
     } | null>;
     restoreVersion(versionId: number): Promise<boolean>;
   };
+  translate: {
+    translateText(args: { text: string; targetLanguage: string; sourceLanguage?: string }): Promise<{
+      success: boolean;
+      translatedText?: string;
+      error?: string;
+      truncated?: boolean;
+      modelUsed?: string;
+    }>;
+  };
   brain: {
     getStats(): Promise<any>;
     searchKnowledge(query: string, filters: Record<string, any>, page: number, pageSize: number): Promise<any>;

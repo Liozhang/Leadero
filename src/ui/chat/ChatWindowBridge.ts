@@ -417,6 +417,10 @@ export class ChatWindowBridge {
         case 'note.restoreVersion':
           result = await api.note.restoreVersion(payload?.versionId);
           break;
+        // translate.*
+        case 'translate.translateText':
+          result = await api.translate.translateText(payload);
+          break;
         // locale.*
         case 'locale.getAll': {
           // Return all locale strings used in React UI

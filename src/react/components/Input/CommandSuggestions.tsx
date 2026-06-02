@@ -18,7 +18,6 @@ export interface CommandSuggestion {
 const COMMAND_SUGGESTIONS: CommandSuggestion[] = [
   { command: '/research', labelKey: 'cmd-suggest-research', descKey: 'slash-research-desc', icon: 'flask', prompt: '/research ' },
   { command: '/summarize', labelKey: 'cmd-suggest-summarize', descKey: 'slash-summarize-desc', icon: 'search', prompt: '/summarize ' },
-  { command: '/translate', labelKey: 'cmd-suggest-translate', descKey: 'slash-translate-desc', icon: 'globe', prompt: 'Translate the following text: ' },
   { command: '/help', labelKey: 'cmd-suggest-help', descKey: 'slash-help-desc', icon: 'alertCircle', prompt: '/help' },
 ];
 

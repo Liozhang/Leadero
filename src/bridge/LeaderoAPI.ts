@@ -22,6 +22,7 @@ import type { FluentMessageId } from '../../typings/i10n';
 import { getString } from '../utils/locale';
 import { exportToFile, FileFilters } from '../utils/filePicker';
 import noteVersionStore from '../core/notes/NoteVersionStore';
+import modelRouter from '../core/ai/ModelRouter';
 
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
@@ -380,6 +381,71 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return noteVersionStore.restoreVersion(versionId);
       },
     } as any,
+    translate: {
+      translateText: async (args: { text: string; targetLanguage: string; sourceLanguage?: string }) => {
+        const { text, sourceLanguage } = args;
+        const targetLanguage = args.targetLanguage || Zotero.locale || 'zh-CN';
+
+        if (!text || text.trim().length === 0) {
+          return { success: false, error: 'empty-text' };
+        }
+
+        const maxChars = (getPrefDynamic('translate.maxChars') as number) ?? 10000;
+        const defaultModel = ConfigManager.getModelForFeature('translation');
+        const model = defaultModel || '';
+
+        let truncated = false;
+        let processingText = text;
+        if (maxChars > 0 && text.length > maxChars) {
+          processingText = text.substring(0, maxChars) + '...';
+          truncated = true;
+        }
+
+        const langNames: Record<string, string> = {
+          'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese',
+          'en-US': 'English', 'ja-JP': 'Japanese', 'ko-KR': 'Korean',
+          'fr-FR': 'French', 'de-DE': 'German', 'es-ES': 'Spanish',
+        };
+        const sourceLangDesc = sourceLanguage
+          ? (getString(`language-${sourceLanguage}` as FluentMessageId) || sourceLanguage)
+          : (getString('language-auto') || 'auto-detected');
+        const targetLangDesc = langNames[targetLanguage] || targetLanguage;
+
+        const systemPrompt = `You are a professional translator. Translate the following text from ${sourceLangDesc} to ${targetLangDesc}.\nOutput ONLY the translated text, no explanations. Preserve formulas and citations unchanged.`;
+
+        try {
+          const provider = modelRouter.resolve('translate.reader');
+          if (!provider) {
+            return { success: false, error: 'ai-not-configured' };
+          }
+
+          const result = await provider.execute({
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: processingText },
+            ],
+            model,
+            maxTokens: Math.min(processingText.length * 2, 4000),
+          });
+
+          return {
+            success: true,
+            translatedText: result.content,
+            truncated,
+            modelUsed: model,
+          };
+        } catch (error: any) {
+          const msg = error?.message || String(error);
+          if (msg.includes('quota') || msg.includes('rate limit') || msg.includes('billing')) {
+            return { success: false, error: 'ai-quota-exceeded' };
+          }
+          if (msg.includes('not configured') || msg.includes('api key')) {
+            return { success: false, error: 'ai-not-configured' };
+          }
+          return { success: false, error: msg };
+        }
+      },
+    },
     brain: {
       getStats: async () => {
         const { default: store } = await import('../core/brain/AcademicBrainStore');

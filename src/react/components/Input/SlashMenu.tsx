@@ -34,7 +34,6 @@ function getCommands(): SlashMenuItem[] {
     { label: getString('slash-import'), description: getString('slash-import-desc'), prompt: 'Import article: ', icon: 'import', group: getString('slash-group-shortcuts') },
     { label: getString('slash-find-pdf'), description: getString('slash-find-pdf-desc'), prompt: 'Find and attach PDFs for the selected items', icon: 'fileDown', group: getString('slash-group-shortcuts') },
     { label: getString('slash-bibtex'), description: getString('slash-bibtex-desc'), prompt: 'Export BibTeX for the selected items', icon: 'fileUp', group: getString('slash-group-shortcuts') },
-    { label: getString('slash-translate'), description: getString('slash-translate-desc'), prompt: 'Translate the following text: ', icon: 'globe', group: getString('slash-group-shortcuts') },
     // ── Commands ──
     { label: getString('slash-help'), description: getString('slash-help-desc'), prompt: '/help', icon: 'alertCircle', group: getString('slash-group-commands') },
     { label: getString('slash-clear'), description: getString('slash-clear-desc'), prompt: '/clear', icon: 'broom', group: getString('slash-group-commands') },

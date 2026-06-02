@@ -149,6 +149,10 @@ function createIframeAPI(): LeaderoAPI {
       getVersion: (versionId: number) => request('note.getVersion', { versionId }),
       restoreVersion: (versionId: number) => request('note.restoreVersion', { versionId }),
     } as any,
+    translate: {
+      translateText: (args: { text: string; targetLanguage: string; sourceLanguage?: string }) =>
+        request('translate.translateText', args),
+    },
   };
 }
 

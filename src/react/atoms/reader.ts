@@ -22,6 +22,17 @@ export interface ReaderAction {
 /** Pending reader action awaiting processing by ChatPane */
 export const readerPendingActionAtom = atom<ReaderAction | null>(null);
 
+/** Reader sidebar view mode */
+export const readerViewModeAtom = atom<'chat' | 'translate'>('chat');
+
+/** Pending translate request data */
+export interface TranslateRequest {
+  text: string;
+  itemId?: number;
+}
+
+export const pendingTranslateAtom = atom<TranslateRequest | null>(null);
+
 /** Current sidebar context location */
 export const sidebarLocationAtom = atom<'library' | 'reader'>('library');
 

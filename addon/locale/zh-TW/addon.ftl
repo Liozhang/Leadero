@@ -327,7 +327,16 @@ translate-error = 翻译失败
 translate-quota-error = AI API 配额已超限。请检查你的 API 密钥或账单。
 translate-ai-not-configured = AI 服务未配置。请在偏好设置 → AI 中设置 API 密钥。
 translate-invalid-model = 模型 '{model}' 无效或当前服务不支持。
-language-auto = 自动检测
+language-auto = 自動偵測
+
+# Translate panel
+translate-panel-title = 翻譯
+translate-panel-translating = 翻譯中...
+translate-panel-copy = 複製
+translate-panel-copied = 已複製
+translate-panel-retry = 重試
+translate-panel-close = 關閉
+translate-panel-error = 翻譯失敗
 
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries

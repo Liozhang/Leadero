@@ -7,19 +7,20 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue, useSetAtom, useAtom } from 'jotai';
 import { useReaderTextSelection } from '../../hooks/useReaderTextSelection';
 import {
   sessionsAtom,
   sidebarChatSessionIdAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
-import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
+import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom, readerViewModeAtom, pendingTranslateAtom } from '../../atoms/reader';
 import { getStore } from '../../store';
 import { sendToBackend } from '../../utils/bridge';
 import { createSession } from '../../utils/sessionHelpers';
 import { ChatPane } from './ChatPane';
 import { SessionPane } from './SessionPane';
+import { TranslatePanel } from './TranslatePanel';
 import { DialogContainer } from '../ui/DialogContainer';
 import { ToastContainer } from '../Toast/ToastContainer';
 
@@ -36,6 +37,7 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
   const setActiveSession = useSetAtom(activeSessionIdAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const readerAutoInitDone = useRef(false);
+  const [readerViewMode, setReaderViewMode] = useAtom(readerViewModeAtom);
 
   // Listen for PDF text selections (reader mode only)
   useReaderTextSelection(location === 'reader');
@@ -147,14 +149,36 @@ export function Sidebar({ location, isWindow, sessionId, soulId }: SidebarProps)
     return () => window.removeEventListener('leadero:readerAction', handler);
   }, [location, activeSoulId]);
 
+  // Listen for translate selection events (reader mode only)
+  useEffect(() => {
+    if (location !== 'reader') return;
+
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail?.text) return;
+      const store = getStore();
+      store.set(pendingTranslateAtom, { text: detail.text, itemId: detail.itemId });
+      store.set(readerViewModeAtom, 'translate');
+    };
+
+    window.addEventListener('leadero:translateSelection', handler);
+    return () => window.removeEventListener('leadero:translateSelection', handler);
+  }, [location]);
+
   function handleBackToList() {
     setSidebarChatSession(null);
+  }
+
+  function handleTranslateClose() {
+    setReaderViewMode('chat');
   }
 
   return (
     <>
       {isWindow ? (
         <ChatPane sessionId={sessionId!} soulId={soulId!} isWindow />
+      ) : location === 'reader' && readerViewMode === 'translate' ? (
+        <TranslatePanel onClose={handleTranslateClose} />
       ) : sidebarChatSessionId ? (
         <ChatPane
           sessionId={sidebarChatSessionId}
