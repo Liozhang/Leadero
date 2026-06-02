@@ -67,7 +67,7 @@ const handlers = {
     model?: string;
   }): Promise<any> {
     const { text, sourceLanguage, model: requestedModel } = args;
-    const targetLanguage = args.targetLanguage || "zh-CN";
+    const targetLanguage = args.targetLanguage || Zotero.locale || 'en-US';
 
     if (!text || text.trim().length === 0) {
       return {
@@ -77,12 +77,12 @@ const handlers = {
       };
     }
 
-    // 从 pref 读取配置（支持技能参数覆盖 pref）
+    // Read config from pref (skill argument can override pref)
     const maxChars = (getPrefDynamic("translate.maxChars") as number) ?? 10000;
     const defaultModel = ConfigManager.getModelForFeature("translation") || "glm-4.5-flash";
-    const model = requestedModel || defaultModel;  // 参数优先，否则用 pref
+    const model = requestedModel || defaultModel;  // Argument takes priority, otherwise use pref
 
-    // 截断过长文本（防止 token 超限）
+    // Truncate oversized text (prevent token overflow)
     let truncated = false;
     let processingText = text;
     if (maxChars > 0 && text.length > maxChars) {
@@ -90,7 +90,7 @@ const handlers = {
       truncated = true;
     }
 
-    // 构建翻译 prompt
+    // Build translation prompt
     const sourceLangDesc = sourceLanguage
       ? (getString(`language-${sourceLanguage}` as any) || sourceLanguage)
       : (getString("language-auto") || "auto-detected");
@@ -108,7 +108,7 @@ Guidelines:
 5. Output ONLY the translated text, no explanations`;
 
     try {
-      // 获取 AI Provider
+      // Get AI Provider
       const provider = modelRouter.resolve("translate.text");
       if (!provider) {
         return {
@@ -118,7 +118,7 @@ Guidelines:
         };
       }
 
-      // 调用 AI (使用 provider.execute，支持 model 覆盖)
+      // Call AI (use provider.execute, supports model override)
       const result = await provider.execute({
         messages: [
           { role: "system", content: systemPrompt },
@@ -137,7 +137,7 @@ Guidelines:
         modelUsed: model,
       };
     } catch (error: any) {
-      // 特定错误映射
+      // Specific error mapping
       if (error.message?.includes("quota") || error.message?.includes("rate limit") || error.message?.includes("billing")) {
         return {
           success: false,

@@ -307,8 +307,6 @@ brain-level-L4 = L4 — 理論框架
 brain-level-L5 = L5 — 元範式
   .label = L5 — 元範式
   .value = L5
-pref-brain-output-language = 輸出語言
-pref-brain-lang-auto = 跟隨系統語言
 pref-brain-exclusions = 排除規則
 pref-brain-exclusions-desc = 排除特定概念（每行一個），這些概念不會被自動提取。
 pref-brain-management = 知識管理
@@ -403,11 +401,8 @@ prefs-mineru-parse-mode = 解析方式
 prefs-mineru-parse-auto = 自動
 prefs-mineru-parse-text = 文本提取
 prefs-mineru-parse-ocr = OCR
-prefs-mineru-language = 文件語言
-prefs-mineru-lang-zh = 中文
-prefs-mineru-lang-en = 英文
-prefs-mineru-lang-ko = 韓文
-prefs-mineru-lang-ja = 日文
+
+
 prefs-mineru-formula = 公式辨識
 prefs-mineru-table = 表格辨識
 prefs-mineru-images = 提取圖片
@@ -479,10 +474,8 @@ pref-channels-desc = 通訊頻道可將 AI 能力接入即時通訊工具。企�
 pref-tab-translation = 翻譯與剪貼板
 pref-translate-enabled = 啟用翻譯
 pref-clipboard-enabled = 啟用剪貼板讀取
-pref-translate-target = 目標語言
 pref-translate-model = 翻譯模型
 pref-translate-maxchars = 最大字元數
-pref-translate-show-original = 翻譯時顯示原文
 
 # ========== Agent 操作 ==========
 pref-agent-confirm-add = 確認添加

@@ -13,11 +13,6 @@
 
 import chatWindowManager from "./chat/ChatWindowManager";
 import { ensureSidebarVisible } from "../modules/sidebar";
-import ProgressTracker from "../core/progress/ProgressTracker";
-import { getPref, getPrefDynamic } from "../utils/prefs";
-import ConfigManager from "../utils/config/ConfigManager";
-import { getString } from "../utils/locale";
-import { executeSkill } from "../core/skill/builtin/registry";
 
 type ReaderEventType =
   | "renderTextSelectionPopup"
@@ -127,59 +122,6 @@ class ReaderIntegrationManager {
 
   private async explainText(text: string, itemID: number): Promise<void> {
     this.routeToReaderSidebar('explain', text, itemID);
-  }
-
-  /**
-   * Translate selected text (P0-2)
-   * Uses translate-text skill with independent model configuration
-   */
-  private async translateText(text: string, itemID: number): Promise<void> {
-    let progressId: string | undefined;
-    try {
-      const targetLanguage = (getPrefDynamic("translate.defaultTarget") ?? "zh-CN") as string;
-      const model = ConfigManager.getModelForFeature("translation");
-
-      progressId = ProgressTracker.start({
-        type: "skill",
-        name: getString("translating") || "Translating...",
-      });
-
-      const result = await executeSkill.translateText({
-        text: text,
-        targetLanguage: targetLanguage,
-        model: model || undefined,
-      });
-
-      ProgressTracker.complete(progressId);
-
-      if (result.success) {
-        const translated = result.translatedText;
-
-        const showOriginal = getPrefDynamic("translate.showOriginal") ?? false;
-        const displayText = showOriginal
-          ? `【Original】\n${text}\n\n【Translation】\n${translated}`
-          : translated;
-
-        const { ClipboardManager } = await import("../core/utils/ClipboardManager");
-        await ClipboardManager.getInstance().writeText(displayText);
-
-        Zotero.alert(
-          Zotero.getMainWindow(),
-          "Leadero",
-          showOriginal ? displayText : translated
-        );
-      } else {
-        const errorMsg = result.message || getString("translate-error") || "Translation failed";
-        if (progressId) ProgressTracker.fail(progressId, errorMsg);
-        Zotero.alert(Zotero.getMainWindow(), "Leadero", errorMsg);
-      }
-    } catch (error: any) {
-      const errorMsg = getString("translate-error") || "Translation error: " + error.message;
-      if (progressId) {
-        ProgressTracker.fail(progressId, errorMsg);
-      }
-      Zotero.alert(Zotero.getMainWindow(), "Leadero", errorMsg);
-    }
   }
 
   private async summarizeText(text: string, itemID: number): Promise<void> {

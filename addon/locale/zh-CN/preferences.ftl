@@ -162,10 +162,8 @@ channel-no-config = 暂无额外配置
 pref-tab-translation = 翻译与剪贴板
 pref-translate-enabled = 启用翻译
 pref-clipboard-enabled = 启用剪贴板读取
-pref-translate-target = 目标语言
 pref-translate-model = 翻译模型
 pref-translate-maxchars = 最大字符数
-pref-translate-show-original = 翻译时显示原文
 
 # ========== 统一模型配置 ==========
 pref-unified-section = AI 模型配置
@@ -321,8 +319,6 @@ brain-level-L4 = L4 — 理论框架
 brain-level-L5 = L5 — 元范式
   .label = L5 — 元范式
   .value = L5
-pref-brain-output-language = 输出语言
-pref-brain-lang-auto = 跟随系统语言
 pref-brain-exclusions = 排除规则
 pref-brain-exclusions-desc = 排除特定概念（每行一个），这些概念不会被自动提取。
 pref-brain-management = 知识管理
@@ -417,11 +413,8 @@ prefs-mineru-parse-mode = 解析方式
 prefs-mineru-parse-auto = 自动
 prefs-mineru-parse-text = 文本提取
 prefs-mineru-parse-ocr = OCR
-prefs-mineru-language = 文档语言
-prefs-mineru-lang-zh = 中文
-prefs-mineru-lang-en = 英文
-prefs-mineru-lang-ko = 韩文
-prefs-mineru-lang-ja = 日文
+
+
 prefs-mineru-formula = 公式识别
 prefs-mineru-table = 表格识别
 prefs-mineru-images = 提取图片

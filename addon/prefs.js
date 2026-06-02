@@ -156,8 +156,6 @@ pref("prompts.customDir", "");
 pref("scihub.mirrors", "");
 
 // Translation settings
-pref("translate.defaultTarget", "zh-CN");
-pref("translate.showOriginal", false);
 pref("translate.maxChars", 10000);
 
 // Missing prefs found during audit
@@ -187,7 +185,7 @@ pref("pdfParser.mineru.serverUrl", "");
 pref("pdfParser.mineru.apiKey", "");
 pref("pdfParser.mineru.backend", "auto");
 pref("pdfParser.mineru.parseMethod", "auto");
-pref("pdfParser.mineru.lang", "ch");
+
 pref("pdfParser.mineru.formulaEnable", true);
 pref("pdfParser.mineru.tableEnable", true);
 pref("pdfParser.mineru.returnImages", false);
@@ -252,7 +250,7 @@ pref("brain.excludedCollections", "");
 pref("brain.autoCleanup", false);
 pref("brain.cleanupInterval", 7);
 pref("brain.inferRelations", false);
-pref("brain.outputLanguage", "auto");
+
 pref("brain.schemaVersion", 0);
 pref("tokenUsageSchemaVersion", 0);
 

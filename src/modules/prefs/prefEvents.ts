@@ -175,7 +175,6 @@ export function bindButtonEvents() {
 
     bindMenulist("mineru-backend", "pdfParser.mineru.backend", "hybrid-auto-engine");
     bindMenulist("mineru-parse-method", "pdfParser.mineru.parseMethod", "auto");
-    bindMenulist("mineru-lang", "pdfParser.mineru.lang", "ch");
 
     const mineruFormula = doc.getElementById(`${PREFIX}-mineru-formula`) as HTMLInputElement | null;
     if (mineruFormula) {

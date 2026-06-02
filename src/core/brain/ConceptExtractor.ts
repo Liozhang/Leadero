@@ -19,7 +19,6 @@
  */
 
 import { getPref } from "../../utils/prefs";
-import { getPrefDynamic } from "../../utils/prefs";
 import type {
   ExtractResult,
   ExtractedConcept,
@@ -623,17 +622,8 @@ class ConceptExtractor {
    * - specific code (e.g. "zh-CN", "en"): use that language
    */
   private resolveLanguageInstruction(): string {
-    const pref = getPrefDynamic('brain.outputLanguage') as string || 'auto';
-    if (pref === 'en') return ''; // English is the default, no instruction needed
-
-    let lang: string;
-    if (pref === 'auto') {
-      const locale = Zotero.locale || 'en-US';
-      if (locale.startsWith('en')) return '';
-      lang = locale;
-    } else {
-      lang = pref;
-    }
+    const locale = Zotero.locale || 'en-US';
+    if (locale.startsWith('en')) return '';
 
     const langNames: Record<string, string> = {
       'zh': 'Chinese (中文)', 'zh-CN': 'Chinese (中文)', 'zh-TW': 'Chinese (繁體中文)',
@@ -642,7 +632,7 @@ class ConceptExtractor {
       'es': 'Spanish (Español)', 'pt': 'Portuguese (Português)',
       'ru': 'Russian (Русский)', 'it': 'Italian (Italiano)',
     };
-    const label = langNames[lang] || langNames[lang.split('-')[0]] || lang;
+    const label = langNames[locale] || langNames[locale.split('-')[0]] || locale;
     return `## Output Language\n\nOutput ALL concept names, descriptions, keywords, and relation descriptions in ${label}.`;
   }
 

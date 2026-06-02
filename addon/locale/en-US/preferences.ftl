@@ -162,10 +162,8 @@ channel-no-config = No additional configuration
 pref-tab-translation = Translation & Clipboard
 pref-translate-enabled = Enable Translation
 pref-clipboard-enabled = Enable Clipboard Reading
-pref-translate-target = Target Language
 pref-translate-model = Translation Model
 pref-translate-maxchars = Max Characters
-pref-translate-show-original = Show Original Text with Translation
 
 # ========== Unified Model Configuration ==========
 pref-unified-section = AI Model Configuration
@@ -321,8 +319,6 @@ brain-level-L4 = L4 — Theoretical Framework
 brain-level-L5 = L5 — Meta-Paradigm
   .label = L5 — Meta-Paradigm
   .value = L5
-pref-brain-output-language = Output language
-pref-brain-lang-auto = Follow system locale
 pref-brain-exclusions = Exclusion rules
 pref-brain-exclusions-desc = Exclude specific concepts (one per line). These concepts will not be auto-extracted.
 pref-brain-management = Knowledge Management
@@ -417,11 +413,8 @@ prefs-mineru-parse-mode = Parse Mode
 prefs-mineru-parse-auto = Auto
 prefs-mineru-parse-text = Text Extraction
 prefs-mineru-parse-ocr = OCR
-prefs-mineru-language = Document Language
-prefs-mineru-lang-zh = Chinese
-prefs-mineru-lang-en = English
-prefs-mineru-lang-ko = Korean
-prefs-mineru-lang-ja = Japanese
+
+
 prefs-mineru-formula = Formula Recognition
 prefs-mineru-table = Table Recognition
 prefs-mineru-images = Extract Images

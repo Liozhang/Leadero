@@ -46,13 +46,21 @@ interface HealthResult {
 
 // ─── Config loader ───────────────────────────────────────────────────────
 
+function localeToMineruLang(): string {
+  const locale = (Zotero.locale || 'en-US').toLowerCase();
+  if (locale.startsWith('zh')) return 'ch';
+  if (locale.startsWith('ja')) return 'japan';
+  if (locale.startsWith('ko')) return 'korean';
+  return 'en';
+}
+
 function loadConfig(): MinerUConfig {
   return {
     serverUrl: (getPref("pdfParser.mineru.serverUrl") as string) || "http://127.0.0.1:8000",
     apiKey: (getPref("pdfParser.mineru.apiKey") as string) || "",
     backend: (getPref("pdfParser.mineru.backend") as string) || "hybrid-auto-engine",
     parseMethod: (getPref("pdfParser.mineru.parseMethod") as string) || "auto",
-    lang: (getPref("pdfParser.mineru.lang") as string) || "ch",
+    lang: localeToMineruLang(),
     formulaEnable: (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? true,
     tableEnable: (getPref("pdfParser.mineru.tableEnable") as boolean) ?? true,
     returnImages: (getPref("pdfParser.mineru.returnImages") as boolean) ?? false,

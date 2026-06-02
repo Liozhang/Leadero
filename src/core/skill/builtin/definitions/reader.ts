@@ -59,9 +59,9 @@ const definitions: SkillConfig[] = [
           {
             name: "targetLanguage",
             type: "string",
-            description: "Target language code (e.g., zh-CN, en-US, ja-JP). Default: zh-CN",
+            description: "Target language code (e.g., zh-CN, en-US, ja-JP). Default: follows Zotero locale",
             required: false,
-            default: "zh-CN",
+            default: "",
           },
           {
             name: "sourceLanguage",

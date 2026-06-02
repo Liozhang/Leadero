@@ -118,8 +118,6 @@ declare namespace _ZoteroTypes {
       "skills.disabled": string;
       "prompts.customDir": string;
       "scihub.mirrors": string;
-      "translate.defaultTarget": string;
-      "translate.showOriginal": boolean;
       "translate.maxChars": number;
       "syncMonitor.enabled": boolean;
       "syncMonitor.analyzeAfterSync": boolean;
@@ -139,7 +137,7 @@ declare namespace _ZoteroTypes {
       "pdfParser.mineru.apiKey": string;
       "pdfParser.mineru.backend": string;
       "pdfParser.mineru.parseMethod": string;
-      "pdfParser.mineru.lang": string;
+
       "pdfParser.mineru.formulaEnable": boolean;
       "pdfParser.mineru.tableEnable": boolean;
       "pdfParser.mineru.returnImages": boolean;
@@ -190,7 +188,7 @@ declare namespace _ZoteroTypes {
       "brain.autoCleanup": boolean;
       "brain.cleanupInterval": number;
       "brain.inferRelations": boolean;
-      "brain.outputLanguage": string;
+
       "brain.schemaVersion": number;
       "tokenUsageSchemaVersion": number;
       "autoActions.retractionCheck": boolean;

@@ -278,38 +278,12 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-translation">翻译与剪贴板</html:h2></label>
 
       <html:div class="form-grid">
-        <html:label data-l10n-id="pref-translate-target">翻译目标语言</html:label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-translate-target"
-          preference="translate.defaultTarget"
-          list="leadero-language-codes" />
-
         <html:label data-l10n-id="pref-translate-maxchars">最大字符数</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-translate-maxchars"
           preference="translate.maxChars" min="100" max="50000" step="100" value="10000"
           style="width: 100px;" />
       </html:div>
-      <!-- datalist outside form-grid to avoid rogue grid item -->
-      <html:datalist id="leadero-language-codes">
-        <html:option value="zh-CN" />
-        <html:option value="zh-TW" />
-        <html:option value="en" />
-        <html:option value="ja" />
-        <html:option value="ko" />
-        <html:option value="fr" />
-        <html:option value="de" />
-        <html:option value="es" />
-        <html:option value="pt" />
-        <html:option value="it" />
-        <html:option value="ru" />
-        <html:option value="ar" />
-      </html:datalist>
-
-      <checkbox id="zotero-prefpane-__addonRef__-translate-show-original"
-        preference="translate.showOriginal" native="true"
-        data-l10n-id="pref-translate-show-original"
-        label="翻译时显示原文对照" />
     </groupbox>
 
     <!-- ==================== Soul ==================== -->
@@ -766,16 +740,6 @@
           </menupopup>
         </menulist>
 
-        <html:label data-l10n-id="prefs-mineru-language">文档语言</html:label>
-        <menulist id="zotero-prefpane-__addonRef__-mineru-lang" native="true">
-          <menupopup>
-            <menuitem label="中文" value="ch" data-l10n-id="prefs-mineru-lang-zh" />
-            <menuitem label="英文" value="en" data-l10n-id="prefs-mineru-lang-en" />
-            <menuitem label="韩文" value="korean" data-l10n-id="prefs-mineru-lang-ko" />
-            <menuitem label="日文" value="japan" data-l10n-id="prefs-mineru-lang-ja" />
-          </menupopup>
-        </menulist>
-
         <html:label class="pref-checkbox-label" for="zotero-prefpane-__addonRef__-mineru-formula" data-l10n-id="prefs-mineru-formula">公式识别</html:label>
         <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
 
@@ -1021,22 +985,6 @@
             <menuitem label="L3 — 方法论 (推荐)" value="L3" data-l10n-id="brain-level-L3" />
             <menuitem label="L4 — 理论框架" value="L4" data-l10n-id="brain-level-L4" />
             <menuitem label="L5 — 元范式" value="L5" data-l10n-id="brain-level-L5" />
-          </menupopup>
-        </menulist>
-
-        <html:label data-l10n-id="pref-brain-output-language">输出语言</html:label>
-        <menulist id="zotero-prefpane-__addonRef__-brain-output-language"
-          preference="brain.outputLanguage" native="true">
-          <menupopup>
-            <menuitem data-l10n-id="pref-brain-lang-auto" label="跟随系统语言" value="auto" />
-            <menuitem label="English" value="en" />
-            <menuitem label="中文 (简体)" value="zh-CN" />
-            <menuitem label="中文 (繁體)" value="zh-TW" />
-            <menuitem label="日本語" value="ja" />
-            <menuitem label="한국어" value="ko" />
-            <menuitem label="Deutsch" value="de" />
-            <menuitem label="Français" value="fr" />
-            <menuitem label="Español" value="es" />
           </menupopup>
         </menulist>
       </html:div>
