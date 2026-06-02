@@ -1538,6 +1538,11 @@ research-evidence-empty = No evidence entries yet
 research-report-tab-report = Report
 research-report-tab-bibliography = Bibliography
 research-report-tab-evidence = Evidence
+research-delete-confirm = Confirm Delete
+research-delete-cancel = Cancel
+research-delete-success = Research deleted
+research-open-collection = Open Collection
+research-delete-session = Delete Research
 
 # ── Brain Dashboard UI ──
 brain-nav-overview = Overview

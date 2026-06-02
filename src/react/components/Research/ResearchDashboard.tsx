@@ -55,6 +55,8 @@ function statusToView(status: string): ResearchDashView {
   }
 }
 
+type Notification = { type: 'success' | 'error'; message: string } | null;
+
 /* ── Main Component ── */
 
 export function ResearchDashboard(): React.ReactElement {
@@ -67,13 +69,25 @@ export function ResearchDashboard(): React.ReactElement {
     dimensions: [] as string[], sections: [] as string[], toolCallCount: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [lastError, setLastError] = useState<string | null>(null);
+  const [notification, setNotification] = useState<Notification>(null);
 
   const progressRef = useRef(progress);
   progressRef.current = progress;
 
   const sessionsRef = useRef(sessions);
   sessionsRef.current = sessions;
+
+  /* ── Notification with auto-dismiss ── */
+  const notify = useCallback((type: 'success' | 'error', message: string) => {
+    setNotification({ type, message });
+    if (type === 'success') {
+      setTimeout(() => setNotification(null), 3000);
+    }
+  }, []);
+
+  const dismissNotification = useCallback(() => {
+    setNotification(null);
+  }, []);
 
   /* ── Load sessions on mount ── */
   const loadSessions = useCallback(async () => {
@@ -83,10 +97,10 @@ export function ResearchDashboard(): React.ReactElement {
         setSessions(result);
       }
     } catch (e: any) {
-      setLastError(e?.message || 'Failed to load sessions');
+      notify('error', e?.message || 'Failed to load sessions');
     }
     setLoading(false);
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     loadSessions();
@@ -160,7 +174,6 @@ export function ResearchDashboard(): React.ReactElement {
   };
 
   const handleStartResearch = async (config: ResearchConfig) => {
-    setLastError(null);
     try {
       const result = await researchRequest<{ sessionId: string }>('research.start', config);
       if (result?.sessionId) {
@@ -169,27 +182,39 @@ export function ResearchDashboard(): React.ReactElement {
         await loadSessions();
       }
     } catch (e: any) {
-      setLastError(e?.message || 'Failed to start research');
+      notify('error', e?.message || 'Failed to start research');
     }
   };
 
   const handleCancel = async () => {
     if (!selectedId) return;
-    setLastError(null);
     try {
       await researchRequest('research.cancel', { sessionId: selectedId });
     } catch (e: any) {
-      setLastError(e?.message || 'Failed to cancel research');
+      notify('error', e?.message || 'Failed to cancel research');
     }
   };
 
   const handleResume = async () => {
     if (!selectedId) return;
-    setLastError(null);
     try {
       await researchRequest('research.resume', { sessionId: selectedId });
     } catch (e: any) {
-      setLastError(e?.message || 'Failed to resume research');
+      notify('error', e?.message || 'Failed to resume research');
+    }
+  };
+
+  const handleDelete = async (sessionId: string) => {
+    try {
+      await researchRequest('research.deleteSession', { sessionId });
+      setSessions(prev => prev.filter(s => s.sessionId !== sessionId));
+      if (selectedId === sessionId) {
+        setSelectedId(null);
+        setView(sessions.length > 1 ? 'empty' : 'empty');
+      }
+      notify('success', getString('research-delete-success'));
+    } catch (e: any) {
+      notify('error', e?.message || 'Failed to delete research');
     }
   };
 
@@ -199,8 +224,9 @@ export function ResearchDashboard(): React.ReactElement {
     if (!content) return;
     try {
       await navigator.clipboard.writeText(content);
+      notify('success', 'Copied');
     } catch {
-      setLastError('Failed to copy to clipboard');
+      notify('error', 'Failed to copy to clipboard');
     }
   };
 
@@ -223,20 +249,22 @@ export function ResearchDashboard(): React.ReactElement {
 
   return (
     <div className="research-dash">
-      {/* Error banner */}
-      {lastError && (
+      {/* Notification banner (success / error) */}
+      {notification && (
         <div
-          className="research-dash-error"
           style={{
             position: 'absolute', top: 0, left: 0, right: 0, zIndex: 100,
-            padding: '8px 12px', background: 'var(--accent-red, #cf222e)', color: '#fff',
-            fontSize: 'var(--text-sm)', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '8px 12px',
+            background: notification.type === 'success' ? 'var(--accent-green, #2da44e)' : 'var(--accent-red, #cf222e)',
+            color: '#fff',
+            fontSize: 'var(--text-sm)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}
         >
-          <span>{lastError}</span>
+          <span>{notification.message}</span>
           <button
             style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)', padding: '0 4px' }}
-            onClick={() => setLastError(null)}
+            onClick={dismissNotification}
           >
             {'\u2715'}
           </button>
@@ -280,6 +308,7 @@ export function ResearchDashboard(): React.ReactElement {
                 session={session}
                 isSelected={selectedId === session.sessionId}
                 onClick={() => handleTaskClick(session)}
+                onDelete={() => handleDelete(session.sessionId)}
               />
             ))
           )}
@@ -314,6 +343,7 @@ export function ResearchDashboard(): React.ReactElement {
             session={selectedSession}
             onCopy={handleCopy}
             onExport={handleExport}
+            onDelete={() => handleDelete(selectedSession.sessionId)}
           />
         ) : (
           <EmptyResearchState onStartNew={handleNewResearch} />

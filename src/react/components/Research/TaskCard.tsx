@@ -1,9 +1,9 @@
 /**
  * TaskCard — A single task card in the Deep Research left nav list.
- * Shows status icon, question text, and meta info.
+ * Shows status icon, question text, meta info, and a hover delete button.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 
@@ -11,6 +11,7 @@ interface TaskCardProps {
   session: ResearchSessionSummary;
   isSelected: boolean;
   onClick: () => void;
+  onDelete: () => void;
 }
 
 /** Map session status to display label key */
@@ -25,18 +26,71 @@ function statusLabel(status: string): string {
   }
 }
 
-export function TaskCard({ session, isSelected, onClick }: TaskCardProps): React.ReactElement {
+export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardProps): React.ReactElement {
+  const [confirming, setConfirming] = useState(false);
   const status = session.status;
   const isRunning = status === 'executing';
   const isPaused = status === 'paused';
   const isCompleted = status === 'completed';
   const isFailed = status === 'failed';
 
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setConfirming(true);
+  };
+
+  const handleConfirm = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setConfirming(false);
+    onDelete();
+  };
+
+  const handleCancelConfirm = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setConfirming(false);
+  };
+
+  if (confirming) {
+    return (
+      <div className={`research-dash-task${isSelected ? ' selected' : ''}`} style={{ padding: 'var(--space-2)' }}>
+        <div style={{
+          fontSize: 'var(--text-xs)', color: 'var(--accent-red, #cf222e)',
+          marginBottom: 'var(--space-1)',
+        }}>
+          {getString('research-delete-confirm')}
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+          <button
+            className="brain-btn brain-btn-danger"
+            style={{ padding: '1px 8px', fontSize: 'var(--text-xs)' }}
+            onClick={handleConfirm}
+          >
+            {getString('research-delete-session')}
+          </button>
+          <button
+            className="brain-btn"
+            style={{ padding: '1px 8px', fontSize: 'var(--text-xs)' }}
+            onClick={handleCancelConfirm}
+          >
+            {getString('research-delete-cancel')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`research-dash-task${isSelected ? ' selected' : ''}`}
       onClick={onClick}
     >
+      <button
+        className="research-dash-task-delete"
+        onClick={handleDeleteClick}
+        title={getString('research-delete-session')}
+      >
+        {'\u2715'}
+      </button>
       <div className="research-dash-task-status">
         {isRunning && (
           <span className="research-dash-task-status-running" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>

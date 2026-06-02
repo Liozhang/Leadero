@@ -6,6 +6,7 @@
 import React, { useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
+import { researchRequest } from './researchRequest';
 
 const PHASE_ORDER = ['exploration', 'deep-dive', 'outline', 'writing', 'review'];
 
@@ -61,6 +62,19 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
   return (
     <div className="research-dash-active">
       <div className="research-dash-active-question">{session.question}</div>
+
+      {/* Collection link */}
+      {session.researchCollectionId && (
+        <div style={{ marginTop: 'var(--space-1)', fontSize: 'var(--text-xs)' }}>
+          <span
+            className="research-dash-collection-link"
+            style={{ cursor: 'pointer', color: 'var(--accent-blue, #0969da)' }}
+            onClick={() => researchRequest('research.openCollection', { collectionId: session.researchCollectionId })}
+          >
+            {getString('research-open-collection')}
+          </span>
+        </div>
+      )}
 
       {/* 5-phase progress bar */}
       <div className="research-phase-bar">

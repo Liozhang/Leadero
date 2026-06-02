@@ -1527,6 +1527,11 @@ research-evidence-empty = 暫無證據條目
 research-report-tab-report = 報告
 research-report-tab-bibliography = 參考文獻
 research-report-tab-evidence = 證據
+research-delete-confirm = 確認刪除
+research-delete-cancel = 取消
+research-delete-success = 研究已刪除
+research-open-collection = 開啟文獻集
+research-delete-session = 刪除研究
 
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概覽

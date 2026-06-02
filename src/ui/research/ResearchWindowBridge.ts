@@ -42,6 +42,9 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   // Resume card
   'research-resume-title', 'research-resume', 'research-discard', 'research-start-new',
   'research-completed-phases',
+  // Delete & actions
+  'research-delete-confirm', 'research-delete-cancel', 'research-delete-success',
+  'research-open-collection', 'research-delete-session',
   // Shared time keys (used in TaskCard)
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
 ];
@@ -255,6 +258,28 @@ export class ResearchWindowBridge {
             title: item.getField('title') || `#${item.id}`,
             creators: item.getField('creators') || '',
           }));
+          break;
+        }
+        case 'research.openCollection': {
+          const collectionId = payload?.collectionId;
+          if (!collectionId) { error = 'collectionId is required'; break; }
+          const collection = (Zotero as any).Collections.get(collectionId);
+          if (!collection) { error = 'Collection not found'; break; }
+          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+          if (zoteroPane) {
+            zoteroPane.collectionsView.selectCollection(collection.id);
+          }
+          result = { success: true };
+          break;
+        }
+        case 'research.openItem': {
+          const itemId = payload?.itemId;
+          if (!itemId) { error = 'itemId is required'; break; }
+          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+          if (zoteroPane) {
+            zoteroPane.selectItems([itemId]);
+          }
+          result = { success: true };
           break;
         }
         case 'locale.getString': {

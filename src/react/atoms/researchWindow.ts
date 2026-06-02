@@ -22,6 +22,7 @@ export interface ResearchSessionSummary {
   updatedAt?: number;
   completedAt?: number;
   currentPhaseIndex?: number;
+  researchCollectionId?: number;
   report?: ResearchReport | null;
   error?: string;
 }
