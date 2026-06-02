@@ -111,7 +111,7 @@ const definitions: SkillConfig[] = [
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs whose attachments to move", items: { type: "number" }, required: true },
           { name: "mode", type: "string", description: "Conversion mode", required: true, enum: ["linked-to-embedded", "embedded-to-linked", "relink"] },
-          { name: "baseDir", type: "string", description: "Base directory for linked files (required for embedded-to-link and relink)", required: false },
+          { name: "baseDir", type: "string", description: "Base directory for linked files (required for embedded-to-linked and relink)", required: false },
         ],
         handler: "batchMoveAttachments",
         isPreset: true,

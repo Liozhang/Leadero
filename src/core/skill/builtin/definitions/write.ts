@@ -148,7 +148,7 @@ const definitions: SkillConfig[] = [
         id: "download-and-attach-pdf",
         name: "Find and Attach PDF",
         description:
-          "Automatically find and download an open-access PDF for library item(s). Queries Unpaywall, OpenAlex, Crossref, Semantic Scholar, arXiv, bioRxiv, PubMed Central, and Sci-Hub. Supports batch mode for collections. At least one of itemId, collectionId, or itemIds must be provided.",
+          "Automatically find and download an open-access PDF for library item(s). Queries Unpaywall, OpenAlex, Crossref, Semantic Scholar, arXiv, bioRxiv, and PubMed Central, with Sci-Hub as a fallback source (controlled by includeSciHub). Supports batch mode for collections. At least one of itemId, collectionId, or itemIds must be provided.",
         category: "write",
         parameters: [
           {
@@ -301,7 +301,7 @@ const definitions: SkillConfig[] = [
       },
       {
         id: "update-skill",
-        name: "Edit Skill",
+        name: "Update Skill",
         description:
           "Update an existing custom skill by providing the complete new markdown content. Builtin skills cannot be edited.",
         category: "write",

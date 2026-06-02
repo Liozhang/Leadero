@@ -150,7 +150,7 @@ const definitions: SkillConfig[] = [
         id: "extract-paper-keywords",
         name: "Extract Paper Keywords",
         description:
-          "Extract key terms from title, abstract, and text. Statistical mode is free and fast; AI mode costs an API call but produces higher-quality, semantically relevant terms. Use this for literature mapping, topic clustering, or building keyword indexes. Statistical mode is recommended for bulk operations.",
+          "Extract key terms from title and abstract. Statistical mode is free and fast; AI mode costs an API call but produces higher-quality, semantically relevant terms. Use this for literature mapping, topic clustering, or building keyword indexes. Statistical mode is recommended for bulk operations.",
         category: "read",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },

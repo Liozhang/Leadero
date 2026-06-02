@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
     id: "brain-extract-concepts",
     name: "Extract Concepts",
     description:
-      "Extract key concepts from papers or a collection and add them to the brain knowledge base. Processes paper metadata, abstracts, and full-text to identify concepts, their relationships, and domain associations. Use this to build and enrich the brain's understanding of the user's research library. Incremental — already-indexed items are skipped unless forceReindex is set.",
+      "Extract key concepts from papers or a collection and add them to the brain knowledge base. Processes paper metadata, abstracts, and full-text to identify concepts, their relationships, and domain associations. Use this to build and enrich the brain's understanding of the user's research library. Incremental — already-indexed items are skipped unless forceReindex is set. For manually recording a single concept discussed in conversation, use record-knowledge instead.",
     category: "brain",
     parameters: [
       {
@@ -45,7 +45,7 @@ const definitions: SkillConfig[] = [
     id: "brain-search-concepts",
     name: "Search Brain Concepts",
     description:
-      "Search the brain knowledge base for concepts matching a query. Returns matching concepts with descriptions, relationships, source papers, and relevance scores. Supports filtering by abstraction level and domain. Use this to retrieve conceptual knowledge before explaining topics or identifying connections between ideas.",
+      "Search the brain knowledge base for concepts matching a query. Returns matching concepts with descriptions, relationships, source papers, and relevance scores. Supports filtering by abstraction level and domain. Use this to retrieve conceptual knowledge before explaining topics or identifying connections between ideas. For searching manually recorded concepts (via record-knowledge), use query-knowledge instead.",
     category: "brain",
     parameters: [
       {

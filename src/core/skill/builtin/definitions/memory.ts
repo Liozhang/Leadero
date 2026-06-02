@@ -254,7 +254,7 @@ const definitions: SkillConfig[] = [
       {
         id: "record-knowledge",
         name: "Record Academic Knowledge",
-        description: "Record an academic concept and its relationships into long-term memory. Use this when discussing research concepts, theories, or frameworks that the user may want to recall later. Each entry stores the concept name, description, related concepts, and source papers.",
+        description: "Manually record a single academic concept into long-term memory. Use this during conversation when the user explicitly mentions a concept worth remembering. Each entry stores the concept name, description, related concepts, and source papers. For bulk automated concept extraction from papers, use brain-extract-concepts instead.",
         category: "memory",
         parameters: [
           {
@@ -292,7 +292,7 @@ const definitions: SkillConfig[] = [
       {
         id: "query-knowledge",
         name: "Query Academic Knowledge",
-        description: "Search long-term memory for previously recorded academic concepts. Returns matching concept entries with descriptions, related concepts, and sources.",
+        description: "Search long-term memory for previously recorded academic concepts. Returns matching concept entries with descriptions, related concepts, and sources. For searching the brain knowledge base (auto-extracted from papers), use brain-search-concepts instead.",
         category: "memory",
         parameters: [
           {
