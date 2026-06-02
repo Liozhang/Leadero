@@ -351,30 +351,34 @@ class ResearchOrchestrator {
 
       return result;
     } catch (error: any) {
-      // Determine if error originated from Phase 1 (local vars valid)
-      // or Phase 2-5 via runPhases (local vars stale — runPhases already persisted state).
-      const errorPhase = this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds);
+      // Guard: variables assigned inside try may be undefined if error
+      // occurs during early setup (before evidenceStore/queueId assignment).
+      const hasState = !!evidenceStore;
+
+      const errorPhase = hasState
+        ? this.getCurrentPhaseIndex(phase1Content, phase2Summaries, outline, sectionDraftNoteIds)
+        : 0;
       const stateFromRunPhases = errorPhase >= 2;
 
       if (error.message === 'cancelled') {
-        await evidenceStore.flush();
-        // Only save phase state from local vars if error is from Phase 1.
-        // For Phase 2-5, runPhases already called savePhaseState at each sub-iteration.
-        if (!stateFromRunPhases) {
-          await this.savePhaseState(sessionId, this.buildPhaseState(
-            sessionId, phase1Content, phase2Summaries,
-            phase1Content ? this.parseDimensions(phase1Content, config.question) : [],
-            outline, outline ? this.parseSections(outline) : [],
-            sectionDrafts, sectionDraftNoteIds,
-            errorPhase, subIndexTracker.value,
-            evidenceStore, allActions, learnings,
-          ));
+        if (hasState) {
+          await evidenceStore.flush();
+          if (!stateFromRunPhases) {
+            await this.savePhaseState(sessionId, this.buildPhaseState(
+              sessionId, phase1Content, phase2Summaries,
+              phase1Content ? this.parseDimensions(phase1Content, config.question) : [],
+              outline, outline ? this.parseSections(outline) : [],
+              sectionDrafts, sectionDraftNoteIds,
+              errorPhase, subIndexTracker.value,
+              evidenceStore, allActions, learnings,
+            ));
+          }
         }
         await this.saveSession(sessionId, {
           status: 'paused',
           updatedAt: Date.now(),
         });
-        failQueue(queueId, getString('research-paused-resumable'));
+        if (queueId) failQueue(queueId, getString('research-paused-resumable'));
         onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-can-resume') });
         return { sessionId, report: null, critique: null, cancelled: true };
       }
@@ -383,6 +387,31 @@ class ResearchOrchestrator {
       const isQuotaError = error.message?.includes('429') || error.message?.includes('quota') || error.message?.includes('exceeded');
 
       if (isQuotaError) {
+        if (hasState) {
+          await evidenceStore.flush();
+          if (!stateFromRunPhases) {
+            await this.savePhaseState(sessionId, this.buildPhaseState(
+              sessionId, phase1Content, phase2Summaries,
+              phase1Content ? this.parseDimensions(phase1Content, config.question) : [],
+              outline, outline ? this.parseSections(outline) : [],
+              sectionDrafts, sectionDraftNoteIds,
+              errorPhase, subIndexTracker.value,
+              evidenceStore, allActions, learnings,
+            ));
+          }
+        }
+        await this.saveSession(sessionId, {
+          status: 'paused',
+          error: error.message,
+          updatedAt: Date.now(),
+        });
+        if (queueId) failQueue(queueId, getString('research-paused-quota'));
+        onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-quota-detail') });
+        return { sessionId, report: null, critique: null };
+      }
+
+      // All non-cancel errors: save as paused for resumption
+      if (hasState) {
         await evidenceStore.flush();
         if (!stateFromRunPhases) {
           await this.savePhaseState(sessionId, this.buildPhaseState(
@@ -394,34 +423,13 @@ class ResearchOrchestrator {
             evidenceStore, allActions, learnings,
           ));
         }
-        await this.saveSession(sessionId, {
-          status: 'paused',
-          error: error.message,
-          updatedAt: Date.now(),
-        });
-        failQueue(queueId, getString('research-paused-quota'));
-        onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-quota-detail') });
-        return { sessionId, report: null, critique: null };
-      }
-
-      // All non-cancel errors: save as paused for resumption
-      await evidenceStore.flush();
-      if (!stateFromRunPhases) {
-        await this.savePhaseState(sessionId, this.buildPhaseState(
-          sessionId, phase1Content, phase2Summaries,
-          phase1Content ? this.parseDimensions(phase1Content, config.question) : [],
-          outline, outline ? this.parseSections(outline) : [],
-          sectionDrafts, sectionDraftNoteIds,
-          errorPhase, subIndexTracker.value,
-          evidenceStore, allActions, learnings,
-        ));
       }
       await this.saveSession(sessionId, {
         status: 'paused',
         error: error.message,
         updatedAt: Date.now(),
       });
-      failQueue(queueId, getString('research-paused-generic'));
+      if (queueId) failQueue(queueId, getString('research-paused-generic'));
       onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-with-error', { args: { error: error.message } }) });
       return { sessionId, report: null, critique: null };
     } finally {
