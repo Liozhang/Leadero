@@ -1,5 +1,5 @@
 pref-title = Leadero Settings
-pref-help = { $name } v{ $version } built { $time }
+pref-help = Built on { $time }
 
 # Section titles
 pref-tab-ai = AI Provider
@@ -147,6 +147,17 @@ pref-import-data = Import Data
 
 # About
 pref-about = About
+pref-about-name = Leadero
+pref-about-version = v{ $version }
+pref-about-description = An AI-powered academic research assistant for Zotero. Smart conversations, literature analysis, multi-agent collaboration, and academic knowledge graph.
+pref-about-feature-chat = AI chat & literature analysis
+pref-about-feature-soul = Soul personality customization
+pref-about-feature-search = Multi-source search & discovery
+pref-about-feature-brain = Academic knowledge graph
+pref-about-link-repo = GitHub Repository
+pref-about-link-issues = Report Issues
+pref-about-link-license = License (MIT)
+pref-about-copyright = Copyright 2025 nicepkg. Released under MIT License.
 
 # Chat History Actions
 pref-chat-clear-history = Clear Chat History

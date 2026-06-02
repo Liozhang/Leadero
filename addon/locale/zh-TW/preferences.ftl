@@ -1,5 +1,5 @@
 pref-title = Leadero 设置
-pref-help = { $name } v{ $version } 构建于 { $time }
+pref-help = 建構於 { $time }
 
 # 分区标题
 pref-tab-ai = AI 提供商
@@ -144,8 +144,19 @@ pref-clear-cache = 清除 AI 缓存
 pref-export-data = 导出数据
 pref-import-data = 导入数据
 
-# 关于
-pref-about = 关于
+# 關於
+pref-about = 關於
+pref-about-name = Leadero
+pref-about-version = v{ $version }
+pref-about-description = Zotero 的 AI 學術研究助手。提供智慧對話、文獻分析、多智慧體協作、學術知識圖譜等功能。
+pref-about-feature-chat = AI 對話與文獻分析
+pref-about-feature-soul = Soul 人格定制
+pref-about-feature-search = 多源搜尋與發現
+pref-about-feature-brain = 學術知識圖譜
+pref-about-link-repo = GitHub 倉庫
+pref-about-link-issues = 問題回報
+pref-about-link-license = 授權條款 (MIT)
+pref-about-copyright = Copyright 2025 nicepkg. 以 MIT 授權條款發佈。
 
 # 聊天历史操作
 pref-chat-clear-history = 清除聊天历史
