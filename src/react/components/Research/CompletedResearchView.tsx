@@ -70,19 +70,12 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
       <div className="research-dash-report-header">
         <div className="research-dash-report-question">{session.question}</div>
         {session.error && session.status !== 'completed' && (
-          <div className="research-dash-report-error" style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-red, #cf222e)', marginTop: 'var(--space-1)' }}>
+          <div className="research-dash-report-error">
             {session.error}
           </div>
         )}
         <div className="research-dash-report-meta">
-          <span className="research-dash-report-status" style={{
-            display: 'inline-block', padding: '1px 8px', borderRadius: 'var(--radius-sm)',
-            fontSize: 'var(--text-xs)', fontWeight: 500,
-            background: session.status === 'completed' ? 'var(--accent-green, #2da44e)'
-              : session.status === 'failed' ? 'var(--accent-red, #cf222e)'
-              : 'var(--fill-tertiary, #999)',
-            color: '#fff', marginRight: 'var(--space-2)',
-          }}>
+          <span className={`research-dash-status-badge research-dash-status-badge-${session.status === 'completed' ? 'completed' : session.status === 'failed' ? 'failed' : 'other'}`}>
             {getString(statusLabel(session.status))}
           </span>
           {getString('research-report-date', { date: new Date(session.updatedAt || session.createdAt).toLocaleString() })}
@@ -93,11 +86,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
             <>
               {' · '}
               <span
-                className="research-dash-collection-link"
-                style={{
-                  cursor: 'pointer', color: 'var(--accent-blue, #0969da)',
-                  fontSize: 'var(--text-xs)',
-                }}
+                className="research-dash-collection-link research-dash-collection-link-inline"
                 onClick={handleOpenCollection}
               >
                 {getString('research-open-collection')}
@@ -130,19 +119,12 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
       {/* Actions */}
       <div className="research-dash-report-actions">
         {confirmingDelete ? (
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
-            padding: 'var(--space-1) var(--space-2)',
-            background: 'rgba(207, 34, 46, 0.06)',
-            border: '1px solid rgba(207, 34, 46, 0.2)',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: 'var(--text-xs)',
-          }}>
-            <span style={{ color: 'var(--accent-red, #cf222e)' }}>{getString('research-delete-confirm')}</span>
-            <button className="brain-btn brain-btn-danger" style={{ padding: '1px 8px', fontSize: 'var(--text-xs)' }} onClick={handleDeleteConfirm}>
+          <div className="research-dash-delete-confirm">
+            <span className="research-dash-delete-confirm-text">{getString('research-delete-confirm')}</span>
+            <button className="brain-btn brain-btn-danger research-dash-delete-confirm-btn" onClick={handleDeleteConfirm}>
               {getString('research-delete-session')}
             </button>
-            <button className="brain-btn" style={{ padding: '1px 8px', fontSize: 'var(--text-xs)' }} onClick={handleDeleteCancel}>
+            <button className="brain-btn research-dash-delete-confirm-btn" onClick={handleDeleteCancel}>
               {getString('research-delete-cancel')}
             </button>
           </div>
@@ -154,7 +136,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
             <button className="brain-btn" onClick={onExport}>
               {getString('research-report-export')}
             </button>
-            <button className="brain-btn brain-btn-danger" onClick={handleDeleteClick} style={{ marginLeft: 'auto' }}>
+            <button className="brain-btn brain-btn-danger research-dash-delete-auto" onClick={handleDeleteClick}>
               {getString('research-delete-session')}
             </button>
           </>
@@ -188,7 +170,7 @@ function BibliographyLink({ entry, onOpenItem }: { entry: BibliographyEntry; onO
     const text = match[1];
     return (
       <span
-        style={{ cursor: 'pointer', color: 'var(--accent-blue, #0969da)', textDecoration: 'none' }}
+        className="research-dash-bib-link"
         onClick={() => onOpenItem(entry.itemId!)}
         title={`itemId: ${entry.itemId}`}
       >
@@ -199,7 +181,7 @@ function BibliographyLink({ entry, onOpenItem }: { entry: BibliographyEntry; onO
 
   // Not a zotero link — render as-is
   if (match) {
-    return <a href={match[2]} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-blue, #0969da)' }}>{match[1]}</a>;
+    return <a href={match[2]} target="_blank" rel="noopener noreferrer" className="research-dash-bib-link">{match[1]}</a>;
   }
 
   return <>{md}</>;
@@ -210,9 +192,9 @@ function renderBibliographyTab(report: ResearchReport | null | undefined, onOpen
     return <div className="research-dash-report-empty">{getString('research-bibliography-empty')}</div>;
   }
   return (
-    <ol style={{ paddingLeft: 'var(--space-5)', lineHeight: 1.8 }}>
+    <ol className="research-dash-bibliography-list">
       {report.bibliography.map((entry, i) => (
-        <li key={i} style={{ marginBottom: 'var(--space-2)' }}>
+        <li key={i} className="research-dash-bibliography-item">
           <BibliographyLink entry={entry} onOpenItem={onOpenItem} />
         </li>
       ))}
@@ -234,27 +216,20 @@ function renderEvidenceTab(report: ResearchReport | null | undefined, onOpenItem
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+    <div className="research-dash-evidence-list">
       {linked.map((entry, i) => {
         const text = entry.citation.replace(/^\[[^\]]+\]\([^)]+\)$/, '$1');
         return (
           <div
             key={i}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
-              padding: 'var(--space-1) var(--space-2)',
-              border: '1px solid var(--fill-secondary, #e1e4e8)',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 'var(--text-sm)',
-            }}
+            className="research-dash-evidence-item"
           >
-            <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span className="research-dash-evidence-text">
               {text}
             </span>
             {entry.itemId && (
               <button
-                className="brain-btn"
-                style={{ padding: '0 6px', fontSize: 'var(--text-xs)', flexShrink: 0 }}
+                className="brain-btn research-dash-evidence-btn"
                 onClick={() => onOpenItem(entry.itemId!)}
               >
                 #{entry.itemId}

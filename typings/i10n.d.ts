@@ -1191,6 +1191,7 @@ export type FluentMessageId =
   | 'research-form-scope-placeholder'
   | 'research-form-start'
   | 'research-form-starting'
+  | 'research-form-hint'
   | 'research-generated-at'
   | 'research-input-placeholder'
   | 'research-iteration'

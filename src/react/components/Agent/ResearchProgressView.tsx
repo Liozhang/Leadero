@@ -14,16 +14,7 @@ import { researchProgressAtom } from '../../atoms/research';
 import { sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import type { ResearchPhaseInfo } from '../../../core/research/types';
-
-const PHASE_LABELS: Record<string, string> = {
-  exploration: 'research-phase-exploration',
-  'deep-dive': 'research-phase-deep-dive',
-  outline: 'research-phase-outline',
-  writing: 'research-phase-writing',
-  review: 'research-phase-review',
-};
-
-const PHASE_ORDER = ['exploration', 'deep-dive', 'outline', 'writing', 'review'];
+import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);
@@ -122,34 +113,6 @@ export function ResearchProgressView() {
           {getString('research-cancel')}
         </button>
       </div>
-    </div>
-  );
-}
-
-/** Render a list of subtasks with completed/active/pending states */
-function SubtaskList({ title, items, subIndex }: {
-  title: string;
-  items: string[];
-  subIndex?: number;
-}) {
-  return (
-    <div className="research-subtask-list">
-      <div className="research-subtask-header">{title}</div>
-      {items.map((item, i) => {
-        const isCompleted = subIndex !== undefined && subIndex > i + 1;
-        const isActive = subIndex === i + 1;
-        return (
-          <div
-            key={i}
-            className={`research-subtask-item${isCompleted ? ' completed' : ''}${isActive ? ' active' : ''}`}
-          >
-            <span className="research-subtask-icon">
-              {isCompleted ? '\u2713' : isActive ? <span className="research-phase-spinner" /> : '\u25CB'}
-            </span>
-            <span className="research-subtask-label">{item}</span>
-          </div>
-        );
-      })}
     </div>
   );
 }

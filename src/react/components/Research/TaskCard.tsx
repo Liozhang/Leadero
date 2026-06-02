@@ -52,24 +52,19 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
 
   if (confirming) {
     return (
-      <div className={`research-dash-task${isSelected ? ' selected' : ''}`} style={{ padding: 'var(--space-2)' }}>
-        <div style={{
-          fontSize: 'var(--text-xs)', color: 'var(--accent-red, #cf222e)',
-          marginBottom: 'var(--space-1)',
-        }}>
+      <div className={`research-dash-task${isSelected ? ' selected' : ''} research-dash-delete-confirm`} >
+        <div className="research-dash-delete-confirm-text research-dash-delete-confirm-text-full">
           {getString('research-delete-confirm')}
         </div>
-        <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+        <div className="research-dash-delete-confirm-actions">
           <button
-            className="brain-btn brain-btn-danger"
-            style={{ padding: '1px 8px', fontSize: 'var(--text-xs)' }}
+            className="brain-btn brain-btn-danger research-dash-delete-confirm-btn"
             onClick={handleConfirm}
           >
             {getString('research-delete-session')}
           </button>
           <button
-            className="brain-btn"
-            style={{ padding: '1px 8px', fontSize: 'var(--text-xs)' }}
+            className="brain-btn research-dash-delete-confirm-btn"
             onClick={handleCancelConfirm}
           >
             {getString('research-delete-cancel')}
@@ -93,8 +88,8 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
       </button>
       <div className="research-dash-task-status">
         {isRunning && (
-          <span className="research-dash-task-status-running" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <span className="brain-spinner" style={{ width: 12, height: 12, borderWidth: 2 }} />
+          <span className="research-dash-task-status-running research-dash-task-status-running-layout">
+            <span className="brain-spinner research-dash-task-spinner-sm" />
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}
@@ -103,13 +98,13 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         )}
         {isCompleted && (
           <span className="research-dash-task-status-completed">
-            <span style={{ color: 'var(--accent-green, #2da44e)' }}>{'\u2713'}</span>
+            <span className="research-dash-status-icon-green">{'\u2713'}</span>
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}
         {isFailed && (
           <span className="research-dash-task-status-failed">
-            <span style={{ color: 'var(--accent-red, #cf222e)' }}>{'\u2717'}</span>
+            <span className="research-dash-status-icon-red">{'\u2717'}</span>
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}

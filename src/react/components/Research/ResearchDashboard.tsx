@@ -78,10 +78,19 @@ export function ResearchDashboard(): React.ReactElement {
   sessionsRef.current = sessions;
 
   /* ── Notification with auto-dismiss ── */
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
   const notify = useCallback((type: 'success' | 'error', message: string) => {
     setNotification({ type, message });
+    if (timerRef.current) clearTimeout(timerRef.current);
     if (type === 'success') {
-      setTimeout(() => setNotification(null), 3000);
+      timerRef.current = setTimeout(() => setNotification(null), 3000);
     }
   }, []);
 
@@ -251,19 +260,10 @@ export function ResearchDashboard(): React.ReactElement {
     <div className="research-dash">
       {/* Notification banner (success / error) */}
       {notification && (
-        <div
-          style={{
-            position: 'absolute', top: 0, left: 0, right: 0, zIndex: 100,
-            padding: '8px 12px',
-            background: notification.type === 'success' ? 'var(--accent-green, #2da44e)' : 'var(--accent-red, #cf222e)',
-            color: '#fff',
-            fontSize: 'var(--text-sm)',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          }}
-        >
+        <div className={`research-dash-notification research-dash-notification-${notification.type}`}>
           <span>{notification.message}</span>
           <button
-            style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)', padding: '0 4px' }}
+            className="research-dash-notification-close"
             onClick={dismissNotification}
           >
             {'\u2715'}

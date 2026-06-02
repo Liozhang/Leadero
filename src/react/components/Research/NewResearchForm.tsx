@@ -59,11 +59,18 @@ export function NewResearchForm({ onStart, onCancel }: NewResearchFormProps): Re
           placeholder={getString('research-form-question-placeholder')}
           value={question}
           onChange={e => setQuestion(e.target.value)}
+          onKeyDown={e => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canStart) {
+              e.preventDefault();
+              handleStart();
+            }
+          }}
           autoFocus
         />
+        <div className="research-dash-form-hint">{getString('research-form-hint')}</div>
       </div>
 
-      <div className="research-dash-form-group" style={{ marginTop: 'var(--space-4)' }}>
+      <div className="research-dash-form-group research-dash-form-group-spaced">
         <label className="research-dash-form-label">{getString('research-form-scope')}</label>
         <textarea
           className="research-dash-form-textarea"
@@ -75,7 +82,7 @@ export function NewResearchForm({ onStart, onCancel }: NewResearchFormProps): Re
       </div>
 
       {collections.length > 0 && (
-        <div className="research-dash-form-group" style={{ marginTop: 'var(--space-4)' }}>
+        <div className="research-dash-form-group research-dash-form-group-spaced">
           <label className="research-dash-form-label">{getString('research-form-collection')}</label>
           <select
             className="research-dash-form-input"

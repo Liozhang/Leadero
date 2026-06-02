@@ -1522,6 +1522,7 @@ research-form-collection-all = 全部文獻庫
 research-form-cancel = 取消
 research-form-start = 開始研究
 research-form-starting = 正在啟動...
+research-form-hint = Ctrl+Enter 快速提交
 research-report-date = 完成於 { $date }
 research-report-confidence = 置信度 { $confidence }%
 research-report-copy = 複製

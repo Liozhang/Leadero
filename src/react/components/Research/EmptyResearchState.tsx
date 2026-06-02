@@ -15,16 +15,18 @@ export function EmptyResearchState({ onStartNew }: EmptyResearchStateProps): Rea
     <div className="research-dash-empty">
       <div className="research-dash-empty-icon">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.4 }}>
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" x2="16.65" y1="21" y2="16.65" />
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          <circle cx="18" cy="18" r="3" />
+          <line x1="20.5" x2="22" y1="20.5" y2="22" />
         </svg>
       </div>
       <div className="research-dash-empty-title">{getString('research-empty-title')}</div>
       <div className="research-dash-empty-desc">{getString('research-empty-desc')}</div>
-      <div className="research-dash-empty-tip" style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary)', marginTop: 'var(--space-2)' }}>
+      <div className="research-dash-empty-tip">
         {getString('research-empty-tip')}
       </div>
-      <button className="brain-btn brain-btn-primary" style={{ marginTop: 'var(--space-4)' }} onClick={onStartNew}>
+      <button className="brain-btn brain-btn-primary research-dash-empty-start-btn" onClick={onStartNew}>
         {getString('research-empty-start')}
       </button>
     </div>

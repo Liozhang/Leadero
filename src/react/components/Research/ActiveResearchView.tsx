@@ -7,16 +7,7 @@ import React, { useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
-
-const PHASE_ORDER = ['exploration', 'deep-dive', 'outline', 'writing', 'review'];
-
-const PHASE_LABELS: Record<string, string> = {
-  exploration: 'research-phase-exploration',
-  'deep-dive': 'research-phase-deep-dive',
-  outline: 'research-phase-outline',
-  writing: 'research-phase-writing',
-  review: 'research-phase-review',
-};
+import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from './SubtaskList';
 
 interface PhaseEventData {
   phase: { name: string; index?: number; total?: number; subIndex?: number; subTotal?: number };
@@ -65,10 +56,9 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
 
       {/* Collection link */}
       {session.researchCollectionId && (
-        <div style={{ marginTop: 'var(--space-1)', fontSize: 'var(--text-xs)' }}>
+        <div className="research-dash-collection-link-wrap">
           <span
-            className="research-dash-collection-link"
-            style={{ cursor: 'pointer', color: 'var(--accent-blue, #0969da)' }}
+            className="research-dash-collection-link research-dash-collection-link-inline"
             onClick={() => researchRequest('research.openCollection', { collectionId: session.researchCollectionId })}
           >
             {getString('research-open-collection')}
@@ -127,7 +117,7 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
 
       {/* Tool call count */}
       {progress.toolCallCount > 0 && (
-        <div className="research-progress-meta" style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary)' }}>
+        <div className="research-progress-meta research-dash-tool-meta">
           {getString('research-tool-calls', { count: progress.toolCallCount })}
         </div>
       )}
@@ -144,34 +134,6 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-/** Render a list of subtasks with completed/active/pending states */
-function SubtaskList({ title, items, subIndex }: {
-  title: string;
-  items: string[];
-  subIndex?: number;
-}): React.ReactElement {
-  return (
-    <div className="research-subtask-list">
-      <div className="research-subtask-header">{title}</div>
-      {items.map((item, i) => {
-        const isCompleted = subIndex !== undefined && subIndex > i + 1;
-        const isActive = subIndex === i + 1;
-        return (
-          <div
-            key={i}
-            className={`research-subtask-item${isCompleted ? ' completed' : ''}${isActive ? ' active' : ''}`}
-          >
-            <span className="research-subtask-icon">
-              {isCompleted ? '\u2713' : isActive ? <span className="research-phase-spinner" /> : '\u25CB'}
-            </span>
-            <span className="research-subtask-label">{item}</span>
-          </div>
-        );
-      })}
     </div>
   );
 }

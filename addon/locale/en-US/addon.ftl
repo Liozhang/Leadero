@@ -1533,6 +1533,7 @@ research-form-collection-all = Entire Library
 research-form-cancel = Cancel
 research-form-start = Start Research
 research-form-starting = Starting...
+research-form-hint = Ctrl+Enter to submit
 research-report-date = Completed on { $date }
 research-report-confidence = Confidence { $confidence }%
 research-report-copy = Copy
