@@ -203,55 +203,12 @@ class ResearchOrchestrator {
     if (this.running) {
       return { sessionId: '', report: null, critique: null, rejected: 'already_running' };
     }
-    this.running = true;
 
     const sessionId = `research-${Date.now()}`;
     this.cancelTokens.set(sessionId, { aborted: false });
-    researchGraphTracker.reset();
-    await researchGraphTracker.setSeedTerms(config.question);
 
-    await this.saveSession(sessionId, {
-      sessionId,
-      question: config.question,
-      status: 'executing',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      config,
-    });
-
-    // Create a Zotero collection for this research session
-    let researchCollectionId: number | undefined;
-    try {
-      const collection = new Zotero.Collection();
-      collection.name = `${getString('research-collection-prefix')} ${config.question.slice(0, 60)}`;
-      await collection.saveTx();
-      researchCollectionId = collection.id;
-    } catch (e: any) { Zotero.debug(`[Leadero] Research collection creation failed: ${e?.message}`); /* collection creation failure should not block research */ }
-
-    if (researchCollectionId) {
-      await this.saveSession(sessionId, { researchCollectionId });
-    }
-
-    const queueId = createProgressQueue(
-      `Research: ${config.question.slice(0, 30)}...`,
-      1,
-      'chrome://zotero/skin/16/universal/process.svg',
-    );
-
-    const report = (detail: string, iteration?: number, extra?: Record<string, any>) => {
-      // Zotero progress queue always updates (visible in Zotero status bar)
-      updateProgress(queueId, 1, detail);
-      // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
-      if (!detail.startsWith('iter-')) {
-        onProgress?.({ stage: 'researching', type: 'detail', detail, iteration, ...extra });
-      } else if (extra) {
-        // iter- events are suppressed, but still forward extra data (e.g. toolCallCount)
-        onProgress?.({ stage: 'researching', type: 'detail', detail: '', ...extra });
-      }
-    };
-
-    // Shared state across phases
-    const evidenceStore = new EvidenceStore(sessionId, researchCollectionId);
+    // Shared state across phases — declared before try so catch block can access them
+    let evidenceStore: EvidenceStore;
     let phase1Content = '';
     let phase2Summaries: string[] = [];
     let outline = '';
@@ -259,16 +216,76 @@ class ResearchOrchestrator {
     let sectionDraftNoteIds: number[] = [];
     let allActions: AgentAction[] = [];
     let learnings: LearningsEntry[] = [];
-    // Mutable tracking for crash-safe subIndex in error handlers.
-    // Wrapped in object so runPhases can update it (it has its own local copy otherwise).
-    const subIndexTracker = { value: 0 };
+    let subIndexTracker: { value: number };
+    let queueId: string;
 
-    // Save initial phaseState immediately so Zotero crash doesn't lose session
-    await this.savePhaseState(sessionId, this.buildPhaseState(
-      sessionId, phase1Content, phase2Summaries, [], '', [], [], [], 0, 0, evidenceStore, allActions, learnings,
-    ));
-
+    // Wrapping lock in try-finally: if any setup step throws (e.g. DB write,
+    // progress queue creation, config.question.slice on malformed config),
+    // this.running must be reset so future attempts aren't permanently blocked.
     try {
+      this.running = true;
+
+      researchGraphTracker.reset();
+      await researchGraphTracker.setSeedTerms(config.question);
+
+      await this.saveSession(sessionId, {
+        sessionId,
+        question: config.question,
+        status: 'executing',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        config,
+      });
+
+      // Create a Zotero collection for this research session
+      let researchCollectionId: number | undefined;
+      try {
+        const collection = new Zotero.Collection();
+        collection.name = `${getString('research-collection-prefix')} ${config.question.slice(0, 60)}`;
+        await collection.saveTx();
+        researchCollectionId = collection.id;
+      } catch (e: any) { Zotero.debug(`[Leadero] Research collection creation failed: ${e?.message}`); /* collection creation failure should not block research */ }
+
+      if (researchCollectionId) {
+        await this.saveSession(sessionId, { researchCollectionId });
+      }
+
+      queueId = createProgressQueue(
+        `Research: ${config.question.slice(0, 30)}...`,
+        1,
+        'chrome://zotero/skin/16/universal/process.svg',
+      );
+
+      const report = (detail: string, iteration?: number, extra?: Record<string, any>) => {
+        // Zotero progress queue always updates (visible in Zotero status bar)
+        updateProgress(queueId, 1, detail);
+        // Only forward human-readable detail to frontend UI (skip internal iter-N-status noise)
+        if (!detail.startsWith('iter-')) {
+          onProgress?.({ stage: 'researching', type: 'detail', detail, iteration, ...extra });
+        } else if (extra) {
+          // iter- events are suppressed, but still forward extra data (e.g. toolCallCount)
+          onProgress?.({ stage: 'researching', type: 'detail', detail: '', ...extra });
+        }
+      };
+
+      // Shared state across phases — initialize
+      evidenceStore = new EvidenceStore(sessionId, researchCollectionId);
+      phase1Content = '';
+      phase2Summaries = [];
+      outline = '';
+      sectionDrafts = [];
+      sectionDraftNoteIds = [];
+      allActions = [];
+      learnings = [];
+      // Mutable tracking for crash-safe subIndex in error handlers.
+      // Wrapped in object so runPhases can update it (it has its own local copy otherwise).
+      subIndexTracker = { value: 0 };
+
+      // Save initial phaseState immediately so Zotero crash doesn't lose session
+      await this.savePhaseState(sessionId, this.buildPhaseState(
+        sessionId, phase1Content, phase2Summaries, [], '', [], [], [], 0, 0, evidenceStore, allActions, learnings,
+      ));
+
       this.checkCancel(sessionId);
       // Emit sessionId immediately so bridge can capture it for cancel/pause routing
       onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);

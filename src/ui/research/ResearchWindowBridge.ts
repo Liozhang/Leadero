@@ -105,7 +105,7 @@ export class ResearchWindowBridge {
         }
         case 'research.start': {
           const orchestrator = await getOrchestrator();
-          const config = payload?.config || {};
+          const config = payload || {};
 
           const startResult = await orchestrator.startResearch(config, (event: any) => {
             if (event?.sessionId && !this.activeResearchSessionId) {
@@ -142,12 +142,6 @@ export class ResearchWindowBridge {
             break;
           }
 
-          if (startResult?.phaseStateLost) {
-            this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { error: 'phase_state_lost' });
-            break;
-          }
-
           // Normal completion without report content
           this.activeResearchSessionId = null;
           result = { completed: true };
@@ -156,6 +150,7 @@ export class ResearchWindowBridge {
         case 'research.cancel': {
           const sid = payload?.sessionId ?? this.activeResearchSessionId;
           if (!sid) { error = 'No active research session'; break; }
+          this.activeResearchSessionId = null;
           await getOrchestrator().then(o => o.cancel(sid));
           result = { success: true };
           break;
@@ -175,6 +170,13 @@ export class ResearchWindowBridge {
             this.activeResearchSessionId = null;
             this.sendNotifyToIframe('research.error', { error: 'already_running' });
             result = { rejected: true };
+            break;
+          }
+
+          if (resumeResult?.phaseStateLost) {
+            this.activeResearchSessionId = null;
+            this.sendNotifyToIframe('research.error', { error: 'phase_state_lost' });
+            result = { error: 'phase_state_lost' };
             break;
           }
 
