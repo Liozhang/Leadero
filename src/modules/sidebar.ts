@@ -290,12 +290,17 @@ function hideNativeChildren(win: Window, containerId: string, paneId: string): v
     const child = children[i] as HTMLElement;
     // Skip our own pane, and skip elements that belong to other plugins
     if (child.id === paneId) continue;
-    if (!nativeIds.has(child.id)) continue;
-
-    // Save computed display before hiding
-    const computedDisplay = (win as any).getComputedStyle(child).display;
-    saved.set(child.id, child.style.display || computedDisplay);
-    child.style.display = 'none';
+    if (nativeIds.has(child.id)) {
+      const computedDisplay = (win as any).getComputedStyle(child).display;
+      saved.set(child.id, child.style.display || computedDisplay);
+      child.style.display = 'none';
+    }
+    // Also hide plugin custom sections registered via ItemPaneManager (e.g. Translate, Paper Graph)
+    if (child.tagName === 'item-pane-custom-section') {
+      const computedDisplay = (win as any).getComputedStyle(child).display;
+      saved.set(child.id, child.style.display || computedDisplay);
+      child.style.display = 'none';
+    }
   }
 
   savedDisplayValues.set(containerId, saved);
