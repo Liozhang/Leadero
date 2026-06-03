@@ -58,6 +58,8 @@ import type {
   LearningsEntry,
 } from './types';
 import type { AgentAction } from '../../types/agent';
+import type { AgentEngine } from '../agent/AgentEngine';
+import type { FusionPaper, PipelineResult } from '../search/SearchPipeline';
 import { noteMarkdownToHtml } from '../../utils/markdown';
 import { escapeHtml } from '../../utils/escapeHtml';
 import { getString } from '../../utils/locale';
@@ -255,7 +257,10 @@ class ResearchOrchestrator {
         collection.name = `${getString('research-collection-prefix')} ${config.question.slice(0, 60)}`;
         await collection.saveTx();
         researchCollectionId = collection.id;
-      } catch (e: any) { Zotero.debug(`[Leadero] Research collection creation failed: ${e?.message}`); /* collection creation failure should not block research */ }
+      } catch (e) {
+        Zotero.debug(`[Leadero] Research collection creation failed: ${e instanceof Error ? e.message : String(e)}`);
+        onProgress?.({ stage: 'researching', type: 'detail', detail: `Warning: collection creation failed, evidence will be saved to root` });
+      }
 
       if (researchCollectionId) {
         await this.saveSession(sessionId, { researchCollectionId });
@@ -299,7 +304,7 @@ class ResearchOrchestrator {
 
       this.checkCancel(sessionId);
       // Emit sessionId immediately so bridge can capture it for cancel/pause routing
-      onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
+      onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId });
       report('Starting deep research...');
 
       // Create a dedicated AgentEngine instance (isolated from chat singleton's executionLock)
@@ -315,14 +320,15 @@ class ResearchOrchestrator {
           preSearchSummary = preSearch.summary;
           report(`Pre-search done: ${preSearch.paperCount} papers across ${preSearch.domainCount} directions`);
         }
-      } catch (e: any) {
-        if (e?.message === 'cancelled') throw e; // propagate cancellation
+      } catch (e) {
+        if (e instanceof Error && e.message === 'cancelled') throw e; // propagate cancellation
         // pre-search failure is non-blocking
       }
 
       // --- Phase 1: Exploration ---
       this.emitPhase(onProgress, { name: 'exploration', index: 1, total: 5 });
       report('Phase 1/5: Exploration');
+      evidenceStore.setPhaseLabel('Phase 1: Exploration');
       const phase1Result = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         learnings, -1, sessionId,
@@ -346,6 +352,7 @@ class ResearchOrchestrator {
 
       // Feed dimensions to graph tracker for dimension-based search attribution
       researchGraphTracker.setDimensions(dimensions);
+      report(`Phase 1 complete: identified ${dimensions.length} dimensions — ${dimensions.map(d => d.slice(0, 25)).join(', ')}`);
 
       await this.savePhaseState(sessionId, this.buildPhaseState(
         sessionId, phase1Content, [], dimensions, '', [], [], [], 1, 0, evidenceStore, allActions, learnings,
@@ -361,7 +368,8 @@ class ResearchOrchestrator {
       );
 
       return result;
-    } catch (error: any) {
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
       // Guard: variables assigned inside try may be undefined if error
       // occurs during early setup (before evidenceStore/queueId assignment).
       const hasState = !!evidenceStore;
@@ -371,7 +379,7 @@ class ResearchOrchestrator {
         : 0;
       const stateFromRunPhases = errorPhase >= 2;
 
-      if (error.message === 'cancelled') {
+      if (errorMsg === 'cancelled') {
         if (hasState) {
           await evidenceStore.flush();
           if (!stateFromRunPhases) {
@@ -395,7 +403,7 @@ class ResearchOrchestrator {
       }
 
       // Quota/API error: save as paused for resumption
-      const isQuotaError = error.message?.includes('429') || error.message?.includes('quota') || error.message?.includes('exceeded');
+      const isQuotaError = errorMsg.includes('429') || errorMsg.includes('quota') || errorMsg.includes('exceeded');
 
       if (isQuotaError) {
         if (hasState) {
@@ -413,7 +421,7 @@ class ResearchOrchestrator {
         }
         await this.saveSession(sessionId, {
           status: 'paused',
-          error: error.message,
+          error: errorMsg,
           updatedAt: Date.now(),
         });
         if (queueId) failQueue(queueId, getString('research-paused-quota'));
@@ -437,11 +445,11 @@ class ResearchOrchestrator {
       }
       await this.saveSession(sessionId, {
         status: 'paused',
-        error: error.message,
+        error: errorMsg,
         updatedAt: Date.now(),
       });
       if (queueId) failQueue(queueId, getString('research-paused-generic'));
-      onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-with-error', { args: { error: error.message } }) });
+      onProgress?.({ stage: 'error', type: 'stage', detail: getString('research-paused-with-error', { args: { error: errorMsg } }) });
       return { sessionId, report: null, critique: null };
     } finally {
       this.cancelTokens.delete(sessionId);
@@ -602,7 +610,7 @@ class ResearchOrchestrator {
    * Shared onIteration callback feeds EvidenceStore and GraphTracker.
    */
   private async executePhase(
-    agent: any,
+    agent: AgentEngine,
     config: ResearchConfig,
     evidenceStore: EvidenceStore,
     report: (detail: string, iteration?: number, extra?: Record<string, any>) => void,
@@ -787,10 +795,13 @@ class ResearchOrchestrator {
       const { papers, metadata } = result;
       if (papers.length === 0) return null;
 
+      report?.(`Pre-search complete: ${papers.length} papers in ${metadata.rounds} rounds, ${metadata.discoveredQueries?.length || 0} new directions`);
+
       // Archive to EvidenceStore (domain-grouped notes)
       evidenceStore.archiveBatchFromPipeline(papers, config.question);
 
-      // Archive full text for high-quality papers                  evidenceStore.archiveFullTexts(papers);
+      // Archive full text for high-quality papers
+      evidenceStore.archiveFullTexts(papers);
 
       // Archive consolidated keywords index
       evidenceStore.archiveKeywordsIndex({
@@ -802,6 +813,22 @@ class ResearchOrchestrator {
         queriesByRound: metadata.queriesByRound,
       });
 
+      // Inject pre-search pipeline queries into collected search queries
+      evidenceStore.setPhaseLabel('pre-search');
+      if (metadata.queriesByRound) {
+        let isFirst = true;
+        for (const roundQueries of metadata.queriesByRound) {
+          for (const q of roundQueries) {
+            // Only attach pipeline-level metadata to the first query to avoid duplication
+            evidenceStore.collectPipelineQuery(
+              'deep-search', q,
+              isFirst ? metadata : undefined,
+            );
+            isFirst = false;
+          }
+        }
+      }
+
       // Feed queries to graph tracker
       await researchGraphTracker.feedFromPipeline(
         metadata.queriesByRound,
@@ -812,7 +839,7 @@ class ResearchOrchestrator {
       allActions?.push({
         toolCallId: "deep-search-pipeline",
         toolName: "deep-search-pipeline",
-        arguments: { queriesByRound: metadata.queriesByRound, discoveredQueries: metadata.discoveredQueries },
+        arguments: JSON.stringify({ queriesByRound: metadata.queriesByRound, discoveredQueries: metadata.discoveredQueries }),
         result: "",
         success: true,
       });
@@ -837,8 +864,8 @@ class ResearchOrchestrator {
    * High-value info (discovered queries, events) first to survive truncation.
    */
   private buildLandscapeSummary(
-    papers: any[],
-    metadata: any,
+    papers: FusionPaper[],
+    metadata: PipelineResult['metadata'],
   ): string {
     const sections: string[] = [];
 
@@ -1579,7 +1606,7 @@ class ResearchOrchestrator {
       // Replay pre-search pipeline data for graph rebuild
       if (action.toolName === "deep-search-pipeline" && action.success) {
         try {
-          const args = action.arguments;
+          const args = typeof action.arguments === "string" ? JSON.parse(action.arguments) : action.arguments;
           if (args.queriesByRound) {
             await researchGraphTracker.feedFromPipeline(args.queriesByRound, args.discoveredQueries || []);
           }
@@ -1619,7 +1646,7 @@ class ResearchOrchestrator {
 
     try {
       // Emit sessionId immediately so bridge can capture it for cancel/pause routing
-      onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId } as any);
+      onProgress?.({ stage: 'researching', type: 'detail', detail: '', sessionId });
 
       const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
       const agent = new AgentEngineClass();
@@ -1659,7 +1686,7 @@ class ResearchOrchestrator {
    * assignment (not push) to avoid duplicate accumulation.
    */
   private async runPhases(
-    agent: any,
+    agent: AgentEngine,
     config: ResearchConfig,
     sessionId: string,
     queueId: string,
@@ -1701,6 +1728,7 @@ class ResearchOrchestrator {
         researchGraphTracker.setCurrentDimension(d);
         this.emitPhase(onProgress, { name: 'deep-dive', index: 2, total: 5, subIndex: d + 1, subTotal: dimensions.length });
         report(`Phase 2/5: Dimension ${d + 1}/${dimensions.length}: ${dimensions[d].slice(0, 40)}`);
+        evidenceStore.setPhaseLabel('Phase 2: Deep Dive', dimensions[d]);
 
         const ddResult = await this.executePhase(
           agent, config, evidenceStore, report, onProgress, allActions,
@@ -1716,6 +1744,7 @@ class ResearchOrchestrator {
         );
         // Use index assignment to avoid duplicate accumulation on resume
         phase2Summaries[d] = ddResult.content;
+        report(`Dimension ${d + 1}/${dimensions.length} complete (${dimensions[d].slice(0, 25)})`);
         if (ddResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, '', [], [], [], 2, d + 1, evidenceStore, allActions, learnings, queueId, onProgress);
         await evidenceStore.flush();
         await this.savePhaseState(sessionId, this.buildPhaseState(
@@ -1730,6 +1759,7 @@ class ResearchOrchestrator {
     if (startPhase < 3) {
       this.emitPhase(onProgress, { name: 'outline', index: 3, total: 5 });
       report('Phase 3/5: Generating outline');
+      evidenceStore.setPhaseLabel('Phase 3: Outline');
       const outlineResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         learnings, -1, sessionId,
@@ -1747,6 +1777,7 @@ class ResearchOrchestrator {
       this.checkCancel(sessionId);
 
       sections = this.parseSections(outline);
+      report(`Phase 3 complete: outline with ${sections.length} sections`);
       await this.savePhaseState(sessionId, this.buildPhaseState(
         sessionId, phase1Content, phase2Summaries, dimensions, outline, sections, [], [], 3, 0, evidenceStore, allActions, learnings,
       ));
@@ -1770,6 +1801,7 @@ class ResearchOrchestrator {
         if (subIndexTracker) subIndexTracker.value = s;
         this.emitPhase(onProgress, { name: 'writing', index: 4, total: 5, subIndex: s + 1, subTotal: activeSections.length });
         report(`Phase 4/5: Section ${s + 1}/${activeSections.length}: ${activeSections[s].title.slice(0, 40)}`);
+        evidenceStore.setPhaseLabel('Phase 4: Writing', activeSections[s].title);
 
         const prevDraft = s > 0 ? sectionDrafts[s - 1] : '';
         const draftResult = await this.executePhase(
@@ -1791,6 +1823,7 @@ class ResearchOrchestrator {
         );
         // Use index assignment to avoid duplicate accumulation on resume
         sectionDrafts[s] = draftResult.content;
+        report(`Section ${s + 1}/${activeSections.length} complete: ${activeSections[s].title.slice(0, 30)}`);
         const noteId = await evidenceStore.archiveSectionDraft(s, activeSections[s].title, draftResult.content, noteMarkdownToHtml(draftResult.content));
         sectionDraftNoteIds[s] = noteId ?? 0;
         if (draftResult.truncated) return this.pauseResearch(sessionId, phase1Content, phase2Summaries, dimensions, outline, activeSections, sectionDrafts, sectionDraftNoteIds, 4, s + 1, evidenceStore, allActions, learnings, queueId, onProgress);
@@ -1806,6 +1839,7 @@ class ResearchOrchestrator {
     if (startPhase < 5) {
       this.emitPhase(onProgress, { name: 'review', index: 5, total: 5 });
       report('Phase 5/5: Review & synthesis');
+      evidenceStore.setPhaseLabel('Phase 5: Review');
       const reviewResult = await this.executePhase(
         agent, config, evidenceStore, report, onProgress, allActions,
         learnings, -1, sessionId,
@@ -1823,6 +1857,12 @@ class ResearchOrchestrator {
       const finalContent = reviewResult.content;
 
       await evidenceStore.flush();
+
+      // Archive all collected search keywords as a final note
+      const queryCount = evidenceStore.getCollectedQueryCount();
+      await evidenceStore.archiveAllCollectedKeywords(config.question);
+      report(`Phase 5 complete. Search keywords archived (${queryCount} queries) — saving report...`);
+
       const reportData = this.buildReport(sessionId, config.question, finalContent, allActions, evidenceStore, sectionDrafts, allReadNoteIds);
 
       await this.saveSession(sessionId, { status: 'completed', completedAt: Date.now(), updatedAt: Date.now(), report: reportData });
@@ -1835,8 +1875,8 @@ class ResearchOrchestrator {
         }
         // Only delete state after successful report save
         MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});
-      } catch {
-        // Keep state for recovery if report save failed
+      } catch (e) {
+        report?.(`Warning: report note save failed (${e instanceof Error ? e.message : String(e)}), state preserved for recovery`);
       }
 
       return { sessionId, report: reportData, critique: null };

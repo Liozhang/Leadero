@@ -19,6 +19,19 @@ import { escapeHtml } from '../../utils/escapeHtml';
 
 export type { EvidenceEntry };
 
+/** A collected search query from any search tool during research. */
+interface CollectedQuery {
+  tool: string;
+  query: string;
+  phase: string;
+  dimension?: string;
+  /** Extra queries discovered by the tool (e.g. deep-search pipeline) */
+  discovered?: string[];
+  /** Pipeline round info (only for deep-search) */
+  rounds?: number;
+  totalResults?: number;
+}
+
 export class EvidenceStore {
   private entries: EvidenceEntry[] = [];
   private archived: Set<string> = new Set();
@@ -28,10 +41,25 @@ export class EvidenceStore {
   /** Accumulated academic search note — all search-online-papers results merged into one */
   private mergedAcademicNoteId: number = 0;
   private mergedAcademicQueries: string[] = [];
+  /** All search queries across every phase, for final keywords note */
+  private collectedSearchQueries: CollectedQuery[] = [];
+  /** Current phase label for query collection (set by orchestrator) */
+  private currentPhaseLabel = 'pre-search';
 
   constructor(sessionId: string, collectionId?: number) {
     this.sessionId = sessionId;
     this.collectionId = collectionId;
+  }
+
+  private _currentDimension?: string;
+
+  /**
+   * Set current phase label for search query collection.
+   * Called by ResearchOrchestrator before each phase.
+   */
+  setPhaseLabel(label: string, dimension?: string): void {
+    this.currentPhaseLabel = label;
+    this._currentDimension = dimension;
   }
 
   /**
@@ -60,9 +88,19 @@ export class EvidenceStore {
       return JSON.stringify({
         entries: this.entries,
         archivedKeys: [...this.archived],
+        collectedSearchQueries: this.collectedSearchQueries,
       });
     } catch {
-      return JSON.stringify({ entries: [], archivedKeys: [] });
+      // Minimal fallback — drop entries but preserve query collection
+      try {
+        return JSON.stringify({
+          entries: [],
+          archivedKeys: [],
+          collectedSearchQueries: this.collectedSearchQueries,
+        });
+      } catch {
+        return JSON.stringify({ entries: [], archivedKeys: [] });
+      }
     }
   }
 
@@ -96,6 +134,20 @@ export class EvidenceStore {
         this.archived.add(key);
       }
 
+      // Restore collected search queries (dedup by tool+query to prevent duplicates on resume)
+      if (Array.isArray(parsed.collectedSearchQueries)) {
+        const existingKeys = new Set(
+          this.collectedSearchQueries.map(q => `${q.tool}:${q.query}:${q.phase}`),
+        );
+        for (const cq of parsed.collectedSearchQueries as CollectedQuery[]) {
+          const key = `${cq.tool}:${cq.query}:${cq.phase}`;
+          if (!existingKeys.has(key)) {
+            this.collectedSearchQueries.push(cq);
+            existingKeys.add(key);
+          }
+        }
+      }
+
       return true;
     } catch {
       return false;
@@ -109,27 +161,40 @@ export class EvidenceStore {
    */
   archiveIfNeeded(
     toolName: string,
-    args: Record<string, any>,
+    args: Record<string, any> | string,
     rawResult: string,
     success: boolean,
   ): void {
     if (!success) return;
+
+    // Normalize args — onIteration may deliver raw JSON string before execution
+    const resolvedArgs = typeof args === 'string'
+      ? (() => { try { return JSON.parse(args); } catch { return {}; } })()
+      : args;
 
     const parsed = this.safeParse(rawResult);
     if (!parsed || parsed.error) return;
 
     switch (toolName) {
       case "get-pdf-text":
-        this.archivePdfText(args, parsed);
+        this.archivePdfText(resolvedArgs, parsed);
         break;
       case "visit-webpage":
-        this.archiveWebpage(args, parsed);
+        this.archiveWebpage(resolvedArgs, parsed);
         break;
       case "search-online-papers":
-        this.archiveAcademicSearch(args, parsed);
+        this.archiveAcademicSearch(resolvedArgs, parsed);
+        this.collectQuery('search-online-papers', resolvedArgs.query, parsed);
         break;
       case "deep-search":
-        this.archiveDeepSearch(args, parsed);
+        this.archiveDeepSearch(resolvedArgs, parsed);
+        this.collectQuery('deep-search', resolvedArgs.query, parsed);
+        break;
+      case "search-web":
+        this.collectQuery('search-web', resolvedArgs.query, parsed);
+        break;
+      case "search-library":
+        this.collectQuery('search-library', resolvedArgs.query, parsed);
         break;
       case "import-article":
         this.archiveImportedArticle(parsed);
@@ -426,6 +491,129 @@ export class EvidenceStore {
     this.archived.add(dedupKey);
   }
 
+  /**
+   * Collect search query for the final keywords index note.
+   * Called from archiveIfNeeded — synchronous, never throws.
+   */
+  private collectQuery(tool: string, query: string | undefined, parsed: any): void {
+    if (!query || !query.trim()) return;
+    const entry: CollectedQuery = {
+      tool,
+      query: query.trim(),
+      phase: this.currentPhaseLabel,
+      dimension: this._currentDimension,
+    };
+    // Extract extra metadata from deep-search results
+    if (tool === 'deep-search' && parsed) {
+      if (parsed.discoveredQueries?.length) entry.discovered = parsed.discoveredQueries;
+      if (parsed.rounds) entry.rounds = parsed.rounds;
+      if (parsed.totalPapers) entry.totalResults = parsed.totalPapers;
+    }
+    if (tool === 'search-online-papers' && parsed) {
+      entry.totalResults = parsed.returned ?? parsed.total ?? undefined;
+    }
+    this.collectedSearchQueries.push(entry);
+    // Cap to prevent unbounded growth during long sessions
+    if (this.collectedSearchQueries.length > 500) {
+      this.collectedSearchQueries.splice(0, this.collectedSearchQueries.length - 500);
+    }
+  }
+
+  /**
+   * Public version for pre-search pipeline queries (not routed through archiveIfNeeded).
+   */
+  collectPipelineQuery(tool: string, query: string, metadata?: { rounds?: number; discoveredQueries?: string[] }): void {
+    if (!query.trim()) return;
+    const entry: CollectedQuery = {
+      tool,
+      query: query.trim(),
+      phase: this.currentPhaseLabel,
+    };
+    if (metadata?.discoveredQueries?.length) entry.discovered = metadata.discoveredQueries;
+    if (metadata?.rounds) entry.rounds = metadata.rounds;
+    this.collectedSearchQueries.push(entry);
+    // Cap to prevent unbounded growth during long sessions
+    if (this.collectedSearchQueries.length > 500) {
+      this.collectedSearchQueries.splice(0, this.collectedSearchQueries.length - 500);
+    }
+  }
+
+  /**
+   * Generate a comprehensive keywords index note from ALL collected search queries,
+   * save it as a Zotero note, then clear the in-memory cache.
+   * Called once at the end of research by ResearchOrchestrator.
+   */
+  async archiveAllCollectedKeywords(originalQuery: string): Promise<number | null> {
+    if (this.collectedSearchQueries.length === 0) return null;
+
+    // Group by phase
+    const byPhase = new Map<string, CollectedQuery[]>();
+    for (const cq of this.collectedSearchQueries) {
+      const key = cq.dimension
+        ? `${cq.phase}: ${cq.dimension.slice(0, 40)}`
+        : cq.phase;
+      if (!byPhase.has(key)) byPhase.set(key, []);
+      byPhase.get(key)!.push(cq);
+    }
+
+    const sections: string[] = [];
+    sections.push(`<h2>Original Query</h2><p>${escapeHtml(originalQuery)}</p>`);
+    sections.push(`<p><b>Total search calls:</b> ${this.collectedSearchQueries.length}</p>`);
+
+    for (const [phaseLabel, queries] of byPhase) {
+      const dimLabel = phaseLabel.startsWith('Phase') ? phaseLabel : `**${phaseLabel}**`;
+      sections.push(`<h2>${escapeHtml(dimLabel)} (${queries.length} calls)</h2>`);
+
+      for (const q of queries) {
+        const toolTag = q.tool;
+        const resultInfo = q.totalResults ? ` → ${q.totalResults} results` : '';
+        const roundInfo = q.rounds ? ` [${q.rounds} rounds]` : '';
+        sections.push(`<p>• <b>[${toolTag}]</b> ${escapeHtml(q.query)}${roundInfo}${resultInfo}</p>`);
+
+        if (q.discovered?.length) {
+          sections.push(`<p style="margin-left:1.5em;color:#666"><i>Discovered:</i> ${q.discovered.map(d => escapeHtml(d)).join('; ')}</p>`);
+        }
+      }
+    }
+
+    // Deduplicated unique query list
+    const allQueries = [
+      ...this.collectedSearchQueries.map(q => q.query),
+      ...this.collectedSearchQueries.flatMap(q => q.discovered || []),
+    ].filter(Boolean);
+    const uniqueQueries = [...new Set(allQueries.map(q => q.toLowerCase().trim()))];
+    if (uniqueQueries.length > 0) {
+      sections.push(`<h2>All Unique Queries (${uniqueQueries.length})</h2><ol>`);
+      for (const q of uniqueQueries) sections.push(`<li>${escapeHtml(q)}</li>`);
+      sections.push("</ol>");
+    }
+
+    const html = this.buildNoteHtml(
+      `[Keywords Index] ${originalQuery.slice(0, 60)}`,
+      "keywords-index",
+      "deep-search",
+      sections.join("\n"),
+      true,
+    );
+
+    const noteId = await this.saveNote(html);
+
+    if (!noteId) {
+      Zotero.debug(`[Leadero] Failed to archive keywords index note (${this.collectedSearchQueries.length} queries)`);
+      return null;
+    }
+
+    // Clear collected data only after successful archiving
+    this.collectedSearchQueries = [];
+
+    return noteId;
+  }
+
+  /** Get collected search queries count (for debugging/stats). */
+  getCollectedQueryCount(): number {
+    return this.collectedSearchQueries.length;
+  }
+
   // --- Private methods ---
 
   /**
@@ -446,6 +634,7 @@ export class EvidenceStore {
       }
     }).catch(() => {
       // Save failed — remove stale entry so getManifestSummary doesn't include it
+      Zotero.debug(`[Leadero] EvidenceStore: trackSave failed for "${entry.title}"`);
       const idx = this.entries.indexOf(entry);
       if (idx >= 0) this.entries.splice(idx, 1);
       // Also clear dedup key so the same source can be retried later
@@ -554,7 +743,8 @@ export class EvidenceStore {
         await webItem.saveTx();
         entry.parentItemId = webItem.id;
         return await this.saveNote(html, webItem.id);
-      } catch {
+      } catch (e) {
+        Zotero.debug(`[Leadero] EvidenceStore: webpage item creation failed (${url}): ${e instanceof Error ? e.message : String(e)}`);
         // Fallback: save note without parent item
         return await this.saveNote(html);
       }
@@ -612,9 +802,18 @@ export class EvidenceStore {
         const note = Zotero.Items.get(this.mergedAcademicNoteId);
         if (note) {
           note.setNote(note.getNote() + sectionHtml);
-          this.pendingSaves.push(note.saveTx().catch(() => {}));
+          const appendPromise = note.saveTx().catch((e) => {
+            Zotero.debug(`[Leadero] EvidenceStore: append to academic search note failed: ${e instanceof Error ? e.message : String(e)}`);
+          });
+          // Auto-cleanup from pendingSaves on completion (same pattern as trackSave)
+          const cleanup = () => {
+            const idx = this.pendingSaves.indexOf(tracked);
+            if (idx >= 0) this.pendingSaves.splice(idx, 1);
+          };
+          const tracked: Promise<void> = appendPromise.then(cleanup, cleanup);
+          this.pendingSaves.push(tracked);
         }
-      } catch { /* note may have been deleted */ }
+      } catch (e) { Zotero.debug(`[Leadero] EvidenceStore: archiveAcademicSearch append failed: ${e instanceof Error ? e.message : String(e)}`); }
       // Update entry metadata
       const entry = this.entries.find(e => e.type === "academic-search");
       if (entry) {
@@ -713,7 +912,8 @@ export class EvidenceStore {
       await note.saveTx();
       if (this.collectionId) await this.addToCollection(note.id);
       return note.id;
-    } catch {
+    } catch (e) {
+      Zotero.debug(`[Leadero] EvidenceStore: saveNote failed: ${e instanceof Error ? e.message : String(e)}`);
       return null;
     }
   }
@@ -722,7 +922,9 @@ export class EvidenceStore {
     try {
       const collection = Zotero.Collections.get(this.collectionId!);
       if (collection) await Zotero.DB.executeTransaction(async () => { collection.addItem(noteId); });
-    } catch { /* best-effort */ }
+    } catch (e) {
+      Zotero.debug(`[Leadero] EvidenceStore: addToCollection(${noteId}) failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
 
   private safeParse(raw: string): any {

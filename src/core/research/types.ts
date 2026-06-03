@@ -106,6 +106,8 @@ export interface ResearchProgressEvent {
   dimensions?: string[];
   /** Section titles (sent when Phase 4 starts) */
   sections?: string[];
+  /** Research session ID */
+  sessionId?: string;
 }
 
 /** Evidence confidence level based on source quality */
