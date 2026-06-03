@@ -508,7 +508,7 @@ function BrainConceptsTab(): React.ReactElement {
               <div className="brain-concept-header">
                 <span className="brain-concept-name">{c.concept}</span>
                 <span className={`brain-concept-level ${c.level || 'L3'}`}>
-                  {c.level || 'L3'} · {LEVEL_NAMES(c.level || 'L3')}
+                  {LEVEL_NAMES(c.level || 'L3')}
                 </span>
               </div>
               {c.description && <div className="brain-concept-desc">{c.description}</div>}
@@ -602,7 +602,7 @@ function BrainConceptsTab(): React.ReactElement {
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 'var(--space-3)' }}>
               <span className={`brain-concept-level ${detailTarget.level || 'L3'}`}>
-                {detailTarget.level || 'L3'} · {LEVEL_NAMES(detailTarget.level || 'L3')}
+                {LEVEL_NAMES(detailTarget.level || 'L3')}
               </span>
               {detailTarget.domain && <span className="brain-concept-domain">{detailTarget.domain}</span>}
               {detailTarget.confidence != null && (
