@@ -69,6 +69,10 @@ class TokenUsageStore {
    */
   private _dbLock: Promise<void> = Promise.resolve();
 
+  /** Consecutive flush failure count — used to give up on persistent DB errors */
+  private _flushFailCount = 0;
+  private static readonly MAX_FLUSH_FAIL_COUNT = 5;
+
   private async _withDbLock<T>(fn: () => Promise<T>): Promise<T> {
     const prev = this._dbLock;
     let resolve!: () => void;
@@ -188,13 +192,13 @@ class TokenUsageStore {
     this.buffer.push({
       feature: params.feature,
       modelId: params.modelId,
-      promptTokens: params.promptTokens || 0,
-      completionTokens: params.completionTokens || 0,
-      totalTokens: params.totalTokens || 0,
-      cacheReadTokens: params.cacheReadTokens || 0,
-      cacheWriteTokens: params.cacheWriteTokens || 0,
-      reasoningTokens: params.reasoningTokens || 0,
-      isEstimated: params.isEstimated || false,
+      promptTokens: params.promptTokens ?? 0,
+      completionTokens: params.completionTokens ?? 0,
+      totalTokens: params.totalTokens ?? 0,
+      cacheReadTokens: params.cacheReadTokens ?? 0,
+      cacheWriteTokens: params.cacheWriteTokens ?? 0,
+      reasoningTokens: params.reasoningTokens ?? 0,
+      isEstimated: params.isEstimated ?? false,
       sessionId: params.sessionId,
       soulId: params.soulId,
       itemId: params.itemId,
@@ -231,12 +235,17 @@ class TokenUsageStore {
           );
         }
       });
-    } catch (e: any) {
-      // Re-add failed records to buffer front (limit to prevent unbounded growth)
-      if (this.buffer.length < FLUSH_THRESHOLD * 3) {
+      this._flushFailCount = 0;
+    } catch (e) {
+      const errMsg = e instanceof Error ? e.message : String(e);
+      this._flushFailCount++;
+      if (this._flushFailCount < TokenUsageStore.MAX_FLUSH_FAIL_COUNT
+          && this.buffer.length < FLUSH_THRESHOLD * 3) {
         this.buffer.unshift(...batch);
+        Zotero.debug(`[Leadero] TokenUsage flush failed (attempt ${this._flushFailCount}/${TokenUsageStore.MAX_FLUSH_FAIL_COUNT}): ${errMsg}`);
       } else {
-        Zotero.debug(`[Leadero] TokenUsage: ${batch.length} records lost — buffer overflow after flush failure`);
+        Zotero.debug(`[Leadero] TokenUsage: ${batch.length} records lost — flush failed ${this._flushFailCount} consecutive times (${errMsg})`);
+        this._flushFailCount = 0;
       }
     }
   }
