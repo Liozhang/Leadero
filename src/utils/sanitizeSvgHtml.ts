@@ -8,6 +8,7 @@
  */
 
 const ON_EVENT_RE = /^on/i;
+const DANGEROUS_HREF_RE = /^\s*(javascript|data|vbscript):/i;
 
 export function sanitizeSvgHtml(html: string): string {
   const parser = new DOMParser();
@@ -39,11 +40,15 @@ function removeUnsafe(root: Element): void {
     }
   }
 
-  // Remove on* event attributes from all elements
+  // Remove on* event attributes and dangerous href values from all elements
   const walk = (node: Element) => {
     const attrs = Array.from(node.attributes);
     for (const attr of attrs) {
       if (ON_EVENT_RE.test(attr.name)) {
+        node.removeAttribute(attr.name);
+      }
+      // Strip dangerous protocols from href and xlink:href
+      if ((attr.name === "href" || attr.name === "xlink:href") && DANGEROUS_HREF_RE.test(attr.value)) {
         node.removeAttribute(attr.name);
       }
     }

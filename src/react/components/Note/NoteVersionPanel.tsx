@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString, formatRelativeTime } from '../../utils/locale';
+import { sanitizeNoteHtml } from '../../../core/skill/builtin/handlers/noteHtmlUtils';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import Button from '../ui/Button';
 import Spinner from '../ui/Spinner';
@@ -170,7 +171,7 @@ const NoteVersionPanel: React.FC<NoteVersionPanelProps> = ({ noteId, onClose }) 
             </div>
             <div
               className="note-version-preview-body"
-              dangerouslySetInnerHTML={{ __html: previewVersion.content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeNoteHtml(previewVersion.content) }}
             />
           </div>
         </div>

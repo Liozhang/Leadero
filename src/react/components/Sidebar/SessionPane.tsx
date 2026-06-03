@@ -134,6 +134,8 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   }
 
   async function handleDeleteSession(id: string) {
+    if (!window.confirm(getString('chat-sidebar-delete-confirm'))) return;
+
     const sessionToRemove = sessions.find((s) => s.id === id);
     // Optimistic removal
     setSessions(sessions.filter((s) => s.id !== id));
@@ -141,6 +143,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     try {
       if (!api?.chat?.deleteSession) return;
       await api.chat.deleteSession(id);
+      addToast({ message: getString('session-batch-delete-success', { count: 1 }), severity: 'success' });
       if (activeSessionId === id) {
         const remaining = sessions.filter((s) => s.id !== id);
         if (remaining.length > 0) {

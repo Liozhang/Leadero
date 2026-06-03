@@ -249,20 +249,6 @@ export function sanitizeNoteHtml(html: string): string {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, "text/html");
 
-  const ALLOWED_TAGS = new Set([
-    // Block
-    "div", "p", "h1", "h2", "h3", "h4", "h5", "h6",
-    "blockquote", "pre", "hr", "br", "ul", "ol", "li",
-    "table", "thead", "tbody", "tfoot", "tr", "th", "td",
-    "figure", "figcaption",
-    // Inline
-    "span", "a", "strong", "b", "em", "i", "u", "s", "del", "ins",
-    "sub", "sup", "code", "small", "mark", "abbr", "cite", "q",
-    "img",
-    // Zotero citation spans
-    "cite",
-  ]);
-
   const ALLOWED_ATTRS = new Set([
     // Global
     "class", "id", "title", "lang", "dir",
@@ -272,50 +258,64 @@ export function sanitizeNoteHtml(html: string): string {
     "src", "alt", "width", "height",
     // Tables
     "colspan", "rowspan",
-    // Zotero citation data (must be preserved)
-    "data-citation-items", "data-annotation", "data-schema-version",
   ]);
 
   function cleanNode(node: Element): void {
-    // Remove disallowed tags entirely
-    const tag = node.tagName.toLowerCase();
-    if (
-      tag === "script" ||
-      tag === "style" ||
-      tag === "iframe" ||
-      tag === "object" ||
-      tag === "embed" ||
-      tag === "form" ||
-      tag === "input" ||
-      tag === "textarea" ||
-      tag === "select" ||
-      tag === "button"
-    ) {
+    // Remove disallowed tags entirely (blacklist)
+    const DISALLOWED_TAGS = new Set([
+      "script", "style", "iframe", "object", "embed",
+      "form", "input", "textarea", "select", "button",
+      "video", "audio", "canvas", "svg", "math",
+      "details", "summary", "link", "meta", "base",
+    ]);
+    if (DISALLOWED_TAGS.has(node.tagName.toLowerCase())) {
       node.remove();
       return;
     }
 
-    // Remove event-handler and non-allowed attributes
+    // Remove dangerous attributes
     const attrs = Array.from(node.attributes);
     for (const attr of attrs) {
       const attrName = attr.name.toLowerCase();
-      if (attrName.startsWith("on") || attrName.startsWith("data-")) {
-        // Allow known Zotero data attributes
-        if (!ALLOWED_ATTRS.has(attrName)) {
+
+      // Strip all event handlers unconditionally
+      if (attrName.startsWith("on")) {
+        node.removeAttribute(attr.name);
+        continue;
+      }
+
+      // Keep all data-* attributes for Zotero compatibility
+      if (attrName.startsWith("data-")) {
+        continue;
+      }
+
+      // Remove dangerous standalone attributes
+      if (attrName === "srcdoc" || attrName === "formaction") {
+        node.removeAttribute(attr.name);
+        continue;
+      }
+
+      // Keep style for note formatting
+      if (attrName === "style") {
+        continue;
+      }
+
+      // Validate href protocol
+      if (attrName === "href") {
+        const value = attr.value.trim().toLowerCase();
+        if (
+          value.startsWith("javascript:") ||
+          value.startsWith("data:") ||
+          value.startsWith("vbscript:")
+        ) {
           node.removeAttribute(attr.name);
         }
         continue;
       }
-      if (
-        attrName === "style" ||
-        attrName === "srcdoc" ||
-        attrName === "formaction"
-      ) {
-        // Remove potentially dangerous attrs but keep style for note formatting
-        continue;
-      }
-      if (!ALLOWED_ATTRS.has(attrName) && !attrName.startsWith("data-")) {
-        // Keep unknown data-* attributes (Zotero compatibility)
+
+      // Allow whitelisted attributes; strip everything else
+      if (!ALLOWED_ATTRS.has(attrName)) {
+        node.removeAttribute(attr.name);
       }
     }
 

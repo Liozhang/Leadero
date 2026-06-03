@@ -31,6 +31,11 @@ export function ResearchResumeCard({
 }: ResearchResumeCardProps) {
   if (sessions.length === 0) return null;
 
+  function handleDiscard(sessionId: string) {
+    if (!window.confirm(getString('research-delete-confirm'))) return;
+    onDiscard(sessionId);
+  }
+
   return (
     <div className="research-card">
       <div className="research-card-header">{getString('research-resume-title')}</div>
@@ -55,7 +60,7 @@ export function ResearchResumeCard({
               </button>
               <button
                 className="research-btn research-btn-cancel"
-                onClick={() => onDiscard(s.sessionId)}
+                onClick={() => handleDiscard(s.sessionId)}
               >
                 <TrashIcon size={ICON.base} />
                 {getString('research-discard')}

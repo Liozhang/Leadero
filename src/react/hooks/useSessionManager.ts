@@ -480,9 +480,11 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   }
 
   async function handleDeleteSession(id: string) {
+    if (!window.confirm(getString('chat-sidebar-delete-confirm'))) return;
     try {
       await api.chat.deleteSession(id);
       setSessions((prev) => prev.filter((s) => s.id !== id));
+      getStore().set(addToastAtom, { message: getString('session-batch-delete-success', { count: 1 }), severity: 'success' });
     } catch (e) { setErrorMessage(getString('chat-error-delete-session') + ': ' + (e as Error).message); }
   }
 
