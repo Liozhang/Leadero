@@ -6,7 +6,7 @@ import type {
 } from "../../types/skill";
 import undoStore from "../agent/UndoStore";
 import type { AITool, AIToolCall } from "../../types/ai";
-import { parseSkillMarkdown, parseSkillDoc, skillFromParsed, extractFrontmatter, parseClaudeSkill } from "./SkillParser";
+import { parseSkillMarkdown, parseSkillDoc, skillFromParsed, extractFrontmatter, parsePromptSkill } from "./SkillParser";
 
 import { executeSkill, SKILL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
@@ -145,7 +145,7 @@ export class SkillManager {
             const fm = extractFrontmatter(content as string);
             if (fm && !fm.frontmatter.id && fm.frontmatter.description) {
               try {
-                const parsed = parseClaudeSkill(content as string, file.leafName);
+                const parsed = parsePromptSkill(content as string, file.leafName);
                 const skillId = parsed.frontmatter.id;
 
                 if (this.skills.has(skillId)) {
@@ -733,10 +733,10 @@ export class SkillManager {
         }
       }
 
-      // === Claude prompt skill execution ===
+      // === Prompt skill execution ===
       if (skill.format === "prompt") {
-        const { executeClaudeSkill } = await import("./ClaudeSkillExecutor");
-        const result = await executeClaudeSkill(skill, args);
+        const { executePromptSkill } = await import("./ClaudeSkillExecutor");
+        const result = await executePromptSkill(skill, args);
         return {
           success: result.success,
           data: result.data,

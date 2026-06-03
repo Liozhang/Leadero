@@ -74,7 +74,7 @@ function parseRawYaml(raw: string): Record<string, any> {
 
 /**
  * Lightweight frontmatter extraction without validation.
- * Used to detect file type (Leadero skill vs Claude skill) before full parsing.
+ * Used to detect file type (Leadero skill vs prompt skill) before full parsing.
  */
 export function extractFrontmatter(content: string): {
   frontmatter: Record<string, any>;
@@ -128,18 +128,18 @@ export interface ParsedPromptSkill extends ParsedSkill {
  * Does not require id/name — generates skill id from filename.
  * Prompt skills use directory name as identity; we use filename.
  */
-export function parseClaudeSkill(
+export function parsePromptSkill(
   content: string,
   fileName: string,
 ): ParsedPromptSkill {
   const extracted = extractFrontmatter(content);
   if (!extracted) {
-    throw new Error("Invalid Claude skill format: missing frontmatter");
+    throw new Error("Invalid prompt skill format: missing frontmatter");
   }
 
   const { frontmatter, body } = extracted;
   const baseName = fileName.replace(/\.md$/i, "");
-  const skillId = `claude-${baseName}`;
+  const skillId = `prompt-${baseName}`;
   const name = frontmatter.name ? String(frontmatter.name) : baseName;
   const description = frontmatter.description ? String(frontmatter.description) : name;
 
@@ -158,7 +158,7 @@ export function parseClaudeSkill(
       id: skillId,
       name,
       description,
-      category: "claude",
+      category: "prompt",
     } as SkillFrontmatter,
     body,
     code: undefined,

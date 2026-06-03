@@ -153,7 +153,7 @@ async function executeSingleCommand(
 
 // ── Main executor ──
 
-export interface ClaudeSkillResult {
+export interface PromptSkillResult {
   success: boolean;
   data: string;
   error?: string;
@@ -167,10 +167,10 @@ export interface ClaudeSkillResult {
  * 3. Call AI with the expanded prompt (no tools — read-only)
  * 4. Return AI text response
  */
-export async function executeClaudeSkill(
+export async function executePromptSkill(
   skill: SkillConfig,
   args: Record<string, any>,
-): Promise<ClaudeSkillResult> {
+): Promise<PromptSkillResult> {
   try {
     // 1. Build prompt from skill body
     let prompt = skill.promptBody || "";
