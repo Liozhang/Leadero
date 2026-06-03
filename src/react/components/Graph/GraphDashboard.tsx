@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import PaperGraph from '../Brain/PaperGraph';
 import type { PaperNode, PaperEdge } from '../../../core/citation/CitationGraphBuilder';
@@ -152,53 +152,27 @@ export function GraphDashboard() {
 
   // ── Render ──
   const hasGraph = nodes.length > 0;
+  const canBuild = mode === 'collection' ? !!selectedCollection : !!selectedItem;
 
   return (
-    <div style={{
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      background: 'var(--material-sidepane, #fff)',
-      fontFamily: "'Segoe UI', system-ui, -apple-system, sans-serif",
-    }}>
+    <div className="brain-graph-dashboard">
       {/* ── Header ── */}
-      <div style={{
-        flexShrink: 0,
-        borderBottom: '1px solid var(--color-border, #e0e0e0)',
-        padding: '12px 16px',
-        background: 'var(--material-sidepane, #fff)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--fill-primary, #1a1a1a)' }}>
+      <div className="brain-graph-header">
+        <div className="brain-graph-title-row">
+          <h2>
             {getString('graph-dashboard-title' as any) || 'Paper Graph'}
           </h2>
-          {/* Mode toggle */}
-          <div style={{ display: 'flex', gap: 4, fontSize: 12 }}>
+          {/* Mode toggle — reuses brain-view-toggle */}
+          <div className="brain-view-toggle">
             <button
+              className={`brain-view-toggle-btn ${mode === 'collection' ? 'active' : ''}`}
               onClick={() => setMode('collection')}
-              style={{
-                padding: '4px 12px',
-                borderRadius: 4,
-                border: mode === 'collection' ? '1px solid var(--accent-blue, #2ea8e5)' : '1px solid var(--color-border, #e0e0e0)',
-                background: mode === 'collection' ? 'var(--accent-blue, #2ea8e5)' : 'transparent',
-                color: mode === 'collection' ? '#fff' : 'var(--fill-secondary, #666)',
-                cursor: 'pointer',
-                fontWeight: mode === 'collection' ? 600 : 400,
-              }}
             >
               {getString('graph-collection-mode' as any) || 'Collection'}
             </button>
             <button
+              className={`brain-view-toggle-btn ${mode === 'single' ? 'active' : ''}`}
               onClick={() => setMode('single')}
-              style={{
-                padding: '4px 12px',
-                borderRadius: 4,
-                border: mode === 'single' ? '1px solid var(--accent-blue, #2ea8e5)' : '1px solid var(--color-border, #e0e0e0)',
-                background: mode === 'single' ? 'var(--accent-blue, #2ea8e5)' : 'transparent',
-                color: mode === 'single' ? '#fff' : 'var(--fill-secondary, #666)',
-                cursor: 'pointer',
-                fontWeight: mode === 'single' ? 600 : 400,
-              }}
             >
               {getString('graph-single-mode' as any) || 'Single Paper'}
             </button>
@@ -206,24 +180,16 @@ export function GraphDashboard() {
         </div>
 
         {/* Controls row */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="brain-graph-controls">
           {mode === 'collection' ? (
             <select
+              className="brain-filter-select"
               value={selectedCollection || ''}
               onChange={e => {
                 const v = e.target.value;
                 handleCollectionChange(v ? Number(v) : null);
               }}
-              style={{
-                flex: 1,
-                padding: '6px 10px',
-                borderRadius: 4,
-                border: '1px solid var(--color-border, #e0e0e0)',
-                background: 'var(--material-sidepane, #fff)',
-                color: 'var(--fill-primary, #1a1a1a)',
-                fontSize: 13,
-                maxWidth: 350,
-              }}
+              style={{ maxWidth: 350 }}
             >
               <option value="">
                 {getString('graph-select-collection' as any) || 'Select collection...'}
@@ -235,19 +201,7 @@ export function GraphDashboard() {
               ))}
             </select>
           ) : (
-            <div style={{
-              flex: 1,
-              padding: '6px 10px',
-              borderRadius: 4,
-              border: '1px solid var(--color-border, #e0e0e0)',
-              background: 'var(--material-inputfield, #f9f9f9)',
-              fontSize: 13,
-              maxWidth: 350,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              color: selectedItem ? 'var(--fill-primary, #1a1a1a)' : 'var(--fill-tertiary, #999)',
-            }}>
+            <div className={`brain-graph-paper-info ${!selectedItem ? 'empty' : ''}`}>
               {selectedItem
                 ? `${selectedItem.firstCreator} — ${selectedItem.title} (${selectedItem.year || '?'})`
                 : (getString('graph-select-paper' as any) || 'No paper selected')
@@ -256,22 +210,9 @@ export function GraphDashboard() {
           )}
 
           <button
+            className="brain-btn brain-btn-primary"
             onClick={handleBuild}
-            disabled={building || (mode === 'collection' ? !selectedCollection : !selectedItem)}
-            style={{
-              padding: '6px 16px',
-              borderRadius: 4,
-              border: 'none',
-              background: building || (mode === 'collection' ? !selectedCollection : !selectedItem)
-                ? 'var(--fill-quaternary, #ccc)' : 'var(--accent-blue, #2ea8e5)',
-              color: building || (mode === 'collection' ? !selectedCollection : !selectedItem)
-                ? 'var(--fill-tertiary, #999)' : '#fff',
-              cursor: building || (mode === 'collection' ? !selectedCollection : !selectedItem)
-                ? 'not-allowed' : 'pointer',
-              fontSize: 13,
-              fontWeight: 600,
-              whiteSpace: 'nowrap',
-            }}
+            disabled={building || !canBuild}
           >
             {building
               ? (getString('graph-building' as any) || 'Building...')
@@ -284,34 +225,23 @@ export function GraphDashboard() {
       {/* ── Graph area ── */}
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         {!hasGraph && !building && !error && initialized && (
-          <div style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'var(--fill-tertiary, #999)', fontSize: 14,
-          }}>
-            {autoDetectedId
-              ? (getString('graph-building' as any) || 'Loading...')
-              : (getString('graph-no-selection' as any) || 'Select a collection or paper to build graph')
-            }
+          <div className="brain-empty">
+            <div className="brain-empty-title">
+              {autoDetectedId
+                ? (getString('graph-building' as any) || 'Loading...')
+                : (getString('graph-no-selection' as any) || 'Select a collection or paper to build graph')
+              }
+            </div>
           </div>
         )}
 
         {error && (
-          <div style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            gap: 8,
-          }}>
-            <span style={{ color: '#dc2626', fontSize: 13 }}>{getString('graph-load-error' as any) || 'Error loading graph'}</span>
-            <span style={{ color: 'var(--fill-secondary, #666)', fontSize: 12 }}>{error}</span>
-            <button
-              onClick={handleBuild}
-              style={{
-                padding: '4px 12px', borderRadius: 4, border: '1px solid var(--color-border, #e0e0e0)',
-                background: 'transparent', cursor: 'pointer', fontSize: 12,
-                color: 'var(--fill-primary, #1a1a1a)',
-              }}
-            >
+          <div className="brain-empty">
+            <div className="brain-empty-title" style={{ color: 'var(--accent-red, #e5534b)' }}>
+              {getString('graph-load-error' as any) || 'Error loading graph'}
+            </div>
+            <div className="brain-empty-desc">{error}</div>
+            <button className="brain-btn" onClick={handleBuild} style={{ marginTop: 'var(--space-3)' }}>
               {getString('graph-retry' as any) || 'Retry'}
             </button>
           </div>
@@ -324,17 +254,7 @@ export function GraphDashboard() {
 
       {/* ── Status bar ── */}
       {hasGraph && (
-        <div style={{
-          flexShrink: 0,
-          borderTop: '1px solid var(--color-border, #e0e0e0)',
-          padding: '6px 16px',
-          fontSize: 11,
-          color: 'var(--fill-secondary, #666)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 16,
-          background: 'var(--material-sidepane, #fff)',
-        }}>
+        <div className="brain-graph-statusbar">
           <span>{getString('graph-nodes-count' as any) || 'Nodes'}: {nodes.length}</span>
           <span>{getString('graph-edges-count' as any) || 'Edges'}: {edges.length}</span>
         </div>

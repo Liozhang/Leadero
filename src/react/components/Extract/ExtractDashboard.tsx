@@ -96,48 +96,23 @@ export function ExtractDashboard() {
 
   // ── Render ──
   return (
-    <div style={{
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      background: 'var(--material-sidepane, #fff)',
-      fontFamily: "'Segoe UI', system-ui, -apple-system, sans-serif",
-    }}>
+    <div className="brain-extract-dashboard">
       {/* ── Header ── */}
-      <div style={{
-        flexShrink: 0,
-        borderBottom: '1px solid var(--color-border, #e0e0e0)',
-        padding: '12px 16px',
-      }}>
-        <h2 style={{
-          margin: '0 0 10px 0',
-          fontSize: 15,
-          fontWeight: 600,
-          color: 'var(--fill-primary, #1a1a1a)',
-        }}>
+      <div className="brain-extract-header">
+        <h2>
           {getString('extract-dashboard-title' as any) || 'Extract References'}
         </h2>
 
         {/* Selected items */}
-        <div style={{
-          marginBottom: 10,
-          padding: '8px 10px',
-          borderRadius: 4,
-          background: 'var(--material-inputfield, #f9f9f9)',
-          border: '1px solid var(--color-border, #e0e0e0)',
-          fontSize: 12,
-          color: 'var(--fill-secondary, #666)',
-          maxHeight: 60,
-          overflow: 'auto',
-        }}>
+        <div className="brain-extract-selected">
           {selectedItems.length > 0
             ? selectedItems.map((item, i) => (
-              <div key={item.id}>
+              <span key={item.id}>
                 {item.firstCreator} — {item.title} ({item.year || '?'})
-                {i < selectedItems.length - 1 && <span style={{ color: 'var(--fill-quaternary, #ccc)' }}>, </span>}
-              </div>
+                {i < selectedItems.length - 1 && <span className="extract-item-sep">, </span>}
+              </span>
             ))
-            : <span style={{ color: 'var(--fill-tertiary, #999)' }}>
+            : <span className="extract-empty-hint">
                 {getString('extract-selected-papers' as any) || 'Select papers in Zotero library'}
               </span>
           }
@@ -145,20 +120,9 @@ export function ExtractDashboard() {
 
         {/* Run button */}
         <button
+          className="brain-btn brain-btn-primary"
           onClick={handleRun}
           disabled={running || selectedItems.length === 0}
-          style={{
-            padding: '6px 16px',
-            borderRadius: 4,
-            border: 'none',
-            background: running || selectedItems.length === 0
-              ? 'var(--fill-quarternary, #ccc)' : 'var(--accent-blue, #2ea8e5)',
-            color: running || selectedItems.length === 0
-              ? 'var(--fill-tertiary, #999)' : '#fff',
-            cursor: running || selectedItems.length === 0 ? 'not-allowed' : 'pointer',
-            fontSize: 13,
-            fontWeight: 600,
-          }}
         >
           {running
             ? (getString('extract-progress' as any) || 'Extracting...')
@@ -168,81 +132,56 @@ export function ExtractDashboard() {
       </div>
 
       {/* ── Results area ── */}
-      <div style={{ flex: 1, overflow: 'auto', padding: '0 16px' }}>
+      <div className="brain-extract-content">
         {error && (
-          <div style={{ padding: '12px 0', color: '#dc2626', fontSize: 13 }}>
+          <div className="brain-error-banner" onClick={() => setError(null)}>
             {error}
           </div>
         )}
 
         {running && (
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: 40, color: 'var(--fill-secondary, #666)', fontSize: 14,
-          }}>
-            {getString('extract-progress' as any) || 'Extracting references...'}
+          <div className="brain-empty">
+            <div className="brain-spinner" />
+            <div style={{ marginTop: 'var(--space-3)' }}>
+              {getString('extract-progress' as any) || 'Extracting references...'}
+            </div>
           </div>
         )}
 
         {summary && !running && (
-          <div style={{ padding: '12px 0' }}>
+          <>
             {/* Summary bar */}
-            <div style={{
-              display: 'flex', gap: 16, marginBottom: 12,
-              padding: '8px 12px', borderRadius: 4,
-              background: 'var(--material-inputfield, #f9f9f9)',
-              fontSize: 12,
-              color: 'var(--fill-secondary, #666)',
-              borderBottom: '1px solid var(--color-border, #e0e0e0)',
-            }}>
+            <div className="brain-extract-summary">
               <span>{getString('extract-matched' as any) || 'Matched'}: <b>{summary.matched}</b></span>
-              <span style={{ color: 'var(--accent-green, #16a34a)' }}>
+              <span className="new-related">
                 {getString('extract-new-related' as any) || 'New'}: <b>{summary.newlyRelated}</b>
               </span>
-              <span style={{ color: 'var(--fill-tertiary, #999)' }}>
+              <span className="already-related">
                 {getString('extract-already-related' as any) || 'Existed'}: <b>{summary.alreadyRelated}</b>
               </span>
             </div>
 
             {/* Result list */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div className="brain-extract-results">
               {results.map((r, i) => (
-                <div key={`${r.sourceItemId}-${r.targetItemId}-${i}`}
-                  style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '8px 10px', borderRadius: 4,
-                    border: '1px solid var(--color-border, #e0e0e0)',
-                    fontSize: 12,
-                  }}
-                >
-                  <div style={{ flex: 1, overflow: 'hidden' }}>
-                    <span style={{ color: 'var(--fill-primary, #1a1a1a)', fontWeight: 500 }}>
-                      {r.targetTitle}
-                    </span>
+                <div key={`${r.sourceItemId}-${r.targetItemId}-${i}`} className="brain-extract-result-row">
+                  <div className="brain-extract-result-info">
+                    <span className="brain-extract-result-title">{r.targetTitle}</span>
                     {r.targetDOI && (
-                      <span style={{ marginLeft: 8, color: 'var(--fill-tertiary, #999)', fontSize: 11 }}>
-                        DOI: {r.targetDOI}
-                      </span>
+                      <span className="brain-extract-result-doi">DOI: {r.targetDOI}</span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                    {r.wasAlreadyRelated ? (
-                      <span style={{ color: 'var(--fill-tertiary, #999)', fontSize: 11 }}>
-                        {getString('extract-already-related' as any) || 'Already related'}
-                      </span>
-                    ) : (
-                      <span style={{ color: 'var(--accent-green, #16a34a)', fontSize: 11 }}>
-                        {getString('extract-new-related' as any) || 'New related'}
-                      </span>
-                    )}
+                  <div className="brain-extract-result-actions">
+                    <span className={`brain-extract-status-chip ${r.wasAlreadyRelated ? 'existed' : 'new'}`}>
+                      {r.wasAlreadyRelated
+                        ? (getString('extract-already-related' as any) || 'Already related')
+                        : (getString('extract-new-related' as any) || 'New related')
+                      }
+                    </span>
                     <button
+                      className="brain-btn brain-btn-danger"
                       onClick={() => handleRemoveRelated(r.sourceItemId, r.targetItemId)}
-                      style={{
-                        padding: '2px 8px', borderRadius: 3,
-                        border: '1px solid var(--color-border, #e0e0e0)',
-                        background: 'transparent', cursor: 'pointer',
-                        fontSize: 11, color: '#dc2626',
-                      }}
+                      style={{ padding: 'var(--space-0-5) var(--space-2)', fontSize: 'var(--text-2xs)' }}
                     >
                       {getString('extract-remove-related' as any) || 'Remove'}
                     </button>
@@ -250,15 +189,14 @@ export function ExtractDashboard() {
                 </div>
               ))}
             </div>
-          </div>
+          </>
         )}
 
         {!running && !summary && !error && initialized && selectedItems.length === 0 && (
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            height: '100%', color: 'var(--fill-tertiary, #999)', fontSize: 14,
-          }}>
-            {getString('extract-selected-papers' as any) || 'Select papers in Zotero library to extract references'}
+          <div className="brain-empty">
+            <div className="brain-empty-title">
+              {getString('extract-selected-papers' as any) || 'Select papers in Zotero library to extract references'}
+            </div>
           </div>
         )}
       </div>
