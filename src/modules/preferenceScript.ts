@@ -88,11 +88,6 @@ async function updatePrefsUI() {
     `${P}-mcp-client-servers`,
     `${P}-mcp-client-relay-url`,
   ]));
-  safeInit("toggle-cc", () => initToggleGating(doc, `${P}-cc-enabled`, [
-    `${P}-cc-import-config`,
-    `${P}-cc-import-skills`,
-    `${P}-cc-import-soul`,
-  ]));
   safeInit("toggle-codeExec", () => initToggleGating(doc, `${P}-code-exec-enabled`, [
     `${P}-code-exec-timeout`,
     `${P}-code-exec-max-output`,
