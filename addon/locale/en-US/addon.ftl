@@ -293,7 +293,7 @@ tools-open-prefs = Leadero Preferences
 tools-open-profile = User Model
 reader-explain = Explain selection
 reader-translate = Translate selection
-tools-open-cron-manager = Open Cron Manager
+tools-open-cron-manager = Cron Messages
 tools-cron-enable = Enable Cron
 tools-cron-disable = Disable Cron
 cron-run-now = Run Now
@@ -347,8 +347,6 @@ translate-panel-error = Translation failed
 # Reader sections (native Zotero sidebar)
 translate-section-header = Translate
 translate-section-tooltip = Translate Selection
-paper-graph-section-header = Paper Graph
-paper-graph-section-tooltip = Citation Graph
 translate-select-text = Select text in the PDF to translate
 translate-source-label = Source
 translate-refresh-selection = Refresh selection
@@ -929,6 +927,35 @@ tools-library-health-check = Library Health Check
 tools-open-brain = Academic Brain
 tools-open-research = Deep Research
 tools-open-usage = Token Usage
+tools-open-graph = Paper Graph
+tools-extract-references = Extract References
+
+# ── Paper Graph Dashboard ──
+graph-dashboard-title = Paper Graph
+graph-collection-mode = Collection
+graph-single-mode = Single Paper
+graph-select-collection = Select collection...
+graph-select-paper = No paper selected
+graph-build-graph = Build Graph
+graph-building = Building...
+graph-nodes-count = Nodes
+graph-edges-count = Edges
+graph-no-selection = Select a collection or paper to build graph
+graph-load-error = Error loading graph
+graph-retry = Retry
+
+# ── Extract References Dashboard ──
+extract-dashboard-title = Extract References
+extract-selected-papers = Select papers in Zotero library to extract references
+extract-btn-run = Extract & Relate
+extract-progress = Extracting references...
+extract-matched = Matched
+extract-unmatched = Unmatched
+extract-new-related = New related
+extract-already-related = Already related
+extract-remove-related = Remove
+extract-complete-summary = Complete
+extract-retry = Retry
 
 # ── Token Usage Dashboard ──
 usage-title = Token Usage Statistics

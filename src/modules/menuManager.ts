@@ -146,7 +146,10 @@ export function registerToolsMenu(win: Window): void {
     { id: "open-brain", l10n: "tools-open-brain", action: "openBrainDashboard" },
     { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
     { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
+    { id: "open-graph", l10n: "tools-open-graph", action: "openGraphDashboard" },
+    { id: "open-extract", l10n: "tools-extract-references", action: "extractReferences" },
     { id: "sep-2", type: "separator" },
+    { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
     { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },
     { id: "library-health-check", l10n: "tools-library-health-check", action: "libraryHealthCheck" },
   ];

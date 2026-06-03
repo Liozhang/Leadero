@@ -3,6 +3,8 @@ import { openHubPlaceholder } from "../modules/hubPlaceholder";
 import brainWindowManager from "../ui/brain/BrainWindowManager";
 import researchWindowManager from "../ui/research/ResearchWindowManager";
 import usageWindowManager from "../ui/usage/UsageWindowManager";
+import graphWindowManager from "../ui/graph/GraphWindowManager";
+import extractWindowManager from "../ui/extract/ExtractWindowManager";
 
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -69,6 +71,14 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
 
   openTokenUsage: async (_ctx: ShortcutContext) => {
     await usageWindowManager.openUsage();
+  },
+
+  openGraphDashboard: async (_ctx: ShortcutContext) => {
+    await graphWindowManager.openGraph();
+  },
+
+  extractReferences: async (_ctx: ShortcutContext) => {
+    await extractWindowManager.openExtract();
   },
 
   openCronManager: async (_ctx: ShortcutContext) => {

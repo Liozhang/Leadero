@@ -281,7 +281,7 @@ tools-open-prefs = Leadero 偏好设置
 tools-open-profile = 用戶模型
 reader-explain = 解释选中文本
 reader-translate = 翻译选中文本
-tools-open-cron-manager = 打开定时任务管理器
+tools-open-cron-manager = Cron 定時訊息
 tools-cron-enable = 启用定时任务
 tools-cron-disable = 禁用定时任务
 tools-agent-router = Agent 路由
@@ -334,8 +334,6 @@ translate-panel-error = 翻譯失敗
 # Reader sections (native Zotero sidebar)
 translate-section-header = 翻譯
 translate-section-tooltip = 翻譯選中文本
-paper-graph-section-header = 論文圖譜
-paper-graph-section-tooltip = 引文圖譜
 translate-select-text = 在 PDF 中選擇要翻譯的文字
 translate-source-label = 原文
 translate-refresh-selection = 重新選取
@@ -893,6 +891,35 @@ menuitem-find-pdf = 尋找 PDF
 tools-library-health-check = 庫健康檢查
 tools-open-brain = 學術腦
 tools-open-usage = Token 用量
+tools-open-graph = 論文圖譜
+tools-extract-references = 提取引用
+
+# ── 論文圖譜 ──
+graph-dashboard-title = 論文圖譜
+graph-collection-mode = 集合
+graph-single-mode = 單篇論文
+graph-select-collection = 選擇集合...
+graph-select-paper = 未選擇論文
+graph-build-graph = 構建圖譜
+graph-building = 構建中...
+graph-nodes-count = 節點
+graph-edges-count = 邊
+graph-no-selection = 選擇集合或論文以構建圖譜
+graph-load-error = 載入圖譜出錯
+graph-retry = 重試
+
+# ── 提取引用 ──
+extract-dashboard-title = 提取引用
+extract-selected-papers = 在 Zotero 文庫中選擇論文以提取引用
+extract-btn-run = 提取並關聯
+extract-progress = 正在提取引用...
+extract-matched = 已匹配
+extract-unmatched = 未匹配
+extract-new-related = 新增關聯
+extract-already-related = 已存在關聯
+extract-remove-related = 移除
+extract-complete-summary = 完成
+extract-retry = 重試
 tools-open-research = 深度研究
 
 # ── Token 用量統計 ──
