@@ -35,6 +35,12 @@ export interface PaperGraphData {
   seedId: number;
 }
 
+export interface CollectionGraphData {
+  nodes: PaperNode[];
+  edges: PaperEdge[];
+  seedIds: number[];
+}
+
 // ── Year color interpolator (export for UI use) ────────────────────
 
 /**
@@ -133,6 +139,68 @@ class CitationGraphBuilder {
     });
 
     return { nodes, edges, seedId: seedItemId };
+  }
+
+  /**
+   * Build a paper graph for a collection of papers.
+   * Runs BFS from each seed, merges nodes and edges.
+   */
+  async buildCollectionGraph(seedItemIds: number[], depth = 2): Promise<CollectionGraphData> {
+    if (!doiIndex.isBuilt()) {
+      await doiIndex.build();
+    }
+
+    const nodeMap = new Map<number, PaperNode>();
+    const edgeSet = new Set<string>();
+
+    for (const seedId of seedItemIds) {
+      if (!nodeMap.has(seedId)) {
+        nodeMap.set(seedId, this.buildNode(seedId));
+      }
+
+      const queue: Array<{ itemId: number; d: number }> = [{ itemId: seedId, d: 0 }];
+      const visited = new Set<number>([seedId]);
+
+      while (queue.length > 0) {
+        const { itemId, d } = queue.shift()!;
+
+        if (!nodeMap.has(itemId)) {
+          nodeMap.set(itemId, this.buildNode(itemId));
+        }
+
+        if (d >= depth) continue;
+
+        const { cites, citedBy } = await relationManager.getCitationRelations(itemId);
+
+        for (const [citedId] of cites) {
+          this.addEdge(itemId, citedId, 'cites', 0.8, edgeSet);
+          if (!visited.has(citedId)) {
+            visited.add(citedId);
+            queue.push({ itemId: citedId, d: d + 1 });
+          }
+        }
+
+        for (const [citingId] of citedBy) {
+          this.addEdge(citingId, itemId, 'cited-by', 0.8, edgeSet);
+          if (!visited.has(citingId)) {
+            visited.add(citingId);
+            queue.push({ itemId: citingId, d: d + 1 });
+          }
+        }
+      }
+    }
+
+    // Co-citation similarity for all pairs
+    const nodeIds = Array.from(nodeMap.keys());
+    await this.addCoCitationEdges(nodeMap, nodeIds, edgeSet);
+
+    const nodes = Array.from(nodeMap.values());
+    const edges = Array.from(edgeSet).map((key) => {
+      const [source, target, type, strength] = key.split(':');
+      return { source: Number(source), target: Number(target), type: type as PaperEdge['type'], strength: Number(strength) };
+    });
+
+    return { nodes, edges, seedIds: seedItemIds };
   }
 
   /**

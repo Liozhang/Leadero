@@ -10,7 +10,7 @@ import type { SoulConfig } from '../types/soul';
 import type { AgentOutput } from '../types/agent';
 import type { ResearchConfig, ResearchResult, ResearchProgressEvent } from '../core/research/types';
 import type { ResolutionSummary } from '../core/citation/CitationResolver';
-import type { PaperGraphData } from '../core/citation/CitationGraphBuilder';
+import type { PaperGraphData, CollectionGraphData } from '../core/citation/CitationGraphBuilder';
 
 export interface LeaderoAPI {
   chat: {
@@ -136,6 +136,7 @@ export interface LeaderoAPI {
   citation: {
     resolve(itemId: number, force?: boolean): Promise<ResolutionSummary>;
     buildGraph(itemId: number, depth?: number): Promise<PaperGraphData>;
+    buildCollectionGraph(itemIds: number[], depth?: number): Promise<CollectionGraphData>;
   };
 }
 

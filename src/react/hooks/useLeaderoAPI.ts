@@ -152,6 +152,17 @@ function createIframeAPI(): LeaderoAPI {
       translateText: (args: { text: string; targetLanguage: string; sourceLanguage?: string }) =>
         request('translate.translateText', args),
     },
+    citation: {
+      resolve: (itemId: number, force?: boolean) => request('citation.resolve', { itemId, force }),
+      buildGraph: (itemId: number, depth?: number) => request('citation.buildGraph', { itemId, depth }),
+      buildCollectionGraph: (itemIds: number[], depth?: number) => request('citation.buildCollectionGraph', { itemIds, depth }),
+    } as any,
+    graph: {
+      getCollections: () => request('graph.getCollections'),
+      getCollectionItems: (collectionId: number) => request('graph.getCollectionItems', { collectionId }),
+      getSelectedItemId: () => request('graph.getSelectedItemId'),
+      getItemInfo: (itemId: number) => request('graph.getItemInfo', { itemId }),
+    } as any,
   };
 }
 

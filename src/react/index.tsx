@@ -11,7 +11,8 @@ import { UsageDashboard } from './components/Usage/UsageDashboard';
 import { ResearchDashboard } from './components/Research/ResearchDashboard';
 import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
-import { PaperGraphPanel } from './components/Sidebar/PaperGraphPanel';
+import { GraphDashboard } from './components/Graph/GraphDashboard';
+import { ExtractDashboard } from './components/Extract/ExtractDashboard';
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
@@ -132,16 +133,6 @@ export function renderTranslatePanel(
   mountElement(container, <TranslatePanel />, 'createRoot-translate');
 }
 
-/**
- * Mount PaperGraphPanel for native Zotero section.
- */
-export function renderPaperGraphPanel(
-  container: HTMLElement,
-  props: { itemId?: number },
-): void {
-  mountElement(container, <PaperGraphPanel itemId={props.itemId} />, 'createRoot-graph');
-}
-
 // Auto-mount: detect if running in iframe (HTML document) or XUL window
 // Use two detection strategies for robustness:
 // 1. document.contentType === 'text/html' (standard HTML document)
@@ -227,6 +218,46 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
           root.render(
             <Provider store={store}>
               <ResearchDashboard />
+            </Provider>
+          );
+        });
+        return;
+      }
+      // Graph Dashboard init
+      if (e.data?.type === 'leadero-graph-init') {
+        cleanup();
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        initLocaleCache().then(() => {
+          root.render(
+            <Provider store={store}>
+              <GraphDashboard />
+            </Provider>
+          );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <GraphDashboard />
+            </Provider>
+          );
+        });
+        return;
+      }
+      // Extract Dashboard init
+      if (e.data?.type === 'leadero-extract-init') {
+        cleanup();
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        initLocaleCache().then(() => {
+          root.render(
+            <Provider store={store}>
+              <ExtractDashboard />
+            </Provider>
+          );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <ExtractDashboard />
             </Provider>
           );
         });

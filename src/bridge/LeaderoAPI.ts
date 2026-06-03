@@ -500,6 +500,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const { default: builder } = await import('../core/citation/CitationGraphBuilder');
         return builder.buildGraph(itemId, depth ?? 2);
       },
+      buildCollectionGraph: async (itemIds: number[], depth?: number) => {
+        const { default: builder } = await import('../core/citation/CitationGraphBuilder');
+        return builder.buildCollectionGraph(itemIds, depth ?? 2);
+      },
     },
   };
 }
