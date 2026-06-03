@@ -643,7 +643,7 @@ class ResearchOrchestrator {
     const result = await agent.execute({
       message: phaseConfig.userMessage,
       mode: 'agent',
-      soulId: `research-${sessionId}`,
+      soulId: sessionId,
       customInstructions: systemPrompt,
       disableForceSynthesis: phaseConfig.disableForceSynthesis,
       idleTimeoutMs: 10 * 60 * 1000, // 10 minutes for research phases
