@@ -1,7 +1,5 @@
 /**
  * Agent Routing Types
- *
- * Compatible with OpenClaw's agent/routing schema, adapted for Zotero contexts.
  */
 
 export type AgentLevel = "system" | "preset" | "custom";
@@ -46,7 +44,7 @@ export interface AgentConfig {
 }
 
 /**
- * Route binding (adapts OpenClaw bindings to Zotero contexts)
+ * Route binding for Zotero contexts
  */
 export interface RouteBinding {
   id: string;  // Unique binding identifier

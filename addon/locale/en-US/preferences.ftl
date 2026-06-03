@@ -123,15 +123,6 @@ pref-auto-actions-delay = Action delay (ms)
 pref-tab-semantic = Semantic & Vision
 pref-vision-enabled-label = Enable vision analysis (image input)
 
-# Claude Code
-pref-tab-claude-code = Claude Code Integration
-pref-cc-enabled-label = Enable Claude Code integration
-pref-cc-import-config-label = Import API configuration
-pref-cc-import-skills-label = Import Skills
-pref-cc-import-soul-label = Import CLAUDE.md as Soul
-pref-cc-import = Import
-pref-cc-status = Check Status
-
 # Advanced
 pref-advanced-label = Advanced Settings
 pref-enable-debug-label = Enable debug logging

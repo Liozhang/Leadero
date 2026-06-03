@@ -87,13 +87,6 @@ pref("chat.window.defaultHeight", 600);
 // Reader sidebar settings
 pref("reader.sidebar.width", 400);
 
-// Claude Code integration settings
-pref("claudeCode.enabled", true);
-pref("claudeCode.importConfig", true);
-pref("claudeCode.importSkills", true);
-pref("claudeCode.importSoul", false);
-pref("claudeCode.configPath", "");
-
 // Vision settings
 pref("vision.enabled", false);
 pref("vision.maxImageSizeKB", 5120);
@@ -121,10 +114,6 @@ pref("syncManager.onSync", "auto");
 // Cron settings
 pref("cron.enabled", false);
 pref("cron.pollInterval", 60000);
-
-// SkillHub settings
-pref("skillhub.registryUrl", "https://raw.githubusercontent.com/openclaw/skills/main/index.json");
-pref("skillhub.cacheExpiry", 3600000);
 
 // Code Execution Security
 pref("security.codeExec.enabled", false);

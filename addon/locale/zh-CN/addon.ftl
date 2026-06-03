@@ -292,13 +292,6 @@ tools-route-add = 添加路由
 tools-route-remove = 移除路由
 tools-route-enable = 启用路由
 tools-route-disable = 禁用路由
-tools-skillhub = SkillHub
-tools-skillhub-search = 搜索技能
-tools-skillhub-install = 安装技能
-tools-skillhub-uninstall = 卸载技能
-tools-skillhub-update = 更新技能
-tools-skillhub-installed = 已安装
-
 # Menu
 menu-build-qa-index = 构建 Q&A 索引
 menu-ask-collection = 关于收藏夹提问
@@ -719,39 +712,6 @@ reader-notification-excerpt-added = 摘录已添加到笔记
 reader-notification-related-found = 找到 { $count } 个相关条目
 reader-notification-citation-copied = 引用已复制到剪贴板
 reader-ask-about-prompt = 关于这段文字："{ $text }"，请帮我分析：
-
-# Claude Code Settings
-claudecode-section-title = Claude Code 集成
-claudecode-connection-status = 连接状态
-claudecode-checking = 检查中...
-claudecode-check-status = 检查状态
-claudecode-api-sources = API 配置来源
-claudecode-priority-hint = 优先级：Zotero 偏好 > Claude Code > 环境变量
-claudecode-reload-config = 重新加载配置
-claudecode-import-settings = 导入设置
-claudecode-enable-integration = 启用 Claude Code 集成
-claudecode-import-config = 导入 API 配置（密钥、模型等）
-claudecode-import-skills = 从 ~/.claude/skills/ 导入技能
-claudecode-import-soul = 将 CLAUDE.md 导入为 Soul
-claudecode-actions = 操作
-claudecode-import-btn = 从 Claude Code 导入
-claudecode-test-connection = 测试连接
-claudecode-imported-skills = 已导入技能
-claudecode-no-skills-yet = 暂无已导入技能。点击"从 Claude Code 导入"开始。
-claudecode-detected = 已检测到 Claude Code
-claudecode-not-found = 未找到 Claude Code
-claudecode-status-failed = 状态检查失败
-claudecode-reloading = 正在重新加载配置...
-claudecode-reload-success = 配置已成功重新加载
-claudecode-reload-failed = 重新加载配置失败
-claudecode-no-api-keys = 未配置 API 密钥（在 Zotero 偏好、Claude Code 或环境变量中设置）
-claudecode-importing = 导入中...
-claudecode-import-failed = 导入失败：{ $error }
-claudecode-testing-connection = 正在测试连接...
-claudecode-connected = 已连接！发现 { $skillsCount } 个技能，配置：{ $hasConfig }
-claudecode-connection-failed = 连接失败：未找到 Claude Code
-claudecode-test-failed = 连接测试失败：{ $error }
-claudecode-skills-available = 从 Claude Code 导入 { $count } 个技能
 
 line-auto-reply = 收到你的消息："{ $message }"
 

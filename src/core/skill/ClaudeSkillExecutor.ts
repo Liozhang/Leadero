@@ -1,13 +1,8 @@
 /**
- * Claude Skill Executor
+ * Prompt Skill Executor
  *
- * Executes Claude Code compatible prompt skills.
+ * Executes prompt-based skills with argument substitution, shell commands, and AI invocation.
  * Flow: arg substitution → env vars → shell execution → AI invocation → return text.
- *
- * Reference implementations:
- * - getPromptForCommand(): claude-code src/skills/loadSkillsDir.ts:344-399
- * - substituteArguments(): claude-code src/utils/argumentSubstitution.ts
- * - executeShellCommandsInPrompt(): claude-code src/utils/promptShellExecution.ts
  */
 
 import type { SkillConfig } from "../../types/skill";
@@ -16,7 +11,7 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { getString } from "../../utils/locale";
 import PermissionManager from "../security/PermissionManager";
 
-// ── Argument substitution (ported from argumentSubstitution.ts) ──
+// ── Argument substitution ──
 
 /**
  * Substitute argument placeholders in prompt text.
@@ -51,7 +46,7 @@ function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// ── Shell command execution (ported from promptShellExecution.ts) ──
+// ── Shell command execution ──
 
 /** Inline shell pattern: !`command` */
 const INLINE_SHELL_RE = /(?<=^|\s)!\`([^`]+)\`/gm;
@@ -165,7 +160,7 @@ export interface ClaudeSkillResult {
 }
 
 /**
- * Execute a Claude Code compatible prompt skill.
+ * Execute a prompt-based skill.
  *
  * 1. Substitute $ARGUMENTS / $0 / $name placeholders
  * 2. Execute embedded shell commands (!`cmd`, ```!cmd```)

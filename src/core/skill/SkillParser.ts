@@ -88,7 +88,7 @@ export function extractFrontmatter(content: string): {
   };
 }
 
-// ── Claude Code compatible prompt skill parsing ──
+// ── Prompt skill parsing ──
 
 /**
  * Parse allowed-tools from frontmatter.
@@ -112,8 +112,8 @@ export function parseAllowedTools(raw: any): string[] {
   return [];
 }
 
-/** Extended parsed result for Claude skills with extra metadata. */
-export interface ParsedClaudeSkill extends ParsedSkill {
+/** Extended parsed result for prompt skills with extra metadata. */
+export interface ParsedPromptSkill extends ParsedSkill {
   rawFrontmatter: Record<string, any>;
   shell?: string;
   argumentHint?: string;
@@ -124,14 +124,14 @@ export interface ParsedClaudeSkill extends ParsedSkill {
 }
 
 /**
- * Parse a Claude Code compatible prompt skill.
+ * Parse a prompt-based skill.
  * Does not require id/name — generates skill id from filename.
- * Claude Code skills use directory name as identity; we use filename.
+ * Prompt skills use directory name as identity; we use filename.
  */
 export function parseClaudeSkill(
   content: string,
   fileName: string,
-): ParsedClaudeSkill {
+): ParsedPromptSkill {
   const extracted = extractFrontmatter(content);
   if (!extracted) {
     throw new Error("Invalid Claude skill format: missing frontmatter");

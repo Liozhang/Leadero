@@ -53,7 +53,7 @@ class SoulManager {
     this.initialized = true;
   }
 
-  // Reload all souls (used after importing from claude-code)
+  // Reload all souls (used after importing from external config)
   async loadSouls(): Promise<void> {
     this.souls.clear();
     await this.loadCustomSouls();

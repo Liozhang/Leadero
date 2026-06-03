@@ -1,7 +1,7 @@
 /**
  * Permission manager for code execution.
  *
- * Security model inspired by Claude Code:
+ * Security model:
  * 1. Settings whitelist (persistent, editable in preferences)
  * 2. Runtime confirmation dialog (3 options: block / allow once / allow for session)
  * 3. Session-level cache (cleared on new conversation)

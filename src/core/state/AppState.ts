@@ -1,10 +1,8 @@
 /**
  * AppState - Unified State Management for Leadero
  *
- * Based on Claude Code's 35-line Store pattern:
- * - Publish-subscribe pattern
- * - Reference equality check for optimization
- * - Automatic persistence to Zotero.Prefs
+ * Publish-subscribe pattern with reference equality optimization
+ * and automatic persistence to Zotero.Prefs.
  *
  * @module core/state/AppState
  */
@@ -140,7 +138,7 @@ type OnChange<T> = (args: { newState: T; oldState: T }) => void;
 /**
  * Create a reactive store with optional persistence
  *
- * Based on Claude Code's 35-line Store pattern with additions:
+ * Features:
  * - Persistence support
  * - Selector-based subscriptions
  * - Deep state freezing in debug mode

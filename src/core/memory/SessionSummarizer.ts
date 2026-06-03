@@ -1,8 +1,8 @@
 /**
  * Session Summarizer — AI-based structured summary generation for chat transcripts.
  *
- * Uses Vercel AI SDK's generateObject with a Zod schema adapted from
- * Claude Code's 10-section session memory template for academic context.
+ * Uses Vercel AI SDK's generateObject with a Zod schema for
+ * 10-section session memory summarization in academic context.
  *
  * Falls back to heuristic extraction when AI is unavailable or fails.
  */

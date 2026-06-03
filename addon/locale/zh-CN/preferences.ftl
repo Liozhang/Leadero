@@ -123,15 +123,6 @@ pref-auto-actions-delay = 操作延迟 (ms)
 pref-tab-semantic = 语义搜索 & 视觉
 pref-vision-enabled-label = 启用视觉分析（图像输入）
 
-# Claude Code
-pref-tab-claude-code = Claude Code 集成
-pref-cc-enabled-label = 启用 Claude Code 集成
-pref-cc-import-config-label = 导入 API 配置
-pref-cc-import-skills-label = 导入 Skills
-pref-cc-import-soul-label = 导入 CLAUDE.md 作为 Soul
-pref-cc-import = 导入
-pref-cc-status = 检查状态
-
 # 高级
 pref-advanced-label = 高级设置
 pref-enable-debug-label = 启用调试日志

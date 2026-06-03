@@ -14,8 +14,8 @@ export interface SkillConfig {
   createdAt: number;
   updatedAt: number;
 
-  // --- Claude Code compatible prompt skill fields ---
-  /** "code" (default) | "prompt" (Claude-style prompt skill) */
+  // --- Prompt skill fields ---
+  /** "code" (default) | "prompt" (prompt-based skill) */
   format?: "code" | "prompt";
   /** Raw YAML frontmatter fields from the .md file */
   rawFrontmatter?: Record<string, any>;

@@ -141,7 +141,7 @@ export class SkillManager {
             const filePath = file.path as string;
             const content = await Zotero.File.getContentsAsync(filePath);
 
-            // === 1. Claude Code compatible prompt skill (no id, has description) ===
+            // === 1. Prompt skill (no id, has description) ===
             const fm = extractFrontmatter(content as string);
             if (fm && !fm.frontmatter.id && fm.frontmatter.description) {
               try {
@@ -274,7 +274,7 @@ export class SkillManager {
     await this.initialize();
   }
 
-  // Load all skills (used after importing from claude-code)
+  // Load all skills (used after importing from external config)
   async loadSkills(): Promise<void> {
     await this.reload();
   }

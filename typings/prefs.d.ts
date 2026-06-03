@@ -66,11 +66,6 @@ declare namespace _ZoteroTypes {
       "chat.window.defaultWidth": number;
       "chat.window.defaultHeight": number;
       "reader.sidebar.width": number;
-      "claudeCode.enabled": boolean;
-      "claudeCode.importConfig": boolean;
-      "claudeCode.importSkills": boolean;
-      "claudeCode.importSoul": boolean;
-      "claudeCode.configPath": string;
       "vision.enabled": boolean;
       "vision.maxImageSizeKB": number;
       "skills.customDir": string;
@@ -85,8 +80,6 @@ declare namespace _ZoteroTypes {
       "syncManager.onSync": string;
       "cron.enabled": boolean;
       "cron.pollInterval": number;
-      "skillhub.registryUrl": string;
-      "skillhub.cacheExpiry": number;
       "security.codeExec.enabled": boolean;
       "security.codeExec.timeout": number;
       "security.codeExec.whitelist": string;

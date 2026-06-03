@@ -25,7 +25,7 @@ const MEMORY_TOOLS_REMINDER = `Use memory tools only when the user's request req
 const OUTPUT_EFFICIENCY = `For general knowledge questions, greetings, clarifications, and conceptual explanations, respond directly without calling any tools. Only use tools when the user's request requires accessing their Zotero library, memory, or external data.
 Keep responses between tool calls brief (≤30 words). Focus output on: decisions needing user input, status updates at natural milestones, errors or blockers that change the plan.`;
 
-// Action carefulness: inspired by Claude Code's "Executing actions with care".
+// Action carefulness: destructive operations require user approval; failures require diagnosis before retry.
 const ACTION_CAREFULNESS = `Before performing destructive operations on the Zotero library (deleting items, annotations, or notes), explain what will change and wait for user approval. If a tool call fails, diagnose the root cause before retrying — do not repeat the same call blindly. If you discover unexpected state (duplicate items, missing attachments), investigate before taking action — it may represent the user's intentional work. Do not use destructive operations as shortcuts to bypass obstacles.`;
 
 // Faithful reporting: prevent false-completion claims.

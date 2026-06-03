@@ -1,7 +1,5 @@
 /**
  * Cron System Types
- *
- * Compatible with OpenClaw's cron schema, simplified for Zotero environment.
  */
 
 export type CronSchedule =
