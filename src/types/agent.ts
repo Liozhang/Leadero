@@ -35,6 +35,8 @@ export interface AgentInput {
   images?: Array<{ type: "image_url"; dataUrl: string }>;
   /** Manually trigger context compression regardless of threshold */
   forceCompress?: boolean;
+  /** Preserve abort state across consecutive execute() calls (research multi-phase) */
+  preserveCancel?: boolean;
   /** Feature tag forwarded to AIRequest for token usage tracking */
   feature?: string;
   /** Optional callback for in-chat tool approval UI (replaces native dialog).
@@ -104,7 +106,7 @@ export interface AgentOutput {
 export interface AgentAction {
   toolCallId: string;
   toolName: string;
-  arguments: Record<string, any>;
+  arguments: string;
   result: string;
   success: boolean;
   /** Iteration number when this action was executed */

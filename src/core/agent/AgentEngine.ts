@@ -134,7 +134,7 @@ class AgentEngine {
     // cancelling between phases). A fresh execute() call from the user should never
     // inherit a stale abort from a previous cancelled execution — that causes the
     // new execution to immediately exit with empty content.
-    const preserveCancel = (input as any).preserveCancel === true;
+    const preserveCancel = input.preserveCancel === true;
     const wasAborted = preserveCancel && this.cancelToken?.aborted ? true : false;
     this.cancelToken = { aborted: wasAborted };
     // Wrap incoming callbacks to create Promises stored in centralized Maps.

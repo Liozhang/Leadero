@@ -106,7 +106,12 @@ export class CitationVerifier {
       }
 
       // Parse arguments for itemId and itemIds[]
-      const args = action.arguments;
+      let args: Record<string, unknown>;
+      try {
+        args = typeof action.arguments === 'string' ? JSON.parse(action.arguments) : action.arguments;
+      } catch {
+        continue;
+      }
       if (args) {
         if (typeof args.itemId === "number") {
           ids.add(args.itemId);
