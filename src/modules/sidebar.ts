@@ -148,6 +148,7 @@ const NATIVE_ITEM_PANE_CHILDREN = new Set([
 const NATIVE_CONTEXT_PANE_CHILDREN = new Set([
   'zotero-context-pane-inner',
   'zotero-context-pane-content',
+  'zotero-context-pane-sidenav',
 ]);
 
 /** Tracked splitter handlers to prevent accumulation on repeated toggle */
