@@ -338,8 +338,8 @@ function mountReact(win: Window, container: HTMLElement, location: SidebarLocati
 
   const tryMount = (): boolean => {
     const LeaderoReact = (win as any).LeaderoReact;
-    if (LeaderoReact && typeof LeaderoReact.renderSidebar === 'function') {
-      LeaderoReact.renderSidebar(container, location);
+    if (LeaderoReact && typeof LeaderoReact.renderChatSidebar === 'function') {
+      LeaderoReact.renderChatSidebar(container, location);
       return true;
     }
     return false;

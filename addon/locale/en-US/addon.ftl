@@ -350,6 +350,28 @@ translate-panel-retry = Retry
 translate-panel-close = Close
 translate-panel-error = Translation failed
 
+# Reader sections (native Zotero sidebar)
+translate-section-header = Translate
+translate-section-tooltip = Translate Selection
+paper-graph-section-header = Paper Graph
+paper-graph-section-tooltip = Citation Graph
+translate-select-text = Select text in the PDF to translate
+
+# Paper Graph panel
+paper-graph-build = Build Graph
+paper-graph-resolving = Resolving citations...
+paper-graph-building = Building graph...
+paper-graph-resolving-desc = Extracting references from PDF and querying Semantic Scholar...
+paper-graph-building-desc = Computing co-citation similarities and building graph...
+paper-graph-summary = Resolution Summary
+paper-graph-total-refs = Total references
+paper-graph-resolved-local = Resolved locally
+paper-graph-resolved-remote = Resolved via S2
+paper-graph-relations-created = Relations created
+paper-graph-no-pdf = No PDF is currently open in the reader
+paper-graph-no-relations = No citation relations found for this paper
+paper-graph-retry = Retry
+
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================

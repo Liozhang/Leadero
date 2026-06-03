@@ -16,7 +16,7 @@ import { ICON } from '../../utils/tokens';
 type TranslateStatus = 'idle' | 'loading' | 'success' | 'error';
 
 interface TranslatePanelProps {
-  onClose: () => void;
+  onClose?: () => void;
 }
 
 export function TranslatePanel({ onClose }: TranslatePanelProps) {
@@ -90,10 +90,26 @@ export function TranslatePanel({ onClose }: TranslatePanelProps) {
   }, [pendingTranslate?.text, doTranslate]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') onClose();
+    if (e.key === 'Escape') onClose?.();
   }, [onClose]);
 
-  if (!pendingTranslate?.text) return null;
+  if (!pendingTranslate?.text) {
+    return (
+      <div className="translate-panel" tabIndex={-1}>
+        <div className="translate-panel-header">
+          <span className="translate-panel-title">{getString('translate-panel-title')}</span>
+          {onClose && <button className="translate-panel-close" onClick={onClose} title={getString('translate-panel-close')}>
+            <CloseIcon size={ICON.sm} />
+          </button>}
+        </div>
+        <div className="translate-panel-result-area">
+          <div className="translate-panel-loading">
+            <span>{getString('translate-select-text') || 'Select text to translate'}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -105,9 +121,9 @@ export function TranslatePanel({ onClose }: TranslatePanelProps) {
       {/* Header */}
       <div className="translate-panel-header">
         <span className="translate-panel-title">{getString('translate-panel-title')}</span>
-        <button className="translate-panel-close" onClick={onClose} title={getString('translate-panel-close')}>
+        {onClose && <button className="translate-panel-close" onClick={onClose} title={getString('translate-panel-close')}>
           <CloseIcon size={ICON.sm} />
-        </button>
+        </button>}
       </div>
 
       {/* Source text */}

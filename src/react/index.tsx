@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { Provider } from 'jotai';
 import { getStore } from './store';
-import { Sidebar } from './components/Sidebar/Sidebar';
+import { ChatSidebar } from './components/Sidebar/ChatSidebar';
 import { ChatPane } from './components/Sidebar/ChatPane';
 import { GlobeSpinner } from './components/ui/GlobeSpinner';
 import { PostMessageBridge } from '../bridge/PostMessageBridge';
@@ -10,6 +10,9 @@ import { BrainDashboard } from './components/Brain/BrainDashboard';
 import { UsageDashboard } from './components/Usage/UsageDashboard';
 import { ResearchDashboard } from './components/Research/ResearchDashboard';
 import { getString, initLocaleCache } from './utils/locale';
+import { TranslatePanel } from './components/Sidebar/TranslatePanel';
+import { PaperGraphPanel } from './components/Sidebar/PaperGraphPanel';
+import { pendingTranslateAtom } from './atoms/reader';
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
@@ -111,14 +114,41 @@ export function renderChatWindow(
 /**
  * Mount React sidebar in the Zotero main window (still uses XUL direct mount).
  */
-export function renderSidebar(
+export function renderChatSidebar(
   container: HTMLElement,
   location: 'library' | 'reader',
 ): void {
-  mountElement(container, <Sidebar location={location} />, 'createRoot-sidebar');
+  mountElement(container, <ChatSidebar location={location} />, 'createRoot-sidebar');
 }
 
 export { unmountFromElement };
+
+/**
+ * Mount TranslatePanel for native Zotero section.
+ */
+export function renderTranslatePanel(
+  container: HTMLElement,
+  props: { itemId?: number },
+): void {
+  mountElement(container, <TranslatePanel />, 'createRoot-translate');
+}
+
+/**
+ * Mount PaperGraphPanel for native Zotero section.
+ */
+export function renderPaperGraphPanel(
+  container: HTMLElement,
+  props: { itemId?: number },
+): void {
+  mountElement(container, <PaperGraphPanel itemId={props.itemId} />, 'createRoot-graph');
+}
+
+/**
+ * Push translate text into the pending atom (called from native event listener).
+ */
+export function triggerTranslate(text: string, itemId?: number): void {
+  getStore().set(pendingTranslateAtom, { text, itemId: itemId ?? null });
+}
 
 // Auto-mount: detect if running in iframe (HTML document) or XUL window
 // Use two detection strategies for robustness:

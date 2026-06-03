@@ -93,7 +93,6 @@ class ReaderIntegrationManager {
   private translateSelection(text: string, itemId?: number): void {
     try {
       const win = Zotero.getMainWindow();
-      ensureSidebarVisible(win, 'reader');
       win.dispatchEvent(new win.CustomEvent('leadero:translateSelection', {
         detail: { text, itemId },
       }));

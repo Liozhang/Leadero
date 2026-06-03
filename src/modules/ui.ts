@@ -1,16 +1,12 @@
-import { getLocaleID, getString } from "../utils/locale";
+import { getString } from "../utils/locale";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
-import { ensureSidebarVisible, toggleSidebar } from "./sidebar";
-import { setHtmlContent } from "./_dom";
+import { toggleSidebar } from "./sidebar";
 
 /** Track created stylesheet elements per window for cleanup */
 const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
 
 /** Track created toolbar button elements per window for cleanup */
 const windowToolbarButtons = new WeakMap<Window, Element[]>();
-
-/** Track reader pane event listener to avoid duplication */
-let readerPaneListenerAttached = false;
 
 export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const doc = win.document;
@@ -41,78 +37,6 @@ export function unregisterStyleSheet(win: Window): void {
     }
     windowStyleSheets.delete(win);
   }
-}
-
-export async function registerReaderItemPaneSection() {
-  Zotero.ItemPaneManager.registerSection({
-    paneID: "leadero-reader",
-    pluginID: _globalThis.addon.data.config.addonID,
-    header: {
-      l10nID: getLocaleID("item-section-reader-head-text"),
-      icon: "chrome://leadero/content/icons/icon.svg",
-    },
-    sidenav: {
-      l10nID: getLocaleID("item-section-reader-sidenav-tooltip"),
-      icon: "chrome://leadero/content/icons/icon.svg",
-    },
-    onItemChange: ({ item, setEnabled, tabType }) => {
-      setEnabled(tabType === "reader");
-      return true;
-    },
-    onRender: ({ body, item }) => {
-      setHtmlContent(body, `<div class="leadero-reader-container" data-item-id="${item.id}">
-        <p>${getString("reader-hint")}</p>
-        <div class="leadero-pane-actions">
-          <div class="leadero-pane-btn leadero-pane-btn-primary" data-action="send-selection">${getString("reader-send-selection")}</div>
-          <div class="leadero-pane-btn" data-action="ask-about-paper">${getString("reader-ask-about-paper")}</div>
-        </div>
-      </div>`);
-
-      // Event delegation at document level — avoid listener accumulation on re-render
-      if (!readerPaneListenerAttached) {
-        readerPaneListenerAttached = true;
-        (globalThis as any).document?.addEventListener("click", async (e: Event) => {
-          try {
-          const container = (e.target as HTMLElement).closest(".leadero-reader-container") as HTMLElement | null;
-          if (!container) return;
-          const actionEl = (e.target as HTMLElement).closest("[data-action]") as HTMLElement | null;
-          if (!actionEl) return;
-          const action = actionEl.dataset.action;
-          const itemId = parseInt(container.dataset.itemId || "0", 10);
-          if (!itemId) return;
-
-          if (action === "send-selection") {
-            try {
-              const win = Zotero.getMainWindow();
-              const tabID = (win as any).Zotero_Tabs?.selectedID;
-              const reader = (Zotero as any).Reader.getByTabID(tabID);
-              if (!reader?._iframeWindow) return;
-              const sel = reader._iframeWindow.getSelection();
-              const text = sel?.toString()?.trim();
-              if (!text) return;
-              ensureSidebarVisible(win, 'reader');
-              win.dispatchEvent(new win.CustomEvent('leadero:readerAction', {
-                detail: { action: 'ask', text, itemId },
-              }));
-            } catch {
-              // Reader access may fail
-            }
-          } else if (action === "ask-about-paper") {
-            try {
-              const win = Zotero.getMainWindow();
-              ensureSidebarVisible(win, 'reader');
-              win.dispatchEvent(new win.CustomEvent('leadero:readerAction', {
-                detail: { action: 'ask', text: '', itemId },
-              }));
-            } catch {}
-          }
-          } catch (e) {
-            Zotero.debug(`[Leadero] Reader pane action error: ${e}`);
-          }
-        });
-      }
-    },
-  });
 }
 
 export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {

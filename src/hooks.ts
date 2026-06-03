@@ -15,6 +15,7 @@ import {
 import { registerMenus, unregisterMenus, registerToolsMenu, unregisterToolsMenu } from "./modules/menuManager";
 import { registerCollectionMenu, unregisterCollectionMenu } from "./ui/MenuRegistration";
 import { registerSidebar, unregisterSidebar } from "./modules/sidebar";
+import { registerReaderSections, unregisterReaderSections } from "./modules/readerSections";
 import { registerItemTreeColumns } from "./modules/itemTree";
 import { registerAIInfoRows } from "./modules/infoRow";
 import { registerCustomRow } from "./modules/itemTreeRow";
@@ -391,6 +392,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   registerStyleSheet(win);
   registerToolbarButton(win);
   registerSidebar(win);
+  registerReaderSections(win);
   registerMenus(win);
   registerToolsMenu(win);
   ReaderIntegration.registerAll();
@@ -416,6 +418,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 async function onMainWindowUnload(win: Window): Promise<void> {
   SemanticSearchPanel.destroy();
   unregisterSidebar(win);
+  unregisterReaderSections();
   unregisterToolbarButton(win);
   unregisterStyleSheet(win);
   unregisterToolsMenu(win);
@@ -677,16 +680,16 @@ function preloadReactBundle(win: Window): void {
   script.onload = () => {
     // React bundle loaded — mount sidebars if containers exist
     const LeaderoReact = (win as any).LeaderoReact;
-    if (!LeaderoReact || typeof LeaderoReact.renderSidebar !== 'function') return;
+    if (!LeaderoReact || typeof LeaderoReact.renderChatSidebar !== 'function') return;
 
     const libraryRoot = win.document.getElementById('leadero-react-root');
     if (libraryRoot) {
-      LeaderoReact.renderSidebar(libraryRoot, 'library');
+      LeaderoReact.renderChatSidebar(libraryRoot, 'library');
     }
 
     const readerRoot = win.document.getElementById('leadero-react-root-reader');
     if (readerRoot) {
-      LeaderoReact.renderSidebar(readerRoot, 'reader');
+      LeaderoReact.renderChatSidebar(readerRoot, 'reader');
     }
   };
 

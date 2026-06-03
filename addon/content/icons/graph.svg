@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+  <!-- Center node -->
+  <circle cx="8" cy="8" r="2" fill="#1a1a1a"/>
+  <!-- Surrounding nodes -->
+  <circle cx="3" cy="4" r="1.5" fill="#1a1a1a" opacity="0.7"/>
+  <circle cx="13" cy="4" r="1.5" fill="#1a1a1a" opacity="0.7"/>
+  <circle cx="3" cy="12" r="1.5" fill="#1a1a1a" opacity="0.7"/>
+  <circle cx="13" cy="12" r="1.5" fill="#1a1a1a" opacity="0.7"/>
+  <circle cx="8" cy="2" r="1.5" fill="#1a1a1a" opacity="0.7"/>
+  <circle cx="8" cy="14" r="1.5" fill="#1a1a1a" opacity="0.7"/>
+  <!-- Edges from center -->
+  <line x1="6.5" y1="7" x2="4" y2="5" stroke="#1a1a1a" stroke-width="1" opacity="0.5"/>
+  <line x1="9.5" y1="7" x2="12" y2="5" stroke="#1a1a1a" stroke-width="1" opacity="0.5"/>
+  <line x1="6.5" y1="9" x2="4" y2="11" stroke="#1a1a1a" stroke-width="1" opacity="0.5"/>
+  <line x1="9.5" y1="9" x2="12" y2="11" stroke="#1a1a1a" stroke-width="1" opacity="0.5"/>
+  <line x1="8" y1="6" x2="8" y2="3.5" stroke="#1a1a1a" stroke-width="1" opacity="0.5"/>
+  <line x1="8" y1="10" x2="8" y2="12.5" stroke="#1a1a1a" stroke-width="1" opacity="0.5"/>
+</svg>

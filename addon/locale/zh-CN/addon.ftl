@@ -338,6 +338,28 @@ translate-panel-retry = 重试
 translate-panel-close = 关闭
 translate-panel-error = 翻译失败
 
+# Reader sections (native Zotero sidebar)
+translate-section-header = 翻译
+translate-section-tooltip = 翻译选中文本
+paper-graph-section-header = 论文图谱
+paper-graph-section-tooltip = 引文图谱
+translate-select-text = 在 PDF 中选择要翻译的文本
+
+# Paper Graph panel
+paper-graph-build = 构建图谱
+paper-graph-resolving = 正在解析引用...
+paper-graph-building = 正在构建图谱...
+paper-graph-resolving-desc = 正在从 PDF 提取参考文献并查询 Semantic Scholar...
+paper-graph-building-desc = 正在计算共引相似度并构建关系图谱...
+paper-graph-summary = 解析摘要
+paper-graph-total-refs = 参考文献总数
+paper-graph-resolved-local = 本地已匹配
+paper-graph-resolved-remote = S2 已匹配
+paper-graph-relations-created = 已创建关系
+paper-graph-no-pdf = 阅读器中未打开 PDF
+paper-graph-no-relations = 未找到该论文的引用关系
+paper-graph-retry = 重试
+
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================
