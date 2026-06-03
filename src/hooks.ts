@@ -41,10 +41,9 @@ import fileManager from "./core/files/FileManager";
 import fulltextManager from "./core/fulltext/FulltextManager";
 import citeManager from "./core/cite/CiteManager";
 
-// Cron, Agent Router, SkillHub
+// Cron, Agent Router
 import cronScheduler from "./core/cron/CronScheduler";
 import agentRouter from "./core/routing/AgentRouter";
-import skillHub from "./core/skillhub/SkillHub";
 
 import AIProviderRegistry from "./core/ai/AIProviderRegistry";
 import ConfigManager from "./utils/config/ConfigManager";
@@ -64,7 +63,6 @@ import AutoActions from "./core/AutoActions";
 import AgentSessionManager from "./core/agent/AgentSessionManager";
 import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
 
-import ClaudeCodeAdapter from "./core/claude/ClaudeCodeAdapter";
 import providerHealthChecker from "./core/search/ProviderHealthChecker";
 import hookManager from "./core/hooks/HookManager";
 import { handleShortcut } from "./shortcuts";
@@ -86,7 +84,7 @@ async function onStartup() {
     "SkillManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
     "ProviderHealthChecker", "MCPClient", "ResearchOrchestrator",
     "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
-    "AgentRouter", "CronScheduler", "SkillHub", "ClaudeCodeAdapter",
+    "AgentRouter", "CronScheduler",
   ];
   for (const svc of allServices) {
     appStateManager.registerService(svc);
@@ -308,44 +306,6 @@ async function onStartup() {
     }
   }
 
-  // 6.12 Initialize SkillHub
-  try {
-    await skillHub.initialize();
-  } catch (e) {
-    Zotero.debug("[Leadero] SkillHub init failed: " + e);
-    appStateManager.setServiceStatus("SkillHub", "failed");
-  }
-
-  // 6.13 Initialize Claude Code integration (if enabled)
-  if (getPref("claudeCode.enabled")) {
-    try {
-      const isAvailable = await ClaudeCodeAdapter.isAvailable();
-      if (isAvailable) {
-        if (getPref("claudeCode.importConfig")) {
-          await ClaudeCodeAdapter.importConfig();
-
-          // Re-configure active provider after importing keys
-          const activeId = AIProviderRegistry.getActiveId();
-          if (activeId) {
-            AIProviderRegistry.setActive(activeId);
-          }
-        }
-
-        if (getPref("claudeCode.importSkills")) {
-          await ClaudeCodeAdapter.importSkills();
-        }
-
-        if (getPref("claudeCode.importSoul")) {
-          await ClaudeCodeAdapter.importSoul();
-        }
-
-      }
-    } catch (e) {
-      Zotero.debug("[Leadero] Claude Code integration init failed: " + e);
-      appStateManager.setServiceStatus("ClaudeCodeAdapter", "failed");
-    }
-  }
-
   registerPrefs();
   registerNotifier();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
@@ -471,8 +431,6 @@ async function onShutdown(): Promise<void> {
   try { AgentSessionManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try { agentRouter.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
-
-  try { skillHub.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   readerStateManager.cleanup();
   progressWindowManager.closeAll();

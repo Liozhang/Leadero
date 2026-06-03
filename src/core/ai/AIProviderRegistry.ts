@@ -203,7 +203,7 @@ class UnifiedAIProvider implements IAIProvider {
 
   /**
    * Configure the provider with API keys and settings
-   * Uses priority: 1. config param, 2. prefs, 3. Claude Code settings, 4. env vars
+   * Uses priority: 1. config param, 2. prefs, 3. external config, 4. env vars
    */
   async configure(config: Record<string, string>): Promise<void> {
     // Priority 1: Explicit config parameter — strip non-ASCII to prevent Headers.append ByteString error

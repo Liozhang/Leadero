@@ -14,7 +14,6 @@ import { PRESET_PROVIDERS } from '../../types/provider';
 
 export enum ConfigSource {
   PREFS = 'prefs',
-  CLAUDE_CODE = 'claude_code',
   ENV_VAR = 'env_var',
   DEFAULT = 'default',
 }
@@ -24,18 +23,7 @@ export interface ConfigValue<T = string> {
   source: ConfigSource;
 }
 
-interface ClaudeCodeSettings {
-  env?: Record<string, string>;
-  permissions?: {
-    allow?: string[];
-  };
-  enabledPlugins?: Record<string, boolean>;
-  [key: string]: unknown;
-}
-
 class ConfigManagerClass {
-  private claudeCodeSettings: ClaudeCodeSettings | null = null;
-  private claudeCodeSettingsLoaded = false;
   private environmentVars: Record<string, string> = {};
   private prefsLoaded = false;
 
@@ -73,7 +61,6 @@ class ConfigManagerClass {
   /** Force reload from prefs (e.g. after user changes AI settings). */
   reload(): void {
     this.prefsLoaded = false;
-    this.claudeCodeSettingsLoaded = false;
     this.ensurePrefsLoaded();
   }
 
@@ -322,65 +309,12 @@ class ConfigManagerClass {
     } catch { /* best-effort */ }
   }
 
-  // ==================== Claude Code / Env Var Support ====================
-
-  private getClaudeCodeConfigDir(): string {
-    const customPath = getPref('claudeCode.configPath') as string;
-    if (customPath) return customPath;
-    const homeDir = (Zotero as any).File.getHomeDirectory?.() ||
-                     (Zotero as any).File.getPath?.('Home') || '~';
-    return homeDir.replace('~', homeDir).replace(/[/\\]$/, '') + '/.claude';
-  }
-
-  private getClaudeCodeSettingsPath(): string {
-    return this.getClaudeCodeConfigDir() + '/settings.json';
-  }
-
-  async loadClaudeCodeSettings(): Promise<void> {
-    if (this.claudeCodeSettingsLoaded) return;
-    try {
-      const file = new (Zotero as any).File(this.getClaudeCodeSettingsPath());
-      if (!(await file.existsAsync())) {
-        this.claudeCodeSettings = null;
-        this.claudeCodeSettingsLoaded = true;
-        return;
-      }
-      const content = await file.readAsync(200000);
-      this.claudeCodeSettings = JSON.parse(content) as ClaudeCodeSettings;
-    } catch {
-      this.claudeCodeSettings = null;
-    }
-    this.claudeCodeSettingsLoaded = true;
-  }
-
-  async reloadClaudeCodeSettings(): Promise<void> {
-    this.claudeCodeSettingsLoaded = false;
-    await this.loadClaudeCodeSettings();
-  }
-
-  isClaudeCodeEnabled(): boolean {
-    return getPref('claudeCode.enabled') as boolean || false;
-  }
-
-  isImportConfigEnabled(): boolean {
-    return getPref('claudeCode.importConfig') as boolean || false;
-  }
-
-  getClaudeCodeSettings(): ClaudeCodeSettings | null {
-    return this.claudeCodeSettings;
-  }
-
   // ==================== Generic Config Access ====================
 
   async get(key: string, defaultValue?: string): Promise<ConfigValue> {
     const prefValue = this.getFromPrefs(key);
     if (prefValue !== null && prefValue !== '') {
       return { value: prefValue, source: ConfigSource.PREFS };
-    }
-    await this.loadClaudeCodeSettings();
-    const claudeValue = this.getFromClaudeCode(key);
-    if (claudeValue !== null && claudeValue !== '') {
-      return { value: claudeValue, source: ConfigSource.CLAUDE_CODE };
     }
     const envValue = this.getFromEnvVar(key);
     if (envValue !== null && envValue !== '') {
@@ -401,12 +335,6 @@ class ConfigManagerClass {
     } catch {
       return null;
     }
-  }
-
-  private getFromClaudeCode(key: string): string | null {
-    if (!this.claudeCodeSettings?.env) return null;
-    const envVarMap = this.getKeyMapping(key);
-    return this.claudeCodeSettings.env[envVarMap] || null;
   }
 
   private getFromEnvVar(key: string): string | null {
