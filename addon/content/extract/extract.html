@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Leadero Extract References</title>
+  <style>html,body{margin:0;padding:0;overflow:hidden;}</style>
+</head>
+<body style="background:var(--material-sidepane, #ffffff);">
+  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--material-sidepane, #ffffff);"></div>
+  <script src="chrome://leadero/content/reactBundle.js"></script>
+  <script>
+    if (window.parent !== window.self) {
+      window.parent.postMessage({ type: 'leadero-extract-ready' }, '*');
+    }
+    if (typeof LeaderoReact === 'undefined') {
+      document.getElementById('root').innerHTML =
+        '<div style="padding:20px;color:#dc2626;font-family:sans-serif;">' +
+        'reactBundle.js failed to execute.</div>';
+    }
+  </script>
+</body>
+</html>
