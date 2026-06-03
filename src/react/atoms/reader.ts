@@ -23,7 +23,7 @@ export interface ReaderAction {
 export const readerPendingActionAtom = atom<ReaderAction | null>(null);
 
 /** Reader sidebar view mode */
-export const readerViewModeAtom = atom<'chat' | 'translate'>('chat');
+export const readerViewModeAtom = atom<'chat' | 'translate' | 'paperGraph'>('chat');
 
 /** Pending translate request data */
 export interface TranslateRequest {

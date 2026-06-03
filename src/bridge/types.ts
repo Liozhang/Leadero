@@ -9,6 +9,8 @@ import type { ChatSession, ChatMessage, SessionSearchResult, SendOptions } from 
 import type { SoulConfig } from '../types/soul';
 import type { AgentOutput } from '../types/agent';
 import type { ResearchConfig, ResearchResult, ResearchProgressEvent } from '../core/research/types';
+import type { ResolutionSummary } from '../core/citation/CitationResolver';
+import type { PaperGraphData } from '../core/citation/CitationGraphBuilder';
 
 export interface LeaderoAPI {
   chat: {
@@ -130,6 +132,10 @@ export interface LeaderoAPI {
     exportKnowledge(ids?: number[], format?: string): Promise<any>;
     getAllDomains(): Promise<any[]>;
     getTopConcepts(limit?: number): Promise<any[]>;
+  };
+  citation: {
+    resolve(itemId: number, force?: boolean): Promise<ResolutionSummary>;
+    buildGraph(itemId: number, depth?: number): Promise<PaperGraphData>;
   };
 }
 

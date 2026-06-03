@@ -491,5 +491,15 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return store.getTopConcepts(limit || 20);
       },
     },
+    citation: {
+      resolve: async (itemId: number, force?: boolean) => {
+        const { default: resolver } = await import('../core/citation/CitationResolver');
+        return resolver.resolve(itemId, force);
+      },
+      buildGraph: async (itemId: number, depth?: number) => {
+        const { default: builder } = await import('../core/citation/CitationGraphBuilder');
+        return builder.buildGraph(itemId, depth ?? 2);
+      },
+    },
   };
 }

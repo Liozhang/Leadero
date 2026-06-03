@@ -30,13 +30,12 @@ class RelationManager {
     metadata: Partial<RelationMetadata> = {}
   ): Promise<boolean> {
     try {
-      const Relations = (Zotero as any).Relations;
-      if (!Relations) {
-        return false;
-      }
+      const item = Zotero.Items.get(itemID);
+      if (!item || !item.addRelation) return false;
 
       const uri = `zotero://items/${relatedItemID}`;
-      await Relations.add(itemID, type, uri);
+      item.addRelation(type as any, uri);
+      await item.save({ skipDateModifiedUpdate: true });
 
       if (!this.cache.has(itemID)) {
         this.cache.set(itemID, new Map());
@@ -57,30 +56,36 @@ class RelationManager {
   }
 
   async getRelations(itemID: number): Promise<Map<number, RelationMetadata>> {
-    if (this.cache.has(itemID)) {
+    return this.getRelationsByType(itemID, RelationType.RELATED);
+  }
+
+  /**
+   * Get relations of a specific predicate type for an item.
+   * Uses Zotero DataObject API directly (not the Relations singleton).
+   */
+  async getRelationsByType(
+    itemID: number,
+    predicate: string,
+  ): Promise<Map<number, RelationMetadata>> {
+    const cacheKey = `${itemID}:${predicate}`;
+    // Check cache (reuse existing getRelations cache key for backward compat)
+    if (predicate === RelationType.RELATED && this.cache.has(itemID)) {
       return this.cache.get(itemID)!;
     }
 
-    const Relations = (Zotero as any).Relations;
-    if (!Relations) {
-      return new Map();
-    }
-
     try {
-      const relations = await Relations.getByPredicate(
-        itemID,
-        RelationType.RELATED
-      );
+      const item = Zotero.Items.get(itemID);
+      if (!item || !item.getRelationsByPredicate) return new Map();
 
+      const uris: string[] = item.getRelationsByPredicate(predicate as any) as any;
       const relationMap = new Map<number, RelationMetadata>();
 
-      for (const relation of relations) {
-        const uri = relation.object;
+      for (const uri of uris) {
         const match = uri.match(/zotero:\/\/items\/(\d+)/);
         if (match) {
           const relatedItemID = parseInt(match[1]);
           relationMap.set(relatedItemID, {
-            type: relation.predicate as RelationType,
+            type: predicate as RelationType,
             confidence: 0.5,
             source: "user",
             timestamp: Date.now(),
@@ -88,11 +93,27 @@ class RelationManager {
         }
       }
 
-      this.cache.set(itemID, relationMap);
+      if (predicate === RelationType.RELATED) {
+        this.cache.set(itemID, relationMap);
+      }
       return relationMap;
     } catch (e) {
       return new Map();
     }
+  }
+
+  /**
+   * Get all citation relations (cites + cited-by) for an item.
+   */
+  async getCitationRelations(itemID: number): Promise<{
+    cites: Map<number, RelationMetadata>;
+    citedBy: Map<number, RelationMetadata>;
+  }> {
+    const [cites, citedBy] = await Promise.all([
+      this.getRelationsByType(itemID, RelationType.LEADERO_CITES),
+      this.getRelationsByType(itemID, RelationType.LEADERO_CITED_BY),
+    ]);
+    return { cites, citedBy };
   }
 
   async getAIRelated(itemID: number): Promise<number[]> {
@@ -140,23 +161,23 @@ class RelationManager {
     type?: RelationType
   ): Promise<boolean> {
     try {
-      const Relations = (Zotero as any).Relations;
-      if (!Relations) {
-        return false;
-      }
+      const item = Zotero.Items.get(itemID);
+      if (!item || !item.removeRelation) return false;
 
       const uri = `zotero://items/${relatedItemID}`;
 
       if (type) {
-        await Relations.remove(itemID, type, uri);
+        item.removeRelation(type as any, uri);
+        await item.save({ skipDateModifiedUpdate: true });
       } else {
         // Remove all relations to this item
-        const allRelations = await Relations.get(itemID);
-        for (const relation of allRelations) {
-          if (relation.object === uri) {
-            await Relations.remove(itemID, relation.predicate, uri);
+        const allRelations = (item as any).getRelations?.() || {};
+        for (const [predicate, objects] of Object.entries(allRelations)) {
+          if ((objects as string[]).includes(uri)) {
+            item.removeRelation(predicate as any, uri);
           }
         }
+        await item.save({ skipDateModifiedUpdate: true });
       }
 
       const itemRelations = this.cache.get(itemID);
