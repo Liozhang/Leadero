@@ -960,6 +960,7 @@ export type FluentMessageId =
   | 'pref-tool-concurrency-label'
   | 'pref-translate-enabled'
   | 'pref-translate-maxchars'
+  | 'pref-translate-section-enabled'
   | 'pref-translate-model'
   | 'pref-unified-col-features'
   | 'pref-unified-col-model'
