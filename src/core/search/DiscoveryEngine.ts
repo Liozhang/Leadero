@@ -11,6 +11,22 @@
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { IAIProvider } from "../../types/ai";
 import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { SearchLearning } from "./SearchLearning";
+
+/** Stop words for rule-based query expansion fallback */
+const QUERY_EXPANSION_STOP_WORDS = new Set([
+  "this", "that", "with", "from", "have", "been", "they", "them",
+  "their", "your", "about", "which", "what", "when", "where",
+  "there", "would", "could", "should", "more", "some", "other",
+  "also", "into", "over", "after", "before", "between", "through",
+  "than", "then", "very", "just", "only", "such", "each", "every",
+  "these", "those", "latest", "best", "most",
+  "the", "and", "for", "are", "but", "not", "you", "all",
+  "can", "had", "her", "was", "one", "our", "out",
+  "how", "new", "old", "see", "way", "who", "did", "get",
+  "use", "using", "used", "based", "method", "study", "data",
+  "analysis", "approach", "review", "overview", "tutorial",
+]);
 
 // ==================== Types ====================
 
@@ -632,13 +648,21 @@ ${topConcepts}
     concepts: string[];
   }> {
     const provider = this.getProvider();
-    if (!provider) return { expandedQueries: [query], concepts: [] };
+    if (!provider) return this.ruleBasedExpand(query);
+
+    // Inject historical effective queries as reference
+    const searchLearning = new SearchLearning();
+    await searchLearning.hydrate();
+    const effectiveHistory = searchLearning.getEffectiveQueries(5);
+    const historySection = effectiveHistory.length > 0
+      ? `\n## 历史高效查询参考（可借鉴但不必须使用）\n${effectiveHistory.map((e) => `- "${e.query}" (avgScore: ${e.avgScore})`).join("\n")}`
+      : "";
 
     const prompt = `你是科学文献搜索专家。将以下研究查询拆分为5-8个专门的子查询,覆盖不同角度。
 
 ## 原始查询
 ${query}
-
+${historySection}
 ## 拆分规则
 - 按子方向拆分: 方法论、工具/数据库、综述/调研、应用场景、最新进展
 - 中英文交叉生成
@@ -656,7 +680,7 @@ ${query}
       });
 
       const result = this.parseJSON(response.content);
-      if (!result) return { expandedQueries: [query], concepts: [] };
+      if (!result) return this.ruleBasedExpand(query);
 
       const queries = (result.expanded_queries || [])
         .filter((q: string) => typeof q === "string" && q.length >= 10);
@@ -668,8 +692,58 @@ ${query}
         concepts: (result.concepts || []).slice(0, 6),
       };
     } catch {
-      return { expandedQueries: [query], concepts: [] };
+      return this.ruleBasedExpand(query);
     }
+  }
+
+  /**
+   * Rule-based fallback for query expansion when LLM fails.
+   * Generates variants using keyword extraction and templates.
+   */
+  private ruleBasedExpand(query: string): { expandedQueries: string[]; concepts: string[] } {
+    const expanded: string[] = [query];
+    const concepts: string[] = [];
+
+    // Extract English keywords (>=4 chars, exclude stop words)
+    const enKeywords = (query.match(/[a-zA-Z][a-zA-Z0-9\-]{3,}/g) || [])
+      .filter((w) => !QUERY_EXPANSION_STOP_WORDS.has(w.toLowerCase()));
+
+    // Extract Chinese bigrams
+    const zhChars = query.match(/[\u4e00-\u9fff]+/g) || [];
+    const zhBigrams: string[] = [];
+    for (const segment of zhChars) {
+      if (segment.length >= 2) {
+        for (let i = 0; i < segment.length - 1; i++) {
+          zhBigrams.push(segment.slice(i, i + 2));
+        }
+      }
+    }
+
+    const allTerms = [...enKeywords, ...zhBigrams];
+    concepts.push(...allTerms.slice(0, 6));
+
+    // Generate variants from top terms
+    const topTerms = allTerms.slice(0, 3);
+    const templates = [
+      (t: string) => `${t} systematic review`,
+      (t: string) => `${t} latest advances`,
+      (t: string) => `${t} methodology comparison`,
+    ];
+    const seen = new Set([query.toLowerCase().trim()]);
+    for (const t of topTerms) {
+      for (const tmpl of templates) {
+        const variant = tmpl(t);
+        if (!seen.has(variant.toLowerCase().trim()) && variant.length >= 10) {
+          expanded.push(variant);
+          seen.add(variant.toLowerCase().trim());
+        }
+      }
+    }
+
+    return {
+      expandedQueries: expanded.slice(0, 8),
+      concepts: concepts.slice(0, 6),
+    };
   }
 
   /**

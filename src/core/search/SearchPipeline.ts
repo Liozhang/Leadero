@@ -17,6 +17,9 @@ import { heuristicScoreSearchResult, DOMAIN_AUTHORITY } from "./scoring/search-r
 import { fuseScores } from "./scoring/score-fusion";
 import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
 import webSearchProvider from "./WebSearchProvider"; import AIProviderRegistry from "../ai/AIProviderRegistry";
+import { AcademicQueryAdapter, type AdaptedQueries } from "./AcademicQueryAdapter";
+import { scoreAcademicArticle } from "./scoring/academic-scorer";
+import { SearchLearning } from "./SearchLearning";
 
 // ==================== Types ====================
 
@@ -61,6 +64,8 @@ export interface FusionPaper {
   tags: string[];
   relevanceReason: string;
   keyContribution: string;
+  additions: string[];
+  deductions: string[];
   queryOrigin: string;
   /** Full text content (post-cleaned), available when fetchFullText succeeded */
   fullText?: string;
@@ -214,8 +219,19 @@ class SearchPipeline {
       // --- Heuristic scoring (use AI-generated concepts as dynamic keywords) ---
       const pipelineKeywords = concepts.length > 0 ? concepts : undefined;
       const scored = fetchResults.map((r) => {
-        const { score } = heuristicScoreSearchResult(r.article, r.fullText ?? undefined, pipelineKeywords);
-        return { ...r, heuristicScore: score };
+        const { score: heuristic } = heuristicScoreSearchResult(r.article, r.fullText ?? undefined, pipelineKeywords);
+        const { score: academic } = scoreAcademicArticle({
+          title: r.article.title || "",
+          abstract: r.article.abstract || "",
+          citationCount: r.article.citationCount || 0,
+          year: r.article.year || "",
+          source: r.article.source || "",
+          containerTitle: r.article.containerTitle,
+          publicationType: r.article.publicationType,
+          doi: r.article.doi,
+        });
+        // Academic scorer complements heuristic: take the higher of the two
+        return { ...r, heuristicScore: Math.max(heuristic, academic) };
       });
 
       // --- AI batch evaluation ---
@@ -271,12 +287,19 @@ class SearchPipeline {
           tags: ai.tags,
           relevanceReason: ai.relevanceReason,
           keyContribution: ai.keyContribution,
+          additions: ai.additions,
+          deductions: ai.deductions,
           queryOrigin: article._queryOrigin || freshQueries[0],
         });
       }
 
       allPapers.push(...roundPapers);
       totalAiFallback += roundAiFallback;
+
+      // --- Record search results for cross-session learning ---
+      for (const q of freshQueries) {
+        this.searchLearning.recordSearchResult(q, roundPapers);
+      }
 
       // --- Event decomposition (roundup articles) ---
       const roundups = roundPapers.filter((p) => p.isRoundup);
@@ -339,6 +362,8 @@ class SearchPipeline {
         aiFallbackCount: totalAiFallback,
         enrichedQueriesFromWeb,        },
     };
+    // Persist search learning data
+    await this.searchLearning.persist();
   }
 
   // ==================== Internal Methods ====================
@@ -486,6 +511,8 @@ class SearchPipeline {
         tags: [],
         relevanceReason: "Discovered via web search (Phase A)",
         keyContribution: "",
+        additions: [],
+        deductions: [],
         queryOrigin: wp.queryOrigin,
       });
 
@@ -509,22 +536,36 @@ class SearchPipeline {
    * Exclusion operators are NOT appended to academic API queries
    * (they only work with web search engines).
    */
+  private queryAdapter = new AcademicQueryAdapter();
+  private adaptedQueryCache = new Map<string, AdaptedQueries>();
+  private searchLearning = new SearchLearning();
+
+  private async getAdaptedQuery(rawQuery: string, source: string): Promise<string> {
+    const cacheKey = rawQuery.toLowerCase().trim();
+    let adapted = this.adaptedQueryCache.get(cacheKey);
+    if (!adapted) {
+      adapted = await this.queryAdapter.adapt(rawQuery);
+      this.adaptedQueryCache.set(cacheKey, adapted);
+    }
+    return adapted[source as keyof typeof adapted] || rawQuery;
+  }
+
   private async searchRound(queries: string[]): Promise<any[]> {
     const { sources } = this.config;
     const perApiLimit = Math.ceil(this.config.maxResultsPerRound / (sources!.length || 1));
 
     const searchPromises = queries.flatMap((q, qi) => {
-      return sources!.map((source) =>
-        academicSearchHandlers.callSearchAPI(source, q, undefined, perApiLimit)
+      return sources!.map(async (source) => {
+        const adaptedQuery = await this.getAdaptedQuery(q, source);
+        return academicSearchHandlers.callSearchAPI(source, adaptedQuery, undefined, perApiLimit)
           .then((res) => {
-            // Tag each article with its query origin
             if (res?.articles) {
               for (const a of res.articles) a._queryOrigin = queries[qi];
             }
             return res;
           })
-          .catch(() => ({ articles: [] as any[] })),
-      );
+          .catch(() => ({ articles: [] as any[] }));
+      });
     });
 
     const results = await Promise.allSettled(searchPromises);
@@ -619,12 +660,16 @@ class SearchPipeline {
     tags: string[];
     relevanceReason: string;
     keyContribution: string;
+    additions: string[];
+    deductions: string[];
     aiFailed: boolean;
   }>> {
     const defaultResult = () => ({
       score: 0, paperType: "", isRoundup: false, isBreakthrough: false,
       frontierScore: 0, primaryDomain: "", tags: [] as string[],
-      relevanceReason: "", keyContribution: "", aiFailed: true,
+      relevanceReason: "", keyContribution: "",
+      additions: [] as string[], deductions: [] as string[],
+      aiFailed: true,
     });
 
     if (scored.length === 0) return [];
@@ -655,23 +700,56 @@ ${query}
 ## Candidate Papers
 ${JSON.stringify(paperSummaries)}
 
-## Evaluation Dimensions
+## Scoring Rules (multi-dimensional add/subtract system)
+
+### Step 1: Determine content type base score
+- Original research / new method / new tool (paper/preprint/tech report): base 65
+- Technical tutorial / deep analysis (with steps or theory): base 50
+- Industry survey / tech review (with analysis and opinions): base 40
+- News / conference report (relaying others' findings): base 25
+- Reprint / press release / commercial promotion: base 15
+- Unrelated: base 5
+
+### Step 2: Additions (independent judgment per item)
++ Has runnable code / complete CLI examples: +12
++ Has experimental data / benchmark results: +12
++ Technical depth reaches advanced/expert: +8
++ From authoritative source (Nature/Science/arXiv/top conference/official tech blog): +5
++ Cites traceable references / original papers: +3
+
+### Step 3: Deductions (independent judgment per item)
+- Pure press release / reprint with no original analysis: -25
+- Only lists links / tool names without explanation: -15
+- Commercial promotion / advertorial: -20
+- Clickbait title (exaggerated but empty content): -10
+- Body too short (<300 words of substantive content): -15
+
+### Step 4: Calculate final score
+score = base + additions - deductions, clamped to 0-100.
+
+### Step 5: Frontier score breakdown
+New method +30, top journal +20, published this year +15, pioneering +15, has code +10, first tool report +10
+
+## Output Fields
 For each paper, provide:
-1. score (0-100): overall relevance to the query
-2. paper_type: "original" | "review" | "roundup" | "preprint" | "tool" | "dataset"
-3. is_roundup: whether it's a survey/roundup covering multiple independent studies
-4. is_breakthrough: whether it's a breakthrough result
-5. frontier_score (0-100): innovation/novelty
-6. primary_domain: main subject area
-7. tags: 3-5 keyword tags
-8. relevance_reason: one-sentence relevance explanation
-9. key_contribution: core contribution
+1. i: paper index
+2. score (0-100): final computed score
+3. paper_type: "original" | "review" | "roundup" | "preprint" | "tool" | "dataset"
+4. is_roundup: whether it covers multiple independent studies
+5. is_breakthrough: breakthrough result
+6. frontier_score (0-100): innovation/novelty
+7. primary_domain: main subject area
+8. tags: 3-5 keyword tags
+9. relevance_reason: one-sentence relevance explanation
+10. key_contribution: core contribution
+11. additions: list of applied additions, e.g. ["code examples +12", "authority source +5"]
+12. deductions: list of applied deductions, e.g. ["commercial promotion -20"]
 
 ## Language
 ${langInstruction}
 
 ## Output Format (pure JSON, no markdown)
-{"evaluations":[{"i":0,"score":85,"paper_type":"original","is_roundup":false,"is_breakthrough":false,"frontier_score":70,"primary_domain":"AI/ML","tags":["LLM","agent"],"relevance_reason":"explanation","key_contribution":"contribution"}]}`;
+{"evaluations":[{"i":0,"score":85,"paper_type":"original","is_roundup":false,"is_breakthrough":false,"frontier_score":70,"primary_domain":"AI/ML","tags":["LLM","agent"],"relevance_reason":"explanation","key_contribution":"contribution","additions":["experimental data +12","authority source +5"],"deductions":[]}]}`;
 
     try {
       const response = await provider.execute({
@@ -703,6 +781,8 @@ ${langInstruction}
           tags: Array.isArray(e.tags) ? e.tags : [],
           relevanceReason: e.relevance_reason || "",
           keyContribution: e.key_contribution || "",
+          additions: Array.isArray(e.additions) ? e.additions : [],
+          deductions: Array.isArray(e.deductions) ? e.deductions : [],
           aiFailed: false,
         };
       });

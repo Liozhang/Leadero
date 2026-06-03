@@ -1012,11 +1012,53 @@ const handlers = {
   },
 
   mergeArticleInfo(target: any, source: any): void {
-    if (!target.abstract && source.abstract) target.abstract = source.abstract;
+    // Title: keep the longer one
+    if (source.title && source.title.length > (target.title || "").length) {
+      target.title = source.title;
+    }
+    // Abstract: keep the longer one
+    if (source.abstract && source.abstract.length > (target.abstract || "").length) {
+      target.abstract = source.abstract;
+    }
+    // Authors: union (merge unique authors)
+    if (source.authors) {
+      if (!target.authors) target.authors = source.authors;
+      else {
+        const existing = new Set(String(target.authors).split(/[;,]/).map((a: string) => a.trim().toLowerCase()));
+        const sourceList = String(source.authors).split(/[;,]/);
+        for (const a of sourceList) {
+          if (!existing.has(a.trim().toLowerCase())) {
+            target.authors += "; " + a.trim();
+          }
+        }
+      }
+    }
+    // Journal: prefer non-empty
+    if (!target.containerTitle && source.containerTitle) target.containerTitle = source.containerTitle;
+    // Year: prefer earliest
+    if (source.year) {
+      const targetYear = typeof target.year === "string" ? parseInt(target.year) || 0 : target.year;
+      const sourceYear = typeof source.year === "string" ? parseInt(source.year) || 0 : source.year;
+      if (!targetYear || (sourceYear > 0 && sourceYear < targetYear)) target.year = source.year;
+    }
+    // Citation count: prefer maximum
+    const tc = typeof target.citationCount === "number" ? target.citationCount : parseInt(target.citationCount) || 0;
+    const sc = typeof source.citationCount === "number" ? source.citationCount : parseInt(source.citationCount) || 0;
+    if (sc > tc) target.citationCount = source.citationCount;
+    // URL: prefer PubMed URL
+    if (source.url && source.url.includes("pubmed.ncbi.nlm.nih.gov")) {
+      target.url = source.url;
+    }
+    // PDF / OA URLs
     if (!target.pdfUrl && source.pdfUrl) target.pdfUrl = source.pdfUrl;
     if (!target.oaUrl && source.oaUrl) target.oaUrl = source.oaUrl;
-    if (!target.citationCount && source.citationCount) target.citationCount = source.citationCount;
+    // DOI
     if (!target.doi && source.doi) target.doi = source.doi;
+    // Publication type: prefer journal_article
+    const pt = (target.publicationType || "").toLowerCase();
+    const spt = (source.publicationType || "").toLowerCase();
+    if (pt !== "journalarticle" && spt === "journalarticle") target.publicationType = source.publicationType;
+    // Sources: merge unique
     if (!target.sources) target.sources = [target.source];
     if (!target.sources.includes(source.source)) target.sources.push(source.source);
   },

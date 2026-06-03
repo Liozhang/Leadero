@@ -116,7 +116,7 @@ export type EvidenceConfidence = 'high' | 'medium' | 'low';
 /** Evidence entry metadata (shared with EvidenceStore) */
 export interface EvidenceEntry {
   noteId: number;
-  type: "pdf-text" | "webpage" | "academic-search" | "section-draft" | "deep-search" | "imported";
+  type: "pdf-text" | "webpage" | "academic-search" | "section-draft" | "deep-search" | "imported" | "evidence-index";
   source: string;
   parentItemId?: number;
   title: string;

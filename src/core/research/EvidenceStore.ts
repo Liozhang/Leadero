@@ -296,6 +296,73 @@ export class EvidenceStore {
   }
 
   /**
+   * Build a structured evidence index Zotero note for cross-phase reference.
+   * Survives context compression — Phase 4/5 can read it via get-note-sections.
+   */
+  async buildEvidenceIndexNote(
+    dimensions: Array<{
+      name: string;
+      highConfidence: Array<{ itemId?: number; title: string; year?: number | string; source?: string; keyFinding?: string }>;
+      mediumConfidence: Array<{ itemId?: number; title: string }>;
+      contradictions?: Array<{ claimA: string; claimB: string; sourceA?: string; sourceB?: string }>;
+    }>,
+  ): Promise<number | null> {
+    const dedupKey = "evidence-index";
+    if (this.archived.has(dedupKey)) return null;
+
+    let content = `<h1>Evidence Index</h1>`;
+    for (const dim of dimensions) {
+      content += `<h2>${escapeHtml(dim.name)}</h2>`;
+      if (dim.highConfidence.length > 0) {
+        content += `<h3>High Confidence</h3><ul>`;
+        for (const e of dim.highConfidence) {
+          const itemRef = e.itemId ? ` [[itemId:${e.itemId}]]` : "";
+          content += `<li>${escapeHtml(e.title)}${e.year ? ` (${e.year})` : ""}${itemRef}${e.keyFinding ? ` — ${escapeHtml(e.keyFinding.slice(0, 200))}` : ""}</li>`;
+        }
+        content += "</ul>";
+      }
+      if (dim.mediumConfidence.length > 0) {
+        content += `<h3>Medium Confidence</h3><ul>`;
+        for (const e of dim.mediumConfidence) {
+          const itemRef = e.itemId ? ` [[itemId:${e.itemId}]]` : "";
+          content += `<li>${escapeHtml(e.title)}${itemRef}</li>`;
+        }
+        content += "</ul>";
+      }
+      if (dim.contradictions && dim.contradictions.length > 0) {
+        content += `<h3>Contradictions</h3><ul>`;
+        for (const c of dim.contradictions) {
+          content += `<li>${escapeHtml(c.claimA)} vs ${escapeHtml(c.claimB)}</li>`;
+        }
+        content += "</ul>";
+      }
+    }
+
+    const html = this.buildNoteHtml(
+      "Evidence Index",
+      `research-${this.sessionId}`,
+      "evidence-index",
+      content,
+      false,
+    );
+
+    const entry: EvidenceEntry = {
+      noteId: 0,
+      type: "evidence-index",
+      source: `research-${this.sessionId}`,
+      title: "Evidence Index",
+    };
+
+    const noteId = await this.saveNote(html);
+    if (noteId) {
+      entry.noteId = noteId;
+      this.entries.push(entry);
+      this.archived.add(dedupKey);
+    }
+    return noteId;
+  }
+
+  /**
    * Archive papers from deep-search pipeline as Zotero notes (pre-search).
    * Groups papers by domain for structured evidence notes.
    * Uses "pre:{domain}" source prefix for dedup, distinct from agent deep-search.

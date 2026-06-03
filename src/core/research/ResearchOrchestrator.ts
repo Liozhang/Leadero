@@ -44,6 +44,7 @@ import {
 import researchGraphTracker from './ResearchGraphTracker';
 import { EvidenceStore } from './EvidenceStore';
 import citationNetwork from './CitationNetwork';
+import { LibraryContextBuilder } from './LibraryContext';
 
 import type {
   ResearchConfig,
@@ -335,7 +336,7 @@ class ResearchOrchestrator {
         {
           systemPromptKey: 'research-exploration',
           fallbackPrompt: FALLBACK_EXPLORATION_PROMPT,
-          userMessage: this.buildExplorationMessage(config, preSearchSummary),
+          userMessage: await this.buildExplorationMessage(config, preSearchSummary),
 
           disableForceSynthesis: false,
           phaseName: 'exploration',
@@ -945,7 +946,7 @@ class ResearchOrchestrator {
 
   // --- Phase Message Builders ---
 
-  private buildExplorationMessage(config: ResearchConfig, preSearchSummary?: string): string {
+  private async buildExplorationMessage(config: ResearchConfig, preSearchSummary?: string): Promise<string> {
     const parts = [
       `## Research Question\n${config.question}`,
     ];
@@ -964,6 +965,23 @@ class ResearchOrchestrator {
     }
     if (preSearchSummary) {
       parts.push(`\n## Pre-Search Landscape (auto-discovered)\n${preSearchSummary}\n\nIMPORTANT: The above directions have already been explored by deep-search. Focus your own searches on gap-filling, non-academic sources (search-web), and library items (search-library). Do NOT call deep-search on the main topic again.`);
+    }
+
+    // P4: Inject Library Context as weak signal (quality-gated)
+    try {
+      const libraryCtx = await new LibraryContextBuilder().build(config.question, config.collectionId);
+      if (libraryCtx.isValid && (libraryCtx.verifiedKeywords.length > 0 || libraryCtx.coreAuthors.length > 0)) {
+        const libraryParts: string[] = ['\n## 用户文献库线索（仅供参考，不保证正确）'];
+        if (libraryCtx.verifiedKeywords.length > 0) {
+          libraryParts.push(`用户库中相关概念: ${libraryCtx.verifiedKeywords.join(', ')}`);
+        }
+        if (libraryCtx.coreAuthors.length > 0) {
+          libraryParts.push(`相关核心作者: ${libraryCtx.coreAuthors.join(', ')}`);
+        }
+        parts.push(libraryParts.join('\n'));
+      }
+    } catch {
+      // Library context failure is non-blocking
     }
 
     parts.push(

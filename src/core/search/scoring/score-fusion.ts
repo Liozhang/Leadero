@@ -13,7 +13,7 @@
 export function fuseScores(
   aiScore: number,
   heuristicScore: number,
-  aiWeight: number = 0.7,
+  aiWeight: number = 0.8,
 ): number {
   if (aiScore === 0) {
     return Math.round(Math.min(heuristicScore * 0.6, 50));

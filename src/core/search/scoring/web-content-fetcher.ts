@@ -4,11 +4,152 @@
  * Extracted from paper-scorer.ts for SRP.
  */
 
+/** Metadata extracted from web pages */
+export interface PageMetadata {
+  ogTitle: string;
+  publishedDate: string;
+  author: string;
+  description: string;
+}
+
+export interface FetchResult {
+  text: string;
+  metadata: PageMetadata;
+}
+
+/**
+ * Pre-clean HTML before DOMParser (removes known pollution sources).
+ * Ported from spider_article/src/parser/extractor.py _pre_clean_html.
+ */
+function preCleanHtml(html: string): string {
+  // Remove inline SVG
+  html = html.replace(/<svg[^>]*>[\s\S]*?<\/svg>/gi, "");
+  // Remove <style> tag contents
+  html = html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "");
+  // Remove template placeholders (Angular/Vue style)
+  html = html.replace(/\{\{[^}]*\}\}/g, "");
+  // Remove common data-* attribute noise
+  html = html.replace(/\sdata-[a-zA-Z-]+="[^"]*"/g, "");
+  return html;
+}
+
+/**
+ * Extract structured metadata from HTML document.
+ * Ported from spider_article/src/parser/extractor.py _extract_metadata.
+ */
+function extractPageMetadata(doc: Document): PageMetadata {
+  const meta: PageMetadata = {
+    ogTitle: "",
+    publishedDate: "",
+    author: "",
+    description: "",
+  };
+
+  // og:title
+  const ogTitle = doc.querySelector('meta[property="og:title"]');
+  if (ogTitle?.getAttribute("content")) {
+    meta.ogTitle = ogTitle.getAttribute("content")!.trim();
+  }
+
+  // Fallback: <title> with separator cleaning
+  if (!meta.ogTitle) {
+    const titleEl = doc.querySelector("title");
+    if (titleEl?.textContent) {
+      const raw = titleEl.textContent.trim();
+      const separators = [" | ", " - ", " – ", " :: ", " — "];
+      for (const sep of separators) {
+        if (raw.includes(sep)) {
+          const parts = raw.split(sep).map((s) => s.trim());
+          meta.ogTitle = parts.reduce((a, b) => a.length >= b.length ? a : b);
+          break;
+        }
+      }
+      if (!meta.ogTitle) meta.ogTitle = raw;
+    }
+  }
+
+  // Publication date: try multiple selectors
+  const dateSelectors = [
+    'meta[name="article:published_time"]',
+    'meta[property="article:published_time"]',
+    'meta[name="pubdate"]',
+    'meta[name="date"]',
+  ];
+  for (const sel of dateSelectors) {
+    const el = doc.querySelector(sel);
+    const content = el?.getAttribute("content");
+    if (content) { meta.publishedDate = content.slice(0, 10); break; }
+  }
+  if (!meta.publishedDate) {
+    const timeEl = doc.querySelector("time");
+    const dt = timeEl?.getAttribute("datetime") || timeEl?.textContent;
+    if (dt) meta.publishedDate = dt.slice(0, 10);
+  }
+  if (!meta.publishedDate) {
+    const schemaEl = doc.querySelector('[itemprop="datePublished"]');
+    const content = schemaEl?.getAttribute("content") || schemaEl?.getAttribute("datetime");
+    if (content) meta.publishedDate = content.slice(0, 10);
+  }
+
+  // Author
+  const authorEl = doc.querySelector('meta[name="author"]');
+  if (authorEl?.getAttribute("content")) {
+    meta.author = authorEl.getAttribute("content")!.trim();
+  }
+
+  // Description
+  const descEl = doc.querySelector('meta[name="description"]');
+  if (descEl?.getAttribute("content")) {
+    meta.description = descEl.getAttribute("content")!.slice(0, 500);
+  }
+
+  return meta;
+}
+
+/**
+ * Find best content element using text density algorithm.
+ * Replaces the "largest div" strategy for better accuracy on multi-column layouts.
+ */
+function findBestContent(doc: Document): Element | null {
+  // Known content selectors (priority order)
+  const knownSelectors = [
+    "article", "main", '[role="main"]',
+    ".post-content", ".article-body", ".entry-content",
+    ".post-body", ".article-content", ".content-body",
+  ];
+  for (const sel of knownSelectors) {
+    const el = doc.querySelector(sel);
+    if (el && el.textContent && el.textContent.length > 200) return el;
+  }
+
+  // Text density algorithm: textContent length / innerHTML length
+  let bestDensity = 0;
+  let best: Element | null = null;
+  const candidates = doc.querySelectorAll("div, section");
+  for (let i = 0; i < Math.min(candidates.length, 200); i++) {
+    const el = candidates[i];
+    const text = (el.textContent || "").length;
+    const html = (el.innerHTML || "").length;
+    if (html < 500 || text < 200) continue;
+    const density = text / html;
+    if (density > bestDensity) { bestDensity = density; best = el; }
+  }
+  return best;
+}
+
 /**
  * Fetch full text from a URL using static HTTP + DOMParser extraction.
  * Reuses the core logic from academic-search.ts visitWebpage handler.
  */
 export async function fetchFullText(url: string): Promise<string | null> {
+  const result = await fetchFullTextWithMetadata(url);
+  return result ? result.text : null;
+}
+
+/**
+ * Fetch full text with metadata extraction.
+ */
+export async function fetchFullTextWithMetadata(url: string): Promise<FetchResult | null> {
   if (!url || !url.startsWith("http")) return null;
 
   try {
@@ -29,42 +170,37 @@ export async function fetchFullText(url: string): Promise<string | null> {
     // Pre-truncate to avoid DOMParser choking on huge pages
     const truncatedHtml = html.length > 500_000 ? html.substring(0, 500_000) : html;
 
+    // Pre-clean HTML before parsing
+    const cleanedHtml = preCleanHtml(truncatedHtml);
+
     const parser = new DOMParser();
-    const doc = parser.parseFromString(truncatedHtml, "text/html");
+    const doc = parser.parseFromString(cleanedHtml, "text/html");
+
+    // Extract metadata before removing elements
+    const metadata = extractPageMetadata(doc);
 
     // Remove boilerplate
-    const removeSelectors = ["script", "style", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".sidebar", ".comment"];
+    const removeSelectors = ["script", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".sidebar", ".comment"];
     for (const sel of removeSelectors) {
       doc.querySelectorAll(sel).forEach((el: Element) => el.remove());
     }
 
-    // Extract main content: article → main → largest div
-    const articleEl = doc.querySelector("article");
-    const mainEl = doc.querySelector("main");
-
-    const contentEl = articleEl || mainEl || (() => {
-      let maxLen = 0;
-      let best: Element | null = null;
-      const divs = doc.querySelectorAll("div, section");
-      const limit = Math.min(divs.length, 200);
-      for (let i = 0; i < limit; i++) {
-        const len = (divs[i].textContent || "").length;
-        if (len > maxLen) { maxLen = len; best = divs[i]; }
-      }
-      return best;
-    })();
+    // Extract main content using text density algorithm
+    const contentEl = findBestContent(doc);
 
     if (!contentEl) return null;
 
     let text = (contentEl.textContent || "").replace(/\s+/g, " ").trim();
     if (text.length < 100) return null;
 
-        text = postCleanContent(text);
+    text = postCleanContent(text);
     if (isGarbageContent(text)) return null;
 
     // Cap at 50000 chars to prevent memory bloat from huge pages
-        // Consumers (scoring, AI eval) further truncate internally
-    return text.length > 50_000 ? text.slice(0, 50_000) : text;
+    // Consumers (scoring, AI eval) further truncate internally
+    if (text.length > 50_000) text = text.slice(0, 50_000);
+
+    return { text, metadata };
   } catch {
     return null;
   }
