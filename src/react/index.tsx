@@ -12,7 +12,6 @@ import { ResearchDashboard } from './components/Research/ResearchDashboard';
 import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphPanel } from './components/Sidebar/PaperGraphPanel';
-import { pendingTranslateAtom } from './atoms/reader';
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
@@ -141,13 +140,6 @@ export function renderPaperGraphPanel(
   props: { itemId?: number },
 ): void {
   mountElement(container, <PaperGraphPanel itemId={props.itemId} />, 'createRoot-graph');
-}
-
-/**
- * Push translate text into the pending atom (called from native event listener).
- */
-export function triggerTranslate(text: string, itemId?: number): void {
-  getStore().set(pendingTranslateAtom, { text, itemId: itemId ?? null });
 }
 
 // Auto-mount: detect if running in iframe (HTML document) or XUL window

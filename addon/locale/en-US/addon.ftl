@@ -356,6 +356,9 @@ translate-section-tooltip = Translate Selection
 paper-graph-section-header = Paper Graph
 paper-graph-section-tooltip = Citation Graph
 translate-select-text = Select text in the PDF to translate
+translate-source-label = Source
+translate-refresh-selection = Refresh selection
+translate-enabled-label = Enable translation section in reader sidebar
 
 # Paper Graph panel
 paper-graph-build = Build Graph

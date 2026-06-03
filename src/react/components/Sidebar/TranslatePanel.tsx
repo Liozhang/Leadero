@@ -1,19 +1,34 @@
 /**
- * TranslatePanel — Lightweight translation view for PDF reader sidebar.
+ * TranslatePanel — Translation view for PDF reader native section.
  *
- * Shows selected text and its translation. Does NOT use the chat/agent system.
+ * Automatically reads current PDF selection on mount and translates.
  * Calls LeaderoAPI.translate.translateText() directly.
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { useAtomValue } from 'jotai';
-import { pendingTranslateAtom } from '../../atoms/reader';
 import { getString } from '../../utils/locale';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
-import { CloseIcon, CopyIcon } from '../../utils/icons';
+import { CopyIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 
 type TranslateStatus = 'idle' | 'loading' | 'success' | 'error';
+
+function getPdfSelectionText(): string {
+  try {
+    const Reader = (window as any).Zotero?.Reader;
+    const tabID = (window as any).Zotero_Tabs?.selectedID;
+    if (Reader && tabID) {
+      const reader = Reader.getByTabID(tabID);
+      if (reader) {
+        const ranges = reader._internalReader?._primaryView?._selectionRanges;
+        if (ranges?.length) {
+          return ranges.map((r: any) => r.text).filter(Boolean).join('\n\n').trim();
+        }
+      }
+    }
+  } catch {}
+  return '';
+}
 
 interface TranslatePanelProps {
   onClose?: () => void;
@@ -21,18 +36,16 @@ interface TranslatePanelProps {
 
 export function TranslatePanel({ onClose }: TranslatePanelProps) {
   const api = useLeaderoAPI();
-  const pendingTranslate = useAtomValue(pendingTranslateAtom);
+  const [sourceText, setSourceText] = useState<string>('');
   const [status, setStatus] = useState<TranslateStatus>('idle');
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   const doTranslate = useCallback(async (text: string) => {
     if (!api?.translate || !text) return;
 
-    // Cancel any in-flight request
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -64,15 +77,15 @@ export function TranslatePanel({ onClose }: TranslatePanelProps) {
     }
   }, [api]);
 
-  // Auto-translate when pendingTranslate changes
+  // On mount: read current PDF selection and translate immediately
   useEffect(() => {
-    if (pendingTranslate?.text) {
-      doTranslate(pendingTranslate.text);
+    const text = getPdfSelectionText();
+    if (text) {
+      setSourceText(text);
+      doTranslate(text);
     }
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, [pendingTranslate?.text, doTranslate]);
+    return () => { abortRef.current?.abort(); };
+  }, [doTranslate]);
 
   const handleCopy = useCallback(async () => {
     if (!result) return;
@@ -84,60 +97,42 @@ export function TranslatePanel({ onClose }: TranslatePanelProps) {
   }, [result]);
 
   const handleRetry = useCallback(() => {
-    if (pendingTranslate?.text) {
-      doTranslate(pendingTranslate.text);
+    if (sourceText) doTranslate(sourceText);
+  }, [sourceText, doTranslate]);
+
+  const handleRefreshSelection = useCallback(() => {
+    const text = getPdfSelectionText();
+    if (text && text !== sourceText) {
+      setSourceText(text);
+      doTranslate(text);
     }
-  }, [pendingTranslate?.text, doTranslate]);
+  }, [sourceText, doTranslate]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Escape') onClose?.();
   }, [onClose]);
 
-  if (!pendingTranslate?.text) {
-    return (
-      <div className="translate-panel" tabIndex={-1}>
-        <div className="translate-panel-header">
-          <span className="translate-panel-title">{getString('translate-panel-title')}</span>
-          {onClose && <button className="translate-panel-close" onClick={onClose} title={getString('translate-panel-close')}>
-            <CloseIcon size={ICON.sm} />
-          </button>}
-        </div>
-        <div className="translate-panel-result-area">
-          <div className="translate-panel-loading">
-            <span>{getString('translate-select-text') || 'Select text to translate'}</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div
-      ref={panelRef}
-      className="translate-panel"
-      onKeyDown={handleKeyDown}
-      tabIndex={-1}
-    >
-      {/* Header */}
-      <div className="translate-panel-header">
-        <span className="translate-panel-title">{getString('translate-panel-title')}</span>
-        {onClose && <button className="translate-panel-close" onClick={onClose} title={getString('translate-panel-close')}>
-          <CloseIcon size={ICON.sm} />
-        </button>}
-      </div>
-
+    <div className="translate-panel" onKeyDown={handleKeyDown} tabIndex={-1}>
       {/* Source text */}
-      <div className="translate-panel-source">
-        <div
-          className="translate-panel-source-text"
-          onClick={(e) => (e.currentTarget.classList.toggle('collapsed'))}
-        >
-          {pendingTranslate.text}
+      {sourceText && (
+        <div className="translate-panel-source">
+          <div className="translate-panel-source-label">{getString('translate-source-label')}</div>
+          <div className="translate-panel-source-text">{sourceText}</div>
+          <button className="translate-panel-refresh-btn" onClick={handleRefreshSelection}>
+            {getString('translate-refresh-selection')}
+          </button>
         </div>
-      </div>
+      )}
 
       {/* Result area */}
       <div className="translate-panel-result-area">
+        {!sourceText && status === 'idle' && (
+          <div className="translate-panel-placeholder">
+            {getString('translate-select-text') || 'Select text in the PDF to translate'}
+          </div>
+        )}
+
         {status === 'loading' && (
           <div className="translate-panel-loading">
             <div className="translate-panel-spinner" />

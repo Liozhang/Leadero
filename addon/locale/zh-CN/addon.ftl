@@ -344,6 +344,9 @@ translate-section-tooltip = 翻译选中文本
 paper-graph-section-header = 论文图谱
 paper-graph-section-tooltip = 引文图谱
 translate-select-text = 在 PDF 中选择要翻译的文本
+translate-source-label = 原文
+translate-refresh-selection = 刷新选区
+translate-enabled-label = 在阅读器侧边栏启用翻译功能
 
 # Paper Graph panel
 paper-graph-build = 构建图谱
