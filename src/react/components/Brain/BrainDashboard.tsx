@@ -552,7 +552,7 @@ function BrainConceptsTab(): React.ReactElement {
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
                 <span className="cm-name">{c.concept}</span>
                 <span className="cm-domain">{c.domain || '—'}</span>
-                <span className="cm-level">{c.level || 'L3'}</span>
+                <span className="cm-level">{LEVEL_NAMES(c.level || 'L3')}</span>
               </div>
             ))}
           </div>
@@ -641,7 +641,7 @@ function BrainConceptsTab(): React.ReactElement {
                     <div key={r.id} className="brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })} style={{ cursor: 'pointer' }}>
                       <span className="brain-relation-type">{r.relationType?.replace(/_/g, ' ')}</span>
                       <span className="brain-relation-name">{r.conceptName}</span>
-                      {r.conceptLevel && <span className={`brain-concept-level ${r.conceptLevel}`} style={{ fontSize: 10 }}>{r.conceptLevel}</span>}
+                      {r.conceptLevel && <span className={`brain-concept-level ${r.conceptLevel}`} style={{ fontSize: 10 }}>{LEVEL_NAMES(r.conceptLevel)}</span>}
                     </div>
                   ))}
                 </div>
@@ -845,7 +845,7 @@ function BrainInsightsTab(): React.ReactElement {
         for (const [dom, domItems] of Object.entries(byDomain)) {
           lines.push(`## ${dom} (${domItems.length})\n`);
           for (const c of domItems) {
-            lines.push(`- **${c.concept}** (${c.level || 'L3'}${c.confidence != null ? `, ${getString('brain-confidence')} ${Math.round(c.confidence * 100)}%` : ''})`);
+            lines.push(`- **${c.concept}** (${LEVEL_NAMES(c.level || 'L3')}${c.confidence != null ? `, ${getString('brain-confidence')} ${Math.round(c.confidence * 100)}%` : ''})`);
             if (c.description) lines.push(`  ${c.description}`);
           }
           lines.push('');

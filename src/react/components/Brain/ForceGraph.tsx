@@ -53,6 +53,14 @@ const LEVEL_COLORS: Record<string, string> = {
   L4: '#16a34a',
   L5: '#7c3aed',
 };
+
+const LEVEL_LABELS: Record<string, string> = {
+  L1: 'L1 — Implementation Details',
+  L2: 'L2 — Concrete Methods',
+  L3: 'L3 — Methodology',
+  L4: 'L4 — Theoretical Framework',
+  L5: 'L5 — Meta-Paradigm',
+};
 const DEFAULT_NODE_COLOR = '#94a3b8';
 
 const EDGE_CFG: Record<string, { color: string; dash: string; directed: boolean }> = {
@@ -355,7 +363,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
         >
           <div className="brain-force-tooltip-title">{hovNode.label}</div>
           <div className="brain-force-tooltip-meta">
-            {hovNode.level} &middot; {hovNode.domain || 'General'} &middot; {(hovNode.confidence * 100).toFixed(0)}%
+            {LEVEL_LABELS[hovNode.level] || hovNode.level} &middot; {hovNode.domain || 'General'} &middot; {(hovNode.confidence * 100).toFixed(0)}%
           </div>
         </div>
       )}
