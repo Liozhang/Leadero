@@ -105,7 +105,7 @@ const handlers = {
       );
     }
 
-    note.setNote(currentContent + "\n\n" + args.content);
+    note.setNote(currentContent + "\n\n" + resolveCitationContent(args.content));
     await note.saveTx();
 
     return {
@@ -289,7 +289,7 @@ const handlers = {
     }
 
     const position = args.position || "after";
-    const safeContent = sanitizeNoteHtml(args.content);
+    const safeContent = resolveCitationContent(args.content);
 
     // Parse the insertion content into DOM nodes
     const tempDiv = doc.createElement("div");
@@ -344,10 +344,255 @@ const handlers = {
     };
   },
 
+  // ── Citation Operations ──────────────────────────────────────
+
+  /**
+   * Extract all Zotero-native citations from a note.
+   * Pure code: DOMParser + querySelectorAll + Zotero.URI API.
+   */
+  async getNoteCitations(args: { noteId: number }): Promise<any> {
+    const note = await Zotero.Items.getAsync(args.noteId);
+    if (!note) throw new Error(`Note ${args.noteId} not found`);
+    if (!note.isNote()) throw new Error(`Item ${args.noteId} is not a note`);
+
+    const html = note.getNote() || "";
+    if (!html) {
+      return { noteId: args.noteId, totalCitations: 0, citations: [] };
+    }
+
+    const { contentRoot } = parseNoteHtml(html);
+    const citationSpans = contentRoot.querySelectorAll('span.citation[data-citation]');
+
+    const citations: any[] = [];
+
+    for (const span of citationSpans) {
+      const dataCitation = span.getAttribute("data-citation");
+      if (!dataCitation) continue;
+
+      try {
+        const citation = JSON.parse(decodeURIComponent(dataCitation));
+        const citationItems = citation.citationItems;
+        if (!citationItems || citationItems.length === 0) continue;
+
+        // Collect ALL URIs/IDs for this span (no dedup at span level)
+        const itemIds: number[] = [];
+        const uris: string[] = [];
+        for (const ci of citationItems) {
+          const uri = ci.uris?.[0];
+          if (!uri) continue;
+          uris.push(uri);
+
+          const parsed = (Zotero as any).URI.getURIItemLibraryKey(uri);
+          if (parsed?.libraryID != null && parsed?.key) {
+            const item = await Zotero.Items.getByLibraryAndKeyAsync(parsed.libraryID, parsed.key);
+            if (item) itemIds.push(item.id);
+          }
+        }
+
+        // Extract locator from properties
+        const props = citation.properties || {};
+        const locator = props.locator
+          ? `${props.label || "p."} ${props.locator}`.trim()
+          : undefined;
+
+        citations.push({
+          itemIds,
+          uris,
+          formatted: (span.textContent || "").trim(),
+          locator,
+          prefix: props.prefix || undefined,
+          suffix: props.suffix || undefined,
+        });
+      } catch {
+        // Malformed data-citation JSON — skip
+      }
+    }
+
+    return {
+      noteId: args.noteId,
+      totalCitations: citations.length,
+      uniqueItemIds: [...new Set(citations.flatMap(c => c.itemIds))],
+      citations,
+    };
+  },
+
+  /**
+   * Insert a Zotero-native citation span into a note.
+   * Pure code: builds citation JSON → encodes → inserts into note DOM → updates data-citation-items.
+   */
+  async addCitationToNote(
+    args: {
+      noteId: number;
+      itemId: number;
+      position?: "end" | "after-heading";
+      heading?: string;
+      locator?: string;
+    },
+    context?: any,
+  ): Promise<any> {
+    const note = await Zotero.Items.getAsync(args.noteId);
+    if (!note) throw new Error(`Note ${args.noteId} not found`);
+    if (!note.isNote()) throw new Error(`Item ${args.noteId} is not a note`);
+
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    // Save version before modifying
+    const currentHtml = note.getNote() || "";
+    if (currentHtml) {
+      await noteVersionStore.saveVersion(
+        args.noteId,
+        currentHtml,
+        "ai",
+        "add-citation-to-note",
+        context?.sessionId,
+      );
+    }
+
+    // Build citation JSON
+    const uri = (Zotero as any).URI.getItemURI(item);
+    if (!uri) {
+      return { success: false, error: "Cannot generate URI for item" };
+    }
+
+    let itemData: any;
+    try {
+      itemData = (Zotero.Utilities as any).Item.itemToCSLJSON(item);
+    } catch {
+      return { success: false, error: `Cannot convert item ${args.itemId} to citation format` };
+    }
+
+    const properties: any = {};
+    if (args.locator) {
+      properties.label = "page";
+      properties.locator = args.locator;
+    }
+
+    const citation = {
+      citationItems: [{ uris: [uri] }],
+      properties,
+    };
+
+    const encoded = encodeURIComponent(JSON.stringify(citation));
+
+    // Get formatted display text (|| not ?? — empty string is also invalid)
+    const formatted = (Zotero as any).EditorInstanceUtilities?.formatCitation?.({
+      citationItems: [{ uris: [uri], itemData }],
+      properties,
+    }) || (item.getField("title") || "").slice(0, 30);
+
+    // Build citation span element
+    const citationHtml = `<span class="citation" data-citation="${encoded}">${formatted}</span>`;
+
+    const { doc, contentRoot } = parseNoteHtml(currentHtml);
+
+    // Insert at specified position
+    const position = args.position || "end";
+    if (position === "after-heading" && args.heading) {
+      const sections = extractSections(contentRoot);
+      const lowerQuery = args.heading.toLowerCase();
+      const match = sections.find(s => s.title.toLowerCase().includes(lowerQuery));
+      if (!match) {
+        return { success: false, error: `Heading "${args.heading}" not found` };
+      }
+      // Insert after the heading element
+      const tempDiv = doc.createElement("div");
+      tempDiv.innerHTML = citationHtml;
+      for (const node of Array.from(tempDiv.childNodes)) {
+        match.headingNode.after(node);
+      }
+    } else {
+      // Default: append to end of note
+      const tempDiv = doc.createElement("div");
+      tempDiv.innerHTML = `<p>${citationHtml}</p>`;
+      for (const node of Array.from(tempDiv.childNodes)) {
+        contentRoot.appendChild(node);
+      }
+    }
+
+    // Update data-citation-items container (Schema v2) via DOM attributes
+    // instead of regex — avoids fragile string matching on serialized HTML.
+    const allCitationSpans = contentRoot.querySelectorAll('span.citation[data-citation]');
+    const citationItemsByUri = new Map<string, any>();
+
+    for (const span of allCitationSpans) {
+      const dataAttr = span.getAttribute("data-citation");
+      if (!dataAttr) continue;
+      try {
+        const c = JSON.parse(decodeURIComponent(dataAttr));
+        for (const ci of c.citationItems) {
+          const u = ci.uris?.[0];
+          if (u && !citationItemsByUri.has(u)) {
+            const parsed = (Zotero as any).URI.getURIItemLibraryKey(u);
+            if (parsed?.libraryID != null && parsed?.key) {
+              const ciItem = await Zotero.Items.getByLibraryAndKeyAsync(parsed.libraryID, parsed.key);
+              if (ciItem) {
+                let ciItemData: any;
+                try {
+                  ciItemData = (Zotero.Utilities as any).Item.itemToCSLJSON(ciItem);
+                } catch {
+                  continue;
+                }
+                citationItemsByUri.set(u, { uris: [u], itemData: ciItemData });
+              }
+            }
+          }
+        }
+      } catch { /* skip malformed */ }
+    }
+
+    // Set data-citation-items directly on the contentRoot element (the Schema v2 <div>)
+    // before serializing. This avoids the fragile regex approach entirely.
+    if (citationItemsByUri.size > 0) {
+      const aggregated = JSON.stringify([...citationItemsByUri.values()]);
+      const encodedItems = encodeURIComponent(aggregated);
+
+      if (contentRoot.tagName === "DIV") {
+        contentRoot.setAttribute("data-citation-items", encodedItems);
+        contentRoot.setAttribute("data-schema-version", "2");
+      } else {
+        // contentRoot is <body> (no existing wrapper) — wrap in a Schema v2 <div>
+        const wrapper = doc.createElement("div");
+        wrapper.setAttribute("data-schema-version", "2");
+        wrapper.setAttribute("data-citation-items", encodedItems);
+        wrapper.innerHTML = contentRoot.innerHTML;
+        doc.body.appendChild(wrapper);
+        doc.body.removeChild(contentRoot as Element);
+      }
+    }
+
+    const finalHtml = serializeNoteHtml(doc);
+    note.setNote(finalHtml);
+    await note.saveTx();
+
+    return {
+      success: true,
+      noteId: args.noteId,
+      citedItemId: args.itemId,
+      uri,
+      formatted,
+      locator: args.locator,
+      position,
+      newLength: finalHtml.length,
+    };
+  },
+
 };
 
 export default handlers;
 
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, "");
+}
+
+/**
+ * Convert AI-generated content containing [[itemId:N]] citation markers
+ * to Zotero-native HTML with proper citation spans.
+ * If no citation markers are present, return the content as-is.
+ */
+function resolveCitationContent(content: string): string {
+  if (!/\[\[itemId:\d+\]\]/.test(content)) {
+    return sanitizeNoteHtml(content);
+  }
+  return noteMarkdownToHtml(content);
 }

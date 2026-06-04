@@ -383,6 +383,50 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "add-citation-to-note",
+        name: "Add Citation to Note",
+        description:
+          "Insert a Zotero-native citation span into a note at a specific position. The citation is fully compatible with Zotero's citation system and will be recognized by the Word/LibreOffice plugin. Optionally add a page/locator suffix. Use get-note-citations first to check existing citations.",
+        category: "write",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to insert citation into",
+            required: true,
+          },
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to cite",
+            required: true,
+          },
+          {
+            name: "position",
+            type: "string",
+            description: 'Insert position: "end" (append to note end, default), "after-heading" (insert after a heading)',
+            required: false,
+            enum: ["end", "after-heading"],
+          },
+          {
+            name: "heading",
+            type: "string",
+            description: "Target heading text when position is after-heading (fuzzy match)",
+            required: false,
+          },
+          {
+            name: "locator",
+            type: "string",
+            description: 'Page number or locator value (e.g., "42", "123-125"). Label is always "page".',
+            required: false,
+          },
+        ],
+        handler: "addCitationToNote",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "link-citations",
         name: "Link Citations",
         description:

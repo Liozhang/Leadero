@@ -229,6 +229,25 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "get-note-citations",
+        name: "Get Note Citations",
+        description:
+          "Extract all Zotero citations from a note. Returns item IDs, formatted text, locators (page numbers, etc.), and surrounding context for each citation. Use this to audit which sources are cited in a note, find specific citations, or gather cited item IDs for further processing.",
+        category: "read",
+        parameters: [
+          {
+            name: "noteId",
+            type: "number",
+            description: "Note ID to analyze",
+            required: true,
+          },
+        ],
+        handler: "getNoteCitations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "get-reading-progress",
         name: "Get Reading Progress",
         description: "Get reading progress and statistics for items in the library. Returns reading status, page progress, and optionally time-based statistics. For a single item, pass itemId. For library-wide stats, omit itemId.",

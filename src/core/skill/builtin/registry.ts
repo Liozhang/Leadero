@@ -707,7 +707,8 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         case "update-note":
         case "append-to-note":
         case "replace-in-note":
-        case "insert-at-heading": {
+        case "insert-at-heading":
+        case "add-citation-to-note": {
           const note = await Zotero.Items.getAsync(args.noteId);
           return note ? note.getNote() : null;
         }
@@ -825,7 +826,8 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         }
         case "append-to-note":
         case "replace-in-note":
-        case "insert-at-heading": {
+        case "insert-at-heading":
+        case "add-citation-to-note": {
           const originalContent: string = preState || "";
           const label = toolName === "replace-in-note" ? "Replace in note" :
                         toolName === "insert-at-heading" ? "Insert at heading" :
