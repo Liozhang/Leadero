@@ -1,0 +1,253 @@
+// ── Domain Discovery Type Definitions ──
+
+/** 11 entity types across research dimensions */
+export type EntityType =
+  | 'researcher'
+  | 'journal'
+  | 'technology'
+  | 'lab'
+  | 'institution'
+  | 'company'
+  | 'conference'
+  | 'funding_agency'
+  | 'dataset'
+  | 'opensource_project'
+  | 'key_paper';
+
+/** 9 relation types */
+export type RelationType =
+  | 'works_at'
+  | 'publishes_in'
+  | 'uses_technology'
+  | 'competes_with'
+  | 'collaborates_with'
+  | 'funded_by'
+  | 'developed_by'
+  | 'presented_at'
+  | 'affiliated_with';
+
+/** Domain status lifecycle */
+export type DomainStatus = 'draft' | 'mining' | 'active' | 'paused' | 'archived';
+
+/** Activity importance level */
+export type ActivityImportance = 'low' | 'medium' | 'high';
+
+/** Entity source */
+export type EntitySource = 'ai' | 'manual';
+
+// ── Database row types ──
+
+export interface ResearchDomain {
+  id: string;
+  name: string;
+  seed_keywords: string;  // JSON string[]
+  seed_paper_ids: string;  // JSON number[]
+  scope: string;
+  status: DomainStatus;
+  mining_progress: string; // JSON MiningProgress
+  config: string;          // JSON DomainConfig
+  created_at: number;
+  updated_at: number;
+}
+
+export interface DomainEntity {
+  id: number;
+  entity_type: EntityType;
+  name: string;
+  aliases: string;         // JSON string[]
+  description: string;
+  domain_id: string;
+  domain_name: string;
+  metadata: string;        // JSON, per-entity-type fields
+  confidence: number;
+  relevance_score: number;
+  mention_count: number;
+  related_item_ids: string; // JSON number[]
+  is_in_library: number;    // 0 | 1
+  source: EntitySource;
+  source_urls: string;      // JSON string[]
+  source_queries: string;   // JSON string[]
+  last_active_at: number | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface EntityRelation {
+  id: number;
+  source_type: EntityType;
+  source_name: string;
+  target_type: EntityType;
+  target_name: string;
+  relation_type: RelationType;
+  strength: number;
+  evidence: string | null;
+  domain_id: string;
+  created_at: number;
+}
+
+export interface DomainActivity {
+  id: number;
+  domain_id: string;
+  activity_type: string;
+  title: string;
+  description: string | null;
+  importance: ActivityImportance;
+  related_entity_ids: string; // JSON number[]
+  timestamp: number;
+  is_read: number; // 0 | 1
+}
+
+// ── JSON sub-types (stored as TEXT in DB) ──
+
+export interface MiningProgress {
+  phase: string;
+  entitiesFound: number;
+  queriesRun: number;
+  startedAt: number;
+}
+
+export interface DomainConfig {
+  cronEnabled: boolean;
+  cronSchedule: string;
+}
+
+// ── Per-entity-type metadata (stored in metadata JSON column) ──
+
+export interface ResearcherMetadata {
+  affiliation?: string;
+  hIndex?: number;
+  researchTopics?: string[];
+  homepage?: string;
+  googleScholar?: string;
+  orcid?: string;
+}
+
+export interface JournalMetadata {
+  issn?: string;
+  publisher?: string;
+  impactFactor?: number;
+  category?: string;
+  rssUrl?: string;
+}
+
+export interface TechnologyMetadata {
+  category?: string;
+  maturityLevel?: string;
+  alternatives?: string[];
+  relatedTools?: string[];
+}
+
+export interface LabMetadata {
+  parentInstitution?: string;
+  pi?: string;
+  members?: string[];
+  homepage?: string;
+}
+
+export interface InstitutionMetadata {
+  country?: string;
+  type?: string;
+  departments?: string[];
+}
+
+export interface CompanyMetadata {
+  industry?: string;
+  size?: string;
+  products?: string[];
+  funding?: string;
+}
+
+export interface ConferenceMetadata {
+  frequency?: string;
+  nextDate?: string;
+  location?: string;
+  acceptanceRate?: number;
+  CCF?: string;
+}
+
+export interface FundingAgencyMetadata {
+  country?: string;
+  totalBudget?: string;
+  focusAreas?: string[];
+}
+
+export interface DatasetMetadata {
+  size?: string;
+  format?: string;
+  license?: string;
+  benchmarkFor?: string[];
+}
+
+export interface OpenSourceProjectMetadata {
+  language?: string;
+  stars?: number;
+  maintainers?: string[];
+  repoUrl?: string;
+}
+
+export interface KeyPaperMetadata {
+  doi?: string;
+  year?: number;
+  citations?: number;
+  venue?: string;
+  isInLibrary?: boolean;
+}
+
+// ── API payload types ──
+
+export interface CreateDomainPayload {
+  name: string;
+  seedKeywords?: string[];
+  seedPaperIds?: number[];
+  scope?: string;
+}
+
+export interface UpdateDomainPayload {
+  name?: string;
+  seed_keywords?: string;
+  seed_paper_ids?: string;
+  scope?: string;
+  status?: DomainStatus;
+  mining_progress?: string;
+  config?: string;
+}
+
+export interface AddEntityPayload {
+  domainId: string;
+  entityType: EntityType;
+  name: string;
+  description: string;
+  metadata?: Record<string, any>;
+  relatedItemIds?: number[];
+  aliases?: string[];
+}
+
+export interface UpdateEntityPayload {
+  name?: string;
+  description?: string;
+  metadata?: string;
+  confidence?: number;
+  relevance_score?: number;
+  related_item_ids?: string;
+  is_in_library?: number;
+}
+
+export interface EntityGraph {
+  nodes: Array<{ id: string; type: EntityType; name: string; confidence: number }>;
+  edges: Array<{ source: string; target: string; relation_type: RelationType; strength: number }>;
+}
+
+export interface LibraryCheckResult {
+  name: string;
+  itemIds: number[];
+  isInLibrary: boolean;
+}
+
+// ── Pagination ──
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}

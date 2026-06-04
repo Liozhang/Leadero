@@ -1,0 +1,75 @@
+/**
+ * DiscoveryWindowManager — Singleton manager for the Domain Discovery window.
+ *
+ * Follows BrainWindowManager pattern.
+ *
+ * @module ui/discovery/DiscoveryWindowManager
+ */
+
+import { DiscoveryWindowBridge } from './DiscoveryWindowBridge';
+
+class DiscoveryWindowManager {
+  private discoveryWin: Window | null = null;
+  private bridge: DiscoveryWindowBridge | null = null;
+
+  async openDiscovery(): Promise<void> {
+    // If window exists, focus it
+    if (this.discoveryWin && !(this.discoveryWin as any).closed) {
+      try {
+        this.discoveryWin.focus();
+        return;
+      } catch {
+        this.discoveryWin = null;
+        this.bridge = null;
+      }
+    }
+
+    // Get main Zotero window
+    const wm = Components.classes[
+      '@mozilla.org/appshell/window-mediator;1'
+    ].getService(Components.interfaces.nsIWindowMediator);
+    const mainWindow = wm.getMostRecentWindow('navigator:browser');
+    if (!mainWindow) return;
+
+    // Create bridge
+    this.bridge = new DiscoveryWindowBridge();
+
+    // Open XUL window
+    const discoveryWin = mainWindow.openDialog(
+      'chrome://leadero/content/discovery/discoveryWindow.xhtml',
+      'leadero-discovery-window',
+      'chrome,resizable,centerscreen,dialog=false,width=1100,height=750',
+    );
+
+    if (!discoveryWin) return;
+
+    this.discoveryWin = discoveryWin;
+
+    // Initialize bridge synchronously (same pattern as BrainWindowManager)
+    this.bridge.initialize(discoveryWin);
+
+    // Clean up on window close
+    discoveryWin.addEventListener(
+      'unload',
+      () => {
+        this.discoveryWin = null;
+        this.bridge = null;
+      },
+      { once: true },
+    );
+  }
+
+  closeDiscovery(): void {
+    if (this.discoveryWin && !(this.discoveryWin as any).closed) {
+      try {
+        this.discoveryWin.close();
+      } catch {
+        // Ignore
+      }
+    }
+    this.discoveryWin = null;
+    this.bridge = null;
+  }
+}
+
+export default new DiscoveryWindowManager();

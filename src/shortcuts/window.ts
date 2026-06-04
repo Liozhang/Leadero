@@ -5,6 +5,7 @@ import researchWindowManager from "../ui/research/ResearchWindowManager";
 import usageWindowManager from "../ui/usage/UsageWindowManager";
 import graphWindowManager from "../ui/graph/GraphWindowManager";
 import extractWindowManager from "../ui/extract/ExtractWindowManager";
+import discoveryWindowManager from "../ui/discovery/DiscoveryWindowManager";
 
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -84,5 +85,9 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
   openCronManager: async (_ctx: ShortcutContext) => {
     const { openCronManagerDialog } = await import("../modules/cronManagerDialog");
     openCronManagerDialog();
+  },
+
+  openDiscoveryDashboard: async (_ctx: ShortcutContext) => {
+    await discoveryWindowManager.openDiscovery();
   },
 };

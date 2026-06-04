@@ -1,0 +1,365 @@
+/**
+ * DiscoveryWindowBridge — Communication bridge for Domain Discovery iframe.
+ *
+ * Follows BrainWindowBridge pattern. Handles discovery API + locale routing.
+ * Protocol:
+ *   request:  { type: 'leadero-req', id, method, payload }
+ *   response: { type: 'leadero-res', id, payload }   (payload wraps { success, data/error })
+ *   notify:   { type: 'leadero-notify', event, payload }
+ *
+ * @module ui/discovery/DiscoveryWindowBridge
+ */
+
+import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
+
+/** All locale keys used by Discovery Dashboard React UI */
+const DISCOVERY_LOCALE_KEYS: string[] = [
+  // Navigation
+  'discovery-title', 'discovery-empty-title', 'discovery-empty-desc',
+  // DomainList
+  'discovery-domains-title', 'discovery-no-domains', 'discovery-create-first',
+  'discovery-status-draft', 'discovery-status-mining', 'discovery-status-active',
+  'discovery-status-paused', 'discovery-status-archived',
+  // CreateWizard
+  'discovery-create-title', 'discovery-step1-name', 'discovery-step1-keywords',
+  'discovery-step1-scope', 'discovery-step2-scoping', 'discovery-step3-mining',
+  'discovery-create-btn', 'discovery-cancel', 'discovery-next', 'discovery-back',
+  // DomainDetail Tabs
+  'discovery-tab-overview', 'discovery-tab-researcher', 'discovery-tab-journal',
+  'discovery-tab-technology', 'discovery-tab-lab', 'discovery-tab-institution',
+  'discovery-tab-company', 'discovery-tab-conference', 'discovery-tab-funding_agency',
+  'discovery-tab-dataset', 'discovery-tab-opensource_project', 'discovery-tab-key_paper',
+  // EntityCard
+  'discovery-confidence', 'discovery-in-library', 'discovery-source-ai', 'discovery-source-manual',
+  'discovery-edit', 'discovery-delete',
+  // ManualEntityForm
+  'discovery-add-entity', 'discovery-edit-entity', 'discovery-entity-name',
+  'discovery-entity-type', 'discovery-entity-description', 'discovery-save', 'discovery-cancel',
+  // Mining
+  'discovery-start-mining', 'discovery-cancel-mining',
+  'discovery-mining-phase-scoping', 'discovery-mining-phase-search',
+  'discovery-mining-phase-relations', 'discovery-mining-phase-synthesis',
+  // Actions
+  'discovery-pause', 'discovery-resume', 'discovery-delete-domain',
+  'discovery-delete-confirm', 'discovery-delete-domain-confirm',
+  // Search
+  'discovery-search-placeholder',
+  // Detail / Entity
+  'discovery-loading', 'discovery-refresh', 'discovery-create-btn',
+  'discovery-back', 'discovery-entities', 'discovery-no-entities',
+  'discovery-add-entity', 'discovery-entity-name', 'discovery-entity-type',
+  'discovery-entity-description', 'discovery-entity-details',
+  'discovery-save', 'discovery-saving', 'discovery-save-error',
+  'discovery-edit-entity', 'discovery-cancel',
+  'discovery-show-more', 'discovery-show-less',
+  'discovery-in-library',
+  // Graph / Activity
+  'discovery-entity-graph', 'discovery-no-relations',
+  'discovery-recent-activity', 'discovery-no-activity', 'discovery-load-more',
+  // Mining
+  'discovery-mining-title', 'discovery-mining-domain',
+  'discovery-mining-wait', 'discovery-mining-info-title', 'discovery-mining-info-desc',
+  'discovery-name-required', 'discovery-keywords-required',
+  'discovery-create-error', 'discovery-creating', 'discovery-start-mining',
+  // Domain status
+  'discovery-updated', 'discovery-detail-title',
+];
+
+export class DiscoveryWindowBridge {
+  private win: Window | null = null;
+  private iframeWindow: Window | null = null;
+  private destroyed = false;
+  private miningEngines = new Map<string, { cancel(): void }>();
+
+  initialize(win: Window): void {
+    this.win = win;
+    (win as any).__discoveryBridge = this;
+  }
+
+  setIframeWindow(iframeWindow: Window): void {
+    this.iframeWindow = iframeWindow;
+  }
+
+  handleIframeMessage(data: any, source: Window): void {
+    if (this.destroyed) return;
+    if (!data || typeof data !== 'object') return;
+
+    const type = data.type || '';
+    if (type === 'leadero-req' && data.id != null) {
+      setTimeout(() => {
+        this.handleRequest(data.method, data.payload, data.id, source).catch((e: any) => {
+          this.sendResponse(data.id, null, e.message || String(e), source);
+        });
+      }, 0);
+    } else if (type === 'leadero-notify') {
+      this.handleNotify(data.event, data.payload);
+    }
+  }
+
+  private async handleRequest(
+    method: string,
+    payload: any,
+    id: string | number,
+    source: Window,
+  ): Promise<void> {
+    let result: any = null;
+    let error: string | null = null;
+
+    try {
+      switch (method) {
+        // === Domain CRUD ===
+        case 'discovery.listDomains': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.listDomains();
+          break;
+        }
+        case 'discovery.createDomain': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.createDomain(payload);
+          break;
+        }
+        case 'discovery.updateDomain': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.updateDomain(payload?.id, payload?.patch);
+          result = { success: true };
+          break;
+        }
+        case 'discovery.deleteDomain': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.deleteDomain(payload?.id);
+          result = { success: true };
+          break;
+        }
+        case 'discovery.pauseDomain': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.updateDomainStatus(payload?.id, 'paused');
+          result = { success: true };
+          break;
+        }
+        case 'discovery.resumeDomain': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.updateDomainStatus(payload?.id, 'active');
+          result = { success: true };
+          break;
+        }
+
+        // === Mining ===
+        case 'discovery.startMining': {
+          // Prevent duplicate mining on same domain (W2)
+          if (this.miningEngines.has(payload?.domainId)) {
+            error = `Mining already running for domain ${payload?.domainId}`;
+            break;
+          }
+          const { default: DomainDiscoveryEngine } = await import('../../core/discovery/DomainDiscoveryEngine');
+          const engine = new DomainDiscoveryEngine();
+          this.miningEngines.set(payload?.domainId, engine);
+          const domainId = payload?.domainId;
+          engine.runDiscovery(domainId, (event, p) => {
+            if (event === 'miningProgress') {
+              this.sendNotifyToIframe('discovery.miningProgress', p);
+            } else if (event === 'miningComplete' || event === 'miningError') {
+              this.sendNotifyToIframe(`discovery.${event}`, p);
+              this.miningEngines.delete(domainId);
+            }
+          }).catch(() => { /* engine handles errors */ });
+          result = { success: true };
+          break;
+        }
+        case 'discovery.cancelMining': {
+          const engine = this.miningEngines.get(payload?.domainId);
+          if (engine) {
+            engine.cancel();
+            this.miningEngines.delete(payload?.domainId);
+          }
+          result = { success: true };
+          break;
+        }
+
+        // === Domain State ===
+        case 'discovery.getDomainState': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          const domain = await store.getDomain(payload?.domainId);
+          if (!domain) { error = `Domain ${payload?.domainId} not found`; break; }
+          const [entityCounts, activities] = await Promise.all([
+            store.getDomainEntityCounts(payload?.domainId),
+            store.getActivities(payload?.domainId, 1, 10),
+          ]);
+          result = { domain, entityCounts, recentActivities: activities.items };
+          break;
+        }
+
+        // === Cron Tracking ===
+        case 'discovery.enableTracking': {
+          const { default: DiscoveryCronManager } = await import('../../core/discovery/DiscoveryCronManager');
+          const job = await DiscoveryCronManager.enableTracking(
+            payload?.domainId,
+            payload?.cronExpr,
+          );
+          result = job;
+          break;
+        }
+        case 'discovery.disableTracking': {
+          const { default: DiscoveryCronManager } = await import('../../core/discovery/DiscoveryCronManager');
+          await DiscoveryCronManager.disableTracking(payload?.domainId);
+          result = { success: true };
+          break;
+        }
+
+        // === Entities ===
+        case 'discovery.getEntities': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.getEntities(
+            payload?.domainId,
+            payload?.entityType,
+            payload?.page || 1,
+            payload?.pageSize || 20,
+            payload?.sortBy,
+          );
+          break;
+        }
+        case 'discovery.searchEntities': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.searchEntities(payload?.domainId, payload?.query);
+          break;
+        }
+        case 'discovery.addEntity': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.addEntity(payload);
+          break;
+        }
+        case 'discovery.updateEntity': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.updateEntity(payload?.entityId, payload?.patch);
+          // Return updated entity so discRequest recognizes success (L17)
+          const updated = await store.getEntity(payload?.entityId);
+          result = { success: true, data: updated };
+          break;
+        }
+        case 'discovery.deleteEntity': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.deleteEntity(payload?.entityId);
+          result = { success: true, data: { deleted: true } };
+          break;
+        }
+        case 'discovery.getEntityDetail': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          const entity = await store.getEntity(payload?.entityId);
+          const relations = await store.getRelationsForEntity(payload?.entityId);
+          result = { entity, relations };
+          break;
+        }
+
+        // === Relations ===
+        case 'discovery.getEntityGraph': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.getEntityGraph(payload?.domainId, payload?.entityType);
+          break;
+        }
+
+        // === Activities ===
+        case 'discovery.getActivities': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.getActivities(
+            payload?.domainId,
+            payload?.page || 1,
+            payload?.pageSize || 20,
+          );
+          break;
+        }
+        case 'discovery.markActivityRead': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.markActivityRead(payload?.activityId);
+          result = { success: true };
+          break;
+        }
+
+        // === Library Cross-Reference ===
+        case 'discovery.checkLibrary': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.checkLibrary(payload?.entityNames, payload?.entityType);
+          break;
+        }
+
+        // === i18n ===
+        case 'locale.getString': {
+          const api = buildLeaderoAPI();
+          result = api.locale.getString(payload?.key, payload?.args);
+          break;
+        }
+        case 'locale.getAll': {
+          const api2 = buildLeaderoAPI();
+          const localeMap: Record<string, string> = {};
+          for (const key of DISCOVERY_LOCALE_KEYS) {
+            try { localeMap[key] = api2.locale.getString(key); }
+            catch { localeMap[key] = key; }
+          }
+          result = localeMap;
+          break;
+        }
+
+        default:
+          error = `Unknown discovery method: ${method}`;
+      }
+    } catch (e: any) {
+      error = e.message || String(e);
+    }
+
+    this.sendResponse(id, result, error, source);
+  }
+
+  private sendResponse(
+    id: string | number,
+    result: any,
+    error: string | null,
+    source: Window,
+  ): void {
+    if (this.destroyed) return;
+    try {
+      if (source.closed) return;
+      source.postMessage(
+        {
+          type: 'leadero-res',
+          id,
+          payload: error
+            ? { success: false, error }
+            : { success: true, data: result },
+        },
+        '*',
+      );
+    } catch {
+      // Window may have closed
+    }
+  }
+
+  private handleNotify(_event: string, _payload: any): void {
+    // Fire-and-forget notifications from Discovery Dashboard
+  }
+
+  /**
+   * Push a notification to the Discovery iframe via postMessage.
+   */
+  sendNotifyToIframe(event: string, payload: any): void {
+    if (this.destroyed) return;
+    try {
+      const target = this.iframeWindow;
+      if (!target || (target as any).closed) return;
+      target.postMessage(
+        { type: 'leadero-notify', event, payload },
+        '*',
+      );
+    } catch {
+      // Window may have closed
+    }
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    // Cancel all running mining engines to prevent AgentEngine leaks (C3)
+    for (const engine of this.miningEngines.values()) {
+      try { engine.cancel(); } catch { /* already stopping */ }
+    }
+    this.miningEngines.clear();
+    this.win = null;
+    this.iframeWindow = null;
+  }
+}

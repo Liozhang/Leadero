@@ -34,6 +34,7 @@ import cronHandlers from "./handlers/cron";
 import maintenanceHandlers from "./handlers/maintenance";
 import brainHandlers from "./handlers/brain";
 import htmlStorageHandlers from "./handlers/html-storage";
+import discoveryHandlers from "./handlers/discovery";
 
 // External skill modules (already split before this refactoring)
 import feedSkills from "./feedSkills";
@@ -102,6 +103,10 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   "brain-forget-concept": "agent",
   "brain-find-gaps": "agent",
   "brain-generate-digest": "agent",
+
+  // Discovery: entity extraction and domain search use AI
+  "discover-extract-entities": "agent",
+  "discover-search-domain": "agent",
 };
 
 // ── Aggregate all handler modules into one flat object ───────────
@@ -129,6 +134,7 @@ export const executeSkill = {
   ...maintenanceHandlers,
   ...brainHandlers,
   ...htmlStorageHandlers,
+  ...discoveryHandlers,
 
   // ── Feed / Duplicate / Retraction forwarding ────────────────────
 

@@ -1,0 +1,63 @@
+/*
+ * leadero-discovery.css
+ * Domain Discovery Dashboard styles.
+ * Aligned with Leadero design system: token-driven, accent-blue single-hue,
+ * surface + shadow hierarchy, --transition-fast interactions.
+ */
+
+/* ── Domain List ── */
+.leadero-root .leadero-discovery-domain-card {
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+.leadero-root .leadero-discovery-domain-card:hover {
+  border-color: var(--accent-primary) !important;
+}
+
+/* ── Status badges ── */
+.leadero-root .leadero-discovery-status-draft {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+.leadero-root .leadero-discovery-status-mining {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.leadero-root .leadero-discovery-status-active {
+  background: #dcfce7;
+  color: #166534;
+}
+.leadero-root .leadero-discovery-status-paused {
+  background: #fef3c7;
+  color: #92400e;
+}
+.leadero-root .leadero-discovery-status-archived {
+  background: #f3f4f6;
+  color: #9ca3af;
+}
+
+/* ── Entity Card ── */
+.leadero-root .leadero-discovery-entity-card {
+  transition: box-shadow var(--transition-fast);
+}
+.leadero-root .leadero-discovery-entity-card:hover {
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+
+/* ── Tab bar scroll ── */
+.leadero-root .leadero-discovery-tabs {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.leadero-root .leadero-discovery-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Animations ── */
+@keyframes leadero-discovery-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.leadero-root .leadero-discovery-spinner {
+  animation: leadero-discovery-spin 2s linear infinite;
+}

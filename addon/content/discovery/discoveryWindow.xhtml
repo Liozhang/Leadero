@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero/skin/zotero.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero/skin/overlay.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/zotero.css" type="text/css"?>
+<!DOCTYPE window>
+<window
+  id="leadero-discovery-window"
+  orient="vertical"
+  width="1100"
+  height="750"
+  minwidth="800"
+  minheight="600"
+  title="Leadero Discovery"
+  persist="screenX screenY width height"
+  windowtype="leadero:discovery"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml">
+
+  <script type="application/javascript" src="chrome://leadero/content/discovery/discoveryWindow.js"/>
+
+  <html:div id="leadero-discovery-iframe-container" class="leadero-root"
+    style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;overflow:hidden;">
+  </html:div>
+
+</window>

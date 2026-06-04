@@ -13,6 +13,7 @@ import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { GraphDashboard } from './components/Graph/GraphDashboard';
 import { ExtractDashboard } from './components/Extract/ExtractDashboard';
+import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
@@ -33,6 +34,7 @@ import leaderoUtilitiesCss from '../../addon/content/chat/react/leadero-utilitie
 import leaderoBrainCss from '../../addon/content/chat/react/leadero-brain.css';
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
+import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 import katexBundledCss from '../../addon/content/css/katex-bundled.css';
@@ -51,7 +53,7 @@ try {
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
     leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
-    leaderoUtilitiesCss, leaderoBrainCss, leaderoUsageCss, leaderoResearchDashCss,
+    leaderoUtilitiesCss, leaderoBrainCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }
@@ -258,6 +260,26 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
           root.render(
             <Provider store={store}>
               <ExtractDashboard />
+            </Provider>
+          );
+        });
+        return;
+      }
+      // Discovery Dashboard init
+      if (e.data?.type === 'leadero-discovery-init') {
+        cleanup();
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        initLocaleCache().then(() => {
+          root.render(
+            <Provider store={store}>
+              <DiscoveryDashboard />
+            </Provider>
+          );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <DiscoveryDashboard />
             </Provider>
           );
         });

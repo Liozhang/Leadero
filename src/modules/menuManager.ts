@@ -148,6 +148,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
     { id: "open-graph", l10n: "tools-open-graph", action: "openGraphDashboard" },
     { id: "open-extract", l10n: "tools-extract-references", action: "extractReferences" },
+    { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
     { id: "sep-2", type: "separator" },
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
     { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },

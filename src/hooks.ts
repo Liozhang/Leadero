@@ -100,10 +100,13 @@ async function onStartup() {
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
+    "DomainSchema", "DomainEntityStore",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
   const tokenUsageStore = (await import("./core/ai/TokenUsageStore")).default;
+  const domainSchema = (await import("./core/discovery/DomainSchema")).default;
+  const domainEntityStore = (await import("./core/discovery/DomainEntityStore")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -115,6 +118,8 @@ async function onStartup() {
     brainSchema.initialize(),
     academicBrainStore.initialize(),
     tokenUsageStore.initialize(),
+    domainSchema.initialize(),
+    domainEntityStore.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
