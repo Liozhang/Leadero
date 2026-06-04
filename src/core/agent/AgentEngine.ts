@@ -948,7 +948,6 @@ class AgentEngine {
           status: "executing",
           thinking: finalIterationThinking,
           tools: iterationTools,
-          lastTool: iterationTools[iterationTools.length - 1],
         });
 
         // Continue the loop to let the LLM process tool results

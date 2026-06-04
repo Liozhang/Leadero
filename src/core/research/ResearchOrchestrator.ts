@@ -654,12 +654,12 @@ class ResearchOrchestrator {
       onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
         agent.resolveApproval(approvalId, 'allow_session');
       },
-      onIteration: (iteration: number, info: { status: string; tools?: any[]; lastTool?: any }) => {
+      onIteration: (iteration: number, info: { status: string; tools?: any[] }) => {
         // iteration counts AgentEngine rounds; use as approximate tool call count
         report(`iter-${iteration}-${info.status}`, iteration, { toolCallCount: iteration });
 
         // Feed all tool calls to graph tracker and evidence store
-        const tools = info.tools || (info.lastTool ? [info.lastTool] : []);
+        const tools = info.tools || [];
         for (const tool of tools) {
           researchGraphTracker.update(
             tool.name,

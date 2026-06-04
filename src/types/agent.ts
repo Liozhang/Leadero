@@ -67,13 +67,6 @@ export interface AgentInput {
       success?: boolean;
       result?: string;
     }>;
-    /** @deprecated Use tools instead */
-    lastTool?: {
-      name: string;
-      arguments: Record<string, any> | string;
-      success?: boolean;
-      result?: string;
-    };
     /** Context compaction occurred */
     compaction?: {
       truncatedCount: number;

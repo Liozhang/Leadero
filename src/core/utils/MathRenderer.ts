@@ -66,7 +66,6 @@ export class MathRenderer {
         const script = document.createElement("script");
         script.src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js";
         script.onload = () => {
-          // @ts-ignore
           this.katex = window.katex;
           resolve();
         };

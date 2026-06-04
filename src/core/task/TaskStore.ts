@@ -120,7 +120,6 @@ class TaskStore {
 
   private rowToTask(row: any, tags: string[]): TaskData {
     const subtaskIds: string[] = [];
-    // TODO: Query subtasks - for now empty
 
     return {
       id: row.id,

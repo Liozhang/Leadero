@@ -118,8 +118,6 @@ class SoulManager {
   }
 
   getActiveSoulId(): string {
-    // During migration: local state is source of truth
-    // TODO: Eventually read directly from AppState
     return this.activeSoulId;
   }
 

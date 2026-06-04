@@ -38,11 +38,6 @@ class ProgressWindowManager {
         (progressWindow as any).canClose = options.canClose;
       }
 
-      // Note: addCallback might not be available in Zotero 8
-      // if (options.onClosed) {
-      //   (progressWindow as any).addCallback("closed", options.onClosed);
-      // }
-
       progressWindow.show();
       this.activeWindows.set(windowID, progressWindow);
 
