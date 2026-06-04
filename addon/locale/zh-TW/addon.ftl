@@ -1739,3 +1739,7 @@ brain-detail-keywords = 關鍵詞
 brain-detail-relations = 關聯概念
 brain-detail-created = 建立時間
 brain-detail-no-relations = 暫無關聯概念
+
+pdf-captcha-cancelled = 下載已取消：驗證未完成
+pdf-captcha-timeout = 下載失敗：驗證逾時
+pdf-captcha-not-pdf = 下載的內容不是有效的 PDF（可能被防護攔截）

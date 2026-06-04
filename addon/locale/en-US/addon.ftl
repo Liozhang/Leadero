@@ -1751,3 +1751,7 @@ brain-detail-keywords = Keywords
 brain-detail-relations = Related Concepts
 brain-detail-created = Created
 brain-detail-no-relations = No related concepts found
+
+pdf-captcha-cancelled = Download cancelled: verification was not completed
+pdf-captcha-timeout = Download failed: verification timed out
+pdf-captcha-not-pdf = Downloaded content is not a valid PDF (possible bot protection)

@@ -62,6 +62,7 @@ import AutoActions from "./core/AutoActions";
 // Multi-Agent System
 import AgentSessionManager from "./core/agent/AgentSessionManager";
 import { getPref, setPrefDynamic, getPrefDynamic } from "./utils/prefs";
+import { registerCaptchaHandlers } from "./core/metadata/CaptchaRegistration";
 
 import providerHealthChecker from "./core/search/ProviderHealthChecker";
 import hookManager from "./core/hooks/HookManager";
@@ -76,6 +77,7 @@ async function onStartup() {
   ]);
 
   initLocale();
+  registerCaptchaHandlers();
 
   // Register all services with AppStateManager for health tracking
   const allServices = [

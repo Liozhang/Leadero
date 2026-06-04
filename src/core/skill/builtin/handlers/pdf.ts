@@ -114,7 +114,7 @@ const handlers = {
         pdfUrl: result.url,
       };
     } catch (e: any) {
-      return { success: false, reason: e.message || "Download failed", itemId };
+      return { success: false, reason: translateCaptchaError(e), itemId };
     }
   },
 
@@ -212,3 +212,20 @@ const handlers = {
 };
 
 export default handlers;
+
+/**
+ * Translate Zotero BrowserRequest captcha-related errors into user-friendly messages.
+ */
+function translateCaptchaError(e: any): string {
+  const msg = e?.message || "";
+  if (msg.includes("User closed the viewer")) {
+    return "Download cancelled: verification was not completed";
+  }
+  if (msg.includes("timed out")) {
+    return "Download failed: verification timed out";
+  }
+  if (msg.includes("not a supported type")) {
+    return "Downloaded content is not a valid PDF (possible bot protection)";
+  }
+  return msg || "Download failed";
+}
