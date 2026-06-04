@@ -9,6 +9,7 @@ import {
   sanitizeNoteHtml,
 } from "./noteHtmlUtils";
 import noteVersionStore from "../../../notes/NoteVersionStore";
+import { noteMarkdownToHtml } from "../../../utils/markdown";
 
 const handlers = {
 
@@ -16,7 +17,11 @@ const handlers = {
     args: { content: string; parentItemId?: number },
   ): Promise<any> {
     const note = new Zotero.Item("note");
-    note.setNote(args.content);
+
+    // Convert markdown citation markers to Zotero-native citation spans
+    // when content contains [[itemId:N]] patterns (AI-generated markdown)
+    const hasCitationMarkers = /\[\[itemId:\d+\]\]/.test(args.content);
+    note.setNote(hasCitationMarkers ? noteMarkdownToHtml(args.content) : args.content);
 
     if (args.parentItemId) {
       const parent = await Zotero.Items.getAsync(args.parentItemId);

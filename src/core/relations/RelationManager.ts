@@ -23,6 +23,43 @@ export interface RelationMetadata {
 class RelationManager {
   private cache: Map<number, Map<number, RelationMetadata>> = new Map();
 
+  /**
+   * Build Zotero-native URI for an item via Zotero.URI.getItemURI().
+   * Produces: http://zotero.org/users/local/XXX/items/KEY
+   */
+  private toItemURI(itemId: number): string | null {
+    try {
+      const item = Zotero.Items.get(itemId);
+      if (!item) return null;
+      return (Zotero as any).URI.getItemURI(item);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Resolve a relation URI to a numeric item ID.
+   * Supports both Zotero-native URIs and legacy zotero://items/N format.
+   */
+  private resolveURIToItemID(uri: string): number | null {
+    // Zotero-native URI: http://zotero.org/users/.../items/KEY
+    try {
+      const parsed = (Zotero as any).URI.getURIItemLibraryKey(uri);
+      if (parsed?.libraryID != null && parsed?.key) {
+        const item = Zotero.Items.getByLibraryAndKey(parsed.libraryID, parsed.key);
+        if (item) return item.id;
+      }
+    } catch { /* not a Zotero URI */ }
+
+    // Legacy format: zotero://items/N
+    const legacyMatch = uri.match(/zotero:\/\/items\/(\d+)/);
+    if (legacyMatch) {
+      return parseInt(legacyMatch[1], 10);
+    }
+
+    return null;
+  }
+
   async addRelation(
     itemID: number,
     relatedItemID: number,
@@ -31,9 +68,12 @@ class RelationManager {
   ): Promise<boolean> {
     try {
       const item = Zotero.Items.get(itemID);
-      if (!item || !item.addRelation) return false;
+      const targetItem = Zotero.Items.get(relatedItemID);
+      if (!item || !targetItem || !item.addRelation) return false;
 
-      const uri = `zotero://items/${relatedItemID}`;
+      const uri = this.toItemURI(relatedItemID);
+      if (!uri) return false;
+
       item.addRelation(type as any, uri);
       await item.save({ skipDateModifiedUpdate: true });
 
@@ -81,9 +121,8 @@ class RelationManager {
       const relationMap = new Map<number, RelationMetadata>();
 
       for (const uri of uris) {
-        const match = uri.match(/zotero:\/\/items\/(\d+)/);
-        if (match) {
-          const relatedItemID = parseInt(match[1]);
+        const relatedItemID = this.resolveURIToItemID(uri);
+        if (relatedItemID != null) {
           relationMap.set(relatedItemID, {
             type: predicate as RelationType,
             confidence: 0.5,
@@ -164,17 +203,21 @@ class RelationManager {
       const item = Zotero.Items.get(itemID);
       if (!item || !item.removeRelation) return false;
 
-      const uri = `zotero://items/${relatedItemID}`;
+      const uri = this.toItemURI(relatedItemID);
+      if (!uri) return false;
 
       if (type) {
         item.removeRelation(type as any, uri);
         await item.save({ skipDateModifiedUpdate: true });
       } else {
-        // Remove all relations to this item
+        // Remove all relations to this item (match by resolved item ID)
         const allRelations = (item as any).getRelations?.() || {};
         for (const [predicate, objects] of Object.entries(allRelations)) {
-          if ((objects as string[]).includes(uri)) {
-            item.removeRelation(predicate as any, uri);
+          for (const objUri of objects as string[]) {
+            const resolvedID = this.resolveURIToItemID(objUri);
+            if (resolvedID === relatedItemID) {
+              item.removeRelation(predicate as any, objUri);
+            }
           }
         }
         await item.save({ skipDateModifiedUpdate: true });

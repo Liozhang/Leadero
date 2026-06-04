@@ -128,7 +128,7 @@ const handlers = {
     if (!item) {
       throw new Error(`Item ${args.itemId} not found`);
     }
-    return {
+    const result: any = {
       id: item.id,
       title: item.getField("title"),
       abstractNote: item.getField("abstractNote"),
@@ -140,6 +140,21 @@ const handlers = {
       tags: item.getTags().map((t) => t.tag),
       collections: item.getCollections(),
     };
+    // Include related items (dc:relation) if any
+    const relatedKeys = item.relatedItems || [];
+    if (relatedKeys.length > 0) {
+      result.relatedItems = relatedKeys.slice(0, 20).map((key: string) => {
+        const relItem = Zotero.Items.getByLibraryAndKey(item.libraryID, key);
+        if (!relItem) return { key };
+        return {
+          id: relItem.id,
+          key,
+          title: relItem.getField("title") || "",
+          firstCreator: relItem.getField("firstCreator") || "",
+        };
+      });
+    }
+    return result;
   },
 
   async getNotes(args: { itemId?: number }): Promise<any> {

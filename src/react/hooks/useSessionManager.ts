@@ -407,7 +407,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
     try {
-      const ok = await copy(msg.content);
+      // Strip [[itemId:N]] markers for clipboard — users expect readable text
+      const cleanContent = msg.content.replace(/\[\[itemId:\d+\]\]/g, '');
+      const ok = await copy(cleanContent);
       if (ok) {
         getStore().set(addToastAtom, { message: getString('copy-success'), severity: 'success' });
       } else {

@@ -246,6 +246,9 @@ function preprocessNoteCitations(md: string): string {
 /**
  * Post-process: replace citation placeholders with Zotero native citation spans.
  * Runs AFTER noteMarked.parse() to avoid HTML escaping by the custom renderer.
+ *
+ * Aggregates all citation itemData into a note-level `data-citation-items` container
+ * (Zotero schema v2) and produces citation spans with only `uris` (no inline itemData).
  */
 function postProcessCitations(html: string): string {
   // Replace %%NOTE_N%% with note links
@@ -253,7 +256,10 @@ function postProcessCitations(html: string): string {
     return `<a href="zotero://select?noteId=${idStr}">[${idStr}]</a>`;
   });
 
-  return html.replace(/%%CITE_(\d+)%%/g, (_match, idStr: string) => {
+  // Collect unique citation itemData for the note-level container
+  const citationItemsByUri = new Map<string, any>();
+
+  html = html.replace(/%%CITE_(\d+)%%/g, (_match, idStr: string) => {
     const itemId = parseInt(idStr, 10);
     try {
       const item = Zotero.Items.get(itemId);
@@ -261,18 +267,37 @@ function postProcessCitations(html: string): string {
 
       const itemData = (Zotero.Utilities as any).Item.itemToCSLJSON(item);
       const uri = (Zotero as any).URI.getItemURI(item);
+
+      // Aggregate itemData at note level (deduplicated by URI)
+      if (!citationItemsByUri.has(uri)) {
+        citationItemsByUri.set(uri, { uris: [uri], itemData });
+      }
+
+      // Schema v2 span: only uris, no itemData
       const citation = {
-        citationItems: [{ uris: [uri], itemData }],
+        citationItems: [{ uris: [uri] }],
         properties: {},
       };
       const encoded = encodeURIComponent(JSON.stringify(citation));
-      const formatted = (Zotero as any).EditorInstanceUtilities?.formatCitation?.(citation)
+      const formatted = (Zotero as any).EditorInstanceUtilities?.formatCitation?.({
+        citationItems: [{ uris: [uri], itemData }],
+        properties: {},
+      })
         ?? `${(item.getField('title') || '').slice(0, 30)}`;
       return `<span class="citation" data-citation="${encoded}">${formatted}</span>`;
     } catch {
       return `<a href="zotero://select?itemId=${itemId}">[${itemId}]</a>`;
     }
   });
+
+  // Wrap in Zotero note container with aggregated citation metadata
+  if (citationItemsByUri.size > 0) {
+    const aggregated = JSON.stringify([...citationItemsByUri.values()]);
+    const encodedItems = encodeURIComponent(aggregated);
+    html = `<div data-citation-items="${encodedItems}" data-schema-version="2">${html}</div>`;
+  }
+
+  return html;
 }
 
 /**
