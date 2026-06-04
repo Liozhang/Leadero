@@ -1,7 +1,7 @@
 # Leadero Roadmap
 
 > Leading Open Academic Agent for Zotero
-> Version: 0.1.0 | Last Updated: 2026-05-26 (代码审查 + 文档同步) | Originally: 2026-05-03 (v2 — Opus 深度批判修订)
+> Version: 0.5.0 | Last Updated: 2026-06-04 (文档清理) | Originally: 2026-05-03 (v2 — Opus 深度批判修订)
 >
 > **2026-05-26 代码审查更新**：621 个文件（含所有类型）/106K 行 TypeScript 代码；20 种灵魂预设；68 个内置技能；22 个 Prompt 模板；10 个通讯渠道；Phase 0 安全与数据完整性项目经代码审查已确认全部修复。
 
@@ -42,7 +42,7 @@
 
 ## 现状概览
 
-Leadero 是一个功能丰富的 Zotero AI 插件，包含 **68 内置技能、20 种预设灵魂、多 AI 提供商、10 个通信渠道、MCP 服务器** 等核心能力。代码库约 **621 个文件、106K 行 TypeScript 代码**。
+Leadero 是一个功能丰富的 Zotero AI 插件，包含 **163 内置技能、13 种预设灵魂、多 AI 提供商、MCP 客户端** 等核心能力。代码库约 **621 个文件、106K 行 TypeScript 代码。
 
 ### 当前开发重点
 - **国际化 (i18n)**：zh-CN / zh-TW / en-US 三语言支持，组件级国际化持续推进中
@@ -54,13 +54,13 @@ XUL 窗口 (Zotero Native)
   └── HTML iframe (React SPA)
         └── PostMessageBridge ↔ Core Modules
               ├── Agent Engine (ReAct Loop)
-              ├── Skill System (~41 builtin)
-              ├── Soul System (20 presets)
+              ├── Skill System (163 builtin)
+              ├── Soul System (13 presets)
               ├── Memory System (Facts + History)
               ├── Search (Semantic + Fulltext + Web)
               ├── Research Orchestrator
-              ├── MCP Server (JSON-RPC 2.0)
-              └── Channels (Telegram/Discord/Slack/WeCom/...)
+              ├── MCP Client (JSON-RPC 2.0)
+              └── Agent Routing
 ```
 
 ---
@@ -280,7 +280,7 @@ XUL 窗口 (Zotero Native)
 
 ```
 2026 Q2 (当前)
-├── 5月  Phase 0: 质量与安全基线 (1-2周)    ← 安全修复 + CI
+├── 5月  Phase 0: 质量与安全基线 (1-2周)    ← ✅ 已完成
 ├── 5-6月 Phase 1: 高价值用户功能 (2-3周)    ← 阅读器 + 拖放 + 引文 + /plan
 └── 6月  Phase 2: 集成深化 (2-3周)           ← LibrarySidebar + 研究完善
 
@@ -348,6 +348,6 @@ XUL 窗口 (Zotero Native)
 
 | 文档 | 路径 | 用途 |
 |------|------|------|
-| 重构分析 | `docs/REFACTORING_ANALYSIS.md` | 技术债务审计 (注意：部分信息已过时) |
-| 模块分析 | `docs/FULL_MODULE_ANALYSIS.md` | 逐模块评估 |
-| 命令模式设计 | `docs/COMMAND_MODE_DESIGN.md` | 命令模式详细设计 (完整版参考) |
+| 设计文档 | `docs/design-academic-brain.md` | Academic Brain 设计方案 |
+| 设计文档 | `docs/design-organization-master.md` | Organization Master 设计方案 |
+| 测试原则 | `memory/testing-principles.md` | 测试策略与 Mock 模式 |

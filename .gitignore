@@ -1,6 +1,7 @@
 # dot files
 .DS_Store
 .claude
+.agents
 CLAUDE.md
 
 # Node.js

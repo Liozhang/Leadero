@@ -1,5 +1,7 @@
 # Support Leadero
 
+[中文版本](FUNDING-zh.md)
+
 Leadero is built on the collective wisdom of the open-source community —
 every line of code carries the effort of developers worldwide.
 
