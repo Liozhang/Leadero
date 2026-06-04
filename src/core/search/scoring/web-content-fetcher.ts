@@ -107,6 +107,62 @@ function extractPageMetadata(doc: Document): PageMetadata {
 }
 
 /**
+ * Try to enhance metadata using Zotero's web translators.
+ * Runs Translate.Web on the already-fetched document to extract
+ * structured fields (title, author, date, abstract) more precisely than
+ * OG/meta tag heuristics. Does not save anything to the library.
+ */
+async function extractTranslatorMetadata(
+  doc: Document,
+  url: string,
+): Promise<Partial<PageMetadata> | null> {
+  try {
+    const wrappedDoc = (Zotero as any).HTTP.wrapDocument(doc, url);
+    const translate = new (Zotero as any).Translate.Web();
+    translate.setDocument(wrappedDoc);
+
+    const translators = await translate.getTranslators();
+    if (!translators || translators.length === 0) return null;
+
+    translate.setTranslator(translators[0]);
+
+    // Some translators present multiple items and require a select callback
+    translate.setHandler("select", (_trans: any, items: any[], callback: any) => {
+      for (const i in items) {
+        const obj: Record<string, any> = {};
+        obj[i] = items[i];
+        callback(obj);
+        return;
+      }
+    });
+
+    const newItems: any[] = await translate.translate({
+      libraryID: false,
+      saveAttachments: false,
+    });
+
+    if (!newItems || newItems.length === 0) return null;
+
+    const item = newItems[0];
+    const meta: Partial<PageMetadata> = {};
+
+    if (item.title) meta.ogTitle = item.title;
+    if (item.date) meta.publishedDate = String(item.date).slice(0, 10);
+    if (item.creators && item.creators.length > 0) {
+      const c = item.creators[0];
+      meta.author = [c.firstName, c.lastName].filter(Boolean).join(" ");
+    }
+    if (item.abstractNote) {
+      meta.description = String(item.abstractNote).slice(0, 500);
+    }
+
+    return Object.keys(meta).length > 0 ? meta : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Find best content element using text density algorithm.
  * Replaces the "largest div" strategy for better accuracy on multi-column layouts.
  */
@@ -178,6 +234,15 @@ export async function fetchFullTextWithMetadata(url: string): Promise<FetchResul
 
     // Extract metadata before removing elements
     const metadata = extractPageMetadata(doc);
+
+    // Enhance metadata with Zotero web translator if available
+    const translatorMeta = await extractTranslatorMetadata(doc, url);
+    if (translatorMeta) {
+      if (translatorMeta.ogTitle) metadata.ogTitle = translatorMeta.ogTitle;
+      if (translatorMeta.publishedDate) metadata.publishedDate = translatorMeta.publishedDate;
+      if (translatorMeta.author) metadata.author = translatorMeta.author;
+      if (translatorMeta.description) metadata.description = translatorMeta.description;
+    }
 
     // Remove boilerplate
     const removeSelectors = ["script", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".sidebar", ".comment"];
