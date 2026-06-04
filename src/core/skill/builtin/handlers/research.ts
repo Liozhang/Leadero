@@ -495,11 +495,38 @@ const handlers = {
       return { error: `Item ${args.itemId} not found`, itemId: args.itemId };
     }
 
+    // Collect existing dc:relation items from local library (no API call needed)
+    const existingRelations: any[] = [];
+    const relatedKeys = item.relatedItems || [];
+    for (const key of relatedKeys.slice(0, 20)) {
+      const relItem = Zotero.Items.getByLibraryAndKey(item.libraryID, key);
+      if (relItem && !relItem.isNote() && !relItem.isAttachment()) {
+        existingRelations.push({
+          id: relItem.id,
+          title: relItem.getField("title") || "",
+          firstCreator: relItem.getField("firstCreator") || "",
+          date: relItem.getField("date") || "",
+          source: "local-relation",
+        });
+      }
+    }
+
     const { DiscoveryEngine } = await import("../../../search/DiscoveryEngine");
     const engine = new DiscoveryEngine();
 
     if (!engine.isAvailable()) {
-      return { error: "No AI provider configured. Set up a chat model in Preferences → AI." };
+      // Return local relations even without AI provider
+      return {
+        success: true,
+        itemId: args.itemId,
+        sourceItem: item.getField("title"),
+        existingRelations,
+        papers: [],
+        totalFound: 0,
+        note: existingRelations.length > 0
+          ? `Found ${existingRelations.length} locally related items (no AI provider available for discovery)`
+          : "No AI provider configured. Set up a chat model in Preferences → AI.",
+      };
     }
 
     const result = await engine.discoverRelated(item, args.maxResults || 15);
@@ -507,15 +534,22 @@ const handlers = {
     // Store concepts to memory asynchronously (non-blocking)
     engine.storeDiscovery(args.itemId, result.concepts, result.queries).catch(() => {});
 
+    // Tag discovered papers that are already in the library
+    const discoveredPapers = result.papers.map((p: any) => {
+      const alreadyRelated = existingRelations.some(r => r.title === p.title);
+      return { ...p, alreadyInLibrary: alreadyRelated };
+    });
+
     return {
       success: true,
       itemId: args.itemId,
       sourceItem: item.getField("title"),
+      existingRelations,
       concepts: result.concepts,
       queriesUsed: result.queries,
-      papers: result.papers,
-      totalFound: result.papers.length,
-      note: `AI discovered ${result.concepts.length} related concepts, searched with ${result.queries.length} queries, evaluated ${result.papers.length} recommended papers`,
+      papers: discoveredPapers,
+      totalFound: discoveredPapers.length,
+      note: `Found ${existingRelations.length} local relations + AI discovered ${result.concepts.length} concepts, ${discoveredPapers.length} papers`,
     };
   },
 

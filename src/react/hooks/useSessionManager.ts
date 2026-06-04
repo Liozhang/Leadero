@@ -407,8 +407,35 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
     try {
-      // Strip [[itemId:N]] markers for clipboard — users expect readable text
-      const cleanContent = msg.content.replace(/\[\[itemId:\d+\]\]/g, '');
+      // Replace [[itemId:N]] markers with readable (Author, Year) for clipboard
+      const markers = [...msg.content.matchAll(/\[\[itemId:(\d+)\]\]/g)];
+      let cleanContent = msg.content;
+
+      if (markers.length > 0 && api) {
+        // Batch-resolve up to 20 distinct item IDs
+        const uniqueIds = [...new Set(markers.map(m => Number(m[1])))].slice(0, 20);
+        const resolved = new Map<number, string>();
+        await Promise.all(
+          uniqueIds.map(async (id) => {
+            try {
+              const info = await api.graph.getItemInfo(id);
+              if (info) {
+                const year = (info.date || "").match(/\d{4}/)?.[0] || "";
+                const author = info.firstCreator || info.title?.slice(0, 30) || `Item ${id}`;
+                resolved.set(id, `(${author}${year ? ", " + year : ""})`);
+              }
+            } catch { /* skip unresolvable items */ }
+          }),
+        );
+        cleanContent = msg.content.replace(/\[\[itemId:\d+\]\]/g, (match) => {
+          const id = Number(match.match(/\[\[itemId:(\d+)\]\]/)![1]);
+          return resolved.get(id) || "";
+        });
+      } else {
+        // No API or no markers — strip as before
+        cleanContent = msg.content.replace(/\[\[itemId:\d+\]\]/g, '');
+      }
+
       const ok = await copy(cleanContent);
       if (ok) {
         getStore().set(addToastAtom, { message: getString('copy-success'), severity: 'success' });

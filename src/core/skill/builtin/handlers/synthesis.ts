@@ -235,6 +235,7 @@ const handlers = {
       const byPaper = Object.entries(grouped).map(([itemId, anns]) => {
         const item = Zotero.Items.get(Number(itemId));
         return {
+          itemId: Number(itemId),
           paper: item ? `${item.getField("firstCreator")} (${item.getField("date")})` : "Unknown",
           annotations: anns.map((a: any) => a.text),
         };
@@ -253,7 +254,7 @@ const handlers = {
       totalAnnotations: clusterResult.totalAnnotations,
       clusterCount: clusterResult.clusterCount,
       sections: sectionContexts,
-      instruction: "Use this data to generate a structured HTML note. Create sections for each topic cluster. Under each section, list key findings from each paper with proper attribution.",
+      instruction: "Use this data to generate a structured HTML note. Create sections for each topic cluster. Under each section, list key findings from each paper with proper attribution. When citing a paper in the note content, use [[itemId:N]] markers where N is the itemId from the byPaper data. These markers will be automatically converted to Zotero citations.",
     };
   },
 

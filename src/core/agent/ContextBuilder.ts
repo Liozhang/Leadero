@@ -132,7 +132,13 @@ When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUM
 NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:concept]] or [[itemId:some text]] — only digits are valid inside the brackets.
 Only cite items whose ID appeared in tool results. If unsure whether an ID is correct, call get-item to verify before citing. Do NOT fabricate item IDs.
 CORRECT: [[itemId:123]] (after get-item returned ID 123)
-INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result)`;
+INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result)
+
+## Citation & Relation Tools — When to Use
+- **get-note-citations**: When you need to audit which papers are cited in an existing note, or extract cited item IDs for batch processing.
+- **add-citation-to-note**: When you need to insert a precise Zotero-native citation at a specific note position (e.g., after a heading) with a page locator. Use this for targeted citation insertion. For bulk citation conversion in new/updated note content, [[itemId:N]] markers auto-convert.
+- **link-citations**: When you want to automatically extract references from a paper's PDF and link them to matching items in the library as Related items. Use this after importing new papers to build the citation network.
+- **get-item** (relatedItems field): Returns items linked via dc:relation. Use this to explore existing relationships between papers.`;
 
     // Wrap user-originating content in <user-context> boundary tags and sanitize
     const wrapUserContext = (source: string, content: string): string => {
