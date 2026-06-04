@@ -138,6 +138,8 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
 - **get-note-citations**: When you need to audit which papers are cited in an existing note, or extract cited item IDs for batch processing.
 - **add-citation-to-note**: When you need to insert a precise Zotero-native citation at a specific note position (e.g., after a heading) with a page locator. Use this for targeted citation insertion. For bulk citation conversion in new/updated note content, [[itemId:N]] markers auto-convert.
 - **link-citations**: When you want to automatically extract references from a paper's PDF and link them to matching items in the library as Related items. Use this after importing new papers to build the citation network.
+- **analyze-references**: Two-step reference import Step 1. Extracts references from a paper, classifies as already-linked / in-library-not-linked / can-import / cannot-import. Always call this before import-missing-references. Use when the user wants to find which cited papers are missing from their library.
+- **import-missing-references**: Two-step reference import Step 2. Imports references identified as 'can-import' by analyze-references, creates Zotero items and dc:relation links. Also handles 'in-library-not-linked' by establishing the relation.
 - **get-item** (relatedItems field): Returns items linked via dc:relation. Use this to explore existing relationships between papers.`;
 
     // Wrap user-originating content in <user-context> boundary tags and sanitize

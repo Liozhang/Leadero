@@ -3,9 +3,117 @@
 import pdfFinder from "../../../metadata/PDFFinder";
 import modelRouter from "../../../ai/ModelRouter";
 import { getPdfFullText } from "../../../pdf/PdfTextProvider";
+import progressWindowManager from "../../../progress/ProgressWindowManager";
 
 function normalizeDOI(doi: string): string {
   return doi.replace(/^https?:\/\/doi\.org\//i, "").trim().toLowerCase();
+}
+
+// ── Shared Helpers ─────────────────────────────────────────────
+
+/**
+ * DOI SQL batch query — returns Map<normalizedDoi, itemId>.
+ * Respects SQLite IN clause limit (≤ 999).
+ */
+async function batchQueryDois(dois: string[]): Promise<Map<string, number>> {
+  const doiToItemId = new Map<string, number>();
+  const uniqueDois = [...new Set(dois.map(normalizeDOI))];
+  for (let i = 0; i < uniqueDois.length; i += 999) {
+    const batch = uniqueDois.slice(i, i + 999);
+    const ph = batch.map(() => "?").join(",");
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT I.itemID, LOWER(IDV.value) AS doi FROM itemData ID
+         JOIN itemDataValues IDV ON ID.valueID = IDV.valueID
+         JOIN items I ON I.itemID = ID.itemID
+         JOIN fields F ON ID.fieldID = F.fieldID
+         WHERE F.fieldName = 'DOI' AND LOWER(IDV.value) IN (${ph})`,
+        batch,
+      );
+      for (const row of rows as any[]) {
+        doiToItemId.set(row.doi, row.itemID);
+      }
+    } catch {
+      // SQL not available — skip
+    }
+  }
+  return doiToItemId;
+}
+
+/**
+ * CrossRef title→DOI search with 2 retries + exponential backoff.
+ * Returns DOI string or null.
+ */
+async function crossrefTitleToDoi(title: string): Promise<string | null> {
+  const maxRetries = 2;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const cxUrl = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(title)}&rows=1&sort=relevance`;
+      const cxResp = await Zotero.HTTP.request("GET", cxUrl, {
+        headers: {
+          Accept: "application/json",
+          "X-Plugin-Name": "leadero",
+          "X-Leadero-Version": "0.1.0",
+          "X-Addon-ID": "leadero@leadero.dev",
+        },
+        timeout: 15000,
+        errorDelayMax: 0,
+      } as any);
+      const cxData = JSON.parse(cxResp.responseText ?? "");
+      const cxItems = cxData.message?.items || [];
+      if (cxItems.length > 0 && cxItems[0].DOI) {
+        return cxItems[0].DOI;
+      }
+      return null;
+    } catch {
+      if (attempt < maxRetries) {
+        await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Semantic Scholar title→DOI fallback.
+ * Returns DOI string or null.
+ */
+async function s2TitleToDoi(title: string, year?: string): Promise<string | null> {
+  try {
+    const { getPref } = await import("../../../utils/prefs");
+    const ssKey = getPref("apis.semanticScholar.apiKey") as string;
+    let url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(title)}&limit=1&fields=externalIds`;
+    if (year) url += `&year=${encodeURIComponent(year)}`;
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "X-Plugin-Name": "leadero",
+      "X-Leadero-Version": "0.1.0",
+      "X-Addon-ID": "leadero@leadero.dev",
+    };
+    if (ssKey) headers["x-api-key"] = ssKey;
+
+    const resp = await Zotero.HTTP.request("GET", url, {
+      headers,
+      timeout: 15000,
+      errorDelayMax: 0,
+    } as any);
+
+    if (resp.status === 429) return null;
+
+    const data = JSON.parse(resp.responseText ?? "");
+    const papers = data.data || [];
+    if (papers.length > 0 && papers[0].externalIds?.DOI) {
+      return papers[0].externalIds.DOI;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sleep helper for batch delay */
+function sleep(ms: number): Promise<void> {
+  return new Promise(r => setTimeout(r, ms));
 }
 
 const handlers = {
@@ -397,8 +505,10 @@ const handlers = {
     itemId?: number;
     collectionId?: number;
     dryRun?: boolean;
+    mode?: "link" | "analyze";
   }): Promise<any> {
     const dryRun = args.dryRun ?? false;
+    const isAnalyzeMode = args.mode === "analyze";
 
     // Resolve items to process
     let itemIds: number[];
@@ -429,6 +539,7 @@ const handlers = {
     let titleMatched = 0;
     let titleSkipped = 0;
     let totalLinked = 0;
+    let totalUnmatched = 0;
 
     for (const sourceId of itemIds) {
       const sourceItem = Zotero.Items.get(sourceId);
@@ -445,54 +556,41 @@ const handlers = {
       // Separate refs with DOI vs without
       const withDOI = refs.filter((r) => r.doi);
       const withoutDOI = refs.filter((r) => !r.doi && r.title);
+      const noId = refs.filter((r) => !r.doi && !r.title);
       referencesWithDOI += withDOI.length;
 
       const links: any[] = [];
+      const unmatched: any[] = [];
 
       // --- Tier 1: DOI exact match (SQL batch) ---
-      const doiToItemId = new Map<string, number>();
-      if (withDOI.length > 0) {
-        const doiList = withDOI.map((r) => normalizeDOI(r.doi!));
-        const uniqueDois = [...new Set(doiList)];
-        for (let i = 0; i < uniqueDois.length; i += 999) {
-          const batch = uniqueDois.slice(i, i + 999);
-          const ph = batch.map(() => "?").join(",");
-          try {
-            const rows = await Zotero.DB.queryAsync(
-              `SELECT I.itemID, LOWER(IDV.value) AS doi FROM itemData ID
-               JOIN itemDataValues IDV ON ID.valueID = IDV.valueID
-               JOIN items I ON I.itemID = ID.itemID
-               JOIN fields F ON ID.fieldID = F.fieldID
-               WHERE F.fieldName = 'DOI' AND LOWER(IDV.value) IN (${ph})`,
-              batch,
-            );
-            for (const row of rows as any[]) {
-              doiToItemId.set(row.doi, row.itemID);
-            }
-          } catch {
-            // SQL fallback not available — skip DOI batch
-          }
+      const doiToItemId = await batchQueryDois(withDOI.map((r) => r.doi!));
+
+      for (const ref of withDOI) {
+        const doi = normalizeDOI(ref.doi!);
+        const targetId = doiToItemId.get(doi);
+        if (!targetId || targetId === sourceId) {
+          unmatched.push({ text: ref.text, doi: ref.doi });
+          totalUnmatched++;
+          continue;
         }
 
-        for (const ref of withDOI) {
-          const doi = normalizeDOI(ref.doi!);
-          const targetId = doiToItemId.get(doi);
-          if (!targetId || targetId === sourceId) continue;
-
-          const targetItem = Zotero.Items.get(targetId);
-          if (!targetItem) continue;
-
-          const isNew = !sourceItem.relatedItems.includes(targetItem.key);
-          if (isNew) links.push({
-            referenceText: ref.text,
-            matchMethod: "doi",
-            doi: ref.doi,
-            targetItemId: targetId,
-            targetTitle: targetItem.getField("title"),
-            isNew,
-          });
-          doiMatched++;
+        const targetItem = Zotero.Items.get(targetId);
+        if (!targetItem) {
+          unmatched.push({ text: ref.text, doi: ref.doi });
+          totalUnmatched++;
+          continue;
         }
+
+        const isNew = !sourceItem.relatedItems.includes(targetItem.key);
+        links.push({
+          referenceText: ref.text,
+          matchMethod: "doi",
+          doi: ref.doi,
+          targetItemId: targetId,
+          targetTitle: targetItem.getField("title"),
+          isNew,
+        });
+        doiMatched++;
       }
 
       // --- Tier 2: Title exact match + year (only unique results) ---
@@ -505,10 +603,16 @@ const handlers = {
         s.addCondition("itemType", "isNot", "note");
         const ids = await s.search();
 
-        if (ids.length === 0) continue;
+        if (ids.length === 0) {
+          unmatched.push({ text: ref.text, title: ref.title, year: ref.year, authors: ref.authors });
+          totalUnmatched++;
+          continue;
+        }
 
         if (ids.length > 1) {
           titleSkipped++;
+          unmatched.push({ text: ref.text, title: ref.title, year: ref.year, authors: ref.authors });
+          totalUnmatched++;
           continue;
         }
 
@@ -519,7 +623,7 @@ const handlers = {
         if (!targetItem) continue;
 
         const isNew = !sourceItem.relatedItems.includes(targetItem.key);
-        if (isNew) links.push({
+        links.push({
           referenceText: ref.text,
           matchMethod: "title+year",
           title: ref.title,
@@ -531,8 +635,14 @@ const handlers = {
         titleMatched++;
       }
 
+      // Unmatched refs with neither DOI nor title
+      for (const ref of noId) {
+        unmatched.push({ text: ref.text });
+        totalUnmatched++;
+      }
+
       // --- Apply relations (in transaction) ---
-      if (!dryRun && links.length > 0) {
+      if (!isAnalyzeMode && !dryRun && links.length > 0) {
         await Zotero.DB.executeTransaction(async () => {
           for (const link of links) {
             if (!link.isNew) continue;
@@ -541,7 +651,8 @@ const handlers = {
               sourceItem.addRelatedItem(target);
             }
           }
-          await sourceItem.saveTx();
+          // Use save() not saveTx() — we're already inside executeTransaction
+          await sourceItem.save();
         });
         totalLinked += links.filter((l) => l.isNew).length;
       }
@@ -550,13 +661,16 @@ const handlers = {
         sourceItemId: sourceId,
         sourceTitle: sourceItem.getField("title"),
         links,
+        unmatched,
       });
     }
 
     const matched = doiMatched + titleMatched;
-    const summary = dryRun
-      ? `[dry-run] Found ${totalReferences} references (${referencesWithDOI} with DOI). Matched ${matched} in library. No relations created.`
-      : `Linked ${totalLinked}/${matched} matched references from ${totalReferences} total (${referencesWithDOI} with DOI, ${titleMatched} by title+year).`;
+    const summary = isAnalyzeMode
+      ? `Analyzed ${totalReferences} references (${referencesWithDOI} with DOI). Matched ${matched} in library, ${totalUnmatched} not found.`
+      : dryRun
+        ? `[dry-run] Found ${totalReferences} references (${referencesWithDOI} with DOI). Matched ${matched} in library. No relations created.`
+        : `Linked ${totalLinked}/${matched} matched references from ${totalReferences} total (${referencesWithDOI} with DOI, ${titleMatched} by title+year).`;
     return {
       success: true,
       summary,
@@ -568,7 +682,316 @@ const handlers = {
       matched,
       titleSkipped,
       linked: totalLinked,
+      totalUnmatched,
       results: allResults,
+    };
+  },
+
+  // ── Two-Step Reference Import Pipeline ──────────────────────
+
+  /**
+   * Step 1: Analyze references — extract, match, classify into four categories.
+   * Thin wrapper around linkCitations({ mode: "analyze" }) with ProgressWindow.
+   */
+  async analyzeReferences(args: {
+    itemId: number;
+    limit?: number;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) throw new Error(`Item ${args.itemId} not found`);
+
+    const pwId = progressWindowManager.create({
+      title: "Analyzing References",
+      canClose: false,
+    });
+    if (pwId) progressWindowManager.startLoading(pwId);
+
+    try {
+      const result = await this.linkCitations({ itemId: args.itemId, mode: "analyze" });
+
+      if (!result.success || !result.results?.[0]) {
+        return result;
+      }
+
+      const itemResult = result.results[0];
+      const alreadyLinked: any[] = [];
+      const inLibraryNotLinked: any[] = [];
+      const canImport: any[] = [];
+      const cannotImport: any[] = [];
+
+      for (const link of itemResult.links) {
+        if (link.isNew) {
+          inLibraryNotLinked.push({
+            text: link.referenceText,
+            targetItemId: link.targetItemId,
+            targetTitle: link.targetTitle,
+            matchMethod: link.matchMethod,
+          });
+        } else {
+          alreadyLinked.push({
+            text: link.referenceText,
+            targetItemId: link.targetItemId,
+            targetTitle: link.targetTitle,
+            matchMethod: link.matchMethod,
+          });
+        }
+      }
+
+      const limit = Math.min(args.limit || 100, 200);
+      let canImportCount = 0;
+      for (const u of itemResult.unmatched) {
+        if (canImportCount >= limit) {
+          cannotImport.push(u);
+          continue;
+        }
+        if (u.doi || u.title) {
+          canImport.push(u);
+          canImportCount++;
+        } else {
+          cannotImport.push(u);
+        }
+      }
+
+      if (pwId) {
+        progressWindowManager.addLines(pwId, [
+          `Total: ${result.totalReferences} references`,
+          `Already linked: ${alreadyLinked.length}`,
+          `In library (not linked): ${inLibraryNotLinked.length}`,
+          `Can import: ${canImport.length}`,
+          `Cannot import: ${cannotImport.length}`,
+        ]);
+        progressWindowManager.showSuccess(pwId, "Analysis complete");
+      }
+
+      const summary = `Found ${result.totalReferences} references: ${alreadyLinked.length} already linked, ${inLibraryNotLinked.length} in library but not linked, ${canImport.length} can be imported, ${cannotImport.length} cannot be imported automatically.`;
+
+      return {
+        success: true,
+        itemId: args.itemId,
+        title: itemResult.sourceTitle,
+        totalReferences: result.totalReferences,
+        alreadyLinked,
+        inLibraryNotLinked,
+        canImport,
+        cannotImport,
+        summary,
+      };
+    } catch (e: any) {
+      if (pwId) progressWindowManager.showError(pwId, `Analysis failed: ${e.message}`);
+      throw e;
+    } finally {
+      if (pwId) {
+        setTimeout(() => progressWindowManager.close(pwId), 3000);
+      }
+    }
+  },
+
+  /**
+   * Step 2: Import missing references — batch import with CrossRef+S2, create dc:relation.
+   */
+  async importMissingReferences(args: {
+    itemId: number;
+    references: any[];
+    collectionId?: number;
+    maxImports?: number;
+  }): Promise<any> {
+    const sourceItem = await Zotero.Items.getAsync(args.itemId);
+    if (!sourceItem) throw new Error(`Item ${args.itemId} not found`);
+
+    const maxImports = Math.min(args.maxImports || 50, 100);
+    const refs = args.references.slice(0, maxImports);
+    if (refs.length === 0) {
+      return { success: true, total: 0, imported: 0, failed: 0, skipped: 0, results: [], summary: "No references to import." };
+    }
+
+    const pwId = progressWindowManager.create({
+      title: "Importing References",
+      canClose: false,
+    });
+    if (pwId) {
+      progressWindowManager.startLoading(pwId);
+      progressWindowManager.setProgress(pwId, 0);
+    }
+
+    const results: any[] = [];
+    let imported = 0;
+    let failed = 0;
+    let skipped = 0;
+
+    // Deduplicate by DOI
+    const seenDois = new Set<string>();
+    const uniqueRefs: any[] = [];
+    for (const ref of refs) {
+      if (ref.doi) {
+        const norm = normalizeDOI(ref.doi);
+        if (seenDois.has(norm)) continue;
+        seenDois.add(norm);
+      }
+      uniqueRefs.push(ref);
+    }
+
+    // Resolve collection: use provided or source item's first collection
+    let collectionId = args.collectionId;
+    if (!collectionId) {
+      const collections = sourceItem.getCollections();
+      if (collections.length > 0) {
+        collectionId = collections[0];
+      }
+    }
+
+    const MetadataExtractor = (await import("../../../metadata/MetadataExtractor")).default;
+
+    // Pre-load library DOIs for re-check (analyze→import time gap)
+    const allDoisInRefs = uniqueRefs.filter((r) => r.doi).map((r) => normalizeDOI(r.doi!));
+    const existingDoiMap = allDoisInRefs.length > 0 ? await batchQueryDois(allDoisInRefs) : new Map<string, number>();
+
+    // Track which item keys we've already added relation to (avoid stale sourceItem.relatedItems)
+    const addedRelationKeys = new Set<string>(sourceItem.relatedItems || []);
+
+    // Helper: add relation if not already present, using local tracking set
+    const addRelationIfNeeded = async (targetItem: any) => {
+      if (!targetItem || targetItem.id === sourceItem.id) return false;
+      if (addedRelationKeys.has(targetItem.key)) return true;
+      await Zotero.DB.executeTransaction(async () => {
+        sourceItem.addRelatedItem(targetItem);
+        // Use save() not saveTx() — we're already inside executeTransaction
+        await sourceItem.save();
+      });
+      addedRelationKeys.add(targetItem.key);
+      return true;
+    };
+
+    try {
+      for (let i = 0; i < uniqueRefs.length; i++) {
+        const ref = uniqueRefs[i];
+        const percent = Math.round(((i + 1) / uniqueRefs.length) * 100);
+        if (pwId) {
+          progressWindowManager.addLines(pwId, `[${i + 1}/${uniqueRefs.length}] ${ref.title || ref.doi || "Importing..."}`);
+          progressWindowManager.setProgress(pwId, percent);
+        }
+
+        try {
+          let doi = ref.doi ? normalizeDOI(ref.doi!) : undefined;
+          let matchMethod: string | undefined;
+
+          // If DOI exists, check if item already in library (re-check after analyze gap)
+          if (doi && existingDoiMap.has(doi)) {
+            const existingId = existingDoiMap.get(doi)!;
+            if (existingId !== sourceItem.id) {
+              const existingItem = Zotero.Items.get(existingId);
+              await addRelationIfNeeded(existingItem);
+              results.push({ text: ref.text, success: true, itemId: existingId, title: existingItem?.getField("title"), doi: ref.doi, matchMethod: "existing" });
+              skipped++;
+              continue;
+            }
+          }
+
+          // Resolve DOI if missing
+          if (!doi && ref.title) {
+            doi = await crossrefTitleToDoi(ref.title);
+            if (doi) {
+              matchMethod = "crossref-title";
+              // Track resolved DOI to prevent duplicate creation later
+              const normResolved = normalizeDOI(doi);
+              if (seenDois.has(normResolved)) {
+                // Another ref already created this — skip
+                results.push({ text: ref.text, success: false, error: "Duplicate DOI resolved", doi });
+                skipped++;
+                continue;
+              }
+              seenDois.add(normResolved);
+            } else {
+              doi = await s2TitleToDoi(ref.title, ref.year);
+              if (doi) {
+                matchMethod = "s2-title";
+                const normResolved = normalizeDOI(doi);
+                if (seenDois.has(normResolved)) {
+                  results.push({ text: ref.text, success: false, error: "Duplicate DOI resolved", doi });
+                  skipped++;
+                  continue;
+                }
+                seenDois.add(normResolved);
+              }
+            }
+          }
+
+          if (!doi) {
+            results.push({ text: ref.text, success: false, error: "No DOI found via CrossRef or Semantic Scholar" });
+            failed++;
+            continue;
+          }
+
+          // Re-check after DOI resolution (newly resolved DOI might exist in library)
+          const normDoi = normalizeDOI(doi);
+          if (existingDoiMap.has(normDoi)) {
+            const existingId = existingDoiMap.get(normDoi)!;
+            const existingItem = Zotero.Items.get(existingId);
+            await addRelationIfNeeded(existingItem);
+            results.push({ text: ref.text, success: true, itemId: existingId, title: existingItem?.getField("title"), doi, matchMethod: matchMethod || "existing" });
+            skipped++;
+            continue;
+          }
+
+          // Import via MetadataExtractor
+          const metadata = await MetadataExtractor.extract("doi", doi);
+          if (!metadata.success) {
+            results.push({ text: ref.text, success: false, error: metadata.error || "Failed to extract metadata", doi });
+            failed++;
+            continue;
+          }
+
+          const newItemId = await MetadataExtractor.createItemFromMetadata(metadata, collectionId);
+          if (!newItemId) {
+            results.push({ text: ref.text, success: false, error: "Failed to create Zotero item", doi });
+            failed++;
+            continue;
+          }
+
+          const newItem = Zotero.Items.get(newItemId);
+
+          // Establish dc:relation
+          if (newItem) {
+            await addRelationIfNeeded(newItem);
+          }
+
+          results.push({
+            text: ref.text,
+            success: true,
+            itemId: newItemId,
+            title: newItem?.getField("title") || metadata.title,
+            doi,
+            matchMethod: matchMethod || "doi",
+          });
+          imported++;
+
+          // Throttle if we used network resolution
+          if (matchMethod) await sleep(500);
+        } catch (e: any) {
+          results.push({ text: ref.text, success: false, error: e.message });
+          failed++;
+        }
+      }
+    } finally {
+      if (pwId) {
+        if (failed === 0) {
+          progressWindowManager.showSuccess(pwId, `Imported ${imported}, skipped ${skipped}`);
+        } else {
+          progressWindowManager.showWarning(pwId, `Imported ${imported}, skipped ${skipped}, failed ${failed}`);
+        }
+        setTimeout(() => progressWindowManager.close(pwId), 3000);
+      }
+    }
+
+    const summary = `Imported ${imported} new references, skipped ${skipped} (already in library), failed ${failed} from ${uniqueRefs.length} total.`;
+
+    return {
+      success: true,
+      total: uniqueRefs.length,
+      imported,
+      failed,
+      skipped,
+      results,
+      summary,
     };
   },
 

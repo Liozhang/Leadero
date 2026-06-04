@@ -767,6 +767,11 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           }
           return states;
         }
+        case "import-missing-references": {
+          const sourceItem = Zotero.Items.get(args.itemId);
+          if (!sourceItem) return null;
+          return { id: args.itemId, relatedKeys: [...(sourceItem.relatedItems || [])] };
+        }
         default:
           return null;
       }
@@ -1005,7 +1010,6 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
                   if (!item) continue;
                   const currentKeys = new Set(item.relatedItems || []);
                   const originalKeys = new Set(entry.relatedKeys);
-                  // Find keys that were added (in current but not in original)
                   for (const key of currentKeys) {
                     if (!originalKeys.has(key)) {
                       const target = await Zotero.Items.getByLibraryAndKeyAsync(item.libraryID, key);
@@ -1013,6 +1017,39 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
                     }
                   }
                   await item.saveTx();
+                }
+              });
+            },
+          };
+        }
+        case "import-missing-references": {
+          // Undo: delete newly created items + revert new dc:relations
+          const pre: { id: number; relatedKeys: string[] } | null = preState;
+          if (!pre) return null;
+          const newCreatedIds: number[] = (result?.results || [])
+            .filter((r: any) => r.success && r.matchMethod && r.matchMethod !== "existing")
+            .map((r: any) => r.itemId);
+          return {
+            description: `Import ${newCreatedIds.length} reference(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                // Delete newly created items
+                for (const id of newCreatedIds) {
+                  const item = await Zotero.Items.getAsync(id);
+                  if (item) { item.deleted = true; await item.save(); }
+                }
+                // Restore original relations on source item
+                const sourceItem = Zotero.Items.get(pre.id);
+                if (sourceItem) {
+                  const currentKeys = new Set(sourceItem.relatedItems || []);
+                  const originalKeys = new Set(pre.relatedKeys);
+                  for (const key of currentKeys) {
+                    if (!originalKeys.has(key)) {
+                      const target = await Zotero.Items.getByLibraryAndKeyAsync(sourceItem.libraryID, key);
+                      if (target) sourceItem.removeRelatedItem(target);
+                    }
+                  }
+                  await sourceItem.saveTx();
                 }
               });
             },

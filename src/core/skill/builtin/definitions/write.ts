@@ -457,6 +457,68 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "analyze-references",
+        name: "Analyze References",
+        description:
+          "Two-step reference import Step 1: Extract references from a paper, match against the library, and classify into four categories — already-linked (dc:relation exists), in-library-not-linked (in library but no relation), can-import (not in library but has DOI or title for metadata lookup), cannot-import (insufficient identifying info). Shows native progress window during analysis. Then use import-missing-references for 'can-import' items, or link-citations for 'in-library-not-linked' items.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Zotero item ID to analyze",
+            required: true,
+          },
+          {
+            name: "limit",
+            type: "number",
+            description: "Max references to analyze (default 100, max 200)",
+            required: false,
+          },
+        ],
+        handler: "analyzeReferences",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "import-missing-references",
+        name: "Import Missing References",
+        description:
+          "Two-step reference import Step 2: Import references identified as 'can-import' by analyze-references. For references with DOI, imports directly. For title-only references, resolves DOI via CrossRef first, then Semantic Scholar as fallback. Creates Zotero items via metadata extraction and establishes dc:relation links. Shows native progress window during import.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Source item ID to link imported references to",
+            required: true,
+          },
+          {
+            name: "references",
+            type: "array",
+            description: "References from analyze-references canImport list (each with text, optional doi, title, year, authors)",
+            required: true,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Target collection for imported items (default: source item's first collection)",
+            required: false,
+          },
+          {
+            name: "maxImports",
+            type: "number",
+            description: "Max items to import (default 50, max 100)",
+            required: false,
+          },
+        ],
+        handler: "importMissingReferences",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
