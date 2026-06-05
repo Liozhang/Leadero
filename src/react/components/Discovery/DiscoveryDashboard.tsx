@@ -67,8 +67,9 @@ export const DiscoveryDashboard: React.FC = () => {
       }
       return domain;
     } catch (e: any) {
-      // Let error propagate to wizard's local error handling (preserves form state)
-      return null;
+      // Re-throw: wizard's handleSubmit catch(e) displays the specific error
+      // while preserving form state (wizard stays mounted)
+      throw e;
     }
   }, [fetchDomains]);
 
