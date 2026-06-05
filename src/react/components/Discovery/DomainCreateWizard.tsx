@@ -81,7 +81,8 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         setStep(2);
       }
     } catch (e: any) {
-      setError(e.message || (getString('discovery-create-error') || 'Failed to create domain'));
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-create-error') || 'Failed to create domain');
+      setError(msg);
       setStep(2);
     } finally {
       setSubmitting(false);

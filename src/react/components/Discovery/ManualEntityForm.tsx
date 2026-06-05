@@ -74,7 +74,8 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
         setError(getString('discovery-save-error') || 'Failed to save entity');
       }
     } catch (e: any) {
-      setError(e.message || (getString('discovery-save-error') || 'Failed to save entity'));
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-save-error') || 'Failed to save entity');
+      setError(msg);
     } finally {
       setSaving(false);
     }
