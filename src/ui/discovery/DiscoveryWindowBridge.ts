@@ -20,9 +20,14 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-domains-title', 'discovery-no-domains', 'discovery-create-first',
   'discovery-status-draft', 'discovery-status-mining', 'discovery-status-active',
   'discovery-status-paused', 'discovery-status-archived',
+  'discovery-refresh',
   // CreateWizard
   'discovery-create-title', 'discovery-step1-name', 'discovery-step1-keywords',
   'discovery-step1-scope', 'discovery-step2-scoping', 'discovery-step3-mining',
+  'discovery-domain-name', 'discovery-name-placeholder',
+  'discovery-seed-keywords', 'discovery-keyword-placeholder', 'discovery-add',
+  'discovery-scope', 'discovery-scope-placeholder',
+  'discovery-review-title',
   'discovery-create-btn', 'discovery-cancel', 'discovery-next', 'discovery-back',
   // DomainDetail Tabs
   'discovery-tab-overview', 'discovery-tab-researcher', 'discovery-tab-journal',
@@ -32,9 +37,14 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   // EntityCard
   'discovery-confidence', 'discovery-in-library', 'discovery-source-ai', 'discovery-source-manual',
   'discovery-edit', 'discovery-delete',
+  'discovery-show-more', 'discovery-show-less',
   // ManualEntityForm
-  'discovery-add-entity', 'discovery-edit-entity', 'discovery-entity-name',
-  'discovery-entity-type', 'discovery-entity-description', 'discovery-save', 'discovery-cancel',
+  'discovery-add-entity', 'discovery-edit-entity',
+  'discovery-entity-name', 'discovery-entity-name-placeholder',
+  'discovery-entity-type', 'discovery-entity-description', 'discovery-entity-desc-placeholder',
+  'discovery-entity-details',
+  'discovery-description-required',
+  'discovery-save', 'discovery-saving', 'discovery-save-error', 'discovery-cancel',
   // Mining
   'discovery-start-mining', 'discovery-cancel-mining',
   'discovery-mining-phase-scoping', 'discovery-mining-phase-search',
@@ -45,14 +55,7 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   // Search
   'discovery-search-placeholder',
   // Detail / Entity
-  'discovery-loading', 'discovery-refresh', 'discovery-create-btn',
-  'discovery-back', 'discovery-entities', 'discovery-no-entities',
-  'discovery-add-entity', 'discovery-entity-name', 'discovery-entity-type',
-  'discovery-entity-description', 'discovery-entity-details',
-  'discovery-save', 'discovery-saving', 'discovery-save-error',
-  'discovery-edit-entity', 'discovery-cancel',
-  'discovery-show-more', 'discovery-show-less',
-  'discovery-in-library',
+  'discovery-loading', 'discovery-entities', 'discovery-no-entities',
   // Graph / Activity
   'discovery-entity-graph', 'discovery-no-relations',
   'discovery-recent-activity', 'discovery-no-activity', 'discovery-load-more',
@@ -60,7 +63,7 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-mining-title', 'discovery-mining-domain',
   'discovery-mining-wait', 'discovery-mining-info-title', 'discovery-mining-info-desc',
   'discovery-name-required', 'discovery-keywords-required',
-  'discovery-create-error', 'discovery-creating', 'discovery-start-mining',
+  'discovery-create-error', 'discovery-creating',
   // Domain status
   'discovery-updated', 'discovery-detail-title',
 ];
@@ -121,25 +124,25 @@ export class DiscoveryWindowBridge {
         case 'discovery.updateDomain': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           await store.updateDomain(payload?.id, payload?.patch);
-          result = { success: true };
+          result = true;
           break;
         }
         case 'discovery.deleteDomain': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           await store.deleteDomain(payload?.id);
-          result = { success: true };
+          result = true;
           break;
         }
         case 'discovery.pauseDomain': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           await store.updateDomainStatus(payload?.id, 'paused');
-          result = { success: true };
+          result = true;
           break;
         }
         case 'discovery.resumeDomain': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           await store.updateDomainStatus(payload?.id, 'active');
-          result = { success: true };
+          result = true;
           break;
         }
 
@@ -162,7 +165,7 @@ export class DiscoveryWindowBridge {
               this.miningEngines.delete(domainId);
             }
           }).catch(() => { /* engine handles errors */ });
-          result = { success: true };
+          result = true;
           break;
         }
         case 'discovery.cancelMining': {
@@ -171,7 +174,7 @@ export class DiscoveryWindowBridge {
             engine.cancel();
             this.miningEngines.delete(payload?.domainId);
           }
-          result = { success: true };
+          result = true;
           break;
         }
 
@@ -201,7 +204,7 @@ export class DiscoveryWindowBridge {
         case 'discovery.disableTracking': {
           const { default: DiscoveryCronManager } = await import('../../core/discovery/DiscoveryCronManager');
           await DiscoveryCronManager.disableTracking(payload?.domainId);
-          result = { success: true };
+          result = true;
           break;
         }
 
@@ -232,13 +235,13 @@ export class DiscoveryWindowBridge {
           await store.updateEntity(payload?.entityId, payload?.patch);
           // Return updated entity so discRequest recognizes success (L17)
           const updated = await store.getEntity(payload?.entityId);
-          result = { success: true, data: updated };
+          result = updated;
           break;
         }
         case 'discovery.deleteEntity': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           await store.deleteEntity(payload?.entityId);
-          result = { success: true, data: { deleted: true } };
+          result = { deleted: true };
           break;
         }
         case 'discovery.getEntityDetail': {
@@ -269,7 +272,7 @@ export class DiscoveryWindowBridge {
         case 'discovery.markActivityRead': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           await store.markActivityRead(payload?.activityId);
-          result = { success: true };
+          result = true;
           break;
         }
 
