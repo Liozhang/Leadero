@@ -21,6 +21,7 @@ export const DiscoveryDashboard: React.FC = () => {
   const [domains, setDomains] = useState<ResearchDomain[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [miningWarning, setMiningWarning] = useState<string | null>(null);
 
   const fetchDomains = useCallback(async () => {
     setLoading(true);
@@ -49,14 +50,17 @@ export const DiscoveryDashboard: React.FC = () => {
     scope: string;
   }) => {
     setError(null);
+    setMiningWarning(null);
     try {
       const domain = await discRequest<ResearchDomain>('discovery.createDomain', payload);
       if (domain) {
         await fetchDomains();
         try {
           await discRequest('discovery.startMining', { domainId: domain.id });
-        } catch {
-          // Mining failed to start — still navigate to detail, user can retry
+        } catch (mineErr: any) {
+          const mineMsg = typeof mineErr?.message === 'string' ? mineErr.message
+            : String(mineErr?.message || mineErr || getString('discovery-mining-start-failed') || 'Mining failed to start');
+          setMiningWarning(mineMsg);
         }
         setSelectedDomainId(domain.id);
         setView('detail');
@@ -71,12 +75,14 @@ export const DiscoveryDashboard: React.FC = () => {
 
   const handleSelectDomain = useCallback((domainId: string) => {
     setError(null);
+    setMiningWarning(null);
     setSelectedDomainId(domainId);
     setView('detail');
   }, []);
 
   const handleBackToList = useCallback(() => {
     setError(null);
+    setMiningWarning(null);
     setView('list');
     setSelectedDomainId(null);
     fetchDomains();
@@ -92,20 +98,17 @@ export const DiscoveryDashboard: React.FC = () => {
   // ── Error state ──
   if (error) {
     return (
-      <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
-        <div className="leadero-header">
-          <div className="leadero-header-title">
+      <div className="discovery-dashboard" data-window="">
+        <div className="discovery-header">
+          <div className="discovery-header-title">
             {getString('discovery-title') || 'Domain Discovery'}
           </div>
         </div>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 40, textAlign: 'center' }}>
-          <div style={{ fontSize: 14, color: '#dc2626', marginBottom: 12 }}>
+        <div className="brain-empty">
+          <div className="brain-error-banner">
             {error}
           </div>
-          <button
-            onClick={fetchDomains}
-            style={{ padding: '8px 20px', borderRadius: 6, border: '1px solid var(--border-primary)', background: 'var(--fill-primary)', color: 'var(--fill-primary)', cursor: 'pointer', fontSize: 13 }}
-          >
+          <button className="brain-btn" onClick={fetchDomains}>
             {getString('discovery-refresh') || 'Retry'}
           </button>
         </div>
@@ -130,6 +133,7 @@ export const DiscoveryDashboard: React.FC = () => {
         domainId={selectedDomainId}
         onBack={handleBackToList}
         onDeleteDomain={handleDeleteDomain}
+        miningWarning={miningWarning}
       />
     );
   }

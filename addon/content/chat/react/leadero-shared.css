@@ -1,0 +1,251 @@
+/*
+ * leadero-shared.css
+ * Shared utility classes extracted from leadero-brain.css.
+ * Loaded by all Leadero interfaces (Brain, Discovery, Extract, Graph).
+ *
+ * These classes are duplicated here for cross-interface reuse.
+ * The originals remain in leadero-brain.css for backward compatibility.
+ *
+ * Design system: token-driven, accent-blue single-hue,
+ * surface + shadow hierarchy, --transition-fast interactions.
+ */
+
+/* ── Buttons — 3-tier: Ghost / Accent / Danger ── */
+.leadero-root .brain-btn {
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: transparent;
+  color: var(--fill-secondary, #666666);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.leadero-root .brain-btn:hover {
+  background: var(--fill-senary, #f5f5f5);
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .brain-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+}
+
+.leadero-root .brain-btn:disabled {
+  opacity: var(--opacity-disabled, 0.6);
+  cursor: default;
+}
+
+/* Accent (primary action) */
+.leadero-root .brain-btn-primary {
+  background: var(--accent-blue, #2ea8e5);
+  color: #ffffff;
+  border-color: var(--accent-blue, #2ea8e5);
+}
+
+.leadero-root .brain-btn-primary:hover {
+  filter: brightness(1.1);
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(46, 168, 229, 0.3);
+}
+
+.leadero-root .brain-btn-primary:active {
+  filter: brightness(0.95);
+}
+
+.leadero-root .brain-btn-primary:disabled {
+  background: var(--fill-quinary, #e0e0e0);
+  border-color: var(--fill-quinary, #e0e0e0);
+  color: var(--fill-tertiary, #999999);
+  filter: none;
+  box-shadow: none;
+}
+
+/* Danger (destructive action) */
+.leadero-root .brain-btn-danger {
+  color: var(--accent-red, #e5534b);
+  border-color: rgba(229, 83, 75, 0.2);
+}
+
+.leadero-root .brain-btn-danger:hover {
+  background: var(--accent-red-bg, rgba(229, 83, 75, 0.10));
+  border-color: var(--accent-red, #e5534b);
+  color: var(--accent-red, #e5534b);
+}
+
+/* Small variant */
+.leadero-root .brain-btn-sm {
+  padding: var(--space-0-5) var(--space-2);
+  font-size: var(--text-2xs, 10px);
+}
+
+/* ── Loading Spinner ── */
+.leadero-root .brain-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--fill-quinary, #e0e0e0);
+  border-top-color: var(--accent-blue, #2ea8e5);
+  border-radius: 50%;
+  animation: brain-spin 0.6s linear infinite;
+}
+
+@keyframes brain-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Empty State ── */
+.leadero-root .brain-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--fill-tertiary, #999999);
+}
+
+.leadero-root .brain-empty-icon {
+  font-size: 48px;
+  margin-bottom: var(--space-3);
+  opacity: 0.4;
+}
+
+.leadero-root .brain-empty-title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--fill-secondary, #666666);
+  margin-bottom: var(--space-1);
+}
+
+.leadero-root .brain-empty-desc {
+  font-size: var(--text-sm);
+  max-width: 400px;
+}
+
+/* ── Error Banner ── */
+.leadero-root .brain-error-banner {
+  background: var(--fill-quinary, #fef2f2);
+  color: var(--color-danger, #e5534b);
+  padding: 8px 12px;
+  border-radius: var(--radius-md, 6px);
+  font-size: 13px;
+  margin-bottom: var(--space-3);
+  cursor: pointer;
+  border: 1px solid var(--color-danger, #e5534b);
+  opacity: 0.9;
+  transition: opacity 0.2s;
+}
+
+.leadero-root .brain-error-banner:hover {
+  opacity: 1;
+}
+
+/* ── Stat Card ── */
+.leadero-root .brain-stat-card {
+  background: var(--material-sidepane, #ffffff);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  transition: box-shadow var(--transition-fast);
+}
+
+.leadero-root .brain-stat-card:hover {
+  box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
+}
+
+.leadero-root .brain-stat-card .stat-label {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999999);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.leadero-root .brain-stat-card .stat-value {
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  color: var(--fill-primary, #1a1a1a);
+  line-height: 1.1;
+}
+
+.leadero-root .brain-stat-card .stat-sub {
+  font-size: var(--text-xs);
+  color: var(--accent-blue, #2ea8e5);
+  font-weight: 500;
+}
+
+/* ── Pagination ── */
+.leadero-root .brain-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.leadero-root .brain-pagination button {
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fill-secondary, #666666);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .brain-pagination button:hover {
+  background: var(--fill-senary, #f5f5f5);
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .brain-pagination button.active {
+  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  color: var(--accent-blue, #2ea8e5);
+  border-color: rgba(46, 168, 229, 0.3);
+  font-weight: 500;
+}
+
+.leadero-root .brain-pagination button:disabled {
+  opacity: var(--opacity-disabled, 0.6);
+  cursor: default;
+}
+
+.leadero-root .brain-pagination-info {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999999);
+}
+
+/* ── Dialog Overlay ── */
+.leadero-root .brain-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: brain-fade-in 0.12s ease-out;
+}
+
+.leadero-root .brain-dialog {
+  background: var(--material-sidepane, #ffffff);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  max-width: 420px;
+  width: 90%;
+  box-shadow: var(--shadow-lg, 0 4px 16px rgba(0, 0, 0, 0.12));
+}
+
+@keyframes brain-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -8,7 +8,7 @@
  * @module react/components/Discovery/DomainDetail
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
@@ -16,18 +16,27 @@ import { EntityCard } from './EntityCard';
 import { ManualEntityForm } from './ManualEntityForm';
 import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
-import { STATUS_LABELS, STATUS_COLORS, ENTITY_TABS } from './constants';
+import { TabBar } from '../ui/TabBar';
+import type { TabItem } from '../ui/TabBar';
+import { StatMiniCard } from '../ui/StatMiniCard';
+import { StatusBadge } from '../ui/StatusBadge';
+import { ContextMenu } from '../ui/ContextMenu';
+import type { ContextMenuItem } from '../ui/ContextMenu';
+import { getStatusLabel, ENTITY_TABS } from './constants';
 import type { ResearchDomain, DomainEntity, EntityType } from '../../../types/discovery';
 
+// This runs inside the iframe. __bridge is set by index.tsx on the iframe window
+// when the 'leadero-discovery-init' message is received (not __discoveryBridge which is on the XUL parent).
 const bridge = (): PostMessageBridge => (window as any).__bridge;
 
 interface Props {
   domainId: string;
   onBack: () => void;
   onDeleteDomain?: (domainId: string) => void;
+  miningWarning?: string | null;
 }
 
-export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain }) => {
+export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain, miningWarning }) => {
   const [domain, setDomain] = useState<ResearchDomain | null>(null);
   const [activeTab, setActiveTab] = useState<EntityType | 'overview'>('overview');
   const [entities, setEntities] = useState<DomainEntity[]>([]);
@@ -38,6 +47,8 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   const [showAddForm, setShowAddForm] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [editEntity, setEditEntity] = useState<DomainEntity | null>(null);
+  const [entityError, setEntityError] = useState<string | null>(null);
+  const [domainError, setDomainError] = useState<string | null>(null);
   const PAGE_SIZE = 20;
 
   const fetchDomain = useCallback(async () => {
@@ -51,6 +62,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   const fetchEntities = useCallback(async () => {
     if (activeTab === 'overview') return;
     setLoading(true);
+    setEntityError(null);
     try {
       const result = await discRequest<{ items: DomainEntity[]; total: number }>(
         'discovery.getEntities',
@@ -60,7 +72,9 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
         setEntities(result.items);
         setTotalEntities(result.total);
       }
-    } catch { /* ignore */ }
+    } catch (e: any) {
+      setEntityError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-entities-load-error') || 'Failed to load entities'));
+    }
     setLoading(false);
   }, [domainId, activeTab, page]);
 
@@ -136,6 +150,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
   const handleDeleteDomain = useCallback(async () => {
     setHeaderMenuOpen(false);
+    setDomainError(null);
     const confirmed = window.confirm(
       (getString('discovery-delete-domain-confirm') || 'Delete domain "{name}" and all its entities? This cannot be undone.')
         .replace('{name}', domain?.name || ''),
@@ -144,7 +159,10 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     try {
       await discRequest('discovery.deleteDomain', { id: domainId });
       onDeleteDomain?.(domainId);
-    } catch { /* ignore — discRequest handles errors */ }
+    } catch (e: any) {
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-delete-domain-error') || 'Failed to delete domain');
+      setDomainError(msg);
+    }
   }, [domainId, domain?.name, onDeleteDomain]);
 
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
@@ -152,154 +170,121 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   if (!domain) {
     return (
       <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
-        <div className="leadero-header">
-          <button onClick={onBack} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', color: 'var(--fill-secondary)', fontSize: 18 }}>←</button>
-          <div className="leadero-header-title">{getString('discovery-loading') || 'Loading...'}</div>
+        <div className="discovery-header">
+          <button onClick={onBack} className="discovery-back-btn">←</button>
+          <div className="discovery-header-title">{getString('discovery-loading') || 'Loading...'}</div>
         </div>
       </div>
     );
   }
 
+  const headerMenuItems = useMemo<ContextMenuItem[]>(() => {
+    const items: ContextMenuItem[] = [];
+    if (domain.status === 'active') {
+      items.push({
+        label: getString('discovery-pause') || 'Pause',
+        onClick: () => { discRequest('discovery.pauseDomain', { id: domainId }); fetchDomain(); },
+      });
+    }
+    if (domain.status === 'paused') {
+      items.push({
+        label: getString('discovery-resume') || 'Resume',
+        onClick: () => { discRequest('discovery.resumeDomain', { id: domainId }); fetchDomain(); },
+      });
+    }
+    items.push({
+      label: getString('discovery-delete-domain') || 'Delete Domain',
+      onClick: handleDeleteDomain,
+      danger: true,
+    });
+    return items;
+  }, [domain.status, domainId, fetchDomain, handleDeleteDomain]);
+
+  const tabBarTabs = useMemo<TabItem[]>(() =>
+    ENTITY_TABS.map((tab) => ({
+      key: tab.type,
+      label: getString(tab.labelKey),
+      count: tab.type === 'overview' ? null : entityCounts[tab.type],
+    })),
+    [entityCounts],
+  );
+
   return (
     <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
       {/* Header */}
-      <div className="leadero-header">
-        <button
-          onClick={onBack}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', color: 'var(--fill-secondary)', fontSize: 18 }}
-        >
-          ←
-        </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--fill-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {domain.name}
-          </div>
+      <div className="discovery-header">
+        <button onClick={onBack} className="discovery-back-btn">←</button>
+        <div className="discovery-header-title" style={{ flex: 1, minWidth: 0 }}>
+          <div className="discovery-domain-name">{domain.name}</div>
         </div>
-        <span style={{
-          fontSize: 11, padding: '2px 10px', borderRadius: 10, flexShrink: 0,
-          background: STATUS_COLORS[domain.status]?.bg,
-          color: STATUS_COLORS[domain.status]?.text,
-        }}>
-          {STATUS_LABELS[domain.status] || domain.status}
-        </span>
+        <StatusBadge status={domain.status} label={getStatusLabel(domain.status)} />
         {onDeleteDomain && (
-          <div style={{ position: 'relative', marginLeft: 6 }}>
+          <div className="discovery-header-actions">
             <button
               onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px', fontSize: 14, color: 'var(--fill-secondary)' }}
+              className="discovery-back-btn"
+              style={{ padding: '4px 6px', fontSize: 14 }}
             >
               ⋯
             </button>
             {headerMenuOpen && (
-              <>
-                <div style={{ position: 'fixed', inset: 0, zIndex: 9 }} onClick={() => setHeaderMenuOpen(false)} />
-                <div style={{
-                  position: 'absolute', right: 0, top: '100%', zIndex: 10,
-                  background: 'var(--fill-primary)', border: '1px solid var(--border-primary)',
-                  borderRadius: 6, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', minWidth: 140, overflow: 'hidden',
-                }}>
-                  {domain.status === 'active' && (
-                    <button
-                      onClick={() => { setHeaderMenuOpen(false); discRequest('discovery.pauseDomain', { id: domainId }); fetchDomain(); }}
-                      style={{ display: 'block', width: '100%', padding: '8px 14px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--fill-primary)', textAlign: 'left' }}
-                    >
-                      {getString('discovery-pause') || 'Pause'}
-                    </button>
-                  )}
-                  {domain.status === 'paused' && (
-                    <button
-                      onClick={() => { setHeaderMenuOpen(false); discRequest('discovery.resumeDomain', { id: domainId }); fetchDomain(); }}
-                      style={{ display: 'block', width: '100%', padding: '8px 14px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--fill-primary)', textAlign: 'left' }}
-                    >
-                      {getString('discovery-resume') || 'Resume'}
-                    </button>
-                  )}
-                  <button
-                    onClick={handleDeleteDomain}
-                    style={{ display: 'block', width: '100%', padding: '8px 14px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, color: '#dc2626', textAlign: 'left' }}
-                  >
-                    {getString('discovery-delete-domain') || 'Delete Domain'}
-                  </button>
-                </div>
-              </>
+              <ContextMenu
+                items={headerMenuItems}
+                onClose={() => setHeaderMenuOpen(false)}
+              />
             )}
           </div>
         )}
       </div>
 
+      {/* Warning / Error banners */}
+      {miningWarning && (
+        <div className="discovery-warning-banner">
+          {getString('discovery-mining-start-failed') || 'Mining failed to start'}: {miningWarning}
+        </div>
+      )}
+      {domainError && (
+        <div className="discovery-error-banner">
+          <span>{domainError}</span>
+          <button onClick={() => setDomainError(null)} className="discovery-error-banner-close">x</button>
+        </div>
+      )}
+
       {/* Tab bar */}
-      <div style={{
-        display: 'flex', gap: 2, padding: '0 12px',
-        borderBottom: '1px solid var(--border-primary)',
-        overflow: 'auto', flexShrink: 0,
-      }}>
-        {ENTITY_TABS.map((tab) => {
-          const count = tab.type === 'overview' ? null : entityCounts[tab.type];
-          const isActive = activeTab === tab.type;
-          return (
-            <button
-              key={tab.type}
-              onClick={() => { setActiveTab(tab.type); setPage(1); }}
-              style={{
-                padding: '8px 12px',
-                border: 'none',
-                borderBottom: isActive ? '2px solid var(--accent-primary)' : '2px solid transparent',
-                background: 'none',
-                cursor: 'pointer',
-                fontSize: 12,
-                fontWeight: isActive ? 600 : 400,
-                color: isActive ? 'var(--fill-primary)' : 'var(--fill-secondary)',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
-            >
-              {tab.labelKey}
-              {count != null && (
-                <span style={{ marginLeft: 4, fontSize: 10, color: 'var(--fill-tertiary)' }}>{count}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <TabBar
+        tabs={tabBarTabs}
+        activeKey={activeTab}
+        onChange={(key) => { setActiveTab(key as EntityType | 'overview'); setPage(1); }}
+      />
 
       {/* Content */}
-      <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
+      <div className="discovery-content-area">
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <div>
             {/* Stats */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8, marginBottom: 16 }}>
+            <div className="discovery-stats-grid">
               {ENTITY_TABS.filter(t => t.type !== 'overview').map((tab) => (
-                <div
+                <StatMiniCard
                   key={tab.type}
+                  value={entityCounts[tab.type] || 0}
+                  label={getString(tab.labelKey)}
                   onClick={() => setActiveTab(tab.type)}
-                  style={{
-                    padding: 12, borderRadius: 8,
-                    border: '1px solid var(--border-primary)',
-                    background: 'var(--fill-primary)',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                  }}
-                >
-                  <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--fill-primary)' }}>
-                    {entityCounts[tab.type] || 0}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--fill-secondary)' }}>{tab.labelKey}</div>
-                </div>
+                />
               ))}
             </div>
 
             {/* Entity Graph */}
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fill-primary)', marginBottom: 8 }}>
+            <div className="discovery-section-block">
+              <div className="discovery-section-heading">
                 {getString('discovery-entity-graph') || 'Entity Graph'}
               </div>
               <DomainMap domainId={domainId} />
             </div>
 
             {/* Recent activities */}
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fill-primary)', marginBottom: 8 }}>
+            <div className="discovery-section-block">
+              <div className="discovery-section-heading">
                 {getString('discovery-recent-activity') || 'Recent Activity'}
               </div>
               <ActivityFeed domainId={domainId} maxItems={15} />
@@ -311,31 +296,35 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
         {activeTab !== 'overview' && (
           <div>
             {/* Toolbar */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div style={{ fontSize: 12, color: 'var(--fill-secondary)' }}>
+            <div className="discovery-entity-toolbar">
+              <div className="discovery-entity-count">
                 {totalEntities} {getString('discovery-entities') || 'entities'}
               </div>
               <button
                 onClick={() => setShowAddForm(true)}
-                style={{
-                  padding: '5px 12px', borderRadius: 6,
-                  border: '1px solid var(--accent-primary)',
-                  background: 'var(--fill-primary)',
-                  color: 'var(--accent-primary)',
-                  cursor: 'pointer', fontSize: 12, fontWeight: 500,
-                }}
+                className="brain-btn"
               >
                 + {getString('discovery-add-entity') || 'Add'}
               </button>
             </div>
 
             {/* Entity list */}
-            {loading ? (
-              <div style={{ textAlign: 'center', padding: 30, color: 'var(--fill-secondary)', fontSize: 13 }}>
+            {entityError ? (
+              <div className="discovery-error-state">
+                <div className="discovery-error-text">{entityError}</div>
+                <button
+                  onClick={fetchEntities}
+                  className="brain-btn"
+                >
+                  {getString('discovery-refresh') || 'Retry'}
+                </button>
+              </div>
+            ) : loading ? (
+              <div className="discovery-loading-state">
                 {getString('discovery-loading') || 'Loading...'}
               </div>
             ) : entities.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'var(--fill-secondary)', fontSize: 13 }}>
+              <div className="discovery-empty-state">
                 {getString('discovery-no-entities') || 'No entities found in this dimension.'}
               </div>
             ) : (
@@ -351,35 +340,21 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: 4, marginTop: 12 }}>
+                  <div className="brain-pagination">
                     <button
                       disabled={page <= 1}
                       onClick={() => setPage(p => p - 1)}
-                      style={{
-                        padding: '4px 10px', borderRadius: 4,
-                        border: '1px solid var(--border-primary)',
-                        background: page <= 1 ? 'var(--fill-tertiary)' : 'var(--fill-primary)',
-                        color: page <= 1 ? 'var(--fill-tertiary)' : 'var(--fill-primary)',
-                        cursor: page <= 1 ? 'default' : 'pointer',
-                        fontSize: 12,
-                      }}
+                      className="brain-btn"
                     >
                       ←
                     </button>
-                    <span style={{ padding: '4px 8px', fontSize: 12, color: 'var(--fill-secondary)' }}>
+                    <span className="brain-pagination-info">
                       {page} / {totalPages}
                     </span>
                     <button
                       disabled={page >= totalPages}
                       onClick={() => setPage(p => p + 1)}
-                      style={{
-                        padding: '4px 10px', borderRadius: 4,
-                        border: '1px solid var(--border-primary)',
-                        background: page >= totalPages ? 'var(--fill-tertiary)' : 'var(--fill-primary)',
-                        color: page >= totalPages ? 'var(--fill-tertiary)' : 'var(--fill-primary)',
-                        cursor: page >= totalPages ? 'default' : 'pointer',
-                        fontSize: 12,
-                      }}
+                      className="brain-btn"
                     >
                       →
                     </button>

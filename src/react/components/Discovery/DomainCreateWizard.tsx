@@ -8,8 +8,10 @@
  * @module react/components/Discovery/DomainCreateWizard
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
+import { FormInput } from '../ui/FormInput';
+import { StepIndicator } from '../ui/StepIndicator';
 import * as discoveryTypes from '../../../types/discovery';
 
 interface Props {
@@ -23,6 +25,12 @@ interface Props {
 }
 
 type Step = 1 | 2 | 3;
+
+const STEP_LABELS = [
+  getString('discovery-step-basic') || 'Basic',
+  getString('discovery-step-review') || 'Review',
+  getString('discovery-step-mining') || 'Mining',
+];
 
 export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
   const [step, setStep] = useState<Step>(1);
@@ -96,7 +104,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         <div className="leadero-header">
           <button
             onClick={onCancel}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', color: 'var(--fill-secondary)', fontSize: 18 }}
+            className="discovery-form-close"
           >
             ←
           </button>
@@ -106,42 +114,22 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           <div style={{ width: 32 }} />
         </div>
 
-        <div style={{ flex: 1, overflow: 'auto', padding: 24 }}>
+        <div className="discovery-form-body" style={{ padding: 24 }}>
           {/* Step indicator */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 24, justifyContent: 'center' }}>
-            {([1, 2, 3] as Step[]).map((s) => (
-              <div key={s} style={{
-                width: 28, height: 28, borderRadius: 14,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, fontWeight: 600,
-                background: s === 1 ? 'var(--accent-primary)' : 'var(--fill-tertiary)',
-                color: s === 1 ? '#fff' : 'var(--fill-secondary)',
-              }}>{s}</div>
-            ))}
-          </div>
+          <StepIndicator steps={STEP_LABELS} current={0} />
 
           {/* Name */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: 'var(--fill-primary)' }}>
-              {getString('discovery-domain-name') || 'Domain Name'} *
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={getString('discovery-name-placeholder') || 'e.g., RNA Modification, Quantum Computing'}
-              style={{
-                width: '100%', padding: '8px 12px', borderRadius: 6,
-                border: '1px solid var(--border-primary)',
-                background: 'var(--fill-primary)', color: 'var(--fill-primary)',
-                fontSize: 14, boxSizing: 'border-box',
-              }}
-            />
-          </div>
+          <FormInput
+            label={getString('discovery-domain-name') || 'Domain Name'}
+            value={name}
+            onChange={setName}
+            placeholder={getString('discovery-name-placeholder') || 'e.g., RNA Modification, Quantum Computing'}
+            required
+          />
 
           {/* Keywords */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: 'var(--fill-primary)' }}>
+          <div className="discovery-form-group">
+            <label className="discovery-form-label">
               {getString('discovery-seed-keywords') || 'Seed Keywords'} *
             </label>
             <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
@@ -151,24 +139,13 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 onChange={(e) => setKeywordInput(e.target.value)}
                 onKeyDown={handleKeywordKeyDown}
                 placeholder={getString('discovery-keyword-placeholder') || 'Type a keyword and press Enter'}
-                style={{
-                  flex: 1, padding: '8px 12px', borderRadius: 6,
-                  border: '1px solid var(--border-primary)',
-                  background: 'var(--fill-primary)', color: 'var(--fill-primary)',
-                  fontSize: 14, boxSizing: 'border-box',
-                }}
+                className="discovery-form-input"
+                style={{ flex: 1 }}
               />
               <button
                 onClick={handleAddKeyword}
                 disabled={!keywordInput.trim()}
-                style={{
-                  padding: '8px 14px', borderRadius: 6,
-                  border: '1px solid var(--border-primary)',
-                  background: keywordInput.trim() ? 'var(--accent-primary)' : 'var(--fill-tertiary)',
-                  color: keywordInput.trim() ? '#fff' : 'var(--fill-secondary)',
-                  cursor: keywordInput.trim() ? 'pointer' : 'default',
-                  fontSize: 13, fontWeight: 500,
-                }}
+                className={`brain-btn${keywordInput.trim() ? ' brain-btn-primary' : ''}`}
               >
                 {getString('discovery-add') || 'Add'}
               </button>
@@ -176,16 +153,11 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             {keywords.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {keywords.map((kw) => (
-                  <span key={kw} style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 4,
-                    padding: '4px 10px', borderRadius: 14,
-                    background: 'var(--fill-tertiary)',
-                    fontSize: 12, color: 'var(--fill-primary)',
-                  }}>
+                  <span key={kw} className="discovery-wizard-keyword-chip">
                     {kw}
                     <button
                       onClick={() => handleRemoveKeyword(kw)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 2px', fontSize: 14, color: 'var(--fill-secondary)', lineHeight: 1 }}
+                      className="discovery-wizard-keyword-remove"
                     >
                       ×
                     </button>
@@ -196,52 +168,25 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           </div>
 
           {/* Scope */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: 'var(--fill-primary)' }}>
-              {getString('discovery-scope') || 'Scope Notes (optional)'}
-            </label>
-            <textarea
-              value={scope}
-              onChange={(e) => setScope(e.target.value)}
-              placeholder={getString('discovery-scope-placeholder') || 'Describe the scope of this domain. What aspects are you interested in? Any specific constraints?'}
-              rows={4}
-              style={{
-                width: '100%', padding: '8px 12px', borderRadius: 6,
-                border: '1px solid var(--border-primary)',
-                background: 'var(--fill-primary)', color: 'var(--fill-primary)',
-                fontSize: 14, boxSizing: 'border-box', resize: 'vertical',
-              }}
-            />
-          </div>
+          <FormInput
+            type="textarea"
+            label={getString('discovery-scope') || 'Scope Notes (optional)'}
+            value={scope}
+            onChange={setScope}
+            placeholder={getString('discovery-scope-placeholder') || 'Describe the scope of this domain. What aspects are you interested in? Any specific constraints?'}
+          />
 
           {error && (
-            <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 12, padding: '8px 12px', background: '#fef2f2', borderRadius: 6 }}>
-              {error}
-            </div>
+            <div className="discovery-form-error">{error}</div>
           )}
         </div>
 
         {/* Footer */}
-        <div style={{ padding: '12px 24px', borderTop: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button
-            onClick={onCancel}
-            style={{
-              padding: '8px 20px', borderRadius: 6,
-              border: '1px solid var(--border-primary)',
-              background: 'var(--fill-primary)', color: 'var(--fill-primary)',
-              cursor: 'pointer', fontSize: 13,
-            }}
-          >
+        <div className="discovery-wizard-footer">
+          <button onClick={onCancel} className="brain-btn">
             {getString('discovery-cancel') || 'Cancel'}
           </button>
-          <button
-            onClick={handleNext}
-            style={{
-              padding: '8px 20px', borderRadius: 6, border: 'none',
-              background: 'var(--accent-primary)', color: '#fff',
-              cursor: 'pointer', fontSize: 13, fontWeight: 500,
-            }}
-          >
+          <button onClick={handleNext} className="brain-btn-primary brain-btn">
             {getString('discovery-next') || 'Next'} →
           </button>
         </div>
@@ -256,7 +201,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         <div className="leadero-header">
           <button
             onClick={() => setStep(1)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', color: 'var(--fill-secondary)', fontSize: 18 }}
+            className="discovery-form-close"
           >
             ←
           </button>
@@ -266,27 +211,12 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           <div style={{ width: 32 }} />
         </div>
 
-        <div style={{ flex: 1, overflow: 'auto', padding: 24 }}>
+        <div className="discovery-form-body" style={{ padding: 24 }}>
           {/* Step indicator */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 24, justifyContent: 'center' }}>
-            {([1, 2, 3] as Step[]).map((s) => (
-              <div key={s} style={{
-                width: 28, height: 28, borderRadius: 14,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, fontWeight: 600,
-                background: s <= 2 ? 'var(--accent-primary)' : 'var(--fill-tertiary)',
-                color: s <= 2 ? '#fff' : 'var(--fill-secondary)',
-              }}>{s}</div>
-            ))}
-          </div>
+          <StepIndicator steps={STEP_LABELS} current={1} />
 
           {/* Summary card */}
-          <div style={{
-            padding: 20, borderRadius: 8,
-            border: '1px solid var(--border-primary)',
-            background: 'var(--fill-primary)',
-            marginBottom: 16,
-          }}>
+          <div className="discovery-wizard-summary">
             <h3 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px', color: 'var(--fill-primary)' }}>
               {name}
             </h3>
@@ -297,11 +227,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                 {keywords.map((kw) => (
-                  <span key={kw} style={{
-                    padding: '3px 10px', borderRadius: 12,
-                    background: 'var(--fill-tertiary)',
-                    fontSize: 12, color: 'var(--fill-primary)',
-                  }}>{kw}</span>
+                  <span key={kw} className="discovery-wizard-keyword-chip">{kw}</span>
                 ))}
               </div>
             </div>
@@ -317,49 +243,29 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           </div>
 
           {/* Mining info */}
-          <div style={{
-            padding: 16, borderRadius: 8,
-            background: '#f0f9ff', border: '1px solid #bae6fd',
-            marginBottom: 16,
-          }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: '#0369a1', marginBottom: 4 }}>
+          <div className="discovery-wizard-info">
+            <div className="discovery-wizard-info-title">
               {getString('discovery-mining-info-title') || 'What happens next?'}
             </div>
-            <div style={{ fontSize: 12, color: '#0c4a6e', lineHeight: 1.5 }}>
+            <div className="discovery-wizard-info-desc">
               {getString('discovery-mining-info-desc') || 'AI will scan the research landscape across 11 dimensions: researchers, journals, technologies, labs, institutions, companies, conferences, funding agencies, datasets, open-source projects, and key papers. This may take several minutes.'}
             </div>
           </div>
 
           {error && (
-            <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 12, padding: '8px 12px', background: '#fef2f2', borderRadius: 6 }}>
-              {error}
-            </div>
+            <div className="discovery-form-error">{error}</div>
           )}
         </div>
 
         {/* Footer */}
-        <div style={{ padding: '12px 24px', borderTop: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button
-            onClick={() => setStep(1)}
-            style={{
-              padding: '8px 20px', borderRadius: 6,
-              border: '1px solid var(--border-primary)',
-              background: 'var(--fill-primary)', color: 'var(--fill-primary)',
-              cursor: 'pointer', fontSize: 13,
-            }}
-          >
+        <div className="discovery-wizard-footer">
+          <button onClick={() => setStep(1)} className="brain-btn">
             ← {getString('discovery-back') || 'Back'}
           </button>
           <button
             onClick={handleSubmit}
             disabled={submitting}
-            style={{
-              padding: '8px 20px', borderRadius: 6, border: 'none',
-              background: submitting ? 'var(--fill-tertiary)' : 'var(--accent-primary)',
-              color: submitting ? 'var(--fill-secondary)' : '#fff',
-              cursor: submitting ? 'default' : 'pointer',
-              fontSize: 13, fontWeight: 500,
-            }}
+            className="brain-btn-primary brain-btn"
           >
             {submitting
               ? (getString('discovery-creating') || 'Creating...')
@@ -378,20 +284,12 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           {getString('discovery-mining-title') || 'Mining in Progress'}
         </div>
       </div>
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 40,
-        textAlign: 'center',
-      }}>
-        <div style={{ fontSize: 32, marginBottom: 16, animation: 'spin 2s linear infinite' }}>⚙️</div>
-        <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--fill-primary)', marginBottom: 8 }}>
-          {(getString('discovery-mining-domain') || 'Mining domain: {name}').replace('{name}', name)}
+      <div className="discovery-wizard-progress">
+        <div className="discovery-wizard-progress-icon leadero-discovery-spinner">⚙</div>
+        <div className="discovery-wizard-progress-title">
+          {getString('discovery-mining-domain', { name })}
         </div>
-        <div style={{ fontSize: 13, color: 'var(--fill-secondary)' }}>
+        <div className="discovery-wizard-progress-desc">
           {getString('discovery-mining-wait') || 'The mining process runs in the background. You can view progress in the domain detail page.'}
         </div>
       </div>

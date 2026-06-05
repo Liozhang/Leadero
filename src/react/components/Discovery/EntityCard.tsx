@@ -2,14 +2,18 @@
  * EntityCard — Displays a single domain entity as a card.
  *
  * Shows entity name, description, confidence, source badge, and library status.
- * Supports expandable detail and action menu.
+ * Supports expandable detail and action menu via ContextMenu.
+ *
+ * All visual styles are defined in leadero-discovery.css
+ * (.discovery-entity-card, .discovery-entity-type-badge, etc.)
  *
  * @module react/components/Discovery/EntityCard
  */
 
 import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
-import { ENTITY_TYPE_LABELS } from './constants';
+import { getEntityTypeLabel } from './constants';
+import { ContextMenu } from '../ui/ContextMenu';
 import type { DomainEntity } from '../../../types/discovery';
 
 interface Props {
@@ -23,7 +27,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const confidencePct = Math.round(entity.confidence * 100);
-  const confidenceColor = confidencePct >= 80 ? '#16a34a' : confidencePct >= 60 ? '#ca8a04' : '#dc2626';
+  const confidenceLevel = confidencePct >= 80 ? 'high' : confidencePct >= 60 ? 'medium' : 'low';
 
   let metadata: Record<string, any> = {};
   try { metadata = JSON.parse(entity.metadata || '{}'); } catch { /* use empty */ }
@@ -32,124 +36,70 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
     ([, v]) => v != null && v !== '' && (!Array.isArray(v) || v.length > 0),
   );
 
+  const menuItems = [
+    ...(onEdit ? [{
+      label: getString('discovery-edit') || 'Edit',
+      onClick: () => onEdit(entity),
+    }] : []),
+    ...(onDelete ? [{
+      label: getString('discovery-delete') || 'Delete',
+      onClick: () => onDelete(entity),
+      danger: true,
+    }] : []),
+  ];
+
   return (
-    <div style={{
-      padding: '12px 14px',
-      borderRadius: 8,
-      border: '1px solid var(--border-primary)',
-      background: 'var(--fill-primary)',
-      marginBottom: 6,
-    }}>
+    <div className="discovery-entity-card">
       {/* Top row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-            <span style={{
-              fontSize: 10, padding: '1px 6px', borderRadius: 4,
-              background: 'var(--fill-tertiary)',
-              color: 'var(--fill-secondary)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              flexShrink: 0,
-            }}>
-              {ENTITY_TYPE_LABELS[entity.entity_type] || entity.entity_type}
+            <span className="discovery-entity-type-badge">
+              {getEntityTypeLabel(entity.entity_type)}
             </span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fill-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span className="discovery-entity-name">
               {entity.name}
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
+        <div className="discovery-entity-badges">
           {/* Confidence badge */}
-          <span title={`Confidence: ${confidencePct}%`} style={{
-            fontSize: 10, fontWeight: 600,
-            color: confidenceColor,
-            display: 'flex', alignItems: 'center', gap: 2,
-          }}>
-            <span style={{
-              width: 6, height: 6, borderRadius: 3, display: 'inline-block',
-              background: confidenceColor,
-            }} />
+          <span className={`discovery-entity-confidence ${confidenceLevel}`} title={`Confidence: ${confidencePct}%`}>
+            <span className="discovery-entity-confidence-dot" />
             {confidencePct}%
           </span>
 
           {/* Library status */}
           {entity.is_in_library === 1 && (
-            <span title={getString('discovery-in-library') || 'In your library'} style={{
-              fontSize: 10, padding: '1px 5px', borderRadius: 4,
-              background: '#dcfce7', color: '#166534',
-            }}>
+            <span className="discovery-entity-lib-badge" title={getString('discovery-in-library') || 'In your library'}>
               ✓ Lib
             </span>
           )}
 
           {/* Source badge */}
-          <span style={{
-            fontSize: 9, padding: '1px 5px', borderRadius: 4,
-            background: entity.source === 'manual' ? '#fef3c7' : '#dbeafe',
-            color: entity.source === 'manual' ? '#92400e' : '#1e40af',
-          }}>
+          <span className={`discovery-entity-source-badge ${entity.source === 'manual' ? 'manual' : 'ai'}`}>
             {entity.source === 'manual' ? 'Manual' : 'AI'}
           </span>
 
           {/* Action menu */}
-          {(onEdit || onDelete) && (
+          {menuItems.length > 0 && (
             <div style={{ position: 'relative' }}>
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
-                  padding: '2px 4px', fontSize: 14, color: 'var(--fill-secondary)',
+                  padding: '2px 4px', fontSize: 14, color: 'var(--fill-primary)',
                   lineHeight: 1,
                 }}
               >
                 ⋯
               </button>
               {menuOpen && (
-                <>
-                  <div
-                    style={{ position: 'fixed', inset: 0, zIndex: 9 }}
-                    onClick={() => setMenuOpen(false)}
-                  />
-                  <div style={{
-                    position: 'absolute',
-                    right: 0,
-                    top: '100%',
-                    zIndex: 10,
-                    background: 'var(--fill-primary)',
-                    border: '1px solid var(--border-primary)',
-                    borderRadius: 6,
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                    minWidth: 100,
-                    overflow: 'hidden',
-                  }}>
-                    {onEdit && (
-                      <button
-                        onClick={() => { setMenuOpen(false); onEdit(entity); }}
-                        style={{
-                          display: 'block', width: '100%', padding: '8px 14px',
-                          border: 'none', background: 'none', cursor: 'pointer',
-                          fontSize: 12, color: 'var(--fill-primary)', textAlign: 'left',
-                        }}
-                      >
-                        {getString('discovery-edit') || 'Edit'}
-                      </button>
-                    )}
-                    {onDelete && (
-                      <button
-                        onClick={() => { setMenuOpen(false); onDelete(entity); }}
-                        style={{
-                          display: 'block', width: '100%', padding: '8px 14px',
-                          border: 'none', background: 'none', cursor: 'pointer',
-                          fontSize: 12, color: '#dc2626', textAlign: 'left',
-                        }}
-                      >
-                        {getString('discovery-delete') || 'Delete'}
-                      </button>
-                    )}
-                  </div>
-                </>
+                <ContextMenu
+                  items={menuItems}
+                  onClose={() => setMenuOpen(false)}
+                />
               )}
             </div>
           )}
@@ -157,25 +107,21 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
       </div>
 
       {/* Description */}
-      <div style={{ fontSize: 12, color: 'var(--fill-secondary)', marginTop: 4, lineHeight: 1.4 }}>
-        {expanded ? entity.description : (
-          entity.description.length > 120
-            ? entity.description.slice(0, 120) + '...'
-            : entity.description
-        )}
+      <div className="discovery-entity-desc" style={expanded ? { WebkitLineClamp: 'unset' } : undefined}>
+        {entity.description}
       </div>
 
       {/* Metadata */}
       {expanded && metadataEntries.length > 0 && (
         <div style={{
           marginTop: 8, padding: '8px 10px', borderRadius: 6,
-          background: 'var(--fill-tertiary)',
+          background: 'var(--fill-senary)',
           display: 'flex', flexWrap: 'wrap', gap: 8,
         }}>
           {metadataEntries.map(([key, val]) => (
             <div key={key} style={{ fontSize: 11 }}>
-              <span style={{ color: 'var(--fill-tertiary)', textTransform: 'capitalize' }}>{key}: </span>
-              <span style={{ color: 'var(--fill-secondary)', fontWeight: 500 }}>
+              <span style={{ color: 'var(--fill-secondary)', textTransform: 'capitalize' }}>{key}: </span>
+              <span style={{ color: 'var(--fill-primary)', fontWeight: 500 }}>
                 {Array.isArray(val) ? val.join(', ') : String(val)}
               </span>
             </div>
@@ -189,7 +135,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
           onClick={() => setExpanded(!expanded)}
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
-            fontSize: 11, color: 'var(--accent-primary)', padding: '2px 0', marginTop: 2,
+            fontSize: 11, color: 'var(--accent-blue)', padding: '2px 0', marginTop: 2,
           }}
         >
           {expanded

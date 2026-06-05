@@ -8,53 +8,71 @@
  */
 
 import type { EntityType } from '../../../types/discovery';
+import { getString } from '../../utils/locale';
 
 // ── Entity type definitions ────────────────────────────────────
 
-export const ENTITY_TYPES: { value: EntityType; label: string }[] = [
-  { value: 'researcher', label: 'Researcher' },
-  { value: 'journal', label: 'Journal' },
-  { value: 'technology', label: 'Technology' },
-  { value: 'lab', label: 'Lab' },
-  { value: 'institution', label: 'Institution' },
-  { value: 'company', label: 'Company' },
-  { value: 'conference', label: 'Conference' },
-  { value: 'funding_agency', label: 'Funding Agency' },
-  { value: 'dataset', label: 'Dataset' },
-  { value: 'opensource_project', label: 'Open Source Project' },
-  { value: 'key_paper', label: 'Key Paper' },
+export const ENTITY_TYPES: { value: EntityType; labelKey: string }[] = [
+  { value: 'researcher', labelKey: 'discovery-type-researcher' },
+  { value: 'journal', labelKey: 'discovery-type-journal' },
+  { value: 'technology', labelKey: 'discovery-type-technology' },
+  { value: 'lab', labelKey: 'discovery-type-lab' },
+  { value: 'institution', labelKey: 'discovery-type-institution' },
+  { value: 'company', labelKey: 'discovery-type-company' },
+  { value: 'conference', labelKey: 'discovery-type-conference' },
+  { value: 'funding_agency', labelKey: 'discovery-type-funding_agency' },
+  { value: 'dataset', labelKey: 'discovery-type-dataset' },
+  { value: 'opensource_project', labelKey: 'discovery-type-opensource_project' },
+  { value: 'key_paper', labelKey: 'discovery-type-key_paper' },
 ];
 
+/** Get localized label for an entity type */
+export function getEntityTypeLabel(type: string): string {
+  const entry = ENTITY_TYPES.find(t => t.value === type);
+  return entry ? getString(entry.labelKey) : type;
+}
+
+/** @deprecated Use getEntityTypeLabel() instead */
 export const ENTITY_TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  ENTITY_TYPES.map(t => [t.value, t.label]),
+  ENTITY_TYPES.map(t => [t.value, t.labelKey]),
 );
 
 // ── Domain tabs (Overview + 11 entity dimensions) ──────────────
 
 export const ENTITY_TABS: { type: EntityType | 'overview'; labelKey: string }[] = [
-  { type: 'overview', labelKey: 'Overview' },
-  { type: 'researcher', labelKey: 'Researchers' },
-  { type: 'journal', labelKey: 'Journals' },
-  { type: 'technology', labelKey: 'Technologies' },
-  { type: 'lab', labelKey: 'Labs' },
-  { type: 'institution', labelKey: 'Institutions' },
-  { type: 'company', labelKey: 'Companies' },
-  { type: 'conference', labelKey: 'Conferences' },
-  { type: 'funding_agency', labelKey: 'Funding' },
-  { type: 'dataset', labelKey: 'Datasets' },
-  { type: 'opensource_project', labelKey: 'Open Source' },
-  { type: 'key_paper', labelKey: 'Key Papers' },
+  { type: 'overview', labelKey: 'discovery-tab-overview' },
+  { type: 'researcher', labelKey: 'discovery-tab-researcher' },
+  { type: 'journal', labelKey: 'discovery-tab-journal' },
+  { type: 'technology', labelKey: 'discovery-tab-technology' },
+  { type: 'lab', labelKey: 'discovery-tab-lab' },
+  { type: 'institution', labelKey: 'discovery-tab-institution' },
+  { type: 'company', labelKey: 'discovery-tab-company' },
+  { type: 'conference', labelKey: 'discovery-tab-conference' },
+  { type: 'funding_agency', labelKey: 'discovery-tab-funding_agency' },
+  { type: 'dataset', labelKey: 'discovery-tab-dataset' },
+  { type: 'opensource_project', labelKey: 'discovery-tab-opensource_project' },
+  { type: 'key_paper', labelKey: 'discovery-tab-key_paper' },
 ];
 
 // ── Domain status ────────────────────────────────────────────
 
-export const STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  mining: 'Mining...',
-  active: 'Active',
-  paused: 'Paused',
-  archived: 'Archived',
+/** Status i18n key mapping — use getString(statusKeyMap[status]) to get localized label */
+export const STATUS_KEYS: Record<string, string> = {
+  draft: 'discovery-status-draft',
+  mining: 'discovery-status-mining',
+  active: 'discovery-status-active',
+  paused: 'discovery-status-paused',
+  archived: 'discovery-status-archived',
 };
+
+/** Get localized status label */
+export function getStatusLabel(status: string): string {
+  const key = STATUS_KEYS[status];
+  return key ? getString(key) : status;
+}
+
+/** @deprecated Use getStatusLabel() instead */
+export const STATUS_LABELS: Record<string, string> = STATUS_KEYS;
 
 export const STATUS_CLASSES: Record<string, string> = {
   draft: 'leadero-discovery-status-draft',
@@ -64,12 +82,16 @@ export const STATUS_CLASSES: Record<string, string> = {
   archived: 'leadero-discovery-status-archived',
 };
 
+/**
+ * @deprecated Use CSS class `.discovery-status-badge.{status}` instead.
+ * Kept only for backward compatibility with DomainList and DomainDetail inline styles.
+ */
 export const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  active: { bg: '#dcfce7', text: '#166534' },
-  mining: { bg: '#dbeafe', text: '#1e40af' },
+  active: { bg: 'rgba(34,197,94,0.10)', text: '#16a34a' },
+  mining: { bg: 'rgba(245,158,11,0.10)', text: '#f59e0b' },
   draft: { bg: '#f3f4f6', text: '#6b7280' },
-  paused: { bg: '#fef3c7', text: '#92400e' },
-  archived: { bg: '#fef3c7', text: '#92400e' },
+  paused: { bg: 'rgba(245,158,11,0.10)', text: '#f59e0b' },
+  archived: { bg: '#f3f4f6', text: '#9ca3af' },
 };
 
 // ── Node graph colors ─────────────────────────────────────────
@@ -90,47 +112,47 @@ export const TYPE_COLORS: Record<string, string> = {
 
 // ── Manual entity form extra fields ───────────────────────────
 
-export const ENTITY_EXTRA_FIELDS: Record<string, { key: string; label: string; type: 'text' | 'number' }[]> = {
+export const ENTITY_EXTRA_FIELDS: Record<string, { key: string; labelKey: string; type: 'text' | 'number' }[]> = {
   researcher: [
-    { key: 'affiliation', label: 'Affiliation', type: 'text' },
-    { key: 'hIndex', label: 'h-Index', type: 'number' },
+    { key: 'affiliation', labelKey: 'discovery-field-affiliation', type: 'text' },
+    { key: 'hIndex', labelKey: 'discovery-field-h-index', type: 'number' },
   ],
   journal: [
-    { key: 'publisher', label: 'Publisher', type: 'text' },
-    { key: 'impactFactor', label: 'Impact Factor', type: 'number' },
+    { key: 'publisher', labelKey: 'discovery-field-publisher', type: 'text' },
+    { key: 'impactFactor', labelKey: 'discovery-field-impact-factor', type: 'number' },
   ],
   technology: [
-    { key: 'category', label: 'Category', type: 'text' },
+    { key: 'category', labelKey: 'discovery-field-category', type: 'text' },
   ],
   lab: [
-    { key: 'parentInstitution', label: 'Parent Institution', type: 'text' },
-    { key: 'pi', label: 'Principal Investigator', type: 'text' },
+    { key: 'parentInstitution', labelKey: 'discovery-field-parent-institution', type: 'text' },
+    { key: 'pi', labelKey: 'discovery-field-principal-investigator', type: 'text' },
   ],
   institution: [
-    { key: 'country', label: 'Country', type: 'text' },
-    { key: 'type', label: 'Type', type: 'text' },
+    { key: 'country', labelKey: 'discovery-field-country', type: 'text' },
+    { key: 'type', labelKey: 'discovery-field-type', type: 'text' },
   ],
   company: [
-    { key: 'industry', label: 'Industry', type: 'text' },
+    { key: 'industry', labelKey: 'discovery-field-industry', type: 'text' },
   ],
   conference: [
-    { key: 'location', label: 'Location', type: 'text' },
-    { key: 'CCF', label: 'CCF Level', type: 'text' },
+    { key: 'location', labelKey: 'discovery-field-location', type: 'text' },
+    { key: 'CCF', labelKey: 'discovery-field-ccf-level', type: 'text' },
   ],
   funding_agency: [
-    { key: 'country', label: 'Country', type: 'text' },
+    { key: 'country', labelKey: 'discovery-field-country', type: 'text' },
   ],
   dataset: [
-    { key: 'size', label: 'Size', type: 'text' },
-    { key: 'format', label: 'Format', type: 'text' },
+    { key: 'size', labelKey: 'discovery-field-size', type: 'text' },
+    { key: 'format', labelKey: 'discovery-field-format', type: 'text' },
   ],
   opensource_project: [
-    { key: 'language', label: 'Language', type: 'text' },
-    { key: 'repoUrl', label: 'Repository URL', type: 'text' },
+    { key: 'language', labelKey: 'discovery-field-language', type: 'text' },
+    { key: 'repoUrl', labelKey: 'discovery-field-repository-url', type: 'text' },
   ],
   key_paper: [
-    { key: 'doi', label: 'DOI', type: 'text' },
-    { key: 'year', label: 'Year', type: 'number' },
-    { key: 'citations', label: 'Citations', type: 'number' },
+    { key: 'doi', labelKey: 'discovery-field-doi', type: 'text' },
+    { key: 'year', labelKey: 'discovery-field-year', type: 'number' },
+    { key: 'citations', labelKey: 'discovery-field-citations', type: 'number' },
   ],
 };

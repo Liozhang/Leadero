@@ -51,7 +51,7 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', padding: 40, color: 'var(--fill-secondary)', fontSize: 13 }}>
+      <div className="discovery-loading-state">
         {getString('discovery-loading') || 'Loading graph...'}
       </div>
     );
@@ -59,7 +59,7 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
 
   if (!graph || graph.nodes.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: 40, color: 'var(--fill-secondary)', fontSize: 13 }}>
+      <div className="discovery-empty-state">
         {getString('discovery-no-relations') || 'No relations discovered yet. Run mining to build the entity graph.'}
       </div>
     );
@@ -89,12 +89,12 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
     : [];
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="discovery-graph-container">
       <svg
         width="100%"
         height={Math.max(300, svgHeight)}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        style={{ display: 'block' }}
+        className="discovery-graph-svg"
       >
         {/* Edges */}
         {graph.edges.map((edge, i) => {
@@ -106,7 +106,7 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
             <g key={`edge-${i}`}>
               <line
                 x1={src.x} y1={src.y} x2={tgt.x} y2={tgt.y}
-                stroke={isHighlighted ? '#3b82f6' : '#d1d5db'}
+                className={isHighlighted ? 'discovery-edge-highlighted' : 'discovery-edge-default'}
                 strokeWidth={isHighlighted ? 2 : 0.5}
                 opacity={selectedNode ? (isHighlighted ? 0.8 : 0.1) : 0.4}
               />
@@ -116,7 +116,7 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
                   y={(src.y + tgt.y) / 2 - 4}
                   textAnchor="middle"
                   fontSize={9}
-                  fill="#3b82f6"
+                  className="discovery-edge-label"
                 >
                   {RELATION_LABELS[edge.relation_type] || edge.relation_type}
                 </text>
@@ -138,23 +138,22 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
             <g
               key={node.id}
               onClick={() => setSelectedNode(isSelected ? null : node.id)}
-              style={{ cursor: 'pointer' }}
+              className="discovery-graph-node"
             >
               <circle
                 cx={pos.x} cy={pos.y}
                 r={isSelected ? 10 : 6}
                 fill={color}
                 opacity={isDimmed ? 0.2 : 1}
-                stroke={isSelected ? '#fff' : 'none'}
+                stroke={isSelected ? 'var(--fill-primary)' : 'none'}
                 strokeWidth={isSelected ? 2 : 0}
               />
               <text
                 x={pos.x} y={pos.y + 16}
                 textAnchor="middle"
                 fontSize={10}
-                fill={isDimmed ? '#d1d5db' : 'var(--fill-secondary)'}
+                className={isDimmed ? 'discovery-node-label-dimmed' : 'discovery-node-label'}
                 fontWeight={isSelected ? 600 : 400}
-                style={{ pointerEvents: 'none' }}
               >
                 {node.name.length > 14 ? node.name.slice(0, 14) + '...' : node.name}
               </text>
@@ -164,10 +163,10 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
       </svg>
 
       {/* Legend */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '8px 12px', justifyContent: 'center' }}>
+      <div className="discovery-graph-legend">
         {Object.entries(TYPE_COLORS).slice(0, 11).map(([type, color]) => (
-          <div key={type} style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, color: 'var(--fill-secondary)' }}>
-            <span style={{ width: 8, height: 8, borderRadius: 4, background: color, display: 'inline-block' }} />
+          <div key={type} className="discovery-graph-legend-item">
+            <span className="discovery-graph-legend-dot" style={{ background: color }} />
             {type.replace('_', ' ')}
           </div>
         ))}

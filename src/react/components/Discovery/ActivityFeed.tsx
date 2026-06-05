@@ -12,18 +12,6 @@ import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import type { DomainActivity } from '../../../types/discovery';
 
-const IMPORTANCE_ICONS: Record<string, string> = {
-  high: '◆',
-  medium: '◇',
-  low: '·',
-};
-
-const IMPORTANCE_COLORS: Record<string, string> = {
-  high: '#dc2626',
-  medium: '#f59e0b',
-  low: '#9ca3af',
-};
-
 const ACTIVITY_TYPE_LABELS: Record<string, string> = {
   discovery: 'Discovery',
   milestone: 'Milestone',
@@ -63,62 +51,47 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
 
   if (loading && activities.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: 20, color: 'var(--fill-secondary)', fontSize: 13 }}>
-        {getString('discovery-loading') || 'Loading...'}
+      <div className="brain-empty">
+        <div className="brain-spinner" />
+        <div className="brain-empty-title">
+          {getString('discovery-loading') || 'Loading...'}
+        </div>
       </div>
     );
   }
 
   if (activities.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: 20, color: 'var(--fill-secondary)', fontSize: 13 }}>
-        {getString('discovery-no-activity') || 'No activity yet.'}
+      <div className="brain-empty">
+        <div className="brain-empty-title">
+          {getString('discovery-no-activity') || 'No activity yet.'}
+        </div>
       </div>
     );
   }
 
   return (
     <div>
-      <div style={{
-        position: 'relative',
-        paddingLeft: 20,
-        marginLeft: 6,
-        borderLeft: '1px solid var(--border-primary)',
-      }}>
+      <div className="discovery-timeline">
         {activities.map((a) => (
-          <div key={a.id} style={{ position: 'relative', marginBottom: 12, paddingLeft: 4 }}>
+          <div key={a.id} className="discovery-timeline-item">
             {/* Timeline dot */}
-            <span style={{
-              position: 'absolute',
-              left: -25,
-              top: 2,
-              color: IMPORTANCE_COLORS[a.importance] || '#9ca3af',
-              fontSize: 12,
-            }}>
-              {IMPORTANCE_ICONS[a.importance] || '·'}
-            </span>
+            <span className={`discovery-timeline-dot ${a.activity_type || 'update'}`} />
 
             {/* Content */}
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 1 }}>
-                <span style={{
-                  fontSize: 9, padding: '1px 5px', borderRadius: 4,
-                  background: 'var(--fill-tertiary)',
-                  color: 'var(--fill-secondary)',
-                  textTransform: 'uppercase',
-                }}>
+            <div className="discovery-timeline-content">
+              <div className="discovery-timeline-title">
+                <span className="discovery-timeline-type-badge">
                   {ACTIVITY_TYPE_LABELS[a.activity_type] || a.activity_type}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--fill-primary)' }}>
-                  {a.title}
-                </span>
+                <span>{a.title}</span>
               </div>
               {a.description && (
-                <div style={{ fontSize: 11, color: 'var(--fill-secondary)', lineHeight: 1.4, marginTop: 2 }}>
+                <div className="discovery-timeline-desc">
                   {a.description}
                 </div>
               )}
-              <div style={{ fontSize: 10, color: 'var(--fill-tertiary)', marginTop: 2 }}>
+              <div className="discovery-timeline-time">
                 {new Date(a.timestamp).toLocaleString()}
               </div>
             </div>
@@ -128,14 +101,10 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
 
       {hasMore && (
         <button
+          className="brain-btn"
           onClick={() => setPage(p => p + 1)}
           disabled={loading}
-          style={{
-            display: 'block', width: '100%', padding: '6px',
-            border: 'none', background: 'none',
-            cursor: 'pointer', fontSize: 12,
-            color: 'var(--accent-primary)',
-          }}
+          style={{ display: 'block', width: '100%', marginTop: 'var(--space-2, 8px)' }}
         >
           {loading
             ? (getString('discovery-loading') || 'Loading...')
