@@ -80,7 +80,9 @@ const YEAR_PATTERN = /(?:19|20)\d{2}/g;
  * Check if a line looks like a bibliography section header.
  */
 function isBibliographyHeader(line: string): boolean {
-  const trimmed = line.trim();
+  let trimmed = line.trim();
+  // Strip markdown heading prefix (##, ###, etc.) — renderMarkdown() wraps headings
+  trimmed = trimmed.replace(/^#{1,6}\s+/, '');
   return BIBLIOGRAPHY_MARKERS.some(p => p.test(trimmed));
 }
 

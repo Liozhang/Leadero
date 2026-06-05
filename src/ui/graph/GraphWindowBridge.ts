@@ -15,6 +15,8 @@ import doiIndex from '../../core/citation/DOIIndex';
 const GRAPH_LOCALE_KEYS: string[] = [
   'tools-open-graph',
   'graph-dashboard-title',
+  'graph-collection-mode',
+  'graph-single-mode',
   'graph-select-collection',
   'graph-all-items',
   'graph-select-paper',

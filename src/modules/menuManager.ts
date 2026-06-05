@@ -130,9 +130,6 @@ export function registerToolsMenu(win: Window): void {
 
   if (doc.getElementById(TOOLS_MENU_ID)) return;
 
-  const separator = doc.createXULElement("menuseparator");
-  separator.id = `${TOOLS_MENU_ID}-separator`;
-
   const menu = doc.createXULElement("menu");
   menu.id = TOOLS_MENU_ID;
   menu.setAttribute("label", getString("menuitem-leadero-label") || "Leadero");
@@ -176,15 +173,12 @@ export function registerToolsMenu(win: Window): void {
   // Insert before menu_Tools_ris (Manage citations) if available
   const insertBefore =
     doc.getElementById("menu_Tools_ris") || toolsPopup.lastChild;
-  toolsPopup.insertBefore(separator, insertBefore);
   toolsPopup.insertBefore(menu, insertBefore);
 }
 
 export function unregisterToolsMenu(win: Window): void {
   const doc = win.document;
-  const separator = doc.getElementById(`${TOOLS_MENU_ID}-separator`);
   const menu = doc.getElementById(TOOLS_MENU_ID);
-  separator?.remove();
   menu?.remove();
 }
 

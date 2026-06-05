@@ -9,7 +9,7 @@ import {
   sanitizeNoteHtml,
 } from "./noteHtmlUtils";
 import noteVersionStore from "../../../notes/NoteVersionStore";
-import { noteMarkdownToHtml } from "../../../utils/markdown";
+import { noteMarkdownToHtml } from "../../../../utils/markdown";
 
 const handlers = {
 
