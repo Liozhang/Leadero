@@ -15,57 +15,78 @@ import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 /** All locale keys used by Discovery Dashboard React UI */
 const DISCOVERY_LOCALE_KEYS: string[] = [
   // Navigation
-  'discovery-title', 'discovery-empty-title', 'discovery-empty-desc',
+  'discovery-empty-desc', 'discovery-empty-title', 'discovery-title',
   // DomainList
-  'discovery-domains-title', 'discovery-no-domains', 'discovery-create-first',
-  'discovery-status-draft', 'discovery-status-mining', 'discovery-status-active',
-  'discovery-status-paused', 'discovery-status-archived',
+  'discovery-create-first', 'discovery-domains-title', 'discovery-no-domains',
   'discovery-refresh',
-  // CreateWizard
-  'discovery-create-title', 'discovery-step1-name', 'discovery-step1-keywords',
-  'discovery-step1-scope', 'discovery-step2-scoping', 'discovery-step3-mining',
-  'discovery-domain-name', 'discovery-name-placeholder',
-  'discovery-seed-keywords', 'discovery-keyword-placeholder', 'discovery-add',
-  'discovery-scope', 'discovery-scope-placeholder',
-  'discovery-review-title',
-  'discovery-create-btn', 'discovery-cancel', 'discovery-next', 'discovery-back',
+  'discovery-status-active', 'discovery-status-archived', 'discovery-status-draft',
+  'discovery-status-mining', 'discovery-status-paused',
+  // CreateWizard — steps
+  'discovery-step-basic', 'discovery-step-mining', 'discovery-step-review',
+  'discovery-step1-keywords', 'discovery-step1-name', 'discovery-step1-scope',
+  'discovery-step2-scoping', 'discovery-step3-mining',
+  // CreateWizard — form
+  'discovery-add', 'discovery-back', 'discovery-cancel', 'discovery-create-btn',
+  'discovery-create-error', 'discovery-create-title', 'discovery-creating',
+  'discovery-domain-name', 'discovery-keyword-placeholder', 'discovery-keywords-required',
+  'discovery-name-placeholder', 'discovery-name-required', 'discovery-next',
+  'discovery-review-title', 'discovery-scope', 'discovery-scope-placeholder',
+  'discovery-seed-keywords',
   // DomainDetail Tabs
-  'discovery-tab-overview', 'discovery-tab-researcher', 'discovery-tab-journal',
-  'discovery-tab-technology', 'discovery-tab-lab', 'discovery-tab-institution',
-  'discovery-tab-company', 'discovery-tab-conference', 'discovery-tab-funding_agency',
-  'discovery-tab-dataset', 'discovery-tab-opensource_project', 'discovery-tab-key_paper',
+  'discovery-tab-company', 'discovery-tab-conference', 'discovery-tab-dataset',
+  'discovery-tab-funding_agency', 'discovery-tab-institution', 'discovery-tab-journal',
+  'discovery-tab-key_paper', 'discovery-tab-lab', 'discovery-tab-opensource_project',
+  'discovery-tab-overview', 'discovery-tab-researcher', 'discovery-tab-technology',
   // EntityCard
-  'discovery-confidence', 'discovery-in-library', 'discovery-source-ai', 'discovery-source-manual',
-  'discovery-edit', 'discovery-delete',
-  'discovery-show-more', 'discovery-show-less',
+  'discovery-confidence', 'discovery-delete', 'discovery-edit',
+  'discovery-in-library', 'discovery-in-library-short',
+  'discovery-show-less', 'discovery-show-more',
+  'discovery-source-ai', 'discovery-source-manual',
   // ManualEntityForm
-  'discovery-add-entity', 'discovery-edit-entity',
-  'discovery-entity-name', 'discovery-entity-name-placeholder',
-  'discovery-entity-type', 'discovery-entity-description', 'discovery-entity-desc-placeholder',
-  'discovery-entity-details',
-  'discovery-description-required',
-  'discovery-save', 'discovery-saving', 'discovery-save-error', 'discovery-cancel',
+  'discovery-add-entity', 'discovery-description-required', 'discovery-edit-entity',
+  'discovery-entities-load-error',
+  'discovery-entity-desc-placeholder', 'discovery-entity-description', 'discovery-entity-details',
+  'discovery-entity-name', 'discovery-entity-name-placeholder', 'discovery-entity-type',
+  'discovery-save', 'discovery-save-error', 'discovery-saving',
+  // Entity types
+  'discovery-type-company', 'discovery-type-conference', 'discovery-type-dataset',
+  'discovery-type-funding_agency', 'discovery-type-institution', 'discovery-type-journal',
+  'discovery-type-key_paper', 'discovery-type-lab', 'discovery-type-opensource_project',
+  'discovery-type-researcher', 'discovery-type-technology',
+  // Entity fields
+  'discovery-field-affiliation', 'discovery-field-category', 'discovery-field-ccf-level',
+  'discovery-field-citations', 'discovery-field-country', 'discovery-field-doi',
+  'discovery-field-format', 'discovery-field-h-index', 'discovery-field-impact-factor',
+  'discovery-field-industry', 'discovery-field-language', 'discovery-field-location',
+  'discovery-field-parent-institution', 'discovery-field-principal-investigator',
+  'discovery-field-publisher', 'discovery-field-repository-url', 'discovery-field-size',
+  'discovery-field-type', 'discovery-field-year',
+  // Relations
+  'discovery-relation-affiliated_with', 'discovery-relation-collaborates_with',
+  'discovery-relation-competes_with', 'discovery-relation-developed_by',
+  'discovery-relation-funded_by', 'discovery-relation-presented_at',
+  'discovery-relation-publishes_in', 'discovery-relation-uses_technology',
+  'discovery-relation-works_at',
+  // Activity
+  'discovery-activity-discovery', 'discovery-activity-error', 'discovery-activity-insight',
+  'discovery-activity-milestone', 'discovery-activity-relation', 'discovery-activity-update',
+  'discovery-load-more', 'discovery-no-activity', 'discovery-recent-activity',
   // Mining
-  'discovery-start-mining', 'discovery-cancel-mining',
+  'discovery-cancel-mining', 'discovery-mining-domain', 'discovery-mining-info-desc',
+  'discovery-mining-info-title', 'discovery-mining-phase-relations',
   'discovery-mining-phase-scoping', 'discovery-mining-phase-search',
-  'discovery-mining-phase-relations', 'discovery-mining-phase-synthesis',
+  'discovery-mining-phase-synthesis', 'discovery-mining-start-failed',
+  'discovery-mining-title', 'discovery-mining-wait', 'discovery-start-mining',
   // Actions
-  'discovery-pause', 'discovery-resume', 'discovery-delete-domain',
-  'discovery-delete-confirm', 'discovery-delete-domain-confirm',
+  'discovery-delete-confirm', 'discovery-delete-domain', 'discovery-delete-domain-confirm',
+  'discovery-delete-domain-error', 'discovery-pause', 'discovery-resume',
   // Search
   'discovery-search-placeholder',
   // Detail / Entity
-  'discovery-loading', 'discovery-entities', 'discovery-no-entities',
-  // Graph / Activity
+  'discovery-detail-title', 'discovery-entities', 'discovery-loading', 'discovery-no-entities',
+  'discovery-updated',
+  // Graph
   'discovery-entity-graph', 'discovery-no-relations',
-  'discovery-recent-activity', 'discovery-no-activity', 'discovery-load-more',
-  // Mining
-  'discovery-mining-title', 'discovery-mining-domain',
-  'discovery-mining-wait', 'discovery-mining-info-title', 'discovery-mining-info-desc',
-  'discovery-name-required', 'discovery-keywords-required',
-  'discovery-create-error', 'discovery-creating',
-  // Domain status
-  'discovery-updated', 'discovery-detail-title',
 ];
 
 export class DiscoveryWindowBridge {
