@@ -38,6 +38,7 @@ export class EvidenceStore {
   private pendingSaves: Promise<void>[] = [];
   private sessionId: string;
   private collectionId?: number;
+  private subCollectionId?: number;
   /** Accumulated academic search note — all search-online-papers results merged into one */
   private mergedAcademicNoteId: number = 0;
   private mergedAcademicQueries: string[] = [];
@@ -46,9 +47,10 @@ export class EvidenceStore {
   /** Current phase label for query collection (set by orchestrator) */
   private currentPhaseLabel = 'pre-search';
 
-  constructor(sessionId: string, collectionId?: number) {
+  constructor(sessionId: string, collectionId?: number, subCollectionId?: number) {
     this.sessionId = sessionId;
     this.collectionId = collectionId;
+    this.subCollectionId = subCollectionId;
   }
 
   private _currentDimension?: string;
@@ -538,7 +540,7 @@ export class EvidenceStore {
     }
 
     const html = this.buildNoteHtml(
-      `[Keywords Index] ${data.originalQuery.slice(0, 60)}`,
+      `[SearchQuery] ${data.originalQuery.slice(0, 60)}`,
       "keywords-index",
       "deep-search",
       sections.join("\n"),
@@ -549,7 +551,7 @@ export class EvidenceStore {
       noteId: 0,
       type: "deep-search",
       source: `keywords-index:${data.originalQuery.slice(0, 60)}`,
-      title: `[Keywords Index] ${data.originalQuery.slice(0, 60)}`,
+      title: `[SearchQuery] ${data.originalQuery.slice(0, 60)}`,
       excerpt: uniqueQueries.slice(0, 10).join("; ").slice(0, 200),
       confidence: "medium",
     };
@@ -589,7 +591,7 @@ export class EvidenceStore {
   /**
    * Public version for pre-search pipeline queries (not routed through archiveIfNeeded).
    */
-  collectPipelineQuery(tool: string, query: string, metadata?: { rounds?: number; discoveredQueries?: string[] }): void {
+  collectPipelineQuery(tool: string, query: string, metadata?: { rounds?: number; discoveredQueries?: string[]; enrichedQueriesFromWeb?: string[]; decomposedEventQueries?: string[] }): void {
     if (!query.trim()) return;
     const entry: CollectedQuery = {
       tool,
@@ -599,6 +601,17 @@ export class EvidenceStore {
     if (metadata?.discoveredQueries?.length) entry.discovered = metadata.discoveredQueries;
     if (metadata?.rounds) entry.rounds = metadata.rounds;
     this.collectedSearchQueries.push(entry);
+    // Also collect enriched and decomposed queries as separate entries
+    if (metadata?.enrichedQueriesFromWeb?.length) {
+      for (const q of metadata.enrichedQueriesFromWeb) {
+        this.collectedSearchQueries.push({ tool: 'search-web', query: q.trim(), phase: this.currentPhaseLabel });
+      }
+    }
+    if (metadata?.decomposedEventQueries?.length) {
+      for (const q of metadata.decomposedEventQueries) {
+        this.collectedSearchQueries.push({ tool: 'deep-search', query: q.trim(), phase: this.currentPhaseLabel });
+      }
+    }
     // Cap to prevent unbounded growth during long sessions
     if (this.collectedSearchQueries.length > 500) {
       this.collectedSearchQueries.splice(0, this.collectedSearchQueries.length - 500);
@@ -631,7 +644,11 @@ export class EvidenceStore {
       const dimLabel = phaseLabel.startsWith('Phase') ? phaseLabel : `**${phaseLabel}**`;
       sections.push(`<h2>${escapeHtml(dimLabel)} (${queries.length} calls)</h2>`);
 
+      const seenQueries = new Set<string>();
       for (const q of queries) {
+        const queryKey = q.query.toLowerCase().trim();
+        if (seenQueries.has(queryKey)) continue;
+        seenQueries.add(queryKey);
         const toolTag = q.tool;
         const resultInfo = q.totalResults ? ` → ${q.totalResults} results` : '';
         const roundInfo = q.rounds ? ` [${q.rounds} rounds]` : '';
@@ -656,7 +673,7 @@ export class EvidenceStore {
     }
 
     const html = this.buildNoteHtml(
-      `[Keywords Index] ${originalQuery.slice(0, 60)}`,
+      `[SearchQuery] ${originalQuery.slice(0, 60)}`,
       "keywords-index",
       "deep-search",
       sections.join("\n"),
@@ -809,6 +826,17 @@ export class EvidenceStore {
         }
         await webItem.saveTx();
         entry.parentItemId = webItem.id;
+        // Auto-attach snapshot to preserve content from link rot
+        try {
+          await (Zotero as any).Attachments.importFromURL({
+            url,
+            parentItemID: webItem.id,
+            contentType: "text/html",
+            title: pageTitle,
+          });
+        } catch (e) {
+          Zotero.debug(`[Leadero] EvidenceStore: snapshot attachment failed (${url}): ${e instanceof Error ? e.message : String(e)}`);
+        }
         return await this.saveNote(html, webItem.id);
       } catch (e) {
         Zotero.debug(`[Leadero] EvidenceStore: webpage item creation failed (${url}): ${e instanceof Error ? e.message : String(e)}`);
@@ -977,7 +1005,10 @@ export class EvidenceStore {
         note.parentID = parentItemId;
       }
       await note.saveTx();
-      if (this.collectionId) await this.addToCollection(note.id);
+      // Standalone notes → sub-collection; child notes skip (already under parent item)
+      if (!parentItemId && this.subCollectionId) {
+        await this.addToCollection(note.id, this.subCollectionId);
+      }
       return note.id;
     } catch (e) {
       Zotero.debug(`[Leadero] EvidenceStore: saveNote failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -985,9 +1016,9 @@ export class EvidenceStore {
     }
   }
 
-  private async addToCollection(noteId: number): Promise<void> {
+  private async addToCollection(noteId: number, collectionId?: number): Promise<void> {
     try {
-      const collection = Zotero.Collections.get(this.collectionId!);
+      const collection = Zotero.Collections.get(collectionId ?? this.collectionId!);
       if (collection) await Zotero.DB.executeTransaction(async () => { collection.addItem(noteId); });
     } catch (e) {
       Zotero.debug(`[Leadero] EvidenceStore: addToCollection(${noteId}) failed: ${e instanceof Error ? e.message : String(e)}`);

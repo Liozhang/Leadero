@@ -923,7 +923,7 @@ class AgentEngine {
             this.updateState({ status: "idle" });
 
             return {
-              content: this.verifyContent(finalContent, actions),
+              content: this.verifyContent(finalContent, actions, !!input.disableVerification),
               actions,
               iterations: currentIteration,
               soulId,
@@ -961,7 +961,7 @@ class AgentEngine {
       this.updateState({ status: "idle" });
 
       return {
-        content: this.verifyContent(finalContent, actions),
+        content: this.verifyContent(finalContent, actions, !!input.disableVerification),
         actions,
         thinkingSteps,
         iterations: currentIteration,
@@ -995,7 +995,7 @@ class AgentEngine {
       ? `${lastContent}\n\n${getString("agent-max-iterations-reached")}`
       : getString("agent-max-iterations-reached");
     return {
-      content: this.verifyContent(rawHardLimitContent, actions),
+      content: this.verifyContent(rawHardLimitContent, actions, !!input.disableVerification),
       actions,
       thinkingSteps,
       iterations: currentIteration,
@@ -1260,8 +1260,8 @@ class AgentEngine {
    * Apply post-hoc verification (citation, claim-source, metadata) to AI output.
    * Verification failure must not break output — returns original content on error.
    */
-  private verifyContent(content: string, actions: AgentAction[]): string {
-    if (!content || actions.length === 0) return content;
+  private verifyContent(content: string, actions: AgentAction[], skip: boolean = false): string {
+    if (!content || actions.length === 0 || skip) return content;
     try {
       let verified = content;
       // V1: Citation verification

@@ -253,18 +253,26 @@ class ResearchOrchestrator {
 
       // Create a Zotero collection for this research session
       let researchCollectionId: number | undefined;
+      let subCollectionId: number | undefined;
       try {
         const collection = new Zotero.Collection();
         collection.name = `${getString('research-collection-prefix')} ${config.question.slice(0, 60)}`;
         await collection.saveTx();
         researchCollectionId = collection.id;
+
+        // Create sub-collection for evidence notes and report (not paper items)
+        const subCollection = new Zotero.Collection();
+        subCollection.name = getString('research-sub-collection-name');
+        subCollection.parentID = researchCollectionId;
+        await subCollection.saveTx();
+        subCollectionId = subCollection.id;
       } catch (e) {
         Zotero.debug(`[Leadero] Research collection creation failed: ${e instanceof Error ? e.message : String(e)}`);
         onProgress?.({ stage: 'researching', type: 'detail', detail: `Warning: collection creation failed, evidence will be saved to root` });
       }
 
       if (researchCollectionId) {
-        await this.saveSession(sessionId, { researchCollectionId });
+        await this.saveSession(sessionId, { researchCollectionId, subCollectionId });
       }
 
       queueId = createProgressQueue(
@@ -286,7 +294,7 @@ class ResearchOrchestrator {
       };
 
       // Shared state across phases — initialize
-      evidenceStore = new EvidenceStore(sessionId, researchCollectionId);
+      evidenceStore = new EvidenceStore(sessionId, researchCollectionId, subCollectionId);
       phase1Content = '';
       phase2Summaries = [];
       outline = '';
@@ -365,7 +373,7 @@ class ResearchOrchestrator {
         agent, config, sessionId, queueId,
         evidenceStore, report, onProgress, allActions, learnings,
         { phase1Content, phase2Summaries: [], dimensions, outline: '', sections: [], sectionDrafts: [], sectionDraftNoteIds: [] },
-        1, 0, researchCollectionId, subIndexTracker,
+        1, 0, researchCollectionId, subIndexTracker, subCollectionId,
       );
 
       return result;
@@ -646,6 +654,7 @@ class ResearchOrchestrator {
       soulId: sessionId,
       customInstructions: systemPrompt,
       disableForceSynthesis: phaseConfig.disableForceSynthesis,
+      disableVerification: true, // Research mode has its own citation handling in buildReport
       idleTimeoutMs: 10 * 60 * 1000, // 10 minutes for research phases
       preserveCancel: true, // Keep abort state across research phases
       allowedTools: PHASE_ALLOWED_TOOLS[phaseConfig.phaseName],
@@ -804,15 +813,8 @@ class ResearchOrchestrator {
       // Archive full text for high-quality papers
       evidenceStore.archiveFullTexts(papers);
 
-      // Archive consolidated keywords index
-      evidenceStore.archiveKeywordsIndex({
-        originalQuery: config.question,
-        expandedQueries: metadata.queriesByRound?.[0],
-        enrichedQueriesFromWeb: metadata.enrichedQueriesFromWeb,
-        discoveredQueries: metadata.discoveredQueries,
-        decomposedEventQueries: metadata.decomposedEvents?.flatMap(e => e.queries || []),
-        queriesByRound: metadata.queriesByRound,
-      });
+      // Pipeline queries already collected via collectPipelineQuery —
+      // unified [SearchQuery] note is created by archiveAllCollectedKeywords at Phase 5 end.
 
       // Inject pre-search pipeline queries into collected search queries
       evidenceStore.setPhaseLabel('pre-search');
@@ -823,7 +825,12 @@ class ResearchOrchestrator {
             // Only attach pipeline-level metadata to the first query to avoid duplication
             evidenceStore.collectPipelineQuery(
               'deep-search', q,
-              isFirst ? metadata : undefined,
+              isFirst ? {
+                rounds: metadata.rounds,
+                discoveredQueries: metadata.discoveredQueries,
+                enrichedQueriesFromWeb: metadata.enrichedQueriesFromWeb,
+                decomposedEventQueries: metadata.decomposedEvents?.flatMap(e => e.queries || []),
+              } : undefined,
             );
             isFirst = false;
           }
@@ -1547,7 +1554,7 @@ class ResearchOrchestrator {
     return parts.join("\n");
   }
 
-  private async saveReportNote(question: string, content: string, collectionId?: number): Promise<void> {
+  private async saveReportNote(question: string, content: string, collectionId?: number, subCollectionId?: number): Promise<void> {
     const timestamp = new Date().toISOString().slice(0, 19).replace("T", " ");
     const html = `<h1>${getString('research-report-note-title')} ${escapeHtml(question.slice(0, 60))}</h1>` +
       `<p><b>${getString('research-generated-at')}</b> ${timestamp}</p><hr/>` +
@@ -1556,8 +1563,9 @@ class ResearchOrchestrator {
       const note = new Zotero.Item("note");
       note.setNote(html);
       await note.saveTx();
-      if (collectionId) {
-        const col = Zotero.Collections.get(collectionId);
+      const targetCollectionId = subCollectionId ?? collectionId;
+      if (targetCollectionId) {
+        const col = Zotero.Collections.get(targetCollectionId);
         if (col) await Zotero.DB.executeTransaction(async () => { col.addItem(note.id); });
       }
     } catch { /* best-effort */ }
@@ -1580,6 +1588,7 @@ class ResearchOrchestrator {
     }
     const config = session.config!;
     const collectionId = session.researchCollectionId;
+    const subCollectionId = session.subCollectionId;
 
     const phaseState = await this.loadPhaseState(sessionId);
     if (!phaseState) {
@@ -1593,7 +1602,7 @@ class ResearchOrchestrator {
     researchGraphTracker.reset();
     await researchGraphTracker.setSeedTerms(config.question);
 
-    const evidenceStore = new EvidenceStore(sessionId, collectionId);
+    const evidenceStore = new EvidenceStore(sessionId, collectionId, subCollectionId);
     // Restore full state: deserialize first (entries + archived keys), then hydrate as fallback
     if (phaseState.evidenceSerialized) {
       evidenceStore.deserialize(phaseState.evidenceSerialized);
@@ -1675,7 +1684,7 @@ class ResearchOrchestrator {
         agent, config, sessionId, queueId,
         evidenceStore, report, onProgress, allActions, learnings,
         { phase1Content, phase2Summaries, dimensions, outline, sections, sectionDrafts, sectionDraftNoteIds },
-        resumePhase, resumeSub, collectionId, subIndexTracker,
+        resumePhase, resumeSub, collectionId, subIndexTracker, subCollectionId,
       );
 
       return result;
@@ -1726,6 +1735,7 @@ class ResearchOrchestrator {
     startSub: number,
     collectionId: number | undefined,
     subIndexTracker?: { value: number },
+    subCollectionId?: number,
   ): Promise<ResearchResult> {
     const { phase1Content, dimensions } = state;
     let { phase2Summaries, outline, sections, sectionDrafts, sectionDraftNoteIds } = state;
@@ -1889,7 +1899,7 @@ class ResearchOrchestrator {
 
       try {
         if (finalContent) {
-          await this.saveReportNote(config.question, finalContent, collectionId);
+          await this.saveReportNote(config.question, finalContent, collectionId, subCollectionId);
         }
         // Only delete state after successful report save
         MemoryStore.delete(`research-${sessionId}-state`).catch(() => {});

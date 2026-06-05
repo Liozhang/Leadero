@@ -31,6 +31,8 @@ export interface AgentInput {
   idleTimeoutMs?: number;
   /** Research mode: disable force synthesis at 95% context, let AI decide when to stop */
   disableForceSynthesis?: boolean;
+  /** Skip post-hoc citation/claim verification annotations (research mode) */
+  disableVerification?: boolean;
   /** Images for vision requests (base64 data URLs) */
   images?: Array<{ type: "image_url"; dataUrl: string }>;
   /** Manually trigger context compression regardless of threshold */

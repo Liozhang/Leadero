@@ -47,6 +47,8 @@ export interface ResearchSession {
   error?: string;
   /** Zotero collection ID for this research session */
   researchCollectionId?: number;
+  /** Sub-collection ID for evidence notes and report */
+  subCollectionId?: number;
   /** Last completed phase (0=not started, 1-5=phase completed) */
   currentPhaseIndex?: number;
   /** Final report (populated when status is 'completed') */
