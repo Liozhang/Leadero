@@ -3,11 +3,11 @@
 # DO NOT EDIT manually - use consistent naming: skill-{id}-{field}
 # ============================================================
 
-startup-begin = Leadero 正在加载
+startup-begin = Leadero 正在加載
 menuitem-leadero-label = Leadero
-menuitem-leadero-ask = 向 Leadero 提问
-menuitem-summarize = 总结此条目
-menuitem-generate-notes = 生成笔记
+menuitem-leadero-ask = 向 Leadero 提問
+menuitem-summarize = 總結此條目
+menuitem-generate-notes = 生成筆記
 menuitem-find-related = 查找相關條目
 menuitem-batch-operations = 批量操作
 menuitem-batch-normalize = 元數據規範化
@@ -42,62 +42,67 @@ menuitem-export-note-as-docx = 匯出筆記為 DOCX
 menuitem-detect-external-annotations = 偵測外部標註
 prefs-title = Leadero
 item-section-reader-head-text =
-    .label = Leadero 阅读器
+    .label = Leadero 閱讀器
 item-section-reader-sidenav-tooltip =
-    .tooltiptext = Leadero 阅读器助手
-reader-hint = 在阅读器中选择文本以与 Leadero 交互。
+    .tooltiptext = Leadero 閱讀器助手
+reader-hint = 在閱讀器中選擇文本以與 Leadero 交互。
 reader-send-selection = 發送選取文字到對話
 reader-ask-about-paper = 關於論文提問
 error-no-selection = 請先選擇一個條目
+error-boundary-retry = 重試
+error-boundary-message = 發生錯誤
+
+# Chat init timeout
+chat-init-timeout = 聊天未能在 30 秒內完成初始化。
 
 # Relative time
-time-just-now = 刚刚
-time-minutes-ago = { $count } 分钟前
-time-hours-ago = { $count } 小时前
+time-just-now = 剛剛
+time-minutes-ago = { $count } 分鐘前
+time-hours-ago = { $count } 小時前
 time-days-ago = { $count } 天前
 time-yesterday = 昨天
 
 # Chat Sidebar
-chat-sidebar-search-placeholder = 搜索对话...
+chat-sidebar-search-placeholder = 搜索對話...
 chat-sidebar-group-date = 按日期
 chat-sidebar-group-soul = 按 Soul
 chat-sidebar-group-all = 全部
 chat-sidebar-new-session = 新對話
-chat-sidebar-messages-count = { $count } 条消息
+chat-sidebar-messages-count = { $count } 條消息
 chat-sidebar-action-save = 保存
 chat-sidebar-action-cancel = 取消
-chat-sidebar-action-export = 导出
+chat-sidebar-action-export = 導出
 chat-sidebar-action-rename = 重命名
-chat-sidebar-action-pin = 置顶
-chat-sidebar-action-unpin = 取消置顶
-chat-sidebar-action-delete = 删除
-chat-sidebar-no-results = 没有找到匹配的对话
-chat-sidebar-empty = 暂无对话记录
-chat-sidebar-delete-confirm = 确定要删除这个对话吗？此操作无法撤销。
+chat-sidebar-action-pin = 置頂
+chat-sidebar-action-unpin = 取消置頂
+chat-sidebar-action-delete = 刪除
+chat-sidebar-no-results = 沒有找到匹配的對話
+chat-sidebar-empty = 暫無對話記錄
+chat-sidebar-delete-confirm = 確定要刪除這個對話嗎？此操作無法撤銷。
 chat-sidebar-group-today = 今天
 chat-sidebar-group-yesterday = 昨天
-chat-sidebar-group-this-week = 本周
+chat-sidebar-group-this-week = 本週
 chat-sidebar-group-this-month = 本月
 chat-sidebar-group-earlier = 更早
 
 # Chat Message List
 chat-msg-action-save = 保存
 chat-msg-action-cancel = 取消
-chat-msg-action-copy = 复制
-chat-msg-action-edit = 编辑
+chat-msg-action-copy = 複製
+chat-msg-action-edit = 編輯
 chat-msg-action-regenerate = 重新生成
-chat-msg-action-delete = 删除
+chat-msg-action-delete = 刪除
 chat-msg-role-user = 你
 chat-msg-role-assistant = Leadero
-chat-msg-role-system = 系统
-chat-msg-role-error = 错误
+chat-msg-role-system = 系統
+chat-msg-role-error = 錯誤
 
 # Chat Window - System Messages
-chat-agent-max-iterations = 已达到最大迭代次数。如需继续当前任务，请发送下一步指令。
-chat-compact-starting = 正在压缩对话历史...
-chat-compact-too-short = 对话历史较短，无需压缩。
-chat-compact-summary-label = [对话历史摘要]
-chat-compact-done = 已压缩 { $count } 条历史消息为 1 条摘要。
+chat-agent-max-iterations = 已達到最大迭代次數。如需繼續當前任務，請發送下一步指令。
+chat-compact-starting = 正在壓縮對話歷史...
+chat-compact-too-short = 對話歷史較短，無需壓縮。
+chat-compact-summary-label = [對話歷史摘要]
+chat-compact-done = 已壓縮 { $count } 條歷史消息爲 1 條摘要。
 chat-compact-failed = 壓縮失敗: { $error }
 chat-compact-auto = 上下文壓縮在長對話中自動運行，無需手動操作。
 context-report-title = 上下文報告
@@ -112,24 +117,24 @@ context-remaining = 剩餘
 context-error = 取得上下文資訊失敗
 
 # Chat Window - Toolbar & Status
-chat-mode-chat = 普通对话
-chat-mode-agent = 工具调用
-chat-placeholder = 输入消息...
-chat-custom-instructions-placeholder = 添加自定义指令（如"用中文回复"、"关注方法论"）...
-chat-prompt-toggle = 自定义指令
-chat-attach-item = 附加 Zotero 条目
-chat-action-copy-markdown = 复制 Markdown
+chat-mode-chat = 普通對話
+chat-mode-agent = 工具調用
+chat-placeholder = 輸入消息...
+chat-custom-instructions-placeholder = 添加自定義指令（如"用中文回覆"、"關注方法論"）...
+chat-prompt-toggle = 自定義指令
+chat-attach-item = 附加 Zotero 條目
+chat-action-copy-markdown = 複製 Markdown
 chat-action-quote = 引用此消息
-chat-action-edit = 编辑
+chat-action-edit = 編輯
 chat-action-regenerate = 重新生成
-chat-action-save-as-note = 保存为笔记
-chat-action-view-source = 查看源码
+chat-action-save-as-note = 保存爲筆記
+chat-action-view-source = 查看源碼
 chat-action-stop = 停止
 chat-action-undo = 復原
 chat-action-send-steering = 發送引導
 chat-input-steer-placeholder = 輸入訊息引導 Agent...
-chat-action-send = 发送
-chat-status-ready = 就绪
+chat-action-send = 發送
+chat-status-ready = 就緒
 chat-status-thinking = 思考中...
 chat-status-approving = 等待審批...
 chat-status-error = 錯誤
@@ -145,10 +150,10 @@ chat-tool-args = 參數
 chat-tool-result = 結果
 
 # Chat Input
-chat-input-placeholder = Shift + Enter 换行
-chat-input-placeholder-reader = Shift + Enter 换行
+chat-input-placeholder = Shift + Enter 換行
+chat-input-placeholder-reader = Shift + Enter 換行
 chat-input-attach-file = 附加文件
-chat-input-attach-zotero-item = 附加 Zotero 条目
+chat-input-attach-zotero-item = 附加 Zotero 條目
 chat-input-clear = 清空
 chat-input-send = 發送 (Enter)
 quote-page-label = 第 {$page} 頁
@@ -163,77 +168,77 @@ model-switch-loading = 載入模型中...
 
 # Progress Bar
 progress-working = AI 正在工作...
-progress-hide = 隐藏
-progress-failed = 执行失败
-progress-error-prefix = 错误: { $message }
+progress-hide = 隱藏
+progress-failed = 執行失敗
+progress-error-prefix = 錯誤: { $message }
 
 # Export Dialog
-export-title = 导出聊天
-export-close = 关闭
-export-select-session = 选择会话
-export-all-sessions = 全部会话 ({ $count })
-export-messages-count = { $count } 条消息
-export-no-sessions = 暂无会话
-export-format = 导出格式
-export-format-json = JSON（完整数据含元信息）
+export-title = 導出聊天
+export-close = 關閉
+export-select-session = 選擇會話
+export-all-sessions = 全部會話 ({ $count })
+export-messages-count = { $count } 條消息
+export-no-sessions = 暫無會話
+export-format = 導出格式
+export-format-json = JSON（完整數據含元信息）
 export-format-markdown = Markdown（格式化文本）
-export-format-txt = 纯文本
-export-format-html = HTML（带样式文档）
-export-options = 选项
-export-include-metadata = 包含会话元信息
-export-include-timestamps = 包含时间戳
-export-preparing = 正在准备导出...
-export-complete = 导出完成！
-export-exporting = 导出中...
+export-format-txt = 純文本
+export-format-html = HTML（帶樣式文檔）
+export-options = 選項
+export-include-metadata = 包含會話元信息
+export-include-timestamps = 包含時間戳
+export-preparing = 正在準備導出...
+export-complete = 導出完成！
+export-exporting = 導出中...
 export-cancel = 取消
-export-export-btn = 导出
-export-no-sessions-error = 没有可导出的会话
-export-load-failed = 加载会话失败，请重试。
-export-failed = 导出失败，请重试。
-export-close-confirm = 导出正在进行中，确定要关闭吗？
+export-export-btn = 導出
+export-no-sessions-error = 沒有可導出的會話
+export-load-failed = 加載會話失敗，請重試。
+export-failed = 導出失敗，請重試。
+export-close-confirm = 導出正在進行中，確定要關閉嗎？
 
 # Agent & Progress
-agent-executing = 正在执行 { $name }...
+agent-executing = 正在執行 { $name }...
 agent-complete = 完成
-agent-max-iterations-reached = 已达到最大迭代次数，任务可能尚未完成。如需继续，请发送指令。
-progress-executing = 正在执行 { $name }...
+agent-max-iterations-reached = 已達到最大迭代次數，任務可能尚未完成。如需繼續，請發送指令。
+progress-executing = 正在執行 { $name }...
 progress-complete = { $name } 完成
-progress-failed-with-name = { $name } 失败: { $error }
+progress-failed-with-name = { $name } 失敗: { $error }
 progress-duration = { $minutes }分{ $seconds }秒
 progress-duration-seconds = { $seconds }秒
 
 # Cron Presets
-cron-preset-daily-summary-name = 每日阅读总结
-cron-preset-daily-summary-desc = 每天早上总结昨天添加到库中的文献，给出每篇的核心要点
-cron-preset-weekly-duplicates-name = 每周重复检查
-cron-preset-weekly-duplicates-desc = 每周一检查库中可能的重复文献条目
-cron-preset-weekly-summary-name = 每周研究进展
-cron-preset-weekly-summary-desc = 每周五生成本周研究进展摘要
-cron-preset-monthly-cleanup-name = 每月库整理
-cron-preset-monthly-cleanup-desc = 每月1号检查未分类文献和空笔记
-cron-preset-daily-note-review-name = 每日笔记回顾
-cron-preset-daily-note-review-desc = 每天早上回顾最近的笔记，生成知识连接
-cron-run-now = 立即运行
-cron-reset = 恢复默认
+cron-preset-daily-summary-name = 每日閱讀總結
+cron-preset-daily-summary-desc = 每天早上總結昨天添加到庫中的文獻，給出每篇的核心要點
+cron-preset-weekly-duplicates-name = 每週重複檢查
+cron-preset-weekly-duplicates-desc = 每週一檢查庫中可能的重複文獻條目
+cron-preset-weekly-summary-name = 每週研究進展
+cron-preset-weekly-summary-desc = 每週五生成本週研究進展摘要
+cron-preset-monthly-cleanup-name = 每月庫整理
+cron-preset-monthly-cleanup-desc = 每月1號檢查未分類文獻和空筆記
+cron-preset-daily-note-review-name = 每日筆記回顧
+cron-preset-daily-note-review-desc = 每天早上回顧最近的筆記，生成知識連接
+cron-run-now = 立即運行
+cron-reset = 恢復默認
 
 # Context Pane
 context-pane-analysis-label = AI 分析
-context-pane-analysis-tooltip = 显示 AI 分析
-context-pane-related-label = AI 推荐
-context-pane-related-tooltip = 显示 AI 推荐的相关条目
-context-pane-chat-label = AI 对话
-context-pane-chat-tooltip = 打开 AI 对话侧边栏
-context-pane-chat-text = 与 AI 对话讨论此论文。可以提问、解释文本或获取摘要。
-context-pane-chat-open = 打开对话
-context-pane-no-summary = 暂无摘要
+context-pane-analysis-tooltip = 顯示 AI 分析
+context-pane-related-label = AI 推薦
+context-pane-related-tooltip = 顯示 AI 推薦的相關條目
+context-pane-chat-label = AI 對話
+context-pane-chat-tooltip = 打開 AI 對話側邊欄
+context-pane-chat-text = 與 AI 對話討論此論文。可以提問、解釋文本或獲取摘要。
+context-pane-chat-open = 打開對話
+context-pane-no-summary = 暫無摘要
 context-pane-summary-heading = AI 摘要
-context-pane-keywords-heading = 关键词
+context-pane-keywords-heading = 關鍵詞
 context-pane-reanalyze = 重新分析
-context-pane-copy-summary = 复制摘要
-context-pane-placeholder-text = 获取此条目的 AI 分析
-context-pane-abstract-heading = 摘要预览
+context-pane-copy-summary = 複製摘要
+context-pane-placeholder-text = 獲取此條目的 AI 分析
+context-pane-abstract-heading = 摘要預覽
 context-pane-analyze-btn = AI 分析
-context-pane-no-related = 暂无相关条目
+context-pane-no-related = 暫無相關條目
 context-pane-find-related = AI 查找相關
 
 item-section-ai-pane-head-text =
@@ -247,42 +252,42 @@ ai-pane-open-chat = 開啟對話
 ai-pane-generate-note = 生成筆記
 ai-pane-generating = 生成中...
 ai-pane-disabled-item = 請選擇常規條目以查看 AI 洞察。
-context-pane-related-heading = { $count} 个相关条目
-context-pane-show-all = 显示全部 { $count} 个
+context-pane-related-heading = { $count} 個相關條目
+context-pane-show-all = 顯示全部 { $count} 個
 context-pane-searching = 搜索中...
 
 # Item Tree
-itemtree-status-label = AI 状态
-itemtree-keywords-label = AI 关键词
+itemtree-status-label = AI 狀態
+itemtree-keywords-label = AI 關鍵詞
 itemtree-analyzing = AI 分析中...
-itemtree-analysis-failed = 分析失败
-itemtree-copy-summary = 复制摘要
+itemtree-analysis-failed = 分析失敗
+itemtree-copy-summary = 複製摘要
 itemtree-re-analyze = 重新分析
-itemtree-view-details = 查看详情
+itemtree-view-details = 查看詳情
 itemtree-analyze-btn = AI 分析
-itemtree-open-pdf = 打开 PDF
-itemtree-add-note = 添加笔记
-itemtree-find-related = 查找相关
-itemtree-show-all = 显示全部
+itemtree-open-pdf = 打開 PDF
+itemtree-add-note = 添加筆記
+itemtree-find-related = 查找相關
+itemtree-show-all = 顯示全部
 itemtree-status-pending = 待分析
 itemtree-status-analyzed = 已分析
 itemtree-status-unknown = 未知
-itemtree-reading-progress = 阅读进度
-itemtree-reading-stats = { $annotations } 个批注，{ $notes } 条笔记
-itemtree-related-items = 相关条目
-itemtree-items-count = 个条目
+itemtree-reading-progress = 閱讀進度
+itemtree-reading-stats = { $annotations } 個批註，{ $notes } 條筆記
+itemtree-related-items = 相關條目
+itemtree-items-count = 個條目
 itemtree-more = 更多
-itemtree-no-related = 暂无相关条目
+itemtree-no-related = 暫無相關條目
 
 # Tools
-tools-open-chat = 打开 Leadero 聊天
+tools-open-chat = 打開 Leadero 聊天
 tools-command-mode = 命令模式
-tools-open-prefs = Leadero 偏好设置
+tools-open-prefs = Leadero 偏好設置
 tools-open-profile = 用戶模型
-reader-explain = 解释选中文本
-reader-translate = 翻译选中文本
+reader-explain = 解釋選中文本
+reader-translate = 翻譯選中文本
 tools-open-cron-manager = Cron 定時訊息
-tools-cron-enable = 启用定时任务
+tools-cron-enable = 啓用定時任務
 tools-cron-disable = 禁用定時任務
 
 # ── Cron 定時訊息 對話方塊 ──
@@ -328,10 +333,10 @@ cron-default-soul = 預設助手
 tools-agent-router = Agent 路由
 tools-agent-add = 添加 Agent
 tools-agent-remove = 移除 Agent
-tools-agent-default = 设为默认 Agent
+tools-agent-default = 設爲默認 Agent
 tools-route-add = 添加路由
 tools-route-remove = 移除路由
-tools-route-enable = 启用路由
+tools-route-enable = 啓用路由
 tools-route-disable = 禁用路由
 # Menu
 menu-build-qa-index = 建構 Q&A 索引
@@ -346,21 +351,21 @@ synthesis-agent-name = 跨論文分析師
 digest-agent-name = 批註綜合器
 
 # Clipboard (P0-1)
-btn-clipboard = 从剪贴板粘贴
-clipboard-read = 读取剪贴板
-clipboard-read-desc = 从系统剪贴板读取文本
-clipboard-empty = 剪贴板为空或不包含文本
-clipboard-permission-denied = 剪贴板访问被拒绝。请在浏览器/Zotero 设置中授予权限。
-clipboard-error = 无法访问剪贴板
+btn-clipboard = 從剪貼板粘貼
+clipboard-read = 讀取剪貼板
+clipboard-read-desc = 從系統剪貼板讀取文本
+clipboard-empty = 剪貼板爲空或不包含文本
+clipboard-permission-denied = 剪貼板訪問被拒絕。請在瀏覽器/Zotero 設置中授予權限。
+clipboard-error = 無法訪問剪貼板
 
 # Translation (P0-2)
-translate-text = 翻译文本
-translating = 翻译中...
-translate-complete = 翻译完成
-translate-error = 翻译失败
-translate-quota-error = AI API 配额已超限。请检查你的 API 密钥或账单。
-translate-ai-not-configured = AI 服务未配置。请在偏好设置 → AI 中设置 API 密钥。
-translate-invalid-model = 模型 '{model}' 无效或当前服务不支持。
+translate-text = 翻譯文本
+translating = 翻譯中...
+translate-complete = 翻譯完成
+translate-error = 翻譯失敗
+translate-quota-error = AI API 配額已超限。請檢查你的 API 密鑰或賬單。
+translate-ai-not-configured = AI 服務未配置。請在偏好設置 → AI 中設置 API 密鑰。
+translate-invalid-model = 模型 '{model}' 無效或當前服務不支持。
 language-auto = 自動偵測
 
 # Translate panel
@@ -398,263 +403,263 @@ paper-graph-retry = 重試
 # ============================================================
 # Skills (65 builtin) - Auto-generated i18n entries
 # ============================================================
-skill-search-library-name = 搜索文献库
-skill-search-library-desc = 搜索 Zotero 库中匹配查询的条目，返回标题、作者和 ID。
+skill-search-library-name = 搜索文獻庫
+skill-search-library-desc = 搜索 Zotero 庫中匹配查詢的條目，返回標題、作者和 ID。
 
-skill-get-item-name = 获取条目详情
-skill-get-item-desc = 通过 ID 获取特定 Zotero 条目的详细信息。
+skill-get-item-name = 獲取條目詳情
+skill-get-item-desc = 通過 ID 獲取特定 Zotero 條目的詳細信息。
 
-skill-list-item-notes-name = 获取笔记
-skill-list-item-notes-desc = 获取特定条目或整个库的所有笔记。
+skill-list-item-notes-name = 獲取筆記
+skill-list-item-notes-desc = 獲取特定條目或整個庫的所有筆記。
 
-skill-get-annotations-name = 获取批注
-skill-get-annotations-desc = 从特定条目的 PDF 附件中获取所有批注（高亮、笔记）。
+skill-get-annotations-name = 獲取批註
+skill-get-annotations-desc = 從特定條目的 PDF 附件中獲取所有批註（高亮、筆記）。
 
-skill-create-note-name = 创建笔记
-skill-create-note-desc = 在 Zotero 库中创建新笔记。
+skill-create-note-name = 創建筆記
+skill-create-note-desc = 在 Zotero 庫中創建新筆記。
 
-skill-get-pdf-text-name = 获取 PDF 文本
-skill-get-pdf-text-desc = 从 Zotero 条目的 PDF 附件中提取文本内容。
+skill-get-pdf-text-name = 獲取 PDF 文本
+skill-get-pdf-text-desc = 從 Zotero 條目的 PDF 附件中提取文本內容。
 
-skill-update-note-name = 更新笔记
-skill-update-note-desc = 更新现有笔记的内容。
+skill-update-note-name = 更新筆記
+skill-update-note-desc = 更新現有筆記的內容。
 
-skill-delete-note-name = 删除笔记
-skill-delete-note-desc = 通过 ID 删除笔记。
+skill-delete-note-name = 刪除筆記
+skill-delete-note-desc = 通過 ID 刪除筆記。
 
-skill-delete-item-name = 删除条目
-skill-delete-item-desc = 从 Zotero 库中永久删除一个或多个条目。此操作不可撤销。支持批量操作。重要：删除前必须与用户确认。
+skill-delete-item-name = 刪除條目
+skill-delete-item-desc = 從 Zotero 庫中永久刪除一個或多個條目。此操作不可撤銷。支持批量操作。重要：刪除前必須與用戶確認。
 
-skill-append-to-note-name = 追加到笔记
-skill-append-to-note-desc = 向现有笔记追加内容。
+skill-append-to-note-name = 追加到筆記
+skill-append-to-note-desc = 向現有筆記追加內容。
 
-skill-modify-tags-name = 更新标签
-skill-modify-tags-desc = 对一个或多个条目进行标签的添加、删除或替换。支持批量操作。
+skill-modify-tags-name = 更新標籤
+skill-modify-tags-desc = 對一個或多個條目進行標籤的添加、刪除或替換。支持批量操作。
 
-skill-create-collection-name = 创建收藏夹
-skill-create-collection-desc = 在库中创建新收藏夹。
+skill-create-collection-name = 創建收藏夾
+skill-create-collection-desc = 在庫中創建新收藏夾。
 
-skill-add-to-collection-name = 添加到收藏夹
-skill-add-to-collection-desc = 将一个或多个条目添加到收藏夹。支持批量操作以避免多次调用。
+skill-add-to-collection-name = 添加到收藏夾
+skill-add-to-collection-desc = 將一個或多個條目添加到收藏夾。支持批量操作以避免多次調用。
 
-skill-list-collections-name = 获取收藏夹列表
-skill-list-collections-desc = 列出库中的所有收藏夹。
+skill-list-collections-name = 獲取收藏夾列表
+skill-list-collections-desc = 列出庫中的所有收藏夾。
 
-skill-remove-from-collection-name = 从收藏夹移除
-skill-remove-from-collection-desc = 从一个收藏夹中移除一个或多个条目。条目本身不会从库中删除。支持批量操作。重要：执行前必须与用户确认。
+skill-remove-from-collection-name = 從收藏夾移除
+skill-remove-from-collection-desc = 從一個收藏夾中移除一個或多個條目。條目本身不會從庫中刪除。支持批量操作。重要：執行前必須與用戶確認。
 
-skill-move-to-collection-name = 移动到收藏夹
-skill-move-to-collection-desc = 将条目移动到目标收藏夹。可选择从源收藏夹移除。条目不会被删除。
+skill-move-to-collection-name = 移動到收藏夾
+skill-move-to-collection-desc = 將條目移動到目標收藏夾。可選擇從源收藏夾移除。條目不會被刪除。
 
-skill-delete-collection-name = 删除收藏夹
-skill-delete-collection-desc = 从库中删除收藏夹。收藏夹内的条目会被保留——仅删除容器。重要：删除前必须告知用户收藏夹名称及其包含的条目数量，并询问"确定吗？"
+skill-delete-collection-name = 刪除收藏夾
+skill-delete-collection-desc = 從庫中刪除收藏夾。收藏夾內的條目會被保留——僅刪除容器。重要：刪除前必須告知用戶收藏夾名稱及其包含的條目數量，並詢問"確定嗎？"
 
-skill-search-online-papers-name = 搜索学术文献
-skill-search-online-papers-desc = 同时搜索所有学术数据库（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。结果按 DOI 去重。返回最全面的论文集，尽可能提供 PDF/开放获取链接。用于广泛的文献发现。
+skill-search-online-papers-name = 搜索學術文獻
+skill-search-online-papers-desc = 同時搜索所有學術數據庫（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。結果按 DOI 去重。返回最全面的論文集，儘可能提供 PDF/開放獲取鏈接。用於廣泛的文獻發現。
 
-skill-search-web-name = 搜索网页
-skill-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAPI/Google、Google Custom Search）搜索网页。返回标题、URL 和摘要。用于一般网页搜索、查找非学术资源或获取最新信息。
+skill-search-web-name = 搜索網頁
+skill-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAPI/Google、Google Custom Search）搜索網頁。返回標題、URL 和摘要。用於一般網頁搜索、查找非學術資源或獲取最新信息。
 
-skill-visit-webpage-name = 访问网页
-skill-visit-webpage-desc = 访问指定 URL 并提取其主要文本内容。返回页面标题、去除模板噪声后的正文、字数统计和章节标题。
+skill-visit-webpage-name = 訪問網頁
+skill-visit-webpage-desc = 訪問指定 URL 並提取其主要文本內容。返回頁面標題、去除模板噪聲後的正文、字數統計和章節標題。
 
-skill-import-article-name = 导入文章
-skill-import-article-desc = 将研究论文或书籍导入 Zotero 库。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或标题（搜索 CrossRef）。支持通过标识符数组批量导入。创建具有完整元数据的新库条目。重要：导入前必须与用户确认。
+skill-import-article-name = 導入文章
+skill-import-article-desc = 將研究論文或書籍導入 Zotero 庫。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或標題（搜索 CrossRef）。支持通過標識符數組批量導入。創建具有完整元數據的新庫條目。重要：導入前必須與用戶確認。
 
-skill-rss-subscribe-name = 订阅 RSS 源
-skill-rss-subscribe-desc = 订阅新 RSS/Atom 源。新文章将自动添加到 Zotero 库。
+skill-rss-subscribe-name = 訂閱 RSS 源
+skill-rss-subscribe-desc = 訂閱新 RSS/Atom 源。新文章將自動添加到 Zotero 庫。
 
-skill-rss-list-feeds-name = 列出 RSS 订阅
-skill-rss-list-feeds-desc = 列出所有 RSS 订阅，包含条目统计和最后更新信息。
+skill-rss-list-feeds-name = 列出 RSS 訂閱
+skill-rss-list-feeds-desc = 列出所有 RSS 訂閱，包含條目統計和最後更新信息。
 
 skill-rss-update-feed-name = 更新 RSS 源
-skill-rss-update-feed-desc = 手动更新特定 RSS 源以立即获取新文章。
+skill-rss-update-feed-desc = 手動更新特定 RSS 源以立即獲取新文章。
 
-skill-rss-list-items-name = 列出 RSS 源条目
-skill-rss-list-items-desc = 列出 RSS 源的文章。可按未读状态过滤并限制结果数量。
+skill-rss-list-items-name = 列出 RSS 源條目
+skill-rss-list-items-desc = 列出 RSS 源的文章。可按未讀狀態過濾並限制結果數量。
 
-skill-discover-rss-feeds-name = 从 URL 发现 RSS 源
-skill-discover-rss-feeds-desc = 通过解析网页的 <link rel='alternate'> 标签从网页发现 RSS/Atom 源链接。当你知道网站 URL 但不知道确切 feed URL 时使用此功能。
+skill-discover-rss-feeds-name = 從 URL 發現 RSS 源
+skill-discover-rss-feeds-desc = 通過解析網頁的 <link rel='alternate'> 標籤從網頁發現 RSS/Atom 源鏈接。當你知道網站 URL 但不知道確切 feed URL 時使用此功能。
 
-skill-download-and-attach-pdf-name = 查找并附加 PDF
-skill-download-and-attach-pdf-desc = 自动查找并下载库条目的开放获取 PDF。查询 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果条目已有 PDF 则跳过（除非 force=true）。
+skill-download-and-attach-pdf-name = 查找並附加 PDF
+skill-download-and-attach-pdf-desc = 自動查找並下載庫條目的開放獲取 PDF。查詢 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果條目已有 PDF 則跳過（除非 force=true）。
 
-skill-download-pdf-from-url-name = 从 URL 下载 PDF
-skill-download-pdf-from-url-desc = 从已知 URL 下载 PDF 文件并将其附加到 Zotero 条目。
+skill-download-pdf-from-url-name = 從 URL 下載 PDF
+skill-download-pdf-from-url-desc = 從已知 URL 下載 PDF 文件並將其附加到 Zotero 條目。
 
-skill-attach-web-snapshot-name = 附加网页快照
-skill-attach-web-snapshot-desc = 将网页快照（HTML）作为附件保存到 Zotero 条目。
+skill-attach-web-snapshot-name = 附加網頁快照
+skill-attach-web-snapshot-desc = 將網頁快照（HTML）作爲附件保存到 Zotero 條目。
 
-skill-trace-citation-chain-name = 获取引用链
-skill-trace-citation-chain-desc = 追踪论文的引用链：查找它引用了哪些论文以及哪些论文引用了它。使用 Semantic Scholar API。同时检查被引用/相关论文是否已存在于 Zotero 库中。
+skill-trace-citation-chain-name = 獲取引用鏈
+skill-trace-citation-chain-desc = 追蹤論文的引用鏈：查找它引用了哪些論文以及哪些論文引用了它。使用 Semantic Scholar API。同時檢查被引用/相關論文是否已存在於 Zotero 庫中。
 
-skill-rank-items-by-relevance-name = 按相关性排序
-skill-rank-items-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
+skill-rank-items-by-relevance-name = 按相關性排序
+skill-rank-items-by-relevance-desc = 使用嵌入相似性按與研究問題的相關性對收藏夾（或給定列表）中的條目進行排序。返回帶相關性分數的排名列表。
 
-skill-search-annotations-name = 跨论文搜索批注
-skill-search-annotations-desc = 使用语义相似性跨论文搜索批注/高亮。即使在不同论文中也能找到相关段落。
+skill-search-annotations-name = 跨論文搜索批註
+skill-search-annotations-desc = 使用語義相似性跨論文搜索批註/高亮。即使在不同論文中也能找到相關段落。
 
-skill-draft-review-name = 起草文献综述
-skill-draft-review-desc = 从收藏夹中的论文生成文献综述草稿。提供结构化数据（论文、主题、时间线）供 AI 编写连贯综述。
+skill-draft-review-name = 起草文獻綜述
+skill-draft-review-desc = 從收藏夾中的論文生成文獻綜述草稿。提供結構化數據（論文、主題、時間線）供 AI 編寫連貫綜述。
 
 skill-find-research-gaps-name = 查找研究空白
-skill-find-research-gaps-desc = 分析收藏夹中的论文以识别探索不足的研究领域、方法学空白和新研究机会。
+skill-find-research-gaps-desc = 分析收藏夾中的論文以識別探索不足的研究領域、方法學空白和新研究機會。
 
-skill-generate-hypotheses-name = 生成研究假设
-skill-generate-hypotheses-desc = 基于收藏夹中现有文献生成可测试的研究假设。识别空白并提出实验建议。
+skill-generate-hypotheses-name = 生成研究假設
+skill-generate-hypotheses-desc = 基於收藏夾中現有文獻生成可測試的研究假設。識別空白並提出實驗建議。
 
-skill-find-duplicates-name = 查找重复条目
-skill-find-duplicates-desc = 基于 DOI、ISBN、标题相似度和作者匹配查找库中可能重复的条目。返回待审查的重复候选组。
+skill-find-duplicates-name = 查找重複條目
+skill-find-duplicates-desc = 基於 DOI、ISBN、標題相似度和作者匹配查找庫中可能重複的條目。返回待審查的重複候選組。
 
-skill-merge-duplicates-name = 合并重复条目
-skill-merge-duplicates-desc = 将两个重复条目合并为一个。保留主条目；将次条目的附件、笔记、标签和收藏夹迁移到主条目。次条目被永久删除。
+skill-merge-duplicates-name = 合併重複條目
+skill-merge-duplicates-desc = 將兩個重複條目合併爲一個。保留主條目；將次條目的附件、筆記、標籤和收藏夾遷移到主條目。次條目被永久刪除。
 
-skill-merge-duplicate-sets-name = 合并重复组
-skill-merge-duplicate-sets-desc = 将整个重复组合并为一个条目。保留 primaryItemID，将该组中其他条目的所有附件/笔记/标签/收藏夹迁移到主条目，然后删除它们。使用此功能替代多次调用 duplicates-merge——一次调用处理整个组。
+skill-merge-duplicate-sets-name = 合併重複組
+skill-merge-duplicate-sets-desc = 將整個重複組合併爲一個條目。保留 primaryItemID，將該組中其他條目的所有附件/筆記/標籤/收藏夾遷移到主條目，然後刪除它們。使用此功能替代多次調用 duplicates-merge——一次調用處理整個組。
 
-skill-check-retraction-name = 检查条目是否被撤回
-skill-check-retraction-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
+skill-check-retraction-name = 檢查條目是否被撤回
+skill-check-retraction-desc = 通過查詢 Retraction Watch Database 檢查特定條目是否被撤回。返回撤回狀態、原因和來源（如適用）。
 
-skill-scan-retractions-name = 扫描库中的撤回论文
-skill-scan-retractions-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
+skill-scan-retractions-name = 掃描庫中的撤回論文
+skill-scan-retractions-desc = 掃描整個庫（或特定收藏夾）中的撤回論文。報告 Retraction Watch Database 中出現的所有條目。這是長時間運行的操作。
 
-skill-update-item-field-name = 更新条目字段
-skill-update-item-field-desc = 更新条目的特定字段。
+skill-update-item-field-name = 更新條目字段
+skill-update-item-field-desc = 更新條目的特定字段。
 
 skill-link-citations-name = 連結引用
 skill-link-citations-desc = 從 PDF 提取參考文獻並自動連結文獻庫中的匹配條目。
 
-skill-batch-update-item-fields-name = 批量更新条目字段
-skill-batch-update-item-fields-desc = 在一次操作中更新多个条目的字段。每个更新指定 itemId、字段名和新值。所有更新在一个事务中原子执行。
+skill-batch-update-item-fields-name = 批量更新條目字段
+skill-batch-update-item-fields-desc = 在一次操作中更新多個條目的字段。每個更新指定 itemId、字段名和新值。所有更新在一個事務中原子執行。
 
-skill-export-notes-name = 导出笔记
-skill-export-notes-desc = 以各种格式导出笔记。
+skill-export-notes-name = 導出筆記
+skill-export-notes-desc = 以各種格式導出筆記。
 
-skill-export-docx-name = 导出为 DOCX
-skill-export-docx-desc = 将 Markdown 内容转换为 Word 文档 (.docx) 并保存到文件。
+skill-export-docx-name = 導出爲 DOCX
+skill-export-docx-desc = 將 Markdown 內容轉換爲 Word 文檔 (.docx) 並保存到文件。
 
-skill-explain-text-name = 解释文本（上下文）
-skill-explain-text-desc = 在父论文上下文中解释选中的文本。返回论文元数据和附近的批注。
+skill-explain-text-name = 解釋文本（上下文）
+skill-explain-text-desc = 在父論文上下文中解釋選中的文本。返回論文元數據和附近的批註。
 
-skill-summarize-section-name = 总结论文章节
-skill-summarize-section-desc = 通过从页码范围提取文本来总结论文的特定章节。
+skill-summarize-section-name = 總結論文章節
+skill-summarize-section-desc = 通過從頁碼範圍提取文本來總結論文的特定章節。
 
-skill-analyze-paper-figures-name = 分析论文图表
-skill-analyze-paper-figures-desc = 使用视觉 AI 提取并分析论文 PDF 中的所有图表。返回每张图片及其 AI 生成的描述、标签和解读。有助于理解方法论和结果可视化。
+skill-analyze-paper-figures-name = 分析論文圖表
+skill-analyze-paper-figures-desc = 使用視覺 AI 提取並分析論文 PDF 中的所有圖表。返回每張圖片及其 AI 生成的描述、標籤和解讀。有助於理解方法論和結果可視化。
 
-skill-extract-paper-images-name = 提取论文图片
-skill-extract-paper-images-desc = 从论文的 PDF 附件中提取所有图像并返回为 base64 数据 URL。在分析图表或需要原始图像数据之前使用此功能。
+skill-extract-paper-images-name = 提取論文圖片
+skill-extract-paper-images-desc = 從論文的 PDF 附件中提取所有圖像並返回爲 base64 數據 URL。在分析圖表或需要原始圖像數據之前使用此功能。
 
-skill-extract-paper-keywords-name = 提取论文关键词
-skill-extract-paper-keywords-desc = 从论文标题、摘要和文本中提取关键术语和短语。使用统计 n-gram 分析（零成本）或 AI 增强提取。
+skill-extract-paper-keywords-name = 提取論文關鍵詞
+skill-extract-paper-keywords-desc = 從論文標題、摘要和文本中提取關鍵術語和短語。使用統計 n-gram 分析（零成本）或 AI 增強提取。
 
-skill-extract-paper-references-name = 提取论文参考文献
-skill-extract-paper-references-desc = 从论文的参考文献部分提取参考文献。返回作者、标题、年份、DOI（如可检测）。
+skill-extract-paper-references-name = 提取論文參考文獻
+skill-extract-paper-references-desc = 從論文的參考文獻部分提取參考文獻。返回作者、標題、年份、DOI（如可檢測）。
 
-skill-score-paper-name = 论文质量评分
-skill-score-paper-desc = 使用启发式指标（引用次数、时效性、期刊）或 AI 评估来评估论文的质量、影响力和相关性。
+skill-score-paper-name = 論文質量評分
+skill-score-paper-desc = 使用啓發式指標（引用次數、時效性、期刊）或 AI 評估來評估論文的質量、影響力和相關性。
 
-skill-qa-cross-papers-name = 跨论文问答
-skill-qa-cross-papers-desc = 通过语义搜索使用多篇论文回答特定问题。
+skill-qa-cross-papers-name = 跨論文問答
+skill-qa-cross-papers-desc = 通過語義搜索使用多篇論文回答特定問題。
 
-skill-compare-papers-name = 比较论文
-skill-compare-papers-desc = 在特定方面（方法、结论、发现、总体）比较两篇论文。
+skill-compare-papers-name = 比較論文
+skill-compare-papers-desc = 在特定方面（方法、結論、發現、總體）比較兩篇論文。
 
-skill-cluster-annotations-name = 批注主题聚类
-skill-cluster-annotations-desc = 使用语义相似性将多篇论文的批注按主题分组。
+skill-cluster-annotations-name = 批註主題聚類
+skill-cluster-annotations-desc = 使用語義相似性將多篇論文的批註按主題分組。
 
-skill-synthesize-notes-name = 综合批注笔记
-skill-synthesize-notes-desc = 从聚类批注中生成结构化笔记。
+skill-synthesize-notes-name = 綜合批註筆記
+skill-synthesize-notes-desc = 從聚類批註中生成結構化筆記。
 
-skill-task-create-name = 创建任务
-skill-task-create-desc = 创建用于跟踪的新任务。
+skill-task-create-name = 創建任務
+skill-task-create-desc = 創建用於跟蹤的新任務。
 
-skill-task-list-name = 列出任务
-skill-task-list-desc = 列出任务，可按状态、优先级、标签或搜索查询过滤。
+skill-task-list-name = 列出任務
+skill-task-list-desc = 列出任務，可按狀態、優先級、標籤或搜索查詢過濾。
 
-skill-task-get-name = 获取任务详情
-skill-task-get-desc = 获取特定任务的详细信息。
+skill-task-get-name = 獲取任務詳情
+skill-task-get-desc = 獲取特定任務的詳細信息。
 
-skill-task-update-name = 更新任务
-skill-task-update-desc = 更新任务属性，包括状态、优先级、标签等。
+skill-task-update-name = 更新任務
+skill-task-update-desc = 更新任務屬性，包括狀態、優先級、標籤等。
 
-skill-task-delete-name = 删除任务
-skill-task-delete-desc = 删除任务。此操作不可撤销。
+skill-task-delete-name = 刪除任務
+skill-task-delete-desc = 刪除任務。此操作不可撤銷。
 
-skill-task-stats-name = 获取任务统计
-skill-task-stats-desc = 获取任务统计信息，包括按状态、优先级和截止日期的计数。
+skill-task-stats-name = 獲取任務統計
+skill-task-stats-desc = 獲取任務統計信息，包括按狀態、優先級和截止日期的計數。
 
-skill-task-search-name = 搜索任务
-skill-task-search-desc = 按标题和描述搜索任务。
+skill-task-search-name = 搜索任務
+skill-task-search-desc = 按標題和描述搜索任務。
 
-skill-read-clipboard-name = 读取剪贴板
-skill-read-clipboard-desc = 从系统剪贴板读取文本。
+skill-read-clipboard-name = 讀取剪貼板
+skill-read-clipboard-desc = 從系統剪貼板讀取文本。
 
-skill-translate-text-name = 翻译文本
-skill-translate-text-desc = 使用 AI 将文本翻译为目标语言。支持独立模型配置。
+skill-translate-text-name = 翻譯文本
+skill-translate-text-desc = 使用 AI 將文本翻譯爲目標語言。支持獨立模型配置。
 
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries
 # ============================================================
-prompt-analyze-paper-name = 深度论文分析
-prompt-analyze-paper-desc = 对论文进行批判性深度分析，包括研究空白、方法论评估、优缺点及未来方向。
+prompt-analyze-paper-name = 深度論文分析
+prompt-analyze-paper-desc = 對論文進行批判性深度分析，包括研究空白、方法論評估、優缺點及未來方向。
 
-prompt-annotation-synthesis-name = 批注综合
-prompt-annotation-synthesis-desc = 对多篇论文的批注进行主题聚类和综合。
+prompt-annotation-synthesis-name = 批註綜合
+prompt-annotation-synthesis-desc = 對多篇論文的批註進行主題聚類和綜合。
 
-prompt-attachment-management-name = 附件检查
-prompt-attachment-management-desc = 检查文献附件完整性，识别缺失的 PDF 并尝试补充。
+prompt-attachment-management-name = 附件檢查
+prompt-attachment-management-desc = 檢查文獻附件完整性，識別缺失的 PDF 並嘗試補充。
 
-prompt-collection-reorganize-name = 收藏夹整理
-prompt-collection-reorganize-desc = 分析并优化 Zotero 收藏夹结构，提供智能整理建议。
+prompt-collection-reorganize-name = 收藏夾整理
+prompt-collection-reorganize-desc = 分析並優化 Zotero 收藏夾結構，提供智能整理建議。
 
-prompt-cross-paper-compare-name = 跨论文比较
-prompt-cross-paper-compare-desc = 从方法论、结论和发现等维度对两篇或多篇论文进行结构化比较。
+prompt-cross-paper-compare-name = 跨論文比較
+prompt-cross-paper-compare-desc = 從方法論、結論和發現等維度對兩篇或多篇論文進行結構化比較。
 
-prompt-export-bibliography-name = 导出参考文献
-prompt-export-bibliography-desc = 按指定格式和范围导出参考文献列表，支持多种引用样式。
+prompt-export-bibliography-name = 導出參考文獻
+prompt-export-bibliography-desc = 按指定格式和範圍導出參考文獻列表，支持多種引用樣式。
 
-prompt-paper-structure-name = 论文结构规划
-prompt-paper-structure-desc = 分析目标期刊或领域的论文结构范式，帮助规划论文框架。
-prompt-smart-annotation-name = 智能批注管理
-prompt-smart-annotation-desc = 整理、分类和提炼论文批注，生成批注摘要和关联图谱。
+prompt-paper-structure-name = 論文結構規劃
+prompt-paper-structure-desc = 分析目標期刊或領域的論文結構範式，幫助規劃論文框架。
+prompt-smart-annotation-name = 智能批註管理
+prompt-smart-annotation-desc = 整理、分類和提煉論文批註，生成批註摘要和關聯圖譜。
 
-prompt-generate-notes-name = 生成学习笔记
-prompt-generate-notes-desc = 为论文生成结构化学习笔记，包括核心论点、引文和方法论笔记。
+prompt-generate-notes-name = 生成學習筆記
+prompt-generate-notes-desc = 爲論文生成結構化學習筆記，包括核心論點、引文和方法論筆記。
 
-prompt-grandma-explainer-name = 用大白话解释论文
-prompt-grandma-explainer-desc = 用通俗易懂的语言向奶奶解释这篇论文，中英双语，使用日常类比。
+prompt-grandma-explainer-name = 用大白話解釋論文
+prompt-grandma-explainer-desc = 用通俗易懂的語言向奶奶解釋這篇論文，中英雙語，使用日常類比。
 
-prompt-hypothesis-generation-name = 假设生成
-prompt-hypothesis-generation-desc = 基于现有文献生成可验证的研究假设，探索创新方向。
+prompt-hypothesis-generation-name = 假設生成
+prompt-hypothesis-generation-desc = 基於現有文獻生成可驗證的研究假設，探索創新方向。
 
-prompt-knowledge-graph-name = 知识图谱
-prompt-knowledge-graph-desc = 分析论文之间的引用关系和主题联系，构建领域知识图谱。
+prompt-knowledge-graph-name = 知識圖譜
+prompt-knowledge-graph-desc = 分析論文之間的引用關係和主題聯繫，構建領域知識圖譜。
 
-prompt-literature-review-name = 文献综述
-prompt-literature-review-desc = 基于指定收藏夹或多篇论文生成结构化文献综述。
+prompt-literature-review-name = 文獻綜述
+prompt-literature-review-desc = 基於指定收藏夾或多篇論文生成結構化文獻綜述。
 
 prompt-manage-citations-name = 引文管理
-prompt-manage-citations-desc = 检查并完善文献元数据，修复不完整的引用信息。
+prompt-manage-citations-desc = 檢查並完善文獻元數據，修復不完整的引用信息。
 
-prompt-methodology-critique-name = 方法论评析
-prompt-methodology-critique-desc = 从研究设计、抽样、数据收集和分析四个维度评估论文方法论质量。
+prompt-methodology-critique-name = 方法論評析
+prompt-methodology-critique-desc = 從研究設計、抽樣、數據收集和分析四個維度評估論文方法論質量。
 
-prompt-new-paper-triage-name = 新论文分类
-prompt-new-paper-triage-desc = 评估 Zotero 库中新添加的论文，自动分类和优先级排序。
+prompt-new-paper-triage-name = 新論文分類
+prompt-new-paper-triage-desc = 評估 Zotero 庫中新添加的論文，自動分類和優先級排序。
 
-prompt-polish-article-name = 论文润色
-prompt-polish-article-desc = 润色学术论文语言，提升表达、语法、学术术语和可读性。
+prompt-polish-article-name = 論文潤色
+prompt-polish-article-desc = 潤色學術論文語言，提升表達、語法、學術術語和可讀性。
 
-prompt-reading-progress-name = 阅读进度
-prompt-reading-progress-desc = 跟踪论文阅读状态，生成阅读报告和待办计划。
+prompt-reading-progress-name = 閱讀進度
+prompt-reading-progress-desc = 跟蹤論文閱讀狀態，生成閱讀報告和待辦計劃。
 
-prompt-research-clarification-name = 研究问题澄清
-prompt-research-clarification-desc = 系统化澄清和细化模糊的研究问题，明确核心概念、边界和假设。
-prompt-research-execution-name = 研究执行规划
-prompt-research-execution-desc = 将研究问题分解为可执行步骤，规划数据收集和分析方法。
-prompt-research-review-name = 研究综合评审
-prompt-research-review-desc = 综合多篇论文的发现，进行批判性分析和交叉验证。
+prompt-research-clarification-name = 研究問題澄清
+prompt-research-clarification-desc = 系統化澄清和細化模糊的研究問題，明確核心概念、邊界和假設。
+prompt-research-execution-name = 研究執行規劃
+prompt-research-execution-desc = 將研究問題分解爲可執行步驟，規劃數據收集和分析方法。
+prompt-research-review-name = 研究綜合評審
+prompt-research-review-desc = 綜合多篇論文的發現，進行批判性分析和交叉驗證。
 
 # Research mode
 research-usage = 用法: /research &lt;問題&gt; — 開始深度研究
@@ -692,6 +697,7 @@ research-status-completed = 已完成
 research-status-failed = 失敗
 research-status-cancelled = 已取消
 research-collection-prefix = [研究]
+research-sub-collection-name = DeepResearchMaterial
 research-paused-resumable = 研究已暫停（可繼續）
 research-paused-can-resume = 研究已暫停，可稍後繼續。
 research-paused-quota = 研究已暫停（API配額用盡）
@@ -749,20 +755,20 @@ setup-wizard-step-model = 3. 模型與測試
 setup-wizard-save-failed = 儲存失敗，請重試。
 setup-wizard-test-unavailable = 無法透過橋接進行測試
 
-prompt-rss-review-name = RSS 订阅回顾
-prompt-rss-review-desc = 快速浏览所有 RSS/Atom 订阅的最新内容，生成结构化摘要。
+prompt-rss-review-name = RSS 訂閱回顧
+prompt-rss-review-desc = 快速瀏覽所有 RSS/Atom 訂閱的最新內容，生成結構化摘要。
 
-prompt-summarize-pdf-name = 论文摘要
-prompt-summarize-pdf-desc = 结构化总结论文的研究问题、方法论、发现和意义。
+prompt-summarize-pdf-name = 論文摘要
+prompt-summarize-pdf-desc = 結構化總結論文的研究問題、方法論、發現和意義。
 
-prompt-systematic-review-name = 系统性综述
-prompt-systematic-review-desc = 按照学术标准进行系统性文献综述，支持 PRISMA 工作流。
+prompt-systematic-review-name = 系統性綜述
+prompt-systematic-review-desc = 按照學術標準進行系統性文獻綜述，支持 PRISMA 工作流。
 
-prompt-tag-cleanup-name = 标签清理
-prompt-tag-cleanup-desc = 分析并整理 Zotero 标签系统，识别问题并批量修复。
+prompt-tag-cleanup-name = 標籤清理
+prompt-tag-cleanup-desc = 分析並整理 Zotero 標籤系統，識別問題並批量修復。
 
-prompt-writing-assistant-name = 写作助手
-prompt-writing-assistant-desc = 就学术论文的结构、逻辑、语言和引用提供改进建议。
+prompt-writing-assistant-name = 寫作助手
+prompt-writing-assistant-desc = 就學術論文的結構、邏輯、語言和引用提供改進建議。
 
 prompt-format-review-name = 格式審查與修正
 prompt-format-review-desc = 對照期刊格式規範審查論文，生成違規報告並輸出格式修正版 DOCX。支援 PDF、LaTeX 和 DOCX 作為格式模板。
@@ -778,71 +784,71 @@ skill-shell-failed = Shell 執行失敗：{ $message }
 skill-no-provider = 未設定 AI 提供者
 skill-empty-response = AI 回傳了空回應
 skill-exec-failed = Prompt 技能執行失敗：{ $message }
-prefs-no-skills-loaded = 暂无已加载的技能
-prefs-no-prompts-loaded = 暂无已加载的提示模板
-prefs-skill-tag-preset = [预设]
-prefs-skill-tag-builtin = [内置]
-prefs-prompt-tag-builtin = [内置]
-prefs-prompt-tag-custom = [自定义]
-prefs-refresh-templates-failed = 刷新模板失败：{ $error }
-prefs-cannot-edit-builtin = 无法编辑：此模板为内置模板，或文件路径未知。
-prefs-copy-path-failed = 无法复制到剪贴板。请手动打开文件：\n\n{ $path }
-prefs-path-copied = 模板文件路径已复制到剪贴板：\n\n{ $path }\n\n请按以下步骤操作：\n1. 在文件管理器或编辑器中粘贴路径打开文件\n2. 编辑并保存文件\n3. 返回此窗口点击"刷新列表"按钮重新加载
-prefs-prompts-fields-required = 名称和内容不能为空
+prefs-no-skills-loaded = 暫無已加載的技能
+prefs-no-prompts-loaded = 暫無已加載的提示模板
+prefs-skill-tag-preset = [預設]
+prefs-skill-tag-builtin = [內置]
+prefs-prompt-tag-builtin = [內置]
+prefs-prompt-tag-custom = [自定義]
+prefs-refresh-templates-failed = 刷新模板失敗：{ $error }
+prefs-cannot-edit-builtin = 無法編輯：此模板爲內置模板，或文件路徑未知。
+prefs-copy-path-failed = 無法複製到剪貼板。請手動打開文件：\n\n{ $path }
+prefs-path-copied = 模板文件路徑已複製到剪貼板：\n\n{ $path }\n\n請按以下步驟操作：\n1. 在文件管理器或編輯器中粘貼路徑打開文件\n2. 編輯並保存文件\n3. 返回此窗口點擊"刷新列表"按鈕重新加載
+prefs-prompts-fields-required = 名稱和內容不能爲空
 prefs-prompts-save-success = 模板保存成功
-prefs-prompts-save-failed = 模板保存失败：{ $error }
-prefs-prompts-dir-required = 请先设置自定义模板目录
-prefs-soul-import-failed = 导入失败：无法解析 Soul 文件格式\n{ $error }
-prefs-skills-dir-required = 请先在上方设置自定义技能目录路径。
-prefs-skills-import-failed = 导入失败：无法复制到技能目录\n{ $error }
-prefs-apikey-required = 请先配置 API 密钥。
-prefs-model-required = 请先配置模型。
-prefs-testing = 测试中...
-prefs-connection-success = 连接成功！模型可用。
-prefs-connection-failed = 连接失败: { $error }
-prefs-select-soul-file = 选择 Soul 文件
-prefs-select-skill-file = 选择技能文件
-prefs-select-skills-dir = 选择技能目录
-prefs-select-prompt-dir = 选择提示模板目录
-prefs-shortcuts-reset-confirm = 确定要将所有快捷键重置为默认值吗？
-prefs-shortcut-enter = 输入新的组合键（例如 'control,shift,c'）：
-prefs-shortcut-update-failed = 更新快捷键失败。请检查是否可自定义。
-prefs-shortcut-select-required = 请先选择一个快捷键。
+prefs-prompts-save-failed = 模板保存失敗：{ $error }
+prefs-prompts-dir-required = 請先設置自定義模板目錄
+prefs-soul-import-failed = 導入失敗：無法解析 Soul 文件格式\n{ $error }
+prefs-skills-dir-required = 請先在上方設置自定義技能目錄路徑。
+prefs-skills-import-failed = 導入失敗：無法複製到技能目錄\n{ $error }
+prefs-apikey-required = 請先配置 API 密鑰。
+prefs-model-required = 請先配置模型。
+prefs-testing = 測試中...
+prefs-connection-success = 連接成功！模型可用。
+prefs-connection-failed = 連接失敗: { $error }
+prefs-select-soul-file = 選擇 Soul 文件
+prefs-select-skill-file = 選擇技能文件
+prefs-select-skills-dir = 選擇技能目錄
+prefs-select-prompt-dir = 選擇提示模板目錄
+prefs-shortcuts-reset-confirm = 確定要將所有快捷鍵重置爲默認值嗎？
+prefs-shortcut-enter = 輸入新的組合鍵（例如 'control,shift,c'）：
+prefs-shortcut-update-failed = 更新快捷鍵失敗。請檢查是否可自定義。
+prefs-shortcut-select-required = 請先選擇一個快捷鍵。
 
 # IntentDisplay
-intent-display-details = 详情
-intent-display-suggested-skills = 推荐技能
+intent-display-details = 詳情
+intent-display-suggested-skills = 推薦技能
 intent-display-analysis = 分析
 intent-entity-search = 搜索
-intent-entity-tags = 标签
+intent-entity-tags = 標籤
 intent-entity-format = 格式
-intent-entity-items = 条目
-intent-entity-selected = 已选
+intent-entity-items = 條目
+intent-entity-selected = 已選
 intent-entity-limit = 限制
 
 # Reader Context Menu
-reader-action-explain = AI 解释
-reader-action-explain-tooltip = 获取选中文本的 AI 解释
-reader-action-translate = AI 翻译
-reader-action-translate-tooltip = 使用 AI 翻译选中文本
+reader-action-explain = AI 解釋
+reader-action-explain-tooltip = 獲取選中文本的 AI 解釋
+reader-action-translate = AI 翻譯
+reader-action-translate-tooltip = 使用 AI 翻譯選中文本
 reader-action-summarize = AI 摘要
-reader-action-summarize-tooltip = 获取选中文本的 AI 摘要
-reader-action-ask = 向 AI 提问
-reader-action-ask-tooltip = 就选中文本向 AI 提问
-reader-action-add-to-notes = 添加到 AI 笔记
-reader-action-add-to-notes-tooltip = 将选中文本添加到 AI 生成的笔记
-reader-action-explain-annotation = 解释批注
-reader-action-explain-annotation-tooltip = 获取此批注的 AI 解释
-reader-action-find-related = 查找相关
-reader-action-find-related-tooltip = 根据批注查找相关条目
+reader-action-summarize-tooltip = 獲取選中文本的 AI 摘要
+reader-action-ask = 向 AI 提問
+reader-action-ask-tooltip = 就選中文本向 AI 提問
+reader-action-add-to-notes = 添加到 AI 筆記
+reader-action-add-to-notes-tooltip = 將選中文本添加到 AI 生成的筆記
+reader-action-explain-annotation = 解釋批註
+reader-action-explain-annotation-tooltip = 獲取此批註的 AI 解釋
+reader-action-find-related = 查找相關
+reader-action-find-related-tooltip = 根據批註查找相關條目
 reader-action-generate-citation = 生成引用
-reader-action-generate-citation-tooltip = 为此段落生成引用
+reader-action-generate-citation-tooltip = 爲此段落生成引用
 reader-group-actions = AI 操作
 reader-group-analysis = AI 分析
-reader-notification-excerpt-added = 摘录已添加到笔记
-reader-notification-related-found = 找到 { $count } 个相关条目
-reader-notification-citation-copied = 引用已复制到剪贴板
-reader-ask-about-prompt = 关于这段文字："{ $text }"，请帮我分析：
+reader-notification-excerpt-added = 摘錄已添加到筆記
+reader-notification-related-found = 找到 { $count } 個相關條目
+reader-notification-citation-copied = 引用已複製到剪貼板
+reader-ask-about-prompt = 關於這段文字："{ $text }"，請幫我分析：
 
 line-auto-reply = 收到你的消息："{ $message }"
 
@@ -984,6 +990,9 @@ discovery-step1-scope = 研究範圍
 discovery-step2-scoping = 第二步：確定範圍
 discovery-step3-mining = 第三步：開始挖掘
 discovery-domain-name = 領域名稱
+discovery-step-basic = 基本資訊
+discovery-step-review = 確認
+discovery-step-mining = 挖掘
 discovery-name-placeholder = 例如：RNA 修飾、量子運算
 discovery-seed-keywords = 種子關鍵詞
 discovery-keyword-placeholder = 輸入關鍵詞後按 Enter
@@ -1043,6 +1052,9 @@ discovery-resume = 恢復
 discovery-delete-domain = 刪除領域
 discovery-delete-confirm = 確認刪除
 discovery-delete-domain-confirm = 確定要刪除此研究領域嗎？此操作無法撤銷。
+discovery-delete-domain-error = 刪除領域失敗
+discovery-entities-load-error = 載入實體失敗
+discovery-mining-start-failed = 知識挖掘未能自動啟動，可手動重試
 
 discovery-search-placeholder = 搜尋實體...
 
@@ -1057,7 +1069,7 @@ discovery-no-activity = 暫無活動
 discovery-load-more = 載入更多
 
 discovery-mining-title = 知識挖掘
-discovery-mining-domain = 挖掘領域
+discovery-mining-domain = 挖掘領域：{ $name }
 discovery-mining-wait = 挖掘進行中，請等待...
 discovery-mining-info-title = 關於知識挖掘
 discovery-mining-info-desc = AI 將自動搜尋、識別和關聯該領域的研究實體，包括研究者、機構、技術等。
@@ -1078,7 +1090,7 @@ usage-today-tokens = 今日
 usage-total-calls = API 呼叫
 usage-by-model = 按模型
 usage-by-feature = 按功能
-usage-by-soul = 按智慧体
+usage-by-soul = 按智慧體
 usage-no-data = 暫無用量資料
 usage-no-data-desc = 首次 AI 互動後，Token 用量將顯示於此處
 usage-7d = 近 7 天
@@ -1716,7 +1728,7 @@ brain-stat-domains-count = 連接 { $count } 個領域
 brain-stat-processed = 已處理文獻
 brain-stat-total-items = 共 { $count } 篇
 brain-stat-abstract = 高抽象知識
-brain-progress-label = 知識層級分布
+brain-progress-label = 知識層級分佈
 brain-recent-extractions = 最近提取
 brain-no-extractions = 暫無知識提取記錄
 brain-browse-all = 瀏覽所有概念

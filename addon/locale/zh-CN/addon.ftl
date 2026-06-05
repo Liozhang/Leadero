@@ -49,6 +49,8 @@ reader-hint = 在阅读器中选择文本以与 Leadero 交互。
 reader-send-selection = 发送选中文本到对话
 reader-ask-about-paper = 关于论文提问
 error-no-selection = 请先选择一个条目
+error-boundary-retry = 重试
+error-boundary-message = 出错了
 
 # Relative time
 time-just-now = 刚刚
@@ -811,6 +813,7 @@ research-status-completed = 已完成
 research-status-failed = 失败
 research-status-cancelled = 已取消
 research-collection-prefix = [研究]
+research-sub-collection-name = DeepResearchMaterial
 research-paused-resumable = 研究已暂停（可继续）
 research-paused-can-resume = 研究已暂停，可稍后继续。
 research-paused-quota = 研究已暂停（API配额用尽）
@@ -1008,6 +1011,9 @@ discovery-step1-scope = 研究范围
 discovery-step2-scoping = 第二步：确定范围
 discovery-step3-mining = 第三步：开始挖掘
 discovery-domain-name = 领域名称
+discovery-step-basic = 基本信息
+discovery-step-review = 确认
+discovery-step-mining = 挖掘
 discovery-name-placeholder = 例如：RNA 修饰、量子计算
 discovery-seed-keywords = 种子关键词
 discovery-keyword-placeholder = 输入关键词后按回车
@@ -1081,7 +1087,7 @@ discovery-no-activity = 暂无活动
 discovery-load-more = 加载更多
 
 discovery-mining-title = 知识挖掘
-discovery-mining-domain = 挖掘领域
+discovery-mining-domain = 挖掘领域：{ $name }
 discovery-mining-wait = 挖掘进行中，请等待...
 discovery-mining-info-title = 关于知识挖掘
 discovery-mining-info-desc = AI 将自动搜索、识别和关联该领域的研究实体，包括研究者、机构、技术等。
@@ -1602,6 +1608,7 @@ chat-error-token-limit = 请求过长，请尝试缩短消息或开始新对话�
 chat-error-network = 网络错误，请检查网络连接。
 chat-error-cancelled = 请求已取消。
 chat-error-with-detail = 错误：{ $error }
+chat-init-timeout = 聊天未能在 30 秒内完成初始化。
 
 # Markdown Renderer
 markdown-untitled = 无标题
@@ -1904,3 +1911,7 @@ discovery-relation-presented_at = 发表在
 discovery-relation-affiliated_with = 隶属于
 
 discovery-in-library-short = ✓ 已收藏
+
+discovery-mining-start-failed = 知识挖掘未能自动启动，可手动重试
+discovery-entities-load-error = 加载实体失败
+discovery-delete-domain-error = 删除领域失败

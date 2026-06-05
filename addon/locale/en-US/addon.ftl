@@ -44,6 +44,8 @@ reader-hint = Select text in the reader to interact with Leadero.
 reader-send-selection = Send Selection to Chat
 reader-ask-about-paper = Ask about Paper
 error-no-selection = Please select an item first
+error-boundary-retry = Retry
+error-boundary-message = Something went wrong
 
 # Relative time
 time-just-now = Just now
@@ -824,6 +826,7 @@ research-status-completed = Completed
 research-status-failed = Failed
 research-status-cancelled = Cancelled
 research-collection-prefix = [Research]
+research-sub-collection-name = DeepResearchMaterial
 research-paused-resumable = Research paused (resumable)
 research-paused-can-resume = Research paused — you can resume later.
 research-paused-quota = Research paused (API quota exhausted)
@@ -1021,6 +1024,9 @@ discovery-step1-scope = Research Scope
 discovery-step2-scoping = Step 2: Define Scope
 discovery-step3-mining = Step 3: Start Mining
 discovery-domain-name = Domain Name
+discovery-step-basic = Basic
+discovery-step-review = Review
+discovery-step-mining = Mining
 discovery-name-placeholder = e.g., RNA Modification, Quantum Computing
 discovery-seed-keywords = Seed Keywords
 discovery-keyword-placeholder = Type a keyword and press Enter
@@ -1094,7 +1100,7 @@ discovery-no-activity = No activity
 discovery-load-more = Load more
 
 discovery-mining-title = Knowledge Mining
-discovery-mining-domain = Mining Domain
+discovery-mining-domain = Mining Domain: { $name }
 discovery-mining-wait = Mining in progress, please wait...
 discovery-mining-info-title = About Knowledge Mining
 discovery-mining-info-desc = AI will automatically search, identify, and link research entities in this domain, including researchers, institutions, technologies, etc.
@@ -1616,6 +1622,7 @@ chat-error-token-limit = Request too long. Try shortening your message or starti
 chat-error-network = Network error. Please check your internet connection.
 chat-error-cancelled = Request was cancelled.
 chat-error-with-detail = Error: { $error }
+chat-init-timeout = Chat failed to initialize within 30 seconds.
 
 # Markdown Renderer
 markdown-untitled = Untitled
@@ -1918,3 +1925,7 @@ discovery-relation-presented_at = Presented at
 discovery-relation-affiliated_with = Affiliated with
 
 discovery-in-library-short = ✓ Lib
+
+discovery-mining-start-failed = Mining failed to start automatically. You can retry manually.
+discovery-entities-load-error = Failed to load entities
+discovery-delete-domain-error = Failed to delete domain
