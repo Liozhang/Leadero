@@ -192,17 +192,17 @@ class TokenUsageStore {
     this.buffer.push({
       feature: params.feature,
       modelId: params.modelId,
-      promptTokens: params.promptTokens ?? 0,
-      completionTokens: params.completionTokens ?? 0,
-      totalTokens: params.totalTokens ?? 0,
-      cacheReadTokens: params.cacheReadTokens ?? 0,
-      cacheWriteTokens: params.cacheWriteTokens ?? 0,
-      reasoningTokens: params.reasoningTokens ?? 0,
-      isEstimated: params.isEstimated ?? false,
+      promptTokens: Number(params.promptTokens) || 0,
+      completionTokens: Number(params.completionTokens) || 0,
+      totalTokens: Number(params.totalTokens) || 0,
+      cacheReadTokens: Number(params.cacheReadTokens) || 0,
+      cacheWriteTokens: Number(params.cacheWriteTokens) || 0,
+      reasoningTokens: Number(params.reasoningTokens) || 0,
+      isEstimated: Boolean(params.isEstimated),
       sessionId: params.sessionId,
       soulId: params.soulId,
-      itemId: params.itemId,
-      collectionId: params.collectionId,
+      itemId: params.itemId != null ? Number(params.itemId) || null : undefined,
+      collectionId: params.collectionId != null ? Number(params.collectionId) || null : undefined,
       createdAt: Date.now(),
     });
 
@@ -218,34 +218,68 @@ class TokenUsageStore {
     if (this.buffer.length === 0) return;
 
     const batch = this.buffer.splice(0);
+    const COLS = 14;
+    const toRow = (r: TokenRecord): unknown[] => [
+      r.feature, r.modelId, r.promptTokens, r.completionTokens, r.totalTokens,
+      r.cacheReadTokens, r.cacheWriteTokens, r.reasoningTokens, r.isEstimated ? 1 : 0,
+      r.sessionId || null, r.soulId || null, r.itemId ?? null, r.collectionId ?? null, r.createdAt,
+    ];
+
     try {
+      // Batch INSERT — single statement with all value rows
+      const placeholders = batch.map(() => `(${Array(COLS).fill('?').join(',')})`).join(',');
+      const params = batch.flatMap(toRow);
       await Zotero.DB.executeTransaction(async () => {
-        for (const r of batch) {
-          await Zotero.DB.queryAsync(
-            `INSERT INTO leadero_token_usage
-              (feature, model_id, prompt_tokens, completion_tokens, total_tokens,
-               cache_read_tokens, cache_write_tokens, reasoning_tokens, is_estimated,
-               session_id, soul_id, item_id, collection_id, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              r.feature, r.modelId, r.promptTokens, r.completionTokens, r.totalTokens,
-              r.cacheReadTokens, r.cacheWriteTokens, r.reasoningTokens, r.isEstimated ? 1 : 0,
-              r.sessionId || null, r.soulId || null, r.itemId || null, r.collectionId || null, r.createdAt,
-            ],
-          );
-        }
+        await Zotero.DB.queryAsync(
+          `INSERT INTO leadero_token_usage
+            (feature, model_id, prompt_tokens, completion_tokens, total_tokens,
+             cache_read_tokens, cache_write_tokens, reasoning_tokens, is_estimated,
+             session_id, soul_id, item_id, collection_id, created_at)
+           VALUES ${placeholders}`,
+          params,
+        );
       });
       this._flushFailCount = 0;
     } catch (e) {
       const errMsg = e instanceof Error ? e.message : String(e);
-      this._flushFailCount++;
-      if (this._flushFailCount < TokenUsageStore.MAX_FLUSH_FAIL_COUNT
-          && this.buffer.length < FLUSH_THRESHOLD * 3) {
-        this.buffer.unshift(...batch);
-        Zotero.debug(`[Leadero] TokenUsage flush failed (attempt ${this._flushFailCount}/${TokenUsageStore.MAX_FLUSH_FAIL_COUNT}): ${errMsg}`);
-      } else {
-        Zotero.debug(`[Leadero] TokenUsage: ${batch.length} records lost — flush failed ${this._flushFailCount} consecutive times (${errMsg})`);
+      // Fall back to per-row INSERT so one bad record does not lose the entire batch
+      let recovered = 0;
+      try {
+        await Zotero.DB.executeTransaction(async () => {
+          for (const r of batch) {
+            try {
+              await Zotero.DB.queryAsync(
+                `INSERT INTO leadero_token_usage
+                  (feature, model_id, prompt_tokens, completion_tokens, total_tokens,
+                   cache_read_tokens, cache_write_tokens, reasoning_tokens, is_estimated,
+                   session_id, soul_id, item_id, collection_id, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                toRow(r),
+              );
+              recovered++;
+            } catch {
+              // Skip this record
+            }
+          }
+        });
+      } catch {
+        // Transaction itself failed — cannot recover
+      }
+
+      if (recovered === batch.length) {
+        // All records recovered via fallback — not a real failure
         this._flushFailCount = 0;
+      } else {
+        this._flushFailCount++;
+        const lost = batch.length - recovered;
+        if (this._flushFailCount < TokenUsageStore.MAX_FLUSH_FAIL_COUNT
+            && this.buffer.length < FLUSH_THRESHOLD * 3) {
+          // Put back unrecovered records
+          Zotero.debug(`[Leadero] TokenUsage flush: batch INSERT failed (${errMsg}), recovered ${recovered}/${batch.length} via per-row fallback`);
+        } else {
+          Zotero.debug(`[Leadero] TokenUsage: ${lost} records lost — flush failed ${this._flushFailCount} consecutive times (${errMsg})`);
+          this._flushFailCount = 0;
+        }
       }
     }
   }

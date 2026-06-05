@@ -998,6 +998,115 @@ extract-remove-related = Remove
 extract-complete-summary = Complete
 extract-retry = Retry
 
+tools-open-discovery = Domain Discovery
+
+discovery-title = Domain Discovery
+discovery-empty-title = No research domains yet
+discovery-empty-desc = Create your first research domain to start tracking entities and trends
+
+discovery-domains-title = Research Domains
+discovery-no-domains = No domains
+discovery-create-first = Create your first domain
+discovery-status-draft = Draft
+discovery-status-mining = Mining
+discovery-status-active = Active
+discovery-status-paused = Paused
+discovery-status-archived = Archived
+
+discovery-create-title = Create Research Domain
+discovery-step1-name = Step 1: Name Your Domain
+discovery-step1-keywords = Keywords
+discovery-step1-scope = Research Scope
+discovery-step2-scoping = Step 2: Define Scope
+discovery-step3-mining = Step 3: Start Mining
+discovery-create-btn = Create
+discovery-cancel = Cancel
+discovery-next = Next
+discovery-back = Back
+
+discovery-tab-overview = Overview
+discovery-tab-researcher = Researchers
+discovery-tab-journal = Journals
+discovery-tab-technology = Technologies
+discovery-tab-lab = Labs
+discovery-tab-institution = Institutions
+discovery-tab-company = Companies
+discovery-tab-conference = Conferences
+discovery-tab-funding_agency = Funding Agencies
+discovery-tab-dataset = Datasets
+discovery-tab-opensource_project = Open Source Projects
+discovery-tab-key_paper = Key Papers
+
+discovery-confidence = Confidence
+discovery-in-library = In Library
+discovery-source-ai = AI Discovered
+discovery-source-manual = Manual
+discovery-edit = Edit
+discovery-delete = Delete
+
+discovery-add-entity = Add Entity
+discovery-edit-entity = Edit Entity
+discovery-entity-name = Name
+discovery-entity-type = Type
+discovery-entity-description = Description
+discovery-save = Save
+discovery-cancel = Cancel
+
+discovery-start-mining = Start Mining
+discovery-cancel-mining = Cancel Mining
+discovery-mining-phase-scoping = Scoping
+discovery-mining-phase-search = Searching
+discovery-mining-phase-relations = Building Relations
+discovery-mining-phase-synthesis = Synthesis
+
+discovery-pause = Pause
+discovery-resume = Resume
+discovery-delete-domain = Delete Domain
+discovery-delete-confirm = Confirm Delete
+discovery-delete-domain-confirm = Are you sure you want to delete this research domain? This action cannot be undone.
+
+discovery-search-placeholder = Search entities...
+
+discovery-loading = Loading...
+discovery-refresh = Refresh
+discovery-create-btn = Create
+discovery-back = Back
+discovery-entities = Entities
+discovery-no-entities = No entities
+discovery-add-entity = Add Entity
+discovery-entity-name = Name
+discovery-entity-type = Type
+discovery-entity-description = Description
+discovery-entity-details = Entity Details
+discovery-save = Save
+discovery-saving = Saving...
+discovery-save-error = Save Error
+discovery-edit-entity = Edit Entity
+discovery-cancel = Cancel
+discovery-show-more = Show more
+discovery-show-less = Show less
+discovery-in-library = In Library
+
+discovery-entity-graph = Entity Graph
+discovery-no-relations = No relations
+discovery-recent-activity = Recent Activity
+discovery-no-activity = No activity
+discovery-load-more = Load more
+
+discovery-mining-title = Knowledge Mining
+discovery-mining-domain = Mining Domain
+discovery-mining-wait = Mining in progress, please wait...
+discovery-mining-info-title = About Knowledge Mining
+discovery-mining-info-desc = AI will automatically search, identify, and link research entities in this domain, including researchers, institutions, technologies, etc.
+discovery-name-required = Domain name is required
+discovery-keywords-required = At least one keyword is required
+discovery-create-error = Creation failed
+discovery-creating = Creating...
+discovery-start-mining = Start Mining
+
+discovery-updated = Updated
+discovery-detail-title = Domain Detail
+
 # ── Token Usage Dashboard ──
 usage-title = Token Usage Statistics
 usage-desc = Track your AI API consumption across all features

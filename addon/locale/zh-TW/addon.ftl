@@ -961,6 +961,114 @@ extract-already-related = 已存在關聯
 extract-remove-related = 移除
 extract-complete-summary = 完成
 extract-retry = 重試
+tools-open-discovery = 領域發現
+
+discovery-title = 領域發現
+discovery-empty-title = 還沒有研究領域
+discovery-empty-desc = 建立你的第一個研究領域，開始追蹤研究實體和趨勢
+
+discovery-domains-title = 研究領域
+discovery-no-domains = 暫無研究領域
+discovery-create-first = 建立第一個領域
+discovery-status-draft = 草稿
+discovery-status-mining = 挖掘中
+discovery-status-active = 活躍
+discovery-status-paused = 已暫停
+discovery-status-archived = 已歸檔
+
+discovery-create-title = 建立研究領域
+discovery-step1-name = 第一步：命名領域
+discovery-step1-keywords = 關鍵詞
+discovery-step1-scope = 研究範圍
+discovery-step2-scoping = 第二步：確定範圍
+discovery-step3-mining = 第三步：開始挖掘
+discovery-create-btn = 建立
+discovery-cancel = 取消
+discovery-next = 下一步
+discovery-back = 返回
+
+discovery-tab-overview = 概覽
+discovery-tab-researcher = 研究者
+discovery-tab-journal = 期刊
+discovery-tab-technology = 技術
+discovery-tab-lab = 實驗室
+discovery-tab-institution = 機構
+discovery-tab-company = 公司
+discovery-tab-conference = 會議
+discovery-tab-funding_agency = 資助機構
+discovery-tab-dataset = 資料集
+discovery-tab-opensource_project = 開源專案
+discovery-tab-key_paper = 關鍵論文
+
+discovery-confidence = 置信度
+discovery-in-library = 已在文庫中
+discovery-source-ai = AI 發現
+discovery-source-manual = 手動新增
+discovery-edit = 編輯
+discovery-delete = 刪除
+
+discovery-add-entity = 新增實體
+discovery-edit-entity = 編輯實體
+discovery-entity-name = 名稱
+discovery-entity-type = 類型
+discovery-entity-description = 描述
+discovery-save = 儲存
+discovery-cancel = 取消
+
+discovery-start-mining = 開始挖掘
+discovery-cancel-mining = 取消挖掘
+discovery-mining-phase-scoping = 確定範圍
+discovery-mining-phase-search = 搜尋
+discovery-mining-phase-relations = 建立關係
+discovery-mining-phase-synthesis = 綜合分析
+
+discovery-pause = 暫停
+discovery-resume = 恢復
+discovery-delete-domain = 刪除領域
+discovery-delete-confirm = 確認刪除
+discovery-delete-domain-confirm = 確定要刪除此研究領域嗎？此操作無法撤銷。
+
+discovery-search-placeholder = 搜尋實體...
+
+discovery-loading = 載入中...
+discovery-refresh = 重新整理
+discovery-create-btn = 建立
+discovery-back = 返回
+discovery-entities = 實體
+discovery-no-entities = 暫無實體
+discovery-add-entity = 新增實體
+discovery-entity-name = 名稱
+discovery-entity-type = 類型
+discovery-entity-description = 描述
+discovery-entity-details = 實體詳情
+discovery-save = 儲存
+discovery-saving = 儲存中...
+discovery-save-error = 儲存失敗
+discovery-edit-entity = 編輯實體
+discovery-cancel = 取消
+discovery-show-more = 展開更多
+discovery-show-less = 收起
+discovery-in-library = 已在文庫中
+
+discovery-entity-graph = 實體關係圖
+discovery-no-relations = 暫無關係
+discovery-recent-activity = 最近活動
+discovery-no-activity = 暫無活動
+discovery-load-more = 載入更多
+
+discovery-mining-title = 知識挖掘
+discovery-mining-domain = 挖掘領域
+discovery-mining-wait = 挖掘進行中，請等待...
+discovery-mining-info-title = 關於知識挖掘
+discovery-mining-info-desc = AI 將自動搜尋、識別和關聯該領域的研究實體，包括研究者、機構、技術等。
+discovery-name-required = 請輸入領域名稱
+discovery-keywords-required = 請輸入至少一個關鍵詞
+discovery-create-error = 建立失敗
+discovery-creating = 建立中...
+discovery-start-mining = 開始挖掘
+
+discovery-updated = 已更新
+discovery-detail-title = 領域詳情
 tools-open-research = 深度研究
 
 # ── Token 用量統計 ──

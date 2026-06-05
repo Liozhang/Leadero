@@ -117,18 +117,30 @@ export function ResearchDashboard(): React.ReactElement {
 
   /* ── Subscribe to notifications ── */
   useEffect(() => {
-    const unsubProgress = bridge().on('research.progress', (payload: any) => {
+    const mergeProgress = (info: any) => {
       setProgress(prev => {
-        // Merge progress data from notification
         const next = { ...prev, version: prev.version + 1 };
-        if (payload.phaseEvents) next.phaseEvents = payload.phaseEvents;
-        if (payload.latestDetail != null) next.latestDetail = payload.latestDetail;
-        if (payload.stage) next.stage = payload.stage;
-        if (payload.dimensions) next.dimensions = payload.dimensions;
-        if (payload.sections) next.sections = payload.sections;
-        if (payload.toolCallCount != null) next.toolCallCount = payload.toolCallCount;
+        if (info.phaseEvents) next.phaseEvents = info.phaseEvents;
+        if (info.latestDetail != null) next.latestDetail = info.latestDetail;
+        if (info.stage) next.stage = info.stage;
+        if (info.dimensions) next.dimensions = info.dimensions;
+        if (info.sections) next.sections = info.sections;
+        if (info.toolCallCount != null) next.toolCallCount = info.toolCallCount;
         return next;
       });
+    };
+
+    // Dedicated channel from ResearchWindowBridge (standalone research window)
+    const unsubDedicated = bridge().on('research.progress', mergeProgress);
+    // Generic progress channel from ChatWindowBridge (chat-initiated research)
+    const unsubGeneric = bridge().on('progress', (event: any) => {
+      if (event?.type === 'research_progress' && event?.info) {
+        mergeProgress(event.info);
+      }
+      // State-transition events from ChatWindowBridge refresh the session list
+      if (event?.type === 'research_paused' || event?.type === 'error') {
+        loadSessions();
+      }
     });
 
     const unsubCompleted = bridge().on('research.completed', async (payload: any) => {
@@ -153,7 +165,8 @@ export function ResearchDashboard(): React.ReactElement {
     });
 
     return () => {
-      unsubProgress();
+      unsubDedicated();
+      unsubGeneric();
       unsubCompleted();
       unsubPaused();
       unsubError();

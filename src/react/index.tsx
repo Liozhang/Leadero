@@ -60,6 +60,11 @@ try {
 
 let roots = new Map<HTMLElement, Root>();
 
+/** Check if a root's container is still attached to the DOM */
+function isRootAlive(container: HTMLElement): boolean {
+  return container.isConnected;
+}
+
 /** Expose render method for diagnostics */
 export let __renderMethod: string = 'none';
 
@@ -163,6 +168,9 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
 
     // Phase 2: Full ChatPane when init message arrives from parent
     const onInit = function(e: MessageEvent) {
+      // Guard: skip if container was removed from DOM
+      if (!container.isConnected) return;
+
       // Brain Dashboard init
       if (e.data?.type === 'leadero-brain-init') {
         cleanup();

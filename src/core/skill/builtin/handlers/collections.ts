@@ -28,14 +28,40 @@ const handlers = {
       throw new Error(`Collection ${args.collectionId} not found`);
     }
 
-    await Zotero.DB.executeTransaction(async () => {
-      await collection.addItems(args.itemIds);
-    });
+    const failed: number[] = [];
+    const MAX_RETRIES = 2;
+    const RETRY_DELAY_MS = 150;
+
+    for (const itemId of args.itemIds) {
+      let added = false;
+      for (let attempt = 0; attempt <= MAX_RETRIES && !added; attempt++) {
+        if (attempt > 0) {
+          // Give Zotero time to sync the item to the items table
+          await new Promise(r => setTimeout(r, RETRY_DELAY_MS * attempt));
+          // Re-fetch collection in case the transaction was rolled back
+          const fresh = await Zotero.Collections.getAsync(args.collectionId);
+          if (!fresh) break;
+          try {
+            await Zotero.DB.executeTransaction(async () => { fresh.addItem(itemId); });
+            added = true;
+          } catch { /* retry */ }
+        } else {
+          try {
+            await Zotero.DB.executeTransaction(async () => { collection.addItem(itemId); });
+            added = true;
+          } catch {
+            // Retry
+          }
+        }
+      }
+      if (!added) failed.push(itemId);
+    }
 
     return {
       itemIds: args.itemIds,
       collectionId: args.collectionId,
       total: args.itemIds.length,
+      failed: failed.length > 0 ? failed : undefined,
       success: true,
     };
   },

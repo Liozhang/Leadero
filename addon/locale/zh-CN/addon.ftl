@@ -985,6 +985,115 @@ extract-remove-related = 移除
 extract-complete-summary = 完成
 extract-retry = 重试
 
+tools-open-discovery = 领域发现
+
+discovery-title = 领域发现
+discovery-empty-title = 还没有研究领域
+discovery-empty-desc = 创建你的第一个研究领域，开始追踪研究实体和趋势
+
+discovery-domains-title = 研究领域
+discovery-no-domains = 暂无研究领域
+discovery-create-first = 创建第一个领域
+discovery-status-draft = 草稿
+discovery-status-mining = 挖掘中
+discovery-status-active = 活跃
+discovery-status-paused = 已暂停
+discovery-status-archived = 已归档
+
+discovery-create-title = 创建研究领域
+discovery-step1-name = 第一步：命名领域
+discovery-step1-keywords = 关键词
+discovery-step1-scope = 研究范围
+discovery-step2-scoping = 第二步：确定范围
+discovery-step3-mining = 第三步：开始挖掘
+discovery-create-btn = 创建
+discovery-cancel = 取消
+discovery-next = 下一步
+discovery-back = 返回
+
+discovery-tab-overview = 概览
+discovery-tab-researcher = 研究者
+discovery-tab-journal = 期刊
+discovery-tab-technology = 技术
+discovery-tab-lab = 实验室
+discovery-tab-institution = 机构
+discovery-tab-company = 公司
+discovery-tab-conference = 会议
+discovery-tab-funding_agency = 资助机构
+discovery-tab-dataset = 数据集
+discovery-tab-opensource_project = 开源项目
+discovery-tab-key_paper = 关键论文
+
+discovery-confidence = 置信度
+discovery-in-library = 已在文库中
+discovery-source-ai = AI 发现
+discovery-source-manual = 手动添加
+discovery-edit = 编辑
+discovery-delete = 删除
+
+discovery-add-entity = 添加实体
+discovery-edit-entity = 编辑实体
+discovery-entity-name = 名称
+discovery-entity-type = 类型
+discovery-entity-description = 描述
+discovery-save = 保存
+discovery-cancel = 取消
+
+discovery-start-mining = 开始挖掘
+discovery-cancel-mining = 取消挖掘
+discovery-mining-phase-scoping = 确定范围
+discovery-mining-phase-search = 搜索
+discovery-mining-phase-relations = 建立关系
+discovery-mining-phase-synthesis = 综合分析
+
+discovery-pause = 暂停
+discovery-resume = 恢复
+discovery-delete-domain = 删除领域
+discovery-delete-confirm = 确认删除
+discovery-delete-domain-confirm = 确定要删除此研究领域吗？此操作不可撤销。
+
+discovery-search-placeholder = 搜索实体...
+
+discovery-loading = 加载中...
+discovery-refresh = 刷新
+discovery-create-btn = 创建
+discovery-back = 返回
+discovery-entities = 实体
+discovery-no-entities = 暂无实体
+discovery-add-entity = 添加实体
+discovery-entity-name = 名称
+discovery-entity-type = 类型
+discovery-entity-description = 描述
+discovery-entity-details = 实体详情
+discovery-save = 保存
+discovery-saving = 保存中...
+discovery-save-error = 保存失败
+discovery-edit-entity = 编辑实体
+discovery-cancel = 取消
+discovery-show-more = 展开更多
+discovery-show-less = 收起
+discovery-in-library = 已在文库中
+
+discovery-entity-graph = 实体关系图
+discovery-no-relations = 暂无关系
+discovery-recent-activity = 最近活动
+discovery-no-activity = 暂无活动
+discovery-load-more = 加载更多
+
+discovery-mining-title = 知识挖掘
+discovery-mining-domain = 挖掘领域
+discovery-mining-wait = 挖掘进行中，请等待...
+discovery-mining-info-title = 关于知识挖掘
+discovery-mining-info-desc = AI 将自动搜索、识别和关联该领域的研究实体，包括研究者、机构、技术等。
+discovery-name-required = 请输入领域名称
+discovery-keywords-required = 请输入至少一个关键词
+discovery-create-error = 创建失败
+discovery-creating = 创建中...
+discovery-start-mining = 开始挖掘
+
+discovery-updated = 已更新
+discovery-detail-title = 领域详情
+
 # ── Token 用量统计 ──
 usage-title = Token 用量统计
 usage-desc = 追踪你在所有功能中的 AI API 消耗
