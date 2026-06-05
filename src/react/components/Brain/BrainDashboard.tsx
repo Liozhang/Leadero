@@ -507,8 +507,8 @@ function BrainConceptsTab(): React.ReactElement {
               </div>
               <div className="brain-concept-header">
                 <span className="brain-concept-name">{c.concept}</span>
-                <span className={`brain-concept-level ${c.level || 'L3'}`}>
-                  {LEVEL_NAMES(c.level || 'L3')}
+                <span className={`brain-concept-level ${c.level || 'L3'}`} title={LEVEL_NAMES(c.level || 'L3')}>
+                  {c.level || 'L3'}
                 </span>
               </div>
               {c.description && <div className="brain-concept-desc">{c.description}</div>}
@@ -552,7 +552,7 @@ function BrainConceptsTab(): React.ReactElement {
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
                 <span className="cm-name">{c.concept}</span>
                 <span className="cm-domain">{c.domain || '—'}</span>
-                <span className="cm-level">{LEVEL_NAMES(c.level || 'L3')}</span>
+                <span className="cm-level" title={LEVEL_NAMES(c.level || 'L3')}>{c.level || 'L3'}</span>
               </div>
             ))}
           </div>
