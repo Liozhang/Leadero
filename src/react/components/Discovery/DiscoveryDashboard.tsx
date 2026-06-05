@@ -11,6 +11,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { DomainList } from './DomainList';
 import { DomainCreateWizard } from './DomainCreateWizard';
 import { DomainDetail } from './DomainDetail';
+import { getString } from '../../utils/locale';
 import type { ResearchDomain } from '../../../types/discovery';
 import { discRequest } from '../../utils/discoveryBridge';
 
@@ -19,12 +20,23 @@ export const DiscoveryDashboard: React.FC = () => {
   const [selectedDomainId, setSelectedDomainId] = useState<string | null>(null);
   const [domains, setDomains] = useState<ResearchDomain[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchDomains = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const result = await discRequest<ResearchDomain[]>('discovery.listDomains');
-      if (result) setDomains(result);
-    } catch { /* bridge error */ }
+      if (result) {
+        if (Array.isArray(result)) {
+          setDomains(result);
+        } else {
+          setDomains([]);
+        }
+      }
+    } catch (e: any) {
+      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Failed to load domains'));
+    }
     setLoading(false);
   }, []);
 
@@ -36,33 +48,72 @@ export const DiscoveryDashboard: React.FC = () => {
     seedPaperIds: number[];
     scope: string;
   }) => {
-    const domain = await discRequest<ResearchDomain>('discovery.createDomain', payload);
-    if (domain) {
-      await fetchDomains();
-      // Start mining immediately after creation
-      try {
-        await discRequest('discovery.startMining', { domainId: domain.id });
-      } catch (e: any) {
-        // Mining failed to start — still navigate to detail, user can retry
+    setError(null);
+    try {
+      const domain = await discRequest<ResearchDomain>('discovery.createDomain', payload);
+      if (domain) {
+        await fetchDomains();
+        try {
+          await discRequest('discovery.startMining', { domainId: domain.id });
+        } catch {
+          // Mining failed to start — still navigate to detail, user can retry
+        }
+        setSelectedDomainId(domain.id);
+        setView('detail');
       }
-      setSelectedDomainId(domain.id);
-      setView('detail');
+      return domain;
+    } catch (e: any) {
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Failed to create domain');
+      setError(msg);
+      return null;
     }
-    return domain;
   }, [fetchDomains]);
 
   const handleSelectDomain = useCallback((domainId: string) => {
+    setError(null);
     setSelectedDomainId(domainId);
     setView('detail');
   }, []);
 
   const handleBackToList = useCallback(() => {
+    setError(null);
     setView('list');
     setSelectedDomainId(null);
     fetchDomains();
   }, [fetchDomains]);
 
-  // ── Render ──
+  const handleDeleteDomain = useCallback((_deletedId: string) => {
+    setError(null);
+    setView('list');
+    setSelectedDomainId(null);
+    fetchDomains();
+  }, [fetchDomains]);
+
+  // ── Error state ──
+  if (error) {
+    return (
+      <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
+        <div className="leadero-header">
+          <div className="leadero-header-title">
+            {getString('discovery-title') || 'Domain Discovery'}
+          </div>
+        </div>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 40, textAlign: 'center' }}>
+          <div style={{ fontSize: 14, color: '#dc2626', marginBottom: 12 }}>
+            {error}
+          </div>
+          <button
+            onClick={fetchDomains}
+            style={{ padding: '8px 20px', borderRadius: 6, border: '1px solid var(--border-primary)', background: 'var(--fill-primary)', color: 'var(--fill-primary)', cursor: 'pointer', fontSize: 13 }}
+          >
+            {getString('discovery-refresh') || 'Retry'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── View routing ──
 
   if (view === 'create') {
     return (
@@ -72,12 +123,6 @@ export const DiscoveryDashboard: React.FC = () => {
       />
     );
   }
-
-  const handleDeleteDomain = useCallback((_deletedId: string) => {
-    setView('list');
-    setSelectedDomainId(null);
-    fetchDomains();
-  }, [fetchDomains]);
 
   if (view === 'detail' && selectedDomainId) {
     return (

@@ -70,6 +70,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   // Listen for mining progress notifications
   useEffect(() => {
     const b = bridge();
+    if (!b) return;
     const unsub = b.on('discovery.miningProgress', (payload: any) => {
       if (payload?.domainId === domainId) {
         fetchDomain();

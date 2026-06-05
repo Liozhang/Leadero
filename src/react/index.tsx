@@ -14,6 +14,7 @@ import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { GraphDashboard } from './components/Graph/GraphDashboard';
 import { ExtractDashboard } from './components/Extract/ExtractDashboard';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
@@ -281,13 +282,17 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         initLocaleCache().then(() => {
           root.render(
             <Provider store={store}>
-              <DiscoveryDashboard />
+              <ErrorBoundary fallbackMessage="Discovery failed to render">
+                <DiscoveryDashboard />
+              </ErrorBoundary>
             </Provider>
           );
         }).catch(() => {
           root.render(
             <Provider store={store}>
-              <DiscoveryDashboard />
+              <ErrorBoundary fallbackMessage="Discovery failed to render">
+                <DiscoveryDashboard />
+              </ErrorBoundary>
             </Provider>
           );
         });
