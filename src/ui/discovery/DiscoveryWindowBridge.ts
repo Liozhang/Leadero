@@ -90,11 +90,9 @@ export class DiscoveryWindowBridge {
 
     const type = data.type || '';
     if (type === 'leadero-req' && data.id != null) {
-      setTimeout(() => {
-        this.handleRequest(data.method, data.payload, data.id, source).catch((e: any) => {
-          this.sendResponse(data.id, null, e.message || String(e), source);
-        });
-      }, 0);
+      this.handleRequest(data.method, data.payload, data.id, source).catch((e: any) => {
+        this.sendResponse(data.id, null, e.message || String(e), source);
+      });
     } else if (type === 'leadero-notify') {
       this.handleNotify(data.event, data.payload);
     }

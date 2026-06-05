@@ -67,8 +67,7 @@ export const DiscoveryDashboard: React.FC = () => {
       }
       return domain;
     } catch (e: any) {
-      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Failed to create domain');
-      setError(msg);
+      // Let error propagate to wizard's local error handling (preserves form state)
       return null;
     }
   }, [fetchDomains]);
