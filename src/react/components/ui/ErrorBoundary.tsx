@@ -8,6 +8,7 @@
  */
 
 import React from 'react';
+import { getString } from '../../utils/locale';
 
 interface Props {
   children: React.ReactNode;
@@ -35,7 +36,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      const message = this.props.fallbackMessage || 'Something went wrong';
+      const message = this.props.fallbackMessage || getString('error-boundary-message');
       const detail = this.state.error?.message
         ? String(this.state.error.message)
         : '';
@@ -51,7 +52,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           color: 'var(--fill-secondary)',
           fontFamily: 'sans-serif',
         }}>
-          <div style={{ fontSize: 16, fontWeight: 500, color: '#dc2626', marginBottom: 8 }}>
+          <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--color-error, #dc2626)', marginBottom: 8 }}>
             {message}
           </div>
           {detail && (
@@ -71,7 +72,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               fontSize: 13,
             }}
           >
-            Retry
+            {getString('error-boundary-retry')}
           </button>
         </div>
       );

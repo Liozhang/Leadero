@@ -45,6 +45,7 @@ class ExtractWindowManager {
 
     this.extractWin = extractWin;
     this.bridge.initialize(extractWin);
+    // Set on the XUL parent window (not iframe). The iframe uses __bridge (set by index.tsx).
     (extractWin as any).__extractBridge = this.bridge;
     Zotero.debug('[Leadero] ExtractWindowManager: bridge set on window, __extractBridge=' +
       ((extractWin as any).__extractBridge ? 'ok' : 'null'));

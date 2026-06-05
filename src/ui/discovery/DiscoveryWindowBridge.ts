@@ -76,6 +76,7 @@ export class DiscoveryWindowBridge {
 
   initialize(win: Window): void {
     this.win = win;
+    // Set on the XUL parent window (not iframe). The iframe uses __bridge (set by index.tsx).
     (win as any).__discoveryBridge = this;
   }
 

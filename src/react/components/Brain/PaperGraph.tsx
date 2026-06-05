@@ -39,10 +39,23 @@ const CHARGE = -300;
 const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 5;
 
+/** Read a CSS custom-property value from the root element; falls back to the provided literal. */
+function readCSSVar(varName: string, fallback: string): string {
+  try {
+    const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    return val || fallback;
+  } catch { return fallback; }
+}
+
+/** Accent colours resolved once at module load for SVG usage (attributes don't support var()). */
+const ACCENT_BLUE = readCSSVar('--accent-blue', '#2ea8e5');
+const ACCENT_RED  = readCSSVar('--accent-red', '#dc2626');
+const EDGE_GRAY   = readCSSVar('--fill-quaternary', '#94a3b8');
+
 const EDGE_STYLE: Record<string, { color: string; dash: string; directed: boolean }> = {
-  cites:     { color: '#2ea8e5', dash: '',    directed: true },
-  'cited-by': { color: '#dc2626', dash: '',   directed: true },
-  similar:   { color: '#94a3b8', dash: '4,4', directed: false },
+  cites:      { color: ACCENT_BLUE, dash: '',    directed: true },
+  'cited-by': { color: ACCENT_RED,  dash: '',    directed: true },
+  similar:    { color: EDGE_GRAY,   dash: '4,4', directed: false },
 };
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -279,9 +292,9 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
         </div>
         {/* Edge legend */}
         <div style={{ display: 'flex', gap: 8, marginLeft: 8, fontSize: 10, color: 'var(--fill-secondary, #666)' }}>
-          <span style={{ color: '#2ea8e5' }}>&#8212; cites ({citesEdges})</span>
-          <span style={{ color: '#dc2626' }}>&#8212; cited-by ({citedByEdges})</span>
-          <span style={{ color: '#94a3b8' }}>- - similar ({similarEdges})</span>
+          <span style={{ color: ACCENT_BLUE }}>&#8212; cites ({citesEdges})</span>
+          <span style={{ color: ACCENT_RED }}>&#8212; cited-by ({citedByEdges})</span>
+          <span style={{ color: EDGE_GRAY }}>- - similar ({similarEdges})</span>
         </div>
       </div>
 
@@ -294,10 +307,10 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
       >
         <defs>
           <marker id="arrow-cites" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2ea8e5" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill={ACCENT_BLUE} />
           </marker>
           <marker id="arrow-cited-by" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill={ACCENT_RED} />
           </marker>
         </defs>
 

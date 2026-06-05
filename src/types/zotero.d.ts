@@ -398,15 +398,16 @@ declare namespace Zotero {
     }
   }
 
-  // URI — item URI generation
+  // URI — item URI generation and parsing
   namespace URI {
     function getItemURI(item: Item): string;
+    function getURIItemLibraryKey(uri: string): { libraryID: number; key: string; itemType: string } | false;
   }
 
-  // EditorInstanceUtilities — citation formatting
-  namespace EditorInstanceUtilities {
-    function formatCitation(citation: { citationItems: any[]; properties: any }): string;
-  }
+  // EditorInstanceUtilities — citation formatting (may not be available in all contexts)
+  const EditorInstanceUtilities: {
+    formatCitation(citation: { citationItems: any[]; properties: any }): string | null;
+  } | undefined;
 }
 
 // ZoteroPane global (window.ZoteroPane)

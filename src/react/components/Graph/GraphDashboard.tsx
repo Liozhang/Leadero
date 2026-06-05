@@ -189,7 +189,7 @@ export function GraphDashboard() {
                 const v = e.target.value;
                 handleCollectionChange(v ? Number(v) : null);
               }}
-              style={{ maxWidth: 350 }}
+              className="brain-graph-collection-select" style={{ maxWidth: 350 }}
             >
               <option value="">
                 {getString('graph-select-collection' as any) || 'Select collection...'}
@@ -223,7 +223,7 @@ export function GraphDashboard() {
       </div>
 
       {/* ── Graph area ── */}
-      <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+      <div className="brain-graph-body">
         {!hasGraph && !building && !error && initialized && (
           <div className="brain-empty">
             <div className="brain-empty-title">
@@ -237,11 +237,11 @@ export function GraphDashboard() {
 
         {error && (
           <div className="brain-empty">
-            <div className="brain-empty-title" style={{ color: 'var(--accent-red, #e5534b)' }}>
+            <div className="brain-empty-title brain-error-title">
               {getString('graph-load-error' as any) || 'Error loading graph'}
             </div>
             <div className="brain-empty-desc">{error}</div>
-            <button className="brain-btn" onClick={handleBuild} style={{ marginTop: 'var(--space-3)' }}>
+            <button className="brain-btn brain-retry-btn" onClick={handleBuild}>
               {getString('graph-retry' as any) || 'Retry'}
             </button>
           </div>

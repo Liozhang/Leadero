@@ -32,6 +32,7 @@ import leaderoInputCss from '../../addon/content/chat/react/leadero-input.css';
 import leaderoSidebarCss from '../../addon/content/chat/react/leadero-sidebar.css';
 import leaderoCardsCss from '../../addon/content/chat/react/leadero-cards.css';
 import leaderoUtilitiesCss from '../../addon/content/chat/react/leadero-utilities.css';
+import leaderoSharedCss from '../../addon/content/chat/react/leadero-shared.css';
 import leaderoBrainCss from '../../addon/content/chat/react/leadero-brain.css';
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
@@ -54,7 +55,7 @@ try {
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
     leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
-    leaderoUtilitiesCss, leaderoBrainCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
+    leaderoUtilitiesCss, leaderoSharedCss, leaderoBrainCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }
@@ -96,9 +97,9 @@ function mountElement(container: HTMLElement, element: React.ReactNode, label: s
     const root = createRoot(container);
     roots.set(container, root);
     root.render(wrapped);
-    (__renderMethod as any) = label;
+    __renderMethod = label;
   } catch (e) {
-    (__renderMethod as any) = `${label}-error:` + (e as Error).message;
+    __renderMethod = `${label}-error:` + (e as Error).message;
     container.innerHTML = '<div style="padding:20px;color:red;">createRoot error: '
       + (e as Error).message + '</div>';
   }
@@ -332,7 +333,7 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         <Provider store={store}>
           <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#dc2626', fontFamily: 'sans-serif', padding: 20 }}>
-              Chat failed to initialize within 30 seconds.
+              {getString('chat-init-timeout')}
             </div>
           </div>
         </Provider>

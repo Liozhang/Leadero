@@ -142,7 +142,7 @@ export function ExtractDashboard() {
         {running && (
           <div className="brain-empty">
             <div className="brain-spinner" />
-            <div style={{ marginTop: 'var(--space-3)' }}>
+            <div className="brain-spinner-text">
               {getString('extract-progress' as any) || 'Extracting references...'}
             </div>
           </div>
@@ -150,15 +150,20 @@ export function ExtractDashboard() {
 
         {summary && !running && (
           <>
-            {/* Summary bar */}
-            <div className="brain-extract-summary">
-              <span>{getString('extract-matched' as any) || 'Matched'}: <b>{summary.matched}</b></span>
-              <span className="new-related">
-                {getString('extract-new-related' as any) || 'New'}: <b>{summary.newlyRelated}</b>
-              </span>
-              <span className="already-related">
-                {getString('extract-already-related' as any) || 'Existed'}: <b>{summary.alreadyRelated}</b>
-              </span>
+            {/* Summary stat cards */}
+            <div className="brain-extract-stats">
+              <div className="brain-stat-card brain-stat-matched">
+                <div className="stat-value">{summary.matched}</div>
+                <div className="stat-label">{getString('extract-matched' as any) || 'Matched'}</div>
+              </div>
+              <div className="brain-stat-card brain-stat-new">
+                <div className="stat-value">{summary.newlyRelated}</div>
+                <div className="stat-label">{getString('extract-new-related' as any) || 'New'}</div>
+              </div>
+              <div className="brain-stat-card brain-stat-existed">
+                <div className="stat-value">{summary.alreadyRelated}</div>
+                <div className="stat-label">{getString('extract-already-related' as any) || 'Existed'}</div>
+              </div>
             </div>
 
             {/* Result list */}
@@ -179,9 +184,8 @@ export function ExtractDashboard() {
                       }
                     </span>
                     <button
-                      className="brain-btn brain-btn-danger"
+                      className="brain-btn brain-btn-danger brain-btn-sm"
                       onClick={() => handleRemoveRelated(r.sourceItemId, r.targetItemId)}
-                      style={{ padding: 'var(--space-0-5) var(--space-2)', fontSize: 'var(--text-2xs)' }}
                     >
                       {getString('extract-remove-related' as any) || 'Remove'}
                     </button>

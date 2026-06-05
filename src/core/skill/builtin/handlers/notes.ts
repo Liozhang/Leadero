@@ -382,8 +382,8 @@ const handlers = {
           if (!uri) continue;
           uris.push(uri);
 
-          const parsed = (Zotero as any).URI.getURIItemLibraryKey(uri);
-          if (parsed?.libraryID != null && parsed?.key) {
+          const parsed = Zotero.URI.getURIItemLibraryKey(uri);
+          if (parsed && parsed.libraryID != null && parsed.key) {
             const item = await Zotero.Items.getByLibraryAndKeyAsync(parsed.libraryID, parsed.key);
             if (item) itemIds.push(item.id);
           }
@@ -450,14 +450,14 @@ const handlers = {
     }
 
     // Build citation JSON
-    const uri = (Zotero as any).URI.getItemURI(item);
+    const uri = Zotero.URI.getItemURI(item);
     if (!uri) {
       return { success: false, error: "Cannot generate URI for item" };
     }
 
     let itemData: any;
     try {
-      itemData = (Zotero.Utilities as any).Item.itemToCSLJSON(item);
+      itemData = Zotero.Utilities.Item.itemToCSLJSON(item);
     } catch {
       return { success: false, error: `Cannot convert item ${args.itemId} to citation format` };
     }
@@ -476,7 +476,7 @@ const handlers = {
     const encoded = encodeURIComponent(JSON.stringify(citation));
 
     // Get formatted display text (|| not ?? — empty string is also invalid)
-    const formatted = (Zotero as any).EditorInstanceUtilities?.formatCitation?.({
+    const formatted = Zotero.EditorInstanceUtilities?.formatCitation({
       citationItems: [{ uris: [uri], itemData }],
       properties,
     }) || (item.getField("title") || "").slice(0, 30);
@@ -523,13 +523,13 @@ const handlers = {
         for (const ci of c.citationItems) {
           const u = ci.uris?.[0];
           if (u && !citationItemsByUri.has(u)) {
-            const parsed = (Zotero as any).URI.getURIItemLibraryKey(u);
-            if (parsed?.libraryID != null && parsed?.key) {
+            const parsed = Zotero.URI.getURIItemLibraryKey(u);
+            if (parsed && parsed.libraryID != null && parsed.key) {
               const ciItem = await Zotero.Items.getByLibraryAndKeyAsync(parsed.libraryID, parsed.key);
               if (ciItem) {
                 let ciItemData: any;
                 try {
-                  ciItemData = (Zotero.Utilities as any).Item.itemToCSLJSON(ciItem);
+                  ciItemData = Zotero.Utilities.Item.itemToCSLJSON(ciItem);
                 } catch {
                   continue;
                 }

@@ -147,15 +147,23 @@ function extractYear(text: string): string | undefined {
 }
 
 /**
+ * Strip leading reference number patterns from text.
+ * Handles: [1], 【1】, 1., 1)
+ */
+function stripRefNumber(text: string): string {
+  return text.replace(/^\s*\[\d+\]\s*/, "")
+             .replace(/^\s*【\d+】\s*/, "")
+             .replace(/^\s*\d+\.\s*/, "")
+             .replace(/^\s*\d+\)\s*/, "");
+}
+
+/**
  * Extract potential title from reference.
  * Usually between authors and year/source.
  */
 function extractTitle(text: string): string | undefined {
   // Remove leading reference number
-  let cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
-                    .replace(/^\s*【\d+】\s*/, "")
-                    .replace(/^\s*\d+\.\s*/, "")
-                    .replace(/^\s*\d+\)\s*/, "");
+  const cleaned = stripRefNumber(text);
 
   // Try to extract title between authors and year
   // Pattern: "Author, A., & Author, B. (Year). Title. Source."
@@ -182,11 +190,7 @@ function extractTitle(text: string): string | undefined {
  */
 function extractAuthors(text: string): string | undefined {
   // Remove leading reference number
-  const cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
-                      .replace(/^\s*【\d+】\s*/, "")
-                      .replace(/^\s*\d+\.\s*/, "")
-                      .replace(/^\s*\d+\)\s*/, "")
-                      .trim();
+  const cleaned = stripRefNumber(text).trim();
 
   // Pattern 1: Authors before (Year) — "Smith, J., & Jones, A. (2020)."
   const beforeYear = cleaned.match(/^(.+?)\s*\(\d{4}\)/);
@@ -220,11 +224,7 @@ function extractAuthors(text: string): string | undefined {
  */
 function extractSource(text: string): string | undefined {
   // Remove leading reference number
-  const cleaned = text.replace(/^\s*\[\d+\]\s*/, "")
-                      .replace(/^\s*【\d+】\s*/, "")
-                      .replace(/^\s*\d+\.\s*/, "")
-                      .replace(/^\s*\d+\)\s*/, "")
-                      .trim();
+  const cleaned = stripRefNumber(text).trim();
 
   // Pattern 1: After title — "Author (Year). Title. Journal Name, vol, pp."
   // Look for journal-like segment after the title period
