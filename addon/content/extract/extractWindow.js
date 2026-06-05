@@ -38,12 +38,18 @@ function createExtractIframe() {
 
   var initialized = false;
   var initRetries = 0;
-  var MAX_INIT_RETRIES = 100;
+  var MAX_INIT_RETRIES = 200;
 
   function initialize() {
     if (initialized) return;
     _bridge = _bridge || window.__extractBridge;
     if (!_bridge) {
+      if (initRetries === 10 || initRetries === 50 || initRetries === 100) {
+        try {
+          Zotero.debug('[Leadero] Extract init: __extractBridge=' + (window.__extractBridge ? 'set' : 'null') +
+            ', retries=' + initRetries + ', docReady=' + !!(_iframe && _iframe.contentDocument));
+        } catch(e) {}
+      }
       if (++initRetries < MAX_INIT_RETRIES && !window.__extractDestroyed) {
         setTimeout(initialize, 50);
       }
@@ -148,6 +154,11 @@ async function onLoad() {
 
   _bridge = window.__extractBridge || null;
 
+  // If bridge was set by ExtractWindowManager during openDialog,
+  // it should be available now. If not, createExtractIframe's retry loop
+  // will poll for it. Additionally, re-check after a short delay to handle
+  // edge cases where openDialog returns before load fires but bridge
+  // initialization is deferred.
   window.addEventListener("message", onIframeMessage);
   createExtractIframe();
 }

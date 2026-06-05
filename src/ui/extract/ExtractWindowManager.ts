@@ -38,16 +38,21 @@ class ExtractWindowManager {
       'chrome,resizable,centerscreen,dialog=false,width=750,height=600',
     );
 
-    if (extractWin) {
-      this.extractWin = extractWin;
-      this.bridge.initialize(extractWin);
-      (extractWin as any).__extractBridge = this.bridge;
-
-      extractWin.addEventListener('unload', () => {
-        this.extractWin = null;
-        this.bridge = null;
-      }, { once: true });
+    if (!extractWin) {
+      Zotero.debug('[Leadero] ExtractWindowManager: openDialog returned null');
+      return;
     }
+
+    this.extractWin = extractWin;
+    this.bridge.initialize(extractWin);
+    (extractWin as any).__extractBridge = this.bridge;
+    Zotero.debug('[Leadero] ExtractWindowManager: bridge set on window, __extractBridge=' +
+      ((extractWin as any).__extractBridge ? 'ok' : 'null'));
+
+    extractWin.addEventListener('unload', () => {
+      this.extractWin = null;
+      this.bridge = null;
+    }, { once: true });
   }
 
   destroy(): void {
