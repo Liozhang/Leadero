@@ -999,6 +999,7 @@ discovery-status-mining = 挖掘中
 discovery-status-active = 活跃
 discovery-status-paused = 已暂停
 discovery-status-archived = 已归档
+discovery-refresh = 刷新
 
 discovery-create-title = 创建研究领域
 discovery-step1-name = 第一步：命名领域
@@ -1006,6 +1007,14 @@ discovery-step1-keywords = 关键词
 discovery-step1-scope = 研究范围
 discovery-step2-scoping = 第二步：确定范围
 discovery-step3-mining = 第三步：开始挖掘
+discovery-domain-name = 领域名称
+discovery-name-placeholder = 例如：RNA 修饰、量子计算
+discovery-seed-keywords = 种子关键词
+discovery-keyword-placeholder = 输入关键词后按回车
+discovery-add = 添加
+discovery-scope = 范围说明（可选）
+discovery-scope-placeholder = 描述该领域的研究范围。你对哪些方面感兴趣？有什么具体限制？
+discovery-review-title = 确认并提交
 discovery-create-btn = 创建
 discovery-cancel = 取消
 discovery-next = 下一步
@@ -1030,14 +1039,21 @@ discovery-source-ai = AI 发现
 discovery-source-manual = 手动添加
 discovery-edit = 编辑
 discovery-delete = 删除
+discovery-show-more = 展开更多
+discovery-show-less = 收起
 
 discovery-add-entity = 添加实体
 discovery-edit-entity = 编辑实体
 discovery-entity-name = 名称
+discovery-entity-name-placeholder = 实体名称
 discovery-entity-type = 类型
 discovery-entity-description = 描述
+discovery-entity-desc-placeholder = 简要描述此实体
+discovery-entity-details = 更多详情
+discovery-description-required = 请输入描述
 discovery-save = 保存
-discovery-cancel = 取消
+discovery-saving = 保存中...
+discovery-save-error = 保存失败
 
 discovery-start-mining = 开始挖掘
 discovery-cancel-mining = 取消挖掘
@@ -1055,24 +1071,8 @@ discovery-delete-domain-confirm = 确定要删除此研究领域吗？此操作�
 discovery-search-placeholder = 搜索实体...
 
 discovery-loading = 加载中...
-discovery-refresh = 刷新
-discovery-create-btn = 创建
-discovery-back = 返回
 discovery-entities = 实体
 discovery-no-entities = 暂无实体
-discovery-add-entity = 添加实体
-discovery-entity-name = 名称
-discovery-entity-type = 类型
-discovery-entity-description = 描述
-discovery-entity-details = 实体详情
-discovery-save = 保存
-discovery-saving = 保存中...
-discovery-save-error = 保存失败
-discovery-edit-entity = 编辑实体
-discovery-cancel = 取消
-discovery-show-more = 展开更多
-discovery-show-less = 收起
-discovery-in-library = 已在文库中
 
 discovery-entity-graph = 实体关系图
 discovery-no-relations = 暂无关系
@@ -1089,7 +1089,6 @@ discovery-name-required = 请输入领域名称
 discovery-keywords-required = 请输入至少一个关键词
 discovery-create-error = 创建失败
 discovery-creating = 创建中...
-discovery-start-mining = 开始挖掘
 
 discovery-updated = 已更新
 discovery-detail-title = 领域详情
@@ -1850,3 +1849,58 @@ brain-detail-no-relations = 暂无关联概念
 pdf-captcha-cancelled = 下载已取消：验证未完成
 pdf-captcha-timeout = 下载失败：验证超时
 pdf-captcha-not-pdf = 下载的内容不是有效的 PDF（可能被防护拦截）
+
+# Discovery entity types
+discovery-type-researcher = 研究者
+discovery-type-journal = 期刊
+discovery-type-technology = 技术
+discovery-type-lab = 实验室
+discovery-type-institution = 机构
+discovery-type-company = 公司
+discovery-type-conference = 会议
+discovery-type-funding_agency = 资助机构
+discovery-type-dataset = 数据集
+discovery-type-opensource_project = 开源项目
+discovery-type-key_paper = 关键论文
+
+# Discovery entity extra fields
+discovery-field-affiliation = 所属机构
+discovery-field-h-index = h 指数
+discovery-field-publisher = 出版商
+discovery-field-impact-factor = 影响因子
+discovery-field-category = 类别
+discovery-field-parent-institution = 上级机构
+discovery-field-principal-investigator = 主要研究者
+discovery-field-country = 国家
+discovery-field-type = 类型
+discovery-field-industry = 行业
+discovery-field-location = 地点
+discovery-field-ccf-level = CCF 等级
+discovery-field-size = 规模
+discovery-field-format = 格式
+discovery-field-language = 语言
+discovery-field-repository-url = 仓库地址
+discovery-field-doi = DOI
+discovery-field-year = 年份
+discovery-field-citations = 引用次数
+
+# Discovery activity types
+discovery-activity-discovery = 发现
+discovery-activity-milestone = 里程碑
+discovery-activity-relation = 关系
+discovery-activity-insight = 洞察
+discovery-activity-update = 更新
+discovery-activity-error = 错误
+
+# Discovery relation types
+discovery-relation-works_at = 就职于
+discovery-relation-publishes_in = 发表于
+discovery-relation-uses_technology = 使用
+discovery-relation-competes_with = 竞争
+discovery-relation-collaborates_with = 合作
+discovery-relation-funded_by = 资助方
+discovery-relation-developed_by = 开发者
+discovery-relation-presented_at = 发表在
+discovery-relation-affiliated_with = 隶属于
+
+discovery-in-library-short = ✓ 已收藏

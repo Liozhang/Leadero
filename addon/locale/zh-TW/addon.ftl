@@ -975,6 +975,7 @@ discovery-status-mining = 挖掘中
 discovery-status-active = 活躍
 discovery-status-paused = 已暫停
 discovery-status-archived = 已歸檔
+discovery-refresh = 重新整理
 
 discovery-create-title = 建立研究領域
 discovery-step1-name = 第一步：命名領域
@@ -982,6 +983,14 @@ discovery-step1-keywords = 關鍵詞
 discovery-step1-scope = 研究範圍
 discovery-step2-scoping = 第二步：確定範圍
 discovery-step3-mining = 第三步：開始挖掘
+discovery-domain-name = 領域名稱
+discovery-name-placeholder = 例如：RNA 修飾、量子運算
+discovery-seed-keywords = 種子關鍵詞
+discovery-keyword-placeholder = 輸入關鍵詞後按 Enter
+discovery-add = 新增
+discovery-scope = 範圍說明（選填）
+discovery-scope-placeholder = 描述該領域的研究範圍。你對哪些方面感興趣？有什麼具體限制？
+discovery-review-title = 確認並提交
 discovery-create-btn = 建立
 discovery-cancel = 取消
 discovery-next = 下一步
@@ -1006,14 +1015,21 @@ discovery-source-ai = AI 發現
 discovery-source-manual = 手動新增
 discovery-edit = 編輯
 discovery-delete = 刪除
+discovery-show-more = 展開更多
+discovery-show-less = 收起
 
 discovery-add-entity = 新增實體
 discovery-edit-entity = 編輯實體
 discovery-entity-name = 名稱
+discovery-entity-name-placeholder = 實體名稱
 discovery-entity-type = 類型
 discovery-entity-description = 描述
+discovery-entity-desc-placeholder = 簡要描述此實體
+discovery-entity-details = 更多詳情
+discovery-description-required = 請輸入描述
 discovery-save = 儲存
-discovery-cancel = 取消
+discovery-saving = 儲存中...
+discovery-save-error = 儲存失敗
 
 discovery-start-mining = 開始挖掘
 discovery-cancel-mining = 取消挖掘
@@ -1031,24 +1047,8 @@ discovery-delete-domain-confirm = 確定要刪除此研究領域嗎？此操作�
 discovery-search-placeholder = 搜尋實體...
 
 discovery-loading = 載入中...
-discovery-refresh = 重新整理
-discovery-create-btn = 建立
-discovery-back = 返回
 discovery-entities = 實體
 discovery-no-entities = 暫無實體
-discovery-add-entity = 新增實體
-discovery-entity-name = 名稱
-discovery-entity-type = 類型
-discovery-entity-description = 描述
-discovery-entity-details = 實體詳情
-discovery-save = 儲存
-discovery-saving = 儲存中...
-discovery-save-error = 儲存失敗
-discovery-edit-entity = 編輯實體
-discovery-cancel = 取消
-discovery-show-more = 展開更多
-discovery-show-less = 收起
-discovery-in-library = 已在文庫中
 
 discovery-entity-graph = 實體關係圖
 discovery-no-relations = 暫無關係
@@ -1065,7 +1065,6 @@ discovery-name-required = 請輸入領域名稱
 discovery-keywords-required = 請輸入至少一個關鍵詞
 discovery-create-error = 建立失敗
 discovery-creating = 建立中...
-discovery-start-mining = 開始挖掘
 
 discovery-updated = 已更新
 discovery-detail-title = 領域詳情
@@ -1851,3 +1850,58 @@ brain-detail-no-relations = 暫無關聯概念
 pdf-captcha-cancelled = 下載已取消：驗證未完成
 pdf-captcha-timeout = 下載失敗：驗證逾時
 pdf-captcha-not-pdf = 下載的內容不是有效的 PDF（可能被防護攔截）
+
+# Discovery entity types
+discovery-type-researcher = 研究者
+discovery-type-journal = 期刊
+discovery-type-technology = 技術
+discovery-type-lab = 實驗室
+discovery-type-institution = 機構
+discovery-type-company = 公司
+discovery-type-conference = 會議
+discovery-type-funding_agency = 資助機構
+discovery-type-dataset = 資料集
+discovery-type-opensource_project = 開源專案
+discovery-type-key_paper = 關鍵論文
+
+# Discovery entity extra fields
+discovery-field-affiliation = 所屬機構
+discovery-field-h-index = h 指數
+discovery-field-publisher = 出版商
+discovery-field-impact-factor = 影響因子
+discovery-field-category = 類別
+discovery-field-parent-institution = 上級機構
+discovery-field-principal-investigator = 主要研究者
+discovery-field-country = 國家
+discovery-field-type = 類型
+discovery-field-industry = 行業
+discovery-field-location = 地點
+discovery-field-ccf-level = CCF 等級
+discovery-field-size = 規模
+discovery-field-format = 格式
+discovery-field-language = 語言
+discovery-field-repository-url = 倉庫地址
+discovery-field-doi = DOI
+discovery-field-year = 年份
+discovery-field-citations = 引用次數
+
+# Discovery activity types
+discovery-activity-discovery = 發現
+discovery-activity-milestone = 里程碑
+discovery-activity-relation = 關係
+discovery-activity-insight = 洞察
+discovery-activity-update = 更新
+discovery-activity-error = 錯誤
+
+# Discovery relation types
+discovery-relation-works_at = 任職於
+discovery-relation-publishes_in = 發表於
+discovery-relation-uses_technology = 使用
+discovery-relation-competes_with = 競爭
+discovery-relation-collaborates_with = 合作
+discovery-relation-funded_by = 資助方
+discovery-relation-developed_by = 開發者
+discovery-relation-presented_at = 發表在
+discovery-relation-affiliated_with = 隸屬於
+
+discovery-in-library-short = ✓ 已收藏

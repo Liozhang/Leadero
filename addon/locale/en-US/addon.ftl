@@ -1012,6 +1012,7 @@ discovery-status-mining = Mining
 discovery-status-active = Active
 discovery-status-paused = Paused
 discovery-status-archived = Archived
+discovery-refresh = Refresh
 
 discovery-create-title = Create Research Domain
 discovery-step1-name = Step 1: Name Your Domain
@@ -1019,6 +1020,14 @@ discovery-step1-keywords = Keywords
 discovery-step1-scope = Research Scope
 discovery-step2-scoping = Step 2: Define Scope
 discovery-step3-mining = Step 3: Start Mining
+discovery-domain-name = Domain Name
+discovery-name-placeholder = e.g., RNA Modification, Quantum Computing
+discovery-seed-keywords = Seed Keywords
+discovery-keyword-placeholder = Type a keyword and press Enter
+discovery-add = Add
+discovery-scope = Scope Notes (optional)
+discovery-scope-placeholder = Describe the scope of this domain. What aspects are you interested in? Any specific constraints?
+discovery-review-title = Review & Confirm
 discovery-create-btn = Create
 discovery-cancel = Cancel
 discovery-next = Next
@@ -1043,14 +1052,21 @@ discovery-source-ai = AI Discovered
 discovery-source-manual = Manual
 discovery-edit = Edit
 discovery-delete = Delete
+discovery-show-more = Show more
+discovery-show-less = Show less
 
 discovery-add-entity = Add Entity
 discovery-edit-entity = Edit Entity
 discovery-entity-name = Name
+discovery-entity-name-placeholder = Entity name
 discovery-entity-type = Type
 discovery-entity-description = Description
+discovery-entity-desc-placeholder = Brief description of this entity
+discovery-entity-details = Additional Details
+discovery-description-required = Description is required
 discovery-save = Save
-discovery-cancel = Cancel
+discovery-saving = Saving...
+discovery-save-error = Save Error
 
 discovery-start-mining = Start Mining
 discovery-cancel-mining = Cancel Mining
@@ -1068,24 +1084,8 @@ discovery-delete-domain-confirm = Are you sure you want to delete this research 
 discovery-search-placeholder = Search entities...
 
 discovery-loading = Loading...
-discovery-refresh = Refresh
-discovery-create-btn = Create
-discovery-back = Back
 discovery-entities = Entities
 discovery-no-entities = No entities
-discovery-add-entity = Add Entity
-discovery-entity-name = Name
-discovery-entity-type = Type
-discovery-entity-description = Description
-discovery-entity-details = Entity Details
-discovery-save = Save
-discovery-saving = Saving...
-discovery-save-error = Save Error
-discovery-edit-entity = Edit Entity
-discovery-cancel = Cancel
-discovery-show-more = Show more
-discovery-show-less = Show less
-discovery-in-library = In Library
 
 discovery-entity-graph = Entity Graph
 discovery-no-relations = No relations
@@ -1102,7 +1102,6 @@ discovery-name-required = Domain name is required
 discovery-keywords-required = At least one keyword is required
 discovery-create-error = Creation failed
 discovery-creating = Creating...
-discovery-start-mining = Start Mining
 
 discovery-updated = Updated
 discovery-detail-title = Domain Detail
@@ -1864,3 +1863,58 @@ brain-detail-no-relations = No related concepts found
 pdf-captcha-cancelled = Download cancelled: verification was not completed
 pdf-captcha-timeout = Download failed: verification timed out
 pdf-captcha-not-pdf = Downloaded content is not a valid PDF (possible bot protection)
+
+# Discovery entity types
+discovery-type-researcher = Researcher
+discovery-type-journal = Journal
+discovery-type-technology = Technology
+discovery-type-lab = Lab
+discovery-type-institution = Institution
+discovery-type-company = Company
+discovery-type-conference = Conference
+discovery-type-funding_agency = Funding Agency
+discovery-type-dataset = Dataset
+discovery-type-opensource_project = Open Source Project
+discovery-type-key_paper = Key Paper
+
+# Discovery entity extra fields
+discovery-field-affiliation = Affiliation
+discovery-field-h-index = h-Index
+discovery-field-publisher = Publisher
+discovery-field-impact-factor = Impact Factor
+discovery-field-category = Category
+discovery-field-parent-institution = Parent Institution
+discovery-field-principal-investigator = Principal Investigator
+discovery-field-country = Country
+discovery-field-type = Type
+discovery-field-industry = Industry
+discovery-field-location = Location
+discovery-field-ccf-level = CCF Level
+discovery-field-size = Size
+discovery-field-format = Format
+discovery-field-language = Language
+discovery-field-repository-url = Repository URL
+discovery-field-doi = DOI
+discovery-field-year = Year
+discovery-field-citations = Citations
+
+# Discovery activity types
+discovery-activity-discovery = Discovery
+discovery-activity-milestone = Milestone
+discovery-activity-relation = Relation
+discovery-activity-insight = Insight
+discovery-activity-update = Update
+discovery-activity-error = Error
+
+# Discovery relation types
+discovery-relation-works_at = Works at
+discovery-relation-publishes_in = Publishes in
+discovery-relation-uses_technology = Uses
+discovery-relation-competes_with = Competes with
+discovery-relation-collaborates_with = Collaborates
+discovery-relation-funded_by = Funded by
+discovery-relation-developed_by = Developed by
+discovery-relation-presented_at = Presented at
+discovery-relation-affiliated_with = Affiliated with
+
+discovery-in-library-short = ✓ Lib
