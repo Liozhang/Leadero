@@ -33,6 +33,7 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
       );
       if (profileWin) {
         profileWin.addEventListener("load", async () => {
+          try {
           const { ProfileWindow } = await import("../ui/profile/ProfileWindow");
           const pw = new ProfileWindow(profileWin);
           await pw.initialize();
@@ -53,6 +54,9 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
               root.classList.add('theme-injected');
             }
           } catch { /* cross-origin fallback */ }
+          } catch (e) {
+            Zotero.debug("[Leadero] Profile window init error: " + e);
+          }
         }, { once: true });
       }
     }

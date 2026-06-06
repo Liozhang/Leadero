@@ -597,7 +597,9 @@ function bindAgentEvents(doc: Document) {
   });
 
   doc.getElementById("leadero-agent-confirm-btn")?.addEventListener("click", async () => {
-    await handleAgentConfirm(doc);
+    try { await handleAgentConfirm(doc); } catch (e) {
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || String(e));
+    }
   });
 
   doc.getElementById("leadero-agent-cancel-btn")?.addEventListener("click", () => {
@@ -606,7 +608,9 @@ function bindAgentEvents(doc: Document) {
 
   // Restore default button
   doc.getElementById("leadero-agent-restore-btn")?.addEventListener("click", async () => {
-    await handleRestoreDefault(doc);
+    try { await handleRestoreDefault(doc); } catch (e) {
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || String(e));
+    }
   });
 
   // Clone button in modal footer

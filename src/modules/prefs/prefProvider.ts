@@ -853,7 +853,9 @@ function bindUnifiedEvents(doc: Document) {
 
   // Model confirm button
   doc.getElementById("leadero-model-confirm-btn")?.addEventListener("click", async () => {
-    await handleModelConfirm(doc);
+    try { await handleModelConfirm(doc); } catch (e) {
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || String(e));
+    }
   });
 
   // Model cancel button

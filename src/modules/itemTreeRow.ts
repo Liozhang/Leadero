@@ -107,7 +107,7 @@ export function registerCustomRow(): void {
           btn.addEventListener("click", (e: Event) => {
             e.stopPropagation();
             const action = btn.getAttribute("data-action");
-            handleRowAction(action, item.id);
+            handleRowAction(action, item.id).catch(() => {});
           });
         });
       },
@@ -259,7 +259,7 @@ export function registerCustomRow(): void {
           btn.addEventListener("click", (e: Event) => {
             e.stopPropagation();
             const action = btn.getAttribute("data-action");
-            handleRelatedAction(action, item.id);
+            handleRelatedAction(action, item.id).catch(() => {});
           });
         });
       },
