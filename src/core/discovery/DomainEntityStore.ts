@@ -43,10 +43,15 @@ class DomainEntityStore {
   // ═══════════════════════════════════════════════════════════════
 
   async listDomains(): Promise<ResearchDomain[]> {
-    const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_domains ORDER BY updated_at DESC`,
-    );
-    return rows as ResearchDomain[];
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_domains ORDER BY updated_at DESC`,
+      );
+      return rows as ResearchDomain[];
+    } catch {
+      // Table may not exist yet if schema initialization failed silently
+      return [];
+    }
   }
 
   async getDomain(id: string): Promise<ResearchDomain | null> {

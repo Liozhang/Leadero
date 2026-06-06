@@ -340,8 +340,14 @@ export class DiscoveryWindowBridge {
   ): void {
     if (this.destroyed) return;
     try {
-      if (source.closed) return;
-      source.postMessage(
+      // Prefer iframeWindow (proven to work via sendNotifyToIframe).
+      // In Gecko chrome:// context, `source` from message event may be
+      // an XPCNativeWrapper that causes postMessage to silently fail.
+      const target = this.iframeWindow && !(this.iframeWindow as any).closed
+        ? this.iframeWindow
+        : source;
+      if ((target as any).closed) return;
+      target.postMessage(
         {
           type: 'leadero-res',
           id,
