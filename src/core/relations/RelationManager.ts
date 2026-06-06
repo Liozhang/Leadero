@@ -21,7 +21,11 @@ export interface RelationMetadata {
 }
 
 class RelationManager {
-  private cache: Map<number, Map<number, RelationMetadata>> = new Map();
+  private cache: Map<string, Map<number, RelationMetadata>> = new Map();
+
+  private cacheKey(itemID: number, predicate: string): string {
+    return `${itemID}:${predicate}`;
+  }
 
   /**
    * Build Zotero-native URI for an item via Zotero.URI.getItemURI().
@@ -77,11 +81,12 @@ class RelationManager {
       item.addRelation(type as any, uri);
       await item.save({ skipDateModifiedUpdate: true });
 
-      if (!this.cache.has(itemID)) {
-        this.cache.set(itemID, new Map());
+      const cacheKey = this.cacheKey(itemID, type);
+      if (!this.cache.has(cacheKey)) {
+        this.cache.set(cacheKey, new Map());
       }
 
-      this.cache.get(itemID)!.set(relatedItemID, {
+      this.cache.get(cacheKey)!.set(relatedItemID, {
         type,
         confidence: metadata.confidence || 0.5,
         source: metadata.source || "ai",
@@ -107,10 +112,9 @@ class RelationManager {
     itemID: number,
     predicate: string,
   ): Promise<Map<number, RelationMetadata>> {
-    const cacheKey = `${itemID}:${predicate}`;
-    // Check cache (reuse existing getRelations cache key for backward compat)
-    if (predicate === RelationType.RELATED && this.cache.has(itemID)) {
-      return this.cache.get(itemID)!;
+    const cacheKey = this.cacheKey(itemID, predicate);
+    if (this.cache.has(cacheKey)) {
+      return this.cache.get(cacheKey)!;
     }
 
     try {
@@ -132,9 +136,7 @@ class RelationManager {
         }
       }
 
-      if (predicate === RelationType.RELATED) {
-        this.cache.set(itemID, relationMap);
-      }
+      this.cache.set(cacheKey, relationMap);
       return relationMap;
     } catch (e) {
       return new Map();
@@ -223,16 +225,17 @@ class RelationManager {
         await item.save({ skipDateModifiedUpdate: true });
       }
 
-      const itemRelations = this.cache.get(itemID);
-      if (itemRelations) {
-        if (type) {
-          // Check if metadata matches before removing
-          const metadata = itemRelations.get(relatedItemID);
-          if (metadata && metadata.type === type) {
-            itemRelations.delete(relatedItemID);
+      for (const key of this.cache.keys()) {
+        if (key.startsWith(`${itemID}:`)) {
+          const map = this.cache.get(key)!;
+          if (type) {
+            const metadata = map.get(relatedItemID);
+            if (metadata && metadata.type === type) {
+              map.delete(relatedItemID);
+            }
+          } else {
+            map.delete(relatedItemID);
           }
-        } else {
-          itemRelations.delete(relatedItemID);
         }
       }
 
@@ -299,7 +302,11 @@ class RelationManager {
   }
 
   clearItemCache(itemID: number): void {
-    this.cache.delete(itemID);
+    for (const key of [...this.cache.keys()]) {
+      if (key.startsWith(`${itemID}:`)) {
+        this.cache.delete(key);
+      }
+    }
   }
 }
 

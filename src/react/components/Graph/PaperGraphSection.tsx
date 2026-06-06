@@ -62,9 +62,7 @@ export function PaperGraphSection({ itemId }: Props) {
   }, [itemId, buildGraph]);
 
   const handleOpenFull = useCallback(() => {
-    try {
-      api?.graphWindow?.openGraph();
-    } catch { /* ignore */ }
+    api?.graphWindow?.openGraph()?.catch(() => {});
   }, [api]);
 
   if (status === 'idle' || status === 'building') {

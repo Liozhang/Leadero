@@ -115,6 +115,8 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
   const lastPos = useRef({ x: 0, y: 0 });
   const dragId = useRef<number | null>(null);
   const tickRafRef = useRef(0);
+  const mouseDownPos = useRef({ x: 0, y: 0 });
+  const clickTimer = useRef<number | null>(null);
 
   // Compact config
   const nodeR = compact ? COMPACT_MIN_NODE_R : MIN_NODE_R;
@@ -174,6 +176,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
     return () => {
       sim.stop();
       if (tickRafRef.current) cancelAnimationFrame(tickRafRef.current);
+      if (clickTimer.current) clearTimeout(clickTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges]);
@@ -208,6 +211,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
     isDragging.current = true;
     dragId.current = id;
     lastPos.current = { x: e.clientX, y: e.clientY };
+    mouseDownPos.current = { x: e.clientX, y: e.clientY };
     const node = nodesRef.current.find(n => n.id === id);
     if (node) { node.fx = node.x; node.fy = node.y; }
     simRef.current?.alphaTarget(0.3).restart();
@@ -243,11 +247,25 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
     setDragging(null);
   }, []);
 
-  const handleNodeClick = useCallback((id: number) => {
-    onNodeClick?.(id);
+  const handleNodeClick = useCallback((e: React.MouseEvent, id: number) => {
+    // #17: ignore click if mouse moved more than 5px (drag, not click)
+    const dx = e.clientX - mouseDownPos.current.x;
+    const dy = e.clientY - mouseDownPos.current.y;
+    if (Math.hypot(dx, dy) > 5) return;
+
+    // #18: delay click to allow dblclick to cancel it
+    clickTimer.current = window.setTimeout(() => {
+      clickTimer.current = null;
+      onNodeClick?.(id);
+    }, 250);
   }, [onNodeClick]);
 
   const handleNodeDoubleClick = useCallback((id: number) => {
+    // #18: cancel pending click timer
+    if (clickTimer.current) {
+      clearTimeout(clickTimer.current);
+      clickTimer.current = null;
+    }
     onNodeDoubleClick?.(id);
   }, [onNodeDoubleClick]);
 
@@ -392,7 +410,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
             return (
               <g key={`n${node.id}`} transform={`translate(${node.x},${node.y})`}
                 onMouseDown={e => handleNodeDown(e, node.id)}
-                onClick={() => handleNodeClick(node.id)}
+                onClick={(e) => handleNodeClick(e, node.id)}
                 onDoubleClick={() => handleNodeDoubleClick(node.id)}
                 onMouseEnter={() => setHovered(node.id)}
                 onMouseLeave={() => setHovered(null)}

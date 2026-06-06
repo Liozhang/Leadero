@@ -10,7 +10,6 @@
  */
 
 import relationManager, { RelationType } from "../relations/RelationManager";
-import doiIndex from "./DOIIndex";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -84,20 +83,17 @@ class CitationGraphBuilder {
    * @param depth - BFS depth (1 = direct, 2 = 2-hop)
    */
   async buildGraph(seedItemId: number, depth = 2): Promise<PaperGraphData> {
-    if (!doiIndex.isBuilt()) {
-      await doiIndex.build();
-    }
-
     const visited = new Set<number>();
     const nodeMap = new Map<number, PaperNode>();
-    const edgeSet = new Set<string>();
+    const edgeMap = new Map<string, PaperEdge>();
 
     // BFS from seed
     const queue: Array<{ itemId: number; d: number }> = [{ itemId: seedItemId, d: 0 }];
     visited.add(seedItemId);
+    let qi = 0;
 
-    while (queue.length > 0) {
-      const { itemId, d } = queue.shift()!;
+    while (qi < queue.length) {
+      const { itemId, d } = queue[qi++];
 
       // Create node
       if (!nodeMap.has(itemId)) {
@@ -111,7 +107,7 @@ class CitationGraphBuilder {
 
       // Add edges + enqueue citing items
       for (const [citedId] of cites) {
-        this.addEdge(itemId, citedId, "cites", 0.8, edgeSet);
+        this.addEdge(itemId, citedId, "cites", 0.8, edgeMap);
         if (!visited.has(citedId)) {
           visited.add(citedId);
           queue.push({ itemId: citedId, d: d + 1 });
@@ -120,7 +116,7 @@ class CitationGraphBuilder {
 
       // Add reverse edges + enqueue cited-by items
       for (const [citingId] of citedBy) {
-        this.addEdge(citingId, itemId, "cited-by", 0.8, edgeSet);
+        this.addEdge(citingId, itemId, "cited-by", 0.8, edgeMap);
         if (!visited.has(citingId)) {
           visited.add(citingId);
           queue.push({ itemId: citingId, d: d + 1 });
@@ -130,13 +126,13 @@ class CitationGraphBuilder {
 
     // Compute co-citation similarities for all pairs in the graph
     const nodeIds = Array.from(nodeMap.keys());
-    await this.addCoCitationEdges(nodeMap, nodeIds, edgeSet);
+    await this.addCoCitationEdges(nodeMap, nodeIds, edgeMap);
+
+    // Populate citationCount: count cited-by edges targeting each node
+    this.populateCitationCounts(nodeMap, edgeMap);
 
     const nodes = Array.from(nodeMap.values());
-    const edges = Array.from(edgeSet).map((key) => {
-      const [source, target, type, strength] = key.split(":");
-      return { source: Number(source), target: Number(target), type: type as PaperEdge["type"], strength: Number(strength) };
-    });
+    const edges = Array.from(edgeMap.values());
 
     return { nodes, edges, seedId: seedItemId };
   }
@@ -146,12 +142,8 @@ class CitationGraphBuilder {
    * Runs BFS from each seed, merges nodes and edges.
    */
   async buildCollectionGraph(seedItemIds: number[], depth = 2): Promise<CollectionGraphData> {
-    if (!doiIndex.isBuilt()) {
-      await doiIndex.build();
-    }
-
     const nodeMap = new Map<number, PaperNode>();
-    const edgeSet = new Set<string>();
+    const edgeMap = new Map<string, PaperEdge>();
 
     for (const seedId of seedItemIds) {
       if (!nodeMap.has(seedId)) {
@@ -160,9 +152,10 @@ class CitationGraphBuilder {
 
       const queue: Array<{ itemId: number; d: number }> = [{ itemId: seedId, d: 0 }];
       const visited = new Set<number>([seedId]);
+      let qi = 0;
 
-      while (queue.length > 0) {
-        const { itemId, d } = queue.shift()!;
+      while (qi < queue.length) {
+        const { itemId, d } = queue[qi++];
 
         if (!nodeMap.has(itemId)) {
           nodeMap.set(itemId, this.buildNode(itemId));
@@ -173,7 +166,7 @@ class CitationGraphBuilder {
         const { cites, citedBy } = await relationManager.getCitationRelations(itemId);
 
         for (const [citedId] of cites) {
-          this.addEdge(itemId, citedId, 'cites', 0.8, edgeSet);
+          this.addEdge(itemId, citedId, 'cites', 0.8, edgeMap);
           if (!visited.has(citedId)) {
             visited.add(citedId);
             queue.push({ itemId: citedId, d: d + 1 });
@@ -181,7 +174,7 @@ class CitationGraphBuilder {
         }
 
         for (const [citingId] of citedBy) {
-          this.addEdge(citingId, itemId, 'cited-by', 0.8, edgeSet);
+          this.addEdge(citingId, itemId, 'cited-by', 0.8, edgeMap);
           if (!visited.has(citingId)) {
             visited.add(citingId);
             queue.push({ itemId: citingId, d: d + 1 });
@@ -192,13 +185,13 @@ class CitationGraphBuilder {
 
     // Co-citation similarity for all pairs
     const nodeIds = Array.from(nodeMap.keys());
-    await this.addCoCitationEdges(nodeMap, nodeIds, edgeSet);
+    await this.addCoCitationEdges(nodeMap, nodeIds, edgeMap);
+
+    // Populate citationCount: count cited-by edges targeting each node
+    this.populateCitationCounts(nodeMap, edgeMap);
 
     const nodes = Array.from(nodeMap.values());
-    const edges = Array.from(edgeSet).map((key) => {
-      const [source, target, type, strength] = key.split(':');
-      return { source: Number(source), target: Number(target), type: type as PaperEdge['type'], strength: Number(strength) };
-    });
+    const edges = Array.from(edgeMap.values());
 
     return { nodes, edges, seedIds: seedItemIds };
   }
@@ -210,7 +203,7 @@ class CitationGraphBuilder {
   private async addCoCitationEdges(
     nodeMap: Map<number, PaperNode>,
     nodeIds: number[],
-    edgeSet: Set<string>,
+    edgeMap: Map<string, PaperEdge>,
   ): Promise<void> {
     // For each node, get who cites it
     const citedByMap = new Map<number, Set<number>>();
@@ -238,10 +231,7 @@ class CitationGraphBuilder {
         const similarity = union > 0 ? intersect / union : 0;
 
         if (similarity > 0.05) {
-          const key = `${a}:${b}:similar:${similarity.toFixed(3)}`;
-          if (!edgeSet.has(key)) {
-            edgeSet.add(key);
-          }
+          this.addEdge(a, b, "similar", similarity, edgeMap);
         }
       }
     }
@@ -266,10 +256,31 @@ class CitationGraphBuilder {
     target: number,
     type: PaperEdge["type"],
     strength: number,
-    edgeSet: Set<string>,
+    edgeMap: Map<string, PaperEdge>,
   ): void {
-    const key = `${source}:${target}:${type}:${strength.toFixed(3)}`;
-    edgeSet.add(key);
+    const key = `${source}:${target}:${type}`;
+    const existing = edgeMap.get(key);
+    if (existing) {
+      existing.strength = Math.max(existing.strength, strength);
+    } else {
+      edgeMap.set(key, { source, target, type, strength });
+    }
+  }
+
+  private populateCitationCounts(
+    nodeMap: Map<number, PaperNode>,
+    edgeMap: Map<string, PaperEdge>,
+  ): void {
+    const countMap = new Map<number, number>();
+    for (const edge of edgeMap.values()) {
+      if (edge.type === "cited-by") {
+        countMap.set(edge.target, (countMap.get(edge.target) || 0) + 1);
+      }
+    }
+    for (const [id, count] of countMap) {
+      const node = nodeMap.get(id);
+      if (node) node.citationCount = count;
+    }
   }
 }
 

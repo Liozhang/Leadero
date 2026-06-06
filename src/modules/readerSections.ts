@@ -21,11 +21,11 @@ export function registerReaderSections(win: Window): void {
       pluginID,
       header: {
         l10nID: getLocaleID('translate-section-header'),
-        icon: 'chrome://leadero/content/icons/globe.svg',
+        icon: 'chrome://leadero/content/icons/translate.svg',
       },
       sidenav: {
         l10nID: getLocaleID('translate-section-tooltip'),
-        icon: 'chrome://leadero/content/icons/globe.svg',
+        icon: 'chrome://leadero/content/icons/translate-20.svg',
       },
       onItemChange: ({ tabType, setEnabled }) => {
         setEnabled(tabType === 'reader');
@@ -46,11 +46,11 @@ export function registerReaderSections(win: Window): void {
     pluginID,
     header: {
       l10nID: getLocaleID('graph-section-header'),
-      icon: 'chrome://leadero/content/icons/graph.svg',
+      icon: 'chrome://leadero/content/icons/citation-graph.svg',
     },
     sidenav: {
       l10nID: getLocaleID('graph-section-tooltip'),
-      icon: 'chrome://leadero/content/icons/graph.svg',
+      icon: 'chrome://leadero/content/icons/citation-graph-20.svg',
     },
     onItemChange: ({ tabType, setEnabled }) => {
       setEnabled(tabType === 'library');

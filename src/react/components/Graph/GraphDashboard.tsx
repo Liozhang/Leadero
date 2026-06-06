@@ -183,13 +183,13 @@ export function GraphDashboard() {
         <div className="brain-graph-controls">
           {mode === 'collection' ? (
             <select
-              className="brain-filter-select"
+              className="brain-filter-select brain-graph-collection-select"
               value={selectedCollection || ''}
               onChange={e => {
                 const v = e.target.value;
                 handleCollectionChange(v ? Number(v) : null);
               }}
-              className="brain-graph-collection-select" style={{ maxWidth: 350 }}
+              style={{ maxWidth: 350 }}
             >
               <option value="">
                 {getString('graph-select-collection' as any) || 'Select collection...'}
