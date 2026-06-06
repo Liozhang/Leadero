@@ -955,6 +955,11 @@ graph-no-selection = 選擇集合或論文以構建圖譜
 graph-load-error = 載入圖譜出錯
 graph-retry = 重試
 
+# ── Item Pane: Paper Graph Section ──
+graph-section-header = 引文圖譜
+graph-section-tooltip = 選中文獻的引文圖譜
+graph-section-open-full = 全屏檢視
+
 # ── 提取引用 ──
 extract-dashboard-title = 提取引用
 extract-selected-papers = 在 Zotero 文庫中選擇論文以提取引用

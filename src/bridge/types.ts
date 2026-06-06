@@ -138,6 +138,9 @@ export interface LeaderoAPI {
     buildGraph(itemId: number, depth?: number): Promise<PaperGraphData>;
     buildCollectionGraph(itemIds: number[], depth?: number): Promise<CollectionGraphData>;
   };
+  graphWindow: {
+    openGraph(): Promise<void>;
+  };
 }
 
 /** Events dispatched by React → Main bundle */

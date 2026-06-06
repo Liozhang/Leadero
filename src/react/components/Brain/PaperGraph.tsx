@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   forceSimulation,
   forceLink,
@@ -39,6 +39,10 @@ const CHARGE = -300;
 const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 5;
 
+const COMPACT_MIN_NODE_R = 6;
+const COMPACT_MAX_NODE_R = 22;
+const COMPACT_LINK_DIST = 80;
+
 /** Read a CSS custom-property value from the root element; falls back to the provided literal. */
 function readCSSVar(varName: string, fallback: string): string {
   try {
@@ -64,10 +68,10 @@ function trunc(s: string, n: number): string {
   return s.length > n ? s.slice(0, n - 2) + '..' : s;
 }
 
-function nodeRadius(citationCount: number, maxCitations: number): number {
-  if (maxCitations <= 0) return MIN_NODE_R + 4;
+function nodeRadius(citationCount: number, maxCitations: number, minR: number, maxR: number): number {
+  if (maxCitations <= 0) return minR + 4;
   const t = Math.sqrt(citationCount / maxCitations); // sqrt scale for visual balance
-  return MIN_NODE_R + t * (MAX_NODE_R - MIN_NODE_R);
+  return minR + t * (maxR - minR);
 }
 
 function lineEndpoints(
@@ -89,9 +93,11 @@ interface Props {
   nodes: PaperNode[];
   edges: PaperEdge[];
   onNodeClick?: (itemId: number) => void;
+  onNodeDoubleClick?: (itemId: number) => void;
+  compact?: boolean;
 }
 
-export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.ReactElement {
+export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClick, compact = false }: Props): React.ReactElement {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const simRef = useRef<Simulation<SimPaperNode, SimPaperLink> | null>(null);
@@ -108,12 +114,22 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
   const isPanning = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
   const dragId = useRef<number | null>(null);
+  const tickRafRef = useRef(0);
 
-  // Compute year range + max citation count for scaling
-  const years = nodes.map(n => n.year).filter(y => y > 0);
-  const minYear = years.length > 0 ? Math.min(...years) : 2000;
-  const maxYear = years.length > 0 ? Math.max(...years) : 2025;
-  const maxCitations = Math.max(1, ...nodes.map(n => n.citationCount));
+  // Compact config
+  const nodeR = compact ? COMPACT_MIN_NODE_R : MIN_NODE_R;
+  const nodeRMax = compact ? COMPACT_MAX_NODE_R : MAX_NODE_R;
+  const linkDist = compact ? COMPACT_LINK_DIST : LINK_DIST;
+
+  // Compute year range + max citation count for scaling (memoized)
+  const { minYear, maxYear, maxCitations } = useMemo(() => {
+    const years = nodes.map(n => n.year).filter(y => y > 0);
+    return {
+      minYear: years.length > 0 ? Math.min(...years) : 2000,
+      maxYear: years.length > 0 ? Math.max(...years) : 2025,
+      maxCitations: Math.max(1, ...nodes.map(n => n.citationCount)),
+    };
+  }, [nodes]);
 
   // ── Measure container ──
   useEffect(() => {
@@ -139,16 +155,26 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
     linksRef.current = sl;
 
     const sim = forceSimulation<SimPaperNode>(sn)
-      .force('link', forceLink<SimPaperNode, SimPaperLink>(sl).id(d => d.id).distance(LINK_DIST))
+      .force('link', forceLink<SimPaperNode, SimPaperLink>(sl).id(d => d.id).distance(linkDist))
       .force('charge', forceManyBody().strength(CHARGE))
       .force('center', forceCenter(size.w / 2, size.h / 2))
-      .force('collide', forceCollide<SimPaperNode>().radius(d => nodeRadius(d.citationCount, maxCitations) + 6))
+      .force('collide', forceCollide<SimPaperNode>().radius(d => nodeRadius(d.citationCount, maxCitations, nodeR, nodeRMax) + 6))
       .alphaDecay(0.02)
-      .on('tick', () => setTick(t => t + 1));
+      .on('tick', () => {
+        if (!tickRafRef.current) {
+          tickRafRef.current = requestAnimationFrame(() => {
+            setTick(t => t + 1);
+            tickRafRef.current = 0;
+          });
+        }
+      });
 
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => { sim.stop(); };
+    return () => {
+      sim.stop();
+      if (tickRafRef.current) cancelAnimationFrame(tickRafRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges]);
 
@@ -221,6 +247,10 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
     onNodeClick?.(id);
   }, [onNodeClick]);
 
+  const handleNodeDoubleClick = useCallback((id: number) => {
+    onNodeDoubleClick?.(id);
+  }, [onNodeDoubleClick]);
+
   // ── Zoom buttons ──
   const zoomBy = (factor: number) => setTransform(t => {
     const nk = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * factor));
@@ -228,16 +258,19 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
     return { x: cx - (cx - t.x) * (nk / t.k), y: cy - (cy - t.y) * (nk / t.k), k: nk };
   });
 
-  // ── Hovered neighbors ──
-  const neighborIds = new Set<number>();
-  if (hovered !== null) {
-    for (const l of linksRef.current) {
-      const s = typeof l.source === 'object' ? (l.source as SimPaperNode).id : l.source;
-      const t = typeof l.target === 'object' ? (l.target as SimPaperNode).id : l.target;
-      if (s === hovered) neighborIds.add(t);
-      if (t === hovered) neighborIds.add(s);
+  // ── Hovered neighbors (memoized) ──
+  const neighborIds = useMemo(() => {
+    const ids = new Set<number>();
+    if (hovered !== null) {
+      for (const l of linksRef.current) {
+        const s = typeof l.source === 'object' ? (l.source as SimPaperNode).id : l.source;
+        const t = typeof l.target === 'object' ? (l.target as SimPaperNode).id : l.target;
+        if (s === hovered) ids.add(t);
+        if (t === hovered) ids.add(s);
+      }
     }
-  }
+    return ids;
+  }, [hovered]);
 
   // ── Tooltip ──
   const hovNode = hovered !== null ? nodesRef.current.find(n => n.id === hovered) : null;
@@ -255,27 +288,33 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
   const sl = linksRef.current;
   const { x: tx, y: ty, k } = transform;
 
-  // Year gradient legend stops
-  const yearStops: Array<{ year: number; color: string }> = [];
-  const range = maxYear - minYear || 1;
-  for (let i = 0; i <= 10; i++) {
-    const y = minYear + Math.round((range * i) / 10);
-    yearStops.push({ year: y, color: yearToColor(y, minYear, maxYear) });
-  }
+  // Year gradient legend stops (skip in compact)
+  const yearStops = compact ? [] : (() => {
+    const stops: Array<{ year: number; color: string }> = [];
+    const range = maxYear - minYear || 1;
+    for (let i = 0; i <= 10; i++) {
+      const y = minYear + Math.round((range * i) / 10);
+      stops.push({ year: y, color: yearToColor(y, minYear, maxYear) });
+    }
+    return stops;
+  })();
 
   const citesEdges = edges.filter(e => e.type === "cites").length;
   const citedByEdges = edges.filter(e => e.type === "cited-by").length;
   const similarEdges = edges.filter(e => e.type === "similar").length;
 
+  const labelTruncLen = compact ? 10 : 16;
+
   return (
     <div
       ref={containerRef}
-      className="brain-force-container"
+      className={`brain-force-container${compact ? ' compact' : ''}`}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
-      {/* Toolbar */}
+      {/* Toolbar (hidden in compact) */}
+      {!compact && (
       <div className="brain-force-toolbar" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button className="brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
         <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'\u2212'}</button>
@@ -297,6 +336,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
           <span style={{ color: EDGE_GRAY }}>- - similar ({similarEdges})</span>
         </div>
       </div>
+      )}
 
       <svg
         ref={svgRef}
@@ -323,8 +363,8 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
             const cfg = EDGE_STYLE[link.type] || EDGE_STYLE.similar;
             const lit = hovered !== null && (s.id === hovered || t.id === hovered);
             const dim = hovered !== null && !lit;
-            const r1 = nodeRadius(s.citationCount, maxCitations);
-            const r2 = nodeRadius(t.citationCount, maxCitations);
+            const r1 = nodeRadius(s.citationCount, maxCitations, nodeR, nodeRMax);
+            const r2 = nodeRadius(t.citationCount, maxCitations, nodeR, nodeRMax);
             const ep = lineEndpoints(s, t, r1, r2, cfg.directed);
             const markerEnd = cfg.directed
               ? `url(#arrow-${link.type})`
@@ -345,7 +385,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
           {sn.map(node => {
             if (node.x == null) return null;
             const color = yearToColor(node.year || minYear, minYear, maxYear);
-            const r = nodeRadius(node.citationCount, maxCitations);
+            const r = nodeRadius(node.citationCount, maxCitations, nodeR, nodeRMax);
             const isHov = hovered === node.id;
             const isNb = neighborIds.has(node.id);
             const dim = hovered !== null && !isHov && !isNb;
@@ -353,6 +393,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
               <g key={`n${node.id}`} transform={`translate(${node.x},${node.y})`}
                 onMouseDown={e => handleNodeDown(e, node.id)}
                 onClick={() => handleNodeClick(node.id)}
+                onDoubleClick={() => handleNodeDoubleClick(node.id)}
                 onMouseEnter={() => setHovered(node.id)}
                 onMouseLeave={() => setHovered(null)}
                 style={{ cursor: dragging === node.id ? 'grabbing' : 'pointer' }}
@@ -370,7 +411,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick }: Props): React.
                   fontWeight={isHov ? 600 : 400}
                   style={{ pointerEvents: 'none', userSelect: 'none', fill: dim ? 'var(--fill-tertiary, #999)' : 'var(--fill-primary, #333)' }}
                 >
-                  {trunc(node.title, 16)}
+                  {trunc(node.title, labelTruncLen)}
                 </text>
               </g>
             );

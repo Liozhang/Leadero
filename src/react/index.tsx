@@ -11,6 +11,7 @@ import { UsageDashboard } from './components/Usage/UsageDashboard';
 import { ResearchDashboard } from './components/Research/ResearchDashboard';
 import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
+import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { GraphDashboard } from './components/Graph/GraphDashboard';
 import { ExtractDashboard } from './components/Extract/ExtractDashboard';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
@@ -140,6 +141,17 @@ export function renderTranslatePanel(
   props: { itemId?: number },
 ): void {
   mountElement(container, <TranslatePanel />, 'createRoot-translate');
+}
+
+/**
+ * Mount PaperGraphSection for native Zotero section.
+ */
+export function renderPaperGraphSection(
+  container: HTMLElement,
+  props: { itemId?: number },
+): void {
+  if (!props.itemId) return;
+  mountElement(container, <PaperGraphSection itemId={props.itemId} />, 'createRoot-paper-graph');
 }
 
 // Auto-mount: detect if running in iframe (HTML document) or XUL window

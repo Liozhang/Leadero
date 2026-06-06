@@ -1,7 +1,8 @@
 /**
- * readerSections — Register Translate as Zotero native section.
+ * readerSections — Register native Zotero item pane sections.
  *
  * - Translate: PDF reader sidebar (disabled by default, enable via pref)
+ * - Paper Graph: Library item pane, shows citation graph for selected item
  */
 
 import { getLocaleID } from '../utils/locale';
@@ -38,10 +39,63 @@ export function registerReaderSections(win: Window): void {
     });
     if (typeof translatePaneID === 'string') registeredPaneIDs.push(translatePaneID);
   }
+
+  // Paper Graph section — library mode, always enabled
+  const graphPaneID = mgr.registerSection({
+    paneID: 'leadero-paper-graph',
+    pluginID,
+    header: {
+      l10nID: getLocaleID('graph-section-header'),
+      icon: 'chrome://leadero/content/icons/graph.svg',
+    },
+    sidenav: {
+      l10nID: getLocaleID('graph-section-tooltip'),
+      icon: 'chrome://leadero/content/icons/graph.svg',
+    },
+    onItemChange: ({ tabType, setEnabled }) => {
+      setEnabled(tabType === 'library');
+    },
+    onRender: ({ body, item }) => {
+      waitForReactAndMountGraph(win, body, item.id);
+    },
+    onDestroy: ({ body }) => {
+      (win as any).LeaderoReact?.unmountFromElement?.(body);
+    },
+  });
+  if (typeof graphPaneID === 'string') registeredPaneIDs.push(graphPaneID);
 }
 
 /**
- * Poll for React bundle readiness before mounting (max ~10s).
+ * Poll for React bundle readiness before mounting PaperGraph (max ~10s).
+ */
+function waitForReactAndMountGraph(
+  win: Window,
+  body: HTMLElement,
+  itemId: number,
+): void {
+  const tryMount = (): boolean => {
+    const React = (win as any).LeaderoReact;
+    if (!React) return false;
+    if (typeof React.renderPaperGraphSection === 'function') {
+      React.renderPaperGraphSection(body, { itemId });
+      return true;
+    }
+    return false;
+  };
+
+  if (!tryMount()) {
+    let attempts = 0;
+    const poll = setInterval(() => {
+      if (tryMount() || attempts > 50) {
+        clearInterval(poll);
+      }
+      attempts++;
+    }, 200);
+  }
+}
+
+/**
+ * Poll for React bundle readiness before mounting Translate (max ~10s).
  * Mirrors the pattern in sidebar.ts:333-356.
  */
 function waitForReactAndMount(

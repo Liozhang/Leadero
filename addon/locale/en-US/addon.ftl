@@ -988,6 +988,11 @@ graph-no-selection = Select a collection or paper to build graph
 graph-load-error = Error loading graph
 graph-retry = Retry
 
+# ── Item Pane: Paper Graph Section ──
+graph-section-header = Paper Graph
+graph-section-tooltip = Citation graph for selected item
+graph-section-open-full = Full View
+
 # ── Extract References Dashboard ──
 extract-dashboard-title = Extract References
 extract-selected-papers = Select papers in Zotero library to extract references
