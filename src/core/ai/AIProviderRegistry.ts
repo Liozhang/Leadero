@@ -840,30 +840,26 @@ class UnifiedAIProvider implements IAIProvider {
 
     const embeddingModel = embeddingProvider('text-embedding-3-small');
 
+    const { embedding } = await embed({
+      model: embeddingModel as any,
+      value: text,
+    });
+
+    // Record estimated token usage
     try {
-      const { embedding } = await embed({
-        model: embeddingModel as any,
-        value: text,
+      const TokenUsageStore = require('./TokenUsageStore').default;
+      const estimatedTokens = Math.ceil(text.length / 4);
+      TokenUsageStore.record({
+        feature: 'embedding',
+        modelId: 'text-embedding-3-small',
+        promptTokens: estimatedTokens,
+        completionTokens: 0,
+        totalTokens: estimatedTokens,
+        isEstimated: true,
       });
+    } catch { /* non-critical */ }
 
-      // Record estimated token usage
-      try {
-        const TokenUsageStore = require('./TokenUsageStore').default;
-        const estimatedTokens = Math.ceil(text.length / 4);
-        TokenUsageStore.record({
-          feature: 'embedding',
-          modelId: 'text-embedding-3-small',
-          promptTokens: estimatedTokens,
-          completionTokens: 0,
-          totalTokens: estimatedTokens,
-          isEstimated: true,
-        });
-      } catch { /* non-critical */ }
-
-      return embedding;
-    } catch (error: any) {
-      throw error;
-    }
+    return embedding;
   }
 
   getModel(modelId: string): AIModel | undefined {
