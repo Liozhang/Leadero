@@ -208,7 +208,10 @@ export function registerCustomRow(): void {
       enabledTreeIDs: ["main"],
 
       renderRow: (doc: Document, row: Element, item: Zotero.Item) => {
-        const relatedItems = (item as any).getRelatedItems?.() || [];
+        const relatedKeys: string[] = item.relatedItems || [];
+        const relatedItems = relatedKeys
+          .map((key) => Zotero.Items.getByLibraryAndKey(item.libraryID, key))
+          .filter(Boolean) as Zotero.Item[];
         const hasRelated = relatedItems.length > 0;
 
         row.classList.add("leadero-row", "related-row");
@@ -262,10 +265,10 @@ export function registerCustomRow(): void {
       },
 
       getRowData: (item: Zotero.Item) => {
-        const relatedItems = (item as any).getRelatedItems?.() || [];
+        const relatedKeys: string[] = item.relatedItems || [];
         return {
-          relatedCount: relatedItems.length,
-          hasRelated: relatedItems.length > 0,
+          relatedCount: relatedKeys.length,
+          hasRelated: relatedKeys.length > 0,
         };
       },
     });

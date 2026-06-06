@@ -281,12 +281,15 @@ class CitationNetwork {
       const item = Zotero.Items.get(itemId);
       if (!item) return related;
 
-      // Check dc:relation
-      const relations = (item as any).relations || {};
-      const dcRelation = relations["dc:relation"] || [];
+      // Check dc:relation via official API
+      const dcRelation: string[] =
+        (item as any).getRelationsByPredicate?.("dc:relation") || [];
       for (const uri of dcRelation) {
-        const match = uri.match(/items\/(\d+)/);
-        if (match) related.push(parseInt(match[1]));
+        const match = uri.match(/items\/([A-Z0-9]+)/);
+        if (match) {
+          const relItem = Zotero.Items.getByLibraryAndKey(item.libraryID, match[1]);
+          if (relItem) related.push(relItem.id);
+        }
       }
 
       // Also search for items with similar tags
