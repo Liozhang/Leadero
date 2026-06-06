@@ -538,6 +538,12 @@
   padding: 0 6px; font-size: var(--text-xs); flex-shrink: 0;
 }
 
+.leadero-root .research-dash-evidence-type-badge {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999);
+  flex-shrink: 0;
+}
+
 /* ── Tool Meta ── */
 .leadero-root .research-dash-tool-meta {
   margin-top: var(--space-2); font-size: var(--text-xs); color: var(--fill-tertiary);

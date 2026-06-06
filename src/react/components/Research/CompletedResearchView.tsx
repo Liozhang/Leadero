@@ -11,7 +11,7 @@ import React, { useState } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
-import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
+import type { ResearchReport, BibliographyEntry, EvidenceEntry } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
 
 function statusLabel(status: string): string {
@@ -206,38 +206,48 @@ function renderEvidenceTab(report: ResearchReport | null | undefined, onOpenItem
   if (!report) {
     return <div className="research-dash-report-empty">{getString('research-report-empty')}</div>;
   }
-  if (!report.bibliography?.length) {
+
+  const entries = report.evidenceEntries ?? [];
+  if (entries.length === 0) {
     return <div className="research-dash-report-empty">{getString('research-evidence-empty')}</div>;
   }
 
-  const linked = report.bibliography.filter(e => e.itemId || e.noteId);
-  if (linked.length === 0) {
-    return <div className="research-dash-report-empty">{getString('research-evidence-empty')}</div>;
+  // Deduplicate by parentItemId or noteId
+  const seen = new Set<number>();
+  const unique: EvidenceEntry[] = [];
+  for (const e of entries) {
+    const key = e.parentItemId ?? e.noteId;
+    if (key != null && !seen.has(key)) {
+      seen.add(key);
+      unique.push(e);
+    }
   }
 
   return (
     <div className="research-dash-evidence-list">
-      {linked.map((entry, i) => {
-        const text = entry.citation.replace(/^\[[^\]]+\]\([^)]+\)$/, '$1');
-        return (
-          <div
-            key={i}
-            className="research-dash-evidence-item"
-          >
-            <span className="research-dash-evidence-text">
-              {text}
+      {unique.map((entry, i) => (
+        <div
+          key={i}
+          className="research-dash-evidence-item"
+        >
+          <span className="research-dash-evidence-text" title={entry.title}>
+            {entry.title}
+          </span>
+          {entry.parentItemId && (
+            <button
+              className="brain-btn research-dash-evidence-btn"
+              onClick={() => onOpenItem(entry.parentItemId!)}
+            >
+              #{entry.parentItemId}
+            </button>
+          )}
+          {entry.noteId && !entry.parentItemId && (
+            <span className="research-dash-evidence-type-badge">
+              {entry.type}
             </span>
-            {entry.itemId && (
-              <button
-                className="brain-btn research-dash-evidence-btn"
-                onClick={() => onOpenItem(entry.itemId!)}
-              >
-                #{entry.itemId}
-              </button>
-            )}
-          </div>
-        );
-      })}
+          )}
+        </div>
+      ))}
     </div>
   );
 }

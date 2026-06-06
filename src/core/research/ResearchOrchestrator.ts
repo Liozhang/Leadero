@@ -53,6 +53,7 @@ import type {
   ResearchProgressEvent,
   ResearchReport,
   BibliographyEntry,
+  EvidenceEntry,
   ResearchPhaseName,
   ResearchPhaseInfo,
   ResearchPhaseState,
@@ -1405,6 +1406,18 @@ class ResearchOrchestrator {
       }
     }
 
+    // Evidence entries for Evidence tab (all types)
+    const evidenceEntries: EvidenceEntry[] = entries.map(e => ({
+      noteId: e.noteId,
+      type: e.type,
+      source: e.source,
+      parentItemId: e.parentItemId,
+      title: e.title,
+      index: e.index,
+      excerpt: e.excerpt,
+      confidence: e.confidence,
+    }));
+
     const effectiveContent = content && content.trim()
       ? content
       : this.buildFallbackContent(question, actions, evidenceStore, sectionDrafts);
@@ -1499,6 +1512,7 @@ class ResearchOrchestrator {
       title: getString('research-report-title', { args: { question: question.slice(0, 50) } }),
       sections: [],
       bibliography,
+      evidenceEntries,
       summary: checkedContent.slice(0, 500),
       fullContent: checkedContent,
       confidence: totalCitations > 0 ? validCitations / totalCitations : 0,

@@ -29,6 +29,8 @@ export interface ResearchReport {
   title: string;
   sections: ReportSection[];
   bibliography: BibliographyEntry[];
+  /** Evidence entries (all types, for Evidence tab display) */
+  evidenceEntries?: EvidenceEntry[];
   summary: string;
   fullContent: string;
   confidence: number;
