@@ -27,13 +27,15 @@ export const DiscoveryDashboard: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await discRequest<ResearchDomain[]>('discovery.listDomains');
+      const result = await discRequest<ResearchDomain[]>('discovery.listDomains', undefined, 8000);
       if (result) {
         if (Array.isArray(result)) {
           setDomains(result);
         } else {
           setDomains([]);
         }
+      } else {
+        setDomains([]);
       }
     } catch (e: any) {
       setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Failed to load domains'));

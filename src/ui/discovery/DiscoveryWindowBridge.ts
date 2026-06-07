@@ -135,7 +135,17 @@ export class DiscoveryWindowBridge {
         // === Domain CRUD ===
         case 'discovery.listDomains': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
-          result = await store.listDomains();
+          try {
+            result = await Promise.race([
+              store.listDomains(),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('DB query timed out')), 5000)
+              ),
+            ]);
+          } catch (dbErr: any) {
+            // DB query failed or timed out — return empty instead of hanging
+            result = [];
+          }
           break;
         }
         case 'discovery.createDomain': {
@@ -340,14 +350,8 @@ export class DiscoveryWindowBridge {
   ): void {
     if (this.destroyed) return;
     try {
-      // Prefer iframeWindow (proven to work via sendNotifyToIframe).
-      // In Gecko chrome:// context, `source` from message event may be
-      // an XPCNativeWrapper that causes postMessage to silently fail.
-      const target = this.iframeWindow && !(this.iframeWindow as any).closed
-        ? this.iframeWindow
-        : source;
-      if ((target as any).closed) return;
-      target.postMessage(
+      if (source.closed) return;
+      source.postMessage(
         {
           type: 'leadero-res',
           id,

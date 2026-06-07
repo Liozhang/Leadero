@@ -25,6 +25,16 @@ import type {
 
 const BATCH_SIZE = 900;
 
+/**
+ * Zotero DB wraps SELECT results in Proxy objects (db.js:677).
+ * Proxy objects cannot survive postMessage structured clone,
+ * so we unwrap them to plain objects before returning through the bridge.
+ */
+function unwrapRows(rows: any[]): any[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((r: any) => ({ ...r }));
+}
+
 function generateDomainId(): string {
   return `dom_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -47,7 +57,10 @@ class DomainEntityStore {
       const rows = await Zotero.DB.queryAsync(
         `SELECT * FROM leadero_domains ORDER BY updated_at DESC`,
       );
-      return rows as ResearchDomain[];
+      // Zotero DB wraps SELECT results in Proxy objects (db.js:677).
+      // Proxy objects cannot survive postMessage structured clone,
+      // so we must unwrap to plain objects here.
+      return rows.map((r: any) => ({ ...r }));
     } catch {
       // Table may not exist yet if schema initialization failed silently
       return [];
@@ -59,7 +72,7 @@ class DomainEntityStore {
       `SELECT * FROM leadero_domains WHERE id = ?`,
       [id],
     );
-    return rows?.[0] as ResearchDomain ?? null;
+    return unwrapRows(rows)?.[0] ?? null;
   }
 
   async createDomain(payload: CreateDomainPayload): Promise<ResearchDomain> {
@@ -147,7 +160,7 @@ class DomainEntityStore {
       [...params, pageSize, offset],
     );
 
-    return { items: rows as DomainEntity[], total, page, pageSize };
+    return { items: unwrapRows(rows), total, page, pageSize };
   }
 
   async getEntity(id: number): Promise<DomainEntity | null> {
@@ -155,7 +168,7 @@ class DomainEntityStore {
       `SELECT * FROM leadero_domain_entities WHERE id = ?`,
       [id],
     );
-    return rows?.[0] as DomainEntity ?? null;
+    return unwrapRows(rows)?.[0] ?? null;
   }
 
   async searchEntities(domainId: string, query: string): Promise<DomainEntity[]> {
@@ -167,7 +180,7 @@ class DomainEntityStore {
        ORDER BY relevance_score DESC LIMIT 50`,
       [domainId, like, like],
     );
-    return rows as DomainEntity[];
+    return unwrapRows(rows);
   }
 
   async addEntity(payload: AddEntityPayload): Promise<DomainEntity> {
@@ -193,7 +206,7 @@ class DomainEntityStore {
         `SELECT * FROM leadero_domain_entities WHERE domain_id = ? AND entity_type = ? AND name = ? ORDER BY id DESC LIMIT 1`,
         [payload.domainId, payload.entityType, payload.name],
       );
-      return rows[0] as DomainEntity;
+      return unwrapRows(rows)[0];
     });
   }
 
@@ -251,7 +264,7 @@ class DomainEntityStore {
        AND ((source_type = ? AND source_name = ?) OR (target_type = ? AND target_name = ?))`,
       [entity.domain_id, entity.entity_type, entity.name, entity.entity_type, entity.name],
     );
-    return rows as EntityRelation[];
+    return unwrapRows(rows);
   }
 
   async addRelation(relation: {
@@ -281,7 +294,7 @@ class DomainEntityStore {
       [relation.sourceType, relation.sourceName, relation.targetType, relation.targetName,
        relation.relationType, relation.domainId],
     );
-    return rows[0] as EntityRelation;
+    return unwrapRows(rows)[0];
   }
 
   async getEntityGraph(
@@ -357,7 +370,7 @@ class DomainEntityStore {
       [domainId, pageSize, offset],
     );
 
-    return { items: rows as DomainActivity[], total, page, pageSize };
+    return { items: unwrapRows(rows), total, page, pageSize };
   }
 
   async addActivity(activity: {
@@ -384,7 +397,7 @@ class DomainEntityStore {
         `SELECT * FROM leadero_domain_activities WHERE domain_id = ? ORDER BY id DESC LIMIT 1`,
         [activity.domainId],
       );
-      return rows[0] as DomainActivity;
+      return unwrapRows(rows)[0];
     });
   }
 
@@ -406,7 +419,7 @@ class DomainEntityStore {
       [domainId],
     );
     const counts: Record<string, number> = {};
-    for (const r of rows as any[]) {
+    for (const r of unwrapRows(rows)) {
       counts[r.entity_type] = r.cnt;
     }
     return counts;

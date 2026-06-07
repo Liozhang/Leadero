@@ -250,7 +250,9 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         cleanup();
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
-        initLocaleCache().then(() => {
+        // Timeout protection: render even if locale cache fails to load
+        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
           root.render(
             <Provider store={store}>
               <ErrorBoundary fallbackMessage="Discovery failed to render">

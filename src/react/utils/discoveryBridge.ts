@@ -25,10 +25,10 @@ function getBridge(): PostMessageBridge | null {
  * Returns the unwrapped data or null.
  * Throws on explicit errors from the bridge.
  */
-async function discRequest<T = any>(method: string, payload?: any): Promise<T | null> {
+async function discRequest<T = any>(method: string, payload?: any, timeoutMs?: number): Promise<T | null> {
   const b = getBridge();
   if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: any; error?: string }>(method, payload);
+  const res = await b.request<{ success?: boolean; data?: any; error?: string }>(method, payload, timeoutMs);
 
   // Explicit error from bridge
   if (res?.error) throw new Error(res.error);
