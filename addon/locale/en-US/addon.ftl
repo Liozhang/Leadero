@@ -19,6 +19,7 @@ menuitem-research-trends = Research Trends
 menuitem-smart-recommend = Smart Recommend
 menuitem-smart-summary = Extract Summary
 menuitem-build-graph = Build Graph
+menuitem-extract-references = Extract References
 menuitem-fulltext-qa = Full-text Q&A
 menuitem-ask-paper = Ask About Paper
 menuitem-score-paper = Score Paper
@@ -971,40 +972,10 @@ tools-library-health-check = Library Health Check
 tools-open-brain = Academic Brain
 tools-open-research = Deep Research
 tools-open-usage = Token Usage
-tools-open-graph = Paper Graph
-tools-extract-references = Extract References
-
-# ── Paper Graph Dashboard ──
-graph-dashboard-title = Paper Graph
-graph-collection-mode = Collection
-graph-single-mode = Single Paper
-graph-select-collection = Select collection...
-graph-select-paper = No paper selected
-graph-build-graph = Build Graph
-graph-building = Building...
-graph-nodes-count = Nodes
-graph-edges-count = Edges
-graph-no-selection = Select a collection or paper to build graph
-graph-load-error = Error loading graph
-graph-retry = Retry
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = Paper Graph
 graph-section-tooltip = Citation graph for selected item
-graph-section-open-full = Full View
-
-# ── Extract References Dashboard ──
-extract-dashboard-title = Extract References
-extract-selected-papers = Select papers in Zotero library to extract references
-extract-btn-run = Extract & Relate
-extract-progress = Extracting references...
-extract-matched = Matched
-extract-unmatched = Unmatched
-extract-new-related = New related
-extract-already-related = Already related
-extract-remove-related = Remove
-extract-complete-summary = Complete
-extract-retry = Retry
 
 tools-open-discovery = Domain Discovery
 

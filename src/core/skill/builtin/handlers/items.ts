@@ -501,6 +501,150 @@ const handlers = {
     };
   },
 
+  /**
+   * Resolve references: parse PDF → extract citations → DOI match → create leadero:cites relations.
+   * This is step 1 of the extract-and-link pipeline. Does NOT modify Zotero Related links.
+   */
+  async resolveReferences(args: {
+    itemIds: number[];
+    force?: boolean;
+  }): Promise<any> {
+    const { default: doiIndex } = await import("../../../citation/DOIIndex");
+    const { default: resolver } = await import("../../../citation/CitationResolver");
+    const relMgr = (await import("../../../relations/RelationManager")).default;
+    const { RelationType } = await import("../../../relations/RelationManager");
+
+    if (!doiIndex.isBuilt()) {
+      await doiIndex.build();
+    }
+
+    const results: any[] = [];
+    let totalReferences = 0;
+
+    for (const itemId of args.itemIds) {
+      try {
+        const summary = await resolver.resolveFromPDF(itemId, args.force);
+        totalReferences += summary.totalReferences;
+
+        const cites = await relMgr.getRelationsByType(itemId, RelationType.LEADERO_CITES);
+        const sourceItem = Zotero.Items.get(itemId);
+        const matched: any[] = [];
+        for (const [targetItemId] of cites) {
+          const targetItem = Zotero.Items.get(targetItemId);
+          if (!targetItem) continue;
+          matched.push({
+            targetItemId,
+            targetTitle: targetItem.getField("title") || `Item ${targetItemId}`,
+            targetDOI: (targetItem.getField("DOI") || "").trim() || undefined,
+          });
+        }
+
+        results.push({
+          itemId,
+          title: sourceItem ? sourceItem.getField("title") : `Item ${itemId}`,
+          totalReferences: summary.totalReferences,
+          matchedCount: matched.length,
+          matched,
+          error: null,
+        });
+      } catch (e: any) {
+        results.push({
+          itemId,
+          title: Zotero.Items.get(itemId)?.getField("title") || `Item ${itemId}`,
+          totalReferences: 0,
+          matchedCount: 0,
+          matched: [],
+          error: e.message,
+        });
+      }
+    }
+
+    return {
+      success: true,
+      processed: args.itemIds.length,
+      totalReferences,
+      totalMatched: results.reduce((s, r) => s + r.matchedCount, 0),
+      results,
+    };
+  },
+
+  /**
+   * Link extracted references: read leadero:cites → add Zotero native Related (dc:relation).
+   * This is step 2 of the extract-and-link pipeline. Requires resolveReferences to have been run first.
+   */
+  async linkExtractedReferences(args: {
+    itemIds: number[];
+  }): Promise<any> {
+    const relMgr = (await import("../../../relations/RelationManager")).default;
+    const { RelationType } = await import("../../../relations/RelationManager");
+
+    const results: any[] = [];
+    let totalNew = 0;
+    let totalExisted = 0;
+
+    for (const itemId of args.itemIds) {
+      const sourceItem = Zotero.Items.get(itemId);
+      if (!sourceItem) {
+        results.push({ itemId, error: "Item not found", newLinks: 0, existedLinks: 0 });
+        continue;
+      }
+
+      const cites = await relMgr.getRelationsByType(itemId, RelationType.LEADERO_CITES);
+      let paperNew = 0;
+      let paperExisted = 0;
+      const linked: any[] = [];
+      const toLink: Zotero.Item[] = [];
+
+      for (const [targetItemId] of cites) {
+        const targetItem = Zotero.Items.get(targetItemId);
+        if (!targetItem) continue;
+
+        const relatedKeys = sourceItem.relatedItems || [];
+        const isAlreadyRelated = relatedKeys.includes(targetItem.key);
+
+        if (!isAlreadyRelated) {
+          toLink.push(targetItem);
+        } else {
+          paperExisted++;
+        }
+      }
+
+      // Batch link in a single transaction
+      if (toLink.length > 0) {
+        await Zotero.DB.executeTransaction(async () => {
+          for (const target of toLink) {
+            sourceItem.addRelatedItem(target);
+          }
+          await sourceItem.save(); // save() not saveTx() — already inside executeTransaction
+        });
+        paperNew = toLink.length;
+        for (const target of toLink) {
+          linked.push({ targetItemId: target.id, targetTitle: target.getField("title") || `Item ${target.id}` });
+        }
+      }
+
+      totalNew += paperNew;
+      totalExisted += paperExisted;
+
+      results.push({
+        itemId,
+        title: sourceItem.getField("title") || `Item ${itemId}`,
+        citesCount: cites.size,
+        newLinks: paperNew,
+        existedLinks: paperExisted,
+        linked,
+      });
+    }
+
+    return {
+      success: true,
+      processed: args.itemIds.length,
+      totalNew,
+      totalExisted,
+      results,
+    };
+  },
+
   async linkCitations(args: {
     itemId?: number;
     collectionId?: number;

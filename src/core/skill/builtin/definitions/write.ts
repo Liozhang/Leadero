@@ -427,6 +427,50 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "resolve-references",
+        name: "Resolve References",
+        description:
+          "Parse PDF full text, extract bibliography references, match them against the Zotero library by DOI, and create leadero:cites relations. This is step 1 of the reference linking pipeline — it identifies which cited papers exist in the library but does NOT add Zotero Related links. Use link-extracted-references afterward to create the visible Related connections.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Array of Zotero item IDs to process",
+            required: true,
+          },
+          {
+            name: "force",
+            type: "boolean",
+            description: "Re-resolve even if leadero:cites relations already exist",
+            required: false,
+          },
+        ],
+        handler: "resolveReferences",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        id: "link-extracted-references",
+        name: "Link Extracted References",
+        description:
+          "Convert existing leadero:cites relations into Zotero native Related (dc:relation) links. Requires resolve-references to have been run first. Reads leadero:cites for each item, checks if Zotero Related already exists, and adds it if missing. This is step 2 of the reference linking pipeline.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Array of Zotero item IDs to process",
+            required: true,
+          },
+        ],
+        handler: "linkExtractedReferences",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "link-citations",
         name: "Link Citations",
         description:

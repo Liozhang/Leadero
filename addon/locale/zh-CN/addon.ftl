@@ -24,6 +24,7 @@ menuitem-research-trends = 研究趋势
 menuitem-smart-recommend = 智能推荐
 menuitem-smart-summary = 提取摘要
 menuitem-build-graph = 构建知识图谱
+menuitem-extract-references = 提取引用
 menuitem-fulltext-qa = 全文问答
 menuitem-ask-paper = 询问论文
 menuitem-score-paper = 论文评分
@@ -958,40 +959,10 @@ tools-library-health-check = 库健康检查
 tools-open-brain = 学术脑
 tools-open-research = 深度研究
 tools-open-usage = Token 用量
-tools-open-graph = 论文图谱
-tools-extract-references = 提取引用
-
-# ── 论文图谱 ──
-graph-dashboard-title = 论文图谱
-graph-collection-mode = 集合
-graph-single-mode = 单篇论文
-graph-select-collection = 选择集合...
-graph-select-paper = 未选择论文
-graph-build-graph = 构建图谱
-graph-building = 构建中...
-graph-nodes-count = 节点
-graph-edges-count = 边
-graph-no-selection = 选择集合或论文以构建图谱
-graph-load-error = 加载图谱出错
-graph-retry = 重试
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = 引文图谱
 graph-section-tooltip = 选中文献的引文图谱
-graph-section-open-full = 全屏视图
-
-# ── 提取引用 ──
-extract-dashboard-title = 提取引用
-extract-selected-papers = 在 Zotero 文库中选择论文以提取引用
-extract-btn-run = 提取并关联
-extract-progress = 正在提取引用...
-extract-matched = 已匹配
-extract-unmatched = 未匹配
-extract-new-related = 新增关联
-extract-already-related = 已存在关联
-extract-remove-related = 移除
-extract-complete-summary = 完成
-extract-retry = 重试
 
 tools-open-discovery = 领域发现
 

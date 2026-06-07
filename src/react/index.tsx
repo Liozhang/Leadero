@@ -12,8 +12,6 @@ import { ResearchDashboard } from './components/Research/ResearchDashboard';
 import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphSection } from './components/Graph/PaperGraphSection';
-import { GraphDashboard } from './components/Graph/GraphDashboard';
-import { ExtractDashboard } from './components/Extract/ExtractDashboard';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
@@ -242,46 +240,6 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
           root.render(
             <Provider store={store}>
               <ResearchDashboard />
-            </Provider>
-          );
-        });
-        return;
-      }
-      // Graph Dashboard init
-      if (e.data?.type === 'leadero-graph-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        initLocaleCache().then(() => {
-          root.render(
-            <Provider store={store}>
-              <GraphDashboard />
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <GraphDashboard />
-            </Provider>
-          );
-        });
-        return;
-      }
-      // Extract Dashboard init
-      if (e.data?.type === 'leadero-extract-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        initLocaleCache().then(() => {
-          root.render(
-            <Provider store={store}>
-              <ExtractDashboard />
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <ExtractDashboard />
             </Provider>
           );
         });

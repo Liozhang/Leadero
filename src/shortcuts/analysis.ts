@@ -197,4 +197,74 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
       }
     }
   },
+
+  extractReferences: async (ctx: ShortcutContext) => {
+    const ids = ctx.getSelectedItemIds();
+    if (ids.length === 0) return;
+    const itemIds = ids.slice(0, 10);
+    const cw = await ctx.chatWindowManager.openChat();
+    if (!cw) return;
+    await new Promise(r => setTimeout(r, 500));
+
+    await cw.addSystemMessage(`**Extract References** — processing ${itemIds.length} paper(s)...\n`);
+
+    // Step 1: Resolve references (per-item for progress)
+    let totalMatched = 0;
+    for (let i = 0; i < itemIds.length; i++) {
+      const id = itemIds[i];
+      const item = Zotero.Items.get(id);
+      const title = item ? (item.getField('title') || `Item ${id}`) : `Item ${id}`;
+      const shortTitle = title.length > 40 ? title.slice(0, 37) + '...' : title;
+
+      try {
+        const r1 = await ctx.executeSkill.resolveReferences({ itemIds: [id] });
+        const paper = r1.results?.[0];
+        if (paper?.error) {
+          await cw.addSystemMessage(`[${i + 1}/${itemIds.length}] **${shortTitle}**: Error - ${paper.error}`);
+        } else {
+          totalMatched += paper?.matchedCount || 0;
+          await cw.addSystemMessage(
+            `[${i + 1}/${itemIds.length}] **${shortTitle}**: ${paper?.matchedCount || 0} matched`
+          );
+        }
+      } catch (e: any) {
+        await cw.addSystemMessage(`[${i + 1}/${itemIds.length}] **${shortTitle}**: Error - ${e.message}`);
+      }
+    }
+
+    if (totalMatched === 0) {
+      await cw.addSystemMessage('\nNo references matched in library.');
+      return;
+    }
+
+    // Step 2: Link extracted references
+    await cw.addSystemMessage('\nLinking matched references...');
+    let totalNew = 0;
+    let totalExisted = 0;
+    const newLinks: string[] = [];
+
+    try {
+      const r2 = await ctx.executeSkill.linkExtractedReferences({ itemIds });
+      totalNew = r2.totalNew || 0;
+      totalExisted = r2.totalExisted || 0;
+
+      for (const result of r2.results || []) {
+        for (const link of result.linked || []) {
+          newLinks.push(`  → ${link.targetTitle}`);
+        }
+      }
+    } catch (e: any) {
+      await cw.addSystemMessage(`Linking error: ${e.message}`);
+      return;
+    }
+
+    // Summary
+    let summaryMsg = `\n**Summary**: ${totalMatched} matched | ${totalNew} new links | ${totalExisted} already existed`;
+    if (newLinks.length > 0 && newLinks.length <= 20) {
+      summaryMsg += '\n\n**New links:**\n' + newLinks.join('\n');
+    } else if (newLinks.length > 20) {
+      summaryMsg += '\n\n**New links (first 20):**\n' + newLinks.slice(0, 20).join('\n') + `\n  ...and ${newLinks.length - 20} more`;
+    }
+    await cw.addSystemMessage(summaryMsg);
+  },
 };

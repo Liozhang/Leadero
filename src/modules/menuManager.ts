@@ -38,6 +38,7 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "smart-recommend", l10n: "menuitem-smart-recommend", action: "smartRecommend", group: "analysis" },
   { id: "smart-summary", l10n: "menuitem-smart-summary", action: "smartSummary", group: "analysis" },
   { id: "build-graph", l10n: "menuitem-build-graph", action: "buildGraph", group: "analysis" },
+  { id: "extract-references", l10n: "menuitem-extract-references", action: "extractReferences", group: "analysis" },
   { id: "sep-analysis", type: "separator" },
   // ── Annotations ──
   { id: "sync-annotation-tags", l10n: "menuitem-sync-annotation-tags", action: "syncAnnotationTags", group: "annotations" },
@@ -143,8 +144,6 @@ export function registerToolsMenu(win: Window): void {
     { id: "open-brain", l10n: "tools-open-brain", action: "openBrainDashboard" },
     { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
     { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
-    { id: "open-graph", l10n: "tools-open-graph", action: "openGraphDashboard" },
-    { id: "open-extract", l10n: "tools-extract-references", action: "extractReferences" },
     { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
     { id: "sep-2", type: "separator" },
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
