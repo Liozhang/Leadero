@@ -10,6 +10,44 @@ import { getPrefDynamic } from '../utils/prefs';
 
 const registeredPaneIDs: string[] = [];
 
+// Brand colors for Leadero sections — override Zotero's default gray
+const SECTION_COLORS: Record<string, string> = {
+  'leadero-translate': '#e05d44',
+  'leadero-paper-graph': '#5fb236',
+};
+
+/**
+ * Apply brand color to section header icon and sidenav button.
+ * Zotero renders plugin section icons with `fill: currentColor`,
+ * so overriding `.title` color propagates via `context-fill`.
+ */
+function applyBrandColor(win: Window, body: HTMLElement, paneID: string): void {
+  const color = SECTION_COLORS[paneID];
+  if (!color) return;
+
+  // Header icon: set color on .title → currentColor in ::before picks it up
+  const section = (body as Element).closest('collapsible-section');
+  if (section) {
+    const title = section.querySelector('.head .title');
+    if (title) {
+      (title as HTMLElement).style.color = color;
+    }
+  }
+
+  // Sidenav button: override fill/stroke on the [custom] button
+  const sidenav = win.document.querySelector('item-pane-sidenav');
+  if (sidenav) {
+    const btn = sidenav.querySelector(`.btn[data-pane="${CSS.escape(paneID)}"]`);
+    if (btn) {
+      const btnEl = btn.querySelector('button[custom]') || btn.querySelector('button');
+      if (btnEl) {
+        btnEl.style.fill = color;
+        btnEl.style.stroke = color;
+      }
+    }
+  }
+}
+
 export function registerReaderSections(win: Window): void {
   const mgr = Zotero.ItemPaneManager;
   const pluginID = _globalThis.addon.data.config.addonID;
@@ -31,6 +69,7 @@ export function registerReaderSections(win: Window): void {
         setEnabled(tabType === 'reader');
       },
       onRender: ({ body, item }) => {
+        applyBrandColor(win, body, 'leadero-translate');
         waitForReactAndMount(win, body, item.id);
       },
       onDestroy: ({ body }) => {
@@ -56,6 +95,7 @@ export function registerReaderSections(win: Window): void {
       setEnabled(tabType === 'library');
     },
     onRender: ({ body, item }) => {
+      applyBrandColor(win, body, 'leadero-paper-graph');
       waitForReactAndMountGraph(win, body, item.id);
     },
     onDestroy: ({ body }) => {
