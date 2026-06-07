@@ -15,11 +15,12 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function deploy() {
   console.log('📦 Deploying Leadero...');
 
-  // 1. Copy build files to extension directory
+  // 1. Copy build files to extension directory (clean slate to avoid stale files)
   console.log('  → Copying build files...');
-  if (!fs.existsSync(TARGET_DIR)) {
-    fs.mkdirSync(TARGET_DIR, { recursive: true });
+  if (fs.existsSync(TARGET_DIR)) {
+    fs.rmSync(TARGET_DIR, { recursive: true, force: true });
   }
+  fs.mkdirSync(TARGET_DIR, { recursive: true });
 
   function copyRecursive(srcDir, destDir) {
     if (!fs.existsSync(destDir)) {

@@ -305,8 +305,3 @@
   padding: 4px 0;
 }
 .leadero-root .pg-section-info { font-size: 11px; color: var(--fill-secondary, #666); }
-.leadero-root .pg-section-full-btn {
-  font-size: 11px; padding: 2px 8px; border: 1px solid var(--fill-quaternary, #ccc);
-  border-radius: 4px; background: none; cursor: pointer; color: var(--fill-primary, #333);
-}
-.leadero-root .pg-section-full-btn:hover { background: var(--fill-quinary, #e0e0e0); }

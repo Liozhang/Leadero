@@ -61,10 +61,6 @@ export function PaperGraphSection({ itemId }: Props) {
     buildGraph(itemId);
   }, [itemId, buildGraph]);
 
-  const handleOpenFull = useCallback(() => {
-    api?.graphWindow?.openGraph()?.catch(() => {});
-  }, [api]);
-
   if (status === 'idle' || status === 'building') {
     return (
       <div className="pg-section-loading">
@@ -99,9 +95,6 @@ export function PaperGraphSection({ itemId }: Props) {
         <span className="pg-section-info">
           {graphData.nodes.length} papers &middot; {graphData.edges.length} edges
         </span>
-        <button className="pg-section-full-btn" onClick={handleOpenFull}>
-          {getString('graph-section-open-full' as any)}
-        </button>
       </div>
       <PaperGraph
         nodes={graphData.nodes}

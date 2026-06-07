@@ -505,11 +505,5 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return builder.buildCollectionGraph(itemIds, depth ?? 2);
       },
     },
-    graphWindow: {
-      openGraph: async () => {
-        const { default: mgr } = await import('../ui/graph/GraphWindowManager');
-        mgr.openGraph();
-      },
-    },
   };
 }

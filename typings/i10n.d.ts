@@ -679,6 +679,7 @@ export type FluentMessageId =
   | 'menuitem-export-image-annotations'
   | 'menuitem-export-note-as-docx'
   | 'menuitem-export-notes'
+  | 'menuitem-extract-references'
   | 'menuitem-find-backlinks'
   | 'menuitem-find-pdf'
   | 'menuitem-find-related'
