@@ -202,69 +202,63 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
     const itemIds = ids.slice(0, 10);
-    const cw = await ctx.chatWindowManager.openChat();
-    if (!cw) return;
-    await new Promise(r => setTimeout(r, 500));
+    const pwm = ctx.progressWindowManager;
 
-    await cw.addSystemMessage(`**Extract References** — processing ${itemIds.length} paper(s)...\n`);
-
-    // Step 1: Resolve references (per-item for progress)
-    let totalMatched = 0;
-    for (let i = 0; i < itemIds.length; i++) {
-      const id = itemIds[i];
-      const item = Zotero.Items.get(id);
-      const title = item ? (item.getField('title') || `Item ${id}`) : `Item ${id}`;
-      const shortTitle = title.length > 40 ? title.slice(0, 37) + '...' : title;
-
-      try {
-        const r1 = await ctx.executeSkill.resolveReferences({ itemIds: [id] });
-        const paper = r1.results?.[0];
-        if (paper?.error) {
-          await cw.addSystemMessage(`[${i + 1}/${itemIds.length}] **${shortTitle}**: Error - ${paper.error}`);
-        } else {
-          totalMatched += paper?.matchedCount || 0;
-          await cw.addSystemMessage(
-            `[${i + 1}/${itemIds.length}] **${shortTitle}**: ${paper?.matchedCount || 0} matched`
-          );
-        }
-      } catch (e: any) {
-        await cw.addSystemMessage(`[${i + 1}/${itemIds.length}] **${shortTitle}**: Error - ${e.message}`);
-      }
-    }
-
-    if (totalMatched === 0) {
-      await cw.addSystemMessage('\nNo references matched in library.');
-      return;
-    }
-
-    // Step 2: Link extracted references
-    await cw.addSystemMessage('\nLinking matched references...');
-    let totalNew = 0;
-    let totalExisted = 0;
-    const newLinks: string[] = [];
+    const pwId = pwm.create({ title: "Extract References" });
+    if (!pwId) return;
 
     try {
-      const r2 = await ctx.executeSkill.linkExtractedReferences({ itemIds });
-      totalNew = r2.totalNew || 0;
-      totalExisted = r2.totalExisted || 0;
+      // Step 1: Resolve references (per-item for progress)
+      let totalMatched = 0;
+      for (let i = 0; i < itemIds.length; i++) {
+        const id = itemIds[i];
+        const item = Zotero.Items.get(id);
+        const title = item ? (item.getField('title') || `Item ${id}`) : `Item ${id}`;
+        const shortTitle = title.length > 40 ? title.slice(0, 37) + '...' : title;
 
-      for (const result of r2.results || []) {
-        for (const link of result.linked || []) {
-          newLinks.push(`  → ${link.targetTitle}`);
+        pwm.addLines(pwId, `[${i + 1}/${itemIds.length}] ${shortTitle}...`);
+
+        try {
+          const r1 = await ctx.executeSkill.resolveReferences({ itemIds: [id] });
+          const paper = r1.results?.[0];
+          if (paper?.error) {
+            pwm.addLines(pwId, `  Error: ${paper.error}`);
+          } else {
+            totalMatched += paper?.matchedCount || 0;
+            pwm.addLines(pwId, `  ${paper?.matchedCount || 0} matched`);
+          }
+        } catch (e: any) {
+          pwm.addLines(pwId, `  Error: ${e.message}`);
         }
       }
-    } catch (e: any) {
-      await cw.addSystemMessage(`Linking error: ${e.message}`);
-      return;
-    }
 
-    // Summary
-    let summaryMsg = `\n**Summary**: ${totalMatched} matched | ${totalNew} new links | ${totalExisted} already existed`;
-    if (newLinks.length > 0 && newLinks.length <= 20) {
-      summaryMsg += '\n\n**New links:**\n' + newLinks.join('\n');
-    } else if (newLinks.length > 20) {
-      summaryMsg += '\n\n**New links (first 20):**\n' + newLinks.slice(0, 20).join('\n') + `\n  ...and ${newLinks.length - 20} more`;
+      if (totalMatched === 0) {
+        pwm.showWarning(pwId, "No references matched in library.");
+        setTimeout(() => pwm.close(pwId), 3000);
+        return;
+      }
+
+      // Step 2: Link extracted references
+      pwm.addLines(pwId, `Linking ${totalMatched} matched references...`);
+      let totalNew = 0;
+      let totalExisted = 0;
+
+      try {
+        const r2 = await ctx.executeSkill.linkExtractedReferences({ itemIds });
+        totalNew = r2.totalNew || 0;
+        totalExisted = r2.totalExisted || 0;
+      } catch (e: any) {
+        pwm.showError(pwId, `Linking failed: ${e.message}`);
+        setTimeout(() => pwm.close(pwId), 3000);
+        return;
+      }
+
+      // Summary
+      pwm.showSuccess(pwId, `${totalMatched} matched, ${totalNew} new links, ${totalExisted} existed.`);
+      setTimeout(() => pwm.close(pwId), 3000);
+    } catch (e: any) {
+      pwm.showError(pwId, e.message);
+      setTimeout(() => pwm.close(pwId), 3000);
     }
-    await cw.addSystemMessage(summaryMsg);
   },
 };

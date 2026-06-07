@@ -2,6 +2,7 @@ import { ShortcutContext, ShortcutHandler } from "./types";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
 import { getSelectedItemIds } from "../modules/menuManager";
 import { executeSkill } from "../core/skill/builtin/registry";
+import progressWindowManager from "../core/progress/ProgressWindowManager";
 import { openChatAndReady } from "./helpers";
 
 import { windowShortcuts } from "./window";
@@ -27,6 +28,7 @@ const ctx: ShortcutContext = {
   chatWindowManager,
   executeSkill,
   openChatAndReady,
+  progressWindowManager,
 };
 
 export async function handleShortcut(type: string): Promise<void> {
