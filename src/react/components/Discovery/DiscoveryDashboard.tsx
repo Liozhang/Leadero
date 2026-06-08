@@ -91,6 +91,7 @@ export const DiscoveryDashboard: React.FC = () => {
   }, [fetchDomains]);
 
   const handleDeleteDomain = useCallback(async (domainId: string) => {
+    if (!domainId) return;
     setError(null);
     try {
       await discRequest('discovery.deleteDomain', { id: domainId });

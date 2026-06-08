@@ -26,23 +26,43 @@ import type {
 const BATCH_SIZE = 900;
 
 /**
- * Zotero DB wraps SELECT results in Proxy objects (db.js:677).
- * Proxy objects cannot survive postMessage structured clone,
- * so we unwrap them to plain objects before returning through the bridge.
+ * Execute a SELECT query and return plain objects (not Zotero DB Proxy).
  *
- * Uses Object.keys + explicit property copy instead of spread ({...r})
- * to avoid triggering the Proxy get handler on inherited XPCOM prototype
- * properties like QueryInterface in SpiderMonkey.
+ * Zotero DB wraps SELECT results in Proxy objects (db.js:677) that only
+ * define `get` and `has` traps — no `ownKeys` trap. Object.keys() on such
+ * a Proxy triggers ownKeys (falls back to target's own properties), which
+ * for mozIStorageRow XPCOM objects does NOT include SQL column names.
+ *
+ * Using the onRow callback bypasses this: it receives the raw
+ * mozIStorageRow *before* Proxy wrapping, so we can read numEntries
+ * and getColumnName() to enumerate all SQL columns reliably.
  */
-function unwrapRows(rows: any[]): any[] {
-  if (!Array.isArray(rows)) return [];
-  return rows.map((r: any) => {
-    const obj: any = {};
-    for (const key of Object.keys(r)) {
-      try { obj[key] = r[key]; } catch { /* skip inaccessible property */ }
-    }
-    return obj;
+async function queryPlain(sql: string, params?: any[]): Promise<any[]> {
+  const rows: any[] = [];
+  let columns: string[] | null = null;
+  await Zotero.DB.queryAsync(sql, params, {
+    onRow: (row: any) => {
+      if (!columns) {
+        columns = [];
+        try {
+          const n = row.numEntries as number;
+          for (let i = 0; i < n; i++) {
+            columns.push(row.getColumnName(i));
+          }
+        } catch {
+          columns = null;
+        }
+      }
+      const obj: any = {};
+      if (columns) {
+        for (const col of columns) {
+          try { obj[col] = row.getResultByName(col); } catch { /* skip */ }
+        }
+      }
+      rows.push(obj);
+    },
   });
+  return rows;
 }
 
 function generateDomainId(): string {
@@ -64,10 +84,9 @@ class DomainEntityStore {
 
   async listDomains(): Promise<ResearchDomain[]> {
     try {
-      const rows = await Zotero.DB.queryAsync(
+      return await queryPlain(
         `SELECT * FROM leadero_domains ORDER BY updated_at DESC`,
       );
-      return unwrapRows(rows);
     } catch {
       // Table may not exist yet if schema initialization failed silently
       return [];
@@ -75,11 +94,11 @@ class DomainEntityStore {
   }
 
   async getDomain(id: string): Promise<ResearchDomain | null> {
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await queryPlain(
       `SELECT * FROM leadero_domains WHERE id = ?`,
       [id],
     );
-    return unwrapRows(rows)?.[0] ?? null;
+    return rows?.[0] ?? null;
   }
 
   async createDomain(payload: CreateDomainPayload): Promise<ResearchDomain> {
@@ -156,40 +175,39 @@ class DomainEntityStore {
                     'updated_at DESC';
     const params: any[] = entityType ? [domainId, entityType] : [domainId];
 
-    const countRows = await Zotero.DB.queryAsync(
+    const countRows = await queryPlain(
       `SELECT COUNT(*) as cnt FROM leadero_domain_entities WHERE domain_id = ? ${typeFilter}`,
       params,
     );
     const total = countRows?.[0]?.cnt ?? 0;
 
     const offset = (page - 1) * pageSize;
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await queryPlain(
       `SELECT * FROM leadero_domain_entities WHERE domain_id = ? ${typeFilter}
        ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
       [...params, pageSize, offset],
     );
 
-    return { items: unwrapRows(rows), total, page, pageSize };
+    return { items: rows, total, page, pageSize };
   }
 
   async getEntity(id: number): Promise<DomainEntity | null> {
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await queryPlain(
       `SELECT * FROM leadero_domain_entities WHERE id = ?`,
       [id],
     );
-    return unwrapRows(rows)?.[0] ?? null;
+    return rows?.[0] ?? null;
   }
 
   async searchEntities(domainId: string, query: string): Promise<DomainEntity[]> {
     const escaped = query.replace(/[%_\\]/g, '\\$&');
     const like = `%${escaped}%`;
-    const rows = await Zotero.DB.queryAsync(
+    return await queryPlain(
       `SELECT * FROM leadero_domain_entities
        WHERE domain_id = ? AND (name LIKE ? OR description LIKE ?)
        ORDER BY relevance_score DESC LIMIT 50`,
       [domainId, like, like],
     );
-    return unwrapRows(rows);
   }
 
   async addEntity(payload: AddEntityPayload): Promise<DomainEntity> {
@@ -211,11 +229,11 @@ class DomainEntityStore {
          payload.domainId, domain.name, metadata, relatedIds, now, now],
       );
 
-      const rows = await Zotero.DB.queryAsync(
+      const rows = await queryPlain(
         `SELECT * FROM leadero_domain_entities WHERE domain_id = ? AND entity_type = ? AND name = ? ORDER BY id DESC LIMIT 1`,
         [payload.domainId, payload.entityType, payload.name],
       );
-      return unwrapRows(rows)[0];
+      return rows[0];
     });
   }
 
@@ -271,13 +289,13 @@ class DomainEntityStore {
     const entity = await this.getEntity(entityId);
     if (!entity) return [];
 
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await queryPlain(
       `SELECT * FROM leadero_entity_relations
        WHERE domain_id = ?
        AND ((source_type = ? AND source_name = ?) OR (target_type = ? AND target_name = ?))`,
       [entity.domain_id, entity.entity_type, entity.name, entity.entity_type, entity.name],
     );
-    return unwrapRows(rows);
+    return rows;
   }
 
   async addRelation(relation: {
@@ -300,14 +318,14 @@ class DomainEntityStore {
        relation.domainId, now],
     );
 
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await queryPlain(
       `SELECT * FROM leadero_entity_relations
        WHERE source_type = ? AND source_name = ? AND target_type = ? AND target_name = ?
        AND relation_type = ? AND domain_id = ?`,
       [relation.sourceType, relation.sourceName, relation.targetType, relation.targetName,
        relation.relationType, relation.domainId],
     );
-    return unwrapRows(rows)[0];
+    return rows[0];
   }
 
   async getEntityGraph(
@@ -317,12 +335,12 @@ class DomainEntityStore {
     // Get entities (nodes)
     const typeFilter = entityType ? `AND entity_type = ?` : '';
     const typeParams: any[] = entityType ? [domainId, entityType] : [domainId];
-    const entityRows = await Zotero.DB.queryAsync(
+    const entityRows = await queryPlain(
       `SELECT id, entity_type, name, confidence FROM leadero_domain_entities
        WHERE domain_id = ? ${typeFilter} ORDER BY confidence DESC LIMIT 500`,
       typeParams,
     );
-    const unwrappedEntities = unwrapRows(entityRows);
+    const unwrappedEntities = entityRows;
 
     const nodes = unwrappedEntities.map((r: any) => ({
       id: `entity_${r.id}`,
@@ -340,12 +358,12 @@ class DomainEntityStore {
     for (let i = 0; i < entityNames.length; i += Math.floor(BATCH_SIZE / 2)) {
       const batch = entityNames.slice(i, i + Math.floor(BATCH_SIZE / 2));
       const placeholders = batch.map(() => '?').join(',');
-      const relRows = await Zotero.DB.queryAsync(
+      const relRows = await queryPlain(
         `SELECT * FROM leadero_entity_relations
          WHERE domain_id = ? AND source_name IN (${placeholders}) AND target_name IN (${placeholders})`,
         [domainId, ...batch, ...batch],
       );
-      for (const r of unwrapRows(relRows)) {
+      for (const r of relRows) {
         const sourceNode = nodes.find(n => n.name === r.source_name && n.type === r.source_type);
         const targetNode = nodes.find(n => n.name === r.target_name && n.type === r.target_type);
         if (sourceNode && targetNode) {
@@ -371,20 +389,20 @@ class DomainEntityStore {
     page: number = 1,
     pageSize: number = 20,
   ): Promise<PaginatedResult<DomainActivity>> {
-    const countRows = await Zotero.DB.queryAsync(
+    const countRows = await queryPlain(
       `SELECT COUNT(*) as cnt FROM leadero_domain_activities WHERE domain_id = ?`,
       [domainId],
     );
     const total = countRows?.[0]?.cnt ?? 0;
 
     const offset = (page - 1) * pageSize;
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await queryPlain(
       `SELECT * FROM leadero_domain_activities
        WHERE domain_id = ? ORDER BY timestamp DESC LIMIT ? OFFSET ?`,
       [domainId, pageSize, offset],
     );
 
-    return { items: unwrapRows(rows), total, page, pageSize };
+    return { items: rows, total, page, pageSize };
   }
 
   async addActivity(activity: {
@@ -407,11 +425,11 @@ class DomainEntityStore {
          activity.description ?? null, activity.importance ?? 'medium', relatedIds, now],
       );
 
-      const rows = await Zotero.DB.queryAsync(
+      const rows = await queryPlain(
         `SELECT * FROM leadero_domain_activities WHERE domain_id = ? ORDER BY id DESC LIMIT 1`,
         [activity.domainId],
       );
-      return unwrapRows(rows)[0];
+      return rows[0];
     });
   }
 
@@ -427,13 +445,13 @@ class DomainEntityStore {
   // ═══════════════════════════════════════════════════════════════
 
   async getDomainEntityCounts(domainId: string): Promise<Record<string, number>> {
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await queryPlain(
       `SELECT entity_type, COUNT(*) as cnt FROM leadero_domain_entities
        WHERE domain_id = ? GROUP BY entity_type`,
       [domainId],
     );
     const counts: Record<string, number> = {};
-    for (const r of unwrapRows(rows)) {
+    for (const r of rows) {
       counts[r.entity_type] = r.cnt;
     }
     return counts;
@@ -481,14 +499,14 @@ class DomainEntityStore {
     totalRelations: number;
   }> {
     const [domains, entities, relations] = await Promise.all([
-      Zotero.DB.queryAsync(`SELECT COUNT(*) as cnt FROM leadero_domains`),
-      Zotero.DB.queryAsync(`SELECT COUNT(*) as cnt FROM leadero_domain_entities`),
-      Zotero.DB.queryAsync(`SELECT COUNT(*) as cnt FROM leadero_entity_relations`),
+      queryPlain(`SELECT COUNT(*) as cnt FROM leadero_domains`),
+      queryPlain(`SELECT COUNT(*) as cnt FROM leadero_domain_entities`),
+      queryPlain(`SELECT COUNT(*) as cnt FROM leadero_entity_relations`),
     ]);
     return {
-      totalDomains: (domains?.[0] as any)?.cnt ?? 0,
-      totalEntities: (entities?.[0] as any)?.cnt ?? 0,
-      totalRelations: (relations?.[0] as any)?.cnt ?? 0,
+      totalDomains: domains?.[0]?.cnt ?? 0,
+      totalEntities: entities?.[0]?.cnt ?? 0,
+      totalRelations: relations?.[0]?.cnt ?? 0,
     };
   }
 }
