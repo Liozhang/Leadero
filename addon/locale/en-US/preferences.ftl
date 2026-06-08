@@ -135,6 +135,13 @@ pref-clear-cache = Clear AI Cache
 pref-clear-cache-success = Cache cleared
 pref-clear-cache-failed = Clear failed: { $error }
 
+# Reset all data
+pref-reset-all = ⚠ Reset All Data
+pref-reset-all-confirm = This will permanently delete all Leadero database tables and configuration settings, including chat history, memory, knowledge base, embeddings, etc. This action cannot be undone. Continue?
+pref-reset-all-prompt = Type "RESET" to confirm deletion of all data
+pref-reset-all-success = All data cleared. Please fully close and restart Zotero.
+pref-reset-all-failed = Reset failed: { $error }
+
 # About
 pref-about = About
 pref-about-name = Leadero

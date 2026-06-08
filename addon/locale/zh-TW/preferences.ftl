@@ -135,6 +135,13 @@ pref-clear-cache = 清除 AI 快取
 pref-clear-cache-success = 快取已清除
 pref-clear-cache-failed = 清除失敗：{ $error }
 
+# 重置所有資料
+pref-reset-all = ⚠ 重置所有資料
+pref-reset-all-confirm = 此操作將永久刪除 Leadero 的所有資料庫表和配置設定，包括聊天記錄、記憶、知識庫、嵌入向量等。此操作不可撤銷。確定繼續嗎？
+pref-reset-all-prompt = 請輸入 "RESET" 以確認刪除所有資料
+pref-reset-all-success = 所有資料已清除。請完全關閉並重新啟動 Zotero。
+pref-reset-all-failed = 重置失敗：{ $error }
+
 # 關於
 pref-about = 關於
 pref-about-name = Leadero

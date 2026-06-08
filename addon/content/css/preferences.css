@@ -358,6 +358,17 @@ groupbox + groupbox > label > html|h2 {
 .pref-action-link:hover {
   background-color: var(--material-mix-quinary);
 }
+/* Danger variant — muted, not eye-catching */
+.pref-danger-link {
+  color: #8B3A3A;
+  border-color: #8B3A3A;
+}
+.pref-danger-link:focus-visible {
+  outline-color: #8B3A3A;
+}
+.pref-danger-link:hover {
+  background-color: rgba(139, 58, 58, 0.08);
+}
 
 /* ========== Soul ========== */
 
