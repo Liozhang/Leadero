@@ -661,10 +661,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           || (Zotero as any).getMainWindow();
 
         // First confirmation: explain consequences
-        const confirmed = ps?.confirm(
-          ps instanceof Window ? ps : undefined,
-          getString("pref-reset-all-confirm"),
-        );
+        const confirmed = ps?.confirm(ps, getString("pref-reset-all-confirm"));
         if (!confirmed) break;
 
         // Second confirmation: require typing RESET
