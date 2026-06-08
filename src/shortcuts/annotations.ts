@@ -27,18 +27,6 @@ export const annotationShortcuts: Record<string, ShortcutHandler> = {
     await cw14.addSystemMessage(`**Grouped Annotations** (by color, ${result.total} annotations)\n\n${result.content}`);
   },
 
-  exportAnnotationsStructured: async (ctx: ShortcutContext) => {
-    const ids = ctx.getSelectedItemIds();
-    if (ids.length === 0) return;
-    const result = await ctx.executeSkill.exportAnnotationsStructured({ itemIds: ids, format: "csv" });
-    const cw15 = await ctx.chatWindowManager.openChat();
-    if (!cw15) return;
-    await new Promise(r => setTimeout(r, 500));
-    await cw15.addSystemMessage(
-      `**Structured Export** (${result.total} annotations)\n\nCSV preview (first 5 rows):\n${result.content.split("\n").slice(0, 6).join("\n")}\n\nFull export saved. Use the AI to export in other formats (markdown, json, tsv).`
-    );
-  },
-
   exportImageAnnotations: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
@@ -53,18 +41,4 @@ export const annotationShortcuts: Record<string, ShortcutHandler> = {
     await cw16.addSystemMessage(`**Export Image Annotations**\n\n${lines}`);
   },
 
-  detectExternalAnnotations: async (ctx: ShortcutContext) => {
-    const result = await ctx.executeSkill.detectExternalAnnotations({});
-    const cw17 = await ctx.chatWindowManager.openChat();
-    if (!cw17) return;
-    await new Promise(r => setTimeout(r, 500));
-    if (result.items.length === 0) {
-      await cw17.addSystemMessage("**External Annotations**: No external annotations found in the 50 most recently modified items.");
-    } else {
-      const lines = result.items.map((i: any) =>
-        `- **${i.title}**: ${i.externalCount} external annotation(s) by "${i.authorName}"`
-      ).join("\n");
-      await cw17.addSystemMessage(`**External Annotations Detected** (${result.total} items)\n\n${lines}`);
-    }
-  },
 };

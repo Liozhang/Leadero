@@ -40,29 +40,6 @@ export const quickActionShortcuts: Record<string, ShortcutHandler> = {
     await cw18.addSystemMessage(retMsg);
   },
 
-  findPdf: async (ctx: ShortcutContext) => {
-    const ids = ctx.getSelectedItemIds();
-    if (ids.length === 0) return;
-    const cw19 = await ctx.chatWindowManager.openChat();
-    if (!cw19) return;
-    await new Promise(r => setTimeout(r, 500));
-    await cw19.addSystemMessage(`**Finding PDFs** for ${Math.min(ids.length, 5)} item(s)...\n`);
-    for (const id of ids.slice(0, 5)) {
-      try {
-        const result = await ctx.executeSkill.findAndAttachPDF({ itemId: id });
-        const item = Zotero.Items.get(id);
-        const title = item ? item.getField("title") : `Item ${id}`;
-        if (result.success) {
-          await cw19.addSystemMessage(`- [${id}] **${title}**: PDF attached`);
-        } else {
-          await cw19.addSystemMessage(`- [${id}] **${title}**: ${result.reason || "PDF not found"}`);
-        }
-      } catch (e: any) {
-        await cw19.addSystemMessage(`- [${id}] Error: ${e.message}`);
-      }
-    }
-  },
-
   libraryHealthCheck: async (ctx: ShortcutContext) => {
     const cw20 = await ctx.chatWindowManager.openChat();
     if (!cw20) return;

@@ -28,28 +28,22 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "batch-rename-attachments", l10n: "menuitem-batch-rename-attachments", action: "batchRenameAttachments", group: "batch" },
   { id: "batch-check-attachments", l10n: "menuitem-batch-check-attachments", action: "batchCheckAttachments", group: "batch" },
   { id: "merge-duplicates", l10n: "menuitem-merge-duplicates", action: "mergeDuplicates", group: "batch" },
-  { id: "batch-replace-field", l10n: "menuitem-batch-replace-field", action: "batchReplaceField", group: "batch" },
-  { id: "batch-move-attachments", l10n: "menuitem-batch-move-attachments", action: "batchMoveAttachments", group: "batch" },
   { id: "sep-batch", type: "separator" },
   // ── Analysis ──
   { id: "suggest-tags", l10n: "menuitem-suggest-tags", action: "suggestTags", group: "analysis" },
   { id: "find-backlinks", l10n: "menuitem-find-backlinks", action: "findBacklinks", group: "analysis" },
   { id: "research-trends", l10n: "menuitem-research-trends", action: "researchTrends", group: "analysis" },
   { id: "smart-recommend", l10n: "menuitem-smart-recommend", action: "smartRecommend", group: "analysis" },
-  { id: "smart-summary", l10n: "menuitem-smart-summary", action: "smartSummary", group: "analysis" },
   { id: "build-graph", l10n: "menuitem-build-graph", action: "buildGraph", group: "analysis" },
   { id: "extract-references", l10n: "menuitem-extract-references", action: "extractReferences", group: "analysis" },
   { id: "sep-analysis", type: "separator" },
   // ── Annotations ──
   { id: "sync-annotation-tags", l10n: "menuitem-sync-annotation-tags", action: "syncAnnotationTags", group: "annotations" },
   { id: "export-annotations-grouped", l10n: "menuitem-export-annotations-grouped", action: "exportAnnotationsGrouped", group: "annotations" },
-  { id: "export-annotations-structured", l10n: "menuitem-export-annotations-structured", action: "exportAnnotationsStructured", group: "annotations" },
   { id: "export-image-annotations", l10n: "menuitem-export-image-annotations", action: "exportImageAnnotations", group: "annotations" },
-  { id: "detect-external-annotations", l10n: "menuitem-detect-external-annotations", action: "detectExternalAnnotations", group: "annotations" },
   { id: "sep-misc", type: "separator" },
   // ── Misc ──
   { id: "check-retraction", l10n: "menuitem-check-retraction", action: "checkRetraction" },
-  { id: "find-pdf", l10n: "menuitem-find-pdf", action: "findPdf" },
 ];
 
 /**

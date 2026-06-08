@@ -88,20 +88,6 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     }
   },
 
-  smartSummary: async (ctx: ShortcutContext) => {
-    const ids = ctx.getSelectedItemIds();
-    if (ids.length === 0) return;
-    const cw10 = await ctx.chatWindowManager.openChat();
-    if (!cw10) return;
-    await new Promise(r => setTimeout(r, 500));
-    for (const id of ids.slice(0, 3)) {
-      const r = await ctx.executeSkill.summarizePaper({ itemId: id, mode: "extractive" });
-      await cw10.addSystemMessage(
-        `**${r.title}** (${r.firstCreator}, ${r.date})\n\n${r.summary}`
-      );
-    }
-  },
-
   buildGraph: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
@@ -170,30 +156,6 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
         await cwScore.addSystemMessage(
           `**${title}** — Overall: ${r.overall ?? "N/A"} (${r.method})\n${dims ? "  " + dims : ""}`
         );
-      }
-    }
-  },
-
-  recommendJournals: async (ctx: ShortcutContext) => {
-    const ids = ctx.getSelectedItemIds();
-    if (ids.length === 0) return;
-    const cwJ = await ctx.chatWindowManager.openChat();
-    if (!cwJ) return;
-    await new Promise(r => setTimeout(r, 300));
-    await cwJ.addSystemMessage("**Journal Recommendation** — Analyzing selected paper(s)...\n");
-    for (const id of ids.slice(0, 3)) {
-      const item = Zotero.Items.get(id);
-      const title = item ? item.getField("title") : `Item ${id}`;
-      try {
-        const r = await ctx.executeSkill.recommendJournals({ itemId: id });
-        if (r.libraryJournals?.length > 0) {
-          const list = r.libraryJournals.slice(0, 5).map((j: any) => `- **${j.journal}** (${j.count} papers in library)`).join("\n");
-          await cwJ.addSystemMessage(`**${title}**\n${list}`);
-        } else {
-          await cwJ.addSystemMessage(`**${title}**: No journals found.`);
-        }
-      } catch (e: any) {
-        await cwJ.addSystemMessage(`**${title}**: Error - ${e.message}`);
       }
     }
   },
