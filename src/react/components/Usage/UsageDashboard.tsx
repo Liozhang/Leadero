@@ -48,7 +48,6 @@ const SEGMENT_COLORS = {
   input: '#1a5276',
   output: '#85c1e9',
   cache: '#aab7b8',
-  thinking: '#7d3c98',
 } as const;
 
 const SUMMARY_PALETTE = [
@@ -76,8 +75,7 @@ function getSegments(row: any, isCostView: boolean): BarSegment[] {
   const input = row.inputTokens ?? 0;
   const output = row.outputTokens ?? 0;
   const cache = isCostView ? (row.cacheReadTokens ?? 0) : 0;
-  const thinking = isCostView ? (row.reasoningTokens ?? 0) : 0;
-  const total = input + output + cache + thinking;
+  const total = input + output + cache;
   if (total === 0) return [];
   const segs: BarSegment[] = [
     { key: 'input', value: input, pct: (input / total) * 100, color: SEGMENT_COLORS.input },
@@ -86,7 +84,6 @@ function getSegments(row: any, isCostView: boolean): BarSegment[] {
   if (isCostView) {
     segs.push(
       { key: 'cache', value: cache, pct: (cache / total) * 100, color: SEGMENT_COLORS.cache },
-      { key: 'thinking', value: thinking, pct: (thinking / total) * 100, color: SEGMENT_COLORS.thinking },
     );
   }
   return segs.filter(s => s.value > 0);
@@ -215,10 +212,6 @@ const UsageStatsCards = React.memo(function UsageStatsCards({ stats }: { stats: 
       <div className="usage-stat-card">
         <span className="stat-label">{getString('usage-cache-hit')}</span>
         <span className="stat-value">{formatTokens(stats.totalCacheReadTokens)}</span>
-      </div>
-      <div className="usage-stat-card">
-        <span className="stat-label">{getString('usage-thinking')}</span>
-        <span className="stat-value">{formatTokens(stats.totalReasoningTokens)}</span>
       </div>
       <div className="usage-stat-card">
         <span className="stat-label">{getString('usage-total-calls')}</span>
@@ -436,7 +429,7 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
                         key={si}
                         className="usage-bar-segment"
                         style={{ width: `${seg.pct}%`, background: seg.color }}
-                        title={`${getString(`usage-col-${seg.key === 'thinking' ? 'thinking' : seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
+                        title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
                       />
                     ))}
                   </div>
@@ -459,10 +452,6 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
               <span className="usage-bar-legend-item">
                 <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.cache }} />
                 {getString('usage-col-cache')}
-              </span>
-              <span className="usage-bar-legend-item">
-                <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.thinking }} />
-                {getString('usage-col-thinking')}
               </span>
             </>}
           </div>
