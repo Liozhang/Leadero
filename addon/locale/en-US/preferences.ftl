@@ -124,7 +124,6 @@ pref-tab-semantic = Semantic & Vision
 pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Advanced
-pref-advanced-label = Advanced Settings
 pref-enable-debug-label = Enable debug logging
 pref-timeout-label = Request timeout (ms)
 # Shortcuts

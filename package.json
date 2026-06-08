@@ -14,7 +14,6 @@
     "type": "git",
     "url": "git+https://github.com/user/leadero.git"
   },
-  "_TODO_repository": "Replace 'user' in repository.url and homepage with actual GitHub username before publishing",
   "author": "Leadero Team",
   "homepage": "https://github.com/user/leadero#readme",
   "license": "AGPL-3.0-or-later",

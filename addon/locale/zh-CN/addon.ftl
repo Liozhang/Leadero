@@ -715,17 +715,6 @@ prefs-shortcut-enter = 输入新的组合键（例如 'control,shift,c'）：
 prefs-shortcut-update-failed = 更新快捷键失败。请检查是否可自定义。
 prefs-shortcut-select-required = 请先选择一个快捷键。
 
-# IntentDisplay
-intent-display-details = 详情
-intent-display-suggested-skills = 推荐技能
-intent-display-analysis = 分析
-intent-entity-search = 搜索
-intent-entity-tags = 标签
-intent-entity-format = 格式
-intent-entity-items = 条目
-intent-entity-selected = 已选
-intent-entity-limit = 限制
-
 # Reader Context Menu
 reader-action-explain = AI 解释
 reader-action-explain-tooltip = 获取选中文本的 AI 解释
@@ -749,8 +738,6 @@ reader-notification-excerpt-added = 摘录已添加到笔记
 reader-notification-related-found = 找到 { $count } 个相关条目
 reader-notification-citation-copied = 引用已复制到剪贴板
 reader-ask-about-prompt = 关于这段文字："{ $text }"，请帮我分析：
-
-line-auto-reply = 收到你的消息："{ $message }"
 
 # Profile Memory System
 skill-record-profile-dimension-name = 更新用户画像
@@ -1308,69 +1295,11 @@ sidebar-soul-label = 智能体：
 sidebar-export-chat = 导出聊天
 sidebar-import-history = 导入历史
 
-# Settings
-settings-title = 设置
-settings-tab-ai = AI
-settings-tab-soul = 灵魂
-settings-tab-agents = 智能体
-settings-tab-chat = 聊天
-settings-tab-about = 关于
-settings-version = 版本
-settings-description = 描述
-settings-actions = 操作
-settings-open-prefs = 打开 Zotero 偏好设置
-settings-feature-model-title = 功能模型分配
-settings-feature-chat = 聊天
-settings-feature-agent = 智能体
-settings-feature-translation = 翻译
-settings-feature-metadata = 元数据
-settings-feature-vision = 视觉
-settings-feature-embedding = 向量嵌入
-settings-feature-agent-desc = 规划推理与多步骤工具调用
-settings-feature-chat-desc = 对话与通用文本任务
-settings-feature-translation-desc = 快速文本翻译
-settings-feature-vision-desc = 图像分析与视觉理解
-settings-feature-embedding-desc = 语义搜索与向量嵌入
 settings-default = 默认
-settings-default-hint = 默认（使用智能体模型）
-settings-ai-desc = 为不同的 AI 功能分配特定模型
-settings-chat-title = 聊天偏好
-settings-chat-streaming = 流式响应
-settings-chat-temperature = 温度
-settings-chat-max-iterations = 最大智能体迭代次数
-settings-no-souls = 暂无可用灵魂
-settings-select-soul = 选择灵魂
-settings-soul-details = 灵魂详情
 settings-soul-personality = 个性
 settings-soul-values = 价值观
 settings-soul-constraints = 约束
-settings-no-agents = 暂无智能体
-settings-agents-title = 智能体管理
-settings-agents-desc = 根据使用场景自动切换不同能力的 AI 助手
-settings-agents-details = 智能体详情
-settings-agents-default = (默认)
-settings-agents-set-default = 设为默认
-settings-agents-tools = 工具
-settings-agents-routes = 路由规则
-settings-agents-soul = 灵魂
-settings-agents-style = 对话风格
-settings-agents-no-style = 无可用风格配置
-settings-agents-route-reader = 在 PDF 阅读器中打开时自动激活
-settings-agents-route-collection = 在文献集合视图中时激活
-settings-agents-route-chat = 在聊天面板中时激活
-settings-agents-route-library = 在文献库视图中时激活
-settings-agents-route-command = 命令模式下激活
-settings-agents-route-command-keyword = 输入 {keyword} 命令时触发
 sidebar-agent-label = 智能体：
-settings-loading = 加载中...
-settings-load-error = 加载模型设置失败。
-settings-load-error-agents = 加载智能体设置失败。
-settings-load-error-prefs = 加载聊天偏好失败。
-settings-save-error = 保存设置失败。
-settings-save-error-agent = 设置默认智能体失败。
-settings-save-error-prefs = 保存偏好失败。
-settings-retry = 重试
-settings-open-prefs-error = 打开 Zotero 偏好设置失败。
 
 # Action Suggestions
 action-summarize = 摘要
@@ -1437,9 +1366,6 @@ markdown-loading = 加载中
 
 # Search Result Display
 search-result-et-al =  等
-
-# Settings
-settings-description-text = 领先的开源学术智能助手 for Zotero
 
 # Toolbar
 toolbar-default-category = 通用

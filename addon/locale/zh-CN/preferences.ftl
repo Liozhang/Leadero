@@ -124,7 +124,6 @@ pref-tab-semantic = 语义搜索 & 视觉
 pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 高级
-pref-advanced-label = 高级设置
 pref-enable-debug-label = 启用调试日志
 pref-timeout-label = 请求超时（毫秒）
 # 快捷键

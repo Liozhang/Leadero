@@ -811,17 +811,6 @@ prefs-shortcut-enter = 輸入新的組合鍵（例如 'control,shift,c'）：
 prefs-shortcut-update-failed = 更新快捷鍵失敗。請檢查是否可自定義。
 prefs-shortcut-select-required = 請先選擇一個快捷鍵。
 
-# IntentDisplay
-intent-display-details = 詳情
-intent-display-suggested-skills = 推薦技能
-intent-display-analysis = 分析
-intent-entity-search = 搜索
-intent-entity-tags = 標籤
-intent-entity-format = 格式
-intent-entity-items = 條目
-intent-entity-selected = 已選
-intent-entity-limit = 限制
-
 # Reader Context Menu
 reader-action-explain = AI 解釋
 reader-action-explain-tooltip = 獲取選中文本的 AI 解釋
@@ -845,8 +834,6 @@ reader-notification-excerpt-added = 摘錄已添加到筆記
 reader-notification-related-found = 找到 { $count } 個相關條目
 reader-notification-citation-copied = 引用已複製到剪貼板
 reader-ask-about-prompt = 關於這段文字："{ $text }"，請幫我分析：
-
-line-auto-reply = 收到你的消息："{ $message }"
 
 # Font Scale
 chat-font-decrease = 減小字體
@@ -1292,68 +1279,10 @@ sidebar-soul-label = 智慧體：
 sidebar-export-chat = 匯出聊天
 sidebar-import-history = 匯入歷史
 
-# Settings
-settings-title = 設定
-settings-tab-ai = AI
-settings-tab-soul = 靈魂
-settings-tab-agents = 智慧體
-settings-tab-chat = 聊天
-settings-tab-about = 關於
-settings-version = 版本
-settings-description = 描述
-settings-actions = 操作
-settings-open-prefs = 開啟 Zotero 偏好設定
-settings-feature-model-title = 功能模型分配
-settings-feature-chat = 聊天
-settings-feature-agent = 智慧體
-settings-feature-translation = 翻譯
-settings-feature-metadata = 元資料
-settings-feature-vision = 視覺
-settings-feature-embedding = 向量嵌入
-settings-feature-agent-desc = 規劃推理與多步驟工具呼叫
-settings-feature-chat-desc = 對話與通用文字任務
-settings-feature-translation-desc = 快速文字翻譯
-settings-feature-vision-desc = 圖像分析與視覺理解
-settings-feature-embedding-desc = 語意搜尋與向量嵌入
 settings-default = 預設
-settings-default-hint = 預設（使用智慧體模型）
-settings-ai-desc = 為不同的 AI 功能分配特定模型
-settings-chat-title = 聊天偏好
-settings-chat-streaming = 串流回應
-settings-chat-temperature = 溫度
-settings-chat-max-iterations = 最大智慧體疊代次數
-settings-no-souls = 暫無可用靈魂
-settings-select-soul = 選擇靈魂
-settings-soul-details = 靈魂詳情
 settings-soul-personality = 個性
 settings-soul-values = 價值觀
-settings-no-agents = 暫無智慧體
-settings-agents-title = 智慧體管理
-settings-agents-desc = 根據使用場景自動切換不同能力的 AI 助手
-settings-agents-details = 智慧體詳情
-settings-agents-default = (預設)
-settings-agents-set-default = 設為預設
-settings-agents-tools = 工具
-settings-agents-routes = 路由規則
-settings-agents-soul = 靈魂
-settings-agents-style = 對話風格
-settings-agents-no-style = 無可用風格配置
-settings-agents-route-reader = 在 PDF 閱讀器中開啟時自動啟用
-settings-agents-route-collection = 在文獻集合視圖中啟用
-settings-agents-route-chat = 在聊天面板中啟用
-settings-agents-route-library = 在文獻庫視圖中啟用
-settings-agents-route-command = 命令模式下啟用
-settings-agents-route-command-keyword = 輸入 {keyword} 命令時觸發
 sidebar-agent-label = 智慧體：
-settings-loading = 載入中...
-settings-load-error = 載入模型設定失敗。
-settings-load-error-agents = 載入智慧體設定失敗。
-settings-load-error-prefs = 載入聊天偏好失敗。
-settings-save-error = 儲存設定失敗。
-settings-save-error-agent = 設定預設智慧體失敗。
-settings-save-error-prefs = 儲存偏好失敗。
-settings-retry = 重試
-settings-open-prefs-error = 開啟 Zotero 偏好設定失敗。
 settings-soul-constraints = 約束
 
 # Action Suggestions
@@ -1421,9 +1350,6 @@ markdown-loading = 載入中
 
 # Search Result Display
 search-result-et-al =  等
-
-# Settings
-settings-description-text = 領先的開源學術智能助手 for Zotero
 
 # Toolbar
 toolbar-default-category = 通用

@@ -728,17 +728,6 @@ prefs-shortcut-enter = Enter new key combination (e.g., 'control,shift,c'):
 prefs-shortcut-update-failed = Failed to update shortcut. Check if it's customizable.
 prefs-shortcut-select-required = Please select a shortcut first.
 
-# IntentDisplay
-intent-display-details = Details
-intent-display-suggested-skills = Suggested Skills
-intent-display-analysis = Analysis
-intent-entity-search = Search
-intent-entity-tags = Tags
-intent-entity-format = Format
-intent-entity-items = Items
-intent-entity-selected = selected
-intent-entity-limit = Limit
-
 # Reader Context Menu
 reader-action-explain = Explain with AI
 reader-action-explain-tooltip = Get AI explanation for selected text
@@ -762,8 +751,6 @@ reader-notification-excerpt-added = Excerpt added to notes
 reader-notification-related-found = Found { $count } related items
 reader-notification-citation-copied = Citation copied to clipboard
 reader-ask-about-prompt = About this text: "{ $text }", please analyze:
-
-line-auto-reply = Received your message: "{ $message }"
 
 # Profile Memory System
 skill-record-profile-dimension-name = Update User Profile
@@ -1321,68 +1308,10 @@ sidebar-soul-label = Agent:
 sidebar-export-chat = Export chat
 sidebar-import-history = Import history
 
-# Settings
-settings-title = Settings
-settings-tab-ai = AI
-settings-tab-soul = Soul
-settings-tab-agents = Agents
-settings-tab-chat = Chat
-settings-tab-about = About
-settings-version = Version
-settings-description = Description
-settings-actions = Actions
-settings-open-prefs = Open Zotero Preferences
-settings-feature-model-title = Feature Model Assignment
-settings-feature-chat = Chat
-settings-feature-agent = Agent
-settings-feature-translation = Translation
-settings-feature-metadata = Metadata
-settings-feature-vision = Vision
-settings-feature-embedding = Embedding
-settings-feature-agent-desc = Planning, reasoning and multi-step tool use
-settings-feature-chat-desc = Conversation and general text tasks
-settings-feature-translation-desc = Quick text translation
-settings-feature-vision-desc = Image analysis and visual understanding
-settings-feature-embedding-desc = Semantic search and vector embeddings
 settings-default = Default
-settings-default-hint = Default (use Agent model)
-settings-ai-desc = Assign specific models to different AI features
-settings-chat-title = Chat Preferences
-settings-chat-streaming = Stream Responses
-settings-chat-temperature = Temperature
-settings-chat-max-iterations = Max Agent Iterations
-settings-no-souls = No souls available
-settings-select-soul = Select Soul
-settings-soul-details = Soul Details
 settings-soul-personality = Personality
 settings-soul-values = Values
-settings-no-agents = No agents available
-settings-agents-title = Agent Management
-settings-agents-desc = Automatically switch between AI assistants with different capabilities based on usage context
-settings-agents-details = Agent Details
-settings-agents-default = (Default)
-settings-agents-set-default = Set as Default
-settings-agents-tools = Tools
-settings-agents-routes = Route Rules
-settings-agents-soul = Soul
-settings-agents-style = Conversation Style
-settings-agents-no-style = No style configuration available
-settings-agents-route-reader = Auto-activated when opening a PDF reader
-settings-agents-route-collection = Activated in collection view
-settings-agents-route-chat = Activated in chat panel
-settings-agents-route-library = Activated in library view
-settings-agents-route-command = Activated in command mode
-settings-agents-route-command-keyword = Triggered by /{keyword} command
 sidebar-agent-label = Agent:
-settings-loading = Loading...
-settings-load-error = Failed to load model settings.
-settings-load-error-agents = Failed to load agent settings.
-settings-load-error-prefs = Failed to load chat preferences.
-settings-save-error = Failed to save setting.
-settings-save-error-agent = Failed to set default agent.
-settings-save-error-prefs = Failed to save preference.
-settings-retry = Retry
-settings-open-prefs-error = Failed to open Zotero preferences.
 settings-soul-constraints = Constraints
 
 # Action Suggestions
@@ -1450,9 +1379,6 @@ markdown-loading = Loading
 
 # Search Result Display
 search-result-et-al =  et al.
-
-# Settings
-settings-description-text = Leading open academic agent for Zotero
 
 # Toolbar
 toolbar-default-category = General
