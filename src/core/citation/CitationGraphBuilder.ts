@@ -9,7 +9,7 @@
  * Outputs PaperGraphData for visualization.
  */
 
-import relationManager, { RelationType } from "../relations/RelationManager";
+import relationManager from "../relations/RelationManager";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -83,11 +83,12 @@ class CitationGraphBuilder {
    * @param depth - BFS depth (1 = direct, 2 = 2-hop)
    */
   async buildGraph(seedItemId: number, depth = 2): Promise<PaperGraphData> {
-    const visited = new Set<number>();
     const nodeMap = new Map<number, PaperNode>();
     const edgeMap = new Map<string, PaperEdge>();
+    const citedByCache = new Map<number, Set<number>>();
 
-    // BFS from seed
+    // BFS from seed — cache citedBy to avoid re-querying in co-citation step
+    const visited = new Set<number>();
     const queue: Array<{ itemId: number; d: number }> = [{ itemId: seedItemId, d: 0 }];
     visited.add(seedItemId);
     let qi = 0;
@@ -95,17 +96,16 @@ class CitationGraphBuilder {
     while (qi < queue.length) {
       const { itemId, d } = queue[qi++];
 
-      // Create node
       if (!nodeMap.has(itemId)) {
         nodeMap.set(itemId, this.buildNode(itemId));
       }
 
       if (d >= depth) continue;
 
-      // Get citation relations
       const { cites, citedBy } = await relationManager.getCitationRelations(itemId);
+      // Cache citedBy for co-citation analysis
+      citedByCache.set(itemId, new Set(citedBy.keys()));
 
-      // Add edges + enqueue citing items
       for (const [citedId] of cites) {
         this.addEdge(itemId, citedId, "cites", 0.8, edgeMap);
         if (!visited.has(citedId)) {
@@ -114,7 +114,6 @@ class CitationGraphBuilder {
         }
       }
 
-      // Add reverse edges + enqueue cited-by items
       for (const [citingId] of citedBy) {
         this.addEdge(citingId, itemId, "cited-by", 0.8, edgeMap);
         if (!visited.has(citingId)) {
@@ -124,9 +123,9 @@ class CitationGraphBuilder {
       }
     }
 
-    // Compute co-citation similarities for all pairs in the graph
+    // Compute co-citation similarities using cached citedBy
     const nodeIds = Array.from(nodeMap.keys());
-    await this.addCoCitationEdges(nodeMap, nodeIds, edgeMap);
+    this.addCoCitationEdges(nodeMap, nodeIds, edgeMap, citedByCache);
 
     // Populate citationCount: count cited-by edges targeting each node
     this.populateCitationCounts(nodeMap, edgeMap);
@@ -144,6 +143,7 @@ class CitationGraphBuilder {
   async buildCollectionGraph(seedItemIds: number[], depth = 2): Promise<CollectionGraphData> {
     const nodeMap = new Map<number, PaperNode>();
     const edgeMap = new Map<string, PaperEdge>();
+    const citedByCache = new Map<number, Set<number>>();
 
     for (const seedId of seedItemIds) {
       if (!nodeMap.has(seedId)) {
@@ -164,6 +164,7 @@ class CitationGraphBuilder {
         if (d >= depth) continue;
 
         const { cites, citedBy } = await relationManager.getCitationRelations(itemId);
+        citedByCache.set(itemId, new Set(citedBy.keys()));
 
         for (const [citedId] of cites) {
           this.addEdge(itemId, citedId, 'cites', 0.8, edgeMap);
@@ -183,9 +184,9 @@ class CitationGraphBuilder {
       }
     }
 
-    // Co-citation similarity for all pairs
+    // Co-citation similarity using cached citedBy
     const nodeIds = Array.from(nodeMap.keys());
-    await this.addCoCitationEdges(nodeMap, nodeIds, edgeMap);
+    this.addCoCitationEdges(nodeMap, nodeIds, edgeMap, citedByCache);
 
     // Populate citationCount: count cited-by edges targeting each node
     this.populateCitationCounts(nodeMap, edgeMap);
@@ -199,30 +200,27 @@ class CitationGraphBuilder {
   /**
    * Compute co-citation similarity: two papers A and B are similar
    * if they are cited by the same papers.
+   *
+   * Uses pre-cached citedBy data from BFS to avoid redundant queries.
    */
-  private async addCoCitationEdges(
+  private addCoCitationEdges(
     nodeMap: Map<number, PaperNode>,
     nodeIds: number[],
     edgeMap: Map<string, PaperEdge>,
-  ): Promise<void> {
-    // For each node, get who cites it
-    const citedByMap = new Map<number, Set<number>>();
-    for (const id of nodeIds) {
-      const { citedBy } = await relationManager.getCitationRelations(id);
-      citedByMap.set(id, new Set(citedBy.keys()));
-    }
+    citedByCache: Map<number, Set<number>>,
+  ): void {
+    // Skip O(N²) computation if graph is too large
+    if (nodeIds.length > 100) return;
 
-    // Compute pairwise overlap
-    const ids = Array.from(nodeMap.keys());
-    for (let i = 0; i < ids.length; i++) {
-      for (let j = i + 1; j < ids.length; j++) {
-        const a = ids[i];
-        const b = ids[j];
-        const citersA = citedByMap.get(a);
-        const citersB = citedByMap.get(b);
+    // Compute pairwise Jaccard overlap
+    for (let i = 0; i < nodeIds.length; i++) {
+      for (let j = i + 1; j < nodeIds.length; j++) {
+        const a = nodeIds[i];
+        const b = nodeIds[j];
+        const citersA = citedByCache.get(a);
+        const citersB = citedByCache.get(b);
         if (!citersA || !citersB) continue;
 
-        // Jaccard: |A ∩ B| / |A ∪ B|
         let intersect = 0;
         for (const c of citersA) {
           if (citersB.has(c)) intersect++;

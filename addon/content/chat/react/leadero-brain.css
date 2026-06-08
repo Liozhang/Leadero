@@ -715,6 +715,15 @@
   overflow: hidden;
 }
 
+/* Compact mode: fill parent pane, no fixed height */
+.leadero-root .brain-force-container.compact {
+  height: 280px;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .leadero-root .brain-force-toolbar {
   position: absolute;
   top: var(--space-2);

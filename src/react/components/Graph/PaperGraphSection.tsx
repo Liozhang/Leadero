@@ -22,28 +22,28 @@ export function PaperGraphSection({ itemId }: Props) {
   const [status, setStatus] = useState<Status>('idle');
   const [graphData, setGraphData] = useState<PaperGraphData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const mountedRef = useRef(true);
+  const versionRef = useRef(0);
 
-  const buildGraph = useCallback(async (id: number) => {
+  const buildGraph = useCallback(async (id: number, version: number) => {
     if (!api?.citation) return;
     setStatus('building');
     setError(null);
     try {
       const data = await api.citation.buildGraph(id, 2);
-      if (!mountedRef.current) return;
+      // Discard if a newer request was started while we waited
+      if (versionRef.current !== version) return;
       setGraphData(data);
       setStatus('done');
     } catch (e: any) {
-      if (!mountedRef.current) return;
+      if (versionRef.current !== version) return;
       setError(e?.message || String(e));
       setStatus('error');
     }
   }, [api]);
 
   useEffect(() => {
-    mountedRef.current = true;
-    buildGraph(itemId);
-    return () => { mountedRef.current = false; };
+    const version = ++versionRef.current;
+    buildGraph(itemId, version);
   }, [itemId, buildGraph]);
 
   const handleNodeClick = useCallback((nodeId: number) => {
@@ -54,11 +54,13 @@ export function PaperGraphSection({ itemId }: Props) {
   }, []);
 
   const handleNodeDoubleClick = useCallback((nodeId: number) => {
-    buildGraph(nodeId);
+    const version = ++versionRef.current;
+    buildGraph(nodeId, version);
   }, [buildGraph]);
 
   const handleRetry = useCallback(() => {
-    buildGraph(itemId);
+    const version = ++versionRef.current;
+    buildGraph(itemId, version);
   }, [itemId, buildGraph]);
 
   if (status === 'idle' || status === 'building') {

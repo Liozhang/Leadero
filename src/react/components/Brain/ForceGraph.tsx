@@ -124,11 +124,20 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
   const dragId = useRef<number | null>(null);
 
   // ── Measure container ──
+  const sizeRef = useRef({ w: 800, h: 480 });
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
-      setSize({ w: e.contentRect.width, h: e.contentRect.height });
+      const s = { w: e.contentRect.width, h: e.contentRect.height };
+      sizeRef.current = s;
+      setSize(s);
+      const sim = simRef.current;
+      if (sim) {
+        const cf = sim.force('center');
+        if (cf) cf.x = s.w / 2, cf.y = s.h / 2;
+        sim.alpha(0.3).restart();
+      }
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -149,7 +158,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
     const sim = forceSimulation<SimNode>(sn)
       .force('link', forceLink<SimNode, SimLink>(sl).id(d => d.id).distance(LINK_DIST))
       .force('charge', forceManyBody().strength(CHARGE))
-      .force('center', forceCenter(size.w / 2, size.h / 2))
+      .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
       .force('collide', forceCollide<SimNode>().radius(NODE_R + 10))
       .alphaDecay(0.02)
       .on('tick', () => setTick(t => t + 1));

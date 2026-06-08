@@ -134,11 +134,21 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
   }, [nodes]);
 
   // ── Measure container ──
+  const sizeRef = useRef({ w: 800, h: 480 });
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
-      setSize({ w: e.contentRect.width, h: e.contentRect.height });
+      const s = { w: e.contentRect.width, h: e.contentRect.height };
+      sizeRef.current = s;
+      setSize(s);
+      // Update center force to track container size
+      const sim = simRef.current;
+      if (sim) {
+        const cf = sim.force('center');
+        if (cf) cf.x = s.w / 2, cf.y = s.h / 2;
+        sim.alpha(0.3).restart();
+      }
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -159,7 +169,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
     const sim = forceSimulation<SimPaperNode>(sn)
       .force('link', forceLink<SimPaperNode, SimPaperLink>(sl).id(d => d.id).distance(linkDist))
       .force('charge', forceManyBody().strength(CHARGE))
-      .force('center', forceCenter(size.w / 2, size.h / 2))
+      .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
       .force('collide', forceCollide<SimPaperNode>().radius(d => nodeRadius(d.citationCount, maxCitations, nodeR, nodeRMax) + 6))
       .alphaDecay(0.02)
       .on('tick', () => {
@@ -440,11 +450,14 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       {/* Tooltip */}
       {hovNode && (
         <div className="brain-force-tooltip"
-          style={{ left: tooltipPos.x + 14, top: tooltipPos.y - 10 }}
+          style={{
+            left: Math.min(tooltipPos.x + 14, size.w - 270),
+            top: Math.max(tooltipPos.y - 10, 4),
+          }}
         >
           <div className="brain-force-tooltip-title">{hovNode.title}</div>
           <div className="brain-force-tooltip-meta">
-            {hovNode.year || '?'} &middot; {hovNode.citationCount} citations
+            {hovNode.year || '?'} &middot; {hovNode.citationCount} connections
           </div>
         </div>
       )}
