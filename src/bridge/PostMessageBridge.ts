@@ -20,7 +20,7 @@ function nextId(): string {
 /** Sentinel to preserve undefined across structured clone (undefined → null) */
 const UNDEFINED_SENTINEL = { __leadero_undefined__: true };
 
-function replaceUndefined(obj: any): any {
+export function replaceUndefined(obj: any): any {
   if (obj === undefined) return UNDEFINED_SENTINEL;
   if (obj === null || typeof obj !== 'object') return obj;
   if (Array.isArray(obj)) return obj.map(replaceUndefined);

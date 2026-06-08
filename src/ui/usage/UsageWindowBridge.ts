@@ -8,6 +8,7 @@
  */
 
 import { config } from '../../../package.json';
+import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
 
 /** All locale keys used by Token Usage Dashboard */
 const USAGE_LOCALE_KEYS: string[] = [
@@ -93,8 +94,9 @@ export class UsageWindowBridge {
 
     const type = data.type || '';
     if (type === 'leadero-req' && data.id != null) {
+      const payload = restoreUndefined(data.payload);
       setTimeout(() => {
-        this.handleRequest(data.method, data.payload, data.id, source).catch((e: any) => {
+        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
           this.sendResponse(data.id, null, e.message || String(e), source);
         });
       }, 0);
@@ -185,9 +187,9 @@ export class UsageWindowBridge {
         {
           type: 'leadero-res',
           id,
-          payload: error
+          payload: replaceUndefined(error
             ? { success: false, error }
-            : { success: true, data: result },
+            : { success: true, data: result }),
         },
         '*',
       );

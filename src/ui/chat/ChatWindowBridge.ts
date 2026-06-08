@@ -20,7 +20,7 @@ import PermissionManager from '../../core/security/PermissionManager';
 import { MathRenderer } from '../../core/utils/MathRenderer';
 import { DiagramRenderer } from '../../core/utils/DiagramRenderer';
 import { BridgeTransport } from '../../bridge/BridgeTransport';
-import { restoreUndefined } from '../../bridge/PostMessageBridge';
+import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
 import { buildHandlerMap } from '../../bridge/handlers/index';
 import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
 import { startZoteroMonitors } from '../../bridge/zoteroMonitors';
@@ -695,7 +695,7 @@ export class ChatWindowBridge {
           // Forward the toast notification into the iframe via CustomEvent
           if (this.iframeWin) {
             try {
-              this.iframeWin.postMessage({ type: 'leadero-toast', payload }, '*');
+              this.iframeWin.postMessage({ type: 'leadero-toast', payload: replaceUndefined(payload) }, '*');
             } catch {}
           }
           result = { success: true };
@@ -717,7 +717,7 @@ export class ChatWindowBridge {
   private sendResponse(id: string, payload: any, source?: Window): void {
     const target = source || this.iframeWin;
     if (target) {
-      target.postMessage({ type: 'leadero-res', id, payload }, '*');
+      target.postMessage({ type: 'leadero-res', id, payload: replaceUndefined(payload) }, '*');
     }
   }
 
@@ -836,7 +836,7 @@ export class ChatWindowBridge {
     // Forward to iframe via postMessage
     if (this.iframeWin) {
       try {
-        this.iframeWin.postMessage({ type: 'leadero-notify', event: channel, payload: event }, '*');
+        this.iframeWin.postMessage({ type: 'leadero-notify', event: channel, payload: replaceUndefined(event) }, '*');
       } catch { /* iframe may be destroyed */ }
     }
   }

@@ -11,6 +11,7 @@
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
+import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
 
 /** All locale keys used by Discovery Dashboard React UI */
 const DISCOVERY_LOCALE_KEYS: string[] = [
@@ -111,13 +112,14 @@ export class DiscoveryWindowBridge {
 
     const type = data.type || '';
     if (type === 'leadero-req' && data.id != null) {
+      const payload = restoreUndefined(data.payload);
       setTimeout(() => {
-        this.handleRequest(data.method, data.payload, data.id, source).catch((e: any) => {
+        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
           this.sendResponse(data.id, null, e.message || String(e), source);
         });
       }, 0);
     } else if (type === 'leadero-notify') {
-      this.handleNotify(data.event, data.payload);
+      this.handleNotify(data.event, restoreUndefined(data.payload));
     }
   }
 
@@ -355,9 +357,9 @@ export class DiscoveryWindowBridge {
         {
           type: 'leadero-res',
           id,
-          payload: error
+          payload: replaceUndefined(error
             ? { success: false, error }
-            : { success: true, data: result },
+            : { success: true, data: result }),
         },
         '*',
       );
@@ -379,7 +381,7 @@ export class DiscoveryWindowBridge {
       const target = this.iframeWindow;
       if (!target || (target as any).closed) return;
       target.postMessage(
-        { type: 'leadero-notify', event, payload },
+        { type: 'leadero-notify', event, payload: replaceUndefined(payload) },
         '*',
       );
     } catch {

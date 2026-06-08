@@ -12,6 +12,7 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { getPref } from '../../utils/prefs';
+import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
 
 /** All locale keys used by Brain Dashboard React UI */
 const BRAIN_LOCALE_KEYS: string[] = [
@@ -96,14 +97,15 @@ export class BrainWindowBridge {
     if (type === 'leadero-req' && data.id != null) {
       // Dispatch via setTimeout to decouple from postMessage event
       // and catch async errors reliably (same pattern as ChatWindowBridge)
+      const payload = restoreUndefined(data.payload);
       setTimeout(() => {
-        this.handleRequest(data.method, data.payload, data.id, source).catch((e: any) => {
+        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
           this.sendResponse(data.id, null, e.message || String(e), source);
         });
       }, 0);
     } else if (type === 'leadero-notify') {
       // PostMessageBridge.notify() sends { type: 'leadero-notify', event, payload }
-      this.handleNotify(data.event, data.payload);
+      this.handleNotify(data.event, restoreUndefined(data.payload));
     }
   }
 
@@ -368,9 +370,9 @@ export class BrainWindowBridge {
         {
           type: 'leadero-res',
           id,
-          payload: error
+          payload: replaceUndefined(error
             ? { success: false, error }
-            : { success: true, data: result },
+            : { success: true, data: result }),
         },
         '*',
       );
@@ -393,7 +395,7 @@ export class BrainWindowBridge {
       const target = this.iframeWindow;
       if (!target || (target as any).closed) return;
       target.postMessage(
-        { type: 'leadero-notify', event, payload },
+        { type: 'leadero-notify', event, payload: replaceUndefined(payload) },
         '*',
       );
     } catch {
