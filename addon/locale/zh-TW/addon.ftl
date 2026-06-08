@@ -1814,3 +1814,25 @@ discovery-relation-presented_at = 發表在
 discovery-relation-affiliated_with = 隸屬於
 
 discovery-in-library-short = ✓ 已收藏
+
+# 閱讀時間統計
+usage-tab-tokens = 用量統計
+usage-tab-reading = 閱讀時間
+
+reading-total-time = 總閱讀時間
+reading-today-time = 今日
+reading-total-sessions = 閱讀次數
+reading-streak = 連續閱讀
+reading-by-item = 按文獻
+reading-by-collection = 按文集
+reading-heatmap-title = 閱讀活動
+reading-minutes = 分鐘
+reading-no-data = 暫無閱讀資料
+reading-no-data-desc = 在 Zotero PDF 閱讀器中閱讀文獻後，閱讀時間將顯示在此處。
+reading-load-error = 載入閱讀資料失敗
+reading-retry = 重試
+reading-time-hours = { $hours }小時{ $minutes }分鐘
+reading-time-minutes-only = { $count }分鐘
+reading-empty-tab = 該檢視暫無資料
+reading-legend-less = 少
+reading-legend-more = 多

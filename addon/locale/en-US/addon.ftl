@@ -1154,6 +1154,28 @@ usage-by-item = By Item
 usage-by-collection = By Collection
 usage-empty-tab = No data for this breakdown
 
+# Reading Time Dashboard
+usage-tab-tokens = Token Usage
+usage-tab-reading = Reading Time
+
+reading-total-time = Total Reading Time
+reading-today-time = Today
+reading-total-sessions = Sessions
+reading-streak = Streak
+reading-by-item = By Paper
+reading-by-collection = By Collection
+reading-heatmap-title = Reading Activity
+reading-minutes = Minutes
+reading-no-data = No reading data yet
+reading-no-data-desc = Reading time will appear here when you read papers in Zotero's PDF reader.
+reading-load-error = Failed to load reading data
+reading-retry = Retry
+reading-time-hours = { $hours }h { $minutes }m
+reading-time-minutes-only = { $count }m
+reading-empty-tab = No data for this view
+reading-legend-less = Less
+reading-legend-more = More
+
 # Collapsible
 markdown-expand-full = Expand full text
 

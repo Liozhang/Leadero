@@ -1811,3 +1811,25 @@ discovery-in-library-short = ✓ 已收藏
 discovery-mining-start-failed = 知识挖掘未能自动启动，可手动重试
 discovery-entities-load-error = 加载实体失败
 discovery-delete-domain-error = 删除领域失败
+
+# 阅读时间统计
+usage-tab-tokens = 用量统计
+usage-tab-reading = 阅读时间
+
+reading-total-time = 总阅读时间
+reading-today-time = 今日
+reading-total-sessions = 阅读次数
+reading-streak = 连续阅读
+reading-by-item = 按文献
+reading-by-collection = 按文集
+reading-heatmap-title = 阅读活动
+reading-minutes = 分钟
+reading-no-data = 暂无阅读数据
+reading-no-data-desc = 在 Zotero PDF 阅读器中阅读文献后，阅读时间将显示在此处。
+reading-load-error = 加载阅读数据失败
+reading-retry = 重试
+reading-time-hours = { $hours }小时{ $minutes }分钟
+reading-time-minutes-only = { $count }分钟
+reading-empty-tab = 该视图暂无数据
+reading-legend-less = 少
+reading-legend-more = 多

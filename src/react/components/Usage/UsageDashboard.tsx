@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString } from '../../utils/locale';
+import { ReadingTimeDashboard } from './ReadingTimeDashboard';
 
+type DashboardTab = 'tokens' | 'reading';
 type RangeType = '7d' | '30d' | 'all';
 type BreakdownView = 'model' | 'feature' | 'soul' | 'item' | 'collection';
 
@@ -90,6 +92,7 @@ function getSegments(row: any, isCostView: boolean): BarSegment[] {
 }
 
 export function UsageDashboard(): React.ReactElement {
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>('tokens');
   const dayLabels = useMemo(() => DAY_KEYS.map(k => k ? getString(k) : ''), []);
   const monthLabels = useMemo(() => MONTH_KEYS.map(k => getString(k)), []);
   const [stats, setStats] = useState<UsageStats | null>(null);
@@ -153,7 +156,25 @@ export function UsageDashboard(): React.ReactElement {
 
   return (
     <div className="usage-dashboard" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
-      {loading ? (
+      {/* Top-level tab bar */}
+      <div className="usage-dashboard-tabs">
+        <button
+          className={`usage-dashboard-tab ${dashboardTab === 'tokens' ? 'active' : ''}`}
+          onClick={() => setDashboardTab('tokens')}
+        >
+          {getString('usage-tab-tokens')}
+        </button>
+        <button
+          className={`usage-dashboard-tab ${dashboardTab === 'reading' ? 'active' : ''}`}
+          onClick={() => setDashboardTab('reading')}
+        >
+          {getString('usage-tab-reading')}
+        </button>
+      </div>
+
+      {dashboardTab === 'reading' ? (
+        <ReadingTimeDashboard />
+      ) : loading ? (
         <div className="usage-empty"><div className="brain-spinner" /></div>
       ) : error ? (
         <div className="usage-empty">

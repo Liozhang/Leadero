@@ -1,7 +1,8 @@
 /**
  * UsageWindowBridge — Communication bridge for Token Usage Dashboard iframe.
  *
- * Handles usage.getHeatmap, usage.getStats, locale requests.
+ * Handles usage.getHeatmap, usage.getStats, usage.getReadingStats,
+ * usage.getReadingHeatmap, locale requests.
  * Locale queries bypass buildLeaderoAPI for lighter overhead.
  *
  * @module ui/usage/UsageWindowBridge
@@ -49,6 +50,15 @@ const USAGE_LOCALE_KEYS: string[] = [
   'usage-feature-translation', 'usage-feature-unknown',
   // Item / Collection tabs
   'usage-by-item', 'usage-by-collection', 'usage-empty-tab',
+  // Reading Time tab
+  'usage-tab-tokens', 'usage-tab-reading',
+  'reading-total-time', 'reading-today-time', 'reading-total-sessions', 'reading-streak',
+  'reading-by-item', 'reading-by-collection',
+  'reading-heatmap-title', 'reading-minutes',
+  'reading-no-data', 'reading-no-data-desc',
+  'reading-load-error', 'reading-retry',
+  'reading-time-hours', 'reading-time-minutes-only',
+  'reading-empty-tab', 'reading-legend-less', 'reading-legend-more',
 ];
 
 /** Batch-resolve locale keys via Fluent, avoiding buildLeaderoAPI overhead. */
@@ -154,6 +164,19 @@ export class UsageWindowBridge {
             } catch { cnames[cid] = `#${cid}`; }
           }
           result = cnames;
+          break;
+        }
+        case 'usage.getReadingStats': {
+          const { default: readingTimeStore } = await import('../../core/reading/ReadingTimeStore');
+          const filter: any = {};
+          if (payload?.from) filter.from = payload.from;
+          if (payload?.to) filter.to = payload.to;
+          result = await readingTimeStore.getStats(filter);
+          break;
+        }
+        case 'usage.getReadingHeatmap': {
+          const { default: readingTimeStore } = await import('../../core/reading/ReadingTimeStore');
+          result = await readingTimeStore.getHeatmapData();
           break;
         }
         case 'locale.getString': {

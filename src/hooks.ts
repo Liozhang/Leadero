@@ -100,13 +100,14 @@ async function onStartup() {
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
-    "DomainSchema", "DomainEntityStore",
+    "DomainSchema", "DomainEntityStore", "ReadingTimeStore",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
   const tokenUsageStore = (await import("./core/ai/TokenUsageStore")).default;
   const domainSchema = (await import("./core/discovery/DomainSchema")).default;
   const domainEntityStore = (await import("./core/discovery/DomainEntityStore")).default;
+  const readingTimeStore = (await import("./core/reading/ReadingTimeStore")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -120,6 +121,7 @@ async function onStartup() {
     tokenUsageStore.initialize(),
     domainSchema.initialize(),
     domainEntityStore.initialize(),
+    readingTimeStore.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
@@ -321,6 +323,14 @@ async function onStartup() {
   registerAIInfoRows();
   registerCustomRow();
 
+  // Initialize reading time tracker (registers Notifier observer + attaches to existing windows)
+  try {
+    const readingTimeTracker = (await import("./core/reading/ReadingTimeTracker")).default;
+    readingTimeTracker.initialize();
+  } catch (e) {
+    Zotero.debug("[Leadero] ReadingTimeTracker global init failed: " + e);
+  }
+
   await Promise.allSettled(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
   );
@@ -380,10 +390,22 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 
   // Initialize Enhanced UI components
   SemanticSearchPanel.initialize(win);
+
+  // Initialize reading time tracker for this window
+  try {
+    const readingTimeTracker = (await import("./core/reading/ReadingTimeTracker")).default;
+    readingTimeTracker.initializeWindow(win);
+  } catch (e) {
+    Zotero.debug("[Leadero] ReadingTimeTracker window init failed: " + e);
+  }
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
   SemanticSearchPanel.destroy();
+  try {
+    const readingTimeTracker = (await import("./core/reading/ReadingTimeTracker")).default;
+    readingTimeTracker.destroyWindow(win);
+  } catch (e) { Zotero.debug("[Leadero] ReadingTimeTracker window cleanup error: " + e); }
   unregisterSidebar(win);
   unregisterReaderSections();
   unregisterToolbarButton(win);
@@ -410,6 +432,20 @@ async function onShutdown(): Promise<void> {
     await tokenUsageStore.destroy();
   } catch (e) {
     Zotero.debug("[Leadero] TokenUsageStore shutdown error: " + e);
+  }
+
+  // Flush reading time buffer and destroy tracker
+  try {
+    const readingTimeStore = (await import("./core/reading/ReadingTimeStore")).default;
+    await readingTimeStore.destroy();
+  } catch (e) {
+    Zotero.debug("[Leadero] ReadingTimeStore shutdown error: " + e);
+  }
+  try {
+    const readingTimeTracker = (await import("./core/reading/ReadingTimeTracker")).default;
+    readingTimeTracker.destroy();
+  } catch (e) {
+    Zotero.debug("[Leadero] ReadingTimeTracker shutdown error: " + e);
   }
 
   // Destroy P0 utility singletons (if initialized)
@@ -612,6 +648,64 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       } catch (e) {
         Zotero.debug(`[Leadero] brainClearKnowledge failed: ${e}`);
         Services.prompt.alert(null, "Leadero", `Failed to clear knowledge: ${e}`);
+      }
+      break;
+    }
+
+    case "resetAllData": {
+      const feedbackEl = prefWindow?.document.getElementById(
+        `zotero-prefpane-${config.addonRef}-feedback-reset-all`
+      ) as HTMLElement | null;
+      try {
+        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
+          || (Zotero as any).getMainWindow();
+
+        // First confirmation: explain consequences
+        const confirmed = ps?.confirm(
+          ps instanceof Window ? ps : undefined,
+          getString("pref-reset-all-confirm"),
+        );
+        if (!confirmed) break;
+
+        // Second confirmation: require typing RESET
+        const input = { value: "" };
+        const ok = Services.prompt.prompt(
+          null,
+          "Leadero",
+          getString("pref-reset-all-prompt"),
+          input,
+          null as any,
+          null as any,
+        );
+        if (!ok || input.value.trim() !== "RESET") break;
+
+        // Drop all leadero_* tables (forward-compatible: query sqlite_master)
+        const tables = Zotero.DB.columnQuery(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'leadero_%'"
+        ) as string[] | null;
+        if (tables) {
+          for (const table of tables) {
+            Zotero.DB.query(`DROP TABLE IF EXISTS "${table}"`);
+          }
+        }
+
+        // Delete all plugin preferences in one shot
+        Services.prefs.deleteBranch(`${config.prefsPrefix}.`);
+
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-reset-all-success");
+          feedbackEl.className = "connection-message success";
+        } else {
+          Services.prompt.alert(null, "Leadero", getString("pref-reset-all-success"));
+        }
+      } catch (e) {
+        Zotero.debug(`[Leadero] resetAllData failed: ${e}`);
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-reset-all-failed", { args: { error: String(e) } });
+          feedbackEl.className = "connection-message error";
+        } else {
+          Services.prompt.alert(null, "Leadero", `Failed to reset all data: ${e}`);
+        }
       }
       break;
     }

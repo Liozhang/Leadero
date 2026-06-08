@@ -347,6 +347,57 @@
   border-radius: 2px;
 }
 
+/* ── Dashboard Tab Bar ── */
+.leadero-root .usage-dashboard-tabs {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  margin-bottom: var(--space-4);
+}
+
+.leadero-root .usage-dashboard-tab {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  padding: var(--space-1-5) var(--space-5);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md);
+  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-secondary, #666666);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.leadero-root .usage-dashboard-tab:hover {
+  background: var(--fill-quinary, #f5f5f5);
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .usage-dashboard-tab.active {
+  background: var(--accent-blue, #2ea8e5);
+  color: #ffffff;
+  border-color: var(--accent-blue, #2ea8e5);
+}
+
+/* ── Reading Stats Grid ── */
+.leadero-root .reading-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+/* ── Reading Bar Segment ── */
+.leadero-root .reading-bar-segment {
+  height: 100%;
+  cursor: default;
+  transition: opacity var(--transition-fast);
+}
+
+.leadero-root .reading-bar-segment:hover {
+  opacity: 0.75;
+}
+
 /* ── Empty State ── */
 .leadero-root .usage-empty {
   display: flex;
