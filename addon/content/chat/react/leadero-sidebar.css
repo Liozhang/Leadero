@@ -199,29 +199,71 @@
   background: var(--material-sidepane, #ffffff);
 }
 .leadero-root .translate-panel-source {
-  flex-shrink: 0; max-height: 35%; overflow: hidden;
+  flex-shrink: 0; max-height: 25%; overflow: hidden;
   border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
   padding: var(--space-3);
+}
+.leadero-root .translate-panel-source-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--space-1);
 }
 .leadero-root .translate-panel-source-label {
   font-size: var(--text-2xs); font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.04em; color: var(--fill-tertiary, #999);
-  margin-bottom: var(--space-1);
 }
 .leadero-root .translate-panel-source-text {
   font-size: var(--text-sm); color: var(--fill-secondary, #555);
-  line-height: 1.6; max-height: 20vh; overflow-y: auto;
+  line-height: 1.6; max-height: 15vh; overflow-y: auto;
   white-space: pre-wrap; word-break: break-word;
 }
+.leadero-root .translate-panel-placeholder-inline {
+  font-size: var(--text-sm); color: var(--fill-tertiary, #999);
+  padding: var(--space-2) 0;
+}
 .leadero-root .translate-panel-refresh-btn {
-  display: inline-block; margin-top: var(--space-2);
-  padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: var(--space-0-5);
+  padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-sm);
   border: none; background: transparent;
   color: var(--accent-blue, #2ea8e5); font-size: var(--text-2xs);
   cursor: pointer; font-weight: 500;
 }
 .leadero-root .translate-panel-refresh-btn:hover { text-decoration: underline; }
 
+/* ── Language bar ── */
+.leadero-root .translate-panel-lang-bar {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
+  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  background: #f7f7f7;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999);
+}
+.leadero-root .translate-panel-lang-auto {
+  white-space: nowrap; font-weight: 500;
+}
+.leadero-root .translate-panel-lang-arrow {
+  color: var(--fill-quarternary, #ccc);
+}
+.leadero-root .translate-panel-lang-input {
+  flex: 1; min-width: 0;
+  padding: var(--space-0-5) var(--space-2);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  font-size: var(--text-xs);
+  color: var(--fill-primary, #1a1a1a);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.leadero-root .translate-panel-lang-input:focus {
+  border-color: var(--accent-blue, #2ea8e5);
+}
+.leadero-root .translate-panel-lang-input::placeholder {
+  color: var(--fill-quarternary, #ccc);
+}
+
+/* ── Result area ── */
 .leadero-root .translate-panel-result-area {
   flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-3);
 }
