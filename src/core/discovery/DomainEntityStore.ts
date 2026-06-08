@@ -129,6 +129,7 @@ class DomainEntityStore {
   }
 
   async deleteDomain(id: string): Promise<void> {
+    if (!id) throw new Error('deleteDomain: id is required');
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(`DELETE FROM leadero_domain_activities WHERE domain_id = ?`, [id]);
       await Zotero.DB.queryAsync(`DELETE FROM leadero_entity_relations WHERE domain_id = ?`, [id]);
@@ -246,6 +247,7 @@ class DomainEntityStore {
   }
 
   async deleteEntity(entityId: number): Promise<void> {
+    if (!entityId) throw new Error('deleteEntity: entityId is required');
     await Zotero.DB.executeTransaction(async () => {
       // Also remove relations referencing this entity
       const entity = await this.getEntity(entityId);

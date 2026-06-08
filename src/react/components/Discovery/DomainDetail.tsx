@@ -158,12 +158,15 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     if (!confirmed) return;
     try {
       await discRequest('discovery.deleteDomain', { id: domainId });
-      onDeleteDomain?.(domainId);
+      // Navigate back to list — do NOT call onDeleteDomain(domainId) here,
+      // because onDeleteDomain is DiscoveryDashboard.handleDeleteDomain which
+      // sends a second deleteDomain request, causing double deletion.
+      onBack();
     } catch (e: any) {
       const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-delete-domain-error') || 'Failed to delete domain');
       setDomainError(msg);
     }
-  }, [domainId, domain?.name, onDeleteDomain]);
+  }, [domainId, domain?.name, onBack]);
 
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
 

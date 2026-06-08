@@ -162,8 +162,9 @@ export class DiscoveryWindowBridge {
           break;
         }
         case 'discovery.deleteDomain': {
+          if (!payload?.id) { error = 'deleteDomain: missing domain id'; break; }
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
-          await store.deleteDomain(payload?.id);
+          await store.deleteDomain(payload.id);
           result = true;
           break;
         }
@@ -273,8 +274,9 @@ export class DiscoveryWindowBridge {
           break;
         }
         case 'discovery.deleteEntity': {
+          if (!payload?.entityId) { error = 'deleteEntity: missing entity id'; break; }
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
-          await store.deleteEntity(payload?.entityId);
+          await store.deleteEntity(payload.entityId);
           result = { deleted: true };
           break;
         }
