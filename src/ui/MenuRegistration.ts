@@ -6,7 +6,6 @@
  */
 
 import { getString } from "../utils/locale";
-import chatWindowManager from "./chat/ChatWindowManager";
 
 const MENU_ID = "leadero-collectionmenu";
 const MENU_POPUP_ID = `${MENU_ID}-popup`;
@@ -48,62 +47,6 @@ const MENU_ITEMS: CollectionMenuItemDef[] = [
         errMsg.addDescription(`Build index failed: ${e.message || e}`);
         errMsg.show();
         errMsg.startCloseTimer(5000);
-      }
-    },
-  },
-  {
-    id: "ask-collection",
-    l10n: "menu-ask-collection",
-    action: async (collection) => {
-      try {
-        await chatWindowManager.openChat({
-          context: { collectionId: collection.id },
-          initialPrompt: `I want to ask questions about papers in the collection "${collection.name}".`,
-        });
-      } catch (e: any) {
-        showNotification(`Failed: ${e.message || e}`);
-      }
-    },
-  },
-  {
-    id: "synthesize",
-    l10n: "menu-synthesize",
-    action: async (collection) => {
-      try {
-        await chatWindowManager.openChat({
-          context: { collectionId: collection.id },
-          initialPrompt: `Please synthesize all annotations in the collection "${collection.name}" into structured notes grouped by topic.`,
-        });
-      } catch (e: any) {
-        showNotification(`Failed: ${e.message || e}`);
-      }
-    },
-  },
-  {
-    id: "draft-review",
-    l10n: "menu-draft-review",
-    action: async (collection) => {
-      try {
-        await chatWindowManager.openChat({
-          context: { collectionId: collection.id },
-          initialPrompt: `Draft a literature review based on the papers in the collection "${collection.name}". Organize by themes, identify consensus and debates, and suggest future directions.`,
-        });
-      } catch (e: any) {
-        showNotification(`Failed: ${e.message || e}`);
-      }
-    },
-  },
-  {
-    id: "find-gaps",
-    l10n: "menu-find-gaps",
-    action: async (collection) => {
-      try {
-        await chatWindowManager.openChat({
-          context: { collectionId: collection.id },
-          initialPrompt: `Analyze the papers in the collection "${collection.name}" and identify research gaps — underexplored topics, methodological limitations, and unanswered questions.`,
-        });
-      } catch (e: any) {
-        showNotification(`Failed: ${e.message || e}`);
       }
     },
   },
