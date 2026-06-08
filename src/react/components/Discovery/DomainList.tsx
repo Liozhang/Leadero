@@ -9,7 +9,6 @@
 
 import React from 'react';
 import { getString } from '../../utils/locale';
-import { getStatusLabel } from './constants';
 import { StatusBadge } from '../ui/StatusBadge';
 import type { ResearchDomain } from '../../../types/discovery';
 
@@ -29,9 +28,10 @@ interface Props {
   onCreateClick: () => void;
   onSelectDomain: (id: string) => void;
   onRefresh: () => void;
+  onDeleteDomain?: (id: string) => void;
 }
 
-export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, onSelectDomain, onRefresh }) => {
+export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, onSelectDomain, onRefresh, onDeleteDomain }) => {
   return (
     <div className="discovery-dashboard" data-window="">
       <div className="discovery-header">
@@ -88,8 +88,26 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                 onClick={() => onSelectDomain(d.id)}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1, 4px)' }}>
-                  <span className="discovery-domain-name">{d.name}</span>
-                  <StatusBadge status={d.status} />
+                  <span className="discovery-domain-name">{d.name || '(unnamed)'}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <StatusBadge status={d.status} />
+                    {onDeleteDomain && (
+                      <button
+                        className="discovery-card-delete-btn"
+                        title={getString('discovery-delete-domain') || 'Delete'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const confirmed = window.confirm(
+                            (getString('discovery-delete-domain-confirm') || 'Delete this domain? This cannot be undone.')
+                          );
+                          if (!confirmed) return;
+                          onDeleteDomain(d.id);
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {d.scope && (
                   <div className="discovery-domain-scope">

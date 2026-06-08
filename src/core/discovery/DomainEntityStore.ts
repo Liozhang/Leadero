@@ -29,10 +29,20 @@ const BATCH_SIZE = 900;
  * Zotero DB wraps SELECT results in Proxy objects (db.js:677).
  * Proxy objects cannot survive postMessage structured clone,
  * so we unwrap them to plain objects before returning through the bridge.
+ *
+ * Uses Object.keys + explicit property copy instead of spread ({...r})
+ * to avoid triggering the Proxy get handler on inherited XPCOM prototype
+ * properties like QueryInterface in SpiderMonkey.
  */
 function unwrapRows(rows: any[]): any[] {
   if (!Array.isArray(rows)) return [];
-  return rows.map((r: any) => ({ ...r }));
+  return rows.map((r: any) => {
+    const obj: any = {};
+    for (const key of Object.keys(r)) {
+      try { obj[key] = r[key]; } catch { /* skip inaccessible property */ }
+    }
+    return obj;
+  });
 }
 
 function generateDomainId(): string {
@@ -57,10 +67,7 @@ class DomainEntityStore {
       const rows = await Zotero.DB.queryAsync(
         `SELECT * FROM leadero_domains ORDER BY updated_at DESC`,
       );
-      // Zotero DB wraps SELECT results in Proxy objects (db.js:677).
-      // Proxy objects cannot survive postMessage structured clone,
-      // so we must unwrap to plain objects here.
-      return rows.map((r: any) => ({ ...r }));
+      return unwrapRows(rows);
     } catch {
       // Table may not exist yet if schema initialization failed silently
       return [];
@@ -101,6 +108,7 @@ class DomainEntityStore {
     if (patch.scope !== undefined) { fields.push('scope = ?'); values.push(patch.scope); }
     if (patch.status !== undefined) { fields.push('status = ?'); values.push(patch.status); }
     if (patch.config !== undefined) { fields.push('config = ?'); values.push(patch.config); }
+    if (patch.mining_progress !== undefined) { fields.push('mining_progress = ?'); values.push(patch.mining_progress); }
 
     if (fields.length === 0) return;
 
@@ -222,6 +230,9 @@ class DomainEntityStore {
     if (patch.relevance_score !== undefined) { fields.push('relevance_score = ?'); values.push(patch.relevance_score); }
     if (patch.related_item_ids !== undefined) { fields.push('related_item_ids = ?'); values.push(patch.related_item_ids); }
     if (patch.is_in_library !== undefined) { fields.push('is_in_library = ?'); values.push(patch.is_in_library); }
+    if (patch.source !== undefined) { fields.push('source = ?'); values.push(patch.source); }
+    if (patch.source_urls !== undefined) { fields.push('source_urls = ?'); values.push(patch.source_urls); }
+    if (patch.source_queries !== undefined) { fields.push('source_queries = ?'); values.push(patch.source_queries); }
 
     if (fields.length === 0) return;
 
@@ -309,8 +320,9 @@ class DomainEntityStore {
        WHERE domain_id = ? ${typeFilter} ORDER BY confidence DESC LIMIT 500`,
       typeParams,
     );
+    const unwrappedEntities = unwrapRows(entityRows);
 
-    const nodes = entityRows.map((r: any) => ({
+    const nodes = unwrappedEntities.map((r: any) => ({
       id: `entity_${r.id}`,
       type: r.entity_type as EntityType,
       name: r.name,
@@ -318,7 +330,7 @@ class DomainEntityStore {
     }));
 
     // Get relations (edges) for these entities
-    const entityNames = entityRows.map((r: any) => r.name);
+    const entityNames = unwrappedEntities.map((r: any) => r.name);
     if (entityNames.length === 0) return { nodes: [], edges: [] };
 
     // Build edge list — batch by entity names in chunks
@@ -331,7 +343,7 @@ class DomainEntityStore {
          WHERE domain_id = ? AND source_name IN (${placeholders}) AND target_name IN (${placeholders})`,
         [domainId, ...batch, ...batch],
       );
-      for (const r of relRows as any[]) {
+      for (const r of unwrapRows(relRows)) {
         const sourceNode = nodes.find(n => n.name === r.source_name && n.type === r.source_type);
         const targetNode = nodes.find(n => n.name === r.target_name && n.type === r.target_type);
         if (sourceNode && targetNode) {

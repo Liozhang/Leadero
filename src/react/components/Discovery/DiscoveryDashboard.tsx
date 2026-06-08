@@ -90,11 +90,16 @@ export const DiscoveryDashboard: React.FC = () => {
     fetchDomains();
   }, [fetchDomains]);
 
-  const handleDeleteDomain = useCallback((_deletedId: string) => {
+  const handleDeleteDomain = useCallback(async (domainId: string) => {
     setError(null);
-    setView('list');
-    setSelectedDomainId(null);
-    fetchDomains();
+    try {
+      await discRequest('discovery.deleteDomain', { id: domainId });
+      setView('list');
+      setSelectedDomainId(null);
+      fetchDomains();
+    } catch (e: any) {
+      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-delete-domain-error') || 'Failed to delete domain'));
+    }
   }, [fetchDomains]);
 
   // ── Error state ──
@@ -147,6 +152,7 @@ export const DiscoveryDashboard: React.FC = () => {
       onCreateClick={() => setView('create')}
       onSelectDomain={handleSelectDomain}
       onRefresh={fetchDomains}
+      onDeleteDomain={handleDeleteDomain}
     />
   );
 };

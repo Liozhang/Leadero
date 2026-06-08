@@ -230,6 +230,9 @@ export interface UpdateEntityPayload {
   relevance_score?: number;
   related_item_ids?: string;
   is_in_library?: number;
+  source?: string;
+  source_urls?: string;
+  source_queries?: string;
 }
 
 export interface EntityGraph {

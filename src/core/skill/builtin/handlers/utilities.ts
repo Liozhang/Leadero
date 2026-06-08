@@ -97,15 +97,7 @@ const handlers = {
 
     const targetLangDesc = executeSkill.getLanguageName(targetLanguage);
 
-    const systemPrompt = `You are a professional academic translator.
-Translate the following text from ${sourceLangDesc} to ${targetLangDesc}.
-
-Guidelines:
-1. Preserve academic terminology and proper nouns
-2. Maintain the original tone and style
-3. Keep mathematical formulas and citations unchanged
-4. If the text contains mixed languages, translate only the target portions
-5. Output ONLY the translated text, no explanations`;
+    const systemPrompt = `Translate the following text from ${sourceLangDesc} to ${targetLangDesc}. Output ONLY the translated text.`;
 
     try {
       // Get AI Provider

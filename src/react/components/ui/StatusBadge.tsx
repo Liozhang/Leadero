@@ -23,10 +23,14 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   size = 'sm',
   className,
 }) => {
-  const displayLabel = label ?? getString(`discovery-status-${status}`);
+  const validStatuses = ['draft', 'mining', 'active', 'paused', 'archived'];
+  const normalizedStatus = validStatuses.includes(status) ? status : 'draft';
+  const displayLabel = label ?? (validStatuses.includes(status)
+    ? getString(`discovery-status-${status}`)
+    : status || 'Unknown');
   const classes = [
     'discovery-status-badge',
-    status,
+    normalizedStatus,
     size,
     status === 'mining' ? 'discovery-status-pulse' : '',
     className,
