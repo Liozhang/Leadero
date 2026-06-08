@@ -6,7 +6,7 @@
  */
 
 import { getLocaleID } from '../utils/locale';
-import { getPrefDynamic } from '../utils/prefs';
+import { getPref } from '../utils/prefs';
 
 const registeredPaneIDs: string[] = [];
 
@@ -53,7 +53,7 @@ export function registerReaderSections(win: Window): void {
   const pluginID = _globalThis.addon.data.config.addonID;
 
   // Translate section — reader only, disabled by default
-  if (getPrefDynamic('translate.enabled')) {
+  if (getPref('translate.enabled')) {
     const translatePaneID = mgr.registerSection({
       paneID: 'leadero-translate',
       pluginID,

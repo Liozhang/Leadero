@@ -34,7 +34,7 @@ const PREF_PREFIX = "extensions.zotero.leadero";
 
 function isAnalysisEnabled(): boolean {
   try {
-    return getPref("pdfAnalysis.enabled" as any) as boolean;
+    return getPref("pdfAnalysis.enabled") as boolean;
   } catch {
     return true;
   }

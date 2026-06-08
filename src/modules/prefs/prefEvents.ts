@@ -150,6 +150,37 @@ export function bindButtonEvents() {
     }
   }
 
+  // ── Discovery Blacklist (domains + journals) ──
+  {
+    const domainsEl = doc.getElementById(`${PREFIX}-discovery-blacklist-domains`) as HTMLTextAreaElement | null;
+    const journalsEl = doc.getElementById(`${PREFIX}-discovery-blacklist-journals`) as HTMLTextAreaElement | null;
+
+    function loadBlacklist() {
+      const raw = getPref("discovery.blacklist") as string;
+      let domains: string[] = [];
+      let journals: string[] = [];
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          domains = parsed.domains || [];
+          journals = parsed.journals || [];
+        } catch { /* ignore corrupt data */ }
+      }
+      if (domainsEl) domainsEl.value = domains.join("\n");
+      if (journalsEl) journalsEl.value = journals.join("\n");
+    }
+
+    function saveBlacklist() {
+      const domains = (domainsEl?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
+      const journals = (journalsEl?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
+      setPref("discovery.blacklist", JSON.stringify({ domains, journals }));
+    }
+
+    loadBlacklist();
+    domainsEl?.addEventListener("input", saveBlacklist);
+    journalsEl?.addEventListener("input", saveBlacklist);
+  }
+
   // ── MinerU PDF Parser ──
   {
     const mineruEnabled = doc.getElementById(`${PREFIX}-mineru-enabled`) as HTMLInputElement | null;
