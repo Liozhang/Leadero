@@ -16,8 +16,9 @@
   font-size: var(--text-base);
   color: var(--fill-primary, #1a1a1a);
   background: var(--material-sidepane, #ffffff);
-  overflow: hidden;
+  overflow-y: auto;
   padding: var(--space-6);
+  gap: var(--space-6);
 }
 
 .leadero-root .usage-content-header {
@@ -86,11 +87,24 @@
   font-weight: 500;
 }
 
-/* ── Section Options Bar (range selector, breakdown tabs) ── */
+/* ── Section Options Bar (breakdown tabs / range selector) ── */
 .leadero-root .usage-options-bar {
   display: flex;
   gap: var(--space-2);
+}
+
+.leadero-root .usage-range-bar {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.leadero-root .usage-breakdown-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   margin-bottom: var(--space-4);
+  flex-wrap: wrap;
 }
 
 /* Reuse brain-btn system */
@@ -222,15 +236,8 @@
   border-color: var(--fill-primary, #333);
 }
 
-/* ── Scroll Area (wraps heatmap + breakdown) ── */
-.leadero-root .usage-scroll-area {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
+/* ── Scroll Area (removed: sections now flat) ── */
+/* Replaced by gap on .usage-dashboard */
 
 /* ── Breakdown ── */
 .leadero-root .usage-breakdown {

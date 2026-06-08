@@ -170,22 +170,9 @@ export function UsageDashboard(): React.ReactElement {
 
           <UsageStatsCards stats={stats} />
 
-          <div className="usage-options-bar">
-            {(['7d', '30d', 'all'] as RangeType[]).map(r => (
-              <button
-                key={r}
-                className={`brain-btn ${range === r ? 'active' : ''}`}
-                onClick={() => setRange(r)}
-              >
-                {getString(`usage-${r}`)}
-              </button>
-            ))}
-          </div>
+          <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
 
-          <div className="usage-scroll-area">
-            <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
-            <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} />
-          </div>
+          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} range={range} onRangeChange={setRange} />
         </>
       ) : (
         <div className="usage-empty">
@@ -339,9 +326,10 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
 });
 
 /* ── Breakdown ── */
-const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange, itemNames, collectionNames }: {
+const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange, itemNames, collectionNames, range, onRangeChange }: {
   stats: UsageStats; view: BreakdownView; onViewChange: (v: BreakdownView) => void;
   itemNames: Record<number, string>; collectionNames: Record<number, string>;
+  range: RangeType; onRangeChange: (r: RangeType) => void;
 }): React.ReactElement {
   const tabs: { id: BreakdownView; labelKey: string }[] = [
     { id: 'model', labelKey: 'usage-by-model' },
@@ -378,16 +366,29 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
 
   return (
     <div className="usage-breakdown">
-      <div className="usage-options-bar">
-        {tabs.map(t => (
-          <button
-            key={t.id}
-            className={`brain-btn ${view === t.id ? 'active' : ''}`}
-            onClick={() => onViewChange(t.id)}
-          >
-            {getString(t.labelKey)}
-          </button>
-        ))}
+      <div className="usage-breakdown-toolbar">
+        <div className="usage-options-bar">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              className={`brain-btn ${view === t.id ? 'active' : ''}`}
+              onClick={() => onViewChange(t.id)}
+            >
+              {getString(t.labelKey)}
+            </button>
+          ))}
+        </div>
+        <div className="usage-range-bar">
+          {(['7d', '30d', 'all'] as RangeType[]).map(r => (
+            <button
+              key={r}
+              className={`brain-btn ${range === r ? 'active' : ''}`}
+              onClick={() => onRangeChange(r)}
+            >
+              {getString(`usage-${r}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {hasRows ? (
