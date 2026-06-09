@@ -1,13 +1,25 @@
-# Leadero
+<p align="center">
+  <img src="addon/content/icons/icon.svg" width="96" alt="Leadero" />
+  &nbsp;+&nbsp;
+  <img src="addon/content/icons/zotero-z.svg" width="64" alt="Zotero" />
+</p>
 
-> **Leading open academic agent for Zotero**
-> *Instead of reinventing the wheel, let's make it better together.*
+<h1 align="center">Leadero</h1>
 
-[![Zotero](https://img.shields.io/badge/Zotero-8.x-blue)](https://www.zotero.org/)
-[![License](https://img.shields.io/badge/License-AGPL--blue.svg)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)](https://www.typescriptlang.org/)
+<p align="center">
+  <strong>Leading open academic agent for Zotero</strong><br>
+  <em>Instead of reinventing the wheel, let's make it better together.</em>
+</p>
 
-[中文版本](README-zh.md)
+<p align="center">
+  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-8.x-blue" alt="Zotero" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--blue.svg" alt="License" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-blue" alt="TypeScript" /></a>
+</p>
+
+<p align="center">
+  <a href="README-zh.md">中文版本</a>
+</p>
 
 A lightweight AI Agent plugin that brings intelligent conversations, the Soul personality system, and 160+ built-in tools to Zotero 8.
 
@@ -66,7 +78,7 @@ A lightweight AI Agent plugin that brings intelligent conversations, the Soul pe
 
 1. **Download the plugin**
    ```bash
-   git clone https://github.com/user/leadero.git
+   git clone https://github.com/Liozhang/leadero.git
    cd leadero
    npm install
    npm run build
@@ -293,8 +305,8 @@ This project is licensed under [AGPL-3.0](LICENSE).
 
 ## 📮 Contact
 
-- Issues: [GitHub Issues](https://github.com/user/leadero/issues)
-- Discussions: [GitHub Discussions](https://github.com/user/leadero/discussions)
+- Issues: [GitHub Issues](https://github.com/Liozhang/leadero/issues)
+- Discussions: [GitHub Discussions](https://github.com/Liozhang/leadero/discussions)
 
 ---
 

@@ -1,15 +1,25 @@
-# Leadero
+<p align="center">
+  <img src="addon/content/icons/icon.svg" width="96" alt="Leadero" />
+  &nbsp;+&nbsp;
+  <img src="addon/content/icons/zotero-z.svg" width="64" alt="Zotero" />
+</p>
 
-> **Leading open academic agent for Zotero**
-> *与其从头造轮子，不如一起让它转得更好。*
+<h1 align="center">Leadero</h1>
 
-[English](README.md)
+<p align="center">
+  <strong>Leading open academic agent for Zotero</strong><br>
+  <em>与其从头造轮子，不如一起让它转得更好。</em>
+</p>
 
-一个轻量级 AI Agent 插件，为 Zotero 8 带来智能对话、Soul 人格系统和 160+ 内置工具
+<p align="center">
+  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-8.x-blue" alt="Zotero" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--blue.svg" alt="License" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-blue" alt="TypeScript" /></a>
+</p>
 
-[![Zotero](https://img.shields.io/badge/Zotero-8.x-blue)](https://www.zotero.org/)
-[![License](https://img.shields.io/badge/License-AGPL--blue.svg)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)](https://www.typescriptlang.org/)
+<p align="center">
+  <a href="README.md">English</a>
+</p>
 
 ## ✨ 特性
 
@@ -66,7 +76,7 @@
 
 1. **下载插件**
    ```bash
-   git clone https://github.com/user/leadero.git
+   git clone https://github.com/Liozhang/leadero.git
    cd leadero
    npm install
    npm run build
@@ -290,8 +300,8 @@ Leadero 服务于全球研究者。我们欢迎：
 
 ## 📮 联系方式
 
-- Issues: [GitHub Issues](https://github.com/user/leadero/issues)
-- Discussions: [GitHub Discussions](https://github.com/user/leadero/discussions)
+- Issues: [GitHub Issues](https://github.com/Liozhang/leadero/issues)
+- Discussions: [GitHub Discussions](https://github.com/Liozhang/leadero/discussions)
 
 ---
 

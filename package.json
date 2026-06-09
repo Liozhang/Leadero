@@ -12,10 +12,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/user/leadero.git"
+    "url": "git+https://github.com/Liozhang/leadero.git"
   },
   "author": "Leadero Team",
-  "homepage": "https://github.com/user/leadero#readme",
+  "homepage": "https://github.com/Liozhang/leadero#readme",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "zotero-plugin serve",

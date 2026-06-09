@@ -19,7 +19,7 @@ export default defineConfig({
       ...pkg.config,
       author: pkg.author,
       description: pkg.description,
-      homepage: pkg.homepage || "https://github.com/user/leadero",
+      homepage: pkg.homepage || "https://github.com/Liozhang/leadero",
       buildVersion: pkg.version,
       buildTime: "{{buildTime}}",
     },
