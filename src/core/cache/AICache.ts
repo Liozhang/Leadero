@@ -73,18 +73,23 @@ class AICacheManager {
   private persistentCache: any = null; // Zotero.CachedTypes instance
   private initialized = false;
   private periodicSaveTimer: number | null = null;
+  private cacheFilePath = "";
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
     try {
-      // Try to use Zotero 8's CachedTypes API
-      const CachedTypes = (Zotero as any).CachedTypes;
-      if (CachedTypes) {
-        this.persistentCache = CachedTypes;
-      }
+      // Use file-based storage instead of Zotero.Prefs
+      // (Zotero warns when >4KB is written to prefs)
+      this.cacheFilePath = PathUtils.join(
+        Zotero.DataDirectory.dir,
+        "leadero-ai-cache.json"
+      );
 
-      // Load cache from storage if available
+      // One-time migration: move data from old pref to file
+      await this.migrateFromPrefs();
+
+      // Load cache from file if available
       await this.loadFromStorage();
 
       this.startPeriodicSave();
@@ -185,14 +190,15 @@ class AICacheManager {
     this.stats.size = 0;
     this.stats.count = 0;
 
-    if (this.persistentCache) {
-      try {
-        this.persistentCache.clear("leadero-ai-cache");
-      } catch (e) {
-        Zotero.debug("[Leadero] AICache persistent clear error: " + e);
-      }
+    // Delete cache file
+    if (this.cacheFilePath) {
+      IOUtils.remove(this.cacheFilePath).catch(() => {});
     }
 
+    // Migrate: clear old pref data if present
+    try {
+      Zotero.Prefs.clear("extensions.zotero.leadero.aiCache");
+    } catch (_) {}
   }
 
   async getOrCompute<T>(
@@ -268,9 +274,24 @@ class AICacheManager {
     }
   }
 
+  /**
+   * One-time migration from Zotero.Prefs to file-based storage.
+   */
+  private async migrateFromPrefs(): Promise<void> {
+    try {
+      const oldData = Zotero.Prefs.get("extensions.zotero.leadero.aiCache") as string;
+      if (oldData && !(await IOUtils.exists(this.cacheFilePath))) {
+        await IOUtils.writeUTF8(this.cacheFilePath, oldData);
+        Zotero.Prefs.clear("extensions.zotero.leadero.aiCache");
+      }
+    } catch (_) {}
+  }
+
   private async loadFromStorage(): Promise<void> {
     try {
-      const cachedJSON = Zotero.Prefs.get("extensions.zotero.leadero.aiCache") as string;
+      if (!this.cacheFilePath || !(await IOUtils.exists(this.cacheFilePath))) return;
+
+      const cachedJSON = await IOUtils.readUTF8(this.cacheFilePath);
       if (cachedJSON) {
         const cached = JSON.parse(cachedJSON);
         const now = Date.now();
@@ -292,9 +313,10 @@ class AICacheManager {
 
   private async saveToStorage(): Promise<void> {
     try {
+      if (!this.cacheFilePath) return;
       const cacheObj = Object.fromEntries(this.cache.entries());
       const cacheJSON = JSON.stringify(cacheObj);
-      Zotero.Prefs.set("extensions.zotero.leadero.aiCache", cacheJSON);
+      await IOUtils.writeUTF8(this.cacheFilePath, cacheJSON);
     } catch (e) {
       Zotero.debug("[Leadero] AICache save error: " + e);
     }
