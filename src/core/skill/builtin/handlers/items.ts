@@ -1035,6 +1035,54 @@ const handlers = {
     };
   },
 
+  /**
+   * Read a specific section from the cached paper structure tree.
+   * Instant memory lookup — no PDF extraction involved.
+   */
+  async readSection(args: {
+    itemId: number;
+    sectionHeading: string;
+  }): Promise<any> {
+    try {
+      const { default: sectionTreeCache } = await import("../../../pdf/SectionTreeCache");
+      const { findSectionByHeading } = await import("../../../pdf/SectionTreeBuilder");
+
+      const tree = sectionTreeCache.get(args.itemId);
+      if (!tree) {
+        return { success: false, error: "Paper structure not loaded. The paper may not have been parsed yet, or there is no PDF attachment." };
+      }
+
+      const section = findSectionByHeading(tree, args.sectionHeading);
+      if (!section) {
+        // List available headings for the AI to retry
+        const available = listAllHeadings(tree.sections);
+        return {
+          success: false,
+          error: `Section "${args.sectionHeading}" not found. Available sections:\n${available}`,
+        };
+      }
+
+      return {
+        success: true,
+        headingText: section.headingText,
+        level: section.level,
+        startPage: section.startPage,
+        endPage: section.endPage,
+        charCount: section.charCount,
+        text: section.text,
+        children: section.children.map(c => ({
+          headingText: c.headingText,
+          level: c.level,
+          startPage: c.startPage,
+          endPage: c.endPage,
+          charCount: c.charCount,
+        })),
+      };
+    } catch (e: any) {
+      return { success: false, error: `Failed to read section: ${e.message}` };
+    }
+  },
+
 };
 
 export default handlers;
