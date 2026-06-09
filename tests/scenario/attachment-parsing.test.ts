@@ -117,6 +117,13 @@ describe("Scenario: Attachment Parsing & Misc Handlers", () => {
         },
         itemType: "journalArticle",
       };
+      // Ensure getAsync exists on Zotero.Items before stubbing
+      if (!(globalThis as any).Zotero.Items.getAsync) {
+        (globalThis as any).Zotero.Items.getAsync = async () => null;
+      }
+      if (!(globalThis as any).Zotero.Items.getAsync) {
+        (globalThis as any).Zotero.Items.getAsync = async () => null;
+      }
       sandbox.stub((globalThis as any).Zotero.Items, "getAsync").resolves(mockItem);
 
       await handleSendMessage(bundle.ctx, {
@@ -139,6 +146,9 @@ describe("Scenario: Attachment Parsing & Misc Handlers", () => {
         getField: (field: string) => field === "abstractNote" ? longAbstract : "",
         itemType: "journalArticle",
       };
+      if (!(globalThis as any).Zotero.Items.getAsync) {
+        (globalThis as any).Zotero.Items.getAsync = async () => null;
+      }
       sandbox.stub((globalThis as any).Zotero.Items, "getAsync").resolves(mockItem);
 
       await handleSendMessage(bundle.ctx, {
@@ -153,6 +163,9 @@ describe("Scenario: Attachment Parsing & Misc Handlers", () => {
 
     it("should gracefully skip when item not found", async () => {
       stubSendDeps();
+      if (!(globalThis as any).Zotero.Items.getAsync) {
+        (globalThis as any).Zotero.Items.getAsync = async () => null;
+      }
       sandbox.stub((globalThis as any).Zotero.Items, "getAsync").resolves(null);
 
       await handleSendMessage(bundle.ctx, {
@@ -260,6 +273,9 @@ describe("Scenario: Attachment Parsing & Misc Handlers", () => {
         getField: (field: string) => field === "title" ? "Test Paper" : "",
         itemType: "journalArticle",
       };
+      if (!(globalThis as any).Zotero.Items.getAsync) {
+        (globalThis as any).Zotero.Items.getAsync = async () => null;
+      }
       sandbox.stub((globalThis as any).Zotero.Items, "getAsync").resolves(mockItem);
 
       const quoteData = JSON.stringify({ text: "Key finding", page: 10 });

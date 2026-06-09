@@ -128,7 +128,10 @@ function findBibliographyStart(lines: string[]): number {
  */
 function extractDOI(text: string): string | undefined {
   const match = text.match(DOI_PATTERN);
-  return match ? match[0] : undefined;
+  if (!match) return undefined;
+  // Strip trailing punctuation not part of the DOI
+  const doi = match[0].replace(/[.,;:!?)\]]+$/, '');
+  return doi || undefined;
 }
 
 /**
@@ -170,6 +173,18 @@ function extractTitle(text: string): string | undefined {
   const titleMatch = cleaned.match(/(?:\(\d{4}\)|\d{4}[\.\s])\.?\s*([^.]+?)\./);
   if (titleMatch) {
     return titleMatch[1].trim();
+  }
+
+  // Vancouver: "Author AB, Jones CD. Title. Journal. Year;Vol(Issue):Pages."
+  const vancouverTitle = cleaned.match(/\.\s+([^.]+?)\.\s+[A-Z\u4e00-\u9fff][^.,;]+?\.\s*\d{4}\s*;/);
+  if (vancouverTitle) {
+    return vancouverTitle[1].trim();
+  }
+
+  // IEEE: "Author, \"Title,\" in Conference, Year, pp. ..."
+  const ieeeMatch = cleaned.match(/["\u201c]([^"\u201d]+)["\u201d]/);
+  if (ieeeMatch) {
+    return ieeeMatch[1].replace(/,$/, "").trim();
   }
 
   // Or: "Author A, Author B. Year. Title..."
@@ -225,13 +240,30 @@ function extractAuthors(text: string): string | undefined {
 function extractSource(text: string): string | undefined {
   // Remove leading reference number
   const cleaned = stripRefNumber(text).trim();
+  const cjkClass = "[A-Z\u4e00-\u9fff]";
+
+  // Pattern 0: Chinese references — "期刊名, 年份" or "期刊名, 年, 卷(期): 页码"
+  const chineseJournal = cleaned.match(/([^,，.]+?)[,，]\s*(?:\d{4}|(?:19|20)\d{2})/);
+  if (chineseJournal) {
+    const source = chineseJournal[1].trim();
+    if (source.length > 2 && /[\u4e00-\u9fff]/.test(source)) {
+      return source;
+    }
+  }
+
+  // Pattern 0.5: Vancouver — "Title. Journal. Year;Vol:Pages."
+  const vancouver = cleaned.match(/\.\s+([A-Z\u4e00-\u9fff][^.,;\n]+?)\.\s*\d{4}\s*;/);
+  if (vancouver) {
+    const source = vancouver[1].trim();
+    if (source.length > 3 && !source.includes("http")) {
+      return source;
+    }
+  }
 
   // Pattern 1: After title — "Author (Year). Title. Journal Name, vol, pp."
-  // Look for journal-like segment after the title period
   const afterTitle = cleaned.match(/\(\d{4}\)\.?\s*[^.]+\.\s*([A-Z][^.]+?)(?:,\s*\d|\.|$)/);
   if (afterTitle) {
     const source = afterTitle[1].trim();
-    // Filter out common false positives (too short, looks like a sentence)
     if (source.length > 5 && !source.includes("http") && !/^[a-z]/.test(source)) {
       return source;
     }
@@ -264,7 +296,7 @@ function extractSource(text: string): string | undefined {
 function resplitLongLines(fullText: string): string[] {
   // Split on patterns that typically indicate reference entries or section headers.
   // Insert a newline before each match so they start their own line.
-  const splitPattern = /(?=\s*(?:\[\d+\]|\d+\.\s+\w|\(\d{4}\)\s+\w|【\d+】)(?:\s|$))|(?<=\.\s)(?=[A-Z][a-z])/g;
+  const splitPattern = /(?=\s*(?:\[\d+\]|\d+\.\s+\w|\(\d{4}\)\s+\w|【\d+】|\d+\)\s+\w)(?:\s|$))/g;
   const resplit = fullText.replace(splitPattern, "\n");
   return resplit.split("\n");
 }
