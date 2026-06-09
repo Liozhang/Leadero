@@ -65,15 +65,15 @@ export class SemanticSearch {
       // Rewrite vague queries for better retrieval
       const effectiveQuery = await rewriteQuery(query);
 
-      let items: Zotero.Item[];
+      let itemIDs: number[];
       if (collectionID) {
         const collection = await Zotero.Collections.getAsync(collectionID);
-        items = collection ? await collection.getChildItems() : [];
+        const items = collection ? await collection.getChildItems() : [];
+        itemIDs = items.map(item => item.id);
       } else {
-        items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
+        // Use asIDs=true to avoid loading full item objects
+        itemIDs = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID, false, false, true) as number[];
       }
-
-      const itemIDs = items.map(item => item.id);
 
       // Find similar items using embeddings
       const similarItems = await this.embeddings.findSimilarItems(
@@ -128,9 +128,8 @@ export class SemanticSearch {
       // Create search text from item metadata
       const searchText = this.createItemSearchText(refItem);
 
-      // Get all items in the same library
-      const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
-      let candidateIDs = allItems.map(item => item.id);
+      // Get item IDs in the same library without loading full objects
+      let candidateIDs = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID, false, false, true) as number[];
 
       if (excludeSelf) {
         candidateIDs = candidateIDs.filter(id => id !== itemID);
@@ -188,36 +187,46 @@ export class SemanticSearch {
       // Generate embedding for reference note
       const queryEmbedding = await this.embeddings.embedText(plainText);
 
-      const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
-      const notes = allItems.filter(item => item.isNote() && item.id !== noteID);
+      // Query only note item IDs directly from DB to avoid loading all items
+      const noteIDs = await Zotero.DB.columnQueryAsync(
+        `SELECT itemID FROM items WHERE itemTypeID = ? AND libraryID = ? AND itemID != ?`,
+        [Zotero.ItemTypes.getID('note'), Zotero.Libraries.userLibraryID, noteID],
+      ) as number[];
 
+      // Batch load notes in chunks of 999 (IN clause limit)
+      const NOTE_BATCH = 900;
       const results: SimilarNoteResult[] = [];
-      for (const note of notes) {
-        const noteContent = note.getNote();
-        const plainText = this.stripHTML(noteContent);
+      for (let i = 0; i < noteIDs.length; i += NOTE_BATCH) {
+        const batchIDs = noteIDs.slice(i, i + NOTE_BATCH);
+        const noteItems = await Zotero.Items.getAsync(batchIDs);
 
-        const cached = await getEmbedding(note.id, 'text-embedding-3-small');
-        let noteEmbedding: number[] | null = null;
+        for (const note of noteItems) {
+          const noteContent = note.getNote();
+          const notePlainText = this.stripHTML(noteContent);
 
-        if (cached) {
-          noteEmbedding = cached.embedding;
-        } else {
-          noteEmbedding = await this.embeddings.embedText(plainText);
-          await storeEmbedding(note.id, noteEmbedding, 'text-embedding-3-small');
-        }
+          const cached = await getEmbedding(note.id, 'text-embedding-3-small');
+          let noteEmbedding: number[] | null = null;
 
-        const similarity = cosineSimilarity(queryEmbedding, noteEmbedding);
+          if (cached) {
+            noteEmbedding = cached.embedding;
+          } else {
+            noteEmbedding = await this.embeddings.embedText(notePlainText);
+            await storeEmbedding(note.id, noteEmbedding, 'text-embedding-3-small');
+          }
 
-        if (similarity >= threshold) {
-          results.push({
-            noteID: note.id,
-            similarity,
-            preview: plainText.substring(0, 100) + '...',
-          });
+          const similarity = cosineSimilarity(queryEmbedding, noteEmbedding);
 
-          results.sort((a, b) => b.similarity - a.similarity);
-          if (results.length > limit) {
-            results.splice(limit);
+          if (similarity >= threshold) {
+            results.push({
+              noteID: note.id,
+              similarity,
+              preview: notePlainText.substring(0, 100) + '...',
+            });
+
+            results.sort((a, b) => b.similarity - a.similarity);
+            if (results.length > limit) {
+              results.splice(limit);
+            }
           }
         }
       }
@@ -310,13 +319,13 @@ export class SemanticSearch {
     threshold = 0.90,
     onProgress?: (current: number, total: number) => void,
     batchSize = 200,
+    maxResults = 200,
   ): Promise<DuplicateResult[]> {
     const results: DuplicateResult[] = [];
 
     try {
-      const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
-      const itemMap = new Map<number, any>();
-      for (const item of allItems) itemMap.set(item.id, item);
+      // No need to load all items upfront — item names are fetched on-demand
+      // only for items that actually have duplicates.
 
       // Get total count first to plan batches
       const totalCount = await EmbeddingStore.getEmbeddingCount(EMBEDDING_MODEL);
@@ -325,13 +334,22 @@ export class SemanticSearch {
       const processedIDs = new Set<number>();
       let progressCounter = 0;
 
-      // Outer loop: load one batch at a time (anchor batch)
-      for (let outerOffset = 0; outerOffset < totalCount; outerOffset += batchSize) {
-        const outerBatch = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL, {
+      // Pre-load all batches once to avoid redundant DB reads.
+      // Each batch's embedding array is ~300KB (200 * 1536 * 4 bytes),
+      // so total memory is bounded by totalCount.
+      const allBatches: Array<Array<{ itemId: number; embedding: number[]; searchText?: string }>> = [];
+      for (let offset = 0; offset < totalCount; offset += batchSize) {
+        const batch = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL, {
           limit: batchSize,
-          offset: outerOffset,
+          offset,
         });
-        if (outerBatch.length === 0) break;
+        if (batch.length === 0) break;
+        allBatches.push(batch);
+      }
+
+      // Outer loop: iterate over batches
+      for (let outerIdx = 0; outerIdx < allBatches.length; outerIdx++) {
+        const outerBatch = allBatches[outerIdx];
 
         for (let i = 0; i < outerBatch.length; i++) {
           const entry = outerBatch[i];
@@ -349,12 +367,9 @@ export class SemanticSearch {
             }
           }
 
-          // Compare against subsequent batches
-          for (let innerOffset = outerOffset + batchSize; innerOffset < totalCount; innerOffset += batchSize) {
-            const innerBatch = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL, {
-              limit: batchSize,
-              offset: innerOffset,
-            });
+          // Compare against subsequent batches (already in memory)
+          for (let innerIdx = outerIdx + 1; innerIdx < allBatches.length; innerIdx++) {
+            const innerBatch = allBatches[innerIdx];
             for (const other of innerBatch) {
               if (processedIDs.has(other.itemId)) continue;
               const sim = cosineSimilarity(entry.embedding, other.embedding);
@@ -365,15 +380,27 @@ export class SemanticSearch {
           }
 
           if (duplicateIDs.length > 0) {
-            const refItem = itemMap.get(entry.itemId);
+            // Lazy-load the item only when we actually have duplicates
+            let displayName = `Item ${entry.itemId}`;
+            try {
+              const refItem = await Zotero.Items.getAsync(entry.itemId);
+              if (refItem) displayName = refItem.getDisplayName();
+            } catch { /* keep fallback name */ }
+
             results.push({
               itemID: entry.itemId,
               duplicateIDs,
               confidence: threshold,
-              reason: refItem?.getDisplayName?.() || `Item ${entry.itemId}`,
+              reason: displayName,
             });
             processedIDs.add(entry.itemId);
             duplicateIDs.forEach(id => processedIDs.add(id));
+
+            // Early termination when enough duplicate groups found
+            if (results.length >= maxResults) {
+              if (onProgress) onProgress(totalCount, totalCount);
+              return results;
+            }
           }
 
           progressCounter++;

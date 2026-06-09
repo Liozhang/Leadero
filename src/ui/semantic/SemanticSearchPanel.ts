@@ -411,26 +411,12 @@ export class SemanticSearchPanel {
 
   private async scanForDuplicates(): Promise<void> {
     const threshold = 0.90;
-    let processed = 0;
-    const results: Array<{ itemID: number; duplicateIDs: number[] }> = [];
 
     try {
-      const allItems = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
-
-      this.showProgress(0, allItems.length);
-
-      for (const item of allItems) {
-        const result = await SemanticSearch.findDuplicates(item.id, threshold);
-        if (result && result.duplicateIDs.length > 0) {
-          results.push({
-            itemID: result.itemID,
-            duplicateIDs: result.duplicateIDs,
-          });
-        }
-
-        processed++;
-        this.showProgress(processed, allItems.length);
-      }
+      const results = await SemanticSearch.scanLibraryForDuplicates(
+        threshold,
+        (current, total) => this.showProgress(current, total),
+      );
 
       this.displayDuplicateResults(results);
     } catch (error: any) {

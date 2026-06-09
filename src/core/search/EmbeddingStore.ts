@@ -273,8 +273,29 @@ class EmbeddingStore {
   }
 
   /**
-   * Rebuild index for all items that don't have embeddings yet
-   * Call this from hooks or a background task
+   * Get all item IDs that already have embeddings for a given model.
+   * Used by rebuildIndex to skip already-processed items.
+   */
+  async getEmbeddedItemIDs(model: string): Promise<Set<number>> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT item_id FROM leadero_embeddings WHERE model = ?`,
+        [model],
+      );
+      const ids = new Set<number>();
+      for (const row of rows || []) {
+        ids.add(row.item_id);
+      }
+      return ids;
+    } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getEmbeddedItemIDs failed: ${e}`);
+      return new Set();
+    }
+  }
+
+  /**
+   * Rebuild index for all items that don't have embeddings yet.
+   * Only processes items not already present in the embedding store.
    */
   async rebuildIndex(
     model: string,
@@ -286,39 +307,39 @@ class EmbeddingStore {
     let errors = 0;
 
     try {
+      const embeddedIDs = await this.getEmbeddedItemIDs(model);
       const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
-      const total = items.length;
 
-      for (const item of items) {
-        if (!item.isRegularItem() && !item.isNote()) continue;
+      const toProcess = items.filter(
+        (item: any) =>
+          (item.isRegularItem() || item.isNote()) &&
+          !embeddedIDs.has(item.id),
+      );
 
-        const existing = await this.getEmbedding(item.id, model);
-        if (!existing) {
-          try {
-            const searchText = createSearchTextFn(item);
-            if (!searchText.trim()) continue;
+      const total = toProcess.length;
 
-            const embedding = await embedFn(searchText);
-            // Wrap check+insert in transaction for atomicity
-            await Zotero.DB.executeTransaction(async () => {
-              // Re-check inside transaction to prevent race condition
-              const recheck = await this.getEmbedding(item.id, model);
-              if (!recheck) {
-                await this.storeEmbedding(
-                  item.id,
-                  embedding,
-                  model,
-                  searchText,
-                  item.isNote() ? 'note' : 'item',
-                );
-              }
-            });
-          } catch (e) {
-            errors++;
-            // Log the first few errors, then stay silent to avoid spam
-            if (errors <= 3) {
-              Zotero.debug(`[Leadero] EmbeddingStore.rebuildIndex item error #${errors}: ${e}`);
+      for (const item of toProcess) {
+        try {
+          const searchText = createSearchTextFn(item);
+          if (!searchText.trim()) continue;
+
+          const embedding = await embedFn(searchText);
+          await Zotero.DB.executeTransaction(async () => {
+            const recheck = await this.getEmbedding(item.id, model);
+            if (!recheck) {
+              await this.storeEmbedding(
+                item.id,
+                embedding,
+                model,
+                searchText,
+                item.isNote() ? 'note' : 'item',
+              );
             }
+          });
+        } catch (e) {
+          errors++;
+          if (errors <= 3) {
+            Zotero.debug(`[Leadero] EmbeddingStore.rebuildIndex item error #${errors}: ${e}`);
           }
         }
 

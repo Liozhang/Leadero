@@ -39,26 +39,17 @@ export function registerNotifier() {
 
       if (type === "item" && event === "add") {
         const itemIDs = ids as number[];
-        // Check if this is an annotation being added
+        const nonAnnotationItems: number[] = [];
         for (const id of itemIDs) {
           const item = await Zotero.Items.getAsync(id);
-          if (item && item.isAnnotation()) {
+          if (!item) continue;
+          if (item.isAnnotation()) {
             const parentID = item.parentID;
             if (parentID) {
               AutoAnalyzer.onAnnotationAdded(parentID);
               AutoActions.onAnnotationAdded(parentID);
             }
-          }
-        }
-      }
-
-      if (type === "item" && event === "add") {
-        const itemIDs = ids as number[];
-        // Filter out annotations (they're handled separately)
-        const nonAnnotationItems: number[] = [];
-        for (const id of itemIDs) {
-          const item = await Zotero.Items.getAsync(id);
-          if (item && !item.isAnnotation()) {
+          } else {
             nonAnnotationItems.push(id);
           }
         }

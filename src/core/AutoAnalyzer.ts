@@ -37,6 +37,8 @@ class AutoAnalyzer {
 
   private pendingAnalyses: Set<number> = new Set();
   private timers: Map<string, number> = new Map();
+  private analysisQueue: Set<number> = new Set();
+  private isAnalysisProcessing: boolean = false;
   private scanQueue: number[] = [];
   private isScanning: boolean = false;
   private minerUQueue: number[] = [];
@@ -87,18 +89,35 @@ class AutoAnalyzer {
   }
 
   private scheduleAnalysis(itemID: number, reason: string): void {
+    this.pendingAnalyses.add(itemID);
+    this.analysisQueue.add(itemID);
+
     const key = `analysis-${itemID}`;
     if (this.timers.has(key)) {
       clearTimeout(this.timers.get(key)!);
+      this.timers.delete(key);
     }
 
-    this.pendingAnalyses.add(itemID);
-
     const timer = (globalThis as any).setTimeout(() => {
-      this.executeAnalysis(itemID, reason);
+      this.timers.delete(key);
+      this.processAnalysisQueue();
     }, this.config.delay);
 
     this.timers.set(key, timer);
+  }
+
+  private async processAnalysisQueue(): Promise<void> {
+    if (this.isAnalysisProcessing) return;
+    this.isAnalysisProcessing = true;
+
+    while (this.analysisQueue.size > 0) {
+      const itemID = this.analysisQueue.values().next().value!;
+      this.analysisQueue.delete(itemID);
+      this.pendingAnalyses.delete(itemID);
+      await this.executeAnalysis(itemID, "queued");
+    }
+
+    this.isAnalysisProcessing = false;
   }
 
   private async executeAnalysis(itemID: number, reason: string): Promise<void> {
@@ -437,6 +456,7 @@ Respond in JSON format:
       this.timers.delete(key);
     }
     this.pendingAnalyses.delete(itemID);
+    this.analysisQueue.delete(itemID);
   }
 
   cancelAll(): void {
@@ -445,6 +465,8 @@ Respond in JSON format:
     }
     this.timers.clear();
     this.pendingAnalyses.clear();
+    this.analysisQueue.clear();
+    this.isAnalysisProcessing = false;
     this.scanQueue.length = 0;
     this.isScanning = false;
     this.minerUQueue.length = 0;
