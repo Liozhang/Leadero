@@ -24,6 +24,12 @@ export async function handleLoadSession(ctx: BridgeContext, payload: any): Promi
     ctx.setState({ sessionId: sid, sessionPersisted: true, activeResearchSessionId: null });
     PermissionManager.clearSessionCache(sid);
     ctx.notify('progress', { type: 'session_changed', sessionId: sid });
+
+    // Clear PDF section tree cache — new session may target a different paper
+    try {
+      const { default: sectionTreeCache } = await import('../../core/pdf/SectionTreeCache');
+      sectionTreeCache.clear();
+    } catch { /* cache clear is best-effort */ }
   }
   if (newSoulId) {
     ctx.setState({ soulId: newSoulId });
