@@ -124,8 +124,9 @@ pref-tab-semantic = 语义搜索 & 视觉
 pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 高级
-pref-enable-debug-label = 启用调试日志
-pref-timeout-label = 请求超时（毫秒）
+pref-enable-debug-label = 啟用調試日誌
+pref-ui-globe-animated-label = 首頁地球儀動畫
+pref-timeout-label = 請求逾時（毫秒）
 # 快捷键
 pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
 
@@ -176,8 +177,8 @@ pref-unified-col-features = 功能
 
 pref-detail-section-model = 模型參數
 pref-detail-section-provider = 供應商連接
-pref-detail-section-features = 功能分配
-pref-detail-features-desc = 勾選將此模型分配給對應功能（同一功能只能分配給一個模型）
+pref-detail-section-features = 模型能力
+pref-detail-features-desc = 勾選此模型支援的功能（用於功能分配篩選）
 
 pref-provider-edit = 編輯供應商
 pref-provider-edit-cancel = 取消編輯

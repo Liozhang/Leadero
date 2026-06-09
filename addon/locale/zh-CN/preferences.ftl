@@ -125,6 +125,7 @@ pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 高级
 pref-enable-debug-label = 启用调试日志
+pref-ui-globe-animated-label = 首页地球仪动画
 pref-timeout-label = 请求超时（毫秒）
 # 快捷键
 pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
@@ -190,8 +191,8 @@ pref-unified-col-features = 功能
 # 详情面板分区标题
 pref-detail-section-model = 模型参数
 pref-detail-section-provider = 供应商连接
-pref-detail-section-features = 功能分配
-pref-detail-features-desc = 勾选将此模型分配给对应功能（同一功能只能分配给一个模型）
+pref-detail-section-features = 模型能力
+pref-detail-features-desc = 勾选此模型支持的功能（用于功能分配筛选）
 
 # 供应商信息展示
 pref-provider-edit = 编辑供应商

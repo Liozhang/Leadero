@@ -125,6 +125,7 @@ pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Advanced
 pref-enable-debug-label = Enable debug logging
+pref-ui-globe-animated-label = Animate globe on home page
 pref-timeout-label = Request timeout (ms)
 # Shortcuts
 pref-shortcuts-desc = Customize keyboard shortcuts for Leadero actions
@@ -187,8 +188,8 @@ pref-unified-col-features = Features
 # Detail panel section titles
 pref-detail-section-model = Model Parameters
 pref-detail-section-provider = Provider Connection
-pref-detail-section-features = Feature Assignment
-pref-detail-features-desc = Check to assign this model to a feature (each feature can only be assigned to one model)
+pref-detail-section-features = Model Capabilities
+pref-detail-features-desc = Check the features this model supports (used to filter feature assignment)
 
 # Provider info display
 pref-provider-edit = Edit Provider

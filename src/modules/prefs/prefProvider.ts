@@ -239,15 +239,14 @@ export function initProviderModelUI(doc: Document) {
 
 // ==================== Unified Model List ====================
 
-/** Build a map of modelId -> feature names that use it */
+/** Build a map of model.configId -> capability names declared on that model */
 function buildFeatureMap(): Map<string, string[]> {
   const map = new Map<string, string[]>();
-  for (const feature of ALL_FEATURES) {
-    const assignedModelId = ConfigManager.getModelForFeature(feature as any);
-    if (!assignedModelId) continue;
-    const existing = map.get(assignedModelId) || [];
-    existing.push(feature);
-    map.set(assignedModelId, existing);
+  for (const model of ConfigManager.getAllModels()) {
+    const caps = model.capabilities || [];
+    if (caps.length > 0) {
+      map.set(model.id, [...caps]);
+    }
   }
   return map;
 }
@@ -313,7 +312,7 @@ export function renderUnifiedModelList(doc: Document) {
 
     // Feature badges (80px)
     const featureSpan = doc.createElement("span");
-    const assignedFeatures = featureMap.get(model.modelId) || [];
+    const assignedFeatures = featureMap.get(model.id) || [];
     if (assignedFeatures.length > 0) {
       const badge = doc.createElement("span");
       badge.className = "feature-badge";
@@ -356,27 +355,35 @@ export function renderUnifiedModelList(doc: Document) {
 
 // ==================== Feature Checkboxes ====================
 
-function updateFeatureCheckboxes(doc: Document, modelId: string) {
+function updateFeatureCheckboxes(doc: Document, modelConfigId: string) {
+  const model = ConfigManager.getModel(modelConfigId);
+  const caps = new Set(model?.capabilities || []);
   for (const feature of ALL_FEATURES) {
     const checkbox = doc.getElementById(`leadero-feature-${feature}`) as any;
     if (!checkbox) continue;
-    const assignedModelId = ConfigManager.getModelForFeature(feature as any);
-    checkbox.checked = assignedModelId === modelId;
+    checkbox.checked = caps.has(feature);
   }
 }
 
 function handleFeatureCheckboxChange(doc: Document, feature: string, checked: boolean) {
-  const modelId = currentSelectedModelId;
-  if (!modelId) return;
+  const modelConfigId = currentSelectedModelId;
+  if (!modelConfigId) return;
 
-  const model = ConfigManager.getModel(modelId);
+  const model = ConfigManager.getModel(modelConfigId);
   if (!model) return;
 
-  if (checked) {
-    ConfigManager.setModelForFeature(feature as any, model.modelId);
-  } else {
-    ConfigManager.setModelForFeature(feature as any, "");
+  if (!model.capabilities) model.capabilities = [];
+  const idx = model.capabilities.indexOf(feature);
+  if (checked && idx < 0) {
+    model.capabilities.push(feature);
+  } else if (!checked && idx >= 0) {
+    model.capabilities.splice(idx, 1);
   }
+  // Sync supportsVision when vision capability changes
+  if (feature === "vision") {
+    model.supportsVision = checked;
+  }
+  ConfigManager.updateModel(model);
 
   // Refresh feature badges in list
   renderUnifiedModelList(doc);
@@ -566,7 +573,7 @@ function showModelDetail(doc: Document, modelId?: string) {
     detail.style.display = "";
     confirmBtn.textContent = getString("pref-model-add-confirm");
     if (cancelBtn) cancelBtn.style.display = "";
-    if (featureCheckboxesEl) featureCheckboxesEl.style.display = "none";
+    if (featureCheckboxesEl) featureCheckboxesEl.style.display = "";
     // Set modal title
     const modalTitle = doc.getElementById("leadero-modal-title") as HTMLElement | null;
     if (modalTitle) modalTitle.textContent = getString("pref-model-add");
@@ -585,6 +592,12 @@ function showModelDetail(doc: Document, modelId?: string) {
     if (maxOutputInput) maxOutputInput.value = "";
     if (thinkingCheckbox) thinkingCheckbox.checked = false;
     if (visionCheckbox) visionCheckbox.checked = false;
+
+    // Clear capability checkboxes
+    for (const feature of ALL_FEATURES) {
+      const cb = doc.getElementById(`leadero-feature-${feature}`) as any;
+      if (cb) cb.checked = false;
+    }
 
     // Clear provider fields
     const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
@@ -656,8 +669,8 @@ function showModelDetail(doc: Document, modelId?: string) {
     loadProviderFields(doc, model.providerId);
   }
 
-  // Update feature checkboxes
-  updateFeatureCheckboxes(doc, model.modelId);
+  // Update capability checkboxes
+  updateFeatureCheckboxes(doc, model.id);
 
   clearTestStatus(doc, "leadero-model-test-status", "leadero-model-test-message");
   clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");
@@ -759,7 +772,7 @@ function populateFeatureConfigModal(doc: Document) {
   // Clear previous content
   while (grid.firstChild) grid.removeChild(grid.firstChild);
 
-  const allModels = ConfigManager.getAllModels();
+  const allProviders = ConfigManager.getAllProviders();
 
   for (const feature of ALL_FEATURES) {
     const fk = feature as FeatureKey;
@@ -781,10 +794,13 @@ function populateFeatureConfigModal(doc: Document) {
     emptyItem.setAttribute("value", "");
     popup.appendChild(emptyItem);
 
-    // All models
-    for (const model of allModels) {
+    // Only models with matching capability (fallback to all)
+    const candidates = ConfigManager.getModelsByCapability(feature as any);
+    for (const model of candidates) {
+      const provider = allProviders.find(p => p.id === model.providerId);
+      const displayName = provider ? `${model.modelId} (${provider.name})` : model.modelId;
       const item = createXUL(doc, "menuitem");
-      item.setAttribute("label", model.modelId);
+      item.setAttribute("label", displayName);
       item.setAttribute("value", model.modelId);
       popup.appendChild(item);
     }
@@ -1176,7 +1192,7 @@ function bindModelFieldSave(doc: Document) {
     });
   }
 
-  // Vision checkbox
+  // Vision checkbox — sync with capabilities
   const visionCheckbox = doc.getElementById("leadero-model-vision") as any;
   if (visionCheckbox) {
     visionCheckbox.addEventListener("change", () => {
@@ -1184,14 +1200,13 @@ function bindModelFieldSave(doc: Document) {
         const model = ConfigManager.getModel(currentSelectedModelId);
         if (model) {
           model.supportsVision = visionCheckbox.checked;
+          // Sync capabilities array
+          if (!model.capabilities) model.capabilities = [];
+          const idx = model.capabilities.indexOf("vision");
+          if (visionCheckbox.checked && idx < 0) model.capabilities.push("vision");
+          else if (!visionCheckbox.checked && idx >= 0) model.capabilities.splice(idx, 1);
           ConfigManager.updateModel(model);
-          // Clear vision feature assignment if this model no longer supports it
-          if (!visionCheckbox.checked) {
-            const assigned = ConfigManager.getModelForFeature("vision" as any);
-            if (assigned === model.modelId) {
-              ConfigManager.setModelForFeature("vision" as any, "");
-            }
-          }
+          renderUnifiedModelList(doc);
         }
       }
     });
@@ -1460,6 +1475,7 @@ async function handleAddModel(doc: Document) {
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
     supportsVision: (doc.getElementById("leadero-model-vision") as any)?.checked || false,
+    capabilities: ALL_FEATURES.filter(f => (doc.getElementById(`leadero-feature-${f}`) as any)?.checked),
   };
 
   ConfigManager.addModel(newModel);

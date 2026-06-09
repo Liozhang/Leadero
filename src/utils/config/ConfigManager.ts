@@ -136,13 +136,21 @@ class ConfigManagerClass {
       }
       if (Array.isArray(parsed)) {
         this.models = parsed.filter(isValidModel);
-        // Migrate old maxTokens → contextWindow
+        // Migrate old maxTokens → contextWindow; infer capabilities for legacy models
+        let needsSave = false;
         for (const model of this.models) {
           if ((model as any).maxTokens !== undefined && model.contextWindow === undefined) {
             model.contextWindow = (model as any).maxTokens;
             delete (model as any).maxTokens;
+            needsSave = true;
+          }
+          if (!model.capabilities) {
+            model.capabilities = [];
+            if (model.supportsVision) model.capabilities.push("vision");
+            needsSave = true;
           }
         }
+        if (needsSave) this.saveModels();
       }
     } catch {
       this.models = [];
@@ -281,6 +289,13 @@ class ConfigManagerClass {
   setModelForFeature(feature: AIFeature, modelId: string): void {
     setPrefDynamic(`ai.selection.${feature}`, modelId);
     this.invalidateRegistryCache();
+  }
+
+  /** Get models that declare a specific capability. Falls back to all models if none match. */
+  getModelsByCapability(feature: AIFeature): ModelConfig[] {
+    this.ensurePrefsLoaded();
+    const capable = this.models.filter(m => m.capabilities?.includes(feature));
+    return capable.length > 0 ? capable : this.models;
   }
 
   // ==================== Unified Config for AIProviderRegistry ====================

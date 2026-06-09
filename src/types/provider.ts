@@ -51,6 +51,8 @@ export interface ModelConfig {
   maxOutputTokens?: number;
   /** Whether this model supports vision/image input */
   supportsVision?: boolean;
+  /** Capabilities: which AI features this model can serve (values from AIFeature) */
+  capabilities?: string[];
 }
 
 /** Preset providers (pre-populated on first use) */
