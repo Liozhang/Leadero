@@ -10,10 +10,10 @@ import { getPref } from '../utils/prefs';
 
 const registeredPaneIDs: string[] = [];
 
-// Brand colors for Leadero sections — override Zotero's default gray
+// Use Zotero built-in accent colors to match native pane icon style
 const SECTION_COLORS: Record<string, string> = {
-  'leadero-translate': '#e05d44',
-  'leadero-paper-graph': '#5fb236',
+  'leadero-translate': 'var(--accent-azure)',
+  'leadero-paper-graph': 'var(--tag-purple)',
 };
 
 /**
