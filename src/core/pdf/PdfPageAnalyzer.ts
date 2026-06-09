@@ -8,19 +8,12 @@
  * This is the foundation for all higher-level detectors (columns, tables, etc.)
  */
 
-import type { PdfTextBlock, BBox } from "./PdfIR";
+import type { PdfTextBlock, BBox, RawTextItem } from "./PdfIR";
 
 // ─── Types for pdf.js text content ───────────────────────────────────
 
-interface TextItem {
-  str: string;
-  dir: string;
-  transform: number[]; // [scaleX, skewY, skewX, scaleY, x, y]
-  width: number;
-  height: number;
-  fontName: string;
-  hasEOL: boolean;
-}
+// Re-export for consumers that need raw item positions
+type TextItem = RawTextItem;
 
 interface TextMarkedContent {
   type: string;

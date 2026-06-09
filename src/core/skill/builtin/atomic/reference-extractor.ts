@@ -12,6 +12,10 @@ export interface ExtractedReference {
   text: string;
   /** Detected DOI if present */
   doi?: string;
+  /** Detected arXiv ID if present */
+  arxivId?: string;
+  /** Detected URL (non-DOI) if present */
+  url?: string;
   /** Detected title (best effort) */
   title?: string;
   /** Authors (extracted) */
@@ -77,6 +81,16 @@ const DOI_PATTERN = /10\.\d{4,9}\/[\w\.\-\/\(\)\[\]%]+/gi;
 const YEAR_PATTERN = /(?:19|20)\d{2}/g;
 
 /**
+ * arXiv ID pattern: new format 1234.56789 or old format math.GT/0601001
+ */
+const ARXIV_PATTERN = /(?:arXiv[:\s]*)?(\d{4}\.\d{4,5}(?:v\d+)?)/gi;
+
+/**
+ * URL pattern (non-DOI)
+ */
+const URL_PATTERN = /https?:\/\/[^\s,;)\]}>]+/gi;
+
+/**
  * Check if a line looks like a bibliography section header.
  */
 function isBibliographyHeader(line: string): boolean {
@@ -135,6 +149,27 @@ function extractDOI(text: string): string | undefined {
 }
 
 /**
+ * Extract arXiv ID from text string.
+ */
+function extractArxivId(text: string): string | undefined {
+  const match = text.match(ARXIV_PATTERN);
+  if (!match) return undefined;
+  return match[1] || undefined;
+}
+
+/**
+ * Extract URL from text string (excludes DOI URLs).
+ */
+function extractURL(text: string): string | undefined {
+  const match = text.match(URL_PATTERN);
+  if (!match) return undefined;
+  const url = match[0].replace(/[.,;:!?)\]]+$/, '');
+  // Skip DOI URLs (already handled by extractDOI)
+  if (url.includes('doi.org/')) return undefined;
+  return url || undefined;
+}
+
+/**
  * Extract year from reference text.
  */
 function extractYear(text: string): string | undefined {
@@ -158,6 +193,23 @@ function stripRefNumber(text: string): string {
              .replace(/^\s*【\d+】\s*/, "")
              .replace(/^\s*\d+\.\s*/, "")
              .replace(/^\s*\d+\)\s*/, "");
+}
+
+/**
+ * Join multi-line text with hyphen handling.
+ * "trans-" + "former" → "transformer"
+ */
+function joinEntryLines(lines: string[]): string {
+  let result = lines[0] || "";
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (result.endsWith("-") && /[a-zA-Z]/.test(result[result.length - 2])) {
+      result = result.slice(0, -1) + line;
+    } else {
+      result += " " + line;
+    }
+  }
+  return result;
 }
 
 /**
@@ -339,11 +391,13 @@ export function extractReferences(
 
     // Skip empty lines between entries
     if (!line && currentEntry.length > 0) {
-      if (currentEntry.join(" ").length > 30) {
-        const raw = currentEntry.join(" ");
+      const raw = joinEntryLines(currentEntry);
+      if (raw.length > 30) {
         references.push({
           text: raw,
           doi: extractDOI(raw),
+          arxivId: extractArxivId(raw),
+          url: extractURL(raw),
           year: extractYear(raw),
           title: extractTitle(raw),
           authors: extractAuthors(raw),
@@ -357,11 +411,13 @@ export function extractReferences(
 
     if (isReferenceEntryStart(line) && currentEntry.length > 0) {
       // Save previous entry
-      const raw = currentEntry.join(" ");
+      const raw = joinEntryLines(currentEntry);
       if (raw.length > 30) {
         references.push({
           text: raw,
           doi: extractDOI(raw),
+          arxivId: extractArxivId(raw),
+          url: extractURL(raw),
           year: extractYear(raw),
           title: extractTitle(raw),
           authors: extractAuthors(raw),
@@ -377,11 +433,13 @@ export function extractReferences(
 
   // Don't forget last entry
   if (currentEntry.length > 0) {
-    const raw = currentEntry.join(" ");
+    const raw = joinEntryLines(currentEntry);
     if (raw.length > 30) {
       references.push({
         text: raw,
         doi: extractDOI(raw),
+        arxivId: extractArxivId(raw),
+        url: extractURL(raw),
         year: extractYear(raw),
         title: extractTitle(raw),
         authors: extractAuthors(raw),

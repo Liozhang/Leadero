@@ -147,6 +147,27 @@ class CitationResolver {
    * Returns the extracted references and the full text used.
    */
   async extractReferencesFromPDF(itemId: number): Promise<{ references: ExtractedReference[]; fullText: string }> {
+    // Try position-aware extraction first
+    try {
+      const { extractPositionalReferences } = await import("../pdf/ReferenceExtractor");
+      const result = await extractPositionalReferences(itemId);
+      if (result.references.length > 0) {
+        const references: ExtractedReference[] = result.references.map(r => ({
+          text: r.text,
+          doi: r.doi,
+          arxivId: r.arxivId,
+          url: r.url,
+          title: r.title,
+          authors: r.authors,
+          year: r.year,
+          source: r.source,
+          index: r.index,
+        }));
+        const fullText = references.map(r => r.text).join("\n");
+        return { references, fullText };
+      }
+    } catch { /* fallback */ }
+
     const analysis = await analyzePdf(itemId);
     const fullText = analysis.filteredMarkdown || analysis.filteredText;
     if (!fullText || fullText.length < 100) {

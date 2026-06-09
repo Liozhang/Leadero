@@ -26,6 +26,20 @@ export interface PdfTextBlock {
   hasEOL: boolean;
 }
 
+/**
+ * Raw text item from pdf.js getTextContent(), preserving full position info.
+ * Only populated when analyzePdf({ preserveRawItems: true }).
+ */
+export interface RawTextItem {
+  str: string;
+  dir: string;
+  transform: number[]; // [scaleX, skewY, skewX, scaleY, x, y]
+  width: number;
+  height: number;
+  fontName: string;
+  hasEOL: boolean;
+}
+
 // ─── Layout role classification ──────────────────────────────────────
 
 export type LayoutRole =
@@ -157,6 +171,8 @@ export interface PdfPageAnalysis {
   citations: PdfCitation[];
   /** True if this page appears to be a scanned image */
   isScanned: boolean;
+  /** Raw text items with full position info (only when preserveRawItems: true) */
+  rawItems?: RawTextItem[];
 }
 
 // ─── Document-level analysis result ──────────────────────────────────
@@ -179,6 +195,9 @@ export interface PdfDocumentAnalysis {
   /** Overall pipeline confidence (0–1) */
   confidence: number;
 
+  /** Whether rawItems are available on pages */
+  hasRawItems: boolean;
+
   processingMs: number;
 }
 
@@ -198,6 +217,8 @@ export interface AnalyzeOptions {
   headerFooterFilter?: boolean;
   /** Enable citation detection (default: true) */
   citationDetection?: boolean;
+  /** Preserve raw TextItem[] per page for positional analysis (default: false) */
+  preserveRawItems?: boolean;
   /** Abort signal for cancellation */
   signal?: AbortSignal;
 }

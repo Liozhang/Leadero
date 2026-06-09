@@ -565,10 +565,39 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
       return { error: `Item ${args.itemId} not found`, itemId: args.itemId, references: [] };
     }
 
+    // ── Try position-aware extraction (path B) ──
+    try {
+      const { extractPositionalReferences } = await import("../../pdf/ReferenceExtractor");
+      const result = await extractPositionalReferences(args.itemId);
+      if (result.references.length > 0) {
+        const refs = result.references.slice(0, limit);
+        return {
+          success: true,
+          itemId: args.itemId,
+          total: result.references.length,
+          returned: refs.length,
+          method: result.method,
+          references: refs.map(r => ({
+            index: r.index,
+            text: r.text,
+            doi: r.doi,
+            arxivId: r.arxivId,
+            url: r.url,
+            title: r.title,
+            authors: r.authors,
+            year: r.year,
+            source: r.source,
+            startPage: r.startPage,
+            confidence: r.confidence,
+          })),
+        };
+      }
+    } catch { /* fallback to text extraction */ }
+
+    // ── Text fallback (path A) ──
     const { extractPdfTextByPage } = await import("./atomic/pdf-text-extractor");
     const textResult = await extractPdfTextByPage(args.itemId);
     if (!textResult.success) {
-      // Try to provide actionable guidance based on the specific error
       const reason = textResult.error || "unknown error";
       return {
         success: false,
@@ -586,7 +615,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
 
     const count = countReferences(fullText);
     if (count === 0) {
-      return { success: true, itemId: args.itemId, references: [], total: 0, note: "No references section detected" };
+      return { success: true, itemId: args.itemId, references: [], total: 0, note: "No references section detected", method: "text-fallback" };
     }
 
     const references = extractReferences(fullText).slice(0, limit);
@@ -596,10 +625,13 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
       itemId: args.itemId,
       total: count,
       returned: references.length,
+      method: "text-fallback",
       references: references.map(r => ({
         index: r.index,
         text: r.text,
         doi: r.doi,
+        arxivId: r.arxivId,
+        url: r.url,
         title: r.title,
         authors: r.authors,
         year: r.year,

@@ -17,6 +17,7 @@ import type {
   PdfDocumentAnalysis,
   AnalyzeOptions,
   PdfTextBlock,
+  RawTextItem,
 } from "./PdfIR";
 import { loadDocument, getPage, getPageCount, getFirstPdfAttachmentId } from "./PdfJsEngine";
 import { analyzePage } from "./PdfPageAnalyzer";
@@ -255,6 +256,7 @@ export async function analyzePdf(
   const pageResults: Array<{
     pageNumber: number;
     textBlocks: PdfTextBlock[];
+    rawItems?: RawTextItem[];
     pageWidth: number;
     pageHeight: number;
     pageProxy?: any; // Keep for operator list extraction
@@ -269,6 +271,7 @@ export async function analyzePdf(
       pageResults.push({
         pageNumber: i,
         textBlocks: result.textBlocks,
+        rawItems: options?.preserveRawItems ? result.rawItems : undefined,
         pageWidth: result.pageWidth,
         pageHeight: result.pageHeight,
         pageProxy,
@@ -375,6 +378,7 @@ export async function analyzePdf(
       width: page.pageWidth,
       height: page.pageHeight,
       textBlocks: sortedBlocks,
+      rawItems: page.rawItems,
       regions: [],
       tables,
       columns: columnLayout,
@@ -414,6 +418,7 @@ export async function analyzePdf(
     filteredText,
     filteredMarkdown,
     confidence,
+    hasRawItems: !!options?.preserveRawItems,
     processingMs: Date.now() - startTime,
   };
 }
