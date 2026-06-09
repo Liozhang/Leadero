@@ -116,7 +116,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
           <HomePage
             onSendMessage={sm.handleSend}
             onCancel={sm.handleCancel}
-            onAttachItems={sm.handleAttachItems}
             location={location}
             globeAnimated={globeAnimated}
           />
@@ -147,7 +146,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
                 onSend={sm.handleSend}
                 onCancel={sm.handleCancel}
                 onSteer={sm.handleSteer}
-                onAttachItems={sm.handleAttachItems}
                 location={location}
                 conversationLength={messages.length}
               />

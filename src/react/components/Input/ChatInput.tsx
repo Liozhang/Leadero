@@ -18,6 +18,7 @@ import { QuoteChip } from './QuoteBadges';
 import { CollectionChip } from './CollectionChip';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';
+import { ItemPicker } from './ItemPicker';
 import { useSlashMenu } from '../../hooks/useSlashMenu';
 import { runningInIframe, sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
@@ -31,7 +32,6 @@ export interface ChatInputProps {
   onCancel: () => void;
   /** Called when user sends a steering message during agent execution */
   onSteer?: (content: string) => void;
-  onAttachItems?: () => void;
   /** Sidebar location context */
   location?: 'library' | 'reader';
   /** Number of messages in current conversation — used to show empty-state suggestions */
@@ -42,7 +42,7 @@ const MAX_IMAGES = 4;
 const MAX_TEXT_FILE_SIZE = 100_000; // 100KB limit for dropped text files
 const MAX_INPUT_LENGTH = 50_000; // ~12K-25K tokens, within AI provider limits
 
-export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, conversationLength = 0 }: ChatInputProps) {
+export function ChatInput({ onSend, onCancel, onSteer, location, conversationLength = 0 }: ChatInputProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [zoteroItems, setZoteroItems] = useState<ZoteroItemAttachment[]>([]);
@@ -61,6 +61,7 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
   const [activeCollection, setActiveCollection] = useState<ZoteroCollectionContext | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [hasSeenSlashHint, setHasSeenSlashHint] = useAtom(hasSeenSlashHintAtom);
+  const [showItemPicker, setShowItemPicker] = useState(false);
   const selectedPromptId = useAtomValue(selectedPromptIdAtom);
   const promptTemplates = useAtomValue(promptTemplatesAtom);
   const setSelectedPromptId = useSetAtom(selectedPromptIdAtom);
@@ -651,19 +652,17 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
               {undoing ? <Spinner size={ICON.lg} /> : <UndoIcon size={ICON.lg} />}
             </div>
           )}
-          {onAttachItems && (
-            <div
-              className="attachment-btn"
-              onClick={onAttachItems}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAttachItems(); } }}
-              role="button"
-              tabIndex={0}
-              title={getString('chat-input-attach-file')}
-              aria-label={getString('chat-input-attach-file')}
-            >
-              <FileUpIcon size={ICON.lg} />
-            </div>
-          )}
+          <div
+            className="attachment-btn"
+            onClick={() => setShowItemPicker(true)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowItemPicker(true); } }}
+            role="button"
+            tabIndex={0}
+            title={getString('chat-input-attach-file')}
+            aria-label={getString('chat-input-attach-file')}
+          >
+            <FileUpIcon size={ICON.lg} />
+          </div>
           {isExecuting ? (
             <>
               {onSteer && text.trim() && (
@@ -713,6 +712,17 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
           <span className="cmd-slash-hint-text">{getString('cmd-slash-hint')}</span>
         </div>
       )}
+      <ItemPicker
+        open={showItemPicker}
+        onSelect={(items) => {
+          setZoteroItems((prev) => {
+            const existingIds = new Set(prev.map((i) => i.id));
+            return [...prev, ...items.filter((i) => !existingIds.has(i.id))];
+          });
+          setShowItemPicker(false);
+        }}
+        onClose={() => setShowItemPicker(false)}
+      />
     </>
   );
 }

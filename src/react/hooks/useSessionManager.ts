@@ -88,7 +88,6 @@ export interface UseSessionManagerReturn {
   handleEditMessage: (messageId: string, newContent: string) => void;
   handleRegenerateMessage: (messageId: string) => void;
   handleSaveAsNote: (messageId: string) => void;
-  handleAttachItems: () => void;
   handleSearch: (query: string) => void;
   handleSearchNavigate: (messageId: string) => void;
   closeSearch: () => void;
@@ -408,10 +407,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     } catch (e) { setErrorMessage(getString('chat-error-create-session') + ': ' + (e as Error).message); }
   }
 
-  function handleAttachItems() {
-    sendToBackend('attachItems');
-  }
-
   async function handleCopyMessage(messageId: string) {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
@@ -627,7 +622,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     handleEditMessage,
     handleRegenerateMessage,
     handleSaveAsNote,
-    handleAttachItems,
     handleSearch,
     handleSearchNavigate,
     closeSearch,

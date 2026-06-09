@@ -82,6 +82,7 @@ export interface LeaderoAPI {
   zotero: {
     getSelectedItems(): Array<{ id: number; title: string; data: any }>;
     saveNote(content: string, parentId?: number): Promise<{ id: number }>;
+    searchLibrary(query: string, maxResults?: number): Promise<Array<{ id: number; title: string; firstCreator: string; date: string; itemType: string }>>;
   };
   prefs: {
     get(key: string): any;

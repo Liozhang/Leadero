@@ -299,6 +299,24 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await note.saveTx();
         return { id: note.id };
       },
+      searchLibrary: async (query: string, maxResults = 20) => {
+        const s = new Zotero.Search();
+        s.addCondition('quicksearch-titleCreatorYear', 'contains', query);
+        s.addCondition('itemType', 'isNot', 'attachment');
+        s.addCondition('itemType', 'isNot', 'note');
+        const ids = await s.search();
+        return ids.slice(0, maxResults).map((id: number) => {
+          const item = Zotero.Items.get(id);
+          if (!item) return null;
+          return {
+            id: item.id,
+            title: item.getField('title') || '',
+            firstCreator: item.getField('firstCreator') || '',
+            date: item.getField('date') || '',
+            itemType: item.itemType || '',
+          };
+        }).filter(Boolean);
+      },
     },
     prefs: {
       get: (key: string) => getPrefDynamic(key),

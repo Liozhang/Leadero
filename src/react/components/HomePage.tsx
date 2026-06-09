@@ -17,7 +17,6 @@ import type { SendOptions } from '../../types/chat';
 interface HomePageProps {
   onSendMessage: (content: string, options?: SendOptions) => void;
   onCancel?: () => void;
-  onAttachItems?: () => void;
   /** Sidebar location context for reader-specific actions */
   location?: 'library' | 'reader';
   /** Whether the globe spinner should animate */
@@ -75,7 +74,6 @@ const READER_ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey:
 const HomePage: React.FC<HomePageProps> = ({
   onSendMessage,
   onCancel,
-  onAttachItems,
   location,
   globeAnimated = true,
 }) => {
@@ -132,7 +130,6 @@ const HomePage: React.FC<HomePageProps> = ({
         <ChatInput
           onSend={onSendMessage}
           onCancel={onCancel}
-          onAttachItems={onAttachItems}
           conversationLength={0}
         />
       </div>

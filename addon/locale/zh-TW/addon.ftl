@@ -156,6 +156,15 @@ quote-page-label = 第 {$page} 頁
 collection-chip-label = 文獻集
 collection-chip-items-count = { $count } 篇文獻
 
+# Item Picker
+item-picker-title = 選擇文獻條目
+item-picker-search-placeholder = 搜尋標題或作者...
+item-picker-attach = 附加 { $count } 個條目
+item-picker-cancel = 取消
+item-picker-no-results = 未找到匹配條目
+item-picker-loading = 搜尋中...
+item-picker-selected-count = 已選 { $count } 個條目
+
 # Model Quick Switch
 model-switch-label = 模型: { $name }
 model-switch-success = 已切換到 { $name }

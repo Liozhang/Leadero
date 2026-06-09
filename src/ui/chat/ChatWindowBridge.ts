@@ -400,6 +400,9 @@ export class ChatWindowBridge {
         case 'zotero.saveNote':
           result = await api.zotero.saveNote(payload?.content, payload?.parentId);
           break;
+        case 'zotero.searchLibrary':
+          result = await api.zotero.searchLibrary(payload?.query, payload?.maxResults);
+          break;
         // research.*
         case 'research.listPausedSessions':
           result = await api.research.listPausedSessions();
@@ -425,6 +428,10 @@ export class ChatWindowBridge {
             // === Chat Input ===
             'chat-input-placeholder', 'chat-input-placeholder-reader', 'chat-input-steer-placeholder', 'chat-input-attach-file',
             'chat-input-attach-zotero-item', 'chat-input-clear', 'chat-input-send',
+            // === Item Picker ===
+            'item-picker-title', 'item-picker-search-placeholder', 'item-picker-attach',
+            'item-picker-cancel', 'item-picker-no-results', 'item-picker-loading',
+            'item-picker-selected-count',
             'chat-input-send-pdf-page', 'chat-input-pdf-screenshot',
             'chat-pdf-page-no-content', 'chat-pdf-page-no-reader', 'chat-pdf-screenshot-failed',
             // === Chat Window ===

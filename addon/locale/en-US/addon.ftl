@@ -160,6 +160,15 @@ quote-page-label = p.{$page}
 collection-chip-label = Collection
 collection-chip-items-count = { $count } items
 
+# Item Picker
+item-picker-title = Select Items
+item-picker-search-placeholder = Search by title or author...
+item-picker-attach = Attach { $count } Item(s)
+item-picker-cancel = Cancel
+item-picker-no-results = No matching items
+item-picker-loading = Searching...
+item-picker-selected-count = { $count } selected
+
 # Model Quick Switch
 model-switch-label = Model: { $name }
 model-switch-success = Switched to { $name }
