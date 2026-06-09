@@ -302,6 +302,7 @@ cron-form-schedule-daily = 每日
 cron-form-schedule-weekly = 每周
 cron-form-schedule-interval = 间隔
 cron-form-schedule-cron = Cron 表达式
+cron-form-expr-placeholder = 分 时 日 月 周（例如：0 9 * * *）
 cron-form-time-daily-prefix = 每天
 cron-form-time-weekly-prefix = 每周
 cron-form-interval-prefix = 每隔

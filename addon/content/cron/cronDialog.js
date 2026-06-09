@@ -397,6 +397,8 @@ var CronDialog = (function () {
     setChildSpan($("cron-schedule-interval"), 2, S.intervalSuffix);
     // Message
     setLabelText("cron-form-message", S.messageLabel, S.messagePlaceholder);
+    // Cron expression placeholder
+    if (S.exprPlaceholder) { var exprEl = $("cron-expr"); if (exprEl) exprEl.placeholder = S.exprPlaceholder; }
     // Soul
     var soulLabel = document.querySelector(".cron-form-group:nth-last-of-type(2) .cron-form-label");
     if (soulLabel && S.soulLabel) soulLabel.textContent = S.soulLabel;

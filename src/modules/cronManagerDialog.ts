@@ -49,6 +49,7 @@ export async function openCronManagerDialog(): Promise<void> {
     intervalSuffix: getString("cron-form-interval-suffix"),
     messageLabel: getString("cron-form-message-label"),
     messagePlaceholder: getString("cron-form-message-placeholder"),
+    exprPlaceholder: getString("cron-form-expr-placeholder"),
     soulLabel: getString("cron-form-soul-label"),
     saveBtn: getString("cron-form-save"),
     cancelBtn: getString("cron-form-cancel"),

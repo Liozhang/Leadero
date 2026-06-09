@@ -314,6 +314,7 @@ cron-form-schedule-daily = Daily
 cron-form-schedule-weekly = Weekly
 cron-form-schedule-interval = Interval
 cron-form-schedule-cron = Cron Expression
+cron-form-expr-placeholder = min hour day month weekday (e.g. 0 9 * * *)
 cron-form-time-daily-prefix = Every day at
 cron-form-time-weekly-prefix = Every
 cron-form-interval-prefix = Every
