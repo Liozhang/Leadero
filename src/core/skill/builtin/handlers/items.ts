@@ -575,72 +575,24 @@ const handlers = {
   async linkExtractedReferences(args: {
     itemIds: number[];
   }): Promise<any> {
-    const relMgr = (await import("../../../relations/RelationManager")).default;
-    const { RelationType } = await import("../../../relations/RelationManager");
+    const { default: referenceExtractor } = await import("../../../citation/ReferenceExtractor");
 
-    const results: any[] = [];
-    let totalNew = 0;
-    let totalExisted = 0;
+    // Bridge leadero:cites → dc:relation (Zotero native Related)
+    // ReferenceExtractor reads existing leadero:cites relations and adds dc:relation if missing
+    const summary = await referenceExtractor.extractAndRelate(args.itemIds);
 
-    for (const itemId of args.itemIds) {
-      const sourceItem = Zotero.Items.get(itemId);
-      if (!sourceItem) {
-        results.push({ itemId, error: "Item not found", newLinks: 0, existedLinks: 0 });
-        continue;
-      }
-
-      const cites = await relMgr.getRelationsByType(itemId, RelationType.LEADERO_CITES);
-      let paperNew = 0;
-      let paperExisted = 0;
-      const linked: any[] = [];
-      const toLink: Zotero.Item[] = [];
-
-      for (const [targetItemId] of cites) {
-        const targetItem = Zotero.Items.get(targetItemId);
-        if (!targetItem) continue;
-
-        const relatedKeys = sourceItem.relatedItems || [];
-        const isAlreadyRelated = relatedKeys.includes(targetItem.key);
-
-        if (!isAlreadyRelated) {
-          toLink.push(targetItem);
-        } else {
-          paperExisted++;
-        }
-      }
-
-      // Batch link in a single transaction
-      if (toLink.length > 0) {
-        await Zotero.DB.executeTransaction(async () => {
-          for (const target of toLink) {
-            sourceItem.addRelatedItem(target);
-          }
-          await sourceItem.save(); // save() not saveTx() — already inside executeTransaction
-        });
-        paperNew = toLink.length;
-        for (const target of toLink) {
-          linked.push({ targetItemId: target.id, targetTitle: target.getField("title") || `Item ${target.id}` });
-        }
-      }
-
-      totalNew += paperNew;
-      totalExisted += paperExisted;
-
-      results.push({
-        itemId,
-        title: sourceItem.getField("title") || `Item ${itemId}`,
-        citesCount: cites.size,
-        newLinks: paperNew,
-        existedLinks: paperExisted,
-        linked,
-      });
-    }
+    const results = summary.results.map((r) => ({
+      itemId: r.sourceItemId,
+      targetItemId: r.targetItemId,
+      targetTitle: r.targetTitle,
+      wasAlreadyRelated: r.wasAlreadyRelated,
+    }));
 
     return {
       success: true,
       processed: args.itemIds.length,
-      totalNew,
-      totalExisted,
+      totalNew: summary.newlyRelated,
+      totalExisted: summary.alreadyRelated,
       results,
     };
   },
@@ -673,8 +625,7 @@ const handlers = {
       throw new Error("Either itemId or collectionId is required");
     }
 
-    const { extractPdfTextByPage } = await import("../atomic/pdf-text-extractor");
-    const { extractReferences } = await import("../atomic/reference-extractor");
+    const { default: citationResolver } = await import("../../../citation/CitationResolver");
 
     const allResults: any[] = [];
     let totalReferences = 0;
@@ -689,100 +640,46 @@ const handlers = {
       const sourceItem = Zotero.Items.get(sourceId);
       if (!sourceItem) continue;
 
-      // Extract PDF full text
-      const textResult = await extractPdfTextByPage(sourceId);
-      if (!textResult.success) continue;
-
-      const fullText = textResult.pages.map((p: any) => p.text).join("\n");
-      const refs = extractReferences(fullText);
-      totalReferences += refs.length;
-
-      // Separate refs with DOI vs without
-      const withDOI = refs.filter((r) => r.doi);
-      const withoutDOI = refs.filter((r) => !r.doi && r.title);
-      const noId = refs.filter((r) => !r.doi && !r.title);
-      referencesWithDOI += withDOI.length;
+      // Extract references using CitationResolver (analyzePdf + extractReferences)
+      const { references } = await citationResolver.extractReferencesFromPDF(sourceId);
+      totalReferences += references.length;
 
       const links: any[] = [];
       const unmatched: any[] = [];
 
-      // --- Tier 1: DOI exact match (SQL batch) ---
-      const doiToItemId = await batchQueryDois(withDOI.map((r) => r.doi!));
+      for (const ref of references) {
+        if (ref.doi) referencesWithDOI++;
 
-      for (const ref of withDOI) {
-        const doi = normalizeDOI(ref.doi!);
-        const targetId = doiToItemId.get(doi);
-        if (!targetId || targetId === sourceId) {
-          unmatched.push({ text: ref.text, doi: ref.doi });
+        // Match using CitationResolver's 3-tier strategy
+        const match = citationResolver.matchReferenceLocally(ref);
+        if (!match || match.itemId === sourceId) {
+          unmatched.push({ text: ref.text, doi: ref.doi, title: ref.title, year: ref.year, authors: ref.authors });
           totalUnmatched++;
           continue;
         }
 
-        const targetItem = Zotero.Items.get(targetId);
+        const targetItem = Zotero.Items.get(match.itemId);
         if (!targetItem) {
-          unmatched.push({ text: ref.text, doi: ref.doi });
+          unmatched.push({ text: ref.text, doi: ref.doi, title: ref.title });
           totalUnmatched++;
           continue;
         }
 
         const isNew = !sourceItem.relatedItems.includes(targetItem.key);
+        const matchMethod = ref.doi ? "doi" : "title";
         links.push({
           referenceText: ref.text,
-          matchMethod: "doi",
+          matchMethod,
           doi: ref.doi,
-          targetItemId: targetId,
-          targetTitle: targetItem.getField("title"),
-          isNew,
-        });
-        doiMatched++;
-      }
-
-      // --- Tier 2: Title exact match + year (only unique results) ---
-      for (const ref of withoutDOI) {
-        const s = new Zotero.Search();
-        (s as any).libraryID = Zotero.Libraries.userLibraryID;
-        s.addCondition("title", "is", ref.title);
-        if (ref.year) s.addCondition("date", "contains", ref.year);
-        s.addCondition("itemType", "isNot", "attachment");
-        s.addCondition("itemType", "isNot", "note");
-        const ids = await s.search();
-
-        if (ids.length === 0) {
-          unmatched.push({ text: ref.text, title: ref.title, year: ref.year, authors: ref.authors });
-          totalUnmatched++;
-          continue;
-        }
-
-        if (ids.length > 1) {
-          titleSkipped++;
-          unmatched.push({ text: ref.text, title: ref.title, year: ref.year, authors: ref.authors });
-          totalUnmatched++;
-          continue;
-        }
-
-        const targetId = ids[0];
-        if (targetId === sourceId) continue;
-
-        const targetItem = Zotero.Items.get(targetId);
-        if (!targetItem) continue;
-
-        const isNew = !sourceItem.relatedItems.includes(targetItem.key);
-        links.push({
-          referenceText: ref.text,
-          matchMethod: "title+year",
           title: ref.title,
           year: ref.year,
-          targetItemId: targetId,
+          targetItemId: match.itemId,
           targetTitle: targetItem.getField("title"),
+          confidence: match.confidence,
           isNew,
         });
-        titleMatched++;
-      }
-
-      // Unmatched refs with neither DOI nor title
-      for (const ref of noId) {
-        unmatched.push({ text: ref.text });
-        totalUnmatched++;
+        if (ref.doi) doiMatched++;
+        else titleMatched++;
       }
 
       // --- Apply relations (in transaction) ---
@@ -814,7 +711,7 @@ const handlers = {
       ? `Analyzed ${totalReferences} references (${referencesWithDOI} with DOI). Matched ${matched} in library, ${totalUnmatched} not found.`
       : dryRun
         ? `[dry-run] Found ${totalReferences} references (${referencesWithDOI} with DOI). Matched ${matched} in library. No relations created.`
-        : `Linked ${totalLinked}/${matched} matched references from ${totalReferences} total (${referencesWithDOI} with DOI, ${titleMatched} by title+year).`;
+        : `Linked ${totalLinked}/${matched} matched references from ${totalReferences} total (${referencesWithDOI} with DOI, ${titleMatched} by title).`;
     return {
       success: true,
       summary,
@@ -824,7 +721,6 @@ const handlers = {
       doiMatched,
       titleMatched,
       matched,
-      titleSkipped,
       linked: totalLinked,
       totalUnmatched,
       results: allResults,

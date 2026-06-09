@@ -15,6 +15,7 @@ import doiIndex from "./DOIIndex";
 import relationManager, { RelationType } from "../relations/RelationManager";
 import { getPrefDynamic } from "../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import pendingRefStore from "./PendingRefStore";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -41,6 +42,7 @@ export interface ResolutionSummary {
   resolvedRemote: number;
   unresolved: number;
   relationsCreated: number;
+  storedPending: number;
 }
 
 // ── S2 API Helpers ─────────────────────────────────────────────────
@@ -94,7 +96,7 @@ class CitationResolver {
    */
   async resolve(itemId: number, force = false): Promise<ResolutionSummary> {
     if (this.resolving.has(itemId)) {
-      return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0 };
+      return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
     }
     this.resolving.add(itemId);
 
@@ -105,19 +107,21 @@ class CitationResolver {
       }
 
       const item = Zotero.Items.get(itemId);
-      if (!item) return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0 };
+      if (!item) return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
 
       let totalRefs = 0;
       let resolvedLocal = 0;
       let resolvedRemote = 0;
       let unresolved = 0;
       let relationsCreated = 0;
+      let storedPending = 0;
 
       // ── Step 1: Resolve from PDF ──
       const pdfResult = await this.resolveFromPDF(itemId, force);
       totalRefs += pdfResult.totalReferences;
       resolvedLocal += pdfResult.resolvedLocal;
       relationsCreated += pdfResult.relationsCreated;
+      storedPending += pdfResult.storedPending;
 
       // ── Step 2: Resolve from Semantic Scholar ──
       const doi = (item.getField("DOI") || "").trim();
@@ -127,14 +131,29 @@ class CitationResolver {
         resolvedLocal += s2Result.resolvedLocal;
         resolvedRemote += s2Result.resolvedRemote;
         relationsCreated += s2Result.relationsCreated;
+        storedPending += s2Result.storedPending;
       }
 
       unresolved = totalRefs - resolvedLocal - resolvedRemote;
 
-      return { totalReferences: totalRefs, resolvedLocal, resolvedRemote, unresolved, relationsCreated };
+      return { totalReferences: totalRefs, resolvedLocal, resolvedRemote, unresolved, relationsCreated, storedPending };
     } finally {
       this.resolving.delete(itemId);
     }
+  }
+
+  /**
+   * Extract references from a PDF without creating relations.
+   * Returns the extracted references and the full text used.
+   */
+  async extractReferencesFromPDF(itemId: number): Promise<{ references: ExtractedReference[]; fullText: string }> {
+    const analysis = await analyzePdf(itemId);
+    const fullText = analysis.filteredMarkdown || analysis.filteredText;
+    if (!fullText || fullText.length < 100) {
+      return { references: [], fullText: "" };
+    }
+    const references = extractReferences(fullText);
+    return { references, fullText };
   }
 
   /**
@@ -147,26 +166,20 @@ class CitationResolver {
       if (!force) {
         const existing = await relationManager.getRelationsByType(itemId, RelationType.LEADERO_CITES);
         if (existing.size > 0) {
-          return { totalReferences: existing.size, resolvedLocal: existing.size, resolvedRemote: 0, unresolved: 0, relationsCreated: 0 };
+          return { totalReferences: existing.size, resolvedLocal: existing.size, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
         }
       }
 
-      // Analyze PDF to get markdown text
-      const analysis = await analyzePdf(itemId);
-      const fullText = analysis.filteredMarkdown || analysis.filteredText;
-      if (!fullText || fullText.length < 100) {
-        return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0 };
-      }
-
-      // Extract references
-      const references = extractReferences(fullText);
+      const { references } = await this.extractReferencesFromPDF(itemId);
       if (references.length === 0) {
-        return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0 };
+        return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
       }
 
       let resolvedLocal = 0;
       let relationsCreated = 0;
+      let storedPending = 0;
       const maxBatch = 100; // Safety limit
+      const unmatchedRefs: typeof references = [];
 
       for (const ref of references.slice(0, maxBatch)) {
         const match = this.matchReferenceLocally(ref);
@@ -188,7 +201,14 @@ class CitationResolver {
             );
             relationsCreated += 2;
           }
+        } else {
+          unmatchedRefs.push(ref);
         }
+      }
+
+      // Store unmatched references for later matching when items are added
+      if (unmatchedRefs.length > 0) {
+        storedPending = await pendingRefStore.batchInsert(itemId, unmatchedRefs, "pdf");
       }
 
       return {
@@ -197,9 +217,10 @@ class CitationResolver {
         resolvedRemote: 0,
         unresolved: Math.min(references.length, maxBatch) - resolvedLocal,
         relationsCreated,
+        storedPending,
       };
     } catch {
-      return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0 };
+      return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
     }
   }
 
@@ -211,6 +232,8 @@ class CitationResolver {
     let resolvedLocal = 0;
     let resolvedRemote = 0;
     let relationsCreated = 0;
+    let storedPending = 0;
+    const unmatchedS2: Array<{ doi?: string; title?: string; year?: string; text: string }> = [];
 
     // Get references (papers this paper cites)
     const refs = await s2Get(`/paper/DOI:${encodeURIComponent(doi)}/references`, {
@@ -236,6 +259,12 @@ class CitationResolver {
           }
         } else {
           resolvedRemote++;
+          unmatchedS2.push({
+            doi: s2Doi || undefined,
+            title: cited.title,
+            year: cited.year?.toString(),
+            text: cited.title || "",
+          });
         }
       }
     }
@@ -264,8 +293,19 @@ class CitationResolver {
           }
         } else {
           resolvedRemote++;
+          unmatchedS2.push({
+            doi: s2Doi || undefined,
+            title: citing.title,
+            year: citing.year?.toString(),
+            text: citing.title || "",
+          });
         }
       }
+    }
+
+    // Store unmatched S2 references
+    if (unmatchedS2.length > 0) {
+      storedPending = await pendingRefStore.batchInsert(itemId, unmatchedS2, "s2");
     }
 
     return {
@@ -274,6 +314,7 @@ class CitationResolver {
       resolvedRemote,
       unresolved: 0,
       relationsCreated,
+      storedPending,
     };
   }
 
