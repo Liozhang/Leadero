@@ -65,6 +65,10 @@ export function registerNotifier() {
         if (nonAnnotationItems.length > 0) {
           AutoAnalyzer.onItemAdded(nonAnnotationItems);
           AutoActions.onItemAdded(nonAnnotationItems);
+
+          // Check pending references for DOI matches (debounced)
+          const { onItemsAdded } = await import("../core/citation/PendingRefMatcher");
+          onItemsAdded(nonAnnotationItems);
         }
       }
 
@@ -82,6 +86,7 @@ export function registerNotifier() {
               const { default: readingTimeStore } = await import("../core/reading/ReadingTimeStore");
               const { default: brainStore } = await import("../core/brain/AcademicBrainStore");
               const { default: noteLinker } = await import("../core/notes/NoteLinker");
+              const { default: pendingRefStore } = await import("../core/citation/PendingRefStore");
 
               await Promise.allSettled([
                 ...itemIDs.map((id) => embeddingStore.deleteEmbeddingsByItemId(id).catch(() => {})),
@@ -90,6 +95,7 @@ export function registerNotifier() {
                 readingTimeStore.deleteByItemIds(itemIDs),
                 brainStore.cleanupForItems(itemIDs),
                 ...itemIDs.map((id) => noteLinker.deleteLinksForItem(id).catch(() => {})),
+                ...itemIDs.map((id) => pendingRefStore.deleteBySourceItemId(id).catch(() => {})),
               ]);
             } catch (e) {
               Zotero.debug(`[Leadero] Item cleanup failed: ${e}`);

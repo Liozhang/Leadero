@@ -101,6 +101,7 @@ async function onStartup() {
     "AICache", "EmbeddingStore", "NoteTemplate",
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
     "DomainSchema", "DomainEntityStore", "ReadingTimeStore",
+    "PendingRefStore",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
@@ -108,6 +109,7 @@ async function onStartup() {
   const domainSchema = (await import("./core/discovery/DomainSchema")).default;
   const domainEntityStore = (await import("./core/discovery/DomainEntityStore")).default;
   const readingTimeStore = (await import("./core/reading/ReadingTimeStore")).default;
+  const pendingRefStore = (await import("./core/citation/PendingRefStore")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -122,6 +124,7 @@ async function onStartup() {
     domainSchema.initialize(),
     domainEntityStore.initialize(),
     readingTimeStore.initialize(),
+    pendingRefStore.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
