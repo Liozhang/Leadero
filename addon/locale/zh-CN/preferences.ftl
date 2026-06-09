@@ -176,6 +176,7 @@ pref-clipboard-enabled = 启用剪贴板读取
 pref-translate-model = 翻译模型
 pref-translate-maxchars = 最大字符数
 pref-translate-section-enabled = 在阅读器侧边栏显示翻译面板
+pref-translate-auto = 选中文本自动翻译
 
 # ========== 统一模型配置 ==========
 pref-unified-section = AI 模型配置

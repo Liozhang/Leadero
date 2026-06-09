@@ -471,6 +471,7 @@ pref-clipboard-enabled = 啟用剪貼板讀取
 pref-translate-model = 翻譯模型
 pref-translate-maxchars = 最大字元數
 pref-translate-section-enabled = 在閱讀器側邊欄顯示翻譯面板
+pref-translate-auto = 選取文字自動翻譯
 
 # ========== Agent 操作 ==========
 pref-agent-confirm-add = 確認添加

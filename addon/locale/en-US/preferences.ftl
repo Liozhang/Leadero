@@ -173,6 +173,7 @@ pref-clipboard-enabled = Enable Clipboard Reading
 pref-translate-model = Translation Model
 pref-translate-maxchars = Max Characters
 pref-translate-section-enabled = Show translation panel in reader sidebar
+pref-translate-auto = Auto-translate selected text
 
 # ========== Unified Model Configuration ==========
 pref-unified-section = AI Model Configuration
