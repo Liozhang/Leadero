@@ -944,6 +944,21 @@
   }
   .leadero-root .brain-concept-level.L4 { color: var(--accent-blue, #2ea8e5); }
   .leadero-root .brain-concept-level.L5 { color: var(--accent-blue, #2ea8e5); }
+  /* ForceGraph SVG text fill — override inline style fallback in dark mode */
+  .leadero-root .brain-force-svg text {
+    fill: var(--fill-primary, #ebe7e1);
+  }
+  /* ForceGraph node stroke — brighter outline in dark mode */
+  .leadero-root .brain-force-node {
+    stroke: var(--fill-quinary, rgba(255, 255, 255, 0.18));
+  }
+  .leadero-root .brain-force-node.hov {
+    stroke: var(--material-sidepane, #211e1a);
+  }
+  /* ForceGraph container background */
+  .leadero-root .brain-force-container {
+    background: var(--material-sidepane, #211e1a);
+  }
 }
 
 /* ==================== Panel Slide Animations ==================== */

@@ -349,7 +349,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
                   fill={color}
                   fillOpacity={dim ? 0.25 : 1}
                   strokeWidth={isHov ? 2.5 : 1}
-                  style={{ stroke: isHov ? 'var(--material-sidepane, #fff)' : 'var(--fill-quinary, rgba(0,0,0,0.15))' }}
+                  className={isHov ? 'brain-force-node hov' : 'brain-force-node'}
                 />
                 {/* Label */}
                 <text textAnchor="middle" dy={NODE_R + 14}

@@ -708,20 +708,12 @@
   position: relative;
   width: 100%;
   height: 500px;
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
-  overflow: hidden;
 }
 
 /* Compact mode: fill parent pane, no fixed height */
 .leadero-root .brain-force-container.compact {
   height: 280px;
   min-height: 0;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 .leadero-root .brain-force-toolbar {
@@ -774,15 +766,22 @@
   cursor: grabbing;
 }
 
+.leadero-root .brain-force-node {
+  stroke: var(--fill-quinary, rgba(0, 0, 0, 0.15));
+}
+.leadero-root .brain-force-node.hov {
+  stroke: var(--material-sidepane, #fff);
+}
+
 .leadero-root .brain-force-tooltip {
   position: absolute;
   z-index: 3;
   pointer-events: none;
   padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--material-sidepane, rgba(255, 255, 255, 0.95));
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.12));
   max-width: 260px;
 }
 
