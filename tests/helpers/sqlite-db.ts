@@ -331,6 +331,58 @@ const SCHEMA_SQL: string[] = [
     parentCollectionID INTEGER,
     deleted INTEGER DEFAULT 0
   )`,
+
+  // src/core/citation/PendingRefStore.ts — 1 table
+  `CREATE TABLE IF NOT EXISTS leadero_pending_refs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_item_id INTEGER NOT NULL,
+    doi TEXT,
+    title TEXT,
+    year TEXT,
+    authors TEXT,
+    raw_text TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'pdf',
+    created_at INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(source_item_id, raw_text)
+  )`,
+
+  // src/core/reading/ReadingProgress.ts — 1 table
+  `CREATE TABLE IF NOT EXISTS leadero_reading_progress (
+    item_id INTEGER PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'unread',
+    progress REAL NOT NULL DEFAULT 0,
+    last_page INTEGER NOT NULL DEFAULT 0,
+    total_pages INTEGER NOT NULL DEFAULT 0,
+    priority INTEGER NOT NULL DEFAULT 0,
+    started_at INTEGER,
+    finished_at INTEGER,
+    updated_at INTEGER NOT NULL,
+    total_reading_time_ms INTEGER NOT NULL DEFAULT 0,
+    last_read_at INTEGER,
+    reading_sessions INTEGER NOT NULL DEFAULT 0
+  )`,
+
+  // src/core/reading/ReadingTimeStore.ts — 1 table
+  `CREATE TABLE IF NOT EXISTS leadero_reading_time (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id INTEGER NOT NULL,
+    collection_id INTEGER,
+    duration_minutes INTEGER NOT NULL DEFAULT 1,
+    started_at INTEGER NOT NULL,
+    recorded_at INTEGER NOT NULL
+  )`,
+
+  // src/core/notes/NoteLinker.ts — 1 table
+  `CREATE TABLE IF NOT EXISTS leadero_note_links (
+    from_note_id INTEGER NOT NULL,
+    to_note_id INTEGER NOT NULL,
+    from_item_id INTEGER NOT NULL,
+    to_item_id INTEGER NOT NULL,
+    similarity REAL NOT NULL,
+    shared_concepts TEXT,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (from_note_id, to_note_id)
+  )`,
 ];
 
 // ─── Database lifecycle ───────────────────────────────────────────────
@@ -380,10 +432,15 @@ export function resetTestDb(): void {
  */
 function dbQuery(db: Database.Database, sql: string, params?: any[]): any[] {
   const trimmed = sql.trim().toUpperCase();
-  if (trimmed.startsWith("SELECT") || trimmed.startsWith("PRAGMA")) {
+  if (trimmed.startsWith("SELECT")) {
     return db.prepare(sql).all(...(params ?? []));
   }
-  // INSERT, UPDATE, DELETE, CREATE, etc.
+  // Read-only PRAGMAs (e.g. PRAGMA table_info(...)) return rows;
+  // write PRAGMAs (e.g. PRAGMA foreign_keys = ON) do not and must use run().
+  if (trimmed.startsWith("PRAGMA") && trimmed.includes("(")) {
+    return db.prepare(sql).all(...(params ?? []));
+  }
+  // INSERT, UPDATE, DELETE, CREATE, ALTER, write-PRAGMAs, etc.
   db.prepare(sql).run(...(params ?? []));
   return [];
 }
@@ -402,8 +459,17 @@ export function installSqliteMock(db?: Database.Database): void {
     query: queryFn,
     queryAsync: async (sql: string, params?: any[]) => queryFn(sql, params),
     executeTransaction: async (fn: () => Promise<any>) => {
-      const tx = _db!.transaction(() => fn())();
-      return tx;
+      // better-sqlite3.transaction() does not support async functions.
+      // Manually manage BEGIN/COMMIT/ROLLBACK so that async fn can await.
+      _db!.exec("BEGIN");
+      try {
+        const result = await fn();
+        _db!.exec("COMMIT");
+        return result;
+      } catch (e) {
+        _db!.exec("ROLLBACK");
+        throw e;
+      }
     },
     beginTransaction: () => {},
     commitTransaction: () => {},
