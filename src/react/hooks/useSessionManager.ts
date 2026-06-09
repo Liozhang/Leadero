@@ -241,11 +241,19 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     update();
   }, [activeSession, messages.length, api, setStatusBar]);
 
-  // Status bar error from progress events
+  // Status bar error from progress events + compact feedback
   useEffect(() => {
     const unsub = onBackendEvent('progress', (detail: any) => {
       if (detail.type === 'error' && detail.info?.message) {
         setErrorMessage(friendlyErrorMessage(detail.info.message));
+      } else if (detail.type === 'compact_too_short') {
+        handleSystemMessage(getString('chat-compact-too-short'));
+      } else if (detail.type === 'compact_done' && detail.count) {
+        handleSystemMessage(getString('chat-compact-done').replace('{ $count }', String(detail.count)).replace('{ $count}', String(detail.count)));
+        // Refresh messages to reflect compacted state (old messages removed)
+        api.chat.getMessages(activeSession).then(setMessages).catch(() => {});
+      } else if (detail.type === 'compact_failed') {
+        handleSystemMessage(getString('chat-compact-failed').replace('{ $error }', detail.error || '').replace('{ $error}', detail.error || ''));
       } else {
         setErrorMessage('');
       }
@@ -326,7 +334,8 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
           sendToBackend('executeUndo', { sessionId: activeSession });
           return;
         case '/compact':
-          handleSystemMessage(getString('chat-compact-auto'));
+          handleSystemMessage(getString('chat-compact-starting'));
+          sendToBackend('compactSession', { sessionId: activeSession });
           return;
         case '/context':
           handleContextInfo();

@@ -94,6 +94,8 @@ export const toolProgressAtom = atom<Map<string, ToolBadge>>(new Map());
 export interface StatusBarInfo {
   modelName: string;
   totalTokens: number;
+  /** Context usage warning (e.g. "context nearly full, consider /compact") */
+  contextWarning?: string;
 }
 export const statusBarAtom = atom<StatusBarInfo>({
   modelName: '',

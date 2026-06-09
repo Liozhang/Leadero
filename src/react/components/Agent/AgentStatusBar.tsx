@@ -46,7 +46,8 @@ export function AgentStatusBar({ errorMessage, compact = false }: AgentStatusBar
   const hasContent = stateText
     || (compact ? false : statusInfo.modelName)
     || (compact ? false : statusInfo.totalTokens > 0)
-    || badgeEntries.length > 0;
+    || badgeEntries.length > 0
+    || !!statusInfo.contextWarning;
   if (!hasContent) return null;
 
   return (
@@ -54,6 +55,9 @@ export function AgentStatusBar({ errorMessage, compact = false }: AgentStatusBar
       <div className="status-left">
         <span className={dotClass} role="status" aria-label={stateText || 'idle'} />
         {stateText && <span className="status-text">{stateText}</span>}
+        {statusInfo.contextWarning && (
+          <span className="status-context-warning">{getString('context-warning-compact')}</span>
+        )}
       </div>
       <div className="status-right">
         {badgeEntries.map(([name, badge]) => (

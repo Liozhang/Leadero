@@ -8,6 +8,7 @@ import AgentEngine from '../../core/agent/AgentEngine';
 import PermissionManager from '../../core/security/PermissionManager';
 import type { ChatMessage } from '../../types/chat';
 import type { BridgeContext } from './BridgeContext';
+import { compactSession } from '../../core/agent/ConversationCompactor';
 
 /** Handle loadSession action */
 export async function handleLoadSession(ctx: BridgeContext, payload: any): Promise<void> {
@@ -80,6 +81,45 @@ export async function handleEditMessage(ctx: BridgeContext, payload: any): Promi
       type: 'error',
       sessionId: ctx.getState().sessionId,
       error: `Edit failed: ${err.message}`,
+    });
+  }
+}
+
+/** Handle compactSession action — AI-summarize old messages */
+export async function handleCompactSession(ctx: BridgeContext, payload: any): Promise<void> {
+  const sessionId = payload?.sessionId || ctx.getState().sessionId;
+  const { getString } = await import("../../utils/locale");
+
+  // Reject if agent is executing
+  if (AgentEngine.getState().status === "executing") {
+    ctx.notify('progress', {
+      type: 'error',
+      sessionId,
+      error: 'Cannot compact while agent is running.',
+    });
+    return;
+  }
+
+  try {
+    ctx.notify('progress', { type: 'compact_start', sessionId });
+
+    const result = await compactSession(sessionId);
+
+    if (result.compacted === 0) {
+      ctx.notify('progress', { type: 'compact_too_short', sessionId });
+      return;
+    }
+
+    ctx.notify('progress', {
+      type: 'compact_done',
+      sessionId,
+      count: result.compacted,
+    });
+  } catch (err: any) {
+    ctx.notify('progress', {
+      type: 'compact_failed',
+      sessionId,
+      error: err.message || 'Unknown error',
     });
   }
 }

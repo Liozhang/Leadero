@@ -1,8 +1,7 @@
 /**
  * SlashMenu — Popup command menu triggered by "/" in textarea.
- * - i18n-aware fuzzy search (matches label + description + prompt)
+ * - i18n-aware fuzzy search (matches label + description)
  * - Keyboard navigation (up/down/enter/esc)
- * - Only ceremonial & disambiguation commands; everything else via natural language
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -13,42 +12,35 @@ import { ICON } from '../../utils/tokens';
 interface SlashMenuItem {
   label: string;
   description?: string;
-  prompt: string;
+  command: string;
   icon?: string;
-  group?: string;
 }
 
 interface SlashMenuProps {
   isOpen: boolean;
   position: { bottom: number; left: number };
   query: string;
-  onSelect: (prompt: string) => void;
+  onSelect: (command: string) => void;
   onDismiss: () => void;
 }
 
 function getCommands(): SlashMenuItem[] {
   return [
-    // ── Shortcuts (ceremonial / disambiguation) ──
-    { label: getString('slash-find'), description: getString('slash-find-desc'), prompt: 'Search academic literature for: ', icon: 'microscope', group: getString('slash-group-shortcuts') },
-    { label: getString('slash-import'), description: getString('slash-import-desc'), prompt: 'Import article: ', icon: 'import', group: getString('slash-group-shortcuts') },
-    { label: getString('slash-find-pdf'), description: getString('slash-find-pdf-desc'), prompt: 'Find and attach PDFs for the selected items', icon: 'fileDown', group: getString('slash-group-shortcuts') },
-    { label: getString('slash-bibtex'), description: getString('slash-bibtex-desc'), prompt: 'Export BibTeX for the selected items', icon: 'fileUp', group: getString('slash-group-shortcuts') },
-    // ── Commands ──
-    { label: getString('slash-clear'), description: getString('slash-clear-desc'), prompt: '/clear', icon: 'broom', group: getString('slash-group-commands') },
-    { label: getString('slash-undo'), description: getString('slash-undo-desc'), prompt: '/undo', icon: 'undo', group: getString('slash-group-commands') },
-    { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), prompt: '/new', icon: 'plus', group: getString('slash-group-commands') },
-    { label: getString('slash-export'), description: getString('slash-export-desc'), prompt: '/export', icon: 'fileUp', group: getString('slash-group-commands') },
+    { label: getString('slash-clear'), description: getString('slash-clear-desc'), command: '/clear', icon: 'broom' },
+    { label: getString('slash-compact'), description: getString('slash-compact-desc'), command: '/compact', icon: 'minus' },
+    { label: getString('slash-undo'), description: getString('slash-undo-desc'), command: '/undo', icon: 'undo' },
+    { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), command: '/new', icon: 'plus' },
+    { label: getString('slash-export'), description: getString('slash-export-desc'), command: '/export', icon: 'fileUp' },
   ];
 }
 
-/** i18n-aware fuzzy match: searches label, description, prompt, and group name */
+/** i18n-aware fuzzy match: searches label, description, and command */
 function commandMatches(cmd: SlashMenuItem, q: string): boolean {
   const ql = q.toLowerCase();
   return (
     cmd.label.toLowerCase().includes(ql) ||
     (cmd.description?.toLowerCase().includes(ql) ?? false) ||
-    cmd.prompt.toLowerCase().includes(ql) ||
-    (cmd.group?.toLowerCase().includes(ql) ?? false)
+    cmd.command.toLowerCase().includes(ql)
   );
 }
 
@@ -69,24 +61,11 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   onSelectRef.current = onSelect;
   onDismissRef.current = onDismiss;
 
-  const { grouped, flatItems, indexByLabel } = useMemo(() => {
+  const flatItems = useMemo(() => {
     const all = getCommands();
-    const filtered = query
+    return query
       ? all.filter(cmd => commandMatches(cmd, query))
       : all;
-
-    const map = new Map<string, SlashMenuItem[]>();
-    for (const cmd of filtered) {
-      const g = cmd.group || getString('slash-group-other');
-      if (!map.has(g)) map.set(g, []);
-      map.get(g)!.push(cmd);
-    }
-
-    const flat = Array.from(map.values()).flat();
-    const idxMap = new Map<string, number>();
-    flat.forEach((cmd, i) => idxMap.set(cmd.label, i));
-
-    return { grouped: map, flatItems: flat, indexByLabel: idxMap };
   }, [query]);
 
   flatItemsRef.current = flatItems;
@@ -117,7 +96,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
           e.preventDefault();
           e.stopPropagation();
           if (items[focusedRef.current]) {
-            onSelectRef.current(items[focusedRef.current].prompt);
+            onSelectRef.current(items[focusedRef.current].command);
           }
           break;
         case 'Escape':
@@ -136,7 +115,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
     el?.scrollIntoView({ block: 'nearest' });
   }, [focusedIndex]);
 
-  if (!isOpen || grouped.size === 0) return null;
+  if (!isOpen || flatItems.length === 0) return null;
 
   return (
     <div
@@ -144,31 +123,23 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
       ref={menuRef}
       style={{ bottom: position.bottom, left: position.left }}
     >
-      {Array.from(grouped.entries()).map(([group, items]) => (
-        <React.Fragment key={group}>
-          <div className="slash-menu-group-label">{group}</div>
-          {items.map((cmd) => {
-            const flatIndex = indexByLabel.get(cmd.label) ?? 0;
-            return (
-              <div
-                key={cmd.label}
-                className={`slash-menu-item${flatIndex === focusedIndex ? ' focused' : ''}`}
-                data-focused={flatIndex === focusedIndex}
-                onClick={() => onSelect(cmd.prompt)}
-                onMouseEnter={() => {
-                  focusedRef.current = flatIndex;
-                  setFocusedIndex(flatIndex);
-                }}
-              >
-                <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={ICON.base} /></span>
-                <span className="slash-menu-item-label">{cmd.label}</span>
-                {cmd.description && (
-                  <span className="slash-menu-item-desc">{cmd.description}</span>
-                )}
-              </div>
-            );
-          })}
-        </React.Fragment>
+      {flatItems.map((cmd, i) => (
+        <div
+          key={cmd.command}
+          className={`slash-menu-item${i === focusedIndex ? ' focused' : ''}`}
+          data-focused={i === focusedIndex}
+          onClick={() => onSelect(cmd.command)}
+          onMouseEnter={() => {
+            focusedRef.current = i;
+            setFocusedIndex(i);
+          }}
+        >
+          <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={ICON.base} /></span>
+          <span className="slash-menu-item-label">{cmd.label}</span>
+          {cmd.description && (
+            <span className="slash-menu-item-desc">{cmd.description}</span>
+          )}
+        </div>
       ))}
     </div>
   );

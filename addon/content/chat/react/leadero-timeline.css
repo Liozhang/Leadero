@@ -93,6 +93,17 @@
   background: rgba(229, 83, 75, 0.08);
 }
 
+/* Compact boundary — conversation summary divider */
+.leadero-root .leadero-system-message.leadero-compact-boundary {
+  font-style: normal;
+  color: var(--fill-secondary, #666666);
+  text-align: left;
+  background: var(--fill-senary, #f5f5f5);
+  border-left: 3px solid var(--fill-quaternary, #cccccc);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  margin: var(--space-2) 0;
+}
+
 /* Shimmer placeholder for running agent */
 .leadero-root .leadero-agent-run-shimmer {
   padding: var(--space-3);

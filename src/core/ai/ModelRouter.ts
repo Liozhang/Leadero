@@ -26,6 +26,7 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
   "bg.extract-keywords": "chat",
   "bg.annotate-comment": "chat",
   "ctx.summarize": "chat",
+  "compact.task": "agent",
 
   // Vision — requires image input capability
   "vision.analyze": "vision",

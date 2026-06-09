@@ -463,6 +463,7 @@ export class ChatWindowBridge {
             // === Chat System Messages ===
             'chat-agent-max-iterations',
             'chat-compact-starting', 'chat-compact-done', 'chat-compact-failed', 'chat-compact-auto',
+            'context-warning-compact',
             'context-report-title', 'context-model', 'context-window', 'context-composition',
             'context-estimated', 'context-usage', 'context-actual-input', 'context-actual-output',
             'context-remaining', 'context-error',
@@ -611,24 +612,12 @@ export class ChatWindowBridge {
             'setup-wizard-step-apikey', 'setup-wizard-step-model',
             'setup-wizard-save-failed', 'setup-wizard-test-unavailable',
             // === Slash Menu Commands ===
-            'slash-research', 'slash-research-desc',
-            'slash-find', 'slash-find-desc',
-            'slash-import', 'slash-import-desc',
-            'slash-find-pdf', 'slash-find-pdf-desc',
-            'slash-bibtex', 'slash-bibtex-desc',
-            'slash-summarize', 'slash-summarize-desc',
-            'slash-translate', 'slash-translate-desc',
-            'slash-help', 'slash-help-desc',
             'slash-clear', 'slash-clear-desc',
+            'slash-compact', 'slash-compact-desc',
             'slash-undo', 'slash-undo-desc',
             'slash-new-thread', 'slash-new-thread-desc',
             'slash-export', 'slash-export-desc',
-            // === Command Suggestions (empty state) ===
-            'cmd-suggest-research', 'cmd-suggest-summarize',
-            'cmd-suggest-translate', 'cmd-suggest-help',
             'cmd-slash-hint',
-            // === Slash Menu Groups ===
-            'slash-group-shortcuts', 'slash-group-commands', 'slash-group-other',
             // === Soul Names ===
             'soul-name-default',
             'soul-name-reader-copilot', 'soul-name-synthesis-agent', 'soul-name-digest-agent',

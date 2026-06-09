@@ -19,8 +19,8 @@ import {
   streamingContentAtom,
   isStreamingAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom } from '../atoms/agent';
-import type { ToolBadge } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom, statusBarAtom } from '../atoms/agent';
+import type { ToolBadge, StatusBarInfo } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
 import type { ResearchProgressSummary } from '../atoms/research';
@@ -133,6 +133,9 @@ export function useProgressEvents(sessionId: string) {
         if (info.compaction) {
           newSteps.push({ type: 'system', content: info.compaction });
         }
+        if ('contextWarning' in info) {
+          store.set(statusBarAtom, (prev: StatusBarInfo) => ({ ...prev, contextWarning: info.contextWarning }));
+        }
 
         // Accumulate steps across iterations:
         // - 'thinking' status starts a new iteration block → append to existing
@@ -181,6 +184,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(progressStepsAtom, []);
         store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
+        store.set(statusBarAtom, (prev: StatusBarInfo) => ({ ...prev, contextWarning: undefined }));
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         store.set(streamingContentAtom, '');

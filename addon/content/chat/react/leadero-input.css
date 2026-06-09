@@ -45,6 +45,7 @@
 .leadero-root .status-left { display: flex; align-items: center; gap: var(--space-1-5); }
 .leadero-root .status-right { display: flex; align-items: center; gap: var(--space-2); }
 .leadero-root .status-text { color: var(--fill-secondary, #666666); }
+.leadero-root .status-context-warning { color: var(--accent-yellow, #d29922); font-size: var(--text-2xs); }
 .leadero-root .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .leadero-root .status-dot.thinking { background-color: var(--accent-blue, #2ea8e5); animation: leadero-live-pulse 1.5s ease-in-out infinite; }
 .leadero-root .status-dot.approving { background-color: var(--accent-yellow, #d29922); animation: leadero-live-pulse 2s ease-in-out infinite; }

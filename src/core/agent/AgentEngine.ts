@@ -21,6 +21,7 @@ import { getPref } from "../../utils/prefs";
 import agentSessionManager from "./AgentSessionManager";
 import contextCompactor from "./ContextCompactor";
 import { HIGH_VALUE_TOOLS } from "./ContextCompactor";
+import { generateResearchSummary } from "./ConversationCompactor";
 import tokenBudgetEstimator from "./TokenBudgetEstimator";
 import modelRouter from "../ai/ModelRouter";
 import costTracker from "../ai/CostTracker";
@@ -77,6 +78,7 @@ class AgentEngine {
   private retryCount = 0;
   private emergencyCompactCount = 0;
   private summarizeFailCount = 0;
+  private _contextWarningSent = false;
   private consecutiveErrorInjections = 0;
   private http500RetryCount = 0;
   private static readonly MAX_ERROR_INJECTIONS = 2;
@@ -174,6 +176,7 @@ class AgentEngine {
     this.retryCount = 0;
     this.emergencyCompactCount = 0;
     this.summarizeFailCount = 0;
+    this._contextWarningSent = false;
     this.consecutiveErrorInjections = 0;
     this.http500RetryCount = 0;
 
@@ -822,6 +825,16 @@ class AgentEngine {
           const estimatedTokens = tokenBudgetEstimator.estimate(totalChars);
           const contextLimit = provider.getContextWindow?.() ?? (getPref("ai.model.maxContext") as number) ?? 128000;
 
+          // Warn at 75% context usage — give user time to /compact manually
+          const usageRatio = estimatedTokens / contextLimit;
+          if (usageRatio >= 0.75 && usageRatio < 0.85 && !this._contextWarningSent) {
+            this._contextWarningSent = true;
+            input.onIteration?.(currentIteration, {
+              status: "executing",
+              contextWarning: `context ${Math.round(usageRatio * 100)}%`,
+            });
+          }
+
           // Compress at 85% context limit (auto-trigger) or when manually requested
           const shouldCompress = estimatedTokens >= contextLimit * 0.85
             || input.forceCompress;
@@ -866,7 +879,9 @@ class AgentEngine {
                 input.onIteration?.(currentIteration, {
                   status: "executing",
                   compaction: { truncatedCount: oldMessages.length, savedChars: totalChars - summary.length },
+                  contextWarning: undefined,
                 });
+                this._contextWarningSent = false;
                 onProgress?.();
                 continue;
               }
@@ -1587,113 +1602,12 @@ class AgentEngine {
    * Works across all providers (not just Tongyi).
    * Returns empty string on failure (graceful degradation).
    */
-  private async summarizeConversation(question: string, history: AIMessage[]): Promise<string> {
-    // Try configured compress model first, then Tongyi, then chat provider
-    let provider = modelRouter.resolve("ctx.summarize");
-    if (!provider) {
-      provider = AIProviderRegistry.getProviderForFeature("chat");
-    }
-    if (!provider) return "";
-
-    const recentHistory = history.slice(-20);
-    const historyStr = recentHistory
-      .map(m => {
-        if (m.role === "tool") {
-          return `[Tool Result: ${m.name || "unknown"}] ${(m.content || "").slice(0, 300)}`;
-        }
-        if (m.role === "assistant" && m.toolCalls?.length) {
-          const toolSummary = m.toolCalls
-            .map(tc => `${tc.function?.name}(${typeof tc.function?.arguments === "string" ? tc.function.arguments.slice(0, 100) : JSON.stringify(tc.function?.arguments || {}).slice(0, 100)})`)
-            .join(", ");
-          const content = (m.content || "").trim();
-          return `Assistant: [Called ${toolSummary}]${content ? " " + content.slice(0, 200) : ""}`;
-        }
-        return `${m.role}: ${(m.content || "").slice(0, 500)}`;
-      })
-      .join("\n");
-
-    try {
-      const { z } = await import("zod");
-      const schema = z.object({
-        analysis: z.string().max(300).describe("Brief analysis: which information is critical, what can be discarded, what is the current state"),
-        keyFindings: z.array(z.string().max(200)).max(5),
-        sourcesVisited: z.array(z.string().max(100)).max(10),
-        pendingQuestions: z.array(z.string().max(200)).max(3),
-        zoteroItems: z.array(z.number()).max(10).describe("Zotero item IDs from [[itemId:123]] patterns"),
-        pendingTasks: z.array(z.string().max(200)).max(3).describe("Incomplete tasks or follow-ups"),
-        currentState: z.string().max(200).describe("What the agent was doing when this summary was triggered"),
-        summary: z.string().max(500),
-      });
-      const result = await RequestQueue.enqueue(() =>
-        provider.generateObject!(
-          { messages: [{ role: "user" as const, content: [
-            "Compress this research conversation into a structured summary following the template below.",
-            "",
-            "## Goal",
-            "- [single-sentence task summary]",
-            "",
-            "## Constraints & Preferences",
-            "- [user constraints, preferences, specs, or \"(none)\"]",
-            "",
-            "## Progress",
-            "### Done",
-            "- [completed work or \"(none)\"]",
-            "### In Progress",
-            "- [current work or \"(none)\"]",
-            "### Blocked",
-            "- [blockers or \"(none)\"]",
-            "",
-            "## Key Decisions",
-            "- [decision and why, or \"(none)\"]",
-            "",
-            "## Next Steps",
-            "- [ordered next actions or \"(none)\"]",
-            "",
-            "## Critical Context",
-            "- [important technical facts, errors, open questions, or \"(none)\"]",
-            "",
-            "## Relevant Files",
-            "- [file or directory path: why it matters, or \"(none)\"]",
-            "",
-            "Rules:",
-            "- Preserve all key findings, paper references ([[itemId:N]]), and pending tasks",
-            "- Discard verbose tool outputs, repeated attempts, and resolved errors",
-            "- Keep total output concise",
-            "- Map this template structure to the JSON fields: Goal+Constraints→analysis, Done+Blocked+InProgress→currentState, KeyDecisions→keyFindings, NextSteps→pendingTasks, CriticalContext→summary, RelevantFiles→sourcesVisited",
-            "",
-            "Question: " + question,
-            "",
-            "Conversation:",
-            historyStr,
-          ].join("\n") }] },
-          schema,
-        ),
-      );
-
-      const parts: string[] = [];
-      if (result.object.analysis) {
-        parts.push(`[Analysis] ${result.object.analysis}`);
-      }
-      parts.push(
-        `Key Findings: ${result.object.keyFindings.join("; ")}`,
-        `Sources: ${result.object.sourcesVisited.join("; ")}`,
-        `Pending: ${result.object.pendingQuestions.join("; ")}`,
-      );
-      if (result.object.zoteroItems?.length) {
-        parts.push(`Zotero Items: ${result.object.zoteroItems.join(", ")}`);
-      }
-      if (result.object.pendingTasks?.length) {
-        parts.push(`Pending Tasks: ${result.object.pendingTasks.join("; ")}`);
-      }
-      if (result.object.currentState) {
-        parts.push(`Current State: ${result.object.currentState}`);
-      }
-      parts.push(`Summary: ${result.object.summary}`);
-
-      return parts.join("\n");
-    } catch {
-      return "";
-    }
+  private async summarizeConversation(_question: string, history: AIMessage[]): Promise<string> {
+    const messages = history.slice(-25).map(m => ({
+      role: m.role,
+      content: m.content || "",
+    }));
+    return generateResearchSummary(messages);
   }
 }
 

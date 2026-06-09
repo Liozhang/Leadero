@@ -614,18 +614,10 @@ export function ChatInput({ onSend, onCancel, onSteer, onAttachItems, location, 
           isOpen={slashMenu.isOpen}
           position={slashMenu.position}
           query={slashMenu.query}
-          onSelect={(prompt) => {
+          onSelect={(command) => {
             slashMenu.handleDismiss();
-            if (prompt.startsWith('/') && !prompt.endsWith(' ')) {
-              // Self-contained slash commands (e.g. /help, /clear) — send immediately
-              onSend(prompt);
-              setText('');
-            } else {
-              // Incomplete slash commands needing input (e.g. /research <topic>)
-              // or regular prompts — insert into textarea for user to complete
-              setText(prompt);
-              textareaRef.current?.focus();
-            }
+            onSend(command);
+            setText('');
           }}
           onDismiss={slashMenu.handleDismiss}
         />

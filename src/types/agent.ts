@@ -74,6 +74,8 @@ export interface AgentInput {
       truncatedCount: number;
       savedChars: number;
     };
+    /** Context usage warning (e.g. "context 78%") */
+    contextWarning?: string;
   }) => void;
 }
 

@@ -16,7 +16,7 @@ import type { BridgeContext } from './BridgeContext';
 import { handleSendMessage, handleRegenerateMessage, handleSteeringMessage } from './sendMessage';
 import { handleResearchStart, handleResearchCancel, handleResumeResearch, handleDeleteResearchSession } from './research';
 import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
-import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage } from './session';
+import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage, handleCompactSession } from './session';
 import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './misc';
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
@@ -39,6 +39,7 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     continuation: (p) => handleContinuation(ctx, p),
     exportChat: (p) => handleExportChat(ctx, p),
     editMessage: (p) => handleEditMessage(ctx, p),
+    compactSession: (p) => handleCompactSession(ctx, p),
     regenerateMessage: (p) => handleRegenerateMessage(ctx, p),
     saveAsNote: (p) => handleSaveAsNote(ctx, p),
     attachItems: () => handleAttachItems(ctx),

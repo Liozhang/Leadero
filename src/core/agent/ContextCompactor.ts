@@ -152,10 +152,22 @@ class ContextCompactor {
       if (item.alreadyTruncated) continue;
       if (item.content.length <= previewLength) continue;
 
-      const savings = item.content.length - previewLength;
+      // Preserve [[itemId:N]] references: extend cut point to include any
+      // reference marker that would otherwise be split by the truncation.
+      let cutLen = previewLength;
+      const tailRegion = item.content.slice(previewLength - 30, previewLength + 30);
+      const refMatches = [...tailRegion.matchAll(/\[\[itemId:\d+\]\]/g)];
+      if (refMatches.length > 0) {
+        // Use the last match closest to the cut point
+        const lastMatch = refMatches[refMatches.length - 1];
+        const absPos = previewLength - 30 + lastMatch.index;
+        cutLen = absPos + lastMatch[0].length;
+      }
+
+      const savings = item.content.length - cutLen;
       messages[item.index] = {
         ...messages[item.index],
-        content: item.content.slice(0, previewLength) + truncationNotice(item.content.length),
+        content: item.content.slice(0, cutLen) + truncationNotice(item.content.length),
       };
       savedChars += savings;
       truncatedCount++;

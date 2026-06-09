@@ -183,8 +183,9 @@ export function MessageList({
             }
             // System/error standalone
             if (run.userMessage && (run.userMessage.role === 'system' || run.userMessage.role === 'error')) {
+              const isCompactSummary = run.userMessage.role === 'system' && run.userMessage.content.startsWith('[Conversation Summary]');
               return (
-                <div key={run.id} className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}`}>
+                <div key={run.id} className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}${isCompactSummary ? ' leadero-compact-boundary' : ''}`}>
                   <MarkdownRenderer content={run.userMessage.content} searchQuery={searchQuery} />
                 </div>
               );
