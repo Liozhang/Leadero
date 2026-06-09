@@ -1839,3 +1839,6 @@ reading-time-minutes-only = { $count }分鐘
 reading-empty-tab = 該檢視暫無資料
 reading-legend-less = 少
 reading-legend-more = 多
+
+# Globe Animation
+pref-ui-globe-animated-label = 首頁地球儀動畫

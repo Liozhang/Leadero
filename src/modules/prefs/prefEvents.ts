@@ -99,6 +99,15 @@ export function bindButtonEvents() {
 
   // Skills: Browse directory button
   const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
+
+  // ── UI: Globe animation toggle ──
+  {
+    const globeCheckbox = doc.getElementById('leadero-ui-globe-animated') as HTMLInputElement | null;
+    if (globeCheckbox) {
+      globeCheckbox.checked = getPref('ui.globeAnimated') ?? true;
+      globeCheckbox.addEventListener('change', () => setPref('ui.globeAnimated', globeCheckbox.checked));
+    }
+  }
   browseDirBtn?.addEventListener("click", async () => {
     try {
       const { selectFolder } = await import("../../utils/filePicker");

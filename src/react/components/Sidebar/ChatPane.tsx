@@ -13,7 +13,7 @@
  *   │   └── ThreadListView overlay (backdrop + panel)
  */
 
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { researchStateAtom } from '../../atoms/research';
 import { searchMatchIndexAtom } from '../../atoms/search';
 import { messagesAtom } from '../../atoms/chat';
@@ -22,6 +22,7 @@ import { useProgressEvents } from '../../hooks/useProgressEvents';
 import { useSessionManager } from '../../hooks/useSessionManager';
 import { useResearchWorkflow } from '../../hooks/useResearchWorkflow';
 import { sendToBackend } from '../../utils/bridge';
+import { prefsGetDynamic } from '../../utils/prefsHelpers';
 import { getStore } from '../../store';
 import { getString } from '../../utils/locale';
 
@@ -51,6 +52,15 @@ export interface ChatPaneProps {
 export function ChatPane({ sessionId, soulId, isWindow = false, location, onClose }: ChatPaneProps) {
   // Stable ref to wire research hook's showPausedResearch into session manager
   const showPausedResearchRef = useRef<() => void>(() => {});
+
+  // Read globe animation pref (default true until loaded)
+  const [globeAnimated, setGlobeAnimated] = useState(true);
+  useEffect(() => {
+    // Non-critical visual pref — bridge failure keeps default (animated)
+    prefsGetDynamic('ui.globeAnimated').then((val) => {
+      if (typeof val === 'boolean') setGlobeAnimated(val);
+    }).catch(() => {});
+  }, []);
 
   // Research workflow hook — self-contained, no dependency on session manager
   const research = useResearchWorkflow(location);
@@ -108,6 +118,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
             onCancel={sm.handleCancel}
             onAttachItems={sm.handleAttachItems}
             location={location}
+            globeAnimated={globeAnimated}
           />
         ) : (
           <>

@@ -20,6 +20,8 @@ interface HomePageProps {
   onAttachItems?: () => void;
   /** Sidebar location context for reader-specific actions */
   location?: 'library' | 'reader';
+  /** Whether the globe spinner should animate */
+  globeAnimated?: boolean;
 }
 
 interface ActionCard {
@@ -75,6 +77,7 @@ const HomePage: React.FC<HomePageProps> = ({
   onCancel,
   onAttachItems,
   location,
+  globeAnimated = true,
 }) => {
   function handleActionClick(prompt: string) {
     onSendMessage(prompt);
@@ -94,7 +97,7 @@ const HomePage: React.FC<HomePageProps> = ({
 
         {/* Globe branding */}
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <GlobeSpinner size={location === 'reader' ? 100 : 180} />
+          <GlobeSpinner size={location === 'reader' ? 100 : 180} animated={globeAnimated} />
         </div>
 
         {/* Tagline */}

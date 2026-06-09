@@ -15,6 +15,7 @@ import { getString } from '../../utils/locale';
 interface GlobeSpinnerProps {
   size?: number;
   className?: string;
+  animated?: boolean;
 }
 
 const STYLE_ID = 'globe-spinner-style';
@@ -100,6 +101,7 @@ function buildLongitudePath(
 export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   size = 200,
   className = '',
+  animated = true,
 }) => {
   const pathRef = useRef<SVGPathElement>(null);
   const lonPathRef = useRef<SVGPathElement>(null);
@@ -112,6 +114,16 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
     const cx = size / 2;
     const cy = size / 2;
     const r = size * 0.35;
+
+    // Draw initial frame (always)
+    const d = buildContinentPath(cx, cy, r, rotRef.current);
+    const lon = buildLongitudePath(cx, cy, r, rotRef.current);
+    const el = pathRef.current;
+    if (el) el.setAttribute('d', d);
+    const lel = lonPathRef.current;
+    if (lel) lel.setAttribute('d', lon);
+
+    if (!animated) return; // Static mode — just draw once
 
     function draw() {
       const d = buildContinentPath(cx, cy, r, rotRef.current);
@@ -127,12 +139,13 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
 
     draw();
     return () => cancelAnimationFrame(frameRef.current);
-  }, [size]);
+  }, [size, animated]);
 
   const cx = size / 2;
   const cy = size / 2;
   const r = size * 0.35;
   const stroke = 'var(--fill-tertiary, #999999)';
+  const animState = animated ? 'running' : 'paused';
 
   // Orbit rings — multi-segment circles in the page plane
   const orbitConfigs = [
@@ -188,6 +201,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           <g key={i} style={{
             animation: `${orbit.anim} ${orbit.speed}s linear infinite`,
             transformOrigin: `${cx}px ${cy}px`,
+            animationPlayState: animState,
           }}>
             <circle
               cx={cx} cy={cy}
@@ -209,6 +223,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           <g style={{
             animation: 'leadero-breathe 4s ease-in-out infinite',
             transformOrigin: `${cx}px ${cy}px`,
+            animationPlayState: animState,
           }}>
             {/* Atmosphere glow */}
             <circle

@@ -1177,6 +1177,9 @@ reading-empty-tab = No data for this view
 reading-legend-less = Less
 reading-legend-more = More
 
+# Globe Animation
+pref-ui-globe-animated-label = Animate globe on home page
+
 # Collapsible
 markdown-expand-full = Expand full text
 
