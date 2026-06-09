@@ -804,6 +804,241 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           if (!sourceItem) return null;
           return { id: args.itemId, relatedKeys: [...(sourceItem.relatedItems || [])] };
         }
+        // ── merge-tags ──
+        case "merge-tags": {
+          const tagStates: Array<{ sourceTag: string; itemIds: number[] }> = [];
+          for (const sourceTag of (args.sourceTags || [])) {
+            const tagItems = await Zotero.Items.getByTag(sourceTag);
+            tagStates.push({ sourceTag, itemIds: tagItems.map((it: any) => it.id) });
+          }
+          return tagStates;
+        }
+        // ── add-to-collection ──
+        case "add-to-collection": {
+          const itemIds: number[] = args.itemIds || [];
+          const states: Array<{ itemId: number; collectionIds: number[] }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (item) states.push({ itemId: id, collectionIds: item.getCollections() });
+          }
+          return states;
+        }
+        // ── remove-from-collection ──
+        case "remove-from-collection": {
+          return { collectionId: args.collectionId, itemIds: args.itemIds || [] };
+        }
+        // ── update-reading-status ──
+        case "update-reading-status": {
+          const rpm = (await import("../../../reading/ReadingProgress")).default;
+          await rpm.initialize();
+          return await rpm.getEntry(args.itemId);
+        }
+        // ── batch-update-item-fields ──
+        case "batch-update-item-fields": {
+          const updates: Array<{ itemId: number; field: string; value: string }> = args.updates || [];
+          const states: Array<{ itemId: number; field: string; oldValue: string }> = [];
+          for (const u of updates) {
+            const item = await Zotero.Items.getAsync(u.itemId);
+            if (item) states.push({ itemId: u.itemId, field: u.field, oldValue: item.getField(u.field) || "" });
+          }
+          return states;
+        }
+        // ── batch-replace-field ──
+        case "batch-replace-field": {
+          const itemIds: number[] = args.itemIds || [];
+          const field: string = args.field || "";
+          const states: Array<{ itemId: number; oldValue: string }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (item) states.push({ itemId: id, oldValue: item.getField(field) || "" });
+          }
+          return states;
+        }
+        // ── batch-normalize-metadata ──
+        case "batch-normalize-metadata": {
+          const itemIds: number[] = args.itemIds || [];
+          const rules = args.rules || [];
+          const fields = [...new Set(rules.map((r: any) => r.field))];
+          const states: Array<{ itemId: number; fields: Record<string, string> }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (item) {
+              const snap: Record<string, string> = {};
+              for (const f of fields) snap[f] = item.getField(f) || "";
+              states.push({ itemId: id, fields: snap });
+            }
+          }
+          return states;
+        }
+        // ── batch-format-creators ──
+        case "batch-format-creators": {
+          const itemIds: number[] = args.itemIds || [];
+          const states: Array<{ itemId: number; creators: any[] }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (item) states.push({ itemId: id, creators: item.getCreators().map((c: any) => ({ ...c })) });
+          }
+          return states;
+        }
+        // ── batch-rename-attachments ──
+        case "batch-rename-attachments": {
+          const itemIds: number[] = args.itemIds || [];
+          const states: Array<{ attId: number; oldName: string }> = [];
+          for (const id of itemIds) {
+            const item = await Zotero.Items.getAsync(id);
+            if (!item) continue;
+            for (const attId of item.getAttachments()) {
+              const att = Zotero.Items.get(attId);
+              if (att && att.attachmentLinkMode) {
+                const linkMode = att.attachmentLinkMode as number;
+                if (linkMode === 1 || linkMode === 2) {
+                  states.push({ attId, oldName: att.attachmentFilename || "" });
+                }
+              }
+            }
+          }
+          return states;
+        }
+        // ── batch-move-attachments (only relink mode) ──
+        case "batch-move-attachments": {
+          if (args.mode === "relink") {
+            const itemIds: number[] = args.itemIds || [];
+            const states: Array<{ attId: number; oldPath: string }> = [];
+            for (const id of itemIds) {
+              const item = await Zotero.Items.getAsync(id);
+              if (!item) continue;
+              for (const attId of item.getAttachments()) {
+                const att = Zotero.Items.get(attId);
+                if (att && (att.attachmentLinkMode as number) === 2) {
+                  states.push({ attId, oldPath: att.attachmentPath || "" });
+                }
+              }
+            }
+            return states;
+          }
+          return null;
+        }
+        // ── download/attach PDF and web snapshot ──
+        case "download-and-attach-pdf":
+        case "download-pdf-from-url":
+        case "attach-web-snapshot": {
+          return { itemId: args.itemId || (args.itemIds || [])[0] };
+        }
+        // ── batch-annotate-comments: capture original comments ──
+        case "batch-annotate-comments": {
+          const item = await Zotero.Items.getAsync(args.itemId);
+          if (!item) return null;
+          const states: Array<{ id: number; comment: string }> = [];
+          // getAttachments() returns number[], must get item to check type
+          const attIds = item.getAttachments().filter((id: number) => {
+            const att = Zotero.Items.get(id);
+            return att && att.isPDFAttachment?.();
+          });
+          for (const attId of attIds) {
+            const att = Zotero.Items.get(attId);
+            if (!att) continue;
+            for (const ann of att.getAnnotations()) {
+              const annItem = Zotero.Items.get(typeof ann === "number" ? ann : ann.id);
+              if (!annItem) continue;
+              // Only highlight annotations (type=1) that handler would process
+              if ((annItem.annotationType as number) !== 1) continue;
+              const text = (annItem.annotationText || "").trim();
+              if (!text || text.length < 10) continue;
+              const color = annItem.annotationColor || "#ffd400";
+              if (args.filterColor && color !== args.filterColor) continue;
+              states.push({ id: annItem.id, comment: annItem.annotationComment || "" });
+            }
+          }
+          return states;
+        }
+        // ── auto-annotate-sections: result has created annotation IDs ──
+        case "auto-annotate-sections": {
+          return args.attachmentId;
+        }
+        // ── task-create: no preState needed ──
+        case "task-create": { return null; }
+        // ── task-update / task-delete ──
+        case "task-update":
+        case "task-delete": {
+          const { default: TaskManager } = await import("../../../task/TaskManager");
+          return await TaskManager.get(args.taskId);
+        }
+        // ── cron-create: no preState ──
+        case "cron-create": { return null; }
+        // ── cron-update / cron-delete ──
+        case "cron-update":
+        case "cron-delete": {
+          const cronScheduler = await import("../../../cron/CronScheduler").then(m => (m as any).default);
+          return await cronScheduler.getJob(args.id);
+        }
+        // ── cron-run: read-only trigger ──
+        case "cron-run": { return null; }
+        // ── create-skill: no preState ──
+        case "create-skill": { return null; }
+        // ── update-skill / delete-skill: capture old file content ──
+        case "update-skill":
+        case "delete-skill": {
+          const { getCustomSkillPath } = await import("../skill-paths");
+          const { getFileManager } = await import("../../../file-manager");
+          const fm = getFileManager();
+          const filePath = getCustomSkillPath(args.skillId);
+          try { return await fm.getContentsAsync(filePath); } catch { return null; }
+        }
+        // ── record-profile-dimension ──
+        case "record-profile-dimension": {
+          const { default: ProfileManager } = await import("../../../memory/ProfileManager");
+          await ProfileManager.initialize();
+          return ProfileManager.getModel();
+        }
+        // ── remember-fact ──
+        case "remember-fact": {
+          const { default: MemoryManager } = await import("../../../memory/MemoryManager");
+          await MemoryManager.initialize();
+          return (await MemoryManager.getFactByKey(args.key)) || null;
+        }
+        // ── forget-fact ──
+        case "forget-fact": {
+          const { MemoryStore } = await import("../../../memory/MemoryStore");
+          return await MemoryStore.get(args.factId);
+        }
+        // ── save-rule: no preState ──
+        case "save-rule": { return null; }
+        // ── delete-rule ──
+        case "delete-rule": {
+          const { MemoryStore } = await import("../../../memory/MemoryStore");
+          return await MemoryStore.get(args.ruleId);
+        }
+        // ── record-knowledge ──
+        case "record-knowledge": {
+          const { default: MemoryManager } = await import("../../../memory/MemoryManager");
+          await MemoryManager.initialize();
+          const key = `knowledge:concept:${args.concept}`;
+          return (await MemoryManager.getFactByKey(key)) || null;
+        }
+        // ── rss-subscribe: no preState ──
+        case "rss-subscribe": { return null; }
+        // ── rss-update-feed: not reversible ──
+        case "rss-update-feed": { return null; }
+        // ── brain-extract-*: not safely reversible ──
+        case "brain-extract-concepts":
+        case "brain-extract-from-conversation": { return null; }
+        // ── brain-forget-concept ──
+        case "brain-forget-concept": {
+          const { default: AcademicBrainStore } = await import("../../../brain/AcademicBrainStore");
+          await AcademicBrainStore.initialize();
+          const ids = args.conceptIds || (args.conceptId ? [args.conceptId] : []);
+          const states: Array<{ knowledge: any; relations: any[] }> = [];
+          for (const id of ids) {
+            const knowledge = await AcademicBrainStore.getKnowledge(id);
+            if (knowledge) {
+              const relations = await AcademicBrainStore.getRelationsForConcept(id);
+              states.push({ knowledge, relations });
+            }
+          }
+          return states;
+        }
+        // ── brain-generate-digest: read-only ──
+        case "brain-generate-digest": { return null; }
         default:
           return null;
       }
@@ -1087,6 +1322,551 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             },
           };
         }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — simple operations
+        // ══════════════════════════════════════════════════════════════
+        case "merge-tags": {
+          const tagStates: Array<{ sourceTag: string; itemIds: number[] }> = preState || [];
+          const targetTag: string = args.targetTag || "";
+          return {
+            description: `Merge ${tagStates.length} tag(s) into "${targetTag}"`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const ts of tagStates) {
+                  for (const itemId of ts.itemIds) {
+                    const item = await Zotero.Items.getAsync(itemId);
+                    if (item) { item.addTag(ts.sourceTag); await item.save(); }
+                  }
+                }
+              });
+            },
+          };
+        }
+        case "add-to-collection": {
+          const collectionId: number = args.collectionId;
+          const preCollections: Array<{ itemId: number; collectionIds: number[] }> = preState || [];
+          return {
+            description: `Add ${(args.itemIds || []).length} item(s) to collection`,
+            revert: async () => {
+              const collection = await Zotero.Collections.getAsync(collectionId);
+              if (!collection) return;
+              await Zotero.DB.executeTransaction(async () => {
+                for (const pre of preCollections) {
+                  if (!pre.collectionIds.includes(collectionId)) {
+                    collection.removeItem(pre.itemId);
+                  }
+                }
+              });
+            },
+          };
+        }
+        case "remove-from-collection": {
+          const collectionId: number = args.collectionId;
+          const itemIds: number[] = args.itemIds || [];
+          return {
+            description: `Remove ${itemIds.length} item(s) from collection`,
+            revert: async () => {
+              const collection = await Zotero.Collections.getAsync(collectionId);
+              if (!collection) return;
+              await Zotero.DB.executeTransaction(async () => {
+                for (const id of itemIds) collection.addItem(id);
+              });
+            },
+          };
+        }
+        case "update-reading-status": {
+          const itemId: number = args.itemId;
+          const oldEntry: any = preState;
+          return {
+            description: `Update reading status for item ${itemId}`,
+            revert: async () => {
+              const rpm = (await import("../../../reading/ReadingProgress")).default;
+              await rpm.initialize();
+              if (oldEntry === null) {
+                await rpm.deleteEntry(itemId);
+              } else {
+                await Zotero.DB.queryAsync(
+                  "INSERT OR REPLACE INTO leadero_reading_progress " +
+                  "(item_id, status, progress, last_page, total_pages, priority, " +
+                  "started_at, finished_at, updated_at, total_reading_time_ms, " +
+                  "last_read_at, reading_sessions) " +
+                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                  [
+                    oldEntry.itemId, oldEntry.status, oldEntry.progress,
+                    oldEntry.lastPage, oldEntry.totalPages, oldEntry.priority,
+                    oldEntry.startedAt ?? null, oldEntry.finishedAt ?? null,
+                    Date.now(), oldEntry.totalReadingTimeMs ?? 0,
+                    oldEntry.lastReadAt ?? null,
+                    oldEntry.readingSessions ?? 0,
+                  ],
+                );
+              }
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — batch operations
+        // ══════════════════════════════════════════════════════════════
+        case "batch-update-item-fields": {
+          const states: Array<{ itemId: number; field: string; oldValue: string }> = preState || [];
+          return {
+            description: `Batch update fields on ${states.length} item(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of states) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (item) { item.setField(s.field, s.oldValue); await item.save(); }
+                }
+              });
+            },
+          };
+        }
+        case "batch-replace-field": {
+          const field: string = args.field || "";
+          const states: Array<{ itemId: number; oldValue: string }> = preState || [];
+          return {
+            description: `Batch replace ${field} on ${states.length} item(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of states) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (item) { item.setField(field, s.oldValue); await item.save(); }
+                }
+              });
+            },
+          };
+        }
+        case "batch-normalize-metadata": {
+          const states: Array<{ itemId: number; fields: Record<string, string> }> = preState || [];
+          return {
+            description: `Batch normalize metadata on ${states.length} item(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of states) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (!item) continue;
+                  for (const [f, v] of Object.entries(s.fields)) item.setField(f, v);
+                  await item.save();
+                }
+              });
+            },
+          };
+        }
+        case "batch-format-creators": {
+          const states: Array<{ itemId: number; creators: any[] }> = preState || [];
+          return {
+            description: `Batch format creators on ${states.length} item(s)`,
+            revert: async () => {
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of states) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (item) { item.setCreators(s.creators); await item.save(); }
+                }
+              });
+            },
+          };
+        }
+        case "batch-rename-attachments": {
+          const states: Array<{ attId: number; oldName: string }> = preState || [];
+          return {
+            description: `Batch rename ${states.length} attachment(s)`,
+            revert: async () => {
+              for (const s of states) {
+                try {
+                  const att = Zotero.Items.get(s.attId);
+                  if (att && s.oldName) {
+                    await att.renameAttachmentFile(s.oldName, { overwrite: false, unique: true, updateTitle: true, out: {} });
+                  }
+                } catch { /* best-effort */ }
+              }
+            },
+          };
+        }
+        case "batch-move-attachments": {
+          if (args.mode !== "relink" || !preState) return null;
+          const relinkStates: Array<{ attId: number; oldPath: string }> = preState;
+          return {
+            description: `Relink ${relinkStates.length} attachment(s)`,
+            revert: async () => {
+              for (const s of relinkStates) {
+                try {
+                  const att = Zotero.Items.get(s.attId);
+                  if (att) { att.attachmentPath = s.oldPath; await att.saveTx(); }
+                } catch { /* best-effort */ }
+              }
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — download/attach
+        // ══════════════════════════════════════════════════════════════
+        case "download-and-attach-pdf": {
+          const attachmentIds: number[] = (result?.details || [])
+            .filter((d: any) => d.success && d.attachmentId)
+            .map((d: any) => d.attachmentId);
+          if (!attachmentIds.length) return null;
+          return {
+            description: `Download and attach ${attachmentIds.length} PDF(s)`,
+            revert: async () => {
+              for (const id of attachmentIds) {
+                try { const a = await Zotero.Items.getAsync(id); if (a) await a.eraseTx(); } catch { /* best-effort */ }
+              }
+            },
+          };
+        }
+        case "download-pdf-from-url": {
+          const attachmentId: number = result?.attachmentId;
+          if (!attachmentId) return null;
+          return {
+            description: "Download PDF from URL",
+            revert: async () => {
+              const a = await Zotero.Items.getAsync(attachmentId);
+              if (a) await a.eraseTx();
+            },
+          };
+        }
+        case "attach-web-snapshot": {
+          const attachmentId: number = result?.attachmentId;
+          if (!attachmentId) return null;
+          return {
+            description: "Attach web snapshot",
+            revert: async () => {
+              const a = await Zotero.Items.getAsync(attachmentId);
+              if (a) await a.eraseTx();
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — annotation batch operations
+        // ══════════════════════════════════════════════════════════════
+        case "batch-annotate-comments": {
+          const commentStates: Array<{ id: number; comment: string }> = preState || [];
+          return {
+            description: `Batch annotate ${commentStates.length} comment(s)`,
+            revert: async () => {
+              for (const s of commentStates) {
+                try {
+                  const ann = await Zotero.Items.getAsync(s.id);
+                  if (ann) { ann.annotationComment = s.comment; await ann.saveTx(); }
+                } catch { /* best-effort */ }
+              }
+            },
+          };
+        }
+        case "auto-annotate-sections": {
+          const newIds: number[] = (result?.annotations || [])
+            .map((a: any) => a.itemId).filter(Boolean);
+          if (!newIds.length) return null;
+          return {
+            description: `Auto-annotate ${newIds.length} section(s)`,
+            revert: async () => {
+              for (const id of newIds) {
+                try { const a = await Zotero.Items.getAsync(id); if (a) await a.eraseTx(); } catch { /* best-effort */ }
+              }
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — task management
+        // ══════════════════════════════════════════════════════════════
+        case "task-create": {
+          const taskId: string = result?.task?.id;
+          if (!taskId) return null;
+          return {
+            description: `Create task "${result?.task?.title || taskId}"`,
+            revert: async () => {
+              const { default: TM } = await import("../../../task/TaskManager");
+              await TM.delete(taskId);
+            },
+          };
+        }
+        case "task-update": {
+          const oldTask: any = preState;
+          const taskId: string = args.taskId;
+          if (!oldTask) return null;
+          return {
+            description: `Update task "${oldTask.title || taskId}"`,
+            revert: async () => {
+              // Use TaskStore.update directly to bypass validateStatusTransition
+              const taskStore = (await import("../../../task/TaskStore")).default;
+              await taskStore.update(taskId, {
+                title: oldTask.title, description: oldTask.description,
+                status: oldTask.status, priority: oldTask.priority,
+                tags: oldTask.tags, dueDate: oldTask.dueDate,
+                estimatedMinutes: oldTask.estimatedMinutes, actualMinutes: oldTask.actualMinutes,
+                metadata: oldTask.metadata,
+              });
+            },
+          };
+        }
+        case "task-delete": {
+          const oldTask: any = preState;
+          if (!oldTask) return null;
+          return {
+            description: `Delete task "${oldTask.title || args.taskId}"`,
+            revert: async () => {
+              // Bypass TaskManager.create to preserve original id and status
+              const Zotero = (globalThis as any).Zotero;
+              const dbPath = PathUtils.join(Zotero.Profile.dir, "leadero_tasks.sqlite");
+              await Zotero.DB.queryAsync(
+                `INSERT OR IGNORE INTO tasks (id, title, description, status, priority, soul_id, session_id, parent_task_id, created_at, updated_at, completed_at, due_date, estimated_minutes, actual_minutes, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                  oldTask.id, oldTask.title, oldTask.description ?? null,
+                  oldTask.status, oldTask.priority, oldTask.soulId,
+                  oldTask.sessionId ?? null, oldTask.parentTaskId ?? null,
+                  oldTask.createdAt, oldTask.updatedAt,
+                  oldTask.completedAt ?? null,
+                  oldTask.dueDate ?? null, oldTask.estimatedMinutes ?? null,
+                  oldTask.actualMinutes ?? null,
+                  oldTask.metadata ? JSON.stringify(oldTask.metadata) : null,
+                ],
+                { db: dbPath },
+              );
+              // Restore tags
+              if (oldTask.tags?.length) {
+                await Zotero.DB.queryAsync(
+                  `INSERT OR IGNORE INTO task_tags (task_id, tag) VALUES ${oldTask.tags.map(() => "(?,?)").join(",")}`,
+                  oldTask.tags.flatMap((t: string) => [oldTask.id, t]),
+                  { db: dbPath },
+                );
+              }
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — cron management
+        // ══════════════════════════════════════════════════════════════
+        case "cron-create": {
+          const jobId: string = result?.job?.id;
+          if (!jobId) return null;
+          return {
+            description: `Create cron job "${result?.job?.name || jobId}"`,
+            revert: async () => {
+              const cs = (await import("../../../cron/CronScheduler")).default;
+              await cs.removeJob(jobId);
+            },
+          };
+        }
+        case "cron-update": {
+          const oldJob: any = preState;
+          if (!oldJob) return null;
+          return {
+            description: `Update cron job "${oldJob.name || args.id}"`,
+            revert: async () => {
+              const cs = (await import("../../../cron/CronScheduler")).default;
+              const patch: Record<string, any> = {};
+              if (oldJob.name !== undefined) patch.name = oldJob.name;
+              if (oldJob.schedule !== undefined) patch.schedule = oldJob.schedule;
+              if (oldJob.payload !== undefined) patch.payload = oldJob.payload;
+              if (oldJob.enabled !== undefined) patch.enabled = oldJob.enabled;
+              await cs.updateJob(args.id, patch);
+            },
+          };
+        }
+        case "cron-delete": {
+          const oldJob: any = preState;
+          if (!oldJob) return null;
+          return {
+            description: `Delete cron job "${oldJob.name || args.id}"`,
+            revert: async () => {
+              const { save: CronSave } = await import("../../../cron/CronStore");
+              await CronSave(oldJob);
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — skill management
+        // ══════════════════════════════════════════════════════════════
+        case "create-skill": {
+          const skillId: string = args.id || result?.skillId;
+          if (!skillId) return null;
+          return {
+            description: `Create skill "${skillId}"`,
+            revert: async () => {
+              const { getCustomSkillPath } = await import("../skill-paths");
+              const { getFileManager } = await import("../../../file-manager");
+              const fm = getFileManager();
+              try {
+                await fm.delete(getCustomSkillPath(skillId));
+                const { default: SM } = await import("../SkillManager");
+                SM.reload();
+              } catch { /* best-effort */ }
+            },
+          };
+        }
+        case "update-skill": {
+          const oldContent: string | null = preState;
+          if (!oldContent) return null;
+          return {
+            description: `Update skill "${args.skillId}"`,
+            revert: async () => {
+              const { getCustomSkillPath } = await import("../skill-paths");
+              const { getFileManager } = await import("../../../file-manager");
+              const fm = getFileManager();
+              try {
+                await fm.putContentsAsync(getCustomSkillPath(args.skillId), oldContent);
+                const { default: SM } = await import("../SkillManager");
+                SM.reload();
+              } catch { /* best-effort */ }
+            },
+          };
+        }
+        case "delete-skill": {
+          const oldContent: string | null = preState;
+          if (!oldContent) return null;
+          return {
+            description: `Delete skill "${args.skillId}"`,
+            revert: async () => {
+              const { getCustomSkillPath } = await import("../skill-paths");
+              const { getFileManager } = await import("../../../file-manager");
+              const fm = getFileManager();
+              try {
+                await fm.putContentsAsync(getCustomSkillPath(args.skillId), oldContent);
+                const { default: SM } = await import("../SkillManager");
+                SM.reload();
+              } catch { /* best-effort */ }
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — memory system
+        // ══════════════════════════════════════════════════════════════
+        case "record-profile-dimension": {
+          const oldModel: any = preState;
+          return {
+            description: `Update profile dimension "${args.dimension}"`,
+            revert: async () => {
+              const { default: PM } = await import("../../../memory/ProfileManager");
+              await PM.initialize();
+              if (oldModel) await (PM as any).saveModel(oldModel);
+            },
+          };
+        }
+        case "remember-fact": {
+          const oldFact: any = preState;
+          const newId: string = result?.id;
+          return {
+            description: "Remember fact",
+            revert: async () => {
+              const { default: MM } = await import("../../../memory/MemoryManager");
+              await MM.initialize();
+              if (oldFact) {
+                await MM.updateFact(oldFact.id, oldFact.content);
+              } else if (newId) {
+                await MM.removeFact(newId);
+              }
+            },
+          };
+        }
+        case "forget-fact": {
+          const oldFact: any = preState;
+          if (!oldFact) return null;
+          return {
+            description: "Forget fact",
+            revert: async () => {
+              const { MemoryStore } = await import("../../../memory/MemoryStore");
+              await MemoryStore.create(oldFact);
+            },
+          };
+        }
+        case "save-rule": {
+          const ruleId: string = result?.id;
+          if (!ruleId) return null;
+          return {
+            description: "Save rule",
+            revert: async () => {
+              const { default: MM } = await import("../../../memory/MemoryManager");
+              await MM.initialize();
+              await MM.removeRule(ruleId);
+            },
+          };
+        }
+        case "delete-rule": {
+          const oldRule: any = preState;
+          if (!oldRule) return null;
+          return {
+            description: "Delete rule",
+            revert: async () => {
+              const { MemoryStore } = await import("../../../memory/MemoryStore");
+              await MemoryStore.create(oldRule);
+            },
+          };
+        }
+        case "record-knowledge": {
+          const oldFact: any = preState;
+          const key: string = result?.key;
+          return {
+            description: `Record knowledge "${args.concept}"`,
+            revert: async () => {
+              const { default: MM } = await import("../../../memory/MemoryManager");
+              await MM.initialize();
+              if (oldFact) {
+                await MM.updateFact(oldFact.id, oldFact.content);
+              } else if (key) {
+                const existing = await MM.getFactByKey(key);
+                if (existing) await MM.removeFact(existing.id);
+              }
+            },
+          };
+        }
+        // ══════════════════════════════════════════════════════════════
+        // NEW — RSS
+        // ══════════════════════════════════════════════════════════════
+        case "rss-subscribe": {
+          const feedKey: string = result?.data?.feed?.key;
+          if (!feedKey) return null;
+          return {
+            description: `Subscribe to RSS feed "${args.url}"`,
+            revert: async () => {
+              const { default: FeedAdapter } = await import("../../zotero/feedAdapter");
+              await FeedAdapter.deleteFeed(feedKey);
+            },
+          };
+        }
+        // rss-update-feed: not reversible, skip
+        // ══════════════════════════════════════════════════════════════
+        // NEW — brain
+        // ══════════════════════════════════════════════════════════════
+        case "brain-forget-concept": {
+          const states: Array<{ knowledge: any; relations: any[] }> = preState || [];
+          if (!states.length) return null;
+          return {
+            description: `Forget ${states.length} concept(s)`,
+            revert: async () => {
+              const { default: ABS } = await import("../../../brain/AcademicBrainStore");
+              await ABS.initialize();
+              for (const state of states) {
+                try {
+                  // Use storeKnowledge (upsert) to restore concept data
+                  // It will assign a new id, but that's acceptable
+                  const newId = await ABS.storeKnowledge({
+                    concept: state.knowledge.concept,
+                    description: state.knowledge.description,
+                    level: state.knowledge.level,
+                    domain: state.knowledge.domain,
+                    confidence: state.knowledge.confidence,
+                    keywords: state.knowledge.keywords,
+                  });
+                  // Restore relations using storeRelation (upsert)
+                  for (const rel of state.relations) {
+                    // Map old ids to new ids based on which side the deleted concept was on
+                    const relSourceId = rel.sourceId === state.knowledge.id ? newId : rel.sourceId;
+                    const relTargetId = rel.targetId === state.knowledge.id ? newId : rel.targetId;
+                    await ABS.storeRelation(
+                      relSourceId,
+                      relTargetId,
+                      rel.relationType,
+                      rel.strength,
+                      rel.description,
+                    );
+                  }
+                } catch { /* best-effort restore */ }
+              }
+            },
+          };
+        }
+        // brain-extract-*: upsert/merge, not safely reversible
+        // brain-generate-digest: read-only
         default:
           return null;
       }
