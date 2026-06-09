@@ -216,14 +216,25 @@ class AgentRouter {
         name: "Reader Copilot",
         description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
         skills: [
-          "explain-text", "summarize-section", "get-item", "get-annotations", "get-pdf-text", "create-note",
-          "extract-paper-images", "extract-pdf-tables", "analyze-pdf-structure", "parse-paper-structure",
-          "get-pdf-body-text", "analyze-paper-figures", "extract-paper-keywords", "extract-paper-references",
-          "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
-          "record-profile-dimension", "forget-fact",
+          // Content reading
+          "read-section", "get-pdf-text", "get-pdf-body-text", "parse-pdf-to-markdown",
+          // Metadata & annotations
+          "get-item", "get-annotations", "list-item-notes", "get-note-sections",
+          // Text operations
+          "explain-text", "summarize-section", "translate-text",
+          // Visual analysis
+          "extract-paper-images", "extract-pdf-tables", "analyze-paper-figures",
+          // Paper understanding
+          "extract-paper-keywords",
+          // Writing & progress
+          "create-note", "update-reading-status",
         ],
         permissions: {
-          autoApprove: ["get-item", "get-annotations", "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text", "get-user-memory"],
+          autoApprove: [
+            "get-item", "get-annotations", "list-item-notes", "get-note-sections",
+            "get-pdf-text", "read-section", "get-pdf-body-text",
+            "extract-paper-images", "extract-pdf-tables", "translate-text",
+          ],
         },
       },
       {

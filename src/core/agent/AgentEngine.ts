@@ -422,10 +422,28 @@ class AgentEngine {
           if (item) {
             const title = item.getField("title");
             const abstract = item.getField("abstractNote");
-            const creator = item.getField("firstCreator");
+            const creatorsArr = item.getCreators?.() ?? [];
+            const creators = creatorsArr.length > 0
+              ? creatorsArr.map((c: any) => {
+                  const last = c.lastName || "";
+                  const first = c.firstName || "";
+                  return first ? `${last}, ${first}` : last;
+                }).join("; ")
+              : "";
+            const journal = item.getField("publicationTitle");
+            const year = item.getField("date");
+            const doi = item.getField("DOI");
+            const numPages = item.getField("numPages");
+
             if (title) contextParts.push(`Paper: ${title}`);
-            if (creator) contextParts.push(`Author: ${creator}`);
-            if (abstract) contextParts.push(`Abstract: ${abstract.slice(0, 500)}`);
+            if (creators) contextParts.push(`Authors: ${creators}`);
+            if (abstract) contextParts.push(`Abstract: ${abstract}`);
+            const extras: string[] = [];
+            if (journal) extras.push(journal);
+            if (year) extras.push(year);
+            if (doi) extras.push(`DOI: ${doi}`);
+            if (numPages) extras.push(`${numPages} pages`);
+            if (extras.length > 0) contextParts.push(extras.join(", "));
           }
         } catch { /* item lookup may fail */ }
 
@@ -439,6 +457,20 @@ class AgentEngine {
             );
           }
         } catch { /* page extraction may fail */ }
+
+        // Auto-inject section structure index from cached SectionTree
+        try {
+          const { default: sectionTreeCache } = await import("../pdf/SectionTreeCache");
+          const tree = sectionTreeCache.get(input.context.itemId);
+          if (tree && tree.sections.length > 0) {
+            const { buildSectionIndex } = await import("../pdf/SectionTreeBuilder");
+            const index = buildSectionIndex(tree);
+            // Truncate to 1500 chars to cover more sections
+            const truncated = index.length > 1500 ? index.slice(0, 1500) + "\n..." : index;
+            const wordInfo = tree.totalPages > 0 ? ` (${tree.totalPages} pages, ${tree.sections.reduce((s, n) => s + n.charCount, 0)} chars total)` : "";
+            contextParts.push(`Paper sections${wordInfo}, use read-section to get full text instantly:\n${truncated}`);
+          }
+        } catch { /* section tree not available */ }
       }
       if (input.context.selectedText) {
         contextParts.push(

@@ -43,6 +43,29 @@ export function buildTimeline(actions: any[], thinkingSteps: string[]): any[] {
   return timeline;
 }
 
+/** Resolve agent config for a given agent ID. Used for auto-routing. */
+function resolveAgentConfig(ctx: BridgeContext, agentId: string): {
+  routedAllowedTools: string[];
+  routedAutoApprove: string[];
+  routedAlwaysConfirm: string[];
+  routedSoulId: string | undefined;
+  routedTemperature: number | undefined;
+} | undefined {
+  try {
+    const agent = agentRouter.getAgent(agentId);
+    if (!agent) return undefined;
+    return {
+      routedAllowedTools: agent.skills?.length ? agent.skills : undefined,
+      routedAutoApprove: agent.permissions?.autoApprove,
+      routedAlwaysConfirm: agent.permissions?.alwaysConfirm,
+      routedSoulId: agent.soulId && agent.soulId !== ctx.getState().soulId ? agent.soulId : undefined,
+      routedTemperature: agent.temperature,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Request tool approval from the user via frontend UI */
 export function requestApproval(
   ctx: BridgeContext,
@@ -230,6 +253,14 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       // Context resolution is best-effort
     }
 
+    // --- Lazy PDF structure extraction (Reader sidebar only) ---
+    if (sessionContext?.itemId) {
+      try {
+        const { default: sectionTreeCache } = await import("../../core/pdf/SectionTreeCache");
+        await sectionTreeCache.getOrBuild(sessionContext.itemId);
+      } catch { /* structure extraction is best-effort */ }
+    }
+
     // --- Attachment parsing ---
     let enrichedContent = content;
     const agentImages: Array<{ type: 'image_url'; dataUrl: string }> = [];
@@ -310,38 +341,25 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     }
 
     // --- Agent routing ---
-    // Only use user-selected agent from toolbar. No auto-routing.
+    // Reader sidebar with itemId → auto-use reader-copilot when no explicit agent selected.
+    // Otherwise, use user-selected agent from toolbar. No agentId → default agent.
     let routedAllowedTools: string[] | undefined;
     let routedAutoApprove: string[] | undefined;
     let routedAlwaysConfirm: string[] | undefined;
     let routedSoulId: string | undefined;
     let routedTemperature: number | undefined;
 
+    const isReaderWithItem = ctx.isSidebarMode() && sessionContext?.itemId && !agentId;
     try {
-      // User explicitly selected an agent via toolbar → apply its config
-      // No agentId → default agent (all tools, no restrictions)
-      if (agentId) {
-        const agent = agentRouter.getAgent(agentId);
-        if (agent) {
-          if (agent.skills && agent.skills.length > 0) {
-            routedAllowedTools = agent.skills;
-          }
-          if (agent.permissions?.autoApprove) {
-            routedAutoApprove = agent.permissions.autoApprove;
-          }
-          if (agent.permissions?.alwaysConfirm) {
-            routedAlwaysConfirm = agent.permissions.alwaysConfirm;
-          }
-          if (agent.soulId && agent.soulId !== ctx.getState().soulId) {
-            routedSoulId = agent.soulId;
-          }
-          if (agent.temperature !== undefined) {
-            routedTemperature = agent.temperature;
-          }
-        }
+      const config = resolveAgentConfig(ctx, isReaderWithItem ? 'reader-copilot' : (agentId || ''));
+      if (config) {
+        routedAllowedTools = config.routedAllowedTools;
+        routedAutoApprove = config.routedAutoApprove;
+        routedAlwaysConfirm = config.routedAlwaysConfirm;
+        routedSoulId = config.routedSoulId;
+        routedTemperature = config.routedTemperature;
       }
     } catch (e) {
-      // Agent lookup failure is non-critical — fall through with default behavior
       Zotero.debug("[Leadero] Agent lookup failed: " + e);
     }
 
@@ -473,7 +491,28 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
       }
     } catch { /* context resolution is best-effort */ }
 
-    const result = await executeAgent(ctx, sessionId, userContent, history, sessionContext);
+    // Lazy PDF structure extraction (same as sendMessage)
+    if (sessionContext?.itemId) {
+      try {
+        const { default: sectionTreeCache } = await import("../../core/pdf/SectionTreeCache");
+        await sectionTreeCache.getOrBuild(sessionContext.itemId);
+      } catch { /* structure extraction is best-effort */ }
+    }
+
+    // Auto-route reader sidebar to reader-copilot
+    const routing = ctx.isSidebarMode() && sessionContext?.itemId
+      ? resolveAgentConfig(ctx, 'reader-copilot')
+      : undefined;
+
+    const result = await executeAgent(ctx, sessionId, userContent, history, sessionContext,
+      undefined, undefined,
+      routing?.routedAllowedTools,
+      routing?.routedAutoApprove,
+      routing?.routedAlwaysConfirm,
+      routing?.routedSoulId,
+      routing?.routedTemperature,
+      undefined,
+    );
 
     if (result?.content) {
       const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
