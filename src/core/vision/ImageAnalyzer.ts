@@ -4,7 +4,7 @@
  * Provides vision capabilities for analyzing images, PDF annotations,
  * and extracting text from images using AI models.
  *
- * Uses the active AI provider if it supports vision (OpenAI, Gemini, Claude).
+ * Uses the active AI provider if it supports vision (OpenAI, Gemini, Anthropic, etc.).
  */
 
 import AIProviderRegistry from '../ai/AIProviderRegistry';

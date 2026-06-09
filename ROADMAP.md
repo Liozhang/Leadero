@@ -1,7 +1,7 @@
 # Leadero Roadmap
 
 > Leading Open Academic Agent for Zotero
-> Version: 0.5.0 | Last Updated: 2026-06-04 (文档清理) | Originally: 2026-05-03 (v2 — Opus 深度批判修订)
+> Version: 0.5.0 | Last Updated: 2026-06-04 (文档清理) | Originally: 2026-05-03 (v2 — AI 辅助深度批判修订)
 >
 > **2026-05-26 代码审查更新**：621 个文件（含所有类型）/106K 行 TypeScript 代码；20 种灵魂预设；68 个内置技能；22 个 Prompt 模板；10 个通讯渠道；Phase 0 安全与数据完整性项目经代码审查已确认全部修复。
 
@@ -9,7 +9,7 @@
 
 ## 审判摘要
 
-> 本 Roadmap 经过 Opus 深度批判审查，对初版做出了以下关键修正：
+> 本 Roadmap 经过 AI 辅助深度批判审查，对初版做出了以下关键修正：
 >
 > | 原版问题 | 修正 |
 > |----------|------|
@@ -95,7 +95,7 @@ XUL 窗口 (Zotero Native)
 
 ### 0.3 误判项清理 — ✅ 审查结论确认
 
-> 以下项目经 Opus 审查确认为误判。2026-05-26 代码复查确认这些判断正确。
+> 以下项目经 AI 辅助审查确认为误判。2026-05-26 代码复查确认这些判断正确。
 
 | 原编号 | 任务 | 审查结论 | 状态 |
 |--------|------|----------|------|
@@ -114,7 +114,7 @@ XUL 窗口 (Zotero Native)
 |---|------|------|------|
 | Q1 | ~~hooks.ts 外层 onStartup 空 catch 加 `Zotero.debug`~~ | `hooks.ts:302-303` | ~~0.1d~~ **已完成** |
 | Q2 | ~~HTTPPollingChannel 添加 `onPollError` 钩子调用~~ | `HTTPPollingChannel.ts:91,162` | ~~0.1d~~ **已完成** |
-| Q3 | ~~ClaudeSkillExecutor i18n (6 处)~~ | `ClaudeSkillExecutor.ts` | ~~0.5d~~ **已完成** — 全部 6 处已使用 `getString()` |
+| Q3 | ~~PromptSkillExecutor i18n (6 处)~~ | `PromptSkillExecutor.ts` | ~~0.5d~~ **已完成** — 全部 6 处已使用 `getString()` |
 | Q4 | ~~清理死代码：ConfigManager 4 方法 + DiagramRenderer 1 方法 + SkillManager.loadPresetSkills~~ | ConfigManager, DiagramRenderer, SkillManager | ~~0.5d~~ **已完成** |
 | Q5 | ~~恢复 esbuild `drop: ['console']` 生产配置~~ | `zotero-plugin.config.ts:106` | ~~0.1d~~ **已完成** — 生产构建已启用条件 drop |
 | Q6 | 清理 34 个过期 worktree-agent-* 分支 | git | 0.1d |
@@ -257,7 +257,7 @@ XUL 窗口 (Zotero Native)
 |---|------|--------|------|
 | T1 | ~~hooks.ts:302 外层 onStartup 空 catch~~ | MED | **已完成** |
 | T2 | HTTPPollingChannel 缺少 onPollError 调用 | LOW | Phase 0 Q2 |
-| T3 | 6 处 ClaudeSkillExecutor 硬编码字符串 | LOW | Phase 0 Q3 |
+| T3 | 6 处 PromptSkillExecutor 硬编码字符串 | LOW | Phase 0 Q3 |
 | T4 | ~~ConfigManager 4 个废弃方法 (无调用者)~~ | LOW | **已完成** |
 | T5 | ~~DiagramRenderer.setHtmlDocument (无调用者)~~ | LOW | **已完成** |
 | T6 | ~~SkillManager.loadPresetSkills (已注释)~~ | LOW | **已完成** |

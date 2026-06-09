@@ -33,7 +33,7 @@ export interface AIResponse {
   toolCalls?: AIToolCall[];
   usage?: AIUsage;
   finishReason?: string;
-  /** Model reasoning/thinking content (e.g. OpenAI o1 reasoning, Claude extended thinking) */
+  /** Model reasoning/thinking content (e.g. OpenAI o1 reasoning, Anthropic extended thinking) */
   reasoning?: string;
 }
 
@@ -55,7 +55,7 @@ export interface AITool {
     name: string;
     description: string;
     parameters?: Record<string, unknown> | string;  // JSON schema object or string
-    inputSchema?: Record<string, unknown>;  // JSON schema object (for Claude/Gemini)
+    inputSchema?: Record<string, unknown>;  // JSON schema object (for Anthropic/Gemini)
   };
 }
 

@@ -155,7 +155,7 @@ export class SkillManager {
 
                 const skill = skillFromParsed(parsed, false);
                 skill.format = "prompt";
-                skill.category = "claude";
+                skill.category = "prompt";
                 skill.rawFrontmatter = parsed.rawFrontmatter;
                 skill.shell = parsed.shell;
                 skill.argumentHint = parsed.argumentHint;
@@ -175,7 +175,7 @@ export class SkillManager {
                 count++;
                 continue;
               } catch (e) {
-                // Not a valid Claude skill, fall through
+                // Not a valid prompt skill, fall through
               }
             }
 

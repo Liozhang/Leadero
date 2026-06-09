@@ -423,7 +423,7 @@ export const executeSkill = {
     if (VISION_UNSUPPORTED.some(n => providerName.includes(n))) {
       return {
         success: false,
-        error: `Current AI provider (${providerName}) does not support vision/image analysis. Please switch to a vision-capable provider (e.g., OpenAI, Claude, Gemini).`,
+        error: `Current AI provider (${providerName}) does not support vision/image analysis. Please switch to a vision-capable provider (e.g., OpenAI, Anthropic, Gemini).`,
         itemId: args.itemId,
         images: imageResult.images.length,
       };
