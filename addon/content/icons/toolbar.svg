@@ -1,9 +1,9 @@
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
   <!-- Circle = O -->
-  <circle cx="10" cy="10" r="8.5" stroke="#1a1a1a" stroke-width="1.8" fill="none"/>
+  <circle cx="10" cy="10" r="8.5" stroke="context-fill" stroke-width="1.8" fill="none"/>
   <!-- Simplified L -->
-  <path d="M5.5 4v11h2.5V4h-2.5z" fill="#1a1a1a"/>
-  <path d="M5.5 13h6v2h-6v-2z" fill="#1a1a1a"/>
-  <!-- Red pen accent -->
+  <path d="M5.5 4v11h2.5V4h-2.5z" fill="context-fill"/>
+  <path d="M5.5 13h6v2h-6v-2z" fill="context-fill"/>
+  <!-- Red pen accent (fixed color for brand identity) -->
   <line x1="12" y1="3" x2="16" y2="7" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
 </svg>

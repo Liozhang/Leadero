@@ -56,10 +56,11 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
   btn.setAttribute("id", "leadero-toolbar-button");
   btn.setAttribute("class", "zotero-tb-button");
   btn.setAttribute("tooltiptext", getString("tools-open-chat") || "Open Leadero Chat");
-  // Use embedded addon icon instead of Zotero chrome URL
+  // Use toolbar-specific SVG (20x20) with context-fill for theme adaptation
   btn.setAttribute(
     "style",
-    "list-style-image: url('chrome://leadero/content/icons/icon.svg')",
+    "list-style-image: url('chrome://leadero/content/icons/toolbar.svg'); "
+      + "fill: currentColor; -moz-context-properties: fill, fill-opacity;",
   );
 
   let clickTimer: ReturnType<typeof setTimeout> | null = null;
