@@ -19,8 +19,14 @@ import { createMockContext, findNotifications, lastNotification } from "../helpe
 describe("BridgeHandler: misc", () => {
   const sandbox = sinon.createSandbox();
 
-  afterEach(() => {
+  afterEach(async () => {
     sandbox.restore();
+    // Clean up UndoStore entries pushed by tests to avoid singleton pollution
+    const undoStore = (await import("../../src/core/agent/UndoStore")).default;
+    const cleanupSessions = ["test-session-1"];
+    for (const sid of cleanupSessions) {
+      undoStore.clear(sid);
+    }
   });
 
   // ─────────────────────────────────────────────────────────

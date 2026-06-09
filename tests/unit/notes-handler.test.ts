@@ -107,25 +107,27 @@ describe("notes handler", () => {
       // Stub noteVersionStore.saveVersion to avoid DB dependency
       const zotero = (globalThis as any).Zotero;
       const origDB = zotero.DB;
-      zotero.DB = {
-        ...origDB,
-        queryAsync: async (sql: string, _params?: any[]) => {
-          if (sql.includes("leadero_note_versions")) {
-            return [];
-          }
-          return origDB.queryAsync(sql, _params);
-        },
-      };
+      try {
+        zotero.DB = {
+          ...origDB,
+          queryAsync: async (sql: string, _params?: any[]) => {
+            if (sql.includes("leadero_note_versions")) {
+              return [];
+            }
+            return origDB.queryAsync(sql, _params);
+          },
+        };
 
-      const result = await handlers.updateNote({
-        noteId: 5000,
-        content: "<p>Updated content</p>",
-      });
+        const result = await handlers.updateNote({
+          noteId: 5000,
+          content: "<p>Updated content</p>",
+        });
 
-      expect(result.success).to.be.true;
-      expect(result.id).to.equal(5000);
-
-      zotero.DB = origDB;
+        expect(result.success).to.be.true;
+        expect(result.id).to.equal(5000);
+      } finally {
+        zotero.DB = origDB;
+      }
     });
 
     it("should throw for nonexistent note", async () => {

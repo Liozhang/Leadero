@@ -42,9 +42,16 @@ describe("BrainTriggers - determineSourceType", () => {
 describe("BrainTriggers - isExcluded", () => {
   const fn = (item: any) => (brainTriggers as any).isExcluded(item);
 
+  let origCollectionsGet: any;
+
   beforeEach(() => {
     Zotero.Prefs.clear("extensions.zotero.leadero.brain.excludedCollections");
     Zotero.Prefs.clear("extensions.zotero.leadero.brain.excludedTags");
+    origCollectionsGet = Zotero.Collections.get;
+  });
+
+  afterEach(() => {
+    Zotero.Collections.get = origCollectionsGet;
   });
 
   it("returns false when no exclusion rules are set", () => {

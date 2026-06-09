@@ -44,23 +44,25 @@ describe("items handler", () => {
       // Mock Zotero.Search to return both items
       const zotero = (globalThis as any).Zotero;
       const origSearch = zotero.Search;
-      zotero.Search = class {
-        conditions: Array<[string, string, string]> = [];
-        addCondition(condition: string, operator: string, value: string) {
-          this.conditions.push([condition, operator, value]);
-        }
-        async search(): Promise<number[]> {
-          return [1, 2];
-        }
-      };
+      try {
+        zotero.Search = class {
+          conditions: Array<[string, string, string]> = [];
+          addCondition(condition: string, operator: string, value: string) {
+            this.conditions.push([condition, operator, value]);
+          }
+          async search(): Promise<number[]> {
+            return [1, 2];
+          }
+        };
 
-      const result = await handlers.searchLibrary({ query: "Machine" });
+        const result = await handlers.searchLibrary({ query: "Machine" });
 
-      expect(result.total).to.be.at.least(1);
-      expect(result.returned).to.be.at.least(1);
-      expect(result.items[0].title).to.be.a("string");
-
-      zotero.Search = origSearch;
+        expect(result.total).to.be.at.least(1);
+        expect(result.returned).to.be.at.least(1);
+        expect(result.items[0].title).to.be.a("string");
+      } finally {
+        zotero.Search = origSearch;
+      }
     });
 
     it("should exclude notes and attachments", async () => {
@@ -69,21 +71,23 @@ describe("items handler", () => {
 
       const zotero = (globalThis as any).Zotero;
       const origSearch = zotero.Search;
-      zotero.Search = class {
-        conditions: Array<[string, string, string]> = [];
-        addCondition() {}
-        async search(): Promise<number[]> {
-          return [1, 2];
-        }
-      };
+      try {
+        zotero.Search = class {
+          conditions: Array<[string, string, string]> = [];
+          addCondition() {}
+          async search(): Promise<number[]> {
+            return [1, 2];
+          }
+        };
 
-      const result = await handlers.searchLibrary({ query: "test" });
+        const result = await handlers.searchLibrary({ query: "test" });
 
-      // Note items should be filtered out
-      const hasNote = result.items.some((i: any) => i.itemType === "note");
-      expect(hasNote).to.be.false;
-
-      zotero.Search = origSearch;
+        // Note items should be filtered out
+        const hasNote = result.items.some((i: any) => i.itemType === "note");
+        expect(hasNote).to.be.false;
+      } finally {
+        zotero.Search = origSearch;
+      }
     });
   });
 

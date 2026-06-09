@@ -142,7 +142,7 @@ class ZoteroFetch {
   }
 }
 
-class UnifiedAIProvider implements IAIProvider {
+export class UnifiedAIProvider implements IAIProvider {
   readonly id: string;
   readonly name: string;
   readonly supportedModels: AIModel[] = [];

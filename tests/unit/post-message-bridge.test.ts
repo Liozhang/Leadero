@@ -6,21 +6,10 @@
  */
 
 import { expect } from "chai";
-import { restoreUndefined } from "../../src/bridge/PostMessageBridge";
+import { replaceUndefined, restoreUndefined } from "../../src/bridge/PostMessageBridge";
 
-// replaceUndefined is not exported — replicate the sentinel shape for direct testing
+// Sentinel for testing — matches the shape exported from source
 const UNDEFINED_SENTINEL = { __leadero_undefined__: true };
-
-function replaceUndefined(obj: any): any {
-  if (obj === undefined) return UNDEFINED_SENTINEL;
-  if (obj === null || typeof obj !== "object") return obj;
-  if (Array.isArray(obj)) return obj.map(replaceUndefined);
-  const out: any = {};
-  for (const k of Object.keys(obj)) {
-    out[k] = replaceUndefined(obj[k]);
-  }
-  return out;
-}
 
 // ─── replaceUndefined ────────────────────────────────────────────────
 

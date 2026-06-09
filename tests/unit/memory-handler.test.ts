@@ -6,64 +6,14 @@
  *         getSkillStats, getFailurePatterns, diagnoseTool, getExperienceInsights,
  *         recordKnowledge, queryKnowledge.
  *
- * All handlers use dynamic import(). We test input validation, error handling,
- * and successful delegation by mocking the imported modules.
+ * Handlers use dynamic import() for internal modules. We test input validation,
+ * error handling, and successful delegation paths. Since ESM dynamic imports
+ * cannot be stubbed, success paths execute real module code against mock Zotero DB.
  */
 
 import "mocha";
 import { expect } from "chai";
 import sinon from "sinon";
-
-// ── Stubs for dynamic imports ──────────────────────────────────
-
-// Mock modules that will be dynamically imported
-const mockAddObservation = sinon.stub().resolves();
-const mockRememberFact = sinon.stub().resolves({ id: "f1" });
-const mockForgetFact = sinon.stub().resolves(true);
-const mockGetFacts = sinon.stub().resolves([]);
-const mockGetProfileSummary = sinon.stub().resolves({});
-const mockSearchMemory = sinon.stub().resolves([]);
-
-// ProfileManager
-const mockBuildFromAllSessions = sinon.stub().resolves({
-  dimensions: {},
-  facts: [],
-  overall_summary: "Test summary",
-  sessionCount: 5,
-});
-const mockClearProfile = sinon.stub().resolves();
-
-// MemoryManager
-const mockAddRule = sinon.stub().resolves({ success: true, id: "r1" });
-const mockRemoveRule = sinon.stub().resolves();
-const mockGetRecentSummaries = sinon.stub().resolves([]);
-const mockAddKnowledge = sinon.stub().resolves({ key: "k1" });
-const mockQueryKnowledge = sinon.stub().resolves([]);
-const mockMemoryManagerInitialize = sinon.stub().resolves();
-
-// SkillMetricsManager
-const mockGetAllMetrics = sinon.stub().resolves([]);
-const mockGetMetric = sinon.stub().resolves(null);
-const mockGetTopTools = sinon.stub().resolves([]);
-const mockGetWorstTools = sinon.stub().resolves([]);
-
-// ExperienceStore
-const mockGetRecentFailures = sinon.stub().resolves([]);
-
-// FailurePatternAnalyzer
-const mockDetectPatterns = sinon.stub().resolves([]);
-
-// Register stubs in a way that dynamic import() will resolve to them
-// Since we can't control dynamic import resolution in ESM,
-// we test validation logic and error paths, and mock the modules on globalThis
-
-// The handlers import from "../atomic/profile-observer", "../atomic/memory-observer",
-// etc. These are relative to the handler file, so we need to ensure
-// the actual modules exist. Since they do, we test the handler wrapper logic
-// by stubbing the internal methods after import.
-
-// Actually, the safest approach: test input validation (returns early without importing)
-// and test error handling (catch blocks return fallback values).
 
 describe("memory handler", () => {
   let sandbox: sinon.SinonSandbox;

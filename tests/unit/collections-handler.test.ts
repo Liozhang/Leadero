@@ -86,20 +86,22 @@ describe("collections handler", () => {
       // We need to mock the DB.queryAsync response for this query
       const zotero = (globalThis as any).Zotero;
       const origQueryAsync = zotero.DB.queryAsync;
-      zotero.DB.queryAsync = async (sql: string) => {
-        if (sql.includes("collections")) {
-          return [{ collectionID: 1 }, { collectionID: 2 }];
-        }
-        return [];
-      };
+      try {
+        zotero.DB.queryAsync = async (sql: string) => {
+          if (sql.includes("collections")) {
+            return [{ collectionID: 1 }, { collectionID: 2 }];
+          }
+          return [];
+        };
 
-      const result = await handlers.getCollections({});
+        const result = await handlers.getCollections({});
 
-      expect(result.total).to.equal(2);
-      expect(result.collections[0].name).to.equal("Papers");
-      expect(result.collections[1].name).to.equal("Books");
-
-      zotero.DB.queryAsync = origQueryAsync;
+        expect(result.total).to.equal(2);
+        expect(result.collections[0].name).to.equal("Papers");
+        expect(result.collections[1].name).to.equal("Books");
+      } finally {
+        zotero.DB.queryAsync = origQueryAsync;
+      }
     });
 
     it("should include item count when requested", async () => {
@@ -112,19 +114,21 @@ describe("collections handler", () => {
 
       const zotero = (globalThis as any).Zotero;
       const origQueryAsync = zotero.DB.queryAsync;
-      zotero.DB.queryAsync = async (sql: string) => {
-        if (sql.includes("collections")) {
-          return [{ collectionID: 1 }];
-        }
-        return [];
-      };
+      try {
+        zotero.DB.queryAsync = async (sql: string) => {
+          if (sql.includes("collections")) {
+            return [{ collectionID: 1 }];
+          }
+          return [];
+        };
 
-      const result = await handlers.getCollections({ includeItemCount: true });
+        const result = await handlers.getCollections({ includeItemCount: true });
 
-      expect(result.total).to.equal(1);
-      expect(result.collections[0].itemCount).to.equal(3);
-
-      zotero.DB.queryAsync = origQueryAsync;
+        expect(result.total).to.equal(1);
+        expect(result.collections[0].itemCount).to.equal(3);
+      } finally {
+        zotero.DB.queryAsync = origQueryAsync;
+      }
     });
   });
 

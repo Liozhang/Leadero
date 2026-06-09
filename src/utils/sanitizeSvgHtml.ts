@@ -30,7 +30,7 @@ export function sanitizeSvgHtml(html: string): string {
   return serialized.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, "");
 }
 
-function removeUnsafe(root: Element): void {
+export function removeUnsafe(root: Element): void {
   // Remove dangerous elements
   const dangerousTags = ["script", "foreignObject", "animate", "set"];
   for (const tag of dangerousTags) {

@@ -2,6 +2,11 @@
  * Test setup - Mock Zotero global variables for unit testing.
  */
 
+// Ensure _globalThis is available before any module that references it.
+// Some modules (AIProviderRegistry) reference _globalThis at module level,
+// so it must be set before any imports occur.
+(globalThis as any)._globalThis = globalThis;
+
 // Mock store for preferences
 const prefStore: Record<string, any> = {
   "extensions.zotero.leadero.ai.provider": "openai",

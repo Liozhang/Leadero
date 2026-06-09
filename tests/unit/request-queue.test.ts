@@ -116,22 +116,23 @@ describe("RequestQueue", () => {
     it("should retry once on 429 rate-limit error", async () => {
       let attempts = 0;
 
-      // Override Zotero.Promise.delay to be instant for testing
       const originalDelay = Zotero.Promise.delay;
       Zotero.Promise.delay = async () => {};
 
-      const result = await queue.enqueue(async () => {
-        attempts++;
-        if (attempts === 1) {
-          const err: any = new Error("429 rate limit exceeded");
-          throw err;
-        }
-        return "success";
-      });
-
-      Zotero.Promise.delay = originalDelay;
-      expect(result).to.equal("success");
-      expect(attempts).to.equal(2);
+      try {
+        const result = await queue.enqueue(async () => {
+          attempts++;
+          if (attempts === 1) {
+            const err: any = new Error("429 rate limit exceeded");
+            throw err;
+          }
+          return "success";
+        });
+        expect(result).to.equal("success");
+        expect(attempts).to.equal(2);
+      } finally {
+        Zotero.Promise.delay = originalDelay;
+      }
     });
 
     it("should give up after 1 retry (total 2 attempts)", async () => {
@@ -149,9 +150,9 @@ describe("RequestQueue", () => {
         expect.fail("Should have thrown");
       } catch (e: any) {
         expect(e.message).to.include("429");
+      } finally {
+        Zotero.Promise.delay = originalDelay;
       }
-
-      Zotero.Promise.delay = originalDelay;
       // queueMaxRetries = 1, so retries go: attempt 1 (retry 0) → attempt 2 (retry 1) → throw
       expect(attempts).to.equal(2);
     });
@@ -161,18 +162,20 @@ describe("RequestQueue", () => {
       const originalDelay = Zotero.Promise.delay;
       Zotero.Promise.delay = async () => {};
 
-      const result = await queue.enqueue(async () => {
-        attempts++;
-        if (attempts === 1) {
-          const err: any = new Error("速率限制");
-          throw err;
-        }
-        return "ok";
-      });
-
-      Zotero.Promise.delay = originalDelay;
-      expect(result).to.equal("ok");
-      expect(attempts).to.equal(2);
+      try {
+        const result = await queue.enqueue(async () => {
+          attempts++;
+          if (attempts === 1) {
+            const err: any = new Error("速率限制");
+            throw err;
+          }
+          return "ok";
+        });
+        expect(result).to.equal("ok");
+        expect(attempts).to.equal(2);
+      } finally {
+        Zotero.Promise.delay = originalDelay;
+      }
     });
   });
 
