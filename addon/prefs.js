@@ -41,11 +41,16 @@ pref("ai.glmcoding.apiKey", "");
 pref("ai.glmcoding.model", "glm-coding");
 pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/coding/paas/v4");
 
+// Unified model/provider config (JSON, managed by ConfigManager)
+pref("ai.providers", "{}");
+pref("ai.models", "{}");
+
 // Feature-based provider selection (empty = not configured, user must choose)
 pref("ai.selection.chat", "");
 pref("ai.selection.agent", "");
 pref("ai.selection.vision", "");
 pref("ai.selection.metadata", "");
+pref("ai.selection.synthesize", "");
 pref("ai.selection.embedding", "");
 
 // Common settings
@@ -101,7 +106,18 @@ pref("prompts.customDir", "");
 // Sci-Hub settings
 pref("scihub.mirrors", "");
 
+// PDF Finder
+pref("pdfFinder.customSources", "");
+
+// Hooks config (JSON array of user-defined hooks)
+pref("hooks.config", "[]");
+
+// UI state
+pref("ui.globeAnimated", true);
+
 // Translation settings
+pref("translate.enabled", false);
+pref("translate.auto", false);
 pref("translate.maxChars", 10000);
 
 // Missing prefs found during audit
@@ -120,6 +136,7 @@ pref("security.codeExec.enabled", false);
 pref("security.codeExec.timeout", 300000);
 pref("security.codeExec.whitelist", "[]");
 pref("security.codeExec.maxOutputLength", 100000);
+pref("security.autoApproveReadOps", true);
 
 // MinerU PDF Parser Settings
 pref("pdfParser.mineru.enabled", false);

@@ -40,10 +40,13 @@ declare namespace _ZoteroTypes {
       "ai.glmcoding.apiKey": string;
       "ai.glmcoding.model": string;
       "ai.glmcoding.baseUrl": string;
+      "ai.providers": string;
+      "ai.models": string;
       "ai.selection.chat": string;
       "ai.selection.agent": string;
       "ai.selection.vision": string;
       "ai.selection.metadata": string;
+      "ai.selection.synthesize": string;
       "ai.selection.embedding": string;
       "ai.temperature": number;
       "ai.toolConcurrency": number;
@@ -72,6 +75,11 @@ declare namespace _ZoteroTypes {
       "skills.disabled": string;
       "prompts.customDir": string;
       "scihub.mirrors": string;
+      "pdfFinder.customSources": string;
+      "hooks.config": string;
+      "ui.globeAnimated": boolean;
+      "translate.enabled": boolean;
+      "translate.auto": boolean;
       "translate.maxChars": number;
       "syncMonitor.enabled": boolean;
       "syncMonitor.analyzeAfterSync": boolean;
@@ -84,6 +92,7 @@ declare namespace _ZoteroTypes {
       "security.codeExec.timeout": number;
       "security.codeExec.whitelist": string;
       "security.codeExec.maxOutputLength": number;
+      "security.autoApproveReadOps": boolean;
       "pdfParser.mineru.enabled": boolean;
       "pdfParser.mineru.serverUrl": string;
       "pdfParser.mineru.apiKey": string;
