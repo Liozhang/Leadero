@@ -334,7 +334,9 @@ export class SkillManager {
     "create-note",
     "update-note", "delete-note", "delete-item", "append-to-note",
     "replace-in-note", "insert-at-heading",
+    "add-citation-to-note",
     "synthesize-notes",
+    "store-html",
     // ── Tag operations ──
     "modify-tags", "merge-tags",
     // ── Collection operations ──
@@ -343,7 +345,7 @@ export class SkillManager {
     // ── Item field operations ──
     "update-item-field", "update-reading-status",
     // ── Citation linking ──
-    "link-citations",
+    "link-citations", "import-missing-references",
     // ── Import / download / attach ──
     "import-article",
     "download-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
@@ -735,7 +737,7 @@ export class SkillManager {
 
       // === Prompt skill execution ===
       if (skill.format === "prompt") {
-        const { executePromptSkill } = await import("./ClaudeSkillExecutor");
+        const { executePromptSkill } = await import("./PromptSkillExecutor");
         const result = await executePromptSkill(skill, args);
         return {
           success: result.success,
