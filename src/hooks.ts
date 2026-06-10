@@ -474,6 +474,8 @@ async function onShutdown(): Promise<void> {
 
   try { cronScheduler.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
+  try { hookManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
   try { AgentSessionManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try { agentRouter.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }

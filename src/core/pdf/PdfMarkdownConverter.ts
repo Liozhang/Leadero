@@ -14,6 +14,8 @@
 import { MAX_FILE_SIZE } from "@pdf2md/core";
 import type { ConvertOptions } from "@pdf2md/core";
 
+import { readAttachmentAsArrayBuffer } from "./PdfJsEngine";
+
 const PREF_PREFIX = "extensions.zotero.leadero";
 
 export interface PdfMarkdownResult {
@@ -30,32 +32,6 @@ export function isNativePdfParserEnabled(): boolean {
   } catch {
     return true;
   }
-}
-
-/**
- * Read a Zotero PDF attachment as ArrayBuffer.
- */
-async function readAttachmentAsArrayBuffer(attachmentId: number): Promise<ArrayBuffer> {
-  const att = Zotero.Items.get(attachmentId);
-  if (!att) throw new Error(`Attachment ${attachmentId} not found`);
-
-  const filePath = att.getFilePath();
-  if (!filePath) throw new Error(`No file path for attachment ${attachmentId}`);
-
-  // Use Zotero's IOUtils for binary file reading (returns Uint8Array)
-  const IOUtils = (globalThis as any).IOUtils;
-  if (IOUtils && IOUtils.read) {
-    const bytes: Uint8Array = await IOUtils.read(filePath);
-    return bytes.buffer as ArrayBuffer;
-  }
-
-  // Fallback: read as binary string via Zotero.File
-  const content = (Zotero as any).File.getBinaryContents(filePath) as string;
-  const uint8 = new Uint8Array(content.length);
-  for (let i = 0; i < content.length; i++) {
-    uint8[i] = content.charCodeAt(i) & 0xff;
-  }
-  return uint8.buffer;
 }
 
 /**

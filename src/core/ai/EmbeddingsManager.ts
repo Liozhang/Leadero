@@ -86,15 +86,27 @@ export class EmbeddingsManager {
         }
       );
 
+      // Parse response headers (not request headers) from Zotero.HTTP.request
+      const responseHeaders: Record<string, string> = {};
+      if ((response as any).responseHeaders) {
+        const headerStr = (response as any).responseHeaders as string;
+        for (const line of headerStr.split('\n')) {
+          const idx = line.indexOf(':');
+          if (idx > 0) {
+            responseHeaders[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
+          }
+        }
+      }
+
       return {
         ok: response.status >= 200 && response.status < 300,
         status: response.status || 200,
         statusText: response.statusText || 'OK',
         headers: {
-          get: (name: string) => headers[name.toLowerCase()],
-          has: (name: string) => name.toLowerCase() in headers,
+          get: (name: string) => responseHeaders[name.toLowerCase()],
+          has: (name: string) => name.toLowerCase() in responseHeaders,
           forEach: (callback: (value: string, name: string) => void) => {
-            for (const [key, value] of Object.entries(headers)) {
+            for (const [key, value] of Object.entries(responseHeaders)) {
               callback(value, key);
             }
           },

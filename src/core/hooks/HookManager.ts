@@ -39,26 +39,40 @@ class HookManager {
   private initialized = false;
   private actionHandlers = new Map<string, (payload: HookPayload) => void | Promise<void>>();
 
+  /** Stored listener references so destroy() can remove them. */
+  private listeners: Array<{ event: string; handler: (event: string, data: any) => void }> = [];
+
   /**
    * Initialize: load hook configs from prefs and subscribe to events.
    */
   initialize(): void {
     if (this.initialized) return;
 
-    agentEvents.on("session:end", (_event, data) => {
-      this.dispatch("session:end", data);
-    });
-    agentEvents.on("memory:fact-remembered", (_event, data) => {
-      this.dispatch("memory:fact-remembered", data);
-    });
-    agentEvents.on("agent:error", (_event, data) => {
-      this.dispatch("agent:error", data);
-    });
-    agentEvents.on("tool:call", (_event, data) => {
-      this.dispatch("tool:call", data);
-    });
+    const bind = (event: string) => {
+      const handler = (_event: string, data: any) => {
+        this.dispatch(event, data);
+      };
+      this.listeners.push({ event, handler });
+      agentEvents.on(event, handler);
+    };
+
+    bind("session:end");
+    bind("memory:fact-remembered");
+    bind("agent:error");
+    bind("tool:call");
 
     this.initialized = true;
+  }
+
+  /**
+   * Destroy: remove all listeners from agentEvents.
+   */
+  destroy(): void {
+    for (const { event, handler } of this.listeners) {
+      agentEvents.off(event, handler);
+    }
+    this.listeners = [];
+    this.initialized = false;
   }
 
   /**
@@ -124,12 +138,10 @@ class HookManager {
 
       const handler = this.actionHandlers.get(hook.action);
       if (handler) {
-        try {
-          const payload: HookPayload = { event, data, timestamp: Date.now() };
-          handler(payload);
-        } catch {
-          // Hook handler errors are silently ignored
-        }
+        const payload: HookPayload = { event, data, timestamp: Date.now() };
+        Promise.resolve(handler(payload)).catch((e) => {
+          Zotero.debug(`[Leadero] Hook handler error for "${hook.action}": ${e}`);
+        });
       }
     }
   }

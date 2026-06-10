@@ -1478,12 +1478,14 @@ class AgentEngine {
 
           try {
             const TOOL_TIMEOUT_MS = 300_000; // 5 min — same as ApprovalCard auto-timeout
+            let timeoutId: ReturnType<typeof setTimeout>;
             const result = await Promise.race([
               execute(tc),
-              new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error(`Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`)), TOOL_TIMEOUT_MS),
-              ),
+              new Promise<never>((_, reject) => {
+                timeoutId = setTimeout(() => reject(new Error(`Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`)), TOOL_TIMEOUT_MS);
+              }),
             ]);
+            clearTimeout(timeoutId!);
             progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
 
             let parsedArgs;

@@ -10,8 +10,8 @@ import { buildSectionTree, type SectionTree } from "./SectionTreeBuilder";
 
 class SectionTreeCache {
   private cache = new Map<number, SectionTree>();
-  /** Track items currently being built to prevent duplicate builds */
-  private building = new Set<number>();
+  /** In-flight build promises to coalesce concurrent calls for the same itemId */
+  private building = new Map<number, Promise<SectionTree | null>>();
 
   /**
    * Get cached section tree. Returns null if not yet built.
@@ -22,17 +22,25 @@ class SectionTreeCache {
 
   /**
    * Get cached tree or build it if missing.
-   * Concurrent calls for the same itemId are coalesced.
+   * Concurrent calls for the same itemId await the same in-flight Promise.
    */
   async getOrBuild(itemId: number): Promise<SectionTree | null> {
     // Cache hit
     const cached = this.cache.get(itemId);
     if (cached) return cached;
 
-    // Already building — shouldn't normally happen since handleSendMessage is sequential
-    if (this.building.has(itemId)) return null;
+    // Already building — await the same in-flight Promise
+    const inFlight = this.building.get(itemId);
+    if (inFlight) return inFlight;
 
-    this.building.add(itemId);
+    // Start building and store the Promise for coalescing
+    const buildPromise = this._doBuild(itemId);
+    this.building.set(itemId, buildPromise);
+
+    return buildPromise;
+  }
+
+  private async _doBuild(itemId: number): Promise<SectionTree | null> {
     try {
       const tree = await buildSectionTree(itemId);
       if (tree.totalPages > 0 && tree.confidence > 0) {

@@ -329,11 +329,12 @@ class CitationResolver {
       storedPending = await pendingRefStore.batchInsert(itemId, unmatchedS2, "s2");
     }
 
+    const totalReferences = (refs?.data?.length || 0) + (cites?.data?.length || 0);
     return {
-      totalReferences: (refs?.data?.length || 0) + (cites?.data?.length || 0),
+      totalReferences,
       resolvedLocal,
       resolvedRemote,
-      unresolved: 0,
+      unresolved: totalReferences - resolvedLocal - resolvedRemote,
       relationsCreated,
       storedPending,
     };

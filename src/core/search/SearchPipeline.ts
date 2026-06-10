@@ -131,6 +131,9 @@ class SearchPipeline {
   async run(): Promise<PipelineResult> {
     const { query, maxRounds } = this.config;
 
+    // 0. Hydrate search learning from previous sessions
+    await this.searchLearning.hydrate();
+
     // 1. Query expansion
     const { expandedQueries, concepts } = await discoveryEngine.expandQueryWithAI(query);
     this.checkAbort();
@@ -348,6 +351,9 @@ class SearchPipeline {
     const medium = finalPapers.filter((p) => p.fusedScore >= 50 && p.fusedScore < 70).length;
     const low = finalPapers.filter((p) => p.fusedScore < 50).length;
 
+    // Persist search learning data before returning
+    await this.searchLearning.persist();
+
     return {
       papers: finalPapers,
       metadata: {
@@ -362,8 +368,6 @@ class SearchPipeline {
         aiFallbackCount: totalAiFallback,
         enrichedQueriesFromWeb,        },
     };
-    // Persist search learning data
-    await this.searchLearning.persist();
   }
 
   // ==================== Internal Methods ====================

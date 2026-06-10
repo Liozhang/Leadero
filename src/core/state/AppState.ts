@@ -158,8 +158,8 @@ export function createStore<T extends Record<string, any>>(
     try {
       const saved = loadState<T>(persistKey);
       if (saved) {
-        // Merge with initial state (handle new fields)
-        state = { ...initialState, ...saved };
+        // Deep merge with initial state (handle new fields in nested objects)
+        state = deepMerge(initialState, saved);
       }
     } catch (e) {
       Zotero.debug("[Leadero] State persistence load error: " + e);
@@ -262,6 +262,40 @@ export function createStore<T extends Record<string, any>>(
 // ============================================================================
 
 const PREF_PREFIX = "extensions.zotero.leadero.state.";
+
+/**
+ * Recursively merge saved state into initial state.
+ *
+ * - Plain objects are merged recursively (saved values win)
+ * - Arrays are replaced entirely by the saved value (no element-wise merge)
+ * - Primitives are overwritten by saved values
+ * - Keys present only in initial keep their defaults
+ */
+function deepMerge<T extends Record<string, any>>(initial: T, saved: Record<string, any>): T {
+  const result = { ...initial };
+  for (const key of Object.keys(saved)) {
+    const savedVal = saved[key];
+    const initVal = (initial as Record<string, any>)[key];
+    if (
+      isPlainObject(savedVal) &&
+      isPlainObject(initVal)
+    ) {
+      (result as Record<string, any>)[key] = deepMerge(initVal, savedVal);
+    } else {
+      (result as Record<string, any>)[key] = savedVal;
+    }
+  }
+  return result;
+}
+
+function isPlainObject(value: unknown): value is Record<string, any> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.prototype.toString.call(value) === "[object Object]"
+  );
+}
 
 function loadState<T>(key: string): T | null {
   try {

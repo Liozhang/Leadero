@@ -61,7 +61,7 @@ async function ensurePdfJs(): Promise<typeof import("pdfjs-dist")> {
 
 // ─── Binary file reading ─────────────────────────────────────────────
 
-async function readAttachmentAsArrayBuffer(attachmentId: number): Promise<ArrayBuffer> {
+export async function readAttachmentAsArrayBuffer(attachmentId: number): Promise<ArrayBuffer> {
   const att = Zotero.Items.get(attachmentId);
   if (!att) throw new Error(`Attachment ${attachmentId} not found`);
 
