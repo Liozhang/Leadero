@@ -909,6 +909,8 @@
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
     --accent-red-bg: rgba(229, 83, 75, 0.15);
     --accent-green-bg: rgba(34, 197, 94, 0.15);
+    --accent-yellow-bg: rgba(245, 158, 11, 0.15);
+    --accent-yellow-text: #fbbf24;
   }
 
   /* Dark mode override when Zotero CSS variables are not available */
