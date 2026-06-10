@@ -365,7 +365,8 @@
   background: var(--material-sidepane, #ffffff);
   color: var(--fill-secondary, #666666);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast);
 }
 
 .leadero-root .usage-dashboard-tab:hover {

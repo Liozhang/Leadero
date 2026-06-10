@@ -43,10 +43,10 @@
   --text-3xl: 28px;
 
   /* ── Radius: unified scale ── */
+  --radius-xs: 3px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
-  --radius-xs: 3px;
   --radius-input: 16px;
   --radius-xl: 20px;
 
@@ -80,6 +80,9 @@
   --shadow-md: 0 2px 8px rgba(0,0,0,0.10);
   --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
   --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.12);
+
+  /* ── Accent colors ── */
+  --accent-yellow: #f59e0b;
 
   /* ── Accent alpha variants ── */
   --accent-blue-bg: rgba(46, 168, 229, 0.08);

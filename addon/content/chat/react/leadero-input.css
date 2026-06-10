@@ -316,7 +316,9 @@
 .leadero-root .send-btn {
   flex-shrink: 0; width: 32px; height: 32px; display: flex; align-items: center;
   justify-content: center; border-radius: 50%; background-color: var(--accent-blue, #2ea8e5);
-  color: #fff; cursor: pointer; transition: all var(--transition-normal); border: none;
+  color: #fff; cursor: pointer; transition: background-color var(--transition-normal),
+              filter var(--transition-normal), transform var(--transition-normal),
+              opacity var(--transition-normal); border: none;
 }
 .leadero-root .send-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
 .leadero-root .send-btn:active { filter: brightness(0.9); transform: scale(0.95); }

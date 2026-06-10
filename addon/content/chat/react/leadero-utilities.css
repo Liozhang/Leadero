@@ -240,7 +240,8 @@
 .leadero-root .review-checkbox {
   flex-shrink: 0; width: 16px; height: 16px; border-radius: var(--radius-sm);
   border: 1.5px solid var(--fill-quarternary, #cccccc); background: transparent;
-  cursor: pointer; transition: all var(--transition-fast);
+  cursor: pointer; transition: background-color var(--transition-fast),
+              border-color var(--transition-fast);
 }
 .leadero-root .review-checkbox[aria-checked="true"] {
   background-color: var(--accent-blue, #2ea8e5); border-color: var(--accent-blue, #2ea8e5);
@@ -261,7 +262,8 @@
 .leadero-root .review-btn {
   padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-md);
   font-size: var(--text-sm); cursor: pointer; border: none;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              filter var(--transition-fast);
 }
 .leadero-root .review-btn-import {
   background-color: var(--accent-blue, #2ea8e5); color: #fff;
@@ -859,7 +861,8 @@
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast);
   color: var(--fill-secondary, #666666);
   font-size: var(--text-sm);
 }

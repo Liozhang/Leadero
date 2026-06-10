@@ -47,7 +47,7 @@
   color: var(--fill-secondary, #666666);
   font-size: var(--text-sm);
   user-select: none;
-  transition: all var(--transition-normal);
+  transition: background-color var(--transition-normal), color var(--transition-normal);
 }
 .leadero-root .leadero-header-btn-label {
   white-space: nowrap;
@@ -134,7 +134,8 @@
   cursor: pointer;
   font-size: var(--text-xs);
   color: var(--fill-secondary, #666666);
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .leadero-root .leadero-action-card:hover {

@@ -143,7 +143,7 @@
   align-items: center;
   font-size: var(--text-2xs, 10px);
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg, 10px);
   white-space: nowrap;
   font-weight: 500;
   line-height: 1.4;
@@ -516,7 +516,7 @@
 
 .leadero-root .discovery-entity-source-badge.ai {
   background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  color: var(--accent-blue, #2ea8e5);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -846,7 +846,7 @@
 .leadero-root .discovery-wizard-step {
   width: 28px;
   height: 28px;
-  border-radius: 14px;
+  border-radius: var(--radius-xl, 20px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -908,13 +908,13 @@
 .leadero-root .discovery-wizard-info-title {
   font-size: var(--text-sm, 13px);
   font-weight: 500;
-  color: var(--accent-blue);
+  color: var(--accent-blue, #2ea8e5);
   margin-bottom: var(--space-1, 4px);
 }
 
 .leadero-root .discovery-wizard-info-desc {
   font-size: var(--text-xs, 12px);
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
   line-height: 1.5;
 }
 
@@ -1229,11 +1229,11 @@
 /* ── Status badges (legacy class names) ── */
 .leadero-root .leadero-discovery-status-draft {
   background: var(--fill-senary);
-  color: var(--fill-secondary);
+  color: var(--fill-secondary, #666666);
 }
 .leadero-root .leadero-discovery-status-mining {
   background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  color: var(--accent-blue, #2ea8e5);
 }
 .leadero-root .leadero-discovery-status-active {
   background: var(--accent-green-bg);

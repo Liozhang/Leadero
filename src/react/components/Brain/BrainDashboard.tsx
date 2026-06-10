@@ -7,7 +7,7 @@ import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import {
   BarChartIconSvg, LightbulbIconSvg, ShareNetworkIconSvg,
   GridViewIconSvg, ListViewIconSvg, CheckSmallIconSvg,
-  PlayFillIconSvg, StopCircleIconSvg,
+  PlayFillIconSvg, StopCircleIconSvg, XIconSvg,
 } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 
@@ -567,7 +567,7 @@ function BrainConceptsTab(): React.ReactElement {
           <div className="brain-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
             <div className="brain-row-between">
               <h3 className="brain-flex-1">{detailTarget.concept}</h3>
-              <button className="brain-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }}>✕</button>
+              <button className="brain-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }}><XIconSvg size={ICON.sm} /></button>
             </div>
             <div className="brain-concept-stats">
               <span className={`brain-concept-level ${detailTarget.level || 'L3'}`}>

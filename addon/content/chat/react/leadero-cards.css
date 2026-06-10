@@ -56,7 +56,8 @@
 .leadero-root .approval-btn {
   padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-md);
   font-size: var(--text-sm); cursor: pointer; border: none;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              filter var(--transition-fast);
 }
 .leadero-root .approval-btn-block {
   background-color: var(--tag-red-primary); color: #fff;
@@ -96,7 +97,8 @@
   padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-input);
   border: 1px solid var(--fill-quarternary, #cccccc); background: transparent;
   color: var(--fill-secondary, #666666); font-size: var(--text-sm); cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast);
 }
 .leadero-root .setup-wizard-provider:hover {
   border-color: var(--accent-blue, #2ea8e5); color: var(--accent-blue, #2ea8e5);
@@ -136,7 +138,8 @@
 .leadero-root .setup-wizard-btn {
   padding: var(--space-1-5) var(--space-4); border-radius: var(--radius-md);
   font-size: var(--text-sm); cursor: pointer; border: none;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast);
 }
 .leadero-root .setup-wizard-btn-test {
   background: transparent; border: 1px solid var(--fill-quarternary, #cccccc); color: var(--fill-secondary, #666666);

@@ -230,7 +230,8 @@
   border: 0 solid transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  transition: all var(--transition-normal);
+  transition: background-color var(--transition-normal), color var(--transition-normal),
+              border-color var(--transition-normal);
   background-color: transparent;
   color: var(--fill-secondary, #666666);
   align-items: center;

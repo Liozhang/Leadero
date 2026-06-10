@@ -130,6 +130,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   code: CodeIconSvg,
   terminal: TerminalIconSvg,
   bot: BotIconSvg,
+  mask: MaskIconSvg,
 
   bolt: BoltIconSvg,
   play: PlayIconSvg,
@@ -139,6 +140,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   minus: MinusIconSvg,
   square: SquareIconSvg,
   panelLeft: PanelLeftIconSvg,
+  panelRight: PanelRightIconSvg,
 
   plus: PlusIconSvg,
   pin: PinIconSvg,
@@ -223,6 +225,7 @@ export function NoteIcon(p: ConvenienceProps) { return <Icon name="note" {...p} 
 export function QuoteIcon(p: ConvenienceProps) { return <Icon name="quote" {...p} />; }
 export function RefreshIcon(p: ConvenienceProps) { return <Icon name="refresh" {...p} />; }
 export function PanelLeftIcon(p: ConvenienceProps) { return <Icon name="panelLeft" {...p} />; }
+export function PanelRightIcon(p: ConvenienceProps) { return <Icon name="panelRight" {...p} />; }
 export function CheckIcon(p: ConvenienceProps) { return <Icon name="check" {...p} />; }
 export function DownloadIcon(p: ConvenienceProps) { return <Icon name="download" {...p} />; }
 export function BoltIcon(p: ConvenienceProps) { return <Icon name="bolt" {...p} />; }
@@ -231,6 +234,8 @@ export function MoreVerticalIcon(p: ConvenienceProps) { return <Icon name="moreV
 export function TerminalIcon(p: ConvenienceProps) { return <Icon name="terminal" {...p} />; }
 export function MinusIcon(p: ConvenienceProps) { return <Icon name="minus" {...p} />; }
 export function PlayIcon(p: ConvenienceProps) { return <Icon name="play" {...p} />; }
+export function PauseIcon(p: ConvenienceProps) { return <Icon name="pause" {...p} />; }
+export function MaskIcon(p: ConvenienceProps) { return <Icon name="mask" {...p} />; }
 
 export function ChatBubbleIcon(p: ConvenienceProps) { return <Icon name="chatBubble" {...p} />; }
 export function ClockIcon(p: ConvenienceProps) { return <Icon name="clock" {...p} />; }
